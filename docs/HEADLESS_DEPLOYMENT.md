@@ -10,6 +10,11 @@ openbridge serve --headless --port 18765
 openbridge agent start --port 9876
 ```
 
+`openbridge serve` and `python -m src.server` start the same server: saved Companion pairings, PC consent and
+remembered Wi-Fi adb devices (all under `%LOCALAPPDATA%/OpenBridge`, or `~/.local/share/OpenBridge`) are loaded by
+both. The start line says what is real: `real devices, owner-approved actions; N paired Companion(s); ...`. Set
+`OPENBRIDGE_SERVE_EPHEMERAL=1` for a throwaway server with no saved state (tests, demos).
+
 Both handle SIGINT/SIGTERM (or Ctrl+C / service stop on Windows):
 in-flight HTTP handling drains, journals flush, model workers and agent
 listeners close, no orphan sockets remain.

@@ -104,6 +104,9 @@ class PhoneFeed:
         r = self._relays().get(rid)
         if r is not None and isinstance(caps, list):
             r['capabilities'] = [c for c in caps if isinstance(c, str)][:32]
+        lang = st.get('language')
+        if r is not None and isinstance(lang, str) and lang[:2].lower() in ('en', 'fr'):
+            r['language'] = lang[:2].lower()
         merged = {}
         for m in self.modules.values():       # a menu shows unless every Companion that knows the module turned it off
             for k, v in m.items():

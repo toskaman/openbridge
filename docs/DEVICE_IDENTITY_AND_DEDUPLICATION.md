@@ -6,6 +6,8 @@ Weak signals (never merge): IP address, announced name, randomized MAC, private 
 
 Conflicts: if an observation carries strong identifiers belonging to two different existing devices, it becomes a third device with conflict hints rather than collapsing them.
 
+Paired Companions: a phone running the OpenBridge Companion is seen twice, once over adb (`android_serial`) and once by its own mDNS announcement (`companion_relay`, the relay id). The pairing is the proof that the two are one device, so after discovery the announcement is folded into the adb entry (`Registry.merge`, `discovery.merge_paired`): the adb key is kept, so profiles and links that use it survive, and identifiers, facts, capabilities and links move over. Without a pairing nothing is merged. Tests: tests/fabric/test_registry_merge.py.
+
 Facts keep one value per source; the displayed value prefers verified direct reads, then confidence, then recency. Missing facts are listed as unavailable, never guessed.
 
 Tests: tests/fabric/test_identity.py (USB + Wi-Fi same phone, two IPs, IP reuse, same-model twins, random MAC, incomplete identity, conflict, source retention, no raw identifiers, category ranking).

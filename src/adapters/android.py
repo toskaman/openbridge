@@ -185,7 +185,11 @@ class AndroidAdapter:
                         continue
                     handle = self._handles.get(serial, 'android-' + secrets.token_hex(12))
                     current[serial] = handle
-                    devices.append({'id': handle, 'name': f'Android · slot {len(devices)+1}',
+                    tr = transport_of(serial)
+                    kind = 'Android emulator' if tr == 'EMULATOR' else 'Android device'
+                    name = {'offline': f'{kind} (offline)',
+                            'unauthorized': f'{kind} (allow USB debugging on its screen)'}.get(state, f'{kind} {len(devices)+1}')
+                    devices.append({'id': handle, 'name': name,
                                     'state': state, 'source': 'ADB', 'simulated': False,
                                     'transport': transport_of(serial),
                                     'capabilities': ['inspect'] if state == 'device' else [],

@@ -32,6 +32,7 @@ import threading
 import time
 
 from src.fabric import relay as fabric_relay
+from src.runtime import plain_text as PT
 
 POLL_S = 1.5
 MAX_PER_POLL = 8
@@ -582,10 +583,11 @@ class RemoteControls:
         entry = {'at': now, 'relay_id': rid, 'control_id': req['control_id'], 'request_id': req['request_id'],
                  'seq': req.get('seq'), 'pressed_at': req.get('pressed_at'), 'gesture': req.get('gesture'), 'touch': req.get('touch'),
                  'skill_id': None, 'invocation_id': None, 'transaction_id': None, 'origin': origin}
+        lang = PT.lang_of(self.server, rid)
         with self._lock:
             grant = self._current_grant(rid, req['control_id'])
         if grant is None:
-            outcome, text = 'REVOKED', 'This control is no longer authorized'
+            outcome, text = 'REVOKED', PT.say(lang, 'revoked')
         else:
             entry['skill_id'] = grant['skill_id']
             pressed = req.get('pressed_at')
@@ -597,7 +599,7 @@ class RemoteControls:
             elif done is not None and done[1] is None:
                 outcome, text = 'UNCERTAIN', f"{grant['label']}: interrupted; press again for a fresh request"
             elif done is not None:
-                outcome, text = 'DUPLICATE', f"{grant['label']}: already done"     # a re-sent press: never dispatched twice
+                outcome, text = 'DUPLICATE', PT.labelled(grant['label'], PT.say(lang, 'already_done'))   # a re-sent press: never dispatched twice
             else:
                 # Burst accounting counts live presses only: stale, duplicate and
                 # interrupted replays return above without polluting the window,
@@ -614,11 +616,11 @@ class RemoteControls:
                 if suspend_now:
                     self._ex().emit('remote_control_suspended', relay_id=rid, control_id=req['control_id'], presses=len(recent))
                 if suspended:
-                    outcome, text = 'SUSPENDED', f"{grant['label']}: paused (unusual repeated presses); re-enable on the PC"
+                    outcome, text = 'SUSPENDED', PT.labelled(grant['label'], PT.say(lang, 'suspended'))
                 elif now - last < MIN_INTERVAL_S:
-                    outcome, text = 'BLOCKED', 'Too fast; press again'
+                    outcome, text = 'BLOCKED', PT.say(lang, 'too_fast')
                 elif grant.get('ui_kind') == 'confirm' and req.get('gesture') != 'confirm':
-                    outcome, text = 'BLOCKED', f"{grant['label']}: confirm on the device first"
+                    outcome, text = 'BLOCKED', PT.labelled(grant['label'], PT.say(lang, 'confirm_first'))
                 else:
                     with self._lock:               # claim the interval slot before touching the device
                         self._last[key] = now
@@ -662,6 +664,7 @@ class RemoteControls:
                 pass
 
     def _dispatch(self, rid, req, grant, actor, entry):
+        lang = PT.lang_of(self.server, rid)
         if grant.get('kind') == 'manifest':
             return self._dispatch_manifest(rid, req, grant, entry)
         if grant.get('kind') == 'skill':
@@ -675,10 +678,9 @@ class RemoteControls:
             return 'BLOCKED', f"{grant['label']}: {e}"[:80]
         entry['skill_id'] = skill_id
         try:
-            doc = rt.skill_routes(skill_id, target)
+            doc = self._ready_routes(rt, skill_id, target, actor, req['request_id'])
             if not doc['selected_route_id']:
-                reasons = sorted({r['reason'] for r in doc['routes'] if r['reason']}) or ['no route']
-                raise RouteError(409, 'NO_ROUTE', 'Unavailable: ' + ', '.join(reasons).replace('_', ' '))
+                return 'BLOCKED', PT.labelled(grant['label'], PT.reason(lang, [r['reason'] for r in doc['routes'] if r['reason']]))
             inv_id = 'inv-' + req['request_id']
             lease = rt.arm({'skill_id': skill_id, 'target': target, 'route_id': doc['selected_route_id'],
                             'params': params, 'consent': True}, actor=actor, invocation_id=inv_id)
@@ -688,7 +690,7 @@ class RemoteControls:
                 body['target'] = target
             with self._lock:                         # last revalidation right before the device is touched
                 if self._current_grant(rid, req['control_id']) is not grant:
-                    return 'REVOKED', 'This control is no longer authorized'
+                    return 'REVOKED', PT.say(lang, 'revoked')
             entry['invocation_id'] = inv_id
             rc = rt.invoke(body, actor=actor)
             entry['transaction_id'] = rc.get('transaction_id')
@@ -700,17 +702,50 @@ class RemoteControls:
             res_dict = rc.get('result') if isinstance(rc.get('result'), dict) else {}
             if grant['skill_id'] == 'engo_control' and res_dict.get('status'):
                 entry['engo_status'] = res_dict['status']
-            text = res_dict.get('summary') or (f"{grant['label']}: " + {'VERIFIED': 'done, verified', 'EXECUTED': 'done', 'REVERTED': 'restored'}.get(outcome, outcome.lower().replace('_', ' ')))
+            word = {'VERIFIED': 'done_verified', 'EXECUTED': 'done', 'REVERTED': 'restored'}.get(outcome)
+            text = res_dict.get('summary') or PT.labelled(grant['label'], PT.say(lang, word) if word else outcome.lower().replace('_', ' '))
             after = rc.get('after')
             if outcome == 'VERIFIED' and isinstance(after, int):
                 text += f' ({after})'
             return outcome, str(text)[:80]
         except RouteError as e:
             if e.code == 'UNCERTAIN_OUTCOME':
-                return 'UNCERTAIN', f"{grant['label']}: interrupted; press again"[:80]
+                return 'UNCERTAIN', PT.labelled(grant['label'], PT.say(lang, 'interrupted'))
             if e.code == 'DUPLICATE_REQUEST':
-                return 'DUPLICATE', f"{grant['label']}: already done"
+                return 'DUPLICATE', PT.labelled(grant['label'], PT.say(lang, 'already_done'))
             return 'BLOCKED', f"{grant['label']}: {e}"[:80]
+
+    def _ready_routes(self, rt, skill_id, target, actor, request_id):
+        """Routes for a press, after the two repairs a person should never have to do by hand: a device idle past its
+        lease is re-proved with one `adb devices`, and a setting never measured (volume range) is measured with the
+        read-only capability probe. Each repair runs at most once per press; anything else is refused as before."""
+        doc = rt.skill_routes(skill_id, target)
+        if doc['selected_route_id'] or not target:
+            return doc
+        reasons = {r['reason'] for r in doc['routes']}
+        refresh = getattr(self.server, 'refresh_presence', None)
+        if 'lease_stale' in reasons and callable(refresh) and refresh(target):
+            doc = rt.skill_routes(skill_id, target)
+            reasons = {r['reason'] for r in doc['routes']}
+        if not doc['selected_route_id'] and reasons == {'dependency_unready'} and self._probe(rt, target, actor, request_id):
+            doc = rt.skill_routes(skill_id, target)
+        return doc
+
+    def _probe(self, rt, target, actor, request_id):
+        """Run the read-only capability probe on target (measures ranges such as the media volume)."""
+        from src.runtime.routing import RouteError
+        try:
+            d = rt.skill_routes('capability_probe', target)
+            if not d['selected_route_id']:
+                return False
+            lease = rt.arm({'skill_id': 'capability_probe', 'target': target, 'route_id': d['selected_route_id'], 'params': {},
+                            'consent': True}, actor=actor,
+                           invocation_id='inv-' + hashlib.sha256(b'probe:' + request_id.encode()).hexdigest()[:32])
+            body = {k: lease[k] for k in ('invocation_id', 'route_id', 'lease_id', 'graph_revision')}
+            body.update(skill_id='capability_probe', params={}, consent=True, target=target)
+            return rt.invoke(body, actor=actor).get('state') in ('VERIFIED', 'EXECUTED')
+        except (RouteError, KeyError, ValueError, OSError):
+            return False
 
     @staticmethod
     def _effective(grant, req):

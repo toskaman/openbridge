@@ -41,6 +41,7 @@ import time
 from pathlib import Path
 
 from src.fabric import relay as fabric_relay
+from src.runtime import plain_text as PT
 from src.runtime import control_profiles as CP
 
 FORMAT = 1
@@ -603,13 +604,14 @@ def device_edit(server, rid, payload):
         e = json.loads(payload)
     except ValueError:
         return 'unsupported', 'Malformed edit'
+    lang = PT.lang_of(server, rid)
     if not isinstance(e, dict) or e.get('op') not in ('move', 'remove', 'look', 'add', 'generate', 'columns'):
         return 'unsupported', 'Unknown edit'
     relay = (getattr(getattr(server, 'relays', None), 'relays', {}) or {}).get(rid)
     if relay is None or fabric_relay.CONTROLS_V3 not in (relay.get('capabilities') or ()):
         return 'unsupported', 'This screen cannot edit its layout'
     if not editing_allowed(server, rid):
-        return 'escalation_required', 'Editing from this screen is turned off on the PC'
+        return 'escalation_required', PT.say(lang, 'edit_off')
     rc = remote_controls(server)
     store = CP._store(server)
     try:
@@ -620,7 +622,7 @@ def device_edit(server, rid, payload):
         if op in ('move', 'remove', 'look'):
             cid = e.get('id')
             if cid not in order:
-                return 'unsupported', 'That control is no longer on the screen'
+                return 'unsupported', PT.say(lang, 'edit_gone')
             label = rc.grants[rid][cid]['label']
             i = next((n for n, b in enumerate(buttons) if b['label'] == label), None)
             if i is None:
@@ -643,9 +645,9 @@ def device_edit(server, rid, payload):
         elif op == 'add':
             b = (_offered(server).get(rid) or {}).get(e.get('palette')) or palette(server, rid, _form(relay)).get(e.get('palette'))
             if b is None:
-                return 'unsupported', 'That control is not offered for this screen'
+                return 'unsupported', PT.say(lang, 'edit_not_offered')
             if any(x['label'].casefold() == b['label'].casefold() for x in buttons):
-                return 'unsupported', f'"{b["label"]}" is already on the screen'
+                return 'unsupported', PT.say(lang, 'edit_already', label=b['label'])
             b = dict(b)
             page = e.get('page')                  # the tab shown on the screen; else the first tab, if any
             if not isinstance(page, str) or not page.strip():
@@ -674,8 +676,7 @@ def device_edit(server, rid, payload):
         return 'unsupported', str(err)[:150]
     except Exception as err:  # noqa: BLE001 - reported to the screen, never left hanging
         return 'escalation_required', f'Could not apply the edit: {type(err).__name__}'
-    return 'resolved', {'move': 'Moved', 'remove': 'Removed', 'look': 'Look updated', 'add': 'Added',
-                        'generate': 'New layout from your devices', 'columns': 'Columns updated'}[op]
+    return 'resolved', PT.say(lang, 'edit_' + op)
 
 
 def handle_command(server, rid, text):

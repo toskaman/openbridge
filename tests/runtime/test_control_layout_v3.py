@@ -109,6 +109,27 @@ class LayoutV3(unittest.TestCase):
             self.assertNotIn('done', res['text'])
         self.assertEqual(len(self.calls), 1)
 
+    def test_unmeasured_volume_is_probed_once_then_set(self):
+        if R.CONTROLS_V3 not in self.server.relays.relays['r-phone']['capabilities']:
+            self.skipTest('sliders need a layout v3 Companion')
+        ex = executor(self.server)
+        ex.probes = {}                                           # never measured: the exact route is not ready
+        probed = []
+
+        def probe(self_, key, params):
+            probed.append(key)
+            self_.__dict__.setdefault('probes', {})[key] = {'ranges': {'media_volume': [0, 15]}}
+            return 'VERIFIED', None, None, True, {}
+        ex.RUNNERS = dict(ex.RUNNERS, device_capabilities=probe)
+        self.grant([self.tv(label='Volume', skill_id='tv_volume_set', params={}, kind='slider',
+                            slider={'param': 'value', 'min': 0, 'max': 15, 'step': 1})])
+        res = self.press('Volume', value=7)
+        self.assertEqual(probed, [self.keys['tv']])               # measured with the read-only probe, then set
+        self.assertIn('done', res['text'])
+        self.assertEqual(len(self.calls), 1)
+        self.press('Volume', value=8)
+        self.assertEqual(probed, [self.keys['tv']])               # measured once
+
     def test_switch_runs_on_or_off_action(self):
         self.grant([self.tv(label='Screen', skill_id='tv_wake', params={}, kind='toggle',
                             off={'skill_id': 'tv_sleep', 'target': self.keys['tv'], 'params': {}})])

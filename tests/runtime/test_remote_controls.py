@@ -135,8 +135,46 @@ class RemoteControls(unittest.TestCase):
         self.companion.press(cid)
         self.rc.poll_once()
         self.assertEqual(self.calls, [])
-        self.assertIn('Unavailable', self.companion.results[-1]['text'])
+        self.assertIn('not allowed on this device yet', self.companion.results[-1]['text'])     # plain words, no route codes
+        self.assertNotIn('_', self.companion.results[-1]['text'])
         self.assertEqual(self.rc.state()['history'][-1]['state'], 'BLOCKED')
+
+    def test_idle_device_is_reproved_once_instead_of_refusing(self):
+        from datetime import datetime, timezone
+        cid = self.vol_up()
+        iso = lambda t: datetime.fromtimestamp(t, timezone.utc).isoformat()
+        tv = next(d for d in self.server.fabric_snapshot['devices'] if d['key'] == self.keys['tv'])
+        tv['last_seen'] = iso(self.clock.t - 600)                         # idle for 10 min: the 60 s lease is stale
+        asked = []
+
+        def refresh(key, ok=True):
+            asked.append(key)
+            if ok:
+                tv['last_seen'] = iso(self.clock.t)
+            return ok
+        self.server.refresh_presence = refresh
+        self.companion.press(cid)
+        self.rc.poll_once()
+        self.assertEqual((asked, len(self.calls)), ([self.keys['tv']], 1))  # re-proved with one adb listing, then run
+        self.assertIn('done', self.companion.results[-1]['text'])
+        tv['last_seen'] = iso(self.clock.t - 600)
+        self.server.refresh_presence = lambda key: refresh(key, ok=False)   # the device really is gone
+        self.clock.t += 2
+        self.companion.press(cid)
+        self.rc.poll_once()
+        self.assertEqual(len(self.calls), 1)
+        self.assertIn('did not answer', self.companion.results[-1]['text'])
+
+    def test_result_lines_follow_the_screen_language(self):
+        cid = self.vol_up()
+        self.server.relays.relays['r-watch']['language'] = 'fr'
+        self.companion.press(cid)
+        self.rc.poll_once()
+        self.assertEqual(self.companion.results[-1]['text'], 'TV volume +: fait')
+        self.clock.t += 0.1
+        self.companion.press(cid)
+        self.rc.poll_once()
+        self.assertIn('Trop rapide', self.companion.results[-1]['text'])
 
     def test_rate_limit_per_control(self):
         cid = self.vol_up()
