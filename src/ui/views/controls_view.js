@@ -133,6 +133,7 @@
       setScreens(prof.screens);
       C.modules = await get('/api/v2/companion_modules').catch(() => null);
       C.engoWatch = await get('/api/v2/engo_watch_controls').catch(() => null);
+      C.updates = await get('/api/v2/companion/updates').catch(() => null);
     } catch (e) { C.error = 'Could not load your controls: ' + e.message; }
     C.loading = false; pickDefaults(); paint();
   }
@@ -752,7 +753,9 @@
         h('button', { type: 'button', class: 'ghost small', onclick: duplicateProfile }, 'Duplicate'),
         h('button', { type: 'button', class: 'ghost small cx-danger', onclick: deleteProfile }, 'Delete')));
     const legacy = !v3Screen(C.screen) && usesV3(p);
+    const upd = updateBanner(scr);
     const panel = h('section', { class: 'panel cx-editor-panel', 'aria-label': 'Profile buttons' }, head,
+      upd,
       legacy ? h('p', { class: 'mode-banner warn', role: 'status', text: `The OpenBridge Companion on this ${word(scr)} is older: it shows up to ${C.data.max_buttons_legacy || 12} plain buttons. Update it to see switches, sliders, sections and more buttons.` }) : null,
       p.buttons.length ? list : h('p', { class: 'cx-none muted', text: 'No buttons yet. Add the first one: pick a device, pick what it does, done.' }),
       h('div', { class: 'cx-add-row' },
@@ -763,6 +766,24 @@
     setTimeout(paintStatus);
     return panel;
   }
+  // A newer Companion is ready on this PC: say so on the screen's page and install it over adb in one click.
+  function updateBanner(scr) {
+    if (C.demo || !C.updates || !C.updates.available) return null;
+    const u = (C.updates.screens || []).find(x => x.relay_id === C.screen);
+    if (!u || !['update_available', 'unknown'].includes(u.state)) return null;
+    const to = C.updates.available.version_name, from = u.installed || 'an older version';
+    const run = async () => {
+      const ok = await ask(`OpenBridge installs Companion ${to} on this ${word(scr)} over USB (or Wi-Fi debugging). The pairing and your screens are kept. The app restarts once.`, { title: 'Update the Companion?', ok: 'Update' });
+      if (!ok) return;
+      try { await post('/api/v2/companion/update', { relay_id: C.screen, consent: true }); flash(`Installing Companion ${to}… keep the ${word(scr)} connected.`, 'ok'); setTimeout(load, 15000); }
+      catch (e) { flash(e.message, 'bad'); }
+    };
+    return h('div', { class: 'mode-banner cx-update', role: 'status' },
+      h('span', { text: `Companion ${to} is ready (this ${word(scr)} runs ${from}).` }),
+      u.can_install ? h('button', { type: 'button', class: 'ghost small', onclick: run }, 'Update now')
+        : h('span', { class: 'muted small', text: ` Connect it with USB or Wi-Fi debugging, run Discover, then update.` }));
+  }
+
   // Layout v3 Companions can edit their own layout (move, restyle, remove, add from the devices found).
   function deviceEditToggle() {
     const sd = screenData(C.screen), scr = screenOf(C.screen), on = sd.device_edit !== false;

@@ -571,7 +571,7 @@ def push_palette(server, rid):
 
 def _form(relay):
     d = relay.get('declared') or {}
-    f = d.get('form_factor')
+    f = relay.get('form_factor') or d.get('form_factor')
     return f if f in FORM_LAYOUTS else ('watch' if d.get('watch') else 'tv' if d.get('television') else 'phone')
 
 

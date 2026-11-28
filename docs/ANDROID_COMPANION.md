@@ -9,6 +9,26 @@ Native Android app in Java (companion/android), no third-party libraries, built 
 Status: REAL_HARDWARE_VERIFIED on the participant Xiaomi (Android 14): install, pairing, refused scan before owner consent, real BLE scans. Android TV companion: REAL_HARDWARE_VERIFIED (BLE relay over the LAN, 5 advertisers, consumed by Forge; EVIDENCE_LEDGER 27 Oct).
 
 
+## 0.16.0 (28 November 2026)
+
+- **Custom screens (layout v3)** and the **on-device editor**: see the table below and [CUSTOM_CONTROLS.md](CUSTOM_CONTROLS.md).
+- **Updates from the PC.** The Companion reports `app_version` and `version_code` in its signed status. When the PC
+  has a newer APK (`python -m dev.build_companion` also writes `openbridge-companion.json` with its version), the
+  Controls page shows "Companion 0.16.0 is ready" on that screen with **Update now**: one confirmation, then
+  `adb install -r` over USB or Wi-Fi debugging (same install path, retries and guidance as the first install). The
+  pairing and the screens are kept. API: `GET /api/v2/companion/updates`, `POST /api/v2/companion/update
+  {relay_id, consent: true}`. A Companion older than 0.16 does not report its version: it is shown as "older version".
+- **Result lines in the screen's language** (French or English), from the PC.
+
+### Install, update, pair: the three ways in
+
+| Situation | What to do |
+|---|---|
+| First install, phone or TV on USB | Devices page, the device's card > **Install from this PC** (`adb install -r`, retried until USB debugging is allowed) |
+| No cable (Android 11+ phone, Wear OS watch) | On the device: Developer options > Wireless debugging > Pair with code; on the PC: Devices, the device's card > pairing form with `IP:port` and the 6-digit code (`adb pair`) |
+| No adb at all | Devices, the device's card > **Open a 10-minute LAN download link** (APK portal), then open it in the phone's browser |
+| Already installed, older version | Controls page > the screen > **Update now** |
+
 ## 0.15.0 (27 November 2026)
 
 New pages, reached from the main screen (Glasses, Devices, Sensors, Settings):

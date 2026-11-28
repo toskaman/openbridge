@@ -56,12 +56,13 @@
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-11-28 18:17` **Update the Companion from the PC:** Companion 0.16.0 reports its version, the PC says when a screen is behind, and **Update now** on the Controls page installs the new app over USB or Wi-Fi debugging, keeping the pairing and your screens. [Companion guide](docs/ANDROID_COMPANION.md#0160-28-november-2026)
 - `2026-11-28 18:15` **Clear messages, fewer dead presses:** the Companion now says what went wrong in plain words and in its own language (French or English), a device idle for a minute is re-checked instead of refused, a volume slider measures the volume range by itself, a paired phone is no longer listed twice, and `openbridge serve` loads your pairings like `python -m src.server`. [Troubleshooting](docs/TROUBLESHOOTING.md#what-the-companion-screen-says-after-a-press)
 - `2026-11-28 17:18` **Custom screens tested on a real phone:** on a Blackview BV9300 Pro, the new layout, buttons, confirm step and on-device editing (move, add on the current tab, remove) all worked end to end; the run also fixed an updated Companion being treated as old until re-paired. [Evidence](docs/evidence/companion-layout-v3-28nov.md)
-- `2026-11-28 16:17` **Custom screens on phones, TVs and watches:** the Companion now shows your custom layout (tabs, sections, columns, icons, colors, switches, sliders, theme) and has its own **Edit** mode: move, restyle, remove or add controls right on the screen, saved on the PC. [Guide](docs/CUSTOM_CONTROLS.md#on-the-companion)
 <details>
 <summary>Older updates</summary>
 
+- `2026-11-28 16:17` **Custom screens on phones, TVs and watches:** the Companion now shows your custom layout (tabs, sections, columns, icons, colors, switches, sliders, theme) and has its own **Edit** mode: move, restyle, remove or add controls right on the screen, saved on the PC. [Guide](docs/CUSTOM_CONTROLS.md#on-the-companion)
 - `2026-11-28 15:59` **Your own Companion screens:** custom controls now have pages (tabs), sections per device, icons, colors, switches, sliders and a theme, a "Generate from my devices" button, and every screen is one readable JSON file you can edit (live reload, JSON Schema). [Guide](docs/CUSTOM_CONTROLS.md)
 - `2026-11-27 15:55` **Manual brightness finally wins:** on the real ENGO 3 ([ENGO](https://www.engoeyewear.com) / [ActiveLook by Microoled](https://www.activelook.net)), the auto light sensor visibly overrode any manual level, so setting a brightness now switches auto off first (re-enable it with the ALS button).
 - `2026-11-27 15:30` **Oracle answers reach the glasses again:** pushing an answer card to the ENGO 3 ([ENGO](https://www.engoeyewear.com) / [ActiveLook by Microoled](https://www.activelook.net)) crashed calling a send helper that never existed; it now uses the normal send path, proven live on real hardware with a card shown and confirmed in the glasses.

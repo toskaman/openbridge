@@ -591,6 +591,12 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
         lang = status.get('language')
         if isinstance(lang, str) and lang[:2].lower() in ('en', 'fr'):
             relay['language'] = lang[:2].lower()          # result lines on that screen use its language
+        if isinstance(status.get('app_version'), str):
+            relay['app_version'] = status['app_version'][:20]
+        if isinstance(status.get('version_code'), int) and not isinstance(status.get('version_code'), bool):
+            relay['version_code'] = status['version_code']   # compared with the APK this PC can install
+        if status.get('form_factor') in ('phone', 'tv', 'watch'):
+            relay['form_factor'] = status['form_factor']
 
     def refresh_presence(device_key):
         """Cheap re-proof that an ADB device is still attached (one `adb devices`), used when a press finds its route

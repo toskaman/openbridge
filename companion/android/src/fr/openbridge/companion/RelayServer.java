@@ -890,7 +890,19 @@ final class RelayServer {
                 .put("sdk", Build.VERSION.SDK_INT).put("television", tv).put("watch", watch)
                 .put("form_factor", watch ? "watch" : (tv ? "tv" : "phone")).put("full_control", fullControl())
                 .put("language", L.resolved(ctx)).put("modules", modules()).put("profile", Profiles.current(ctx))
-                .put("standalone", StandaloneHub.enabled(ctx));
+                .put("standalone", StandaloneHub.enabled(ctx)).put("app_version", appVersion()).put("version_code", versionCode());
+    }
+
+    /** What this Companion is, so the PC can say "update available" and offer to install the new APK over adb. */
+    private String appVersion() {
+        try { return ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
+    }
+
+    private long versionCode() {
+        try {
+            android.content.pm.PackageInfo i = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
+            return Build.VERSION.SDK_INT >= 28 ? i.getLongVersionCode() : i.versionCode;
+        } catch (Exception e) { return 0; }
     }
 
     private synchronized JSONObject pairRequest(JSONObject msg) throws Exception {
