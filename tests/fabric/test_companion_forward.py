@@ -26,6 +26,11 @@ class Forward(unittest.TestCase):
         self.assertNotEqual(ad.forward_companion('h-tv'), tv)          # re-allocated after adb dropped it
         with self.assertRaises(ValueError):
             ad.forward_companion('h-unknown')
+        fresh = AndroidAdapter(executable='adb', runner=run)            # a server restart: the forward is still there
+        fresh._handles = dict(ad._handles)
+        n = len(state['list'])
+        self.assertEqual(fresh.forward_companion('h-ph'), ph)            # reused, not piled up
+        self.assertEqual(len(state['list']), n)
 
 
 if __name__ == '__main__':

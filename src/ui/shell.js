@@ -390,6 +390,8 @@
       h('div', {}, h('h2', { text: label(d) }), h('p', { class: 'sub', text: `${catLabel(d.category)} · ${g === 'control' ? 'connected, consent-gated control' : g === 'read' ? 'connected, read-only' : 'detected only'}` })),
       h('div', { class: 'chips' }, ...[...new Set(linksOf(d.key).map(l => l.transport))].map(t => h('span', { class: 'chip', text: t }))));
     // Studio entry only where a real route exists: a TV this PC may control (tv_volume_* skills). No implicit grant.
+    head.append(h('button', { class: 'ghost small rename-btn', type: 'button', onclick: () => renameDevice(d) }, 'Rename…'));
+    if (d.aliases && d.aliases.length) head.querySelector('.sub').append(` · also: ${d.aliases.join(', ')}`);
     if (d.category === 'tv' && g === 'control') head.append(h('a', { class: 'button ghost small studio-link', href: '#/studio/' + encodeURIComponent(`Put ${label(d)} volume controls on my watch`) }, 'Create a control on another device'));
     $('#device-head').replaceChildren(head);
     $('#device-tabs').hidden = false;
@@ -412,6 +414,35 @@
     }
     ov.append(grid);
     if (isAndroid(d) && adbLinked(d)) ov.append(h('button', { class: 'ghost small probe', type: 'button', onclick: e => probe(d, e.currentTarget) }, 'Check what this device supports now'));
+  }
+  // Your own names: "PC1", "Port USB lampe". Commands, typed or spoken, understand them.
+  function renameDevice(d) {
+    const dlg = h('dialog', { class: 'modal rename-modal', 'aria-label': 'Rename ' + label(d) });
+    const name = h('input', { 'aria-label': 'Name', maxlength: '40', value: d.original_label && d.label !== d.original_label ? d.label : '', placeholder: d.original_label || d.label });
+    const aliases = h('input', { 'aria-label': 'Other names', maxlength: '300', value: (d.aliases || []).join(', '), placeholder: 'e.g. PC 1, bureau' });
+    const voice = h('input', { type: 'checkbox', checked: d.voice_orders ? true : null });
+    const mac = h('input', { 'aria-label': 'Wake-on-LAN MAC address', maxlength: '17', placeholder: '3C:52:82:12:34:56' });
+    const out = h('p', { role: 'status', class: 'muted small' });
+    const done = () => { dlg.close(); dlg.remove(); };
+    const save = async () => {
+      const body = { device_key: d.key, name: name.value.trim(), aliases: aliases.value, voice: !!voice.checked };
+      if (d.category === 'computer' && mac.value.trim()) body.wol_mac = mac.value.trim();
+      try { const r = await post('/api/v2/device_names', body); done(); toast(`Renamed: ${r.label}. Try "${d.category === 'computer' ? 'démarre' : 'allume'} ${r.label}".`); onSnapshot(await api('/api/fabric')); selectDevice(d.key); }
+      catch (e) { out.textContent = e.message; }
+    };
+    if (d.category === 'computer') api('/api/v2/device_names').then(r => { const e = (r.names || []).find(x => x.device_key === d.key); if (e && e.wol_mac) mac.value = e.wol_mac; }).catch(() => {});
+    dlg.append(
+      h('h2', { text: 'Rename ' + (d.original_label || label(d)) }),
+      h('p', { class: 'muted small', text: 'Say or type this name in any order: "démarre PC1", "allume le port USB lampe", "turn off the living room TV". Leave empty to use the discovered name.' }),
+      h('label', { class: 'field' }, h('span', { text: 'Name' }), name),
+      h('label', { class: 'field' }, h('span', { text: 'Other names (comma separated)' }), aliases),
+      d.category === 'computer' ? h('label', { class: 'field' }, h('span', { text: 'Wake-on-LAN MAC address (to start it by voice)' }), mac) : null,
+      h('label', { class: 'row wrap' }, voice, h('span', { text: 'Run on/off orders for this device when I say or type them on my Companion' })),
+      h('p', { class: 'muted small', text: 'Off: the Companion only tells you what it understood. On: on/off orders run at once, with the usual read-back and Undo; risky actions always need the PC.' }),
+      out,
+      h('div', { class: 'modal-actions' }, h('button', { class: 'ghost', type: 'button', onclick: done }, 'Cancel'), h('button', { class: 'primary', type: 'button', onclick: save }, 'Save')));
+    dlg.addEventListener('cancel', e => { e.preventDefault(); done(); });
+    document.body.append(dlg); dlg.showModal(); name.focus();
   }
   async function pcfull(d, btn) {
     btn.disabled = true; btn.textContent = 'Checking…';

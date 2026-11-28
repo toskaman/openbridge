@@ -121,6 +121,10 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
         doc = _parse_local(server, parse_fn, text, cmd)
     except CMD.CommandError as e:
         return 'escalation_required', prefix + 'Could not parse that (%s).' % e
+    from src.runtime import device_names as _DN
+    ran = _DN.run_if_allowed(server, doc, cmd.get('lang') or 'en')     # owner allowed voice orders for that device
+    if ran is not None:
+        return ran[0], prefix + ran[1]
     status = doc.get('status')
     if status not in ('resolved', 'needs_clarification', 'unsupported', 'escalation_required'):
         status = 'escalation_required'

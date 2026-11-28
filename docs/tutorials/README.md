@@ -9,6 +9,7 @@ Blackview BV9300 Pro (Android 13) on 28 November 2026 ([evidence](../evidence/co
 | 2 | [Your first custom screen](02-first-custom-screen.md) | 5 min | a paired Companion |
 | 3 | [Change your screen from the phone](03-edit-on-the-phone.md) | 3 min | a custom screen from tutorial 2 |
 | 4 | [Keep the Companion up to date](04-update-the-companion.md) | 2 min | the phone connected to the PC |
+| 5 | [Name your devices and talk to them](05-name-and-talk.md) | 3 min | discovered devices, a paired Companion |
 
 Something went wrong? [Troubleshooting](../TROUBLESHOOTING.md), including
 [what each message on the Companion means](../TROUBLESHOOTING.md#what-the-companion-screen-says-after-a-press).

@@ -54,6 +54,9 @@ def resolve_targets_ex(targets, devices):
                 hits.add(k)
             elif ref == (d.get('category') or '').strip().lower():
                 hits.add(k)
+        if not hits:                                  # the owner's names and aliases ("PC1", "port USB lampe")
+            from src.runtime import device_names as _DN
+            hits = {k for k, d in devices.items() if _DN.ref_matches(t.get('ref') or '', d)}
         if not hits:
             raise CommandError(404, f'no authorized device matches {t.get("ref")!r}')
         rule = 'unique'
@@ -212,7 +215,16 @@ def parse_request(server, body):
             raise ValueError(str(e)) from None
 
     prior = body.get('prior')
+    quick = None
     if prior is None:
+        from src.runtime import device_names as _DN
+        try:
+            quick = _DN.quick_intent(server, text.strip(), lang)     # "démarre le PC1", "allume le port USB lampe"
+        except Exception:  # noqa: BLE001 - names never block the other parsers
+            quick = None
+    if quick is not None:
+        doc = quick
+    elif prior is None:
         from src.glasses import watch_controls as _WC
         _engo = _WC.match_engo_watch_command(text.strip(), lang_hint=lang)
         if _engo is not None:

@@ -350,6 +350,10 @@ class AndroidAdapter:
                 known = ports.get(serial)
                 if known and f'{serial} tcp:{known} tcp:47800' in listed:
                     return f'http://127.0.0.1:{known}'
+                reuse = re.search(r'^%s tcp:(\d+) tcp:47800$' % re.escape(serial), listed, re.M)
+                if reuse and 1024 < int(reuse.group(1)) < 65536:     # a forward left by an earlier run: reuse, never pile up
+                    ports[serial] = int(reuse.group(1))
+                    return f'http://127.0.0.1:{ports[serial]}'
                 out = self._run(['-s', serial, 'forward', 'tcp:0', 'tcp:47800']).strip()
                 if not out.isdigit() or not 1024 < int(out) < 65536:
                     raise ValueError('ADB did not allocate a forward port')

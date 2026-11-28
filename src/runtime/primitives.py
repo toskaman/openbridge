@@ -20,6 +20,25 @@ import hashlib
 R = ReversibilityClass
 
 
+def wake_on_lan(mac, send=None):
+    """Send the standard magic packet (6 x FF + 16 x MAC) to UDP 9 on the limited broadcast address. Returns targets."""
+    import socket
+    raw = bytes.fromhex(mac.replace(':', '').replace('-', ''))
+    if len(raw) != 6:
+        raise ValueError('MAC must have 6 bytes')
+    packet = b'\xff' * 6 + raw * 16
+    targets = [('255.255.255.255', 9), ('255.255.255.255', 7)]
+    if send is not None:
+        for t in targets:
+            send(packet, t)
+        return [f'{h}:{p}' for h, p in targets]
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        for t in targets:
+            s.sendto(packet, t)
+    return [f'{h}:{p}' for h, p in targets]
+
+
 class PrimitiveError(Exception):
     """Refusal before anything was attempted (status: BLOCKED)."""
     def __init__(self, code, message):
@@ -140,6 +159,12 @@ PRIMITIVES = {p.primitive_id: p for p in (
                      ('owner consent for this command',), ('owner-linked Tuya key', 'value in the command allowlist', 'manual moves end with stop after <= 3 s'),
                      ('device acted on the command',), 'status read after the command; momentary commands report verified=null', '',
                      R.IRREVERSIBLE.value, ('NOT_LINKED', 'BLOCKED'), 30, 'single-per-device', True),
+    ActionDescriptor('wake_on_lan', 'Start a computer with a Wake-on-LAN magic packet (MAC entered by the owner)',
+                     {'type': 'object', 'properties': {}, 'additionalProperties': False},
+                     ('owner consent', 'MAC address entered by the owner when naming the computer'),
+                     ('computer present in the graph', 'Wake-on-LAN enabled in its firmware'),
+                     ('computer powers on',), 'packet sent on the local broadcast; the computer answering on the network later is the read-back',
+                     '', R.NONE.value, ('NOT_CONFIGURED', 'BLOCKED'), 10, 'single-per-device', True),
     ActionDescriptor('ha_set', 'Change one Home Assistant device (on/off, brightness, colour temperature, colour, volume, mute, target temperature, mode, fan speed) with read-back and exact Undo',
                      {'type': 'object', 'properties': {'action': _s('string', enum=['turn_on', 'turn_off', 'set_brightness', 'set_color_temp', 'set_color', 'set_volume', 'set_mute', 'set_temperature', 'set_mode', 'set_speed']),
                                                        'value': _s('number'), 'mode': _s('string', maxLength=16)}, 'required': ['action'], 'additionalProperties': False},
@@ -722,6 +747,17 @@ class Executor:
             raise PrimitiveError('RESTORE_NOT_EXACT', 'restored %r, expected the recorded before value' % (r['restored'],))
         return 'REVERTED', None, r['restored'], True, r
 
+    def _wake_on_lan(self, key, params):
+        from src.runtime import device_names
+        dev = self._device(key)
+        if dev.get('category') != 'computer':
+            raise PrimitiveError('BLOCKED', 'Wake-on-LAN is for computers')
+        mac = ((device_names.load(self.ctx).get(key) or {}).get('wol_mac') or '')
+        if not device_names.MAC.match(mac):
+            raise PrimitiveError('NOT_CONFIGURED', 'enter its MAC address when you name this computer (Devices > Rename)')
+        sent = wake_on_lan(mac)
+        return 'EXECUTED_UNVERIFIED', None, None, False, {'sent_to': sent, 'note': 'the computer answering on the network later is the read-back'}
+
     def _tuya(self):
         v = (self.ctx.fabric_adapters(('tuya',)) or {}).get('tuya')
         if v is None:
@@ -1155,7 +1191,7 @@ class Executor:
             raise ValueError(f'HASH_MISMATCH: device has {digest[:16]}.., expected {want[:16]}..')
         return 'EXECUTED', None, remote, True, {'remote': remote, 'sha256': want, 'bytes': len(data)}
 
-    RUNNERS = {'ha_set': _ha_act, 'ha_command': _ha_act, 'ha_undo': _ha_undo, 'device_capabilities': _device_capabilities, 'device_action': _device_action, 'device_macro': _device_macro, 'tuya_command': _tuya_command, 'pc_job': _pc_job, 'pc_open_url': _pc_open_url, 'pc_place_file': _pc_place_file, 'pc_wallpaper': _pc_wallpaper, 'tuya_setting': _tuya_setting, 'tuya_undo': _tuya_undo, 'visual_readback': _visual, 'diagnostic_probe': _probe, 'diagnostic_report': _report, 'watch_start': _watch_start, 'watch_stop': _watch_stop,'read_facts': _read_facts, 'bounded_discovery': _bounded_discovery, 'relay_ble_scan': _relay_ble_scan,
+    RUNNERS = {'wake_on_lan': _wake_on_lan, 'ha_set': _ha_act, 'ha_command': _ha_act, 'ha_undo': _ha_undo, 'device_capabilities': _device_capabilities, 'device_action': _device_action, 'device_macro': _device_macro, 'tuya_command': _tuya_command, 'pc_job': _pc_job, 'pc_open_url': _pc_open_url, 'pc_place_file': _pc_place_file, 'pc_wallpaper': _pc_wallpaper, 'tuya_setting': _tuya_setting, 'tuya_undo': _tuya_undo, 'visual_readback': _visual, 'diagnostic_probe': _probe, 'diagnostic_report': _report, 'watch_start': _watch_start, 'watch_stop': _watch_stop,'read_facts': _read_facts, 'bounded_discovery': _bounded_discovery, 'relay_ble_scan': _relay_ble_scan,
                'relay_revoke': _relay_revoke, 'android_optional_app_state': _app_state, 'undo_transaction': _undo,
                'session_cleanup': _session_cleanup, 'screen_capture': _screen_capture, 'capture_send': _capture_send,
                'capture_montage': _capture_montage, 'file_pull': _file_pull, 'file_push': _file_push,

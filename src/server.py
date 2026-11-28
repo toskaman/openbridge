@@ -433,6 +433,8 @@ class Handler(BaseHTTPRequestHandler):
                         self.server.fabric_snapshot=snap
                     from src.runtime import auto_probe
                     auto_probe.start(self.server)        # read-only: what each Android device can do (volume range...)
+                from src.runtime import device_names
+                device_names.apply(self.server)          # the owner's names on the fresh discovery
                 return self.reply(200,snap)
             if self.path.startswith('/api/agent-'):
                 agent=self.server.agent
