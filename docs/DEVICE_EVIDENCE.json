@@ -1396,5 +1396,37 @@
   "status": "VERIFIED",
   "test_id": "companion-bench-phone",
   "test_utc": "2026-11-28T17:31:32Z"
+ },
+ {
+  "commit_sha": "884b52f79aa5bfb3db286ea655f612cdce21f061",
+  "companion_version": "0.16.0",
+  "device_alias": "BV9300 Pro (USB)",
+  "environment": "REAL_HARDWARE",
+  "evidence": [
+   "docs/evidence/device-names-28nov.md"
+  ],
+  "independent_oracle": "PC drain log and the phone's screen read separately for each typed order",
+  "integration": "NATIVE_COMPANION",
+  "limitations": [
+   "typed orders only (no voice clip)",
+   "Wake-on-LAN refused for lack of a MAC: no computer was started",
+   "n=1 phone"
+  ],
+  "operations": [
+   "computers renamed PC1 / PC2 on the PC",
+   "typed 'demarre le PC2' understood as Wake PC2, not run (orders not allowed)",
+   "two names in one line answered with 'Lequel : PC1, PC2 ?'",
+   "'demarre le pc un' run through approve/execute, Wake-on-LAN refused without MAC"
+  ],
+  "os_version": "Android 13",
+  "permissions": [
+   "owner USB adb",
+   "owner allowed orders for PC1 only"
+  ],
+  "platform": "OpenBridge Companion 0.16.0 + device names",
+  "public_device_id": "phone-bv9300-01",
+  "status": "VERIFIED",
+  "test_id": "device-names-phone",
+  "test_utc": "2026-11-28T18:46:00Z"
  }
 ]

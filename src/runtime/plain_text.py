@@ -34,6 +34,8 @@ TEXT = {
         'edit_not_offered': 'That control is not offered for this screen',
         'edit_gone': 'That control is no longer on the screen',
         'edit_already': '"{label}" is already on the screen',
+        'wol_missing': 'add its MAC address in Rename on the PC to start it',
+        'blocked': 'refused: {why}',
     },
     'fr': {
         'done': 'fait',
@@ -59,6 +61,8 @@ TEXT = {
         'edit_not_offered': "Ce contrôle n'est pas proposé pour cet écran",
         'edit_gone': "Ce contrôle n'est plus sur l'écran",
         'edit_already': '« {label} » est déjà sur l\'écran',
+        'wol_missing': 'ajoutez son adresse MAC dans Renommer sur le PC pour le démarrer',
+        'blocked': 'refusé : {why}',
     },
 }
 
