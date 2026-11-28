@@ -427,6 +427,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.server.fabric_registry=_
                 if 'android' in providers:
                     self.server.restore_relays()
+                    paired=[(rid,r.get('device_key')) for rid,r in (self.server.relays.relays or {}).items()]
+                    if fabric_discovery.merge_paired(_,paired,self.server.fabric_salt):   # one entry per paired phone
+                        snap=dict(_.snapshot(),**{k:snap[k] for k in ('providers','elapsed_ms','generated_at') if k in snap})
+                        self.server.fabric_snapshot=snap
                 return self.reply(200,snap)
             if self.path.startswith('/api/agent-'):
                 agent=self.server.agent
@@ -584,6 +588,33 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
         caps = status.get('capabilities')
         if isinstance(caps, list):
             relay['capabilities'] = {c for c in caps if isinstance(c, str)}
+        lang = status.get('language')
+        if isinstance(lang, str) and lang[:2].lower() in ('en', 'fr'):
+            relay['language'] = lang[:2].lower()          # result lines on that screen use its language
+
+    def refresh_presence(device_key):
+        """Cheap re-proof that an ADB device is still attached (one `adb devices`), used when a press finds its route
+        lease stale (USB/Wi-Fi leases last 60 s). Only a device adb lists as `device` is refreshed; anything else stays
+        stale and the press is refused as before. Returns True when the device was refreshed."""
+        from src.fabric.contracts import now as fabric_now
+        reg = server.fabric_registry
+        dev = reg.devices.get(device_key) if reg else None
+        handles = set((dev or {}).get('handles', {}).values())
+        if not handles:
+            return False
+        try:
+            attached = {d['id'] for d in server.android.discover().get('devices', []) if d.get('state') == 'device'}
+        except Exception:  # noqa: BLE001 - a failed probe keeps the route stale, never raises into a press
+            return False
+        if not handles & attached:
+            return False
+        seen = fabric_now()
+        dev['last_seen'] = seen
+        for d in (server.fabric_snapshot or {}).get('devices', []):
+            if d.get('key') == device_key:
+                d['last_seen'] = seen
+        return True
+    server.refresh_presence = refresh_presence
 
     def restore_relays(transport_factory=fabric_relay.http_transport):
         """Re-enroll stored pairings whose device is attached again; each is proven with a signed get_status.
@@ -828,6 +859,36 @@ def start_windows_bridge(port=9876):
     return bridge.start()
 
 
+def owner_server(port=18765, broker=None, agent=False):
+    """The server as the owner runs it: saved Companion pairings, PC consent, remembered Wi-Fi adb devices and the
+    simulated sandbox journal, all under %LOCALAPPDATA%/OpenBridge. `python -m src.server` and `openbridge serve`
+    both start this, so a pairing made with one is there with the other."""
+    private_root = Path(os.environ.get('LOCALAPPDATA', str(Path.home() / '.local/share'))) / 'OpenBridge'
+    demo_engine = None
+    try:
+        demo_engine = TransactionEngine(private_root / 'simulated-transactions.sqlite', SimulatedSetting(private_root / 'simulated-setting.sqlite'))
+    except (TransactionBlocked, OSError, sqlite3.Error):
+        print('Simulated transaction journal unavailable; read-only inventory remains available.', flush=True)
+    agent_dir = private_root / 'agent' if agent and broker is not None else None
+    from src.fabric.credential_vault import Vault
+    from src.fabric.relay_store import RelayStore
+    relay_store = RelayStore(private_root / 'relays.json', Vault()) if os.environ.get('OPENBRIDGE_RELAY_STORE', '1') != '0' else None
+    if relay_store is not None and not relay_store.enabled:
+        print('No OS vault: Companion pairings stay in memory (re-pair after a restart).', flush=True)
+    from src.fabric.pc_consent import PcConsentStore
+    pc_consent = PcConsentStore(private_root / 'pc_full_control.json')
+    return create_server(port, model_broker=broker, demo_engine=demo_engine, agent_dir=agent_dir, relay_store=relay_store,
+                         pc_consent=pc_consent, adb_remember=private_root / 'adb_known.json')
+
+
+def banner(server):
+    """One honest start line: real devices are controlled; the sandbox and the AI model are said as they are."""
+    paired = len(server.relay_store.load()) if getattr(server, 'relay_store', None) is not None else 0
+    model = 'local model on' if getattr(server, 'model_broker', None) is not None else 'no local model'
+    return (f'OpenBridge: http://127.0.0.1:{server.server_port} (real devices, owner-approved actions; '
+            f'{paired} paired Companion(s); {model}; demo sandbox SIMULATED)')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', type=int, default=18765)
@@ -840,28 +901,14 @@ def main():
     if args.local_meta:
         broker=GlimmerBroker() if args.glimmer else LocalMetaBroker()
         registry.require(broker.model_id,broker.endpoint)
-    private_root = Path(os.environ.get('LOCALAPPDATA', str(Path.home() / '.local/share'))) / 'OpenBridge'
-    demo_engine=None
-    try:
-        demo_engine=TransactionEngine(private_root/'simulated-transactions.sqlite',SimulatedSetting(private_root/'simulated-setting.sqlite'))
-    except (TransactionBlocked,OSError,sqlite3.Error):
-        print('Simulated transaction journal unavailable; read-only inventory remains available.',flush=True)
-    agent_dir=private_root/'agent' if args.agent and args.local_meta else None
-    from src.fabric.credential_vault import Vault
-    from src.fabric.relay_store import RelayStore
-    relay_store = RelayStore(private_root / 'relays.json', Vault()) if os.environ.get('OPENBRIDGE_RELAY_STORE', '1') != '0' else None
-    if relay_store is not None and not relay_store.enabled:
-        print('No OS vault: Companion pairings stay in memory (re-pair after a restart).', flush=True)
-    from src.fabric.pc_consent import PcConsentStore
-    pc_consent = PcConsentStore(private_root / 'pc_full_control.json')
-    with create_server(args.port, model_broker=broker,demo_engine=demo_engine,agent_dir=agent_dir,relay_store=relay_store,pc_consent=pc_consent,adb_remember=private_root / 'adb_known.json') as server:
+    with owner_server(args.port, broker=broker, agent=args.agent) as server:
         if args.windows_bridge:
             server.windows_bridge=start_windows_bridge()
         from src.runtime import command_drain
         command_drain.start(server)   # Companion typed/spoken orders -> parse -> report back
         from src.ai import oracle as Oracle
         threading.Thread(target=Oracle.warmup, name='oracle-warmup', daemon=True).start()
-        print(f'OpenBridge: http://127.0.0.1:{server.server_port} (SIMULATED; read-only)', flush=True)
+        print(banner(server), flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

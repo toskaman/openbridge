@@ -121,6 +121,22 @@ def ingest_android(registry, adapter, salt):
             registry.capability(key, Capability('inspect', 'read', 'BLOCKED', device['transport'], f'adb state {device["state"]}'))
 
 
+def merge_paired(registry, paired, salt):
+    """One device per paired Companion. `paired` is [(relay_id, adb_handle)]: the pairing proves that the phone
+    announcing that relay id over mDNS is the phone attached over adb, so the mDNS entry is folded into the adb one
+    (whose key profiles use). Returns how many devices were merged."""
+    merged = 0
+    for rid, handle in paired:
+        if not isinstance(rid, str) or not handle:
+            continue
+        ident = Identifier('companion_relay', opaque('companion_relay', rid.lower(), salt), True)
+        adb = next((k for k, d in registry.devices.items() if handle in (d.get('handles') or {}).values()), None)
+        announced = next((k for k, d in registry.devices.items() if ident in d['identifiers'] and k != adb), None)
+        if adb and announced and registry.merge(adb, announced):
+            merged += 1
+    return merged
+
+
 def run(adapters, salt, providers=('mdns', 'ssdp', 'android', 'freebox'), mdns_timeout=2.5, mdns_fn=mdns.discover):
     started = time.monotonic()
     registry, report = Registry(), {}

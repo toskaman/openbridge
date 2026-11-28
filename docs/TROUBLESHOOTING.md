@@ -79,6 +79,22 @@ variable named by `--api-key-env`, and redirects are refused by design. See
   receipt). Wake the watch and re-issue the command once it is awake.
 - Pair requests are rate-limited to 1 per 5 s — wait and retry.
 
+## What the Companion screen says after a press
+
+The result line is written in the screen's language (French or English, as set on the Companion).
+
+| Message | What happened | What to do |
+|---|---|---|
+| device not reachable; is it on and connected? | no link to the device (adb, Wi-Fi, relay) | turn it on, plug it in or run Discover on the Devices page |
+| device did not answer just now; press again | the device was idle past its 60 s lease and `adb devices` did not list it | check the cable or Wi-Fi debugging, then press again |
+| OpenBridge has not measured this setting yet | a read-only probe (volume range) failed or is not available on this route | run Discover on the Devices page, then press again |
+| not allowed on this device yet (Devices page) | the link does not grant control | allow control for that device on the Devices page |
+| turned off by your settings on the PC | a policy on the PC blocks it | change the setting on the PC |
+| last try unclear; check the device, then press again | the previous run ended without a read-back | look at the device, then press again |
+
+A device idle for more than a minute is re-checked with one `adb devices` before a press is refused, and a volume
+slider measures the volume range once (read-only probe) the first time it is used.
+
 ## Companion app build
 
 ```sh

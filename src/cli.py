@@ -2691,11 +2691,13 @@ def cmd_serve(args):
             signal.signal(sig, _handler)
         except (OSError, ValueError):
             pass
-    with server_mod.create_server(port) as server:
+    # Same server as `python -m src.server`: saved pairings, PC consent and remembered adb devices are loaded, so a
+    # Companion paired from one entry point is there from the other (they used to differ: no pairings here).
+    factory = server_mod.create_server if os.environ.get('OPENBRIDGE_SERVE_EPHEMERAL') == '1' else server_mod.owner_server
+    with factory(port) as server:
         from src.runtime import command_drain
         command_drain.start(server)   # Companion typed/spoken orders -> parse -> report back
-        sys.stderr.write('OpenBridge serving http://127.0.0.1:%s (headless=%s)\n'
-                         % (server.server_port, bool(getattr(args, 'headless', False))))
+        sys.stderr.write('%s (headless=%s)\n' % (server_mod.banner(server), bool(getattr(args, 'headless', False))))
         thread = threading.Thread(target=server.serve_forever, kwargs={'poll_interval': 0.2},
                                   daemon=True)
         thread.start()

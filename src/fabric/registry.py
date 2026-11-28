@@ -114,6 +114,40 @@ class Registry:
         with self._lock:
             self.links[(link.parent, link.child, link.transport, link.source)] = link
 
+    def merge(self, keep, drop):
+        """Fold device `drop` into `keep` when the two are proven to be one device (for example a paired Companion
+        seen once over adb and once by its own mDNS announcement). `keep` keeps its key, so profiles and links that
+        name it survive; identifiers, observations, capabilities, handles and links of `drop` move over."""
+        import dataclasses
+        with self._lock:
+            if keep == drop or keep not in self.devices or drop not in self.devices:
+                return False
+            a, b = self.devices[keep], self.devices.pop(drop)
+            a['identifiers'] |= b['identifiers']
+            a['weak'] |= b['weak']
+            for field, bucket in b['observations'].items():
+                for source, obs in bucket.items():
+                    a['observations'].setdefault(field, {}).setdefault(source, obs)
+            for k, cap in b['capabilities'].items():
+                a['capabilities'].setdefault(k, cap)
+            if b.get('handles'):
+                a.setdefault('handles', {})
+                for transport, handle in b['handles'].items():
+                    a['handles'].setdefault(transport, handle)
+            if CATEGORY_RANK.get(b['category'], 0) > CATEGORY_RANK.get(a['category'], 0):
+                a['category'] = b['category']
+            if a['label'] in ('Device', '') or a['label'].startswith(('Android device', 'Android emulator')):
+                a['label'] = b['label']
+            a['last_seen'] = max(a['last_seen'], b['last_seen'])
+            links = {}
+            for (parent, child, transport, source), link in self.links.items():
+                parent, child = (keep if parent == drop else parent), (keep if child == drop else child)
+                if parent != child:
+                    links[(parent, child, transport, source)] = dataclasses.replace(link, parent=parent, child=child)
+            self.links = links
+            self.hints = {h for h in (frozenset(keep if x == drop else x for x in h) for h in self.hints) if len(h) == 2}
+            return True
+
     def best_value(self, key, field):
         """Prefer verified direct reads over third-party reports; never invent missing fields."""
         obs = self.devices[key]['observations'].get(field)
