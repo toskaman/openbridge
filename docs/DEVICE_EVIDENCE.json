@@ -1365,5 +1365,36 @@
   "status": "VERIFIED",
   "test_id": "companion-layout-v3-phone",
   "test_utc": "2026-11-28T16:16:00Z"
+ },
+ {
+  "commit_sha": "5f4b6cd4a2e1b638e0940ba0d616df8ce6a0d1ca",
+  "companion_version": "0.16.0",
+  "device_alias": "BV9300 Pro (USB)",
+  "environment": "REAL_HARDWARE",
+  "evidence": [
+   "docs/evidence/companion-bench-28nov.md"
+  ],
+  "independent_oracle": "bench reads the phone's result line (uiautomator) and the PC's press history separately; dumpsys package for the update",
+  "integration": "NATIVE_COMPANION",
+  "limitations": [
+   "phone only",
+   "TV controls generated but not pressed",
+   "n=1 device, 1 run"
+  ],
+  "operations": [
+   "Companion updated from the PC to 0.16.0 (adb install -r), pairing kept",
+   "automatic read-only probe after discovery made the phone volume slider ready",
+   "generated screen applied, 2 long presses EXECUTED, result lines in French"
+  ],
+  "os_version": "Android 13",
+  "permissions": [
+   "owner USB adb",
+   "owner consent on update and apply"
+  ],
+  "platform": "OpenBridge Companion 0.16.0 (Android phone) + dev/companion_bench.py",
+  "public_device_id": "phone-bv9300-01",
+  "status": "VERIFIED",
+  "test_id": "companion-bench-phone",
+  "test_utc": "2026-11-28T17:31:32Z"
  }
 ]

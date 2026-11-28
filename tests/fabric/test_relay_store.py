@@ -108,6 +108,9 @@ class Restore(unittest.TestCase):
         srv, out = self.server(s, Updated())
         self.assertEqual(out, [('relay-abc123', 'RESTORED')])
         self.assertIn('controls_v3', srv.relays.relays['relay-abc123']['capabilities'])
+        srv.relays.relays['relay-abc123']['capabilities'] = {'remote_controls'}          # app updated again, no restart
+        self.assertEqual(srv.restore_relays(transport_factory=lambda url: Updated()), [('relay-abc123', 'REFRESHED')])
+        self.assertIn('controls_v3', srv.relays.relays['relay-abc123']['capabilities'])
 
     def test_aead_pairing_is_restored_sealed(self):
         s = store(); s.save('relay-abc123', 'SER1', KEY, {'capabilities': ['remote_controls', 'aead1']}, 'aead1')

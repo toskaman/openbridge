@@ -25,7 +25,7 @@ def main(serial=os.environ.get('OPENBRIDGE_PHONE_SERIAL',''),node='2107113SG',ta
         page.get_by_role('button',name='Topology list').click()
         expect(page.locator('#fabric-meta')).to_contain_text('DEVICE(S)',timeout=60000)
         page.locator('#fabric-tree .fabric-node',has_text=node).first.click()
-        page.get_by_role('button',name='Use as Bluetooth relay').click()
+        page.get_by_role('button',name='Pair the Companion').click()
         expect(page.locator('#relay-code')).to_be_visible(timeout=20000)
         page.locator('#relay-code').fill(screen_code(serial))
         page.get_by_role('button',name='Pair',exact=True).click()

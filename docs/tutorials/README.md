@@ -1,0 +1,14 @@
+# Tutorials
+
+Short guides, one task each. Every step names the button you press. Screenshots come from a real run on a
+Blackview BV9300 Pro (Android 13) on 28 November 2026 ([evidence](../evidence/companion-layout-v3-28nov.md)).
+
+| # | Tutorial | Time | You need |
+|---|---|---|---|
+| 1 | [Put the Companion on your phone](01-install-the-companion.md) | 5 min | an Android phone, a USB cable (or Wi-Fi debugging) |
+| 2 | [Your first custom screen](02-first-custom-screen.md) | 5 min | a paired Companion |
+| 3 | [Change your screen from the phone](03-edit-on-the-phone.md) | 3 min | a custom screen from tutorial 2 |
+| 4 | [Keep the Companion up to date](04-update-the-companion.md) | 2 min | the phone connected to the PC |
+
+Something went wrong? [Troubleshooting](../TROUBLESHOOTING.md), including
+[what each message on the Companion means](../TROUBLESHOOTING.md#what-the-companion-screen-says-after-a-press).

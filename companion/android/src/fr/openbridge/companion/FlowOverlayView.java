@@ -76,6 +76,7 @@ public class FlowOverlayView extends View {
 
     /** One message crossed the link. Any thread. */
     public void flow(int dir, String what, long bytes) {
+        if (!VoiceOrbView.moving()) return;               // "Remove animations": no comets
         Event e = new Event(); e.dir = dir == OUT ? OUT : IN; e.label = what == null ? "?" : what; e.bytes = Math.max(0, bytes);
         synchronized (queue) { if (queue.size() < 256) queue.add(e); }
         postInvalidateOnAnimation();
