@@ -184,6 +184,14 @@ Every result is in the public [evidence registry](docs/DEVICE_EVIDENCE.json). Em
 
 <p align="center"><a href="docs/partners/HARDWARE_PARTNERS.md">Learn more about our partners →</a></p>
 
+## Acknowledgements
+
+A special thank you to **Simon Peyton Jones** for his generous support of OpenBridge.
+
+His generosity and encouragement mean a great deal to this independent open-source initiative and help make continued development possible.
+
+We are sincerely grateful for his support.
+
 ---
 
 <a id="for-device-makers"></a>
