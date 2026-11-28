@@ -21,6 +21,18 @@ jobs:
         run: python -m unittest -v tests.unit.test_partner_commitments
       - run: python -m unittest discover -s tests -v
       - run: python -m compileall -q src tests
+  whats-new:
+    # AGENTS.md: every change adds a "What's new" entry (README.md + README.fr.md) and a CHANGELOG line.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14.4'
+      - run: python -m dev.check_whats_new --base origin/${{ github.base_ref }}
   bench:
     # Micro-benchmarks with absolute ceilings (dependency-free); fails on gross regressions only.
     runs-on: ubuntu-24.04

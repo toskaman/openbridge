@@ -30,5 +30,19 @@ class WhatsNew(unittest.TestCase):
         self.assertEqual(get('README.md'), get('README.fr.md'))
 
 
+
+class WhatsNewGate(unittest.TestCase):
+    """dev/check_whats_new.py: a pull request without a new entry fails CI."""
+    def test_gate(self):
+        from dev.check_whats_new import missing
+        old = "<!-- whatsnew:start -->\n\n- `2026-11-27 15:55` **Old:** x.\n<!-- whatsnew:end -->"
+        new = old.replace('\n\n- `2026', "\n\n- `2026-11-28 15:59` **New:** y.\n- `2026")
+        base = {'README.md': old, 'README.fr.md': old}
+        self.assertEqual(missing(base, base, set()), [])
+        self.assertEqual(len(missing(base, base, {'src/x.py'})), 3)
+        self.assertEqual(missing(base, {'README.md': new, 'README.fr.md': new}, {'src/x.py', 'README.md', 'README.fr.md', 'CHANGELOG.md'}), [])
+        self.assertEqual(len(missing(base, {'README.md': new, 'README.fr.md': old}, {'README.md', 'CHANGELOG.md'})), 1)
+
+
 if __name__ == '__main__':
     unittest.main()

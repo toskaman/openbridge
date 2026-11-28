@@ -26,6 +26,8 @@ Every change that ships (feature, partner, doc, fix people would notice) adds on
 4. Also add the matching `CHANGELOG.md` line under `## Unreleased`.
 5. Update affected hardware partner pages/docs (`docs/partners/*.md`, `docs/partners/<partner>/README.md`, `docs/GLASSES.md`, `docs/ANDROID_COMPANION.md`), `docs/api/openapi.json` (if API changed), and run `tests.unit.test_whats_new` + `tests.unit.test_partner_commitments` + `python -m dev.device_registry --check` before pushing/merging to GitHub.
 6. `tests/unit/test_whats_new.py` checks the format, the order and that both languages match.
+7. CI enforces it: the `whats-new` job (`python -m dev.check_whats_new --base origin/main`) fails any pull request
+   that does not add a dated entry to both READMEs and a CHANGELOG line. Run it locally before pushing.
 
 ## Glasses: what the hardware is missing goes to ENGO (always)
 
