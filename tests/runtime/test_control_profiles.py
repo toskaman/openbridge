@@ -38,7 +38,7 @@ class ControlProfiles(unittest.TestCase):
         self.assertEqual(code, 200)
         prof = st['screens']['r-watch']['profiles'][0]
         self.assertEqual((prof['name'], len(prof['buttons'])), ('Movie night', 2))
-        self.assertEqual(st['max_buttons'], 12)
+        self.assertEqual((st['max_buttons'], st['max_buttons_legacy']), (32, 12))
         self.assertNotIn('pc_run', st['bindable_skills'])
         code, body = self.save('Film', [VOL_UP], pid)
         self.assertEqual((code, body['profile']['name'], len(body['profile']['buttons'])), (200, 'Film', 1))
@@ -81,7 +81,7 @@ class ControlProfiles(unittest.TestCase):
             [dict(VOL_UP, label='')],
             [dict(VOL_UP, label='x' * 41)],
             [dict(VOL_UP, device=None)],                                          # targeted action without a device
-            [dict(VOL_UP, label='V%d' % i) for i in range(13)],                  # more than a screen shows
+            [dict(VOL_UP, label='V%d' % i) for i in range(33)],                  # more than a screen shows
         ]
         for buttons in bad:
             code, _ = self.save('Bad', buttons)

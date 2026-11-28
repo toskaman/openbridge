@@ -1,0 +1,40 @@
+{
+  "$schema": "https://raw.githubusercontent.com/toskaman/openbridge/main/docs/schemas/openbridge-ui.schema.json",
+  "openbridge_ui": 1,
+  "name": "Living room",
+  "description": "TV and robot vacuum on one phone screen, two tabs.",
+  "theme": { "accent": "violet", "background": "glass", "radius": 18, "density": "normal" },
+  "columns": 2,
+  "pages": [
+    {
+      "name": "TV",
+      "icon": "tv",
+      "sections": [
+        {
+          "name": "Living room TV",
+          "controls": [
+            { "label": "Screen", "type": "switch", "action": "tv_wake", "off": { "action": "tv_sleep" }, "device": "Android TV", "icon": "power", "size": "wide" },
+            { "label": "Volume", "type": "slider", "action": "tv_volume_set", "slide": "value", "min": 0, "max": 60, "step": 5, "device": "Android TV", "icon": "volume", "size": "wide" },
+            { "label": "Vol +", "action": "tv_volume_step", "options": { "direction": "up" }, "device": "Android TV", "icon": "plus" },
+            { "label": "Vol −", "action": "tv_volume_step", "options": { "direction": "down" }, "device": "Android TV", "icon": "minus" },
+            { "label": "YouTube", "action": "app_launch", "options": { "package": "com.google.android.youtube.tv" }, "device": "Android TV", "icon": "app", "color": "red" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cleaning",
+      "icon": "clean",
+      "sections": [
+        {
+          "name": "Robot vacuum",
+          "controls": [
+            { "label": "Start", "action": "vacuum_command", "options": { "command": "start" }, "device": "Robot vacuum (Tuya)", "icon": "play", "color": "green" },
+            { "label": "Pause", "action": "vacuum_command", "options": { "command": "pause" }, "device": "Robot vacuum (Tuya)", "icon": "pause", "color": "amber" },
+            { "label": "Back to dock", "type": "confirm", "action": "vacuum_command", "options": { "command": "dock" }, "device": "Robot vacuum (Tuya)", "icon": "dock", "size": "wide" }
+          ]
+        }
+      ]
+    }
+  ]
+}

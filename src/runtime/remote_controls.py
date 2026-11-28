@@ -24,6 +24,7 @@ Evidence chain: each history entry records request_id, the device's monotonic se
 touch info (tool type, pressure, size), invocation_id and transaction_id. That data is what isolates phantom touches
 from a request loop (open defect: 2 taps -> 16 executions, 28 Oct).
 """
+import copy
 import hashlib
 import json
 import secrets
@@ -38,6 +39,9 @@ RECONNECT_PROBE_S = 5      # an offline relay with controls is re-probed at most
 MIN_INTERVAL_S = 0.5              # per control: one invocation per half second at most
 BURST, BURST_WINDOW_S = 3, 10.0   # more presses than this in the window: the control is suspended until re-granted
 REQUEST_TTL_S = 30                # a press older (or further in the future, clock skew) than this is never executed
+SLIDER_BURST = 8                  # sliders send one value per release: a few more adjustments per window are normal
+LOOK_KEYS = ('page', 'section', 'icon', 'color', 'size')
+CONTROL_KEYS = frozenset({'label', 'skill_id', 'target', 'params', 'kind', 'slider', 'off', 'state'} | set(LOOK_KEYS))
 
 
 class RemoteControlError(Exception):
@@ -62,6 +66,7 @@ class RemoteControls:
         self._skill_done = {}    # (relay_id, request_id) -> outcome: at-most-once for skill buttons (bounded)
         self.history = []        # bounded outcome log (no free text from the device)
         self.layouts = {}        # relay_id -> {revision, acked, display: {control_id: {kind, label, value, source}}}
+        self.v3 = {}             # relay_id -> layout v3 options ({columns}) when the screen shows a v3 layout
         self.full_control = {}   # relay_id -> standing owner consent reported by the device (refreshed each poll)
         self._fc_blocked = set() # relay_ids whose full control the PC owner emergency-blocked (device stays master)
         self._lock = threading.Lock()
@@ -88,41 +93,127 @@ class RemoteControls:
             r['online'], r['last_probe'] = False, self.clock()
             raise fabric_relay.RelayError(f'Relay unreachable: {type(error).__name__}') from None
 
-    def set_controls(self, body):
+    def supports_v3(self, rid):
+        """True when the Companion reported layout v3 (sections, look, toggles, sliders, 32 entries) at pairing or in
+        its latest status (capabilities are refreshed by the phone feed). Never contacts the device."""
+        return fabric_relay.CONTROLS_V3 in (self._relay(rid).get('capabilities') or ())
+
+    def _check_action(self, skill, target, params, what):
         from src.runtime.api_v2 import router
         from src.runtime.routing import SKILLS, RouteError
+        if skill not in SKILLS:
+            raise RemoteControlError(400, f'{what}: unknown skill')
+        if SKILLS[skill]['targeted'] and not isinstance(target, str):
+            raise RemoteControlError(400, f'{what}: this skill needs a target device')
+        if not isinstance(params, dict):
+            raise RemoteControlError(400, f'{what}: params must be an object')
+        try:
+            router(self.server)._validate_input(skill, params)
+        except RouteError as e:
+            raise RemoteControlError(400, f'{what}: {e}') from None
+
+    def _check_control(self, c):
+        """One owner control definition (layout v1 to v3). Returns (definition, needs_v3)."""
+        from src.runtime.routing import SKILLS
+        if not isinstance(c, dict) or set(c) - CONTROL_KEYS:
+            raise RemoteControlError(400, 'Each control is {label, skill_id, target?, params[, kind, section, icon, color, size, slider, off, state]}')
+        label, skill, target, params = c.get('label'), c.get('skill_id'), c.get('target'), c.get('params') or {}
+        if not isinstance(label, str) or not 0 < len(label) <= 40:
+            raise RemoteControlError(400, 'Label must be 1-40 characters')
+        kind = c.get('kind', 'button')
+        if kind not in ('button', 'confirm', 'toggle', 'slider'):
+            raise RemoteControlError(400, f'"{label}": unknown control kind')
+        look = {k: c[k] for k in LOOK_KEYS if c.get(k) is not None}
+        for k in ('page', 'section'):
+            if k in look and not (isinstance(look[k], str) and 0 < len(look[k]) <= fabric_relay.MAX_SECTION):
+                raise RemoteControlError(400, f'"{label}": page and section names are 1-{fabric_relay.MAX_SECTION} characters')
+        if look.get('icon', 'power') not in fabric_relay.CONTROL_ICONS or look.get('color', 'cyan') not in fabric_relay.CONTROL_COLORS \
+                or look.get('size', 'normal') not in fabric_relay.CONTROL_SIZES:
+            raise RemoteControlError(400, f'"{label}": unknown icon, color or size')
+        d = {'label': label, 'skill_id': skill, 'target': target, 'params': params, 'ui_kind': kind, 'look': look}
+        if kind == 'slider':
+            s = c.get('slider')
+            if not isinstance(s, dict) or set(s) - {'param', 'min', 'max', 'step'}:
+                raise RemoteControlError(400, f'"{label}": a slider needs {{param, min, max, step}}')
+            prop = (((SKILLS.get(skill) or {}).get('input') or {}).get('properties') or {}).get(s.get('param'))
+            lo, hi, step = s.get('min'), s.get('max'), s.get('step', 1)
+            if not isinstance(prop, dict) or prop.get('type') != 'integer':
+                raise RemoteControlError(400, f'"{label}": this action has no number to slide')
+            ok = all(isinstance(v, int) and not isinstance(v, bool) for v in (lo, hi, step))
+            if not ok or not fabric_relay.SLIDER_RANGE[0] <= lo < hi <= fabric_relay.SLIDER_RANGE[1] or not 1 <= step <= hi - lo \
+                    or lo < prop.get('minimum', lo) or hi > prop.get('maximum', hi):
+                raise RemoteControlError(400, f'"{label}": slider range must fit the action ({prop.get("minimum")}-{prop.get("maximum")})')
+            for v in (lo, hi):
+                self._check_action(skill, target, dict(params, **{s['param']: v}), f'"{label}"')
+            d['slider'] = {'param': s['param'], 'min': lo, 'max': hi, 'step': step}
+            st = c.get('state')
+            d['state'] = st if isinstance(st, int) and not isinstance(st, bool) and lo <= st <= hi else None
+        else:
+            if c.get('slider') is not None:
+                raise RemoteControlError(400, f'"{label}": only sliders take a range')
+            self._check_action(skill, target, params, f'"{label}"')
+        if kind == 'toggle':
+            off = c.get('off')
+            if not isinstance(off, dict) or set(off) - {'skill_id', 'target', 'params'}:
+                raise RemoteControlError(400, f'"{label}": a switch needs an "off" action {{skill_id, target?, params}}')
+            off = {'skill_id': off.get('skill_id'), 'target': off.get('target'), 'params': off.get('params') or {}}
+            self._check_action(off['skill_id'], off['target'], off['params'], f'"{label}" (off)')
+            d['off'] = off
+            d['state'] = c['state'] if isinstance(c.get('state'), bool) else None
+        elif c.get('off') is not None:
+            raise RemoteControlError(400, f'"{label}": only switches take an "off" action')
+        if c.get('state') is not None and kind not in ('toggle', 'slider'):
+            raise RemoteControlError(400, f'"{label}": only switches and sliders keep a state')
+        return d, kind in ('toggle', 'slider')
+
+    def set_controls(self, body):
+        """Owner path: typed controls on a paired Companion.
+
+        body: {relay_id, controls, consent: true[, layout: {columns: 1-3}]}. Each control is
+        {label, skill_id, target?, params} plus, for layout v3 Companions, kind (button, confirm, toggle, slider),
+        look (section, icon, color, size), a slider range on one integer param, or a switch's "off" action.
+        A Companion without layout v3 still gets plain buttons: look fields and sections are dropped; switches,
+        sliders and more than 12 controls are refused with a request to update the Companion."""
         if self.closed:
             raise RemoteControlError(503, 'Remote controls are shut down')
-        if not isinstance(body, dict) or set(body) - {'relay_id', 'controls', 'consent'} or body.get('consent') is not True:
+        if not isinstance(body, dict) or set(body) - {'relay_id', 'controls', 'consent', 'layout'} or body.get('consent') is not True:
             raise RemoteControlError(400, 'relay_id, controls and consent: true are required')
         rid = body.get('relay_id')
         relay = self._relay(rid)
         items = body.get('controls')
-        if not isinstance(items, list) or len(items) > fabric_relay.MAX_CONTROLS:
-            raise RemoteControlError(400, f'At most {fabric_relay.MAX_CONTROLS} controls')
+        if not isinstance(items, list) or len(items) > fabric_relay.MAX_CONTROLS_V3:
+            raise RemoteControlError(400, f'At most {fabric_relay.MAX_CONTROLS_V3} controls')
+        layout = body.get('layout')
+        if layout is not None and (not isinstance(layout, dict) or set(layout) - {'columns', 'theme'} or not (
+                isinstance(layout.get('columns', 1), int) and not isinstance(layout.get('columns', 1), bool)
+                and 1 <= layout.get('columns', 1) <= fabric_relay.MAX_COLUMNS)):
+            raise RemoteControlError(400, 'layout takes {columns: 1-3, theme}')
+        if layout is not None and 'theme' in layout:
+            try:
+                fabric_relay.check_theme(layout['theme'])
+            except fabric_relay.RelayError as e:
+                raise RemoteControlError(400, str(e)) from None
+        defs = [self._check_control(c) for c in items]
+        if len({d['look'].get('page') for d, _ in defs}) > fabric_relay.MAX_PAGES:
+            raise RemoteControlError(400, f'At most {fabric_relay.MAX_PAGES} pages')
+        wants_v3 = any(v3 for _, v3 in defs) or len(defs) > fabric_relay.MAX_CONTROLS
+        v3 = self.supports_v3(rid) if (wants_v3 or layout or any(d['look'] for d, _ in defs)) else False
+        if wants_v3 and not v3:
+            raise RemoteControlError(409, 'Switches, sliders and more than 12 buttons need the current OpenBridge '
+                                          'Companion on this screen; update it, then send again')
         with self._lock:
             self.generation += 1
             gen = self.generation
         fp = _key_fp(relay['key'])
         out = {}
-        for c in items:
-            if not isinstance(c, dict) or set(c) - {'label', 'skill_id', 'target', 'params'}:
-                raise RemoteControlError(400, 'Each control is {label, skill_id, target?, params}')
-            label, skill, target, params = c.get('label'), c.get('skill_id'), c.get('target'), c.get('params') or {}
-            if not isinstance(label, str) or not 0 < len(label) <= 40:
-                raise RemoteControlError(400, 'Label must be 1-40 characters')
-            if skill not in SKILLS:
-                raise RemoteControlError(400, 'Unknown skill')
-            if SKILLS[skill]['targeted'] and not isinstance(target, str):
-                raise RemoteControlError(400, 'This skill needs a target device')
-            try:
-                router(self.server)._validate_input(skill, params)
-            except RouteError as e:
-                raise RemoteControlError(400, str(e)) from None
-            digest = hashlib.sha256(json.dumps([rid, skill, target, params, label], sort_keys=True).encode()).hexdigest()[:10]
+        for d, _ in defs:
+            if not v3:
+                d = dict(d, look={})
+            digest = hashlib.sha256(json.dumps([rid, d['skill_id'], d['target'], d['params'], d['label'], d['ui_kind'],
+                                                d.get('slider'), d.get('off')], sort_keys=True).encode()).hexdigest()[:10]
             cid = f'ctl-{digest}-g{gen}'                 # a re-grant of the same definition gets a new id
-            out[cid] = {'label': label, 'skill_id': skill, 'target': target, 'params': params, 'generation': gen, 'key_fp': fp}
-        return self._install(rid, gen, fp, out)
+            out[cid] = dict(d, generation=gen, key_fp=fp)
+        return self._install(rid, gen, fp, out, v3_layout=(dict(layout or {}) if v3 else None))
 
     def set_manifest_controls(self, rid, specs, revision=None, display=()):
         """V4: controls bound to owner-approved Meta manifests (validated UIViewPlan). Owner path only.
@@ -201,7 +292,29 @@ class RemoteControls:
                         'recipe_id': sid, 'target': None, 'params': {}, 'generation': gen, 'key_fp': fp}
         return self._install(rid, gen, fp, out)
 
-    def _install(self, rid, gen, fp, out, shown=None, revision=None):
+    @staticmethod
+    def _items(out, shown, v3_layout):
+        """Wire entries for set_controls, from grants and display widgets (same ids on a repush)."""
+        items = []
+        for k, v in out.items():
+            c = {'control_id': k, 'label': v['label']}
+            if v.get('ui_kind', 'button') != 'button':
+                c['kind'] = v['ui_kind']
+            if v3_layout is not None:
+                c.update(v.get('look') or {})
+                if v.get('slider'):
+                    c.update(min=v['slider']['min'], max=v['slider']['max'], step=v['slider']['step'])
+                if v.get('state') is not None:
+                    c['state'] = v['state']
+            items.append(c)
+        for k, v in (shown or {}).items():
+            c = {'control_id': k, 'label': v['label'], 'kind': v['kind']}
+            if v['value'] is not None:
+                c['value'] = v['value']
+            items.append(c)
+        return items
+
+    def _install(self, rid, gen, fp, out, shown=None, revision=None, v3_layout=None):
         with self._lock:                                 # owner-update order survives delayed network replies
             if self.closed:
                 raise RemoteControlError(503, 'Remote controls are shut down')
@@ -218,26 +331,21 @@ class RemoteControls:
                 superseded = self.closed or self._grant_versions.get(rid) != gen
             if superseded:
                 return self.state()
-            items = []
-            for k, v in out.items():
-                c = {'control_id': k, 'label': v['label']}
-                if v.get('ui_kind', 'button') != 'button':
-                    c['kind'] = v['ui_kind']
-                items.append(c)
-            for k, v in (shown or {}).items():
-                c = {'control_id': k, 'label': v['label'], 'kind': v['kind']}
-                if v['value'] is not None:
-                    c['value'] = v['value']
-                items.append(c)
-            params = {'controls': items}
+            params = {'controls': self._items(out, shown, v3_layout)}
             if revision is not None:
                 params['revision'] = revision
+            if v3_layout is not None:
+                params['layout'] = v3_layout
             self._send(rid, 'set_controls', params)
             with self._lock:
                 current_relay = self.server.relays.relays.get(rid)
                 if out and not self.closed and self._grant_versions.get(rid) == gen and current_relay and _key_fp(current_relay['key']) == fp:
                     self.grants[rid] = out
                 if not self.closed and self._grant_versions.get(rid) == gen:
+                    if v3_layout is not None:
+                        self.v3[rid] = v3_layout
+                    else:
+                        self.v3.pop(rid, None)
                     if shown or revision is not None:
                         self.layouts[rid] = {'revision': revision, 'acked': None, 'display': dict(shown or {})}
                     else:
@@ -262,20 +370,12 @@ class RemoteControls:
             shown = dict(lay.get('display') or {})
             if not out and not shown:
                 return False
-            items = []
-            for k, v in out.items():
-                c = {'control_id': k, 'label': v['label']}
-                if v.get('ui_kind', 'button') != 'button':
-                    c['kind'] = v['ui_kind']
-                items.append(c)
-            for k, v in shown.items():
-                c = {'control_id': k, 'label': v['label'], 'kind': v['kind']}
-                if v['value'] is not None:
-                    c['value'] = v['value']
-                items.append(c)
-            params = {'controls': items}
+            v3_layout = self.v3.get(rid)
+            params = {'controls': self._items(out, shown, v3_layout)}
             if lay.get('revision') is not None:
                 params['revision'] = lay['revision']
+            if v3_layout is not None:
+                params['layout'] = dict(v3_layout)
         self._send(rid, 'set_controls', params)
         return True
 
@@ -356,6 +456,7 @@ class RemoteControls:
             self.closed = True
             self.grants.clear()
             self.layouts.clear()
+            self.v3.clear()
         self._stop.set()
         t = self._thread
         if t is not None and t is not threading.current_thread():
@@ -413,6 +514,8 @@ class RemoteControls:
             from src.runtime import control_profiles as _CP   # screens with an active custom profile too
             for rid in _CP.pending(self.server):
                 relays.setdefault(rid, set())
+            from src.runtime import custom_ui as _UI          # live reload: a saved custom UI file reaches its screen
+            _UI.reload_tick(self.server, self)
         except Exception:
             pass
         done = 0
@@ -502,7 +605,8 @@ class RemoteControls:
                 with self._lock:                   # burst/interval accounting is shared: decide atomically
                     recent = [x for x in self._recent.get(key, []) if now - x < BURST_WINDOW_S] + [now]
                     self._recent[key] = recent
-                    suspend_now = key not in self.suspended and len(recent) > BURST
+                    burst = SLIDER_BURST if grant.get('ui_kind') in ('slider', 'toggle') else BURST
+                    suspend_now = key not in self.suspended and len(recent) > burst
                     if suspend_now:
                         self.suspended.add(key)
                     suspended = key in self.suspended
@@ -566,17 +670,22 @@ class RemoteControls:
         from src.runtime.routing import RouteError
         rt = router(self.server)
         try:
-            doc = rt.skill_routes(grant['skill_id'], grant['target'])
+            skill_id, target, params = self._effective(grant, req)
+        except RemoteControlError as e:
+            return 'BLOCKED', f"{grant['label']}: {e}"[:80]
+        entry['skill_id'] = skill_id
+        try:
+            doc = rt.skill_routes(skill_id, target)
             if not doc['selected_route_id']:
                 reasons = sorted({r['reason'] for r in doc['routes'] if r['reason']}) or ['no route']
                 raise RouteError(409, 'NO_ROUTE', 'Unavailable: ' + ', '.join(reasons).replace('_', ' '))
             inv_id = 'inv-' + req['request_id']
-            lease = rt.arm({'skill_id': grant['skill_id'], 'target': grant['target'], 'route_id': doc['selected_route_id'],
-                            'params': grant['params'], 'consent': True}, actor=actor, invocation_id=inv_id)
+            lease = rt.arm({'skill_id': skill_id, 'target': target, 'route_id': doc['selected_route_id'],
+                            'params': params, 'consent': True}, actor=actor, invocation_id=inv_id)
             body = {k: lease[k] for k in ('invocation_id', 'route_id', 'lease_id', 'graph_revision')}
-            body.update(skill_id=grant['skill_id'], params=grant['params'], consent=True)
-            if grant['target']:
-                body['target'] = grant['target']
+            body.update(skill_id=skill_id, params=params, consent=True)
+            if target:
+                body['target'] = target
             with self._lock:                         # last revalidation right before the device is touched
                 if self._current_grant(rid, req['control_id']) is not grant:
                     return 'REVOKED', 'This control is no longer authorized'
@@ -584,6 +693,10 @@ class RemoteControls:
             rc = rt.invoke(body, actor=actor)
             entry['transaction_id'] = rc.get('transaction_id')
             outcome = rc.get('state', 'FAILED')
+            if outcome in ('VERIFIED', 'EXECUTED') and grant.get('ui_kind') in ('toggle', 'slider'):
+                with self._lock:                     # the switch / slider position shown again after a repush
+                    if self._current_grant(rid, req['control_id']) is grant:
+                        grant['state'] = (req['value'] == 1) if grant['ui_kind'] == 'toggle' else req['value']
             res_dict = rc.get('result') if isinstance(rc.get('result'), dict) else {}
             if grant['skill_id'] == 'engo_control' and res_dict.get('status'):
                 entry['engo_status'] = res_dict['status']
@@ -598,6 +711,26 @@ class RemoteControls:
             if e.code == 'DUPLICATE_REQUEST':
                 return 'DUPLICATE', f"{grant['label']}: already done"
             return 'BLOCKED', f"{grant['label']}: {e}"[:80]
+
+    @staticmethod
+    def _effective(grant, req):
+        """(skill_id, target, params) a press runs. A switch press carries 1 (on) or 0 (off); a slider press carries
+        a position inside the owner's range, snapped to its step. The device never names a skill or a parameter."""
+        kind, value = grant.get('ui_kind', 'button'), req.get('value')
+        if kind == 'toggle':
+            if value not in (0, 1) or isinstance(value, bool):
+                raise RemoteControlError(400, 'switch position missing')
+            if value == 1:
+                return grant['skill_id'], grant['target'], copy.deepcopy(grant['params'])
+            off = grant['off']
+            return off['skill_id'], off['target'], copy.deepcopy(off['params'])
+        if kind == 'slider':
+            s = grant['slider']
+            if not isinstance(value, int) or isinstance(value, bool) or not s['min'] <= value <= s['max'] \
+                    or (value - s['min']) % s['step'] and value != s['max']:
+                raise RemoteControlError(400, 'slider value out of range')
+            return grant['skill_id'], grant['target'], dict(copy.deepcopy(grant['params']), **{s['param']: value})
+        return grant['skill_id'], grant['target'], grant['params']
 
     def _dispatch_skill(self, rid, req, grant, actor, entry):
         """Skill-button path: the press runs one approved Library recipe. Approval and enabled state are

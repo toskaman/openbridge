@@ -34,6 +34,24 @@ NAME_HINT = re.compile(r'^[A-Za-z0-9 _-]{1,20}$')
 MAX_CONTROLS, MAX_REQUESTS = 12, 16
 CONTROL_KINDS = ('button', 'confirm', 'status', 'label')   # layout v2; a missing kind means 'button' (v1 devices)
 MAX_STATUS_TEXT, MAX_LAYOUT_REVISION = 40, 100000
+# Layout v3 (Companions that report the 'controls_v3' capability): sections, look, toggles and sliders, up to 32
+# entries. Presentation fields never carry an action; the PC still maps every press to the owner's grant.
+CONTROLS_V3 = 'controls_v3'
+MAX_CONTROLS_V3 = 32
+CONTROL_KINDS_V3 = CONTROL_KINDS + ('toggle', 'slider')
+CONTROL_ICONS = ('power', 'play', 'pause', 'stop', 'home', 'back', 'up', 'down', 'left', 'right', 'plus', 'minus',
+                 'volume', 'mute', 'light', 'fan', 'clean', 'dock', 'search', 'tv', 'app', 'star', 'bolt', 'glasses',
+                 'info', 'moon', 'sun', 'lock', 'bell', 'web')
+CONTROL_COLORS = ('cyan', 'violet', 'green', 'amber', 'red', 'blue', 'grey')
+CONTROL_SIZES = ('normal', 'wide')
+MAX_SECTION, MAX_COLUMNS, SLIDER_RANGE = 24, 3, (-1000, 100000)
+MAX_PAGES = 8
+CONTROL_FIELDS = {'control_id', 'label', 'kind', 'value', 'page', 'section', 'icon', 'color', 'size', 'min', 'max', 'step',
+                  'state'}
+# Theme of a v3 screen: accent color, background style, corner radius (dp) and density. Presentation only.
+THEME_BACKGROUNDS = ('dark', 'glass', 'plain', 'light')
+THEME_DENSITIES = ('compact', 'normal', 'large')
+THEME_RADIUS = (0, 28)
 MAX_COMMANDS, MAX_COMMAND_TEXT, MAX_COMMAND_REPORT = 8, 500, 160
 CONTROL_ID = re.compile(r'^[a-z0-9-]{4,40}$')
 # Enroll-time relay id shape. Real Companions send relay-<12 hex>, but the manager also tracks
@@ -118,7 +136,12 @@ def command(key, relay_id, op, params=None, now=None, extra=None):
             raise RelayError('Only bounded BLE discovery (1-15 s) is allowed')
     if op == 'set_controls':
         cs = params.get('controls')
-        if set(params) - {'controls', 'revision'} or not isinstance(cs, list) or len(cs) > MAX_CONTROLS or not all(
+        # A 'layout' object marks a v3 message; only Companions reporting 'controls_v3' are sent one.
+        if set(params) - {'controls', 'revision', 'layout'} or not isinstance(cs, list):
+            raise RelayError('Controls must be at most 12 {control_id, label[, kind, value]} entries')
+        if 'layout' in params:
+            check_layout_v3(params)
+        elif len(cs) > MAX_CONTROLS or not all(
                 isinstance(c, dict) and {'control_id', 'label'} <= set(c) <= {'control_id', 'label', 'kind', 'value'}
                 and CONTROL_ID.match(str(c['control_id'])) and isinstance(c['label'], str) and 0 < len(c['label']) <= 40
                 and c.get('kind', 'button') in CONTROL_KINDS
@@ -163,6 +186,61 @@ def command(key, relay_id, op, params=None, now=None, extra=None):
             raise RelayError('Unknown envelope field')
         msg[k] = v
     return {**msg, 'mac': sign(key, msg)}
+
+
+def _int(v, lo, hi):
+    return isinstance(v, int) and not isinstance(v, bool) and lo <= v <= hi
+
+
+def check_theme(theme):
+    """{accent?, background?, radius?, density?}; raises RelayError."""
+    if not isinstance(theme, dict) or set(theme) - {'accent', 'background', 'radius', 'density'} \
+            or theme.get('accent', 'cyan') not in CONTROL_COLORS or theme.get('background', 'dark') not in THEME_BACKGROUNDS \
+            or theme.get('density', 'normal') not in THEME_DENSITIES or ('radius' in theme and not _int(theme['radius'], *THEME_RADIUS)):
+        raise RelayError('theme takes accent (a control color), background (%s), radius 0-28, density (%s)'
+                         % ('/'.join(THEME_BACKGROUNDS), '/'.join(THEME_DENSITIES)))
+
+
+def check_layout_v3(params):
+    """Layout v3 set_controls params: {controls: [...], revision?, layout?: {columns: 1-3, theme?}}. Raises RelayError."""
+    cs, lay = params.get('controls'), params.get('layout')
+    if lay is not None and (not isinstance(lay, dict) or set(lay) - {'columns', 'theme'}
+                            or ('columns' in lay and not _int(lay['columns'], 1, MAX_COLUMNS))):
+        raise RelayError('layout takes {columns: 1-3, theme}')
+    if lay is not None and 'theme' in lay:
+        check_theme(lay['theme'])
+    if not isinstance(cs, list) or len(cs) > MAX_CONTROLS_V3:
+        raise RelayError('Controls must be at most %d entries' % MAX_CONTROLS_V3)
+    if len({c.get('page') for c in cs if isinstance(c, dict)}) > MAX_PAGES:
+        raise RelayError('At most %d pages' % MAX_PAGES)
+    for c in cs:
+        if not isinstance(c, dict) or not {'control_id', 'label'} <= set(c) <= CONTROL_FIELDS:
+            raise RelayError('Malformed control entry')
+        kind = c.get('kind', 'button')
+        if not CONTROL_ID.match(str(c['control_id'])) or not isinstance(c['label'], str) or not 0 < len(c['label']) <= 40 \
+                or kind not in CONTROL_KINDS_V3:
+            raise RelayError('Malformed control entry')
+        if c.get('value') is not None and not (isinstance(c['value'], str) and len(c['value']) <= MAX_STATUS_TEXT):
+            raise RelayError('Control value must be short text')
+        for k in ('page', 'section'):
+            if k in c and not (isinstance(c[k], str) and 0 < len(c[k]) <= MAX_SECTION):
+                raise RelayError('Page and section names are 1-%d characters' % MAX_SECTION)
+        if c.get('icon', 'power') not in CONTROL_ICONS or c.get('color', 'cyan') not in CONTROL_COLORS \
+                or c.get('size', 'normal') not in CONTROL_SIZES:
+            raise RelayError('Unknown icon, color or size')
+        if kind == 'slider':
+            lo, hi, step = c.get('min'), c.get('max'), c.get('step', 1)
+            if not (_int(lo, *SLIDER_RANGE) and _int(hi, *SLIDER_RANGE) and lo < hi and _int(step, 1, hi - lo)):
+                raise RelayError('A slider needs integer min < max and a step')
+            if 'state' in c and not _int(c['state'], lo, hi):
+                raise RelayError('Slider state out of range')
+        elif {'min', 'max', 'step'} & set(c):
+            raise RelayError('Only sliders take min, max and step')
+        if kind == 'toggle':
+            if 'state' in c and not isinstance(c['state'], bool):
+                raise RelayError('Toggle state is true or false')
+        elif kind != 'slider' and 'state' in c:
+            raise RelayError('Only toggles and sliders take a state')
 
 
 def _check_glasses(op, params):
@@ -286,6 +364,8 @@ def validate_requests(report, known_controls):
             clean['seq'] = r['seq']
         if r.get('gesture') in ('long_press', 'click', 'key', 'confirm'):
             clean['gesture'] = r['gesture']
+        if _int(r.get('value'), *SLIDER_RANGE):                  # toggle (0/1) or slider position; checked against the grant
+            clean['value'] = r['value']
         t = r.get('touch')
         if isinstance(t, dict):
             num = lambda v, hi: v if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= hi else None
@@ -376,7 +456,7 @@ class RelayManager:
             raise RelayError('Enroll refused: declared pairing data must be an object')
         raw_caps = declared.get('capabilities', [])
         if isinstance(raw_caps, (list, tuple, set, frozenset)):
-            caps = {c for c in raw_caps if c in ('ble_scan', 'remote_controls', 'command_submit')}
+            caps = {c for c in raw_caps if c in ('ble_scan', 'remote_controls', 'command_submit', CONTROLS_V3)}
         elif isinstance(raw_caps, (str, dict)):
             caps = set()   # malformed shape: grant nothing (junk keys can never enable a capability)
         else:
