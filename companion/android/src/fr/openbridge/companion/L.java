@@ -18,6 +18,50 @@ final class L {
     private static final Map<String, String> FR = new HashMap<>();
 
     static {
+        // ---- 0.16: custom controls (layout v3) and on-device editor ----
+        FR.put("Edit", "Modifier");
+        FR.put("Done", "Terminé");
+        FR.put("Edit mode: tap a control to change it", "Mode édition : touchez un contrôle pour le modifier");
+        FR.put("Edit mode off", "Mode édition terminé");
+        FR.put("Add", "Ajouter");
+        FR.put("Generate", "Générer");
+        FR.put("Generate from my devices", "Générer depuis mes appareils");
+        FR.put("Replace this screen with a layout made from the devices your PC found? You can edit it afterwards.", "Remplacer cet écran par une mise en page faite à partir des appareils trouvés par votre PC ? Vous pourrez la modifier ensuite.");
+        FR.put("Columns", "Colonnes");
+        FR.put("Main", "Principal");
+        FR.put("no result yet", "pas encore de résultat");
+        FR.put("Hold the control to send", "Maintenez le contrôle pour envoyer");
+        FR.put("Run", "Lancer");
+        FR.put("Set", "Régler");
+        FR.put("Hold Set to send", "Maintenez Régler pour envoyer");
+        FR.put("Move up", "Monter");
+        FR.put("Move down", "Descendre");
+        FR.put("Icon…", "Icône…");
+        FR.put("Color…", "Couleur…");
+        FR.put("Normal width", "Largeur normale");
+        FR.put("Full width", "Pleine largeur");
+        FR.put("Page…", "Page…");
+        FR.put("Remove", "Retirer");
+        FR.put("No icon", "Sans icône");
+        FR.put("Theme color", "Couleur du thème");
+        FR.put("Icon", "Icône");
+        FR.put("Color", "Couleur");
+        FR.put("Page (tab)", "Page (onglet)");
+        FR.put("Save", "Enregistrer");
+        FR.put("Sent to your PC…", "Envoyé à votre PC…");
+        FR.put("green", "vert"); FR.put("amber", "ambre"); FR.put("red", "rouge"); FR.put("blue", "bleu"); FR.put("grey", "gris");
+        FR.put("It disappears from this screen; your PC keeps the profile so you can add it back.", "Il disparaît de cet écran ; votre PC garde le profil pour pouvoir le remettre.");
+        FR.put("Nothing to add: your PC has no other ready control for this screen", "Rien à ajouter : votre PC n'a pas d'autre contrôle prêt pour cet écran");
+        FR.put("Add a control", "Ajouter un contrôle");
+        FR.put("  (switch)", "  (interrupteur)");
+        FR.put("  (slider)", "  (curseur)");
+        FR.put("Tap Add to put your first control here.", "Touchez Ajouter pour placer votre premier contrôle ici.");
+        FR.put("No controls yet.", "Aucun contrôle pour l'instant.");
+        FR.put("Run \"%s\" now?", "Lancer « %s » maintenant ?");
+        FR.put("Remove \"%s\"?", "Retirer « %s » ?");
+        FR.put("Hold Set to send %s", "Maintenez Régler pour envoyer %s");
+        FR.put("This screen has no custom layout yet", "Cet écran n'a pas encore de mise en page personnalisée");
+        FR.put("Editing from this screen is turned off on the PC", "La modification depuis cet écran est désactivée sur le PC");
         // ---- 0.15: Glasses, Devices, Sensors, Settings, Diagnostics, AI pages ----
         FR.put("connected", "connectées");
         FR.put("At home", "Maison");

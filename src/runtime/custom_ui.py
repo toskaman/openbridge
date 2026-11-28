@@ -503,6 +503,198 @@ def generate(server, body):
     return out
 
 
+# ---------- on-device editing (layout v3 Companions) ----------
+
+MAX_EDIT_BYTES = 480         # one edit fits in a typed command (relay MAX_COMMAND_TEXT is 500)
+
+
+def _palette_id(b):
+    import hashlib
+    key = json.dumps([b['label'], b['skill_id'], b.get('device'), b.get('params') or {}, b.get('kind'), b.get('slider'), b.get('off')],
+                     sort_keys=True)
+    return 'pal-' + hashlib.sha256(key.encode()).hexdigest()[:12]
+
+
+def palette(server, rid, form_factor='phone'):
+    """Controls this screen may add by itself: the "Generate from my devices" proposal, by palette id."""
+    try:
+        prop = generate(server, {'relay_id': rid, 'form_factor': form_factor})
+    except CP.ProfileError:
+        return {}
+    out = {}
+    for b in prop['buttons']:
+        out.setdefault(_palette_id(b), b)
+        if len(out) >= fabric_relay.MAX_PALETTE:
+            break
+    return out
+
+
+def editing_allowed(server, rid):
+    try:
+        return CP._store(server).device_edit(rid)
+    except CP.ProfileError:
+        return False
+
+
+def _offered(server):
+    """Palette last sent to each screen. "Add" picks from it: a device whose route went stale since then (USB lease,
+    TV asleep) still adds the control the owner saw; the control is checked again when the layout is applied."""
+    if not isinstance(getattr(server, 'custom_ui_palette', None), dict):
+        server.custom_ui_palette = {}
+    return server.custom_ui_palette
+
+
+def push_palette(server, rid):
+    """Send the palette and whether editing is allowed to a v3 Companion. Never raises."""
+    try:
+        relay = server.relays.relays.get(rid) or {}
+        if fabric_relay.CONTROLS_V3 not in (relay.get('capabilities') or ()):
+            return False
+        allowed = editing_allowed(server, rid)
+        items = []
+        offered = palette(server, rid, _form(relay)) if allowed else {}
+        _offered(server)[rid] = offered
+        if allowed:
+            for pid, b in offered.items():
+                i = {'palette_id': pid, 'label': b['label']}
+                for k in ('section', 'icon', 'kind'):
+                    if b.get(k):
+                        i[k] = b[k]
+                items.append(i)
+        from src.runtime.api_v2 import remote_controls
+        remote_controls(server)._send(rid, 'set_palette', {'items': items, 'editable': allowed})
+        return True
+    except Exception:  # noqa: BLE001 - the screen keeps working without a palette
+        return False
+
+
+def _form(relay):
+    d = relay.get('declared') or {}
+    f = d.get('form_factor')
+    return f if f in FORM_LAYOUTS else ('watch' if d.get('watch') else 'tv' if d.get('television') else 'phone')
+
+
+def _working_buttons(server, rid):
+    """(profile or None, buttons) the edit starts from: the active profile when the screen shows it unchanged,
+    otherwise what the screen shows now."""
+    from src.runtime.api_v2 import remote_controls
+    store = CP._store(server)
+    s = store.screen(rid)
+    prof = next((p for p in s['profiles'] if p['id'] == s.get('active')), None)
+    if prof is not None:
+        dig = CP.digest(prof['buttons'], prof.get('layout'))
+        if (s.get('applied') or {}).get('digest') == dig:
+            return prof, [dict(b) for b in prof['buttons']]
+    live = [b for b in CP.live_buttons(server, remote_controls(server), rid) if b['editable']]
+    return prof, [{k: b[k] for k in CP.BUTTON_KEYS if b.get(k) is not None} for b in live]
+
+
+def device_edit(server, rid, payload):
+    """One edit made on the Companion screen itself. Returns (status, text) for report_command.
+
+    payload (JSON, <= 480 bytes): {"op": "move", "id": control_id, "to": index} | {"op": "remove", "id"} |
+    {"op": "look", "id", "icon"?, "color"?, "size"?, "section"?, "page"?} ("" clears) | {"op": "add", "palette": id}
+    | {"op": "generate"} | {"op": "columns", "n": 1-3}. Control ids are the ones on the screen now; added controls
+    come only from the palette this PC sent. The result is saved in the screen's active profile and sent back."""
+    from src.runtime.api_v2 import remote_controls
+    if not isinstance(payload, str) or len(payload.encode()) > MAX_EDIT_BYTES:
+        return 'unsupported', 'Edit too large'
+    try:
+        e = json.loads(payload)
+    except ValueError:
+        return 'unsupported', 'Malformed edit'
+    if not isinstance(e, dict) or e.get('op') not in ('move', 'remove', 'look', 'add', 'generate', 'columns'):
+        return 'unsupported', 'Unknown edit'
+    relay = (getattr(getattr(server, 'relays', None), 'relays', {}) or {}).get(rid)
+    if relay is None or fabric_relay.CONTROLS_V3 not in (relay.get('capabilities') or ()):
+        return 'unsupported', 'This screen cannot edit its layout'
+    if not editing_allowed(server, rid):
+        return 'escalation_required', 'Editing from this screen is turned off on the PC'
+    rc = remote_controls(server)
+    store = CP._store(server)
+    try:
+        prof, buttons = _working_buttons(server, rid)
+        layout = dict((prof or {}).get('layout') or rc.v3.get(rid) or {})
+        order = list((rc.grants.get(rid) or {}).keys())
+        op = e['op']
+        if op in ('move', 'remove', 'look'):
+            cid = e.get('id')
+            if cid not in order:
+                return 'unsupported', 'That control is no longer on the screen'
+            label = rc.grants[rid][cid]['label']
+            i = next((n for n, b in enumerate(buttons) if b['label'] == label), None)
+            if i is None:
+                return 'unsupported', 'That control cannot be edited here'
+            if op == 'move':
+                to = e.get('to')
+                if not isinstance(to, int) or isinstance(to, bool):
+                    return 'unsupported', 'Malformed move'
+                b = buttons.pop(i)
+                buttons.insert(max(0, min(len(buttons), to)), b)
+            elif op == 'remove':
+                buttons.pop(i)
+            else:
+                for k in ('icon', 'color', 'size', 'section', 'page'):
+                    if k in e:
+                        if e[k] in ('', None):
+                            buttons[i].pop(k, None)
+                        else:
+                            buttons[i][k] = e[k]
+        elif op == 'add':
+            b = (_offered(server).get(rid) or {}).get(e.get('palette')) or palette(server, rid, _form(relay)).get(e.get('palette'))
+            if b is None:
+                return 'unsupported', 'That control is not offered for this screen'
+            if any(x['label'].casefold() == b['label'].casefold() for x in buttons):
+                return 'unsupported', f'"{b["label"]}" is already on the screen'
+            b = dict(b)
+            page = e.get('page')                  # the tab shown on the screen; else the first tab, if any
+            if not isinstance(page, str) or not page.strip():
+                page = next((x['page'] for x in buttons if x.get('page')), None)
+            if page:
+                b['page'] = page.strip()[:fabric_relay.MAX_SECTION]
+            else:
+                b.pop('page', None)
+            buttons.append(b)
+        elif op == 'generate':
+            prop = generate(server, {'relay_id': rid, 'form_factor': _form(relay)})
+            buttons, layout = prop['buttons'], dict(prop.get('layout') or {})
+        else:
+            n = e.get('n')
+            if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= fabric_relay.MAX_COLUMNS:
+                return 'unsupported', 'Columns are 1-3'
+            layout = dict(layout, columns=n)
+        buttons = CP.check_buttons(server, buttons)
+        layout = CP.check_layout(layout or None)
+        name = prof['name'] if prof else 'My screen'
+        if prof is None and any(p['name'].casefold() == name.casefold() for p in store.screen(rid)['profiles']):
+            name = 'My screen (edited)'
+        saved = store.save(rid, name, buttons, prof['id'] if prof else None, layout)
+        CP.apply(server, {'relay_id': rid, 'profile_id': saved['id'], 'consent': True})
+    except CP.ProfileError as err:
+        return 'unsupported', str(err)[:150]
+    except Exception as err:  # noqa: BLE001 - reported to the screen, never left hanging
+        return 'escalation_required', f'Could not apply the edit: {type(err).__name__}'
+    return 'resolved', {'move': 'Moved', 'remove': 'Removed', 'look': 'Look updated', 'add': 'Added',
+                        'generate': 'New layout from your devices', 'columns': 'Columns updated'}[op]
+
+
+def handle_command(server, rid, text):
+    """Hook for the Companion command drains: (status, text) for a layout edit token, else None."""
+    if not isinstance(text, str) or not text.startswith(fabric_relay.LAYOUT_EDIT_TOKEN):
+        return None
+    return device_edit(server, rid, text[len(fabric_relay.LAYOUT_EDIT_TOKEN):])
+
+
+def api_device_edit(server, body):
+    """{relay_id, allowed}: let (or stop) a screen edit its own layout from the Companion."""
+    if not isinstance(body, dict) or set(body) - {'relay_id', 'allowed'} or not isinstance(body.get('allowed'), bool):
+        raise UIError('Expected {relay_id, allowed: true|false}')
+    rid = CP._relay_id(body.get('relay_id'))
+    CP._store(server).set_device_edit(rid, body['allowed'])
+    push_palette(server, rid)
+    return {'relay_id': rid, 'device_edit': body['allowed']}
+
+
 # ---------- JSON Schema ----------
 
 def schema():

@@ -142,6 +142,74 @@ class CustomUI(LayoutV3):
         self.assertFalse(any(b.get('kind') in ('toggle', 'slider') or b.get('section') for b in body['buttons']))
         self.assertIsNone(body['layout'])
 
+    # ---------- editing on the Companion ----------
+    def edit(self, **op):
+        return UI.handle_command(self.server, 'r-phone', R.LAYOUT_EDIT_TOKEN + json.dumps(op))
+
+    def labels(self):
+        return [c['label'] for c in self.companion.controls]
+
+    def sent(self, kind):
+        return [m for m in self.companion.sent if m['op'] == kind]
+
+    def test_device_edits_update_the_active_profile(self):
+        self.companion.sent = []
+        orig = self.companion.__class__.__call__
+
+        def spy(comp, relay, message):
+            comp.sent.append({'op': message['op'], 'params': message.get('params')})
+            return orig(comp, relay, message)
+        self.companion.__class__.__call__ = spy
+        self.addCleanup(setattr, self.companion.__class__, '__call__', orig)
+        self.write('salon.obui.json', self.doc(controls=[VOL, dict(VOL, label='Vol −', options={'direction': 'down'})]))
+        _, body = post(self.server, '/api/v2/custom_ui/import', {'relay_id': 'r-phone', 'file': 'salon.obui.json'})
+        pid = body['profile']['id']
+        post(self.server, '/api/v2/control_profiles/apply', {'relay_id': 'r-phone', 'profile_id': pid, 'consent': True})
+        pal = self.sent('set_palette')[-1]['params']
+        self.assertTrue(pal['editable'])
+        self.assertTrue(pal['items'])
+        self.assertFalse({'skill_id', 'params', 'device'} & set(pal['items'][0]))      # the palette carries no action
+        ids = {c['label']: c['control_id'] for c in self.companion.controls}
+        self.assertEqual(self.edit(op='move', id=ids['Vol −'], to=0)[0], 'resolved')
+        self.assertEqual(self.labels(), ['Vol −', 'Vol +'])
+        ids = {c['label']: c['control_id'] for c in self.companion.controls}
+        self.assertEqual(self.edit(op='look', id=ids['Vol +'], icon='plus', color='green', section='TV')[0], 'resolved')
+        c = next(c for c in self.companion.controls if c['label'] == 'Vol +')
+        self.assertEqual((c['icon'], c['color'], c['section']), ('plus', 'green', 'TV'))
+        add = next(i for i in pal['items'] if i['label'] not in self.labels())
+        from unittest import mock
+        with mock.patch.object(UI, 'palette', return_value={}):     # the route went stale since the palette was sent
+            self.assertEqual(self.edit(op='add', palette=add['palette_id'], page='Home')[0], 'resolved')
+        self.assertIn(add['label'], self.labels())
+        self.assertEqual(next(c for c in self.companion.controls if c['label'] == add['label']).get('page'), 'Home')   # the tab shown
+        self.assertEqual(self.edit(op='add', palette='pal-000000000000')[0], 'unsupported')   # not offered
+        ids = {c['label']: c['control_id'] for c in self.companion.controls}
+        self.assertEqual(self.edit(op='remove', id=ids['Vol −'])[0], 'resolved')
+        self.assertNotIn('Vol −', self.labels())
+        self.assertEqual(self.edit(op='columns', n=3)[0], 'resolved')
+        self.assertEqual(self.companion.layout['columns'], 3)
+        _, st = get(self.server, '/api/v2/control_profiles', '')
+        prof = st['screens']['r-phone']['profiles'][0]
+        self.assertEqual((prof['id'], prof['layout']['columns']), (pid, 3))             # saved in the same profile
+        self.assertEqual(self.edit(op='generate')[0], 'resolved')
+        self.assertIn('Android TV', {c.get('section') for c in self.companion.controls})
+
+    def test_device_edits_are_bounded_and_can_be_turned_off(self):
+        self.assertIsNone(UI.handle_command(self.server, 'r-phone', 'turn on the TV'))     # normal commands pass through
+        for payload in ('{bad', json.dumps({'op': 'format_disk'}), json.dumps({'op': 'move', 'id': 'ctl-nope', 'to': 0}), 'x' * 600):
+            self.assertNotEqual(UI.handle_command(self.server, 'r-phone', R.LAYOUT_EDIT_TOKEN + payload)[0], 'resolved', payload)
+        self.assertEqual(self.edit(op='generate')[0], 'resolved')                            # no profile yet: one is created
+        _, st = get(self.server, '/api/v2/control_profiles', '')
+        self.assertEqual(st['screens']['r-phone']['profiles'][0]['name'], 'My screen')
+        code, _ = post(self.server, '/api/v2/control_profiles/device_edit', {'relay_id': 'r-phone', 'allowed': False})
+        self.assertEqual(code, 200)
+        self.assertEqual(self.edit(op='columns', n=2)[0], 'escalation_required')
+        _, st = get(self.server, '/api/v2/control_profiles', '')
+        self.assertFalse(st['screens']['r-phone']['device_edit'])
+        self.server.relays.relays['r-phone']['capabilities'] = {'remote_controls'}
+        post(self.server, '/api/v2/control_profiles/device_edit', {'relay_id': 'r-phone', 'allowed': True})
+        self.assertEqual(self.edit(op='columns', n=2)[0], 'unsupported')                    # older Companion
+
     # ---------- schema ----------
     def test_published_schema_is_current(self):
         self.assertEqual(UI.SCHEMA_PATH.read_text(encoding='utf-8'), UI.render_schema(),

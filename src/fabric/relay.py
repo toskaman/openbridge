@@ -22,7 +22,7 @@ OPERATIONS = ('discover_capabilities', 'start_discovery', 'stop_discovery', 'rep
               'get_permissions', 'revoke_access', 'set_controls', 'get_requests', 'report_result',
               'get_commands', 'report_command', 'update_status', 'get_notifications',
               'glasses_connect', 'glasses_write', 'glasses_events', 'glasses_info', 'glasses_disconnect', 'set_modules',
-              'set_cards', 'get_sensors', 'get_sessions')
+              'set_cards', 'get_sensors', 'get_sessions', 'set_palette')
 # Optional Companion modules (0.15: all six; 0.14 knows only the Oracle and refuses the others).
 COMPANION_MODULES = ('oracle', 'messages', 'sport', 'tv', 'vacuum', 'sensors')
 MAX_CARDS, CARD_FIELD = 16, 80
@@ -52,6 +52,12 @@ CONTROL_FIELDS = {'control_id', 'label', 'kind', 'value', 'page', 'section', 'ic
 THEME_BACKGROUNDS = ('dark', 'glass', 'plain', 'light')
 THEME_DENSITIES = ('compact', 'normal', 'large')
 THEME_RADIUS = (0, 28)
+# Palette (layout v3): controls the owner lets the Companion add by itself in its on-device editor. An entry is only
+# a palette id and how it looks; the PC maps the id back to an action it computed. Edits come back as a typed
+# command '__layout_edit__:{json}' over get_commands (src/runtime/custom_ui.py device_edit).
+MAX_PALETTE = 48
+PALETTE_FIELDS = {'palette_id', 'label', 'section', 'icon', 'kind'}
+LAYOUT_EDIT_TOKEN = '__layout_edit__:'
 MAX_COMMANDS, MAX_COMMAND_TEXT, MAX_COMMAND_REPORT = 8, 500, 160
 CONTROL_ID = re.compile(r'^[a-z0-9-]{4,40}$')
 # Enroll-time relay id shape. Real Companions send relay-<12 hex>, but the manager also tracks
@@ -176,6 +182,16 @@ def command(key, relay_id, op, params=None, now=None, extra=None):
                 and all(isinstance(v, str) and len(v) <= CARD_FIELD for v in c.values())
                 and c.get('tone', '') in CARD_TONES for c in cards):
             raise RelayError('set_cards takes up to 16 cards of short strings (id, title, kind, state, detail, tone)')
+    if op == 'set_palette':
+        items = params.get('items')
+        if set(params) - {'items', 'editable'} or not isinstance(items, list) or len(items) > MAX_PALETTE \
+                or ('editable' in params and not isinstance(params['editable'], bool)) or not all(
+                isinstance(i, dict) and {'palette_id', 'label'} <= set(i) <= PALETTE_FIELDS
+                and CONTROL_ID.match(str(i['palette_id'])) and isinstance(i['label'], str) and 0 < len(i['label']) <= 40
+                and (i.get('section') is None or (isinstance(i['section'], str) and 0 < len(i['section']) <= MAX_SECTION))
+                and i.get('icon', 'power') in CONTROL_ICONS and i.get('kind', 'button') in CONTROL_KINDS_V3
+                for i in items):
+            raise RelayError('set_palette takes up to %d {palette_id, label[, section, icon, kind]} and editable' % MAX_PALETTE)
     if op in ('get_sensors', 'get_sessions') and params:
         raise RelayError('%s takes no parameters' % op)
     now = int(now if now is not None else time.time())

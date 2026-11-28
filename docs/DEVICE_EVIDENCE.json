@@ -1331,5 +1331,39 @@
   "status": "VERIFIED",
   "test_id": "engo3-oracle-push-27nov",
   "test_utc": "2026-11-27T14:40:00Z"
+ },
+ {
+  "commit_sha": "92804f5ac2bacbceb281488b09c2b9c19a0ba095",
+  "companion_version": "0.15.0 with layout v3 (PR #226)",
+  "device_alias": "BV9300 Pro (USB)",
+  "environment": "REAL_HARDWARE",
+  "evidence": [
+   "docs/evidence/companion-layout-v3-28nov.md"
+  ],
+  "independent_oracle": "phone screenshots after each step; Android volume panel shown on Vol +; PC profile read back after each on-device edit",
+  "integration": "NATIVE_COMPANION",
+  "limitations": [
+   "phone only: Android TV and Wear OS not run",
+   "slider refused by the PC (volume route not probed on this phone)",
+   "n=1 device, 1 session",
+   "fixes found in this run are in the follow-up commit"
+  ],
+  "operations": [
+   "layout v3 rendered: 2 tabs, sections, 2 columns, theme, switch, slider, confirm",
+   "Vol + long press EXECUTED (volume panel shown)",
+   "confirm control: dialog then EXECUTED",
+   "on-device edits: move, add from palette on a tab, remove, all saved on the PC",
+   "PC switch hides and shows the on-device editor"
+  ],
+  "os_version": "Android 13",
+  "permissions": [
+   "owner USB adb",
+   "paired Companion, owner consent on apply"
+  ],
+  "platform": "OpenBridge Companion (Android phone)",
+  "public_device_id": "phone-bv9300-01",
+  "status": "VERIFIED",
+  "test_id": "companion-layout-v3-phone",
+  "test_utc": "2026-11-28T16:16:00Z"
  }
 ]

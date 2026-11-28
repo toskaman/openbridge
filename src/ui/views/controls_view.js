@@ -758,10 +758,24 @@
       h('div', { class: 'cx-add-row' },
         h('button', { type: 'button', class: 'cx-add', disabled: p.buttons.length >= max, onclick: addButton }, icon('plus'), 'Add a button'),
         h('span', { class: 'muted small', text: `${p.buttons.length} of ${max} buttons` })),
-      v3Screen(C.screen) ? lookPanel(p) : null);
+      v3Screen(C.screen) ? lookPanel(p) : null,
+      v3Screen(C.screen) && !C.demo ? deviceEditToggle() : null);
     setTimeout(paintStatus);
     return panel;
   }
+  // Layout v3 Companions can edit their own layout (move, restyle, remove, add from the devices found).
+  function deviceEditToggle() {
+    const sd = screenData(C.screen), scr = screenOf(C.screen), on = sd.device_edit !== false;
+    async function set(allowed) {
+      try { await post('/api/v2/control_profiles/device_edit', { relay_id: C.screen, allowed }); await load(); flash(allowed ? `The ${word(scr)} can edit its own layout.` : `Editing from the ${word(scr)} is off.`, 'ok'); }
+      catch (e) { flash(e.message, 'bad'); }
+    }
+    return h('div', { class: 'cx-live cx-device-edit' }, h('h3', { text: 'Edit from the screen' }),
+      h('label', { class: 'row wrap cx-module' }, h('input', { type: 'checkbox', checked: on || null, onchange: e => set(e.target.checked) }),
+        h('span', { text: `Let the ${word(scr)} edit this layout (Edit button on the Companion)` })),
+      h('p', { class: 'muted small', text: 'It can move, restyle and remove controls, add ones made from your devices, or regenerate the screen. Every change is checked and saved here, in the active profile.' }));
+  }
+
   function preview() {
     const p = profileOf(), scr = screenOf(C.screen), sd = screenData(C.screen);
     const cat = scr && ['tv', 'phone', 'tablet'].includes(scr.category) ? (scr.category === 'tablet' ? 'phone' : scr.category) : 'watch';

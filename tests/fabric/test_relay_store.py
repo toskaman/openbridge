@@ -93,6 +93,22 @@ class Restore(unittest.TestCase):
         self.assertTrue(r['online']); self.assertEqual(r['device_key'], 'android-h1')
         self.assertIn('remote_controls', r['capabilities'])
 
+    def test_capabilities_follow_the_companion_after_an_update(self):
+        # paired with an old Companion (no layout v3); the updated app reports controls_v3 in its signed status
+        s = store(); s.save('relay-abc123', 'SER1', KEY, {'capabilities': ['remote_controls']}, None)
+
+        class Updated(FakeCompanion):
+            def __call__(self, relay, message):
+                reply = super().__call__(relay, message)
+                if message.get('op') in ('get_status', 'discover_capabilities'):
+                    from src.fabric import relay as R
+                    reply = dict(reply, params=dict(reply['params'], capabilities=['remote_controls', 'controls_v3']))
+                    reply.pop('mac'); reply['mac'] = R.sign(self.key, reply)
+                return reply
+        srv, out = self.server(s, Updated())
+        self.assertEqual(out, [('relay-abc123', 'RESTORED')])
+        self.assertIn('controls_v3', srv.relays.relays['relay-abc123']['capabilities'])
+
     def test_aead_pairing_is_restored_sealed(self):
         s = store(); s.save('relay-abc123', 'SER1', KEY, {'capabilities': ['remote_controls', 'aead1']}, 'aead1')
         srv, out = self.server(s, AeadCompanion('relay-abc123'))

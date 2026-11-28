@@ -179,6 +179,15 @@ class CompanionCommands:
                     if c['request_id'] in self.pending:
                         continue
                 text = c.get('text', '')
+                if c.get('kind') == 'text' and text.startswith(fabric_relay.LAYOUT_EDIT_TOKEN):
+                    from src.runtime import custom_ui as UI    # on-device layout editor
+                    status, said = UI.handle_command(self.server, rid, text)
+                    try:
+                        self._send(rid, 'report_command', {'request_id': c['request_id'], 'status': status,
+                                                           'text': said[:fabric_relay.MAX_COMMAND_REPORT]})
+                    except fabric_relay.RelayError:
+                        pass
+                    continue
                 if c.get('kind') in ('text', 'voice') and c.get('mode') != 'oracle':
                     said = text if c.get('kind') == 'text' else self._voice_text(rid, r, c)
                     if said is None:
