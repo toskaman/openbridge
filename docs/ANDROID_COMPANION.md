@@ -29,6 +29,20 @@ Status: REAL_HARDWARE_VERIFIED on the participant Xiaomi (Android 14): install, 
 | No adb at all | Devices, the device's card > **Open a 10-minute LAN download link** (APK portal), then open it in the phone's browser |
 | Already installed, older version | Controls page > the screen > **Update now** |
 
+### Releases
+
+`.github/workflows/companion-release.yml` builds and signs the APK and attaches it, with `openbridge-companion.json`
+and a SHA-256 file, to the GitHub release `companion-v<version>` (push that tag, or run the workflow by hand). It
+needs two repository secrets holding **the key your Companions are already signed with** (an APK signed with another
+key cannot update an installed app):
+
+- `COMPANION_KEYSTORE_B64`: `base64` of `%LOCALAPPDATA%\OpenBridge\companion-signing\companion.jks`
+  (PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:LOCALAPPDATA\OpenBridge\companion-signing\companion.jks"))`);
+- `COMPANION_KEYSTORE_PASS`: the content of `pass.txt` in the same folder.
+
+Locally, `OPENBRIDGE_KEYSTORE` and `OPENBRIDGE_KEYSTORE_PASS` make `python -m dev.build_companion` sign with a given key.
+After an update, the Companion shows "New in 0.16.0" once.
+
 ## 0.15.0 (27 November 2026)
 
 New pages, reached from the main screen (Glasses, Devices, Sensors, Settings):

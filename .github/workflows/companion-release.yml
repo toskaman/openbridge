@@ -1,0 +1,69 @@
+name: Companion release
+# Builds the OpenBridge Companion APK (no Gradle: dev/build_companion.py), signs it with the owner's release key and
+# attaches it, with its version file and checksum, to a GitHub release. Push a tag "companion-v0.16.0" (or run it by
+# hand) once the COMPANION_KEYSTORE_B64 / COMPANION_KEYSTORE_PASS secrets hold the key your Companions were signed
+# with (see docs/ANDROID_COMPANION.md, "Releases"): an APK signed with another key cannot update an installed app.
+on:
+  push:
+    tags: ['companion-v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14.4'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Release key (hardware partners named in CI per AGENTS.md - ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient)
+        env:
+          KEY_B64: ${{ secrets.COMPANION_KEYSTORE_B64 }}
+          KEY_PASS: ${{ secrets.COMPANION_KEYSTORE_PASS }}
+        run: |
+          if [ -z "$KEY_B64" ] || [ -z "$KEY_PASS" ]; then
+            echo "::error::Add the COMPANION_KEYSTORE_B64 and COMPANION_KEYSTORE_PASS secrets (docs/ANDROID_COMPANION.md, Releases)."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/key"
+          echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/key/companion.jks"
+          echo "OPENBRIDGE_KEYSTORE=$RUNNER_TEMP/key/companion.jks" >> $GITHUB_ENV
+          echo "::add-mask::$KEY_PASS"
+          echo "OPENBRIDGE_KEYSTORE_PASS=$KEY_PASS" >> $GITHUB_ENV
+      - name: Use preinstalled Android SDK
+        run: |
+          SDK=/usr/local/lib/android/sdk
+          echo "ANDROID_SDK_ROOT=$SDK" >> $GITHUB_ENV
+          echo "ANDROID_HOME=$SDK" >> $GITHUB_ENV
+          for d in "$SDK/cmdline-tools/16.0/bin" "$SDK/cmdline-tools/latest/bin"; do
+            if [ -x "$d/sdkmanager" ]; then echo "$d" >> $GITHUB_PATH; break; fi
+          done
+      - run: yes | sdkmanager --licenses > /dev/null
+      - run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+      - run: python -m unittest tests.unit.test_companion_015 tests.runtime.test_companion_update
+      - run: python -m dev.build_companion
+      - name: Checksum
+        run: |
+          cd artifacts/companion
+          sha256sum openbridge-companion.apk | tee openbridge-companion.apk.sha256
+          cat openbridge-companion.json
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(python -c "import json;print(json.load(open('artifacts/companion/openbridge-companion.json'))['version_name'])")
+          TAG="${GITHUB_REF_NAME}"
+          case "$TAG" in companion-v*) ;; *) TAG="companion-v$VERSION" ;; esac
+          if [ "$TAG" != "companion-v$VERSION" ]; then
+            echo "::error::tag $TAG does not match the manifest version $VERSION"; exit 1
+          fi
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "OpenBridge Companion $VERSION" \
+            --notes "Android Companion $VERSION (phone, Android TV, Wear OS). Install it from the PC (Devices > Install from this PC) or download the APK below. What's new: see README.md."
+          gh release upload "$TAG" artifacts/companion/openbridge-companion.apk artifacts/companion/openbridge-companion.json \
+            artifacts/companion/openbridge-companion.apk.sha256 --clobber

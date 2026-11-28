@@ -1,0 +1,66 @@
+{
+ "$schema": "https://raw.githubusercontent.com/toskaman/openbridge/main/docs/schemas/openbridge-device.schema.json",
+ "openbridge_device": 1,
+ "name": "Android TV",
+ "description": "Screen on/off, exact volume, volume steps and the two most used apps.",
+ "match": {
+  "category": [
+   "tv"
+  ]
+ },
+ "controls": [
+  {
+   "label": "Screen",
+   "action": "tv_wake",
+   "type": "switch",
+   "off": {
+    "action": "tv_sleep"
+   },
+   "icon": "power",
+   "size": "wide"
+  },
+  {
+   "label": "Volume",
+   "action": "tv_volume_set",
+   "type": "slider",
+   "slide": "value",
+   "min": 0,
+   "max": 100,
+   "step": 5,
+   "icon": "volume",
+   "size": "wide"
+  },
+  {
+   "label": "Vol +",
+   "action": "tv_volume_step",
+   "options": {
+    "direction": "up"
+   },
+   "icon": "plus"
+  },
+  {
+   "label": "Vol −",
+   "action": "tv_volume_step",
+   "options": {
+    "direction": "down"
+   },
+   "icon": "minus"
+  },
+  {
+   "label": "YouTube",
+   "action": "app_launch",
+   "options": {
+    "package": "com.google.android.youtube.tv"
+   },
+   "icon": "app"
+  },
+  {
+   "label": "Netflix",
+   "action": "app_launch",
+   "options": {
+    "package": "com.netflix.ninja"
+   },
+   "icon": "app"
+  }
+ ]
+}

@@ -220,7 +220,7 @@
       const top = sn.devices.filter(d => d.category !== 'ble').sort((a, b) => rank[grantOf(a.key)] - rank[grantOf(b.key)] || label(a).localeCompare(label(b))).slice(0, 4);
       for (const d of top) row.append(deviceCard(d, true));
     }
-    renderHomeActions(); renderInsights(); renderHomeActivity(); miniGraph();
+    renderHomeActions(); renderInsights(); renderHomeActivity(); miniGraph(); renderNews();
   }
   function renderHomeActions() {
     const list = $('#home-actions'); list.replaceChildren();
@@ -251,6 +251,16 @@
     const bare = screens.filter(([, s]) => !(s.profiles || []).length);
     if (((upd && upd.screens) || []).length && (!screens.length || bare.length)) out.push(['skills', 'Make your own Companion screen', 'Generate it from your devices, then move, restyle or add controls on the PC or the phone.', () => go('controls')]);
     return out;
+  }
+  // The README "What's new" log, in the browser's language (French or English).
+  let news = null;
+  async function renderNews() {
+    const list = $('#home-news'); if (!list) return;
+    if (!news) { try { news = (await api('/api/v2/whats_new?n=3&lang=' + ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en'))).entries || []; } catch { news = []; } }
+    list.replaceChildren(...news.map(e => h('li', { class: 'news-item' },
+      h('small', { class: 'muted', text: e.date }), h('strong', { text: e.title }), h('p', { text: e.text.length > 220 ? e.text.slice(0, 217) + '…' : e.text }),
+      ...(e.links || []).slice(0, 1).map(l => h('a', { class: 'link', href: l.url, target: '_blank', rel: 'noopener', text: l.text + ' →' })))));
+    if (!news.length) list.append(h('li', { class: 'muted', text: 'Nothing to show yet.' }));
   }
   function renderInsights() {
     const box = $('#home-insights'); box.replaceChildren();

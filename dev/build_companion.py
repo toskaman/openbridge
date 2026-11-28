@@ -57,6 +57,12 @@ def main(argv=None):
     run(BT / ('zipalign' + EXE), '-f', '-p', '4', OUT / 'base.apk', OUT / 'aligned.apk')
     keydir = Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'OpenBridge' / 'companion-signing'
     keystore = keydir / 'companion.jks'
+    if os.environ.get('OPENBRIDGE_KEYSTORE'):        # release builds (CI): the owner's key, so releases update installs
+        keystore = Path(os.environ['OPENBRIDGE_KEYSTORE'])
+        keydir = keystore.parent
+        if not keystore.exists() or not os.environ.get('OPENBRIDGE_KEYSTORE_PASS'):
+            sys.exit('FAILED: OPENBRIDGE_KEYSTORE must exist and OPENBRIDGE_KEYSTORE_PASS must be set')
+        (keydir / 'pass.txt').write_text(os.environ['OPENBRIDGE_KEYSTORE_PASS'], encoding='utf-8')
     if not keystore.exists():
         keydir.mkdir(parents=True, exist_ok=True)
         pw = os.urandom(18).hex(); (keydir / 'pass.txt').write_text(pw, encoding='utf-8')
