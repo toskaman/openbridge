@@ -63,5 +63,13 @@ def start(server):
     if os.environ.get('OPENBRIDGE_AUTO_PROBE', '1') == '0' or not pending(server):
         return None
     t = threading.Thread(target=run, args=(server,), name='auto-probe', daemon=True)
+    server._auto_probe_thread = t
     t.start()
     return t
+
+
+def settle(server, timeout=12.0):
+    """Wait (bounded) for a probe started by the last discovery, so Generate sees the measured features."""
+    t = getattr(server, '_auto_probe_thread', None)
+    if t is not None and t.is_alive():
+        t.join(timeout)

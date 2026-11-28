@@ -10,7 +10,7 @@ Start with [project overview and setup](../README.md). Current instructions and 
 |---|---|
 | Delivery and next tasks | [Release status and remaining work](RELEASE_STATUS.md) |
 | First run | [Quickstart](QUICKSTART.md), [tutorials (one task each)](tutorials/README.md), [connect your own AI / API](AI_PROVIDERS.md) |
-| Your own buttons | [Custom controls: buttons and profiles per screen](CUSTOM_CONTROLS.md) |
+| Your own buttons | [Custom controls: buttons and profiles per screen](CUSTOM_CONTROLS.md), [device profiles (what Generate proposes)](DEVICE_PROFILES.md) |
 | Your own names | [Name your devices, then say it](DEVICE_NAMES.md) ("démarre le PC1", "allume le port USB lampe") |
 | Something went wrong | [Troubleshooting](TROUBLESHOOTING.md), including what each Companion message means |
 | Testing on real hardware | [Hardware bench for the Companion](HARDWARE_BENCH.md), [test matrix](HARDWARE_TEST_MATRIX.md) |

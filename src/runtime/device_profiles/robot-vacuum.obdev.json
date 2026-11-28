@@ -1,0 +1,48 @@
+{
+ "$schema": "https://raw.githubusercontent.com/toskaman/openbridge/main/docs/schemas/openbridge-device.schema.json",
+ "openbridge_device": 1,
+ "name": "Robot vacuum (Tuya)",
+ "description": "Start, pause, back to the dock, beep to find it.",
+ "match": {
+  "category": [
+   "vacuum"
+  ]
+ },
+ "controls": [
+  {
+   "label": "Start",
+   "action": "vacuum_command",
+   "options": {
+    "command": "start"
+   },
+   "icon": "play",
+   "color": "green"
+  },
+  {
+   "label": "Pause",
+   "action": "vacuum_command",
+   "options": {
+    "command": "pause"
+   },
+   "icon": "pause",
+   "color": "amber"
+  },
+  {
+   "label": "Dock",
+   "action": "vacuum_command",
+   "options": {
+    "command": "dock"
+   },
+   "icon": "dock"
+  },
+  {
+   "label": "Find",
+   "action": "vacuum_command",
+   "options": {
+    "command": "seek"
+   },
+   "icon": "search",
+   "color": "grey"
+  }
+ ]
+}

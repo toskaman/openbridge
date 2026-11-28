@@ -1,0 +1,48 @@
+{
+ "$schema": "https://raw.githubusercontent.com/toskaman/openbridge/main/docs/schemas/openbridge-device.schema.json",
+ "openbridge_device": 1,
+ "name": "Android phone, tablet or watch",
+ "description": "Exact volume (range measured on the device), volume steps, bring the Companion to the front.",
+ "match": {
+  "category": [
+   "phone",
+   "tablet",
+   "android",
+   "watch"
+  ]
+ },
+ "controls": [
+  {
+   "label": "Volume",
+   "action": "tv_volume_set",
+   "type": "slider",
+   "slide": "value",
+   "min": 0,
+   "max": 15,
+   "step": 1,
+   "icon": "volume",
+   "size": "wide"
+  },
+  {
+   "label": "Vol +",
+   "action": "tv_volume_step",
+   "options": {
+    "direction": "up"
+   },
+   "icon": "plus"
+  },
+  {
+   "label": "Vol −",
+   "action": "tv_volume_step",
+   "options": {
+    "direction": "down"
+   },
+   "icon": "minus"
+  },
+  {
+   "label": "Open OpenBridge",
+   "action": "companion_foreground",
+   "icon": "app"
+  }
+ ]
+}

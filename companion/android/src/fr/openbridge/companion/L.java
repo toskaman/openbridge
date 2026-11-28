@@ -19,6 +19,11 @@ final class L {
 
     static {
         // ---- 0.16: custom controls (layout v3) and on-device editor ----
+        FR.put("New in", "Nouveau dans la");
+        FR.put("Your own screens: tabs, sections, switches, sliders, theme.", "Vos propres écrans : onglets, sections, interrupteurs, curseurs, thème.");
+        FR.put("Edit them here: tap Edit, then a control.", "Modifiez-les ici : touchez Modifier, puis un contrôle.");
+        FR.put("Name your devices on the PC, then say \"start PC1\" or \"turn on the USB lamp port\".", "Nommez vos appareils sur le PC, puis dites « démarre le PC1 » ou « allume le port USB lampe ».");
+        FR.put("Messages in your language, and the PC updates this app for you.", "Des messages dans votre langue, et le PC met cette app à jour pour vous.");
         FR.put("Edit", "Modifier");
         FR.put("Done", "Terminé");
         FR.put("Edit mode: tap a control to change it", "Mode édition : touchez un contrôle pour le modifier");

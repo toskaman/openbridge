@@ -31,6 +31,21 @@ class AutoProbe(unittest.TestCase):
         AP.run(self.server)
         self.assertEqual(len(self.probed), 2)
 
+    def test_generate_waits_for_a_probe_still_running(self):
+        import threading
+        gate = threading.Event()
+        def slow(self_, key, params):
+            gate.wait(2)
+            self_.__dict__.setdefault('probes', {})[key] = {'ranges': {'media_volume': [0, 15]}}
+            return 'VERIFIED', None, None, True, {}
+        executor(self.server).RUNNERS = dict(Executor.RUNNERS, device_capabilities=slow)
+        t = AP.start(self.server)
+        self.assertTrue(t.is_alive())
+        threading.Timer(0.2, gate.set).start()
+        AP.settle(self.server, timeout=5)
+        self.assertFalse(t.is_alive())
+        self.assertIn(self.keys['tv'], executor(self.server).probes)
+
     def test_a_failed_probe_is_not_retried_in_a_loop(self):
         executor(self.server).RUNNERS = dict(Executor.RUNNERS, device_capabilities=lambda *a: ('FAILED', 'x', None, False, {}))
         AP.run(self.server)

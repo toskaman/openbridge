@@ -42,6 +42,8 @@ GET_ROUTES = ('/api/v2/ai/providers', '/api/v2/hardware/facts', '/api/v2/permiss
               '/api/v2/custom_ui/schema',
               '/api/v2/companion/updates',
               '/api/v2/device_names',
+              '/api/v2/device_profiles',
+              '/api/v2/whats_new',
               '/api/v2/pc/full-control',
               '/api/v2/library',
               '/api/v2/voice/oracle/status',
@@ -489,6 +491,12 @@ def get(server, path, query):
     if path == '/api/v2/device_names':
         from src.runtime import device_names as DN
         return 200, DN.api_state(server)
+    if path == '/api/v2/device_profiles':
+        from src.runtime import device_profiles as DP
+        return 200, DP.api_state(server)
+    if path == '/api/v2/whats_new':
+        from src.runtime import whats_new as WN
+        return 200, WN.api(q)
     if path == '/api/v2/companion/updates':
         from src.runtime import companion_update as CU
         return 200, CU.api_state(server)

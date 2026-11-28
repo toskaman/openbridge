@@ -403,30 +403,6 @@ def reload_tick(server, rc=None, force=False):
 
 # ---------- Generate my UI ----------
 
-_TV_APPS = (('YouTube', 'com.google.android.youtube.tv'), ('Netflix', 'com.netflix.ninja'))
-
-
-def _recipes(category):
-    """Suggested controls per device category: (label, skill, params, extra) in display order."""
-    if category == 'tv':
-        return [('Screen', 'tv_wake', {}, {'kind': 'toggle', 'off': {'skill_id': 'tv_sleep', 'params': {}}, 'icon': 'power', 'size': 'wide'}),
-                ('Volume', 'tv_volume_set', {}, {'kind': 'slider', 'slider': {'param': 'value', 'min': 0, 'max': 100, 'step': 5}, 'icon': 'volume', 'size': 'wide'}),
-                ('Vol +', 'tv_volume_step', {'direction': 'up'}, {'icon': 'plus'}),
-                ('Vol −', 'tv_volume_step', {'direction': 'down'}, {'icon': 'minus'})] + \
-               [(n, 'app_launch', {'package': pkg}, {'icon': 'app'}) for n, pkg in _TV_APPS]
-    if category in ('phone', 'tablet', 'android', 'watch'):
-        return [('Volume', 'tv_volume_set', {}, {'kind': 'slider', 'slider': {'param': 'value', 'min': 0, 'max': 15, 'step': 1}, 'icon': 'volume', 'size': 'wide'}),
-                ('Vol +', 'tv_volume_step', {'direction': 'up'}, {'icon': 'plus'}),
-                ('Vol −', 'tv_volume_step', {'direction': 'down'}, {'icon': 'minus'}),
-                ('Open OpenBridge', 'companion_foreground', {}, {'icon': 'app'})]
-    if category == 'vacuum':
-        return [('Start', 'vacuum_command', {'command': 'start'}, {'icon': 'play', 'color': 'green'}),
-                ('Pause', 'vacuum_command', {'command': 'pause'}, {'icon': 'pause', 'color': 'amber'}),
-                ('Dock', 'vacuum_command', {'command': 'dock'}, {'icon': 'dock'}),
-                ('Find', 'vacuum_command', {'command': 'seek'}, {'icon': 'search', 'color': 'grey'})]
-    return []
-
-
 def _measured(server, key, slider):
     """A volume slider spans the range the device reported (read-only probe, e.g. 0-15 on a phone, 0-100 on a TV),
     with about 15 steps, instead of a guess."""
@@ -471,11 +447,14 @@ def generate(server, body):
     if want is not None and (not isinstance(want, list) or not all(isinstance(k, str) for k in want)):
         raise UIError('devices is a list of device keys')
     devices = [d for d in CP._snapshot_devices(server) if d.get('key') and (want is None or d['key'] in want)]
+    from src.runtime import auto_probe, device_profiles as DP
+    auto_probe.settle(server)                            # a probe still running from the last discovery: wait for it
+    profiles, _ = DP.load(server)                        # built-in + your *.obdev.json files (most specific wins)
     per_device = []
     for d in devices:
         label = str(d.get('label') or d['key'])[:fabric_relay.MAX_SECTION].strip() or d['key'][:fabric_relay.MAX_SECTION]
         rows, seen = [], set()
-        for text, skill, params, extra in _recipes(d.get('category')):
+        for text, skill, params, extra in DP.recipes(d, profiles):
             if not v3 and extra.get('kind') in ('toggle', 'slider'):
                 continue
             checks = [skill] + ([extra['off']['skill_id']] if extra.get('off') else [])

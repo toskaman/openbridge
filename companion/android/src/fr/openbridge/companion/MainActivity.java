@@ -383,6 +383,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         relay.start(); RelayService.start(this); refresh(); controls(relay.controls());
         setCaption(relay.paired() ? L.t("Hi. Ask me anything — type, or tap the orb to talk.") : L.t("Open OpenBridge on your PC to pair this device."));
         log(L.t("Companion started"));
+        showWhatsNew();
         try {
             tts = new TextToSpeech(this, st -> {
                 if (st != TextToSpeech.SUCCESS) { tts = null; return; }
@@ -734,6 +735,22 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         r.addView(l, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         r.addView(text(value, 13, false, ok ? MUTED : WARN));
         checklist.addView(r);
+    }
+
+    /** Once after an update: what is new in this version (the PC's README log carries the full history). */
+    private void showWhatsNew() {
+        android.content.SharedPreferences p = getSharedPreferences("whats_new", MODE_PRIVATE);
+        String now;
+        try { now = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return; }
+        String seen = p.getString("seen", "");
+        p.edit().putString("seen", now).apply();
+        if (seen.isEmpty() || seen.equals(now) || !now.startsWith("0.16")) return;   // first install or nothing new to say
+        String body = "• " + L.t("Your own screens: tabs, sections, switches, sliders, theme.") + "\n\n"
+                + "• " + L.t("Edit them here: tap Edit, then a control.") + "\n\n"
+                + "• " + L.t("Name your devices on the PC, then say \"start PC1\" or \"turn on the USB lamp port\".") + "\n\n"
+                + "• " + L.t("Messages in your language, and the PC updates this app for you.");
+        new android.app.AlertDialog.Builder(this).setTitle(L.t("New in") + " " + now).setMessage(body)
+                .setPositiveButton("OK", null).show();
     }
 
     // =================================================================================================
