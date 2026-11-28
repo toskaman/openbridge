@@ -431,6 +431,8 @@ class Handler(BaseHTTPRequestHandler):
                     if fabric_discovery.merge_paired(_,paired,self.server.fabric_salt):   # one entry per paired phone
                         snap=dict(_.snapshot(),**{k:snap[k] for k in ('providers','elapsed_ms','generated_at') if k in snap})
                         self.server.fabric_snapshot=snap
+                    from src.runtime import auto_probe
+                    auto_probe.start(self.server)        # read-only: what each Android device can do (volume range...)
                 return self.reply(200,snap)
             if self.path.startswith('/api/agent-'):
                 agent=self.server.agent
@@ -631,6 +633,16 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
             return out
         for rid, serial, key, declared, aead_v in store.load():
             if rid in server.relays.relays:
+                relay = server.relays.relays[rid]       # already enrolled: re-read its status (version, language...)
+                try:
+                    status = fabric_relay.verify(relay['key'], relay['send'](relay, fabric_relay.command(relay['key'], rid, 'get_status')), relay['seen']).get('params', {})
+                    relay['permissions'] = dict(status.get('permissions', {}))
+                    refresh_capabilities(relay, status)
+                    relay['online'] = True
+                    out.append((rid, 'REFRESHED'))
+                except (fabric_relay.RelayError, OSError, ValueError, KeyError):
+                    relay['online'] = False
+                    out.append((rid, 'OFFLINE'))
                 continue
             handle = server.android.handle_for(serial)
             if handle is None:

@@ -415,7 +415,8 @@ def _recipes(category):
                 ('Vol −', 'tv_volume_step', {'direction': 'down'}, {'icon': 'minus'})] + \
                [(n, 'app_launch', {'package': pkg}, {'icon': 'app'}) for n, pkg in _TV_APPS]
     if category in ('phone', 'tablet', 'android', 'watch'):
-        return [('Vol +', 'tv_volume_step', {'direction': 'up'}, {'icon': 'plus'}),
+        return [('Volume', 'tv_volume_set', {}, {'kind': 'slider', 'slider': {'param': 'value', 'min': 0, 'max': 15, 'step': 1}, 'icon': 'volume', 'size': 'wide'}),
+                ('Vol +', 'tv_volume_step', {'direction': 'up'}, {'icon': 'plus'}),
                 ('Vol −', 'tv_volume_step', {'direction': 'down'}, {'icon': 'minus'}),
                 ('Open OpenBridge', 'companion_foreground', {}, {'icon': 'app'})]
     if category == 'vacuum':
@@ -424,6 +425,19 @@ def _recipes(category):
                 ('Dock', 'vacuum_command', {'command': 'dock'}, {'icon': 'dock'}),
                 ('Find', 'vacuum_command', {'command': 'seek'}, {'icon': 'search', 'color': 'grey'})]
     return []
+
+
+def _measured(server, key, slider):
+    """A volume slider spans the range the device reported (read-only probe, e.g. 0-15 on a phone, 0-100 on a TV),
+    with about 15 steps, instead of a guess."""
+    from src.runtime.api_v2 import executor
+    rng = (((getattr(executor(server), 'probes', {}) or {}).get(key) or {}).get('ranges') or {}).get('media_volume')
+    if not (isinstance(rng, (list, tuple)) and len(rng) == 2 and all(isinstance(x, int) for x in rng) and rng[0] < rng[1]):
+        return slider
+    lo, hi = rng
+    lo, hi = max(lo, fabric_relay.SLIDER_RANGE[0]), min(hi, fabric_relay.SLIDER_RANGE[1])
+    step = max(1, (hi - lo) // 15)
+    return dict(slider, min=lo, max=hi, step=step)
 
 
 FORM_LAYOUTS = {'watch': {'columns': 1, 'theme': {'density': 'compact', 'background': 'dark'}},
@@ -473,6 +487,8 @@ def generate(server, body):
             b = {'label': text, 'skill_id': skill, 'device': d.get('label') or d['key'], 'device_key': d['key'],
                  'params': dict(params), 'section': label}
             b.update({k: (dict(v) if isinstance(v, dict) else v) for k, v in extra.items() if v3 or k not in ('icon', 'color', 'size')})
+            if b.get('slider') and skill == 'tv_volume_set':
+                b['slider'] = _measured(server, d['key'], b['slider'])
             if not v3:
                 b.pop('section', None)
             rows.append(b)

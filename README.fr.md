@@ -56,12 +56,13 @@
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-11-28 18:34` **Prêt tout de suite, et testable chaque nuit :** après la découverte, OpenBridge mesure seul ce que chaque appareil Android sait faire (un téléphone obtient son curseur de volume), l'accueil propose l'étape suivante (créer votre écran, mettre à jour le Companion), quatre tutoriels courts avec de vraies captures, et un banc qui appuie sur les boutons d'un vrai téléphone et vérifie le résultat. [Tutoriels](docs/tutorials/README.md)
 - `2026-11-28 18:17` **Mettre à jour le Companion depuis le PC :** le Companion 0.16.0 indique sa version, le PC signale quand un écran est en retard, et **Mettre à jour** dans la page Contrôles installe la nouvelle app par USB ou débogage Wi-Fi, en gardant l'appairage et vos écrans. [Guide du Companion](docs/ANDROID_COMPANION.md#0160-28-november-2026)
 - `2026-11-28 18:15` **Messages clairs, moins d'appuis perdus :** le Companion dit ce qui ne va pas en mots simples et dans sa langue (français ou anglais), un appareil inactif depuis une minute est revérifié au lieu d'être refusé, un curseur de volume mesure la plage de volume tout seul, un téléphone appairé n'apparaît plus en double, et `openbridge serve` charge vos appairages comme `python -m src.server`. [Dépannage](docs/TROUBLESHOOTING.md#what-the-companion-screen-says-after-a-press)
-- `2026-11-28 17:18` **Écrans personnalisés testés sur un vrai téléphone :** sur un Blackview BV9300 Pro, la nouvelle mise en page, les boutons, l'étape de confirmation et la modification sur l'écran (déplacer, ajouter sur l'onglet affiché, retirer) ont fonctionné de bout en bout ; ce test a aussi corrigé un Companion mis à jour traité comme ancien tant qu'il n'était pas réappairé. [Preuves](docs/evidence/companion-layout-v3-28nov.md)
 <details>
 <summary>Mises à jour précédentes</summary>
 
+- `2026-11-28 17:18` **Écrans personnalisés testés sur un vrai téléphone :** sur un Blackview BV9300 Pro, la nouvelle mise en page, les boutons, l'étape de confirmation et la modification sur l'écran (déplacer, ajouter sur l'onglet affiché, retirer) ont fonctionné de bout en bout ; ce test a aussi corrigé un Companion mis à jour traité comme ancien tant qu'il n'était pas réappairé. [Preuves](docs/evidence/companion-layout-v3-28nov.md)
 - `2026-11-28 16:17` **Écrans personnalisés sur téléphones, TV et montres :** le Companion affiche maintenant votre mise en page (onglets, sections, colonnes, icônes, couleurs, interrupteurs, curseurs, thème) et a son propre mode **Modifier** : déplacer, restyler, retirer ou ajouter des contrôles directement sur l'écran, enregistré sur le PC. [Guide](docs/CUSTOM_CONTROLS.md#on-the-companion)
 - `2026-11-28 15:59` **Vos propres écrans Companion :** les contrôles personnalisés ont maintenant des pages (onglets), des sections par appareil, des icônes, des couleurs, des interrupteurs, des curseurs et un thème, un bouton « Générer depuis mes appareils », et chaque écran est un fichier JSON lisible que l'on peut éditer (rechargement en direct, JSON Schema). [Guide](docs/CUSTOM_CONTROLS.md)
 - `2026-11-27 15:55` **Le réglage manuel gagne enfin :** sur la vraie ENGO 3 ([ENGO](https://www.engoeyewear.com) / [ActiveLook by Microoled](https://www.activelook.net)), le capteur de lumière auto écrasait visiblement tout niveau manuel ; régler la luminosité coupe donc l'auto d'abord (bouton ALS pour le réactiver).
@@ -225,7 +226,7 @@ python -m src.cli demo      # démo hors ligne, sans appareil
 python -m src.server        # ouvrir http://127.0.0.1:18765
 ```
 
-Documentation (en anglais) : [Démarrage rapide](docs/QUICKSTART.md) · [Par où commencer](docs/START_HERE.md) · [Intégrer votre appareil](docs/INTEGRATE_YOUR_DEVICE.md) · [Architecture](docs/UNIVERSAL_DEVICE_ARCHITECTURE.md) · [Sécurité](SECURITY.md) · [Confidentialité](docs/PRIVACY.md) · [RGPD](docs/GDPR.md) · [Toute la documentation](docs/README.md)
+Documentation (en anglais) : [Démarrage rapide](docs/QUICKSTART.md) · [Tutoriels](docs/tutorials/README.md) · [Par où commencer](docs/START_HERE.md) · [Intégrer votre appareil](docs/INTEGRATE_YOUR_DEVICE.md) · [Architecture](docs/UNIVERSAL_DEVICE_ARCHITECTURE.md) · [Sécurité](SECURITY.md) · [Confidentialité](docs/PRIVACY.md) · [RGPD](docs/GDPR.md) · [Toute la documentation](docs/README.md)
 
 ---
 

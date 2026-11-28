@@ -469,8 +469,8 @@ const relayIds = {};
 function relayPanel(device, handle) {
   let relayId = relayIds[handle] || null;
   const panel = element('div', undefined, 'relay-panel');
-  const info = element('p', 'This device has Bluetooth LE. With the OpenBridge Companion app open on it, it can scan nearby Bluetooth devices for this PC.');
-  const start = element('button', 'Use as Bluetooth relay', 'secondary');
+  const info = element('p', 'Pair the OpenBridge Companion on this device once: it becomes a screen for your controls, sends your typed or spoken requests, and (with Bluetooth LE) scans nearby Bluetooth devices for this PC.');
+  const start = element('button', 'Pair the Companion', 'secondary');
   const codeRow = element('div', undefined, 'relay-code'); codeRow.hidden = true;
   const label = element('label', 'Code shown on the device'); const input = document.createElement('input');
   input.inputMode = 'numeric'; input.maxLength = 6; input.autocomplete = 'off'; input.id = 'relay-code'; label.htmlFor = 'relay-code';
@@ -493,7 +493,7 @@ function relayPanel(device, handle) {
         result.textContent = `Waiting for the device (attempt ${st.attempts || 1})…`;
         await new Promise(r => setTimeout(r, 2000)); st = await request('/api/companion-install');
       }
-      if (st.state === 'INSTALLED') { if (guide.open) guide.close(); install.hidden = true; result.textContent = 'Companion installed and opened on the device. Select "Use as Bluetooth relay".'; }
+      if (st.state === 'INSTALLED') { if (guide.open) guide.close(); install.hidden = true; result.textContent = 'Companion installed and opened on the device. Select "Pair the Companion".'; }
       else result.textContent = `Installation not completed: ${st.code || st.state}.`;
     } catch (error) { result.textContent = `Installation not started: ${error.message}`; }
     finally { install.disabled = false; }

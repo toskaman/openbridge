@@ -1,0 +1,60 @@
+{
+ "serial_suffix": "4883",
+ "started": "2026-11-28T18:31:32+0100",
+ "steps": [
+  {
+   "name": "discover",
+   "ok": true,
+   "status": 200
+  },
+  {
+   "name": "generate",
+   "ok": true,
+   "status": 200,
+   "controls": [
+    "Screen",
+    "Vol +",
+    "Vol −",
+    "YouTube",
+    "Netflix",
+    "Volume",
+    "Vol + (BV9300 Pro)",
+    "Vol − (BV9300 Pro)",
+    "Open OpenBridge"
+   ]
+  },
+  {
+   "name": "apply",
+   "ok": true,
+   "status": 200,
+   "buttons": 9
+  },
+  {
+   "name": "find \"Vol + (BV9300 Pro)\"",
+   "ok": true
+  },
+  {
+   "name": "press \"Vol + (BV9300 Pro)\"",
+   "ok": true,
+   "phone_line": "Vol + (BV9300 Pro): fait",
+   "pc_state": "EXECUTED",
+   "pc_reason": "Vol + (BV9300 Pro): fait"
+  },
+  {
+   "name": "find \"Open OpenBridge\"",
+   "ok": true
+  },
+  {
+   "name": "press \"Open OpenBridge\"",
+   "ok": true,
+   "phone_line": "Open OpenBridge: fait",
+   "pc_state": "EXECUTED",
+   "pc_reason": "Open OpenBridge: fait"
+  }
+ ],
+ "companion_version": "0.16.0",
+ "screens": [
+  "generated-screen-after-press.jpg"
+ ],
+ "finished": "2026-11-28T18:32:57+0100"
+}

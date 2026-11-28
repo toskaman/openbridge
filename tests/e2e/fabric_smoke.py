@@ -48,7 +48,7 @@ def main():
                 page.route('**/api/relay-pair-confirm',lambda r:r.fulfill(json={'state':'PAIRED','relay_id':'r1','eligible_for_ble':True,'declared':{'permissions':{}}}))
                 page.route('**/api/relay-scan',lambda r:r.fulfill(json=relayed))
                 page.locator('#fabric-tree .fabric-node',has_text='Test phone').click()
-                page.get_by_role('button',name='Use as Bluetooth relay').click()
+                page.get_by_role('button',name='Pair the Companion').click()
                 page.locator('#relay-code').fill('123456');page.get_by_role('button',name='Pair',exact=True).click()
                 page.get_by_role('button',name='Scan nearby Bluetooth (8 s)').click()
                 expect(page.locator('#fabric-tree')).to_contain_text('Apple device (BLE)')

@@ -56,12 +56,13 @@
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-11-28 18:34` **Ready out of the box, and tested every night if you want:** after discovery OpenBridge measures what each Android device can do by itself (so a phone gets its volume slider), Home suggests the next step (make your screen, update the Companion), four short tutorials with real screenshots, and a hardware bench that presses buttons on a real phone and checks the result. [Tutorials](docs/tutorials/README.md)
 - `2026-11-28 18:17` **Update the Companion from the PC:** Companion 0.16.0 reports its version, the PC says when a screen is behind, and **Update now** on the Controls page installs the new app over USB or Wi-Fi debugging, keeping the pairing and your screens. [Companion guide](docs/ANDROID_COMPANION.md#0160-28-november-2026)
 - `2026-11-28 18:15` **Clear messages, fewer dead presses:** the Companion now says what went wrong in plain words and in its own language (French or English), a device idle for a minute is re-checked instead of refused, a volume slider measures the volume range by itself, a paired phone is no longer listed twice, and `openbridge serve` loads your pairings like `python -m src.server`. [Troubleshooting](docs/TROUBLESHOOTING.md#what-the-companion-screen-says-after-a-press)
-- `2026-11-28 17:18` **Custom screens tested on a real phone:** on a Blackview BV9300 Pro, the new layout, buttons, confirm step and on-device editing (move, add on the current tab, remove) all worked end to end; the run also fixed an updated Companion being treated as old until re-paired. [Evidence](docs/evidence/companion-layout-v3-28nov.md)
 <details>
 <summary>Older updates</summary>
 
+- `2026-11-28 17:18` **Custom screens tested on a real phone:** on a Blackview BV9300 Pro, the new layout, buttons, confirm step and on-device editing (move, add on the current tab, remove) all worked end to end; the run also fixed an updated Companion being treated as old until re-paired. [Evidence](docs/evidence/companion-layout-v3-28nov.md)
 - `2026-11-28 16:17` **Custom screens on phones, TVs and watches:** the Companion now shows your custom layout (tabs, sections, columns, icons, colors, switches, sliders, theme) and has its own **Edit** mode: move, restyle, remove or add controls right on the screen, saved on the PC. [Guide](docs/CUSTOM_CONTROLS.md#on-the-companion)
 - `2026-11-28 15:59` **Your own Companion screens:** custom controls now have pages (tabs), sections per device, icons, colors, switches, sliders and a theme, a "Generate from my devices" button, and every screen is one readable JSON file you can edit (live reload, JSON Schema). [Guide](docs/CUSTOM_CONTROLS.md)
 - `2026-11-27 15:55` **Manual brightness finally wins:** on the real ENGO 3 ([ENGO](https://www.engoeyewear.com) / [ActiveLook by Microoled](https://www.activelook.net)), the auto light sensor visibly overrode any manual level, so setting a brightness now switches auto off first (re-enable it with the ALS button).
@@ -233,7 +234,7 @@ python -m src.cli demo      # offline demo, no devices required
 python -m src.server        # open http://127.0.0.1:18765
 ```
 
-[Quickstart](docs/QUICKSTART.md) · [Start here](docs/START_HERE.md) · [Integrate your device](docs/INTEGRATE_YOUR_DEVICE.md) · [Architecture](docs/UNIVERSAL_DEVICE_ARCHITECTURE.md) · [Security](SECURITY.md) · [Privacy](docs/PRIVACY.md) · [All documentation](docs/README.md)
+[Quickstart](docs/QUICKSTART.md) · [Tutorials](docs/tutorials/README.md) · [Start here](docs/START_HERE.md) · [Integrate your device](docs/INTEGRATE_YOUR_DEVICE.md) · [Architecture](docs/UNIVERSAL_DEVICE_ARCHITECTURE.md) · [Security](SECURITY.md) · [Privacy](docs/PRIVACY.md) · [All documentation](docs/README.md)
 
 ---
 

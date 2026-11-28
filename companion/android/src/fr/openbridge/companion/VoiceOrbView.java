@@ -77,12 +77,12 @@ public class VoiceOrbView extends View {
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
-    public void setState(int s) { if (s != state) { state = s; pulseAt = System.nanoTime(); } }
+    public void setState(int s) { if (s != state) { state = s; pulseAt = System.nanoTime(); if (!moving()) postInvalidate(); } }
     public int state() { return state; }
     /** Live amplitude 0..1 (mic RMS, speech envelope). Call as often as you like from any thread. */
     public void setLevel(float l) { input = Math.max(0f, Math.min(1f, l)); }
     /** Something happened: a ring ripples out and the sphere flares. */
-    public void pulse() { pulseAt = System.nanoTime(); burst = Math.max(burst, 0.6f); }
+    public void pulse() { pulseAt = System.nanoTime(); burst = Math.max(burst, 0.6f); if (!moving()) postInvalidate(); }
     /** Short burst of motion (a spoken word, a typed key). */
     public void bump(float b) { burst = Math.max(burst, Math.min(1f, b)); }
 
@@ -215,8 +215,11 @@ public class VoiceOrbView extends View {
             c.drawArc(arc, 360f - (t * 140f) % 360f, 110f, false, stroke);
         }
 
-        if (isAttachedToWindow() && getVisibility() == VISIBLE) postInvalidateOnAnimation();
+        if (isAttachedToWindow() && getVisibility() == VISIBLE && moving()) postInvalidateOnAnimation();
     }
+
+    /** "Remove animations" (Accessibility) or animator scale 0: the orb is drawn still and redrawn only on changes. */
+    static boolean moving() { return android.animation.ValueAnimator.areAnimatorsEnabled(); }
 
     /** Horizontal fade so ribbons melt into the halo instead of ending in a hard line. */
     private static Shader fade(float cx, float span, int color) {

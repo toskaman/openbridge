@@ -16,6 +16,25 @@ Status legend: 🟢 shipped · 🟡 in progress · 🔵 next · ⚪ later / conc
 | 🧰 | **Partner integration kit:** `openbridge partner new` scaffolds an adapter, an emulator and passing tests. [Guide](docs/INTEGRATE_YOUR_DEVICE.md) | 🟢 shipped |
 | 🤝 | **Partner program:** one adapter, one emulator and one test suite per partner device, with a verified compatibility report. | 🟡 open |
 
+## Everyday use: install, first steps, clear feedback
+
+What makes OpenBridge easy to start and pleasant to live with. Tracked as GitHub issues with the `ux` label.
+
+| | Item | Status |
+|---|---|---|
+| 📱 | **Custom screens on the Companion** (tabs, sections, switches, sliders, theme) and **editing them on the phone** | 🟢 shipped, real phone run ([evidence](docs/evidence/companion-layout-v3-28nov.md)) |
+| 💬 | **Plain messages in the screen's language** (FR/EN) instead of route codes; idle devices re-checked instead of refused | 🟢 shipped |
+| ⬆️ | **Companion updates from the PC** (version reported, one-click `adb install -r`) | 🟢 shipped |
+| 🔎 | **Automatic read-only probe after discovery** (volume range, apps, screen): features are ready without a manual step | 🟢 shipped |
+| 📚 | **Task tutorials** with real screenshots ([docs/tutorials](docs/tutorials/README.md)) | 🟢 first four |
+| 🧪 | **Nightly hardware bench**: install the APK, apply a screen, press, screenshot, compare, on a real phone through the Windows bridge | 🟡 script shipped, schedule next |
+| 🔗 | **QR-code pairing**: the PC shows a QR, the Companion scans it (no code typing) | 🔵 next |
+| 📦 | **Signed Companion releases** on GitHub Releases, then F-Droid | 🔵 next |
+| 📺 | **Layout v3 on Android TV and Wear OS hardware** (rendered, D-pad and round-screen runs) | 🔵 next, hardware on hand |
+| 🗂️ | **Device profiles as JSON** (recipes per model without Python), contributed by the community | 🔵 next |
+| 📡 | **Google Cast and DLNA media** for the TVs and speakers discovery already sees (SSDP / mDNS) | 🔵 next |
+| 🆕 | **"What's new" inside the app** (PC and Companion) | 🔵 next |
+
 ## Next
 
 | | Device family | Planned integrations | Status |

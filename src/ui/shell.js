@@ -237,7 +237,20 @@
       if (tv) acts.push(['activity', 'Investigate a device problem', `Build a cross-device timeline for ${label(tv)}.`, () => { go('devices', tv.key); setTimeout(() => setTab('controls'), 60); }]);
     }
     acts.push(['skills', 'Teach a new skill', 'Describe what you want; OpenBridge checks what each device can really do.', openTeach]);
-    for (const [ic, t, sub, fn] of acts.slice(0, 3)) list.append(h('button', { class: 'action-item', type: 'button', onclick: fn }, icon(ic), h('span', {}, h('strong', { text: t }), h('small', { text: sub })), h('span', { class: 'chev', 'aria-hidden': 'true', text: '›' })));
+    const draw = all => { list.replaceChildren(); for (const [ic, t, sub, fn] of all.slice(0, 3)) list.append(h('button', { class: 'action-item', type: 'button', onclick: fn }, icon(ic), h('span', {}, h('strong', { text: t }), h('small', { text: sub })), h('span', { class: 'chev', 'aria-hidden': 'true', text: '›' }))); };
+    draw(acts);
+    if (sn) companionSuggestions().then(more => { if (more.length) draw(more.concat(acts)); }).catch(() => {});
+  }
+  // Next steps once a Companion is paired: make its screen, keep it up to date. Shown first when they apply.
+  async function companionSuggestions() {
+    const [prof, upd] = await Promise.all([api('/api/v2/control_profiles').catch(() => null), api('/api/v2/companion/updates').catch(() => null)]);
+    const out = [];
+    const behind = ((upd && upd.screens) || []).filter(s => s.state === 'update_available' && s.can_install);
+    if (behind.length && upd.available) out.push(['phone', `Update the Companion to ${upd.available.version_name}`, `${behind.length} screen(s) run an older version; one click installs it over USB.`, () => go('controls')]);
+    const screens = Object.entries((prof && prof.screens) || {});
+    const bare = screens.filter(([, s]) => !(s.profiles || []).length);
+    if (((upd && upd.screens) || []).length && (!screens.length || bare.length)) out.push(['skills', 'Make your own Companion screen', 'Generate it from your devices, then move, restyle or add controls on the PC or the phone.', () => go('controls')]);
+    return out;
   }
   function renderInsights() {
     const box = $('#home-insights'); box.replaceChildren();
