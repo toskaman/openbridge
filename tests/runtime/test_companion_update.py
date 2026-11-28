@@ -12,7 +12,8 @@ def server(tmp, version_code=16, relays=None, attached=('android-h1',)):
     apk = Path(tmp) / 'openbridge-companion.apk'
     apk.write_bytes(b'apk')
     if version_code is not None:
-        apk.with_suffix('.json').write_text(json.dumps({'version_name': '0.16.0', 'version_code': version_code, 'bytes': 3, 'sha256': 'ab'}))
+        apk.with_suffix('.json').write_text(json.dumps({'version_name': '0.16.0', 'version_code': version_code, 'bytes': 3, 'sha256': 'ab'}),
+                                            encoding='utf-8')
     calls = []
 
     def install(handle):
