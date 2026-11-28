@@ -95,7 +95,7 @@ a slider its value; both change only once the PC confirms the action ran. Every 
 (a tap never sends): hold a button or a switch, or drag a slider (D-pad left / right on a TV) and hold **Set**.
 
 **Edit from the screen.** Press **Edit** on the Companion, then tap a control to move it, change its icon, color,
-size, section or page, or remove it. **Add** lists the controls OpenBridge can make from the devices it found,
+size, section or page, or remove it. **Add** lists the controls OpenBridge can make from the devices it found (the control goes on the tab you are on),
 **Generate** rebuilds the screen from them, and **Columns** changes the grid. Each edit is sent to the PC, checked
 like any other change and saved in the screen's active profile, which is then sent back: the Controls page on the PC
 always shows what the screen shows. Turn **Edit from the screen** off on the Controls page to stop a screen from
@@ -151,7 +151,7 @@ object (`columns`, `theme`) and controls that may carry `page`, `section`, `icon
 a switch or slider adds `value` (1/0, or the slider position); the PC runs the "on" or "off" action, or puts the
 position (inside the owner's range, on a step) in the slider's option, and refuses anything else. The PC also sends `set_palette`
 (`{items: [{palette_id, label, section?, icon?, kind?}], editable}`, up to 48 items, no action): what the screen may
-add in its own editor. An edit made on the screen comes back as the typed command `__layout_edit__:{json}` (480 bytes
+add in its own editor ("Add" picks from the last palette sent, plus the tab shown as `page`). An edit made on the screen comes back as the typed command `__layout_edit__:{json}` (480 bytes
 at most; ops `move`, `remove`, `look`, `add`, `generate`, `columns`) and is answered with `report_command`. Code: [`src/runtime/control_profiles.py`](../src/runtime/control_profiles.py), [`src/runtime/custom_ui.py`](../src/runtime/custom_ui.py),
 [`src/ui/views/controls_view.js`](../src/ui/views/controls_view.js). Tests:
 [`tests/runtime/test_control_profiles.py`](../tests/runtime/test_control_profiles.py),

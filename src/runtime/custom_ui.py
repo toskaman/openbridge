@@ -536,6 +536,14 @@ def editing_allowed(server, rid):
         return False
 
 
+def _offered(server):
+    """Palette last sent to each screen. "Add" picks from it: a device whose route went stale since then (USB lease,
+    TV asleep) still adds the control the owner saw; the control is checked again when the layout is applied."""
+    if not isinstance(getattr(server, 'custom_ui_palette', None), dict):
+        server.custom_ui_palette = {}
+    return server.custom_ui_palette
+
+
 def push_palette(server, rid):
     """Send the palette and whether editing is allowed to a v3 Companion. Never raises."""
     try:
@@ -544,8 +552,10 @@ def push_palette(server, rid):
             return False
         allowed = editing_allowed(server, rid)
         items = []
+        offered = palette(server, rid, _form(relay)) if allowed else {}
+        _offered(server)[rid] = offered
         if allowed:
-            for pid, b in palette(server, rid, _form(relay)).items():
+            for pid, b in offered.items():
                 i = {'palette_id': pid, 'label': b['label']}
                 for k in ('section', 'icon', 'kind'):
                     if b.get(k):
@@ -631,13 +641,20 @@ def device_edit(server, rid, payload):
                         else:
                             buttons[i][k] = e[k]
         elif op == 'add':
-            pal = palette(server, rid, _form(relay))
-            b = pal.get(e.get('palette'))
+            b = (_offered(server).get(rid) or {}).get(e.get('palette')) or palette(server, rid, _form(relay)).get(e.get('palette'))
             if b is None:
                 return 'unsupported', 'That control is not offered for this screen'
             if any(x['label'].casefold() == b['label'].casefold() for x in buttons):
                 return 'unsupported', f'"{b["label"]}" is already on the screen'
-            buttons.append(dict(b))
+            b = dict(b)
+            page = e.get('page')                  # the tab shown on the screen; else the first tab, if any
+            if not isinstance(page, str) or not page.strip():
+                page = next((x['page'] for x in buttons if x.get('page')), None)
+            if page:
+                b['page'] = page.strip()[:fabric_relay.MAX_SECTION]
+            else:
+                b.pop('page', None)
+            buttons.append(b)
         elif op == 'generate':
             prop = generate(server, {'relay_id': rid, 'form_factor': _form(relay)})
             buttons, layout = prop['buttons'], dict(prop.get('layout') or {})

@@ -578,6 +578,13 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
     server.relay_pending_lock = threading.Lock()
     PAIRING_TTL = 120                  # mirrors the Companion 2-minute code expiry
     PAIRING_MAX_ATTEMPTS = 5         # online code guesses per pending pairing; then a fresh code is required
+    def refresh_capabilities(relay, status):
+        """A signed get_status lists what the Companion supports now: an updated app (layout v3, sensors...) is used
+        at once instead of keeping the capabilities declared when it was first paired."""
+        caps = status.get('capabilities')
+        if isinstance(caps, list):
+            relay['capabilities'] = {c for c in caps if isinstance(c, str)}
+
     def restore_relays(transport_factory=fabric_relay.http_transport):
         """Re-enroll stored pairings whose device is attached again; each is proven with a signed get_status.
         Never raises into discovery: a relay that cannot be proven stays enrolled but offline (re-probed later)."""
@@ -606,6 +613,7 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
                     relay['send'] = send
                 status = fabric_relay.verify(key, relay['send'](relay, fabric_relay.command(key, rid, 'get_status')), relay['seen']).get('params', {})
                 relay['permissions'] = dict(status.get('permissions', {}))
+                refresh_capabilities(relay, status)
                 relay['online'] = True
                 server.relay_ledger.proved(rid)
                 out.append((rid, 'RESTORED'))
@@ -718,6 +726,7 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
             relay['online'] = True               # a signed status reply is the read-back that brings a relay back
             server.relay_ledger.proved(rid)
             relay['permissions'] = dict(status.get('permissions', {}))
+            refresh_capabilities(relay, status)
             rid, observations = server.relays.scan(int(body.get('seconds', 8)), relay_id=rid)
             server.relay_ledger.record(rid, observations)
             registry = server.fabric_registry

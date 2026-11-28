@@ -116,34 +116,36 @@ final class CustomControls {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             lp.setMargins(dp(3), dp(3), dp(3), dp(3)); row.addView(v, lp); inRow++;
         }
-        if (controls.length() == 0) box.addView(text(editing ? "Tap Add to put your first control here." : "No controls yet.", 13, false, MUTED));
+        if (controls.length() == 0) box.addView(text(editing ? L.t("Tap Add to put your first control here.") : L.t("No controls yet."), 13, false, MUTED));
     }
 
     // ---------- pieces ----------
     private View editBar(int accent) {
         LinearLayout bar = new LinearLayout(a); bar.setOrientation(watch ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(0, 0, 0, dp(6));
-        Button edit = chip(editing ? "Done" : "Edit", editing, accent);
-        edit.setOnClickListener(v -> { editing = !editing; host.message(editing ? "Edit mode: tap a control to change it" : "Edit mode off"); redraw(); });
+        Button edit = chip(editing ? L.t("Done") : L.t("Edit"), editing, accent);
+        edit.setOnClickListener(v -> { editing = !editing; host.message(editing ? L.t("Edit mode: tap a control to change it") : L.t("Edit mode off")); redraw(); });
         bar.addView(edit);
         if (editing) {
-            Button add = chip("Add", false, accent); add.setOnClickListener(v -> addDialog()); bar.addView(add);
-            Button gen = chip("Generate", false, accent); gen.setOnClickListener(v -> new AlertDialog.Builder(a)
-                    .setTitle("Generate from my devices")
-                    .setMessage("Replace this screen with a layout made from the devices your PC found? You can edit it afterwards.")
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Generate", (d, w) -> op("generate")).show());
+            Button add = chip(L.t("Add"), false, accent); add.setOnClickListener(v -> addDialog()); bar.addView(add);
+            Button gen = chip(L.t("Generate"), false, accent); gen.setOnClickListener(v -> new AlertDialog.Builder(a)
+                    .setTitle(L.t("Generate from my devices"))
+                    .setMessage(L.t("Replace this screen with a layout made from the devices your PC found? You can edit it afterwards."))
+                    .setNegativeButton(L.t("Cancel"), null)
+                    .setPositiveButton(L.t("Generate"), (d, w) -> op("generate")).show());
             bar.addView(gen);
-            if (!watch) { Button col = chip("Columns", false, accent); col.setOnClickListener(v -> pick("Columns", new String[]{"1", "2", "3"}, i -> {
+            if (!watch) { Button col = chip(L.t("Columns"), false, accent); col.setOnClickListener(v -> pick(L.t("Columns"), new String[]{"1", "2", "3"}, i -> {
                 try { host.edit(new JSONObject().put("op", "columns").put("n", i + 1)); } catch (Exception ignored) { } })); bar.addView(col); }
         }
-        return bar;
+        if (watch) return bar;
+        HorizontalScrollView sc = new HorizontalScrollView(a); sc.setHorizontalScrollBarEnabled(false); sc.addView(bar);
+        return sc;
     }
 
     private View tabs(List<String> pages, int accent) {
         LinearLayout row = new LinearLayout(a); row.setOrientation(LinearLayout.HORIZONTAL); row.setPadding(0, dp(2), 0, dp(6));
         for (String pg : pages) {
-            Button t = chip(pg.isEmpty() ? "Main" : pg, pg.equals(page), accent);
+            Button t = chip(pg.isEmpty() ? L.t("Main") : pg, pg.equals(page), accent);
             t.setOnClickListener(v -> { page = pg; redraw(); });
             row.addView(t);
         }
@@ -157,7 +159,7 @@ final class CustomControls {
         if ("label".equals(kind)) { TextView t = text(label, 13, true, MUTED); t.setPadding(dp(4), dp(4), 0, dp(2)); return t; }
         if ("status".equals(kind)) {
             String v = c.optString("value", "");
-            TextView t = text(label + "  ·  " + (v.isEmpty() ? "no result yet" : v), 13, false, v.startsWith("done") ? Color.rgb(105, 240, 174) : MUTED);
+            TextView t = text(label + "  ·  " + (v.isEmpty() ? L.t("no result yet") : v), 13, false, v.startsWith("done") ? Color.rgb(105, 240, 174) : MUTED);
             t.setPadding(dp(4), dp(2), 0, dp(2)); t.setFocusable(true); return t;
         }
         if ("slider".equals(kind)) return slider(c, index, theme, col);
@@ -170,7 +172,7 @@ final class CustomControls {
         boolean light = "light".equals(theme.optString("background"));
         b.setTextColor(light ? INK : TEXT);
         boolean on = c.optBoolean("state", false);
-        b.setText(busy ? "Sending…" : label); b.setEnabled(!busy || editing);
+        b.setText(busy ? L.t("Sending…") : label); b.setEnabled(!busy || editing);
         b.setGravity(Gravity.CENTER);
         ControlIcon icon = c.has("icon") ? new ControlIcon(c.optString("icon"), col, dp(20)) : null;
         PillIcon sw = "toggle".equals(kind) ? PillIcon.toggle(on, col, dp(1)) : null;
@@ -185,15 +187,15 @@ final class CustomControls {
             }
             return false;
         });
-        b.setOnClickListener(v -> host.message("confirm".equals(kind) ? "Hold, then confirm" : "Hold the control to send"));
+        b.setOnClickListener(v -> host.message("confirm".equals(kind) ? L.t("Hold, then confirm") : L.t("Hold the control to send")));
         b.setOnLongClickListener(v -> {
             JSONObject touch = down[0]; down[0] = null;
             try { if (touch != null) { touch.put("down_ms", android.os.SystemClock.uptimeMillis() - touch.getLong("t")); touch.remove("t"); } } catch (Exception ignored) { }
             String gesture = touch == null ? "key" : "long_press";
             if ("confirm".equals(kind)) {
-                new AlertDialog.Builder(a).setTitle("Confirm").setMessage("Run \"" + label + "\" now?")
-                        .setNegativeButton("Cancel", (d, w) -> host.message("Cancelled"))
-                        .setPositiveButton("Run", (d, w) -> { host.press(id, label, "confirm", touch, null); redraw(); }).show();
+                new AlertDialog.Builder(a).setTitle(L.t("Confirm")).setMessage(String.format(L.t("Run \"%s\" now?"), label))
+                        .setNegativeButton(L.t("Cancel"), (d, w) -> host.message(L.t("Cancelled")))
+                        .setPositiveButton(L.t("Run"), (d, w) -> { host.press(id, label, "confirm", touch, null); redraw(); }).show();
                 return true;
             }
             host.press(id, label, gesture, touch, "toggle".equals(kind) ? (on ? 0 : 1) : null);
@@ -219,7 +221,7 @@ final class CustomControls {
         head.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         TextView val = text(String.valueOf(shown), 14, true, col); head.addView(val);
         boolean busy = host.busy(id);
-        Button set = new Button(a); set.setAllCaps(false); set.setText(busy ? "Sending…" : "Set"); set.setEnabled(!busy);
+        Button set = new Button(a); set.setAllCaps(false); set.setText(busy ? L.t("Sending…") : L.t("Set")); set.setEnabled(!busy);
         set.setTextColor(light ? INK : TEXT); set.setMinHeight(dp(36)); set.setMinimumHeight(dp(36)); set.setPadding(dp(12), 0, dp(12), 0);
         set.setBackground(states(theme, col, draft != null)); set.setFocusable(true);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)); sl.leftMargin = dp(8);
@@ -234,15 +236,15 @@ final class CustomControls {
                 set.setBackground(states(theme, col, v != current));
             }
             @Override public void onStartTrackingTouch(SeekBar s) { }
-            @Override public void onStopTrackingTouch(SeekBar s) { host.message("Hold Set to send " + sliderDraft.get(id)); }
+            @Override public void onStopTrackingTouch(SeekBar s) { host.message(String.format(L.t("Hold Set to send %s"), sliderDraft.get(id))); }
         });
         wrap.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(32)));
         if (editing) {
-            bar.setEnabled(false); set.setText("Edit");
+            bar.setEnabled(false); set.setText(L.t("Edit"));
             set.setOnClickListener(v -> editDialog(c, index)); wrap.setOnClickListener(v -> editDialog(c, index));
             return wrap;
         }
-        set.setOnClickListener(v -> host.message("Hold Set to send"));
+        set.setOnClickListener(v -> host.message(L.t("Hold Set to send")));
         set.setOnLongClickListener(v -> {
             Integer d = sliderDraft.get(id);
             host.press(id, label, "long_press", null, d != null ? d : current);
@@ -256,7 +258,7 @@ final class CustomControls {
     private interface Pick { void on(int index); }
 
     private void pick(String title, String[] items, Pick p) {
-        new AlertDialog.Builder(a).setTitle(title).setItems(items, (d, w) -> p.on(w)).setNegativeButton("Cancel", null).show();
+        new AlertDialog.Builder(a).setTitle(title).setItems(items, (d, w) -> p.on(w)).setNegativeButton(L.t("Cancel"), null).show();
     }
 
     private void op(String name) { try { host.edit(new JSONObject().put("op", name)); } catch (Exception ignored) { } }
@@ -264,7 +266,7 @@ final class CustomControls {
     private void editDialog(JSONObject c, int index) {
         String id = c.optString("control_id");
         boolean wide = "wide".equals(c.optString("size"));
-        String[] items = {"Move up", "Move down", "Icon…", "Color…", wide ? "Normal width" : "Full width", "Section…", "Page…", "Remove"};
+        String[] items = {L.t("Move up"), L.t("Move down"), L.t("Icon…"), L.t("Color…"), wide ? L.t("Normal width") : L.t("Full width"), L.t("Section…"), L.t("Page…"), L.t("Remove")};
         pick(c.optString("label"), items, w -> {
             try {
                 JSONObject e = new JSONObject().put("id", id);
@@ -273,21 +275,22 @@ final class CustomControls {
                     case 1: host.edit(e.put("op", "move").put("to", index + 1)); break;
                     case 2: {
                         String[] icons = RelayServer.ICONS.toArray(new String[0]); java.util.Arrays.sort(icons);
-                        String[] names = new String[icons.length + 1]; names[0] = "No icon"; System.arraycopy(icons, 0, names, 1, icons.length);
-                        pick("Icon", names, i -> look(id, "icon", i == 0 ? "" : names[i])); break;
+                        String[] names = new String[icons.length + 1]; names[0] = L.t("No icon"); System.arraycopy(icons, 0, names, 1, icons.length);
+                        pick(L.t("Icon"), names, i -> look(id, "icon", i == 0 ? "" : names[i])); break;
                     }
                     case 3: {
-                        String[] colors = {"Theme color", "cyan", "violet", "green", "amber", "red", "blue", "grey"};
-                        pick("Color", colors, i -> look(id, "color", i == 0 ? "" : colors[i])); break;
+                        String[] colors = {"", "cyan", "violet", "green", "amber", "red", "blue", "grey"};
+                        String[] shown = {L.t("Theme color"), L.t("cyan"), L.t("violet"), L.t("green"), L.t("amber"), L.t("red"), L.t("blue"), L.t("grey")};
+                        pick(L.t("Color"), shown, i -> look(id, "color", colors[i])); break;
                     }
                     case 4: look(id, "size", wide ? "normal" : "wide"); break;
-                    case 5: ask("Section", c.optString("section", ""), s -> look(id, "section", s)); break;
-                    case 6: ask("Page (tab)", c.optString("page", ""), s -> look(id, "page", s)); break;
+                    case 5: ask(L.t("Section"), c.optString("section", ""), s -> look(id, "section", s)); break;
+                    case 6: ask(L.t("Page (tab)"), c.optString("page", ""), s -> look(id, "page", s)); break;
                     default:
-                        new AlertDialog.Builder(a).setTitle("Remove \"" + c.optString("label") + "\"?")
-                                .setMessage("It disappears from this screen; your PC keeps the profile so you can add it back.")
-                                .setNegativeButton("Cancel", null)
-                                .setPositiveButton("Remove", (d, x) -> { try { host.edit(new JSONObject().put("op", "remove").put("id", id)); } catch (Exception ignored) { } })
+                        new AlertDialog.Builder(a).setTitle(String.format(L.t("Remove \"%s\"?"), c.optString("label")))
+                                .setMessage(L.t("It disappears from this screen; your PC keeps the profile so you can add it back."))
+                                .setNegativeButton(L.t("Cancel"), null)
+                                .setPositiveButton(L.t("Remove"), (d, x) -> { try { host.edit(new JSONObject().put("op", "remove").put("id", id)); } catch (Exception ignored) { } })
                                 .show();
                 }
             } catch (Exception ignored) { }
@@ -299,8 +302,8 @@ final class CustomControls {
     private void ask(String title, String value, Text t) {
         EditText in = new EditText(a); in.setSingleLine(true); in.setText(value); in.setSelectAllOnFocus(true);
         in.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(24)});
-        new AlertDialog.Builder(a).setTitle(title).setView(in).setNegativeButton("Cancel", null)
-                .setPositiveButton("Save", (d, w) -> t.on(in.getText().toString().trim())).show();
+        new AlertDialog.Builder(a).setTitle(title).setView(in).setNegativeButton(L.t("Cancel"), null)
+                .setPositiveButton(L.t("Save"), (d, w) -> t.on(in.getText().toString().trim())).show();
     }
 
     private void look(String id, String key, String value) {
@@ -308,15 +311,15 @@ final class CustomControls {
     }
 
     private void addDialog() {
-        if (palette.length() == 0) { host.message("Nothing to add: your PC has no other ready control for this screen"); return; }
+        if (palette.length() == 0) { host.message(L.t("Nothing to add: your PC has no other ready control for this screen")); return; }
         String[] names = new String[palette.length()];
         for (int i = 0; i < palette.length(); i++) {
             JSONObject p = palette.optJSONObject(i);
             String sec = p.optString("section", "");
-            names[i] = (sec.isEmpty() ? "" : sec + " · ") + p.optString("label") + ("toggle".equals(p.optString("kind")) ? "  (switch)" : "slider".equals(p.optString("kind")) ? "  (slider)" : "");
+            names[i] = (sec.isEmpty() ? "" : sec + " · ") + p.optString("label") + ("toggle".equals(p.optString("kind")) ? L.t("  (switch)") : "slider".equals(p.optString("kind")) ? L.t("  (slider)") : "");
         }
-        pick("Add a control", names, i -> {
-            try { host.edit(new JSONObject().put("op", "add").put("palette", palette.getJSONObject(i).getString("palette_id"))); } catch (Exception ignored) { }
+        pick(L.t("Add a control"), names, i -> {
+            try { JSONObject e = new JSONObject().put("op", "add").put("palette", palette.getJSONObject(i).getString("palette_id")); if (page != null && !page.isEmpty()) e.put("page", page); host.edit(e); } catch (Exception ignored) { }
         });
     }
 
@@ -356,7 +359,7 @@ final class CustomControls {
     }
 
     private Button chip(String s, boolean on, int accent) {
-        Button b = new Button(a); b.setAllCaps(false); b.setText(s); b.setStateListAnimator(null); b.setFocusable(true);
+        Button b = new Button(a); b.setAllCaps(false); b.setText(s); b.setSingleLine(true); b.setStateListAnimator(null); b.setFocusable(true);
         b.setTextSize(TypedValue.COMPLEX_UNIT_SP, watch ? 12 : 13); b.setTextColor(on ? Color.WHITE : MUTED);
         b.setMinHeight(dp(watch ? 34 : 38)); b.setMinimumHeight(dp(watch ? 34 : 38)); b.setPadding(dp(14), 0, dp(14), 0);
         b.setBackground(states(new JSONObject(), accent, on));

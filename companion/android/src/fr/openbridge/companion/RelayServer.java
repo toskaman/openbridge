@@ -261,7 +261,7 @@ final class RelayServer {
             }
             catch (Exception e) { return "Could not queue the request"; }
         }
-        return "Sent to your PC…";
+        return L.t("Sent to your PC…");
     }
 
     /** Queue one owner-typed command for the PC to parse (local tiers only). Explicit send; nothing automatic. */
@@ -278,7 +278,7 @@ final class RelayServer {
                 commands.notifyAll();
             } catch (Exception e) { return "Could not queue the command"; }
         }
-        return "Sent to your PC…";
+        return L.t("Sent to your PC…");
     }
 
     /** Queue one VoiceAI Oracle transcript for ultra-fast PC inference -> ENGO 3 HUD. */
@@ -866,8 +866,8 @@ final class RelayServer {
 
     /** On-device editor: one layout edit, sent like a typed command; the PC checks it, saves it and sends the new layout. */
     String submitEdit(JSONObject edit) {
-        if (layout() == null) return "This screen has no custom layout yet";
-        if (!editable()) return "Editing from this screen is turned off on the PC";
+        if (layout() == null) return L.t("This screen has no custom layout yet");
+        if (!editable()) return L.t("Editing from this screen is turned off on the PC");
         return submitCommand(LAYOUT_EDIT_TOKEN + edit.toString());
     }
 

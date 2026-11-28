@@ -177,8 +177,11 @@ class CustomUI(LayoutV3):
         c = next(c for c in self.companion.controls if c['label'] == 'Vol +')
         self.assertEqual((c['icon'], c['color'], c['section']), ('plus', 'green', 'TV'))
         add = next(i for i in pal['items'] if i['label'] not in self.labels())
-        self.assertEqual(self.edit(op='add', palette=add['palette_id'])[0], 'resolved')
+        from unittest import mock
+        with mock.patch.object(UI, 'palette', return_value={}):     # the route went stale since the palette was sent
+            self.assertEqual(self.edit(op='add', palette=add['palette_id'], page='Home')[0], 'resolved')
         self.assertIn(add['label'], self.labels())
+        self.assertEqual(next(c for c in self.companion.controls if c['label'] == add['label']).get('page'), 'Home')   # the tab shown
         self.assertEqual(self.edit(op='add', palette='pal-000000000000')[0], 'unsupported')   # not offered
         ids = {c['label']: c['control_id'] for c in self.companion.controls}
         self.assertEqual(self.edit(op='remove', id=ids['Vol −'])[0], 'resolved')

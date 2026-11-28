@@ -757,6 +757,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
             @Override public String press(String id, String label, String gesture, org.json.JSONObject touch, Integer value) {
                 orb.bump(0.3f);
                 String s = relay.press(id, gesture, touch, value);
+                customBusy = busySignature(relay.controls());       // the control now shows "Sending…"; the answer redraws it
                 if (s != null) {
                     resultText.setText(s);
                     if (s.startsWith("Sent")) { log("Pressed " + label + (value == null ? "" : " (" + value + ")")); thinkingUntil = System.currentTimeMillis() + 20_000; orb.pulse(); updateOrb(); }
