@@ -1,0 +1,375 @@
+package fr.openbridge.companion;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.SeekBar;
+import android.widget.TextView;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+
+/**
+ * Layout v3 custom controls on a Companion screen (phone, Android TV, Wear OS): pages as tabs, sections, a grid of
+ * 1-3 columns, icons, colors, full-width controls, switches and sliders, themed by the PC (accent, background,
+ * corner radius, density). Every action keeps the "hold to send" rule of plain controls: a tap never sends.
+ *
+ * On-device editor (when the PC allows it): tap Edit, then tap a control to move, restyle or remove it, add one from
+ * the palette the PC sent, generate a layout from the devices, or change the columns. Each edit goes to the PC as a
+ * typed command; the PC checks it, saves it in the screen's profile and sends the new layout back.
+ */
+final class CustomControls {
+    interface Host {
+        /** Queue one press (value: switch 0/1 or slider position, else null). Returns the status text. */
+        String press(String controlId, String label, String gesture, JSONObject touch, Integer value);
+        boolean busy(String controlId);
+        void edit(JSONObject op);
+        void message(String text);
+    }
+
+    private static final int TEXT = Color.rgb(236, 240, 255), MUTED = Color.rgb(138, 148, 182), INK = Color.rgb(13, 19, 48);
+
+    private final Activity a;
+    private final boolean tv, watch;
+    private final Host host;
+    private String page;
+    private boolean editing;
+    private final java.util.Map<String, Integer> sliderDraft = new java.util.HashMap<>();
+    private LinearLayout box;
+    private JSONArray controls = new JSONArray(), palette = new JSONArray();
+    private JSONObject layout = new JSONObject();
+    private boolean editable;
+
+    CustomControls(Activity a, boolean tv, boolean watch, Host host) { this.a = a; this.tv = tv; this.watch = watch; this.host = host; }
+
+    static int color(String name, int fallback) {
+        switch (name == null ? "" : name) {
+            case "cyan": return Color.rgb(56, 219, 205);
+            case "violet": return Color.rgb(139, 124, 246);
+            case "green": return Color.rgb(52, 211, 153);
+            case "amber": return Color.rgb(251, 191, 36);
+            case "red": return Color.rgb(248, 113, 113);
+            case "blue": return Color.rgb(96, 165, 250);
+            case "grey": return Color.rgb(148, 163, 184);
+            default: return fallback;
+        }
+    }
+
+    void render(LinearLayout box, JSONArray controls, JSONObject layout, JSONArray palette, boolean editable) {
+        this.box = box; this.controls = controls; this.layout = layout == null ? new JSONObject() : layout;
+        this.palette = palette == null ? new JSONArray() : palette; this.editable = editable;
+        if (!editable) editing = false;
+        redraw();
+    }
+
+    void redraw() {
+        if (box == null) return;
+        box.removeAllViews();
+        JSONObject theme = layout.optJSONObject("theme"); if (theme == null) theme = new JSONObject();
+        int accent = color(theme.optString("accent", "cyan"), color("cyan", 0));
+        int cols = watch ? 1 : Math.max(1, Math.min(3, layout.optInt("columns", tv ? 3 : 1)));
+        if (editable) box.addView(editBar(accent));
+        // pages (tabs)
+        LinkedHashSet<String> pages = new LinkedHashSet<>();
+        for (int i = 0; i < controls.length(); i++) { JSONObject c = controls.optJSONObject(i); if (c != null) pages.add(c.optString("page", "")); }
+        if (page == null || !pages.contains(page)) page = pages.isEmpty() ? "" : pages.iterator().next();
+        if (pages.size() > 1) box.addView(tabs(new ArrayList<>(pages), accent));
+        // sections and grid
+        String section = null; LinearLayout row = null; int inRow = 0;
+        for (int i = 0; i < controls.length(); i++) {
+            JSONObject c = controls.optJSONObject(i);
+            if (c == null || !page.equals(c.optString("page", ""))) continue;
+            String sec = c.optString("section", "");
+            if (!sec.isEmpty() && !sec.equals(section)) {
+                TextView h = text(sec.toUpperCase(java.util.Locale.ROOT), watch ? 11 : 12, true, accent);
+                h.setLetterSpacing(0.12f); h.setPadding(dp(4), dp(10), dp(4), dp(4)); if (watch) h.setGravity(Gravity.CENTER);
+                box.addView(h); row = null; inRow = 0;
+            }
+            section = sec;
+            String kind = c.optString("kind", "button");
+            boolean full = cols == 1 || "wide".equals(c.optString("size")) || "slider".equals(kind) || "label".equals(kind) || "status".equals(kind);
+            View v = control(c, i, theme, accent);
+            if (full) {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.setMargins(0, dp(3), 0, dp(3)); box.addView(v, lp); row = null; inRow = 0; continue;
+            }
+            if (row == null || inRow >= cols) {
+                row = new LinearLayout(a); row.setOrientation(LinearLayout.HORIZONTAL); row.setWeightSum(cols); inRow = 0;
+                box.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.setMargins(dp(3), dp(3), dp(3), dp(3)); row.addView(v, lp); inRow++;
+        }
+        if (controls.length() == 0) box.addView(text(editing ? "Tap Add to put your first control here." : "No controls yet.", 13, false, MUTED));
+    }
+
+    // ---------- pieces ----------
+    private View editBar(int accent) {
+        LinearLayout bar = new LinearLayout(a); bar.setOrientation(watch ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(0, 0, 0, dp(6));
+        Button edit = chip(editing ? "Done" : "Edit", editing, accent);
+        edit.setOnClickListener(v -> { editing = !editing; host.message(editing ? "Edit mode: tap a control to change it" : "Edit mode off"); redraw(); });
+        bar.addView(edit);
+        if (editing) {
+            Button add = chip("Add", false, accent); add.setOnClickListener(v -> addDialog()); bar.addView(add);
+            Button gen = chip("Generate", false, accent); gen.setOnClickListener(v -> new AlertDialog.Builder(a)
+                    .setTitle("Generate from my devices")
+                    .setMessage("Replace this screen with a layout made from the devices your PC found? You can edit it afterwards.")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Generate", (d, w) -> op("generate")).show());
+            bar.addView(gen);
+            if (!watch) { Button col = chip("Columns", false, accent); col.setOnClickListener(v -> pick("Columns", new String[]{"1", "2", "3"}, i -> {
+                try { host.edit(new JSONObject().put("op", "columns").put("n", i + 1)); } catch (Exception ignored) { } })); bar.addView(col); }
+        }
+        return bar;
+    }
+
+    private View tabs(List<String> pages, int accent) {
+        LinearLayout row = new LinearLayout(a); row.setOrientation(LinearLayout.HORIZONTAL); row.setPadding(0, dp(2), 0, dp(6));
+        for (String pg : pages) {
+            Button t = chip(pg.isEmpty() ? "Main" : pg, pg.equals(page), accent);
+            t.setOnClickListener(v -> { page = pg; redraw(); });
+            row.addView(t);
+        }
+        HorizontalScrollView sc = new HorizontalScrollView(a); sc.setHorizontalScrollBarEnabled(false); sc.addView(row);
+        return sc;
+    }
+
+    private View control(JSONObject c, int index, JSONObject theme, int accent) {
+        String id = c.optString("control_id"), label = c.optString("label"), kind = c.optString("kind", "button");
+        int col = color(c.optString("color", ""), accent);
+        if ("label".equals(kind)) { TextView t = text(label, 13, true, MUTED); t.setPadding(dp(4), dp(4), 0, dp(2)); return t; }
+        if ("status".equals(kind)) {
+            String v = c.optString("value", "");
+            TextView t = text(label + "  ·  " + (v.isEmpty() ? "no result yet" : v), 13, false, v.startsWith("done") ? Color.rgb(105, 240, 174) : MUTED);
+            t.setPadding(dp(4), dp(2), 0, dp(2)); t.setFocusable(true); return t;
+        }
+        if ("slider".equals(kind)) return slider(c, index, theme, col);
+        boolean busy = host.busy(id);
+        Button b = new Button(a); b.setAllCaps(false); b.setStateListAnimator(null); b.setFocusable(true);
+        b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, size(theme, 15));
+        b.setMinHeight(dp(height(theme))); b.setMinimumHeight(dp(height(theme)));
+        b.setPadding(dp(12), 0, dp(12), 0); b.setCompoundDrawablePadding(dp(8));
+        boolean light = "light".equals(theme.optString("background"));
+        b.setTextColor(light ? INK : TEXT);
+        boolean on = c.optBoolean("state", false);
+        b.setText(busy ? "Sending…" : label); b.setEnabled(!busy || editing);
+        b.setGravity(Gravity.CENTER);
+        ControlIcon icon = c.has("icon") ? new ControlIcon(c.optString("icon"), col, dp(20)) : null;
+        PillIcon sw = "toggle".equals(kind) ? PillIcon.toggle(on, col, dp(1)) : null;
+        b.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, null, sw, null);
+        b.setBackground(states(theme, col, on && "toggle".equals(kind)));
+        if (editing) { b.setOnClickListener(v -> editDialog(c, index)); return b; }
+        final JSONObject[] down = new JSONObject[1];
+        b.setOnTouchListener((v, e) -> {
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                try { down[0] = new JSONObject().put("tool", e.getToolType(0)).put("pressure", Math.round(e.getPressure() * 100) / 100.0)
+                        .put("size", Math.round(e.getSize() * 100) / 100.0).put("down_ms", 0).put("t", e.getEventTime()); } catch (Exception ignored) { }
+            }
+            return false;
+        });
+        b.setOnClickListener(v -> host.message("confirm".equals(kind) ? "Hold, then confirm" : "Hold the control to send"));
+        b.setOnLongClickListener(v -> {
+            JSONObject touch = down[0]; down[0] = null;
+            try { if (touch != null) { touch.put("down_ms", android.os.SystemClock.uptimeMillis() - touch.getLong("t")); touch.remove("t"); } } catch (Exception ignored) { }
+            String gesture = touch == null ? "key" : "long_press";
+            if ("confirm".equals(kind)) {
+                new AlertDialog.Builder(a).setTitle("Confirm").setMessage("Run \"" + label + "\" now?")
+                        .setNegativeButton("Cancel", (d, w) -> host.message("Cancelled"))
+                        .setPositiveButton("Run", (d, w) -> { host.press(id, label, "confirm", touch, null); redraw(); }).show();
+                return true;
+            }
+            host.press(id, label, gesture, touch, "toggle".equals(kind) ? (on ? 0 : 1) : null);
+            redraw();
+            return true;
+        });
+        return b;
+    }
+
+    /** Slider: drag (or D-pad left/right on a TV) to choose, then hold Set to send that position once. */
+    private View slider(JSONObject c, int index, JSONObject theme, int col) {
+        String id = c.optString("control_id"), label = c.optString("label");
+        int lo = c.optInt("min", 0), hi = c.optInt("max", 100), step = Math.max(1, c.optInt("step", 1));
+        int current = c.has("state") ? c.optInt("state") : lo;
+        Integer draft = sliderDraft.get(id);
+        int shown = draft != null ? draft : current;
+        boolean light = "light".equals(theme.optString("background"));
+        LinearLayout wrap = new LinearLayout(a); wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.setPadding(dp(12), dp(8), dp(12), dp(8)); wrap.setBackground(states(theme, col, false));
+        LinearLayout head = new LinearLayout(a); head.setGravity(Gravity.CENTER_VERTICAL);
+        if (c.has("icon")) { View ic = new View(a); ic.setBackground(new ControlIcon(c.optString("icon"), col, dp(18))); head.addView(ic, new LinearLayout.LayoutParams(dp(18), dp(18))); }
+        TextView name = text(label, (int) size(theme, 15), true, light ? INK : TEXT); name.setPadding(dp(6), 0, 0, 0);
+        head.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView val = text(String.valueOf(shown), 14, true, col); head.addView(val);
+        boolean busy = host.busy(id);
+        Button set = new Button(a); set.setAllCaps(false); set.setText(busy ? "Sending…" : "Set"); set.setEnabled(!busy);
+        set.setTextColor(light ? INK : TEXT); set.setMinHeight(dp(36)); set.setMinimumHeight(dp(36)); set.setPadding(dp(12), 0, dp(12), 0);
+        set.setBackground(states(theme, col, draft != null)); set.setFocusable(true);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)); sl.leftMargin = dp(8);
+        head.addView(set, sl);
+        wrap.addView(head);
+        SeekBar bar = new SeekBar(a); bar.setMax((hi - lo) / step); bar.setProgress((shown - lo) / step); bar.setFocusable(true);
+        bar.getProgressDrawable().setTint(col); bar.getThumb().setTint(col);
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar s, int p, boolean user) {
+                if (!user) return;
+                int v = Math.min(hi, lo + p * step); sliderDraft.put(id, v); val.setText(String.valueOf(v));
+                set.setBackground(states(theme, col, v != current));
+            }
+            @Override public void onStartTrackingTouch(SeekBar s) { }
+            @Override public void onStopTrackingTouch(SeekBar s) { host.message("Hold Set to send " + sliderDraft.get(id)); }
+        });
+        wrap.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(32)));
+        if (editing) {
+            bar.setEnabled(false); set.setText("Edit");
+            set.setOnClickListener(v -> editDialog(c, index)); wrap.setOnClickListener(v -> editDialog(c, index));
+            return wrap;
+        }
+        set.setOnClickListener(v -> host.message("Hold Set to send"));
+        set.setOnLongClickListener(v -> {
+            Integer d = sliderDraft.get(id);
+            host.press(id, label, "long_press", null, d != null ? d : current);
+            sliderDraft.remove(id); redraw();
+            return true;
+        });
+        return wrap;
+    }
+
+    // ---------- editor ----------
+    private interface Pick { void on(int index); }
+
+    private void pick(String title, String[] items, Pick p) {
+        new AlertDialog.Builder(a).setTitle(title).setItems(items, (d, w) -> p.on(w)).setNegativeButton("Cancel", null).show();
+    }
+
+    private void op(String name) { try { host.edit(new JSONObject().put("op", name)); } catch (Exception ignored) { } }
+
+    private void editDialog(JSONObject c, int index) {
+        String id = c.optString("control_id");
+        boolean wide = "wide".equals(c.optString("size"));
+        String[] items = {"Move up", "Move down", "Icon…", "Color…", wide ? "Normal width" : "Full width", "Section…", "Page…", "Remove"};
+        pick(c.optString("label"), items, w -> {
+            try {
+                JSONObject e = new JSONObject().put("id", id);
+                switch (w) {
+                    case 0: host.edit(e.put("op", "move").put("to", Math.max(0, index - 1))); break;
+                    case 1: host.edit(e.put("op", "move").put("to", index + 1)); break;
+                    case 2: {
+                        String[] icons = RelayServer.ICONS.toArray(new String[0]); java.util.Arrays.sort(icons);
+                        String[] names = new String[icons.length + 1]; names[0] = "No icon"; System.arraycopy(icons, 0, names, 1, icons.length);
+                        pick("Icon", names, i -> look(id, "icon", i == 0 ? "" : names[i])); break;
+                    }
+                    case 3: {
+                        String[] colors = {"Theme color", "cyan", "violet", "green", "amber", "red", "blue", "grey"};
+                        pick("Color", colors, i -> look(id, "color", i == 0 ? "" : colors[i])); break;
+                    }
+                    case 4: look(id, "size", wide ? "normal" : "wide"); break;
+                    case 5: ask("Section", c.optString("section", ""), s -> look(id, "section", s)); break;
+                    case 6: ask("Page (tab)", c.optString("page", ""), s -> look(id, "page", s)); break;
+                    default:
+                        new AlertDialog.Builder(a).setTitle("Remove \"" + c.optString("label") + "\"?")
+                                .setMessage("It disappears from this screen; your PC keeps the profile so you can add it back.")
+                                .setNegativeButton("Cancel", null)
+                                .setPositiveButton("Remove", (d, x) -> { try { host.edit(new JSONObject().put("op", "remove").put("id", id)); } catch (Exception ignored) { } })
+                                .show();
+                }
+            } catch (Exception ignored) { }
+        });
+    }
+
+    private interface Text { void on(String value); }
+
+    private void ask(String title, String value, Text t) {
+        EditText in = new EditText(a); in.setSingleLine(true); in.setText(value); in.setSelectAllOnFocus(true);
+        in.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(24)});
+        new AlertDialog.Builder(a).setTitle(title).setView(in).setNegativeButton("Cancel", null)
+                .setPositiveButton("Save", (d, w) -> t.on(in.getText().toString().trim())).show();
+    }
+
+    private void look(String id, String key, String value) {
+        try { host.edit(new JSONObject().put("op", "look").put("id", id).put(key, value)); } catch (Exception ignored) { }
+    }
+
+    private void addDialog() {
+        if (palette.length() == 0) { host.message("Nothing to add: your PC has no other ready control for this screen"); return; }
+        String[] names = new String[palette.length()];
+        for (int i = 0; i < palette.length(); i++) {
+            JSONObject p = palette.optJSONObject(i);
+            String sec = p.optString("section", "");
+            names[i] = (sec.isEmpty() ? "" : sec + " · ") + p.optString("label") + ("toggle".equals(p.optString("kind")) ? "  (switch)" : "slider".equals(p.optString("kind")) ? "  (slider)" : "");
+        }
+        pick("Add a control", names, i -> {
+            try { host.edit(new JSONObject().put("op", "add").put("palette", palette.getJSONObject(i).getString("palette_id"))); } catch (Exception ignored) { }
+        });
+    }
+
+    // ---------- look ----------
+    private float size(JSONObject theme, int base) {
+        String d = theme.optString("density", "normal");
+        float s = tv ? base + 3 : watch ? base - 1 : base;
+        return "compact".equals(d) ? s - 2 : "large".equals(d) ? s + 2 : s;
+    }
+
+    private int height(JSONObject theme) {
+        String d = theme.optString("density", "normal");
+        int h = tv ? 60 : watch ? 46 : 52;
+        return "compact".equals(d) ? h - 10 : "large".equals(d) ? h + 12 : h;
+    }
+
+    private StateListDrawable states(JSONObject theme, int col, boolean on) {
+        int radius = dp(theme.optInt("radius", 18));
+        String bg = theme.optString("background", "dark");
+        int rgb = col & 0x00FFFFFF;
+        int fill = on ? (0x40000000 | rgb) : "light".equals(bg) ? Color.rgb(233, 238, 247) : "plain".equals(bg) ? Color.TRANSPARENT
+                : "glass".equals(bg) ? Color.argb(26, 255, 255, 255) : Color.argb(16, 255, 255, 255);
+        int stroke = on ? (0xCC000000 | rgb) : (0x66000000 | rgb);
+        GradientDrawable idle = shape(fill, stroke, radius, 1);
+        GradientDrawable pressed = shape(0x55000000 | rgb, 0xFF000000 | rgb, radius, 1);
+        GradientDrawable focused = shape(0x33000000 | rgb, Color.WHITE, radius, 2);   // TV remote focus ring
+        StateListDrawable s = new StateListDrawable();
+        s.addState(new int[]{android.R.attr.state_pressed}, pressed);
+        s.addState(new int[]{android.R.attr.state_focused}, focused);
+        s.addState(new int[]{-android.R.attr.state_enabled}, shape(Color.argb(8, 255, 255, 255), Color.argb(36, 255, 255, 255), radius, 1));
+        s.addState(new int[]{}, idle);
+        return s;
+    }
+
+    private GradientDrawable shape(int fill, int stroke, int radiusPx, int strokeDp) {
+        GradientDrawable d = new GradientDrawable(); d.setColor(fill); d.setCornerRadius(radiusPx); d.setStroke(dp(strokeDp), stroke); return d;
+    }
+
+    private Button chip(String s, boolean on, int accent) {
+        Button b = new Button(a); b.setAllCaps(false); b.setText(s); b.setStateListAnimator(null); b.setFocusable(true);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, watch ? 12 : 13); b.setTextColor(on ? Color.WHITE : MUTED);
+        b.setMinHeight(dp(watch ? 34 : 38)); b.setMinimumHeight(dp(watch ? 34 : 38)); b.setPadding(dp(14), 0, dp(14), 0);
+        b.setBackground(states(new JSONObject(), accent, on));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, dp(2), dp(6), dp(2)); b.setLayoutParams(lp);
+        return b;
+    }
+
+    private TextView text(String s, int sp, boolean bold, int color) {
+        TextView t = new TextView(a); t.setText(s); t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); t.setTextColor(color);
+        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        return t;
+    }
+
+    private int dp(int v) { return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, a.getResources().getDisplayMetrics())); }
+}

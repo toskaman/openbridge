@@ -748,8 +748,46 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         runOnUiThread(() -> { if (oracleBtn != null) oracleBtn.setVisibility(RelayServer.get(this, null).moduleOracle() ? View.VISIBLE : View.GONE); });
     }
 
+    /** Layout v3 renderer and on-device editor (null until the PC sends a v3 layout). */
+    private CustomControls custom;
+    private String customBusy = "";
+
+    private CustomControls custom() {
+        if (custom == null) custom = new CustomControls(this, tv, watch, new CustomControls.Host() {
+            @Override public String press(String id, String label, String gesture, org.json.JSONObject touch, Integer value) {
+                orb.bump(0.3f);
+                String s = relay.press(id, gesture, touch, value);
+                if (s != null) {
+                    resultText.setText(s);
+                    if (s.startsWith("Sent")) { log("Pressed " + label + (value == null ? "" : " (" + value + ")")); thinkingUntil = System.currentTimeMillis() + 20_000; orb.pulse(); updateOrb(); }
+                }
+                return s;
+            }
+            @Override public boolean busy(String id) { return relay.busy(id); }
+            @Override public void edit(org.json.JSONObject op) {
+                String s = relay.submitEdit(op);
+                if (s != null) { resultText.setText(s); log("Layout edit: " + op.optString("op") + " — " + s); }
+            }
+            @Override public void message(String text) { resultText.setText(text); }
+        });
+        return custom;
+    }
+
+    /** Layout v3: the PC sent a new palette or switched on-device editing on or off. */
+    @Override public void paletteChanged() { runOnUiThread(() -> { if (relay.layout() != null) controls(relay.controls()); }); }
+
     @Override public void controls(org.json.JSONArray c) {
         runOnUiThread(() -> {
+            org.json.JSONObject v3 = relay.layout();
+            if (v3 != null) {                                       // layout v3: pages, sections, grid, look, switches, sliders
+                custom().render(controlsBox, c, v3, relay.palette(), relay.editable());
+                customBusy = busySignature(c);
+                controlsCard.setVisibility(c.length() > 0 || relay.editable() ? View.VISIBLE : View.GONE);
+                relay.markRendered(relay.layoutRevision());
+                refresh();
+                return;
+            }
+            custom = null;
             int before = controlsBox.getChildCount();
             controlsBox.removeAllViews();
             int actions = 0;
@@ -841,12 +879,23 @@ public class MainActivity extends Activity implements RelayServer.Ui {
 
     /** One press in flight per control: the button shows L.t("Sending…") and ignores presses until the PC answers or 20 s pass. */
     private void renderBusy() {
+        if (custom != null && relay.layout() != null) {                 // v3 screen: redraw only when a busy state changed
+            String sig = busySignature(relay.controls());
+            if (!sig.equals(customBusy)) { customBusy = sig; custom.redraw(); }
+            return;
+        }
         for (int i = 0; i < controlsBox.getChildCount(); i++) {
             View v = controlsBox.getChildAt(i);
             if (!(v instanceof Button) || !(v.getTag() instanceof String[])) continue;
             String[] tag = (String[]) v.getTag(); boolean busy = relay.busy(tag[0]);
             ((Button) v).setText(busy ? L.t("Sending…") : tag[1]); v.setEnabled(!busy);
         }
+    }
+
+    private String busySignature(org.json.JSONArray c) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < c.length(); i++) { org.json.JSONObject o = c.optJSONObject(i); if (o != null && relay.busy(o.optString("control_id"))) b.append(o.optString("control_id")).append(','); }
+        return b.toString();
     }
 
     /** Relay thread: one message crossed the link. */

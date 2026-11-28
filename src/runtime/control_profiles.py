@@ -215,6 +215,22 @@ class ProfileStore:
         s = self._all().get(relay_id) or {}
         return {'active': s.get('active'), 'applied': s.get('applied'), 'profiles': list(s.get('profiles') or [])}
 
+    def device_edit(self, relay_id):
+        """Whether the Companion may edit its own layout (on by default, the owner can turn it off)."""
+        return (self._all().get(relay_id) or {}).get('device_edit', True) is not False
+
+    def set_device_edit(self, relay_id, allowed):
+        relay_id = _relay_id(relay_id)
+
+        def fn(data):
+            s = data.setdefault(relay_id, {'active': None, 'applied': None, 'profiles': []})
+            if allowed:
+                s.pop('device_edit', None)
+            else:
+                s['device_edit'] = False
+            return True
+        return self._mutate(fn)
+
     def get(self, relay_id, pid):
         for p in self.screen(relay_id)['profiles']:
             if p['id'] == pid:
@@ -287,7 +303,7 @@ class ProfileStore:
             s['profiles'] = [p for p in profiles if p['id'] != pid]
             if s.get('active') == pid:
                 s['active'] = None
-            if not s['profiles'] and not s.get('active'):
+            if not s['profiles'] and not s.get('active') and s.get('device_edit') is not False:
                 data.pop(relay_id, None)
             return True
         return self._mutate(fn)
@@ -442,9 +458,10 @@ def state(server):
     screens = {}
     for rid, s in store.all().items():
         if isinstance(s, dict):
-            screens[rid] = {'active': s.get('active'), 'applied': s.get('applied'), 'profiles': s.get('profiles') or []}
+            screens[rid] = {'active': s.get('active'), 'applied': s.get('applied'), 'profiles': s.get('profiles') or [],
+                            'device_edit': s.get('device_edit', True) is not False}
     for rid in set(rc.grants) | set(screens):
-        screens.setdefault(rid, {'active': None, 'applied': None, 'profiles': []})
+        screens.setdefault(rid, {'active': None, 'applied': None, 'profiles': [], 'device_edit': True})
     out = {}
     for rid, s in screens.items():
         live = live_buttons(server, rc, rid)
@@ -497,6 +514,8 @@ def apply(server, body):
     result = _set(server, remote_controls(server), rid, controls, layout)
     store.mark_applied(rid, prof['id'], digest(buttons, layout))
     _forget_dashboard(server, rid)
+    from src.runtime import custom_ui
+    custom_ui.push_palette(server, rid)         # what the screen may add in its own editor
     return {'applied': prof['id'], 'name': prof['name'], 'buttons': len(controls), 'state': result}
 
 
@@ -548,6 +567,8 @@ def restore_active(server, rc, relay_id):
         prof = store.get(relay_id, s['active'])
         controls = to_controls(server, check_buttons(server, prof['buttons']))
         _set(server, rc, relay_id, controls, check_layout(prof.get('layout')))
+        from src.runtime import custom_ui
+        custom_ui.push_palette(server, relay_id)
         return prof['id']
     except Exception:  # noqa: BLE001 - a failed restore leaves the screen empty, the owner re-sends
         return None

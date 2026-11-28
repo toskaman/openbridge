@@ -88,6 +88,11 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
         text = heard
     else:
         prefix, text = '', cmd['text']
+    if cmd['kind'] == 'text':                        # on-device layout editor (custom_ui.device_edit)
+        from src.runtime import custom_ui as _UI
+        edited = _UI.handle_command(server, rid, cmd['text'])
+        if edited is not None:
+            return edited
     layout = getattr(server, 'voice_layout', None)   # opt-in (voice_layout.enable); None in production
     if layout is not None:
         hit = layout(rid, relay, text, cmd.get('lang'))

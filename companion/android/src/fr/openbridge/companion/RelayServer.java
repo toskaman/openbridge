@@ -47,11 +47,20 @@ final class RelayServer {
         /** Owner switched an optional module (Oracle...) on or off from the PC. */
         default void modulesChanged() { }
         /** Glasses link state changed (READY shows the navigation buttons). */
-        default void glassesState(String state) { } }
+        default void glassesState(String state) { }
+        /** Layout v3: the PC changed what this screen may add in its own editor. */
+        default void paletteChanged() { } }
     interface OracleListener { void onOracleResult(String text); }
     private volatile OracleListener oracleListener;
     void setOracleListener(OracleListener l) { this.oracleListener = l; }
     static final int MAX_CONTROLS = 12, MAX_QUEUE = 16;
+    /** Layout v3 (capability "controls_v3"): pages, sections, look, switches, sliders, up to 32 entries. */
+    static final int MAX_CONTROLS_V3 = 32, MAX_PALETTE = 48;
+    static final String LAYOUT_EDIT_TOKEN = "__layout_edit__:";
+    static final java.util.Set<String> ICONS = new java.util.HashSet<>(java.util.Arrays.asList("power", "play", "pause", "stop", "home",
+            "back", "up", "down", "left", "right", "plus", "minus", "volume", "mute", "light", "fan", "clean", "dock", "search", "tv",
+            "app", "star", "bolt", "glasses", "info", "moon", "sun", "lock", "bell", "web"));
+    static final java.util.Set<String> COLORS = new java.util.HashSet<>(java.util.Arrays.asList("cyan", "violet", "green", "amber", "red", "blue", "grey"));
     static final int MAX_COMMANDS = 8, MAX_COMMAND_TEXT = 500;
     /** Owner-typed NL commands queued on this device; the PC drains them and reports parse outcomes. Never auto-executed. */
     private final java.util.ArrayDeque<JSONObject> commands = new java.util.ArrayDeque<>();
@@ -69,7 +78,17 @@ final class RelayServer {
     private volatile long renderedRevision = -1;
     void markRendered(long revision) { renderedRevision = revision; }
     long layoutRevision() { return prefs.getLong("layout_revision", 0); }
-    static boolean actionKind(String kind) { return "button".equals(kind) || "confirm".equals(kind); }
+    static boolean actionKind(String kind) { return "button".equals(kind) || "confirm".equals(kind) || "toggle".equals(kind) || "slider".equals(kind); }
+    /** Layout v3 options from the PC ({columns, theme}), or null for a v1/v2 layout (plain buttons). */
+    JSONObject layout() {
+        String s = prefs.getString("layout_v3", null);
+        try { return s == null ? null : new JSONObject(s); } catch (Exception e) { return null; }
+    }
+    /** Controls the owner lets this screen add in its own editor (palette id, label, section, icon, kind; no action). */
+    JSONArray palette() { try { return new JSONArray(prefs.getString("palette", "[]")); } catch (Exception e) { return new JSONArray(); } }
+    boolean editable() { return prefs.getBoolean("palette_editable", false); }
+    /** request_id -> switch / slider position sent with that press, kept until the PC answers. */
+    private final java.util.Map<String, Integer> pendingValues = new java.util.HashMap<>();
     static final long PENDING_TIMEOUT_MS = 20_000;
     /** request_id -> time the PC fetched it. Cleared by the PC's signed result; never re-sent (at-most-once). */
     private final java.util.Map<String, Long> pending = new java.util.HashMap<>();
@@ -210,10 +229,11 @@ final class RelayServer {
     }
 
     /** The owner pressed a control on this device: queue one request; the PC picks it up over the signed channel. */
-    String press(String controlId) { return press(controlId, "click", null); }
+    String press(String controlId) { return press(controlId, "click", null, null); }
+    String press(String controlId, String gesture, JSONObject touch) { return press(controlId, gesture, touch, null); }
 
     /** gesture + coarse touch info travel with the request so the PC can tell a deliberate hold from a phantom touch. */
-    String press(String controlId, String gesture, JSONObject touch) {
+    String press(String controlId, String gesture, JSONObject touch, Integer value) {
         if (!paired()) return "Not paired with a PC";
         long now = System.currentTimeMillis();
         synchronized (requests) {
@@ -235,6 +255,7 @@ final class RelayServer {
                 JSONObject r = new JSONObject().put("request_id", hex(bytes(16))).put("control_id", controlId).put("pressed_at", now)
                         .put("seq", seq).put("gesture", gesture);
                 if (touch != null) r.put("touch", touch);
+                if (value != null) { r.put("value", (int) value); pendingValues.put(r.getString("request_id"), value); }
                 requests.add(r);
                 android.util.Log.i("OpenBridgeRemote", "request seq=" + seq + " control=" + controlId + " gesture=" + gesture + " touch=" + touch);
             }
@@ -605,30 +626,43 @@ final class RelayServer {
             }
             case "stop_discovery": scanning = false; break;
             case "set_controls": {
-                JSONArray in = cmd.getJSONObject("params").getJSONArray("controls");
-                if (in.length() > MAX_CONTROLS) throw new SecurityException("bounds");
+                JSONObject sp = cmd.getJSONObject("params");
+                JSONArray in = sp.getJSONArray("controls");
+                JSONObject lay = sp.optJSONObject("layout");                    // present = layout v3
+                if (in.length() > (lay != null ? MAX_CONTROLS_V3 : MAX_CONTROLS)) throw new SecurityException("bounds");
+                JSONArray clean = new JSONArray();
+                for (int i = 0; i < in.length(); i++) clean.put(cleanControl(in.getJSONObject(i), lay != null));
+                long revision = sp.optLong("revision", 0);
+                if (revision < 0 || revision > 100000) throw new SecurityException("bounds");
+                String layoutJson = lay == null ? null : cleanLayout(lay).toString();
+                synchronized (requests) { controls = clean; requests.clear(); pending.clear(); pendingControls.clear(); pendingValues.clear(); }
+                prefs.edit().putString("controls", clean.toString()).putLong("layout_revision", revision).putString("layout_v3", layoutJson).apply();
+                ui.controls(clean); break;
+            }
+            case "set_palette": {
+                JSONObject pp = cmd.getJSONObject("params");
+                JSONArray in = pp.optJSONArray("items"); if (in == null) in = new JSONArray();
+                if (in.length() > MAX_PALETTE) throw new SecurityException("bounds");
                 JSONArray clean = new JSONArray();
                 for (int i = 0; i < in.length(); i++) {
                     JSONObject c = in.getJSONObject(i);
-                    String id = c.getString("control_id"), label = c.getString("label"), kind = c.optString("kind", "button");
+                    String id = c.getString("palette_id"), label = c.getString("label");
                     if (!id.matches("[a-z0-9-]{4,40}") || label.isEmpty() || label.length() > 40) throw new SecurityException("bounds");
-                    if (!kind.matches("button|confirm|status|label")) throw new SecurityException("bounds");
-                    String value = c.has("value") ? c.getString("value") : null;
-                    if (value != null && value.length() > 40) throw new SecurityException("bounds");
-                    JSONObject o = new JSONObject().put("control_id", id).put("label", label).put("kind", kind);
-                    if ("status".equals(kind)) o.put("value", value == null ? "" : value);
+                    JSONObject o = new JSONObject().put("palette_id", id).put("label", label);
+                    String sec = c.optString("section", ""), icon = c.optString("icon", ""), kind = c.optString("kind", "button");
+                    if (sec.length() > 24 || (!icon.isEmpty() && !ICONS.contains(icon)) || !kind.matches("button|confirm|toggle|slider")) throw new SecurityException("bounds");
+                    if (!sec.isEmpty()) o.put("section", sec);
+                    if (!icon.isEmpty()) o.put("icon", icon);
+                    o.put("kind", kind);
                     clean.put(o);
                 }
-                long revision = cmd.getJSONObject("params").optLong("revision", 0);
-                if (revision < 0 || revision > 100000) throw new SecurityException("bounds");
-                synchronized (requests) { controls = clean; requests.clear(); pending.clear(); pendingControls.clear(); }
-                prefs.edit().putString("controls", clean.toString()).putLong("layout_revision", revision).apply();
-                ui.controls(clean); break;
+                prefs.edit().putString("palette", clean.toString()).putBoolean("palette_editable", pp.optBoolean("editable", false)).apply();
+                ui.paletteChanged(); break;
             }
             case "update_status": {
                 // Status values only: pending presses and the layout stay as they are.
                 JSONObject vals = cmd.getJSONObject("params").getJSONObject("values");
-                if (vals.length() == 0 || vals.length() > MAX_CONTROLS) throw new SecurityException("bounds");
+                if (vals.length() == 0 || vals.length() > MAX_CONTROLS_V3) throw new SecurityException("bounds");
                 JSONArray cs;
                 synchronized (requests) {
                     cs = controls();
@@ -658,8 +692,26 @@ final class RelayServer {
             case "report_result": {
                 JSONObject p = cmd.getJSONObject("params");
                 String text = p.optString("text", "");
-                synchronized (requests) { pendingControls.remove(p.optString("request_id")); if (pending.remove(p.optString("request_id")) == null) break; }   // unknown or late: ignored
-                ui.result(text.length() > 80 ? text.substring(0, 80) : text); break;
+                String rqid = p.optString("request_id"), state = p.optString("state", "");
+                String cid; Integer val; boolean changed = false; JSONArray cs;
+                synchronized (requests) {
+                    cid = pendingControls.remove(rqid); val = pendingValues.remove(rqid);
+                    if (pending.remove(rqid) == null) break;                       // unknown or late: ignored
+                    cs = controls();
+                    if (val != null && cid != null && ("VERIFIED".equals(state) || "EXECUTED".equals(state))) {
+                        for (int i = 0; i < cs.length(); i++) {
+                            JSONObject c = cs.optJSONObject(i);
+                            if (c == null || !cid.equals(c.optString("control_id"))) continue;
+                            if ("toggle".equals(c.optString("kind"))) c.put("state", val == 1);
+                            else if ("slider".equals(c.optString("kind"))) c.put("state", (int) val);
+                            changed = true;
+                        }
+                    }
+                }
+                if (changed) prefs.edit().putString("controls", cs.toString()).apply();
+                ui.result(text.length() > 80 ? text.substring(0, 80) : text);
+                if (val != null) ui.controls(cs);                                 // the switch / slider shows the confirmed position
+                break;
             }
             case "get_commands": {
                 JSONObject gp = cmd.optJSONObject("params");
@@ -765,6 +817,60 @@ final class RelayServer {
         return signed(key, cmd.getString("relay_id"), params);
     }
 
+    /** One control from set_controls, checked field by field (the PC is trusted for the layout, not for actions). */
+    private JSONObject cleanControl(JSONObject c, boolean v3) throws Exception {
+        String id = c.getString("control_id"), label = c.getString("label"), kind = c.optString("kind", "button");
+        if (!id.matches("[a-z0-9-]{4,40}") || label.isEmpty() || label.length() > 40) throw new SecurityException("bounds");
+        if (!kind.matches(v3 ? "button|confirm|status|label|toggle|slider" : "button|confirm|status|label")) throw new SecurityException("bounds");
+        String value = c.has("value") ? c.getString("value") : null;
+        if (value != null && value.length() > 40) throw new SecurityException("bounds");
+        JSONObject o = new JSONObject().put("control_id", id).put("label", label).put("kind", kind);
+        if ("status".equals(kind)) o.put("value", value == null ? "" : value);
+        if (!v3) return o;
+        for (String k : new String[]{"page", "section"}) {
+            String s = c.optString(k, "");
+            if (s.length() > 24) throw new SecurityException("bounds");
+            if (!s.isEmpty()) o.put(k, s);
+        }
+        String icon = c.optString("icon", ""), color = c.optString("color", ""), size = c.optString("size", "normal");
+        if ((!icon.isEmpty() && !ICONS.contains(icon)) || (!color.isEmpty() && !COLORS.contains(color)) || !size.matches("normal|wide")) throw new SecurityException("bounds");
+        if (!icon.isEmpty()) o.put("icon", icon);
+        if (!color.isEmpty()) o.put("color", color);
+        if ("wide".equals(size)) o.put("size", size);
+        if ("slider".equals(kind)) {
+            int lo = c.getInt("min"), hi = c.getInt("max"), step = c.optInt("step", 1);
+            if (lo >= hi || step < 1 || step > hi - lo || lo < -1000 || hi > 100000) throw new SecurityException("bounds");
+            o.put("min", lo).put("max", hi).put("step", step);
+            if (c.has("state")) { int st = c.getInt("state"); if (st < lo || st > hi) throw new SecurityException("bounds"); o.put("state", st); }
+        } else if ("toggle".equals(kind) && c.has("state")) o.put("state", c.getBoolean("state"));
+        return o;
+    }
+
+    private JSONObject cleanLayout(JSONObject lay) throws Exception {
+        JSONObject o = new JSONObject();
+        int cols = lay.optInt("columns", 1);
+        if (cols < 1 || cols > 3) throw new SecurityException("bounds");
+        o.put("columns", cols);
+        JSONObject th = lay.optJSONObject("theme");
+        if (th != null) {
+            JSONObject t = new JSONObject();
+            String accent = th.optString("accent", "cyan"), bgs = th.optString("background", "dark"), den = th.optString("density", "normal");
+            int radius = th.optInt("radius", 16);
+            if (!COLORS.contains(accent) || !bgs.matches("dark|glass|plain|light") || !den.matches("compact|normal|large") || radius < 0 || radius > 28)
+                throw new SecurityException("bounds");
+            t.put("accent", accent).put("background", bgs).put("density", den).put("radius", radius);
+            o.put("theme", t);
+        }
+        return o;
+    }
+
+    /** On-device editor: one layout edit, sent like a typed command; the PC checks it, saves it and sends the new layout. */
+    String submitEdit(JSONObject edit) {
+        if (layout() == null) return "This screen has no custom layout yet";
+        if (!editable()) return "Editing from this screen is turned off on the PC";
+        return submitCommand(LAYOUT_EDIT_TOKEN + edit.toString());
+    }
+
     private JSONObject status() throws Exception {
         JSONObject perms = new JSONObject();
         perms.put("BLUETOOTH_SCAN", scanPermission()).put("owner_enabled", ownerEnabled()).put("bluetooth_on", bluetoothOn()).put("location_on", locationOn()).put("bluetooth_service", bluetoothServiceEnabled());
@@ -776,6 +882,7 @@ final class RelayServer {
         caps.put(Aead.VERSION);
         caps.put("modules");
         caps.put("cards");
+        caps.put("controls_v3");
         if (module("sensors")) caps.put("phone_sensors");
         boolean tv = ctx.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
         boolean watch = ctx.getPackageManager().hasSystemFeature("android.hardware.type.watch");

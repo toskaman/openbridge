@@ -87,6 +87,20 @@ Three ways to use a file:
 A file is data, never a way around the checks: it can only use actions from the OpenBridge catalog (`pc_run` never),
 and every control is checked exactly like one made in the editor.
 
+## On the Companion
+
+The phone, TV and watch apps show the layout as you built it: page tabs at the top, a heading per section, a grid of
+1 to 3 columns (one on a watch), icons and colors, full-width controls and the theme. A switch shows its position and
+a slider its value; both change only once the PC confirms the action ran. Every action still needs a **long press**
+(a tap never sends): hold a button or a switch, or drag a slider (D-pad left / right on a TV) and hold **Set**.
+
+**Edit from the screen.** Press **Edit** on the Companion, then tap a control to move it, change its icon, color,
+size, section or page, or remove it. **Add** lists the controls OpenBridge can make from the devices it found,
+**Generate** rebuilds the screen from them, and **Columns** changes the grid. Each edit is sent to the PC, checked
+like any other change and saved in the screen's active profile, which is then sent back: the Controls page on the PC
+always shows what the screen shows. Turn **Edit from the screen** off on the Controls page to stop a screen from
+changing its own layout. The Companion never receives an action, a target or an option, only labels and ids.
+
 ## Good to know
 
 - **Saving never changes the screen.** Every edit is saved at once on this PC; the screen only changes when you
@@ -119,6 +133,7 @@ The page offers **Try the editor with a demo watch**. The demo is SIMULATED: not
 | `POST /api/v2/control_profiles/capture` | `{relay_id, name}`: copy the screen's current buttons into a new profile |
 | `POST /api/v2/control_profiles/clear` | `{relay_id, consent: true}`: remove every button from the screen |
 | `POST /api/v2/control_profiles/generate` | `{relay_id, form_factor?, devices?, name?, save?}`: a full screen from the devices found (saved only with `save: true`) |
+| `POST /api/v2/control_profiles/device_edit` | `{relay_id, allowed}`: let (or stop) a layout v3 screen edit its own layout |
 | `POST /api/v2/control_profiles/live` | `{relay_id, profile_id, live, consent: true}`: live reload from the linked file |
 | `GET /api/v2/custom_ui` | The custom UI folder and its files (valid or not, with the error) |
 | `GET /api/v2/custom_ui/schema` | The JSON Schema of a UI file |
@@ -134,7 +149,10 @@ On the relay protocol, a Companion that reports the `controls_v3` capability rec
 object (`columns`, `theme`) and controls that may carry `page`, `section`, `icon`, `color`, `size`, `min`, `max`,
 `step` and `state` (kinds `toggle` and `slider` added). It never receives a skill, a target or a parameter. A press on
 a switch or slider adds `value` (1/0, or the slider position); the PC runs the "on" or "off" action, or puts the
-position (inside the owner's range, on a step) in the slider's option, and refuses anything else. Code: [`src/runtime/control_profiles.py`](../src/runtime/control_profiles.py), [`src/runtime/custom_ui.py`](../src/runtime/custom_ui.py),
+position (inside the owner's range, on a step) in the slider's option, and refuses anything else. The PC also sends `set_palette`
+(`{items: [{palette_id, label, section?, icon?, kind?}], editable}`, up to 48 items, no action): what the screen may
+add in its own editor. An edit made on the screen comes back as the typed command `__layout_edit__:{json}` (480 bytes
+at most; ops `move`, `remove`, `look`, `add`, `generate`, `columns`) and is answered with `report_command`. Code: [`src/runtime/control_profiles.py`](../src/runtime/control_profiles.py), [`src/runtime/custom_ui.py`](../src/runtime/custom_ui.py),
 [`src/ui/views/controls_view.js`](../src/ui/views/controls_view.js). Tests:
 [`tests/runtime/test_control_profiles.py`](../tests/runtime/test_control_profiles.py),
 [`tests/runtime/test_control_layout_v3.py`](../tests/runtime/test_control_layout_v3.py),
