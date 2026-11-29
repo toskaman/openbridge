@@ -1009,7 +1009,10 @@
 "A local Meta model (Llama 3.2 3B or Muse Glimmer) proposes at most one reversible step for an inspected Android phone. Deterministic policy decides; nothing runs without your consent.": "Un modèle Meta local (Llama 3.2 3B ou Muse Glimmer) propose au plus une étape réversible pour un téléphone Android inspecté. Des règles fixes décident ; rien ne s'exécute sans votre accord.",
 "Agent disabled until the server runs with --local-meta --agent and a phone is inspected.": "Agent désactivé tant que le serveur ne tourne pas avec --local-meta --agent et qu'un téléphone n'est pas inspecté.",
 "Device agent · plan → gate → act → verify → Undo": "Agent d'appareil · plan → contrôle → action → vérification → Annuler",
-"Scripted playback of the recorded S5/S5b receipts — the offline fallback when owner hardware is unavailable.": "Relecture scénarisée des reçus enregistrés S5/S5b — la solution hors ligne quand le matériel n'est pas disponible."
+"Scripted playback of the recorded S5/S5b receipts — the offline fallback when owner hardware is unavailable.": "Relecture scénarisée des reçus enregistrés S5/S5b — la solution hors ligne quand le matériel n'est pas disponible.",
+"On the device, tap \"Scan the QR code\" (or open the camera and point it here). TV or watch: type the code below on the device.": "Sur l'appareil, touchez « Scanner le QR code » (ou ouvrez l'appareil photo et visez ici). TV ou montre : saisissez le code ci-dessous sur l'appareil.",
+"Show a code on the device instead": "Afficher plutôt un code sur l'appareil",
+"Paired. Scans are allowed by the device owner.": "Appairé. Les scans sont autorisés par le propriétaire de l'appareil."
 },
 "patterns": [
 [
@@ -1203,6 +1206,18 @@
 [
 "Skill · (.+)",
 "Compétence · $1"
+],
+[
+"Waiting for the device to scan the QR code… (\\d+) s left\\.",
+"En attente du scan du QR code par l'appareil… encore $1 s."
+],
+[
+"The code typed on the device did not match\\. Scan the QR code or type the code again \\((\\d+) s left\\)\\.",
+"Le code saisi sur l'appareil ne correspond pas. Scannez le QR code ou saisissez de nouveau le code (encore $1 s)."
+],
+[
+"Pairing stopped: (.+)",
+"Appairage arrêté : $1"
 ]
 ]
 }

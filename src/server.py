@@ -26,6 +26,7 @@ from src.core.agent import DeviceAgent, AgentBlocked
 from src.ai import registry
 from src.fabric import discovery as fabric_discovery
 from src.fabric import relay as fabric_relay
+from src.fabric import pairing_qr as relay_pairing_qr
 
 UI = Path(__file__).parent / 'ui'
 ASSETS = {'/': ('index.html', 'text/html; charset=utf-8'), '/style.css': ('style.css', 'text/css'), '/app.js': ('app.js', 'text/javascript'), '/shell.js': ('shell.js', 'text/javascript'), '/command_center.js': ('command_center.js', 'text/javascript'), '/explorer.js': ('explorer.js', 'text/javascript'), '/replay.js': ('replay.js', 'text/javascript'),
@@ -268,7 +269,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(414, {'error': 'Request-target too long'})
         if self.path.startswith('/api/v2/'):
             return self.v2_post()
-        if self.path not in ('/api/inspect', '/api/recommend', '/api/demo-transaction', '/api/agent-plan', '/api/agent-execute', '/api/agent-undo', '/api/agent-recover', '/api/fabric-discover', '/api/freebox-authorize', '/api/relay-pair-start', '/api/relay-pair-confirm', '/api/relay-scan', '/api/companion-install', '/api/fabric-advise', '/api/tv-adb-connect', '/api/session-restore', '/api/watch-pair'):
+        if self.path not in ('/api/inspect', '/api/recommend', '/api/demo-transaction', '/api/agent-plan', '/api/agent-execute', '/api/agent-undo', '/api/agent-recover', '/api/fabric-discover', '/api/freebox-authorize', '/api/relay-pair-start', '/api/relay-pair-confirm', '/api/relay-pair-poll', '/api/relay-scan', '/api/companion-install', '/api/fabric-advise', '/api/tv-adb-connect', '/api/session-restore', '/api/watch-pair'):
             return self.reply(404, {'error': 'Operation unavailable'})
         if _header_one(self.headers, 'Content-Type') != 'application/json':
             return self.reply(415, {'error': 'JSON required'})
@@ -675,6 +676,54 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
                 out.append((rid, 'OFFLINE: %s' % type(e).__name__))
         return out
     server.restore_relays = restore_relays
+    def finish_pairing(handle, pending, code):
+        """Prove the code to the Companion (CPace when offered), enroll the relay, save the pairing."""
+        try:
+            rid = pending['hello']['relay_id']
+            share = fabric_relay.pake_offered(pending['hello'])
+            if share is not None:   # CPace: nothing on the wire allows an offline guess of the code
+                key, mine = fabric_relay.pake_key(code, rid, pending['hello']['relay_nonce'], pending['pc_nonce'], share)
+                first = fabric_relay.command(key, rid, 'discover_capabilities', extra={'pake_share': mine})
+            else:
+                key = fabric_relay.derive_key(code, pending['hello']['relay_nonce'], pending['pc_nonce'])
+                first = fabric_relay.command(key, rid, 'discover_capabilities')
+            reply = pending['send'](None, first)
+            declared = fabric_relay.verify(key, reply, None).get('params', {})
+        except fabric_relay.RelayError:     # wrong code or refused proof: count it; transport errors (OSError/
+            with server.relay_pending_lock:  # TimeoutError) propagate uncounted so a flaky link cannot burn a pairing
+                pending['attempts'] = pending.get('attempts', 0) + 1
+                if pending['attempts'] >= PAIRING_MAX_ATTEMPTS:
+                    server.relay_pending.pop(handle, None)
+                    raise fabric_relay.RelayError('Too many wrong codes; start pairing again') from None
+            raise
+        server.relays.enroll(rid, key, pending['handle'], declared)
+        server.relays.relays[rid]['send'] = pending['send']
+        if 'aead1' in (declared.get('capabilities') or []):
+            from src.fabric import aead
+            # From here on every message to this relay is sealed and every reply must be sealed.
+            server.relays.relays[rid]['send'] = aead.encrypting_send(pending['send'], rid)
+            server.relays.relays[rid]['aead'] = aead.VERSION
+        urls = list(pending.get('urls') or [pending.get('url')])
+        if len(urls) == 1:  # USB serial: no direct URL pre-pair; match mDNS by relay id now
+            direct = server.android.lan_url_for_relay(rid)
+            if direct and direct not in urls:
+                urls.insert(0, direct)
+                server.relays.relays[rid]['url'] = urls[0]
+                server.relays.relays[rid]['send'] = pending['send'] = fabric_relay.failover_transport(urls)
+                if server.relays.relays[rid].get('aead'):
+                    from src.fabric import aead as _aead
+                    server.relays.relays[rid]['send'] = _aead.encrypting_send(pending['send'], rid)
+        server.relays.relays[rid]['urls'] = urls
+        server.relays.relays[rid]['url'] = urls[0]
+        server.relay_ledger.proved(rid)
+        if server.relay_store is not None:
+            server.relay_store.save(rid, server.android.serial_for(pending['handle']), key, declared,
+                                    server.relays.relays[rid].get('aead'))
+        with server.relay_pending_lock:
+            server.relay_pending.pop(handle, None)
+        return {'state': 'PAIRED', 'relay_id': rid, 'declared': declared, 'eligible_for_ble': rid in server.relays.eligible('ble_scan'),
+                'pairing': 'cpace' if fabric_relay.pake_offered(pending['hello']) else 'legacy-v1'}
+
     def relay_action(path, body, transport_factory=fabric_relay.http_transport):
         import time
         if path == '/api/relay-pair-start':
@@ -685,7 +734,11 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
             url = urls[0]
             send = fabric_relay.failover_transport(urls) if transport_factory is fabric_relay.http_transport else transport_factory(url)
             pc_nonce = secrets.token_hex(16)
-            hello = send(None, {'op': 'pair_request', 'pc_nonce': pc_nonce, 'pake': [fabric_relay.PAKE]})
+            want_qr = body.get('qr') is True
+            ask = {'op': 'pair_request', 'pc_nonce': pc_nonce, 'pake': [fabric_relay.PAKE]}
+            if want_qr:
+                ask['code_from'] = 'pc'      # a Companion older than 0.17 ignores it and shows its own code
+            hello = send(None, ask)
             if not isinstance(hello, dict):  # mirrors R.pair: every malformed hello is RelayError, never KeyError/AttributeError
                 raise fabric_relay.RelayError('Not an OpenBridge Companion (pairing hello is not an object)')
             if hello.get('protocol') != fabric_relay.PROTOCOL or not isinstance(hello.get('relay_nonce'), str):
@@ -693,19 +746,47 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
             rid = hello.get('relay_id')
             if not isinstance(rid, str) or not fabric_relay.RELAY_ID.match(rid):
                 raise fabric_relay.RelayError('Relay omitted a valid relay id')
+            scan = want_qr and hello.get('awaiting') == 'scan' and hello.get('pake') == fabric_relay.PAKE
             pake = fabric_relay.pake_offered(hello)
-            if pake is None and fabric_relay.require_pake():
+            if pake is None and not scan and fabric_relay.require_pake():
                 raise fabric_relay.RelayError('This Companion is too old for secure pairing; update it, then pair again')
             with server.relay_pending_lock:
                 now = time.monotonic()
                 for h in [h for h, p in server.relay_pending.items() if now - p['started_at'] > PAIRING_TTL]:
                     del server.relay_pending[h]
                 server.relay_pending[handle] = {'send': send, 'url': url, 'urls': urls, 'hello': hello, 'pc_nonce': pc_nonce, 'handle': handle, 'started_at': now}
+                if scan:
+                    code = relay_pairing_qr.new_code()
+                    server.relay_pending[handle].update(qr=True, code=code)
+            if scan:
+                return relay_pairing_qr.start_reply(rid, pc_nonce, code, hello.get('declared', {}), PAIRING_TTL)
             out = {'state': 'CODE_SHOWN_ON_DEVICE', 'relay_id': rid, 'declared': hello.get('declared', {}),
                    'pairing': 'cpace' if pake else 'legacy-v1'}
             if not pake:
                 out['warning'] = 'This Companion uses the old pairing; update it so the pairing cannot be attacked offline.'
             return out
+        if path == '/api/relay-pair-poll':
+            # QR pairing: has the owner scanned the code yet? Once the Companion sends its share, finish here.
+            handle = body.get('device_id')
+            with server.relay_pending_lock:
+                pending = server.relay_pending.get(handle) if isinstance(handle, str) else None
+                if pending is None or not pending.get('qr'):
+                    raise fabric_relay.RelayError('No QR pairing in progress for this device')
+                left = PAIRING_TTL - (time.monotonic() - pending['started_at'])
+                if left <= 0:
+                    del server.relay_pending[handle]
+                    raise fabric_relay.RelayError('The QR code expired; start pairing again')
+            reply = pending['send'](None, {'op': 'pair_poll', 'pc_nonce': pending['pc_nonce']})
+            hello = relay_pairing_qr.scanned_hello(pending['hello'], reply)
+            if hello is None:
+                return {'state': 'WAITING_FOR_SCAN', 'expires_in': int(left)}
+            pending['hello'] = hello
+            try:
+                return finish_pairing(handle, pending, pending['code'])
+            except fabric_relay.RelayError as e:
+                if handle not in server.relay_pending:
+                    raise
+                return {'state': 'WAITING_FOR_SCAN', 'expires_in': int(left), 'retry': str(e)[:120]}
         if path == '/api/relay-pair-confirm':
             handle = body.get('device_id')
             code = body.get('code')
@@ -718,51 +799,9 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
                 if time.monotonic() - pending['started_at'] > PAIRING_TTL:
                     del server.relay_pending[handle]
                     raise fabric_relay.RelayError('Pairing code expired; start pairing again')
-            try:
-                rid = pending['hello']['relay_id']
-                share = fabric_relay.pake_offered(pending['hello'])
-                if share is not None:   # CPace: nothing on the wire allows an offline guess of the code
-                    key, mine = fabric_relay.pake_key(code, rid, pending['hello']['relay_nonce'], pending['pc_nonce'], share)
-                    first = fabric_relay.command(key, rid, 'discover_capabilities', extra={'pake_share': mine})
-                else:
-                    key = fabric_relay.derive_key(code, pending['hello']['relay_nonce'], pending['pc_nonce'])
-                    first = fabric_relay.command(key, rid, 'discover_capabilities')
-                reply = pending['send'](None, first)
-                declared = fabric_relay.verify(key, reply, None).get('params', {})
-            except fabric_relay.RelayError:     # wrong code or refused proof: count it; transport errors (OSError/
-                with server.relay_pending_lock:  # TimeoutError) propagate uncounted so a flaky link cannot burn a pairing
-                    pending['attempts'] = pending.get('attempts', 0) + 1
-                    if pending['attempts'] >= PAIRING_MAX_ATTEMPTS:
-                        server.relay_pending.pop(handle, None)
-                        raise fabric_relay.RelayError('Too many wrong codes; start pairing again') from None
-                raise
-            server.relays.enroll(rid, key, pending['handle'], declared)
-            server.relays.relays[rid]['send'] = pending['send']
-            if 'aead1' in (declared.get('capabilities') or []):
-                from src.fabric import aead
-                # From here on every message to this relay is sealed and every reply must be sealed.
-                server.relays.relays[rid]['send'] = aead.encrypting_send(pending['send'], rid)
-                server.relays.relays[rid]['aead'] = aead.VERSION
-            urls = list(pending.get('urls') or [pending.get('url')])
-            if len(urls) == 1:  # USB serial: no direct URL pre-pair; match mDNS by relay id now
-                direct = server.android.lan_url_for_relay(rid)
-                if direct and direct not in urls:
-                    urls.insert(0, direct)
-                    server.relays.relays[rid]['url'] = urls[0]
-                    server.relays.relays[rid]['send'] = pending['send'] = fabric_relay.failover_transport(urls)
-                    if server.relays.relays[rid].get('aead'):
-                        from src.fabric import aead as _aead
-                        server.relays.relays[rid]['send'] = _aead.encrypting_send(pending['send'], rid)
-            server.relays.relays[rid]['urls'] = urls
-            server.relays.relays[rid]['url'] = urls[0]
-            server.relay_ledger.proved(rid)
-            if server.relay_store is not None:
-                server.relay_store.save(rid, server.android.serial_for(pending['handle']), key, declared,
-                                        server.relays.relays[rid].get('aead'))
-            with server.relay_pending_lock:
-                server.relay_pending.pop(handle, None)
-            return {'state': 'PAIRED', 'relay_id': rid, 'declared': declared, 'eligible_for_ble': rid in server.relays.eligible('ble_scan'),
-                    'pairing': 'cpace' if fabric_relay.pake_offered(pending['hello']) else 'legacy-v1'}
+                if pending.get('qr'):
+                    raise fabric_relay.RelayError('This pairing uses the QR code: scan it with the device, or type its code on the device')
+            return finish_pairing(handle, pending, code)
         if path == '/api/relay-scan':
             rid = body.get('relay_id')
             relay = server.relays.relays.get(rid)

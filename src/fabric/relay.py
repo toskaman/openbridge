@@ -107,7 +107,8 @@ def pake_offered(hello):
 def pake_key(pairing_code, relay_id, relay_nonce, pc_nonce, relay_share):
     """CPace initiator side: (32-byte relay key, our share in hex). The code never leaves this PC."""
     from src.fabric import cpace
-    if not (isinstance(pairing_code, str) and pairing_code.isdigit() and len(pairing_code) == 6):
+    # 6 digits typed from the Companion screen, or 8-12 digits chosen by this PC for a QR pairing (pairing_qr.py)
+    if not (isinstance(pairing_code, str) and pairing_code.isdigit() and (len(pairing_code) == 6 or 8 <= len(pairing_code) <= 12)):
         raise RelayError('Pairing code must be the 6 digits shown on the relay')
     sid = (relay_nonce + pc_nonce).encode('ascii')
     g = cpace.generator(pairing_code.encode('ascii'), relay_id.encode('ascii'), sid)

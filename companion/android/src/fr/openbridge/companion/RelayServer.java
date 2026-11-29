@@ -41,7 +41,7 @@ final class RelayServer {
     static final int MAX_OBSERVATIONS = 200;
     private static final int MAX_BODY = 16384;
 
-    interface Ui { void status(String text); void code(String code); default void controls(JSONArray c) { } default void result(String text) { } default void nsd(boolean ok, int err) { } default void commandResult(String text) { } default void commandResult(String text, boolean voice) { commandResult(text); }
+    interface Ui { void status(String text); void code(String code); default void controls(JSONArray c) { } default void result(String text) { } default void nsd(boolean ok, int err) { } default void commandResult(String text) { } default void scan(boolean waiting) { } default void commandResult(String text, boolean voice) { commandResult(text); }
         /** Live data flow for the UI: out = this device -> PC. label = operation, bytes = payload size. */
         default void flow(boolean out, String label, int bytes) { }
         /** Owner switched an optional module (Oracle...) on or off from the PC. */
@@ -143,13 +143,18 @@ final class RelayServer {
     }
     /** Live pairing code, if one is still valid; null once paired, expired or never requested. */
     private synchronized String livePendingCode() {
-        if (pendingCode == null || System.currentTimeMillis() > pendingUntil) return null;
+        if (pendingQr || pendingCode == null || System.currentTimeMillis() > pendingUntil) return null;
         return pendingCode;
+    }
+    /** A PC is showing a pairing QR code and this device has not scanned it yet. */
+    synchronized boolean waitingForScan() {
+        return pendingQr && pendingPakeShare == null && System.currentTimeMillis() <= pendingUntil;
     }
     /** Re-deliver the live code to a (re-)attached screen; a no-op when none is live. */
     private void replayPendingCode(Ui sink) {
         String live = livePendingCode();
         if (live != null) sink.code(live);
+        if (waitingForScan()) sink.scan(true);
     }
     /** A screen going away drops its own sink so relay callbacks stop and it can be GC'd. */
     static synchronized void release(Ui ui) {
@@ -159,6 +164,8 @@ final class RelayServer {
     private NsdManager.RegistrationListener nsdListener;
     private android.net.wifi.WifiManager.MulticastLock multicastLock;
     private String pendingCode, pendingRelayNonce, pendingPcNonce;
+    /** QR pairing: the PC chose the code and shows it as a QR code; this device learns it by a scan (or typing). */
+    private boolean pendingQr;
     /** CPace state of the pending pairing (null: the PC asked for legacy PBKDF2 pairing). */
     private byte[] pendingPakeScalar, pendingPakeShare;
     private long pendingUntil;
@@ -587,6 +594,7 @@ final class RelayServer {
 
     private JSONObject dispatch(JSONObject msg, boolean sealed, String[] opOut) throws Exception {
         if ("pair_request".equals(msg.optString("op"))) return pairRequest(msg);
+        if ("pair_poll".equals(msg.optString("op"))) return pairPoll(msg);
         byte[] key = key();
         JSONObject cmd;
         if (key == null) {
@@ -911,17 +919,25 @@ final class RelayServer {
         // (same consent signal as scans). A backgrounded relay never shows a pairing code.
         if (!foreground) throw new SecurityException("open the OpenBridge Companion app on the device to allow pairing");
         long now = System.currentTimeMillis();
-        if (now - lastPairRequest < PAIR_REQUEST_MIN_INTERVAL_MS) throw new SecurityException("pairing requested too often; wait a moment");
+        // Switching a waiting QR pairing to the on-screen code ("Show a code on the device instead") is not churn.
+        boolean toTyped = pendingQr && now <= pendingUntil && !"pc".equals(msg.optString("code_from"));
+        if (!toTyped && now - lastPairRequest < PAIR_REQUEST_MIN_INTERVAL_MS) throw new SecurityException("pairing requested too often; wait a moment");
         lastPairRequest = now;
         String pcNonce = msg.optString("pc_nonce");
         if (!pcNonce.matches("[0-9a-f]{16,64}")) throw new SecurityException("bad nonce");
-        pendingCode = String.format("%06d", random.nextInt(1_000_000));
-        pendingRelayNonce = hex(bytes(16)); pendingPcNonce = pcNonce; pendingUntil = System.currentTimeMillis() + 120_000;
-        JSONObject hello = new JSONObject().put("protocol", PROTOCOL).put("relay_id", relayId()).put("relay_nonce", pendingRelayNonce).put("declared", status());
-        pendingPakeScalar = null; pendingPakeShare = null;
         JSONArray offered = msg.optJSONArray("pake");
         boolean cpace = false;
         for (int i = 0; offered != null && i < offered.length(); i++) cpace |= PAKE.equals(offered.optString(i));
+        // QR pairing (CPace only): the code comes from the PC screen, so nothing is shown here and no share is sent yet.
+        pendingQr = cpace && "pc".equals(msg.optString("code_from"));
+        pendingCode = pendingQr ? null : String.format("%06d", random.nextInt(1_000_000));
+        pendingRelayNonce = hex(bytes(16)); pendingPcNonce = pcNonce; pendingUntil = System.currentTimeMillis() + 120_000;
+        JSONObject hello = new JSONObject().put("protocol", PROTOCOL).put("relay_id", relayId()).put("relay_nonce", pendingRelayNonce).put("declared", status());
+        pendingPakeScalar = null; pendingPakeShare = null;
+        if (pendingQr) {
+            ui.code(null); ui.scan(true);
+            return hello.put("pake", PAKE).put("awaiting", "scan");
+        }
         if (cpace) {
             // CPace: our share goes out now; it reveals nothing about the code shown on screen.
             byte[] g = Cpace.generator(pendingCode.getBytes(StandardCharsets.US_ASCII), relayId().getBytes(StandardCharsets.US_ASCII), pakeSid());
@@ -931,6 +947,42 @@ final class RelayServer {
         }
         ui.code(pendingCode);
         return hello;
+    }
+
+    /** The PC asks whether the owner scanned its QR code yet; once scanned, our CPace share goes out. */
+    private synchronized JSONObject pairPoll(JSONObject msg) throws Exception {
+        if (!pendingQr || System.currentTimeMillis() > pendingUntil || !msg.optString("pc_nonce").equals(pendingPcNonce))
+            throw new SecurityException("no QR pairing in progress");
+        JSONObject hello = new JSONObject().put("protocol", PROTOCOL).put("relay_id", relayId()).put("relay_nonce", pendingRelayNonce).put("pake", PAKE);
+        if (pendingPakeShare == null) return hello.put("awaiting", "scan");
+        return hello.put("pake_share", hex(pendingPakeShare)).put("declared", status());
+    }
+
+    /** The owner scanned the PC's QR code (relay and nonce set) or typed its code (both null).
+     *  Returns null when accepted, otherwise a short English reason for the screen (L.t translates it). */
+    synchronized String scanned(String relay, String nonce, String code) {
+        if (!pendingQr || System.currentTimeMillis() > pendingUntil) return "No pairing is waiting. Press Pair on the PC, then scan again.";
+        if (failedPairing >= 5) return "Pairing locked; reopen the app.";
+        if (pendingPakeShare != null) return "This pairing code was already used.";
+        if (relay != null && !relay.equals(relayId())) return "This QR code is for another device.";
+        if (nonce != null && (nonce.length() < 16 || !pendingPcNonce.startsWith(nonce))) return "This QR code is from an older pairing. Scan the one on the PC now.";
+        if (code == null || !code.matches("[0-9]{8,12}")) return "Not an OpenBridge pairing code.";
+        try {
+            byte[] g = Cpace.generator(code.getBytes(StandardCharsets.US_ASCII), relayId().getBytes(StandardCharsets.US_ASCII), pakeSid());
+            pendingPakeScalar = Cpace.randomScalar();
+            pendingPakeShare = Cpace.x25519(pendingPakeScalar, g);
+        } catch (Exception e) { pendingPakeScalar = null; pendingPakeShare = null; return "Pairing failed on this device; press Pair on the PC again."; }
+        pendingCode = code;
+        ui.scan(false);
+        ui.status(L.t("Code received. Finishing the pairing with your PC…"));
+        return null;
+    }
+
+    /** A QR pairing whose proof failed (typed code wrong): forget that code so the owner can scan or type again. */
+    private void retryQr() {
+        if (!pendingQr) return;
+        pendingCode = null; pendingPakeScalar = null; pendingPakeShare = null;
+        ui.scan(true);
     }
 
     private byte[] key() {
@@ -962,20 +1014,21 @@ final class RelayServer {
         if (pendingPakeScalar != null) {
             // The PC asked for CPace: a legacy (PBKDF2) proof is refused for this pairing (no downgrade).
             String theirs = msg.optString("pake_share");
-            if (!theirs.matches("[0-9a-f]{64}")) { failedPairing++; return null; }
+            if (!theirs.matches("[0-9a-f]{64}")) { failedPairing++; retryQr(); return null; }
             byte[] ya = unhex(theirs);
             try { k = java.util.Arrays.copyOf(Cpace.isk(pendingPakeScalar, ya, pakeSid(), ya, pendingPakeShare), 32); }
-            catch (SecurityException e) { failedPairing++; return null; }
+            catch (SecurityException e) { failedPairing++; retryQr(); return null; }
         } else {
             k = derive(pendingCode, pendingRelayNonce, pendingPcNonce);
         }
         JSONObject body;
-        try { body = verify(k, msg); } catch (SecurityException e) { failedPairing++; return null; }
+        try { body = verify(k, msg); } catch (SecurityException e) { failedPairing++; retryQr(); return null; }
         // Pairing with the on-screen code is the owner's consent: scans are enabled right away (pausable in the app).
         // A1: a fresh pairing must never inherit a stale full_control grant (process death / key loss / re-pair
         // without unpair would otherwise restore full control with no fresh consent). The owner re-allows it
         // explicitly in the app (toggleFullControl dialog); unpair() already clears the same pref.
         prefs.edit().putString("key", hex(k)).putBoolean("owner_enabled", true).putBoolean("require_aead", false).putBoolean("full_control", false).apply(); pendingCode = null; pendingPakeScalar = null; pendingPakeShare = null; failedPairing = 0; ui.code(null);
+        if (pendingQr) { pendingQr = false; ui.scan(false); }
         synchronized (seen) { seen.clear(); replies.clear(); }   // fresh pairing = fresh message space
         ui.status("Paired with OpenBridge. Bluetooth scans are available while this app is open.");
         return body;

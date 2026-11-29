@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="fr.openbridge.companion" android:versionCode="16" android:versionName="0.16.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="fr.openbridge.companion" android:versionCode="17" android:versionName="0.17.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -29,6 +29,13 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- QR pairing: a QR scanner app if installed, else the camera app (it opens the openbridge://pair link). -->
+        <intent>
+            <action android:name="com.google.zxing.client.android.SCAN" />
+        </intent>
+        <intent>
+            <action android:name="android.media.action.STILL_IMAGE_CAMERA" />
+        </intent>
         <!-- Visual Oracle: the phone's camera app takes the photo. -->
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
@@ -56,6 +63,15 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- QR-code pairing: the PC shows openbridge://pair?...; the camera app or a QR scanner opens it here. -->
+        <activity android:name=".PairLinkActivity" android:exported="true" android:theme="@android:style/Theme.NoDisplay" android:excludeFromRecents="true" android:noHistory="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="openbridge" android:host="pair" />
             </intent-filter>
         </activity>
         <activity android:name=".OracleVoiceActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />
