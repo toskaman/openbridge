@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="dark"/>
 <title>OpenBridge · Your devices, working together</title>
 <link href="/style.css" rel="stylesheet"/>
+<script src="/i18n.js"></script>
 <script defer src="/motion/orb_canvas.js"></script>
 <script defer src="/motion/flow_canvas.js"></script>
 <script defer src="/motion/motion_controller.js"></script>
@@ -92,6 +93,7 @@
       <div class="topbar-right">
         <span class="orb-chip" data-orb-status title="OpenBridge activity"><i aria-hidden="true"></i><span class="orb-state">Ready</span></span>
         <span class="mode-pill" id="mode-pill" title="Where processing happens">Local</span>
+        <span class="lang-switch" role="group" aria-label="Language"><button class="ghost small" type="button" data-lang="fr" aria-label="Français">FR</button><button class="ghost small" type="button" data-lang="en" aria-label="English">EN</button></span>
         <button class="icon-btn" type="button" data-action="notifications" aria-label="Notifications" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-bell"/></svg><b class="badge" id="notif-badge" hidden></b></button>
         <button class="primary small" type="button" data-action="connect"><svg aria-hidden="true"><use href="#i-plus"/></svg><span>Connect device</span></button>
       </div>

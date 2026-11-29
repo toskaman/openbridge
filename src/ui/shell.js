@@ -932,7 +932,7 @@
     const d = $('#assistant'); d.hidden = false; d.classList.add('open');
     const voice = $('.voice-panel'); if (voice && voice.parentElement !== $('#assistant-voice')) $('#assistant-voice').append(voice);
     const chips = $('#assistant-chips');
-    if (!chips.childElementCount) for (const q of ['Find my Bluetooth devices through the TV', 'Why does my TV disconnect?', 'Discover my devices', 'Run a diagnostic report']) chips.append(h('button', { class: 'chip link', type: 'button', onclick: () => { const inp = $('.voice-panel input:not([type])') || $('.voice-panel input'); if (inp) { inp.value = q; const b = $$('.voice-panel button').find(x => x.textContent === 'Propose'); if (b) b.click(); } } }, q));
+    if (!chips.childElementCount) for (const q of ['Find my Bluetooth devices through the TV', 'Why does my TV disconnect?', 'Discover my devices', 'Run a diagnostic report']) chips.append(h('button', { class: 'chip link', type: 'button', onclick: () => { const inp = $('.voice-panel input:not([type])') || $('.voice-panel input'); if (inp) { inp.value = q; const b = $$('.voice-panel button').find(x => x.textContent === 'Propose' || (window.OBI18N && x.textContent === OBI18N.t('Propose'))); if (b) b.click(); } } }, q));
     setTimeout(() => (($('.voice-panel input') || d).focus()), 30);
   }
   function closeAssistant() { const d = $('#assistant'); d.classList.remove('open'); d.hidden = true; }
