@@ -24,8 +24,17 @@ apps and the Companion are touched by the default presses; pressing a TV control
 A run counts as REAL_HARDWARE evidence only for that phone and the actions pressed. First run:
 [evidence](evidence/companion-bench-28nov.md).
 
-Every night on a Windows bench PC (Task Scheduler), with the phone plugged in:
+## Every night
+
+`python -m dev.nightly_bench` runs the bench unattended: it finds the only phone on adb and its paired Companion,
+starts the OpenBridge server if none is running (and stops it afterwards), presses controls already on the phone's
+screen (default "Open OpenBridge", which only brings the Companion to the front; it never generates a new layout),
+then writes `artifacts/bench/latest.json` and appends to `artifacts/bench/history.jsonl`. Exit code 0 = PASS.
+
+Windows Task Scheduler, every night at 03:17:
 
 ```
-schtasks /Create /SC DAILY /ST 03:15 /TN "OpenBridge bench" /TR "cmd /c cd /d C:\path\to\openbridge && python -m dev.companion_bench --serial <serial> --relay <relay id> --press \"Open OpenBridge\" --out artifacts\bench"
+schtasks /Create /SC DAILY /ST 03:17 /TN "OpenBridge nightly bench" /TR "cmd /c cd /d C:\path\to\openbridge && python -m dev.nightly_bench"
 ```
+
+Remove it with `schtasks /Delete /TN "OpenBridge nightly bench" /F`.

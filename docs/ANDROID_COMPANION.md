@@ -43,6 +43,10 @@ key cannot update an installed app):
 Locally, `OPENBRIDGE_KEYSTORE` and `OPENBRIDGE_KEYSTORE_PASS` make `python -m dev.build_companion` sign with a given key.
 After an update, the Companion shows "New in 0.16.0" once.
 
+Store listing text (English and French) lives in `fastlane/metadata/android/`. F-Droid only accepts apps under a free
+software licence; OpenBridge is under the PolyForm Strict License, so an F-Droid listing needs a licence decision by
+the owner first.
+
 ## 0.15.0 (27 November 2026)
 
 New pages, reached from the main screen (Glasses, Devices, Sensors, Settings):

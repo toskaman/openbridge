@@ -1,0 +1,9 @@
+Le Companion OpenBridge s'appaire avec OpenBridge sur votre PC (local, sans compte en ligne) et transforme un téléphone Android, une Android TV ou une montre Wear OS en :
+
+* écran pour vos propres contrôles : onglets, sections, interrupteurs, curseurs et thème, créés sur le PC ou modifiés directement sur l'appareil ;
+* voix : tapez ou dites « démarre le PC1 » ou « allume le port USB lampe » ; le PC vérifie l'ordre et ne l'exécute que pour les appareils que vous avez autorisés ;
+* relais Bluetooth : il scanne les appareils Bluetooth proches pour un PC qui n'en a pas.
+
+Chaque action demande un appui long. Le Companion ne parle qu'au PC avec lequel il est appairé (messages signés et chiffrés) et n'envoie jamais rien sur Internet.
+
+Partenaires matériels : ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient.
