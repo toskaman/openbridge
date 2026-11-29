@@ -1,4 +1,4 @@
-"""Ask OpenBridge panel: English UI under French locale, tier pills, fixtures-only ask flow."""
+"""Ask OpenBridge panel: English chosen under a French locale, tier pills, fixtures-only ask flow, FR/EN switch."""
 import os
 import re
 import threading
@@ -36,6 +36,7 @@ def main():
             browser = p.chromium.launch(headless=True, channel=channel)
             for width in (390, 1440):
                 ctx = browser.new_context(viewport={'width': width, 'height': 1000}, locale='fr-FR')
+                ctx.add_init_script("if (!sessionStorage.getItem('smoke.fr')) localStorage.setItem('ob.lang', 'en')")   # owner chose English
                 page = ctx.new_page()
                 errors = []
                 page.on('pageerror', lambda e: errors.append(str(e)))
@@ -72,7 +73,7 @@ def main():
                 panel.get_by_role('radio', name=re.compile('^Fast')).click()
                 expect(panel.get_by_role('checkbox')).to_have_count(0)
                 body = panel.inner_text()
-                assert 'Envoyer' not in body and 'Qualité' not in body, 'UI must stay English'
+                assert 'Envoyer' not in body and 'Qualité' not in body, 'English was chosen: no French may leak'
                 assert 'llama3.2' in body and 'mylab' in body and '$0.10' not in body
                 panel.get_by_role('button', name='Check devices').click()
                 expect(panel.get_by_text('Start my vacuum').first).to_be_visible()
@@ -91,12 +92,17 @@ def main():
                     expect(panel.get_by_text('tx-smoke-1')).to_be_visible(timeout=15000)
                     assert seen['execute']['preview']['fingerprint'] == 'f' * 64
                     assert seen['execute']['consent'] is True
+                    page.evaluate("sessionStorage.setItem('smoke.fr', '1')")
+                    page.locator('.lang-switch [data-lang=fr]').click()       # switch to French: the page reloads in French
+                    page.wait_for_load_state('networkidle')
+                    expect(page.locator('#ask-openbridge').get_by_text("Qualité de l'IA")).to_be_visible()
+                    assert page.evaluate("localStorage.getItem('ob.lang')") == 'fr'
                 assert not errors, errors
                 ctx.close()
             browser.close()
     finally:
         server.shutdown()
-    print('Command Center English UI, tiers, fixtures-only ask/approve/execute passed at 390/1440.')
+    print('Command Center English UI, tiers, fixtures-only ask/approve/execute and FR switch passed at 390/1440.')
 
 
 if __name__ == '__main__':
