@@ -474,7 +474,12 @@ dialog::backdrop{background:rgba(3,6,14,.7);backdrop-filter:blur(4px)}
 html.i18n-pending body { visibility: hidden; }
 .lang-switch { display: inline-flex; gap: 2px; }
 .lang-switch button[aria-pressed="true"] { color: var(--text, #ecf0ff); border-color: currentColor; }
-@media (max-width: 640px) { .lang-switch button[aria-pressed="true"] { display: none; } .lang-switch button { padding-inline: 6px; } }
+@media (max-width: 640px) {
+  .lang-switch button[aria-pressed="true"] { display: none; } .lang-switch button { padding-inline: 6px; }
+  /* Phones: the activity dot stays, its sentence goes (it is also in the status bar); long titles are cut. */
+  .topbar-right { gap: 6px; min-width: 0; } .orb-chip .orb-state { display: none; }
+  .topbar .crumbs { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 
 /* command.css */
 /* Ask OpenBridge panel. Uses app.css dark tokens; no new palette. */
