@@ -56,12 +56,13 @@
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-11-29 01:35` **Pair the Companion with a QR code:** the PC shows a QR code, the phone scans it and is paired, nothing to type (TVs and watches type the code printed under it); same CPace security, valid 2 minutes and once. Companion 0.17.0.
 - `2026-11-29 01:16` **Nightly hardware bench:** `python -m dev.nightly_bench` presses a real Companion control on the bench phone every night (Windows scheduled task) and keeps the result in `artifacts/bench/`; store texts for the Companion are ready in `fastlane/metadata`.
 - `2026-11-29 01:06` **The PC interface speaks French:** press **FR** at the top (or use a browser set to French) and Home, Devices, Custom controls, the assistant and the Companion pages switch to French; a test keeps new text from shipping untranslated. [Docs](docs/README.md)
-- `2026-11-28 19:57` **Device profiles you can write, news inside the app, signed Companion releases:** what "Generate from my devices" proposes now comes from small JSON files (add one for your own device model, no code), the PC's Home page shows these updates, the Companion says what is new after an update, and a release workflow publishes the signed APK. [Device profiles](docs/DEVICE_PROFILES.md)
 <details>
 <summary>Older updates</summary>
 
+- `2026-11-28 19:57` **Device profiles you can write, news inside the app, signed Companion releases:** what "Generate from my devices" proposes now comes from small JSON files (add one for your own device model, no code), the PC's Home page shows these updates, the Companion says what is new after an update, and a release workflow publishes the signed APK. [Device profiles](docs/DEVICE_PROFILES.md)
 - `2026-11-28 19:48` **Name your devices, then just say it:** rename any device ("PC1", "Port USB lampe", "Télé du salon"), add other names, and type or say "démarre le PC1" or "allume le port USB lampe" on the PC or a Companion; numbers in words, spelled letters and small speech-to-text slips are understood, Wake-on-LAN starts named PCs, and orders run from the phone only for devices you allow. [Guide](docs/DEVICE_NAMES.md)
 - `2026-11-28 18:34` **Ready out of the box, and tested every night if you want:** after discovery OpenBridge measures what each Android device can do by itself (so a phone gets its volume slider), Home suggests the next step (make your screen, update the Companion), four short tutorials with real screenshots, and a hardware bench that presses buttons on a real phone and checks the result. [Tutorials](docs/tutorials/README.md)
 - `2026-11-28 18:17` **Update the Companion from the PC:** Companion 0.16.0 reports its version, the PC says when a screen is behind, and **Update now** on the Controls page installs the new app over USB or Wi-Fi debugging, keeping the pairing and your screens. [Companion guide](docs/ANDROID_COMPANION.md#0160-28-november-2026)

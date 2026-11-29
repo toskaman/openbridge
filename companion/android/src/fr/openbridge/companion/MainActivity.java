@@ -65,8 +65,9 @@ public class MainActivity extends Activity implements RelayServer.Ui {
     private GlyphButton mic, send;
     private TextView commandResult;
     // Pairing
-    private LinearLayout codeCard;
-    private TextView code;
+    private LinearLayout codeCard, scanRow;
+    private TextView code, codeHint;
+    private static final int QR_SCAN = 41;
     // Controls
     private LinearLayout controlsCard, controlsBox;
     private TextView resultText;
@@ -245,9 +246,15 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         // ---- pairing code ----------------------------------------------------------------------------
         codeCard = card(); codeCard.setGravity(Gravity.CENTER_HORIZONTAL); codeCard.setVisibility(View.GONE);
         codeCard.setBackground(round(Color.argb(30, 255, 183, 77), Color.argb(120, 255, 183, 77), 22));
-        TextView codeHint = text(L.t("ENTER THIS CODE IN OPENBRIDGE ON YOUR PC"), 11, true, WARN); codeHint.setGravity(Gravity.CENTER); codeHint.setLetterSpacing(0.2f);
+        codeHint = text(L.t("ENTER THIS CODE IN OPENBRIDGE ON YOUR PC"), 11, true, WARN); codeHint.setGravity(Gravity.CENTER); codeHint.setLetterSpacing(0.2f);
         code = text("", tv ? 64 : 52, false, TEXT, "sans-serif-thin"); code.setGravity(Gravity.CENTER); code.setLetterSpacing(0.18f);
-        codeCard.addView(codeHint); codeCard.addView(code);
+        // QR pairing: the PC shows a QR code; scan it here (or type the code printed under it on TVs and watches).
+        scanRow = new LinearLayout(this); scanRow.setGravity(Gravity.CENTER); scanRow.setVisibility(View.GONE);
+        Button scanQr = button(L.t("Scan the QR code"), true), typeCode = button(L.t("Type the code"), false);
+        scanQr.setOnClickListener(v -> startQrScan()); typeCode.setOnClickListener(v -> typePairCode());
+        if (!tv && !watch) scanRow.addView(scanQr);
+        scanRow.addView(typeCode);
+        codeCard.addView(codeHint); codeCard.addView(code); codeCard.addView(scanRow);
 
         // ---- controls --------------------------------------------------------------------------------
         controlsCard = card(); controlsCard.setVisibility(View.GONE);
@@ -651,8 +658,56 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         refresh(); nextSetupStep();
     }
     @Override protected void onActivityResult(int r, int c, Intent d) {
+        if (r == QR_SCAN) {
+            String link = c == RESULT_OK && d != null ? d.getStringExtra("SCAN_RESULT") : null;
+            if (link != null) handlePairLink(android.net.Uri.parse(link));
+            return;
+        }
         if (c != RESULT_OK) setupRunning = false;
         refresh(); nextSetupStep();
+    }
+
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i); setIntent(i);
+        if (i != null && i.getData() != null) handlePairLink(i.getData());
+    }
+
+    /** openbridge://pair?r=<relay id>&n=<pairing nonce>&c=<code>, from the QR code on the PC (camera app or scanner). */
+    private void handlePairLink(android.net.Uri u) {
+        if (u == null || !"openbridge".equals(u.getScheme()) || !"pair".equals(u.getHost())) {
+            Toast.makeText(this, L.t("Not an OpenBridge pairing code."), Toast.LENGTH_LONG).show(); return;
+        }
+        String why = relay.scanned(u.getQueryParameter("r"), u.getQueryParameter("n"), u.getQueryParameter("c"));
+        pairOutcome(why);
+    }
+
+    private void pairOutcome(String why) {
+        if (why == null) { setCaption(L.t("Code received. Finishing the pairing with your PC…")); orb.pulse(); }
+        else { setCaption(L.t(why)); Toast.makeText(this, L.t(why), Toast.LENGTH_LONG).show(); }
+        log(why == null ? L.t("Pairing code received from the PC") : L.t(why));
+    }
+
+    /** A QR scanner app if one is installed, else the camera (it opens the link), else typing. */
+    private void startQrScan() {
+        Intent z = new Intent("com.google.zxing.client.android.SCAN").putExtra("SCAN_MODE", "QR_CODE_MODE");
+        if (z.resolveActivity(getPackageManager()) != null) { startActivityForResult(z, QR_SCAN); return; }
+        Intent cam = new Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA);
+        if (cam.resolveActivity(getPackageManager()) != null) {
+            Toast.makeText(this, L.t("Point the camera at the QR code on the PC, then open the link it shows."), Toast.LENGTH_LONG).show();
+            startActivity(cam); return;
+        }
+        typePairCode();
+    }
+
+    private void typePairCode() {
+        EditText in = new EditText(this);
+        in.setInputType(android.text.InputType.TYPE_CLASS_NUMBER); in.setHint("12345 67890");
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(L.t("Code shown on the PC"))
+                .setView(in)
+                .setNegativeButton(L.t("Cancel"), (d, w) -> { })
+                .setPositiveButton(L.t("Pair"), (d, w) -> pairOutcome(relay.scanned(null, null, in.getText().toString().replaceAll("[^0-9]", ""))))
+                .show();
     }
 
     @Override protected void onResume() { super.onResume(); relay = RelayServer.get(this, this); relay.foreground = true; relay.start(); refresh(); }
@@ -744,8 +799,9 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         try { now = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return; }
         String seen = p.getString("seen", "");
         p.edit().putString("seen", now).apply();
-        if (seen.isEmpty() || seen.equals(now) || !now.startsWith("0.16")) return;   // first install or nothing new to say
-        String body = "• " + L.t("Your own screens: tabs, sections, switches, sliders, theme.") + "\n\n"
+        if (seen.isEmpty() || seen.equals(now) || !(now.startsWith("0.16") || now.startsWith("0.17"))) return;   // first install or nothing new to say
+        String body = (now.startsWith("0.17") ? "• " + L.t("Pair by scanning the QR code shown on the PC: nothing to type.") + "\n\n" : "")
+                + "• " + L.t("Your own screens: tabs, sections, switches, sliders, theme.") + "\n\n"
                 + "• " + L.t("Edit them here: tap Edit, then a control.") + "\n\n"
                 + "• " + L.t("Name your devices on the PC, then say \"start PC1\" or \"turn on the USB lamp port\".") + "\n\n"
                 + "• " + L.t("Messages in your language, and the PC updates this app for you.");
@@ -956,10 +1012,27 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         log(ok ? "mDNS: this relay is advertised on the LAN" : "mDNS: advertisement failed (err " + err + ")");
     }
 
+    @Override public void scan(boolean waiting) {
+        runOnUiThread(() -> {
+            scanRow.setVisibility(waiting ? View.VISIBLE : View.GONE);
+            code.setVisibility(waiting ? View.GONE : View.VISIBLE);
+            codeHint.setText(L.t(waiting ? "PAIRING: SCAN THE QR CODE ON YOUR PC" : "ENTER THIS CODE IN OPENBRIDGE ON YOUR PC"));
+            codeCard.setVisibility(waiting || codeShown ? View.VISIBLE : View.GONE);
+            if (waiting) {
+                log(L.t("Pairing requested by a PC"));
+                setCaption(L.t(tv || watch ? "Type the code shown under the QR code on your PC." : "Scan the QR code shown on your PC."));
+                orb.pulse();
+                if (scroll != null) scroll.post(() -> scroll.smoothScrollTo(0, tv ? 0 : Math.max(0, codeCard.getTop() - dp(120))));
+            }
+            refresh();
+        });
+    }
+
     @Override public void code(String c) {
         runOnUiThread(() -> {
             codeShown = c != null;
-            codeCard.setVisibility(c == null ? View.GONE : View.VISIBLE);
+            if (c != null) { scanRow.setVisibility(View.GONE); code.setVisibility(View.VISIBLE); codeHint.setText(L.t("ENTER THIS CODE IN OPENBRIDGE ON YOUR PC")); }
+            codeCard.setVisibility(c == null && scanRow.getVisibility() != View.VISIBLE ? View.GONE : View.VISIBLE);
             code.setText(c == null ? "" : c.substring(0, 3) + " " + c.substring(3));
             code.setContentDescription(c == null ? null : "Pairing code " + c);
             if (c != null) {

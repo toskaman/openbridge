@@ -20,8 +20,13 @@ that screen open.
 3. In the phone's card, press **Install from this PC** (or **Install the OpenBridge Companion on this device**).
    Accept the install prompt on the phone if it asks.
    - No adb at all: **Open a 10-minute LAN download link** and open that link in the phone's browser.
-4. Open **OpenBridge Companion** on the phone. On the PC, in the phone's card, press **Pair the Companion** and type
-   the 6-digit code the phone shows, then **Pair**. The phone says **Paired**.
+4. Open **OpenBridge Companion** on the phone. On the PC, in the phone's card, press **Pair the Companion**: the PC
+   shows a QR code. On the phone, tap **Scan the QR code** (or open the camera app and point it at the screen, then
+   open the link it offers). Nothing to type: the phone says **Paired** and so does the PC.
+   - TV or watch (no camera): type the 10 digits printed under the QR code on the device (**Type the code**).
+   - Companion older than 0.17, or you prefer it: **Show a code on the device instead**, then type the 6-digit code
+     the device shows on the PC and press **Pair**.
+   - The QR code works for 2 minutes and for this pairing only; press **Pair the Companion** again for a new one.
 
 After the pairing, OpenBridge measures what the phone can do (read-only: volume range, apps, screen). This takes a
 few seconds and makes controls such as an exact volume slider ready.

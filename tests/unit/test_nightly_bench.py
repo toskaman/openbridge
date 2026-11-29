@@ -40,8 +40,11 @@ class Nightly(unittest.TestCase):
         self.assertEqual(len(Path(tmp, 'history.jsonl').read_text(encoding='utf-8').splitlines()), 1)
 
     def test_store_listing_text_exists_in_both_languages(self):
+        from dev import build_companion as B
         root = Path(__file__).resolve().parents[2] / 'fastlane' / 'metadata' / 'android'
+        code = B.manifest_version((B.SRC / 'AndroidManifest.xml').read_text(encoding='utf-8'))[1]
         for lang in ('en-US', 'fr-FR'):
+            self.assertTrue((root / lang / 'changelogs' / f'{code}.txt').exists(), f'{lang}: changelog for version {code}')
             short = (root / lang / 'short_description.txt').read_text(encoding='utf-8').strip()
             self.assertLessEqual(len(short), 80)
             self.assertTrue((root / lang / 'changelogs' / '16.txt').exists())

@@ -44,11 +44,33 @@ def main():
                 relayed['devices'][3]['capabilities']=[{'name':'ble_relay','level':'observe','status':'REAL_HARDWARE_VERIFIED','via':'RELAY:r1','evidence':'1 advertisers reported'}]
                 relayed['devices'].append({'key':'dev-buds','category':'ble','label':'Apple device (BLE)','identifier_kinds':[],'facts':{},'capabilities':[],'possibly_same_as':[],'last_seen':''})
                 relayed['links'].append({'parent':'dev-phone','child':'dev-buds','transport':'BLE','grants':['observe'],'source':'RELAY:r1'})
-                page.route('**/api/relay-pair-start',lambda r:r.fulfill(json={'state':'CODE_SHOWN_ON_DEVICE','relay_id':'r1','declared':{}}))
+                # QR pairing first (Companion 0.17+): the PC shows a QR code and waits; nothing is typed on the PC.
+                from src.fabric import pairing_qr as PQ
+                qr_start=PQ.start_reply('r1','ab'*16,'0123456789',{},120);asked=[];polls=[]
+                def on_start(r):
+                    asked.append(r.request.post_data_json)
+                    r.fulfill(json=qr_start if asked[-1].get('qr') else {'state':'CODE_SHOWN_ON_DEVICE','relay_id':'r1','declared':{}})
+                def on_poll(r):
+                    polls.append(1)
+                    r.fulfill(json={'state':'WAITING_FOR_SCAN','expires_in':118} if len(polls)==1 else
+                              {'state':'PAIRED','relay_id':'r1','eligible_for_ble':True,'declared':{'permissions':{}}})
+                page.route('**/api/relay-pair-start',on_start)
+                page.route('**/api/relay-pair-poll',on_poll)
                 page.route('**/api/relay-pair-confirm',lambda r:r.fulfill(json={'state':'PAIRED','relay_id':'r1','eligible_for_ble':True,'declared':{'permissions':{}}}))
                 page.route('**/api/relay-scan',lambda r:r.fulfill(json=relayed))
                 page.locator('#fabric-tree .fabric-node',has_text='Test phone').click()
                 page.get_by_role('button',name='Pair the Companion').click()
+                expect(page.locator('.relay-qr-image svg')).to_be_visible()
+                expect(page.locator('.relay-qr-code')).to_have_text('01234 56789')
+                expect(page.locator('#fabric-detail')).to_contain_text('Waiting for the device to scan the QR code')
+                expect(page.locator('#fabric-detail')).to_contain_text('Paired. Scans are allowed',timeout=8000)
+                expect(page.locator('.relay-qr')).to_be_hidden();assert asked[-1]['qr'] is True and len(polls)==2
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                # The typed code stays available (old Companion, or the owner prefers it).
+                page.get_by_role('button',name='Pair the Companion').click()
+                expect(page.get_by_role('button',name='Show a code on the device instead')).to_be_visible()
+                page.get_by_role('button',name='Show a code on the device instead').click()
+                expect(page.locator('#relay-code')).to_be_visible();assert asked[-1]['qr'] is False
                 page.locator('#relay-code').fill('123456');page.get_by_role('button',name='Pair',exact=True).click()
                 page.get_by_role('button',name='Scan nearby Bluetooth (8 s)').click()
                 expect(page.locator('#fabric-tree')).to_contain_text('Apple device (BLE)')

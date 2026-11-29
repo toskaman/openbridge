@@ -477,3 +477,8 @@ html.i18n-pending body { visibility: hidden; }
   .topbar-right { gap: 6px; min-width: 0; } .orb-chip .orb-state { display: none; }
   .topbar .crumbs { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+/* QR-code pairing (relay panel) */
+.relay-qr{display:grid;justify-items:start;gap:8px;margin:8px 0}
+.relay-qr-image svg{display:block;width:min(220px,70vw);height:auto;border-radius:8px;border:1px solid var(--line)}
+.relay-qr-code{font:600 22px/1.2 var(--ob-mono,monospace);letter-spacing:.08em;color:var(--text);margin:0}

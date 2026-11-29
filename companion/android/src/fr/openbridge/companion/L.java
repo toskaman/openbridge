@@ -18,6 +18,25 @@ final class L {
     private static final Map<String, String> FR = new HashMap<>();
 
     static {
+        // ---- 0.17: QR-code pairing ----
+        FR.put("Pair by scanning the QR code shown on the PC: nothing to type.", "Appairez en scannant le QR code affiché sur le PC : rien à saisir.");
+        FR.put("PAIRING: SCAN THE QR CODE ON YOUR PC", "APPAIRAGE : SCANNEZ LE QR CODE SUR VOTRE PC");
+        FR.put("Scan the QR code", "Scanner le QR code");
+        FR.put("Type the code", "Saisir le code");
+        FR.put("Code shown on the PC", "Code affiché sur le PC");
+        FR.put("Pair", "Appairer");
+        FR.put("Scan the QR code shown on your PC.", "Scannez le QR code affiché sur votre PC.");
+        FR.put("Type the code shown under the QR code on your PC.", "Saisissez le code affiché sous le QR code sur votre PC.");
+        FR.put("Point the camera at the QR code on the PC, then open the link it shows.", "Visez le QR code du PC avec l'appareil photo, puis ouvrez le lien proposé.");
+        FR.put("Code received. Finishing the pairing with your PC…", "Code reçu. Fin de l'appairage avec votre PC…");
+        FR.put("Pairing code received from the PC", "Code d'appairage reçu du PC");
+        FR.put("No pairing is waiting. Press Pair on the PC, then scan again.", "Aucun appairage en attente. Appuyez sur Appairer sur le PC, puis scannez de nouveau.");
+        FR.put("Pairing locked; reopen the app.", "Appairage bloqué ; rouvrez l'app.");
+        FR.put("This pairing code was already used.", "Ce code d'appairage a déjà servi.");
+        FR.put("This QR code is for another device.", "Ce QR code est pour un autre appareil.");
+        FR.put("This QR code is from an older pairing. Scan the one on the PC now.", "Ce QR code vient d'un ancien appairage. Scannez celui affiché maintenant sur le PC.");
+        FR.put("Not an OpenBridge pairing code.", "Ce n'est pas un code d'appairage OpenBridge.");
+        FR.put("Pairing failed on this device; press Pair on the PC again.", "L'appairage a échoué sur cet appareil ; appuyez de nouveau sur Appairer sur le PC.");
         // ---- 0.16: custom controls (layout v3) and on-device editor ----
         FR.put("New in", "Nouveau dans la");
         FR.put("Your own screens: tabs, sections, switches, sliders, theme.", "Vos propres écrans : onglets, sections, interrupteurs, curseurs, thème.");

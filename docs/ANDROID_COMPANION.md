@@ -9,6 +9,24 @@ Native Android app in Java (companion/android), no third-party libraries, built 
 Status: REAL_HARDWARE_VERIFIED on the participant Xiaomi (Android 14): install, pairing, refused scan before owner consent, real BLE scans. Android TV companion: REAL_HARDWARE_VERIFIED (BLE relay over the LAN, 5 advertisers, consumed by Forge; EVIDENCE_LEDGER 27 Oct).
 
 
+## 0.17.0 (29 November 2026): QR-code pairing
+
+- **Pair without typing.** **Pair the Companion** on the PC now shows a QR code. On the phone, **Scan the QR code**
+  (a QR scanner app if one is installed, otherwise the camera app, which opens the `openbridge://pair` link in the
+  Companion). TVs and watches type the 10 digits printed under the QR code on the device (**Type the code**).
+- **Same security as the typed code.** The PC picks the code; the exchange is the same CPace pairing, so nothing on
+  the network allows a guess of the code. The QR code holds the relay id, the first 16 hex characters of this
+  pairing's nonce and the code: a QR code from an earlier pairing, for another device or used once already is
+  refused on the phone. It is valid for the 2-minute pairing window; 5 wrong codes lock the pairing on each side.
+- **Protocol** (`src/fabric/pairing_qr.py`): `pair_request` gains `code_from: "pc"`; a 0.17 Companion answers
+  `awaiting: "scan"` with no CPace share; the PC polls `pair_poll {pc_nonce}` until the share arrives, then sends
+  the usual first signed command. A Companion older than 0.17 ignores `code_from` and shows its own 6-digit code,
+  so the PC falls back to the typed code. PC API: `POST /api/relay-pair-start {device_id, qr: true}` returns
+  `SCAN_QR_ON_DEVICE` with `qr_svg`, `code`, `expires_in`; `POST /api/relay-pair-poll {device_id}` returns
+  `WAITING_FOR_SCAN` or `PAIRED`.
+- The QR code is drawn by a small encoder in the standard library (`src/runtime/qr.py`, byte mode, level M,
+  versions 1-10), checked by decoding it with OpenCV in the tests.
+
 ## 0.16.0 (28 November 2026)
 
 - **Custom screens (layout v3)** and the **on-device editor**: see the table below and [CUSTOM_CONTROLS.md](CUSTOM_CONTROLS.md).
