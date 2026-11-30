@@ -24,7 +24,7 @@ OpenBridge has a lot of documentation. You don't need most of it. Pick the path 
 3. **Look at the proof.** [ENGO case study](partners/ENGO.md): what was delivered before the hardware even arrived.
    [Compatibility](https://toskaman.github.io/openbridge/compatibility.html) and
    [benchmarks](https://toskaman.github.io/openbridge/benchmarks.html), unfavourable results included.
-4. **Check the terms.** [Commercial & partner licensing](LICENSING.md#commercial--partner-licensing): your code and
+4. **Check the terms.** [Commercial licensing](LICENSING.md#commercial-licensing): your code and
    data stay yours, NDA on request. [Privacy](PRIVACY.md): nothing leaves the machine by default.
    [Security policy](../SECURITY.md).
 5. **See where it is going.** [Roadmap](../ROADMAP.md) and [what's new](../CHANGELOG.md). What does not work yet is

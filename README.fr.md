@@ -62,11 +62,13 @@ Documentation (en anglais) : [Démarrage rapide](docs/QUICKSTART.md) · [Tutorie
   <a href="https://www.activelook.net"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/activelook-white.svg"><img src="docs/assets/partners/activelook-black.svg" height="40" alt="ActiveLook by Microoled"></picture></a>
   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
   <a href="https://heltec.cn/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/heltec-white.svg"><img src="docs/assets/partners/heltec-black.svg" height="40" alt="Heltec Automation"></picture></a>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <br><br>
   <a href="https://www.elecrow.com"><img src="docs/assets/partners/elecrow.png" height="32" alt="Elecrow"></a>
   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
   <a href="https://www.airgradient.com"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/airgradient-white.svg"><img src="docs/assets/partners/airgradient-color.svg" height="40" alt="AirGradient"></picture></a>
-  <br><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4,3 pouces</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE Indoor Monitor I-9PSL</a></sub>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="https://szboxking.com"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/chinapc-white.png"><img src="docs/assets/partners/chinapc-black.png" height="34" alt="ChinaPC"></picture></a>
+  <br><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4,3 pouces</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE Indoor Monitor I-9PSL</a> · <a href="https://szboxking.com">ChinaPC</a> W6 mini PC + ZBDongle-E</sub>
 </p>
 <!-- partners:end -->
 
@@ -76,12 +78,13 @@ Documentation (en anglais) : [Démarrage rapide](docs/QUICKSTART.md) · [Tutorie
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-11-30 12:35` **Nouveau partenaire matériel : ChinaPC.** Un mini-PC W6 avec une clé Sonoff ZBDongle-E arrive, pour tester Home Assistant avec ZHA, puis Zigbee2MQTT, une coupure de courant, et OpenBridge par-dessus ; `python -m dev.w6_eval` mesure chaque phase, avec des bilans à J14 et J30. Rien de mesuré pour l'instant. [ChinaPC](docs/partners/CHINAPC.md)
 - `2026-11-30 01:20` **Une page d'accueil plus claire :** une phrase simple sur ce que fait OpenBridge, qui le construit et sur quels appareils, et « Essayer en 2 minutes » juste après le film. Crédits des partenaires inchangés.
 - `2026-11-30 00:54` **OpenBridge passe en open source (GNU AGPL-3.0) :** utilisez-le, modifiez-le et partagez-le librement, entreprises comprises ; une licence commerciale reste possible pour les produits fermés, et la licence d'évaluation de 90 jours n'est plus nécessaire. [Licences](docs/LICENSING.md)
-- `2026-11-29 01:35` **Appairer le Companion avec un QR code :** le PC affiche un QR code, le téléphone le scanne et il est appairé, rien à saisir (les TV et montres saisissent le code affiché dessous) ; même sécurité CPace, valable 2 minutes et une seule fois. Companion 0.17.0.
 <details>
 <summary>Mises à jour précédentes</summary>
 
+- `2026-11-29 01:35` **Appairer le Companion avec un QR code :** le PC affiche un QR code, le téléphone le scanne et il est appairé, rien à saisir (les TV et montres saisissent le code affiché dessous) ; même sécurité CPace, valable 2 minutes et une seule fois. Companion 0.17.0.
 - `2026-11-29 01:16` **Banc matériel chaque nuit :** `python -m dev.nightly_bench` appuie chaque nuit sur un vrai contrôle du Companion sur le téléphone de test (tâche planifiée Windows) et garde le résultat dans `artifacts/bench/` ; les textes de fiche pour le Companion sont prêts dans `fastlane/metadata`.
 - `2026-11-29 01:06` **L'interface du PC parle français :** appuyez sur **FR** en haut (ou utilisez un navigateur réglé en français) et l'accueil, les appareils, les contrôles personnalisés, l'assistant et les pages du Companion passent en français ; un test empêche qu'un nouveau texte arrive sans traduction. [Docs](docs/README.md)
 - `2026-11-28 19:57` **Profils d'appareils à écrire vous-même, nouveautés dans l'app, versions signées du Companion :** ce que propose « Générer depuis mes appareils » vient maintenant de petits fichiers JSON (ajoutez-en un pour votre modèle, sans code), la page d'accueil du PC affiche ces nouveautés, le Companion dit ce qui est nouveau après une mise à jour, et un workflow publie l'APK signé. [Profils d'appareils](docs/DEVICE_PROFILES.md)
@@ -219,6 +222,10 @@ Chaque résultat est dans le [registre public des preuves](docs/DEVICE_EVIDENCE.
 
 <p align="center">
   <a href="https://www.airgradient.com"><img src="docs/assets/readme/partner-airgradient.svg" width="100%" alt="Official hardware partner: AirGradient, AirGradient ONE Indoor Monitor I-9PSL kit"></a>
+</p>
+
+<p align="center">
+  <a href="https://szboxking.com"><img src="docs/assets/readme/partner-chinapc.svg" width="100%" alt="Official hardware partner: ChinaPC, W6 mini PC (Celeron N3450) with a Sonoff ZBDongle-E for Home Assistant and Zigbee"></a>
 </p>
 
 <p align="center"><a href="docs/partners/HARDWARE_PARTNERS.md">En savoir plus sur nos partenaires →</a></p>

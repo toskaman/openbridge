@@ -300,6 +300,15 @@ class HomeAssistant:
             raise HAError('this does not look like a Home Assistant API')
         return {'ok': True, 'message': str(r['message'])[:80]}
 
+    def config(self):
+        """Home Assistant version and loaded integrations (/api/config), e.g. to tell ZHA from Zigbee2MQTT."""
+        c = self._get('/api/config')
+        if not isinstance(c, dict):
+            raise HAError('unexpected /api/config answer')
+        comps = c.get('components') if isinstance(c.get('components'), list) else []
+        return {'version': str(c.get('version', ''))[:32],
+                'components': sorted({x for x in comps if isinstance(x, str) and len(x) <= 64})[:1000]}
+
     def states(self):
         rows = self._get('/api/states')
         if not isinstance(rows, list):

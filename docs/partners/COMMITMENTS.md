@@ -26,3 +26,6 @@ must **always** be kept, through every README rewrite, site redesign and docs re
 | Elecrow | Technical report on ESP32-H2 Matter / Thread testing | [elecrow/ESP32-H2_MATTER_THREAD.md](elecrow/ESP32-H2_MATTER_THREAD.md) | Planned, publish once tested |
 | Elecrow | Permission to reuse screenshots and videos of integration demos | Recorded in [ELECROW.md](ELECROW.md#media-authorization) | Granted 24 Nov 2026 |
 | AirGradient | Credited as hardware partner, with links to airgradient.com and the AirGradient ONE I-9PSL kit | README, installation guide (docs/QUICKSTART.md), hardware compatibility report, project website | Done |
+| ChinaPC | Credited as hardware partner, with a link to szboxking.com (the W6 is named, not linked) | README, installation guide (docs/QUICKSTART.md), hardware compatibility report, project website | Done |
+| ChinaPC | W6 evaluation in four phases (ZHA, Zigbee2MQTT, power loss, OpenBridge), [issue #243](https://github.com/toskaman/openbridge/issues/243) | [chinapc/DAY_14_REPORT.md](chinapc/DAY_14_REPORT.md), [chinapc/DAY_30_REPORT.md](chinapc/DAY_30_REPORT.md) | Planned, pending hardware delivery |
+| ChinaPC | Reproducibility guide for the W6 setup | [chinapc/W6_REPRODUCIBILITY.md](chinapc/W6_REPRODUCIBILITY.md) | Ready |
