@@ -1,14 +1,8 @@
-<p align="center">
-  <img src="docs/assets/readme/hero.svg" alt="OpenBridge. One AI. Many devices. New possibilities." width="100%">
-</p>
+<h1 align="center">OpenBridge</h1>
 
-
-<h1 align="center">Give your hardware powers it never shipped with.</h1>
-
-<p align="center">OpenBridge finds the devices on your network, learns what each one can really do, and lets a local AI build new controls across them. Nothing runs until you approve it, every result is read back from the device, and you can undo it.</p>
+<p align="center">Make the devices you already own work together, even when their brands never planned it.</p>
 
 <p align="center">
-  <a href="#for-device-makers"><img src="https://img.shields.io/badge/Partner_with_us-For_device_makers-2dd4bf?style=for-the-badge" alt="Partner with us"></a>
   <a href="https://toskaman.github.io/openbridge/try.html"><img src="https://img.shields.io/badge/Try_it-in_your_browser-7c3aed?style=for-the-badge" alt="Try it in your browser"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-1f6feb?style=for-the-badge" alt="License: AGPL-3.0"></a>
 </p>
@@ -16,42 +10,38 @@
 <p align="center"><sub><a href="README.fr.md">Lire en français</a> · <a href="https://toskaman.github.io/openbridge/">Website</a></sub></p>
 
 <p align="center">
-  <a href="https://youtu.be/4pzGeubs1A0" title="Watch the OpenBridge film on YouTube"><img src="docs/assets/readme/film-poster.jpg" width="100%" alt="Watch the OpenBridge film (3 min) on YouTube"></a>
-  <br><sub>▶ <b><a href="https://youtu.be/4pzGeubs1A0">Watch the OpenBridge film</a></b> · 3 min · opens on YouTube</sub>
+  <a href="https://youtu.be/TZaxCcRmrLQ" title="Watch the demo on YouTube"><img src="docs/assets/readme/demo-poster.jpg" width="100%" alt="Demo: I ask the TV, or the watch, and the robot vacuum starts"></a>
+  <br><sub><a href="https://youtu.be/TZaxCcRmrLQ">Watch the demo</a> (3 min, YouTube), filmed with a phone on the real devices.</sub>
 </p>
 
-I build OpenBridge on my own and test it on the devices on my desk: an Android TV, a Galaxy Watch7, two Android phones, a Freebox Delta, a Tuya robot vacuum, two Windows PCs and a pair of ENGO glasses. What works on real hardware is listed [below](#proven-on-real-hardware), and what is only emulated is labelled as such. If you try it with something else, [tell me what breaks](https://github.com/toskaman/openbridge/issues).
+On my desk there is an Android TV, a Galaxy Watch, a Tuya robot vacuum, a Freebox and a few PCs. Each one has its own app, and none of them talk to each other. OpenBridge is the program I wrote to change that. It runs on a PC on the same network, finds those devices, and lets one control another: the TV gets buttons for the vacuum, and the watch becomes a remote for the TV.
 
----
+You ask for what you want in a sentence, in English or French, for example "put the vacuum buttons on the TV". OpenBridge shows you what it is about to do and waits for your OK. After each action it reads the device again to check that it really happened, and you can undo it.
+
+A small AI model running on your own PC turns your sentence into buttons. What is allowed is set by fixed rules in the code, so the model cannot unlock a door or disarm an alarm, whatever you type.
+
+What works on real hardware is listed [below](#proven-on-real-hardware). If you try it with something else, [tell me what breaks](https://github.com/toskaman/openbridge/issues).
+
+## Do I need this if I use Home Assistant?
+
+Probably not, if Home Assistant already does what you want. It has thousands of integrations and a large community, and OpenBridge can connect to it ([guide](docs/HOME_ASSISTANT.md)). OpenBridge is for when you want to ask for a new control in a sentence and get it on the screen you choose (TV, watch, phone or glasses), with a check after every action and an undo. It also reaches nearby Bluetooth devices through its companion app on a phone or a TV.
 
 ## Try it in 2 minutes (no hardware needed)
 
-**No install:** [in-browser simulation](https://toskaman.github.io/openbridge/try.html) · [compatibility](https://toskaman.github.io/openbridge/compatibility.html) · [benchmarks](https://toskaman.github.io/openbridge/benchmarks.html)
+In your browser, with no install: the [simulation](https://toskaman.github.io/openbridge/try.html). There is also a [compatibility list](https://toskaman.github.io/openbridge/compatibility.html) and [benchmarks](https://toskaman.github.io/openbridge/benchmarks.html).
 
-**Windows:** [download OpenBridge](https://github.com/toskaman/openbridge/releases/latest) (about 15 MB, Python included), unzip, double-click *Start OpenBridge*.
+On Windows: [download OpenBridge](https://github.com/toskaman/openbridge/releases/latest) (about 15 MB, Python included), unzip it and double-click *Start OpenBridge*.
 
-**From source** (Windows, Linux or macOS · Python 3.14 · no third-party packages):
+From source, on Windows, Linux or macOS (Python 3.14, no other package needed):
 
 ```sh
 git clone https://github.com/toskaman/openbridge.git
 cd openbridge
 python -m src.cli demo      # offline demo, no devices required
-python -m src.server        # open http://127.0.0.1:18765
+python -m src.server        # then open http://127.0.0.1:18765
 ```
 
-[Quickstart](docs/QUICKSTART.md) · [Tutorials](docs/tutorials/README.md) · [Start here](docs/START_HERE.md) · [Integrate your device](docs/INTEGRATE_YOUR_DEVICE.md) · [Architecture](docs/UNIVERSAL_DEVICE_ARCHITECTURE.md) · [Security](SECURITY.md) · [Privacy](docs/PRIVACY.md) · [All documentation](docs/README.md)
-
----
-
-<table align="center">
-  <tr>
-    <td align="center" width="20%"><b>40</b><br><sub>verified device runs</sub></td>
-    <td align="center" width="20%"><b>30</b><br><sub>on real hardware</sub></td>
-    <td align="center" width="20%"><b>7</b><br><sub>device families: TV, watch, phone, glasses, router, robot, PC</sub></td>
-    <td align="center" width="20%"><b>Local AI</b><br><sub>runs on your own machine</sub></td>
-    <td align="center" width="20%"><b>Read back</b><br><sub>every action checked on the device</sub></td>
-  </tr>
-</table>
+Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/README.md), [connect your own device](docs/INTEGRATE_YOUR_DEVICE.md), [security](SECURITY.md), [privacy](docs/PRIVACY.md), [everything else](docs/README.md).
 
 <!-- partners:start (promised to partners, checked in CI: see docs/partners/COMMITMENTS.md) -->
 <p align="center">
@@ -78,12 +68,13 @@ python -m src.server        # open http://127.0.0.1:18765
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-11-30 12:57` **Plainer README:** what OpenBridge does, in a few sentences from the desk where it is tested, when Home Assistant is enough, and what runs on real hardware. Less jargon, no slogan.
 - `2026-11-30 12:35` **New hardware partner: ChinaPC.** A W6 mini PC with a Sonoff ZBDongle-E is on its way, to test Home Assistant with ZHA, then Zigbee2MQTT, a power cut, and OpenBridge on top; `python -m dev.w6_eval` measures each phase, with Day 14 and Day 30 reports. Nothing measured yet. [ChinaPC](docs/partners/CHINAPC.md)
 - `2026-11-30 01:20` **A clearer front page:** one plain sentence on what OpenBridge does, who builds it and on which devices, and "Try it in 2 minutes" right after the film. Partner credits unchanged.
-- `2026-11-30 00:54` **OpenBridge is now open source (GNU AGPL-3.0):** use, modify and share it freely, companies included; a commercial licence stays available for closed products, and the 90-day evaluation licence is no longer needed. [Licensing](docs/LICENSING.md)
 <details>
 <summary>Older updates</summary>
 
+- `2026-11-30 00:54` **OpenBridge is now open source (GNU AGPL-3.0):** use, modify and share it freely, companies included; a commercial licence stays available for closed products, and the 90-day evaluation licence is no longer needed. [Licensing](docs/LICENSING.md)
 - `2026-11-29 01:35` **Pair the Companion with a QR code:** the PC shows a QR code, the phone scans it and is paired, nothing to type (TVs and watches type the code printed under it); same CPace security, valid 2 minutes and once. Companion 0.17.0.
 - `2026-11-29 01:16` **Nightly hardware bench:** `python -m dev.nightly_bench` presses a real Companion control on the bench phone every night (Windows scheduled task) and keeps the result in `artifacts/bench/`; store texts for the Companion are ready in `fastlane/metadata`.
 - `2026-11-29 01:06` **The PC interface speaks French:** press **FR** at the top (or use a browser set to French) and Home, Devices, Custom controls, the assistant and the Companion pages switch to French; a test keeps new text from shipping untranslated. [Docs](docs/README.md)
@@ -138,73 +129,57 @@ python -m src.server        # open http://127.0.0.1:18765
 
 ## See it in action
 
-<sub>Filmed with a phone pointed at the real hardware, late October and early November 2026.</sub>
+<sub>Filmed with a phone pointed at the real devices, late October and early November 2026.</sub>
 
 <table>
   <tr>
     <td align="center" width="33%">
       <img src="docs/assets/readme/demo-tv-vacuum.webp" width="260" alt="Saying 'start vacuum' to the TV starts the robot vacuum"><br>
-      <b>“Start the vacuum”, said to the TV</b><br>
-      <sub>The TV gets vacuum buttons it never had.</sub>
+      <b>Talking to the TV starts the vacuum</b><br>
+      <sub>The TV had no vacuum buttons before.</sub>
     </td>
     <td align="center" width="33%">
       <img src="docs/assets/readme/demo-watch-creates-tv-controls.webp" width="260" alt="Asking the watch for TV volume buttons, then using them"><br>
-      <b>Your watch becomes a TV remote</b><br>
-      <sub>Ask out loud. The buttons appear and drive the TV.</sub>
+      <b>The watch as a TV remote</b><br>
+      <sub>I ask for volume buttons, then use them.</sub>
     </td>
     <td align="center" width="33%">
       <img src="docs/assets/readme/demo-refused.webp" width="260" alt="OpenBridge refusing an action because the device state is stale"><br>
-      <b>It knows when to say no</b><br>
-      <sub>State not confirmed? It refuses and says why.</sub>
+      <b>A refusal</b><br>
+      <sub>It could not confirm the vacuum's state, so it did nothing and said why.</sub>
     </td>
   </tr>
 </table>
 
-<p align="center">
-  <a href="https://youtu.be/TZaxCcRmrLQ"><img src="docs/assets/readme/demo-poster.jpg" width="70%" alt="Watch the full OpenBridge demo"></a>
-</p>
-
----
+There is also a longer [film about the project](https://youtu.be/4pzGeubs1A0) (3 min, YouTube).
 
 ## How it works
 
-<p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/how-it-works-dark.svg"><img src="docs/assets/readme/how-it-works-light.svg" alt="How it works: Discover, Understand, Create, Approve and verify" width="100%"></picture>
-</p>
+1. OpenBridge looks for devices on your network, and over Bluetooth through a phone or a TV, and notes what each one accepts.
+2. You ask for something, typed or spoken, from the PC, a phone, the TV or a watch.
+3. It proposes the change or the new buttons and waits for your OK.
+4. It sends the command, reads the device again to check the result, and keeps what it needs to undo it.
 
-1. **Discover.** OpenBridge finds the devices around you and learns what each one can actually do.
-2. **Ask.** In plain English or French, typed or spoken, from any screen.
-3. **Create.** The AI builds the control you need, even one no manufacturer shipped.
-4. **Approve and verify.** Nothing runs without your OK, and the result is read back from the device.
-
-[Why it's different, and what is already built →](docs/WHY_OPENBRIDGE.md)
-
-<p align="center">
-  <img src="docs/assets/readme/interop-demo.svg" alt="Animated demo: a watch, tablet, laptop, phone, fridge, VR headset and smart glasses gain new skills and drive lights, a coffee machine, a smart plug and a robot vacuum" width="100%">
-  <br><sub><i>Some scenes are concept previews. What is verified on real hardware is listed under <a href="#proven-on-real-hardware">Proven on real hardware</a>.</i></sub>
-</p>
-
----
+More detail: [why OpenBridge, and what is already built](docs/WHY_OPENBRIDGE.md).
 
 ## Proven on real hardware
 
-| Device | What OpenBridge does | Proof |
+| Device | What OpenBridge does with it | Tested on |
 |---|---|---|
-| **Android TV** | AI-made control panels, voice requests, volume | Real hardware |
-| **Samsung Galaxy Watch7** | Voice requests, controls created and removed live | Real hardware |
-| **Android phones** (Xiaomi, Blackview) | Companion, pairing, Bluetooth relay | Real hardware |
-| **Robot vacuum** (Tuya) | Start, pause, dock, with state read-back | Real hardware |
-| **Freebox Delta** (ISP router) | Network inventory, read-only by policy | Real hardware |
-| **Windows PCs** | Remote agent, consent-gated jobs | Real hardware |
-| **ENGO 3 smart glasses** | Menus, messages, Oracle answers spoken into the phone, 38 HUD features | Real hardware (through the phone) |
-| **Windows XP · 7 · Linux** | Lightweight agent on genuine guest systems | Virtual machines |
-| **ESP32 · Pixel 6 · PICO OS 6** | Native agent and companion | Official emulators |
-| **Elecrow CrowPanel Advance 4.3** (ESP32-S3 + ESP32-H2) | Touch control panel, Matter / Thread testing | Integration in progress |
-| **AirGradient ONE** (I-9PSL) | Air quality (PM2.5, CO₂, TVOC, NOx) for alerts and automations, over its local API | Integration in progress |
+| Android TV | Control panels made on request, voice requests, volume | the real device |
+| Samsung Galaxy Watch7 | Voice requests, buttons added and removed live | the real device |
+| Android phones (Xiaomi, Blackview) | Companion app, pairing, Bluetooth relay | the real devices |
+| Tuya robot vacuum | Start, pause, back to base, with its state checked after | the real device |
+| Freebox Delta | List of devices on the network (read only) | the real device |
+| Windows PCs | Remote agent; each job needs your OK | the real devices |
+| ENGO 3 glasses | Menus and messages in the glasses, through the phone | the real device |
+| Windows XP, Windows 7, Linux | Small agent | virtual machines |
+| ESP32, Pixel 6, PICO OS 6 | Native agent and companion app | official emulators |
+| Elecrow CrowPanel Advance 4.3 | Touch control panel, Matter and Thread tests | integration in progress |
+| AirGradient ONE (I-9PSL) | Air quality readings for alerts and automations, over its local API | integration in progress |
+| ChinaPC W6 with a Zigbee kit | Home Assistant host with a door sensor and a smart plug | hardware on its way |
 
-Every result is in the public [evidence registry](docs/DEVICE_EVIDENCE.json). Emulated runs are labelled and never counted as physical proof. [Known limitations](docs/KNOWN_LIMITATIONS.md).
-
----
+Each result has a record in the [evidence registry](docs/DEVICE_EVIDENCE.json). Emulator runs are marked as such and are not counted as hardware proof. Also see the [known limitations](docs/KNOWN_LIMITATIONS.md).
 
 ## Hardware partners
 
@@ -230,38 +205,19 @@ Every result is in the public [evidence registry](docs/DEVICE_EVIDENCE.json). Em
 
 <p align="center"><a href="docs/partners/HARDWARE_PARTNERS.md">Learn more about our partners →</a></p>
 
-
-
 ## Acknowledgements
 
-Thank you to **Simon Peyton Jones** for supporting OpenBridge. For a project built by one person, it means a lot.
-
----
+Thank you to Simon Peyton Jones for supporting OpenBridge. For a project built by one person, it means a lot.
 
 <a id="for-device-makers"></a>
-
 ## For device makers
 
-<table>
-  <tr>
-    <td width="33%" valign="top"><b>Interoperability with every brand</b><br><sub>Your product works with TVs, watches, phones, routers, robots and PCs from other vendors, with one consent and verification model.</sub></td>
-    <td width="33%" valign="top"><b>Tests and benchmarks on your real hardware</b><br><sub>A full test suite for your product, run on every release, in CI on three operating systems.</sub></td>
-    <td width="33%" valign="top"><b>An emulator of your product</b><br><sub>A faithful software model for your developers, QA and sales demos, with no unit on the desk.</sub></td>
-  </tr>
-</table>
-
-<p align="center">
-  <a href="mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Hardware%20partnership"><img src="https://img.shields.io/badge/Contact-info@lepcpro.fr-2dd4bf?style=for-the-badge" alt="Contact: info@lepcpro.fr"></a>
-  <br><sub><a href="docs/partners/README.md">Learn more about the partner program →</a></sub>
-</p>
-
----
+If you make connected devices and want them to work with OpenBridge, I can write the integration, an emulator of your device and tests that run on every release. In return I ask for hardware I can keep and a technical contact. More in the [partner program](docs/partners/README.md), or write to [info@lepcpro.fr](mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Hardware%20partnership).
 
 ## About me
 
-Independent developer and **AMD ROCm™ Certified Associate**, building OpenBridge solo out of a lifelong passion for hardware, AI and interoperability.
-More of my work on [my GitHub profile](https://github.com/toskaman) · Contact: [info@lepcpro.fr](mailto:info@lepcpro.fr?subject=OpenBridge)
+I'm an independent developer (AMD ROCm Certified Associate) and I work on OpenBridge alone. My other projects are on [my GitHub profile](https://github.com/toskaman). Contact: [info@lepcpro.fr](mailto:info@lepcpro.fr?subject=OpenBridge).
 
 ---
 
-<sub>“OpenBridge” is a working name; the project will be renamed later. **License:** open source under the [GNU AGPL-3.0](LICENSE). The integration kit is [Apache 2.0](LICENSES/Apache-2.0.txt). Companies that cannot follow the AGPL can get a [commercial licence](docs/partners/PARTNER_LICENSE.md). [Licensing details](docs/LICENSING.md) · [Third-party notices](THIRD_PARTY.md) · [Changelog](CHANGELOG.md) · [Previous README versions](docs/README_HISTORY.md).</sub>
+<sub>"OpenBridge" is a working name; the project will be renamed later. License: open source under the [GNU AGPL-3.0](LICENSE). The integration kit is [Apache 2.0](LICENSES/Apache-2.0.txt). Companies that cannot follow the AGPL can get a [commercial licence](docs/partners/PARTNER_LICENSE.md). [Licensing details](docs/LICENSING.md) · [Third-party notices](THIRD_PARTY.md) · [Changelog](CHANGELOG.md) · [Previous README versions](docs/README_HISTORY.md)</sub>
