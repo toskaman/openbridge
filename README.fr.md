@@ -10,8 +10,8 @@
 <p align="center"><sub><a href="README.md">Read in English</a> · <a href="https://toskaman.github.io/openbridge/">Site web</a></sub></p>
 
 <p align="center">
-  <a href="https://youtu.be/TZaxCcRmrLQ" title="Voir la démo sur YouTube"><img src="docs/assets/readme/demo-poster.jpg" width="100%" alt="Démo : je parle à la TV, ou à la montre, et l'aspirateur robot démarre"></a>
-  <br><sub><a href="https://youtu.be/TZaxCcRmrLQ">Voir la démo</a> (3 min, YouTube, en anglais), filmée au téléphone sur les vrais appareils.</sub>
+  <a href="https://youtu.be/4pzGeubs1A0" title="Voir le film OpenBridge sur YouTube"><img src="docs/assets/readme/film-poster.jpg" width="100%" alt="Voir le film OpenBridge (3 min) sur YouTube"></a>
+  <br><sub><b><a href="https://youtu.be/4pzGeubs1A0">Voir le film</a></b> (3 min, YouTube, en anglais)</sub>
 </p>
 
 Votre TV reçoit des boutons pour l'aspirateur robot. Votre montre devient une télécommande pour la TV. Les marques ne l'ont jamais prévu ; OpenBridge le fait avec les appareils que vous avez déjà.
@@ -154,7 +154,10 @@ Documentation (en anglais) : [démarrage rapide](docs/QUICKSTART.md), [tutoriels
   </tr>
 </table>
 
-Il existe aussi un [film plus long sur le projet](https://youtu.be/4pzGeubs1A0) (3 min, YouTube, en anglais).
+<p align="center">
+  <a href="https://youtu.be/TZaxCcRmrLQ" title="Voir la démo sur YouTube"><img src="docs/assets/readme/demo-poster.jpg" width="70%" alt="Démo : je parle à la TV, ou à la montre, et l'aspirateur robot démarre"></a>
+  <br><sub><a href="https://youtu.be/TZaxCcRmrLQ">Voir la démo complète</a> (3 min, YouTube, en anglais), filmée au téléphone sur les vrais appareils.</sub>
+</p>
 
 ## Comment ça marche
 

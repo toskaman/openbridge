@@ -10,8 +10,8 @@
 <p align="center"><sub><a href="README.fr.md">Lire en français</a> · <a href="https://toskaman.github.io/openbridge/">Website</a></sub></p>
 
 <p align="center">
-  <a href="https://youtu.be/TZaxCcRmrLQ" title="Watch the demo on YouTube"><img src="docs/assets/readme/demo-poster.jpg" width="100%" alt="Demo: I ask the TV, or the watch, and the robot vacuum starts"></a>
-  <br><sub><a href="https://youtu.be/TZaxCcRmrLQ">Watch the demo</a> (3 min, YouTube), filmed with a phone on the real devices.</sub>
+  <a href="https://youtu.be/4pzGeubs1A0" title="Watch the OpenBridge film on YouTube"><img src="docs/assets/readme/film-poster.jpg" width="100%" alt="Watch the OpenBridge film (3 min) on YouTube"></a>
+  <br><sub><b><a href="https://youtu.be/4pzGeubs1A0">Watch the film</a></b> (3 min, YouTube)</sub>
 </p>
 
 Your TV gets buttons for your robot vacuum. Your watch becomes a remote for the TV. The brands never planned it; OpenBridge does it with the devices you already have.
@@ -154,7 +154,10 @@ Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/READ
   </tr>
 </table>
 
-There is also a longer [film about the project](https://youtu.be/4pzGeubs1A0) (3 min, YouTube).
+<p align="center">
+  <a href="https://youtu.be/TZaxCcRmrLQ" title="Watch the demo on YouTube"><img src="docs/assets/readme/demo-poster.jpg" width="70%" alt="Demo: I ask the TV, or the watch, and the robot vacuum starts"></a>
+  <br><sub><a href="https://youtu.be/TZaxCcRmrLQ">Watch the full demo</a> (3 min, YouTube), filmed with a phone on the real devices.</sub>
+</p>
 
 ## How it works
 
