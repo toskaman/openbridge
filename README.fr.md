@@ -1,52 +1,67 @@
-<p align="center">
-  <img src="docs/assets/readme/hero.svg" alt="OpenBridge. One AI. Many devices. New possibilities." width="100%">
-</p>
+<h1 align="center">OpenBridge</h1>
 
-<h1 align="center">Donnez à votre matériel des pouvoirs qu'il n'a jamais eus.</h1>
-
-<h3 align="center">Dites ce que vous voulez. Vos appareils s'organisent ensemble, et chaque résultat est vérifié sur l'appareil réel.</h3>
+<p align="center">Connectez les appareils que vous avez déjà, faites-les se piloter entre eux, et donnez-leur des fonctions qu'ils n'avaient pas.</p>
 
 <p align="center">
-  <a href="#for-device-makers"><img src="https://img.shields.io/badge/Devenir_partenaire-Fabricants-2dd4bf?style=for-the-badge" alt="Devenir partenaire"></a>
   <a href="https://toskaman.github.io/openbridge/try.html"><img src="https://img.shields.io/badge/Essayer-dans_le_navigateur-7c3aed?style=for-the-badge" alt="Essayer dans le navigateur"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Licence-AGPL--3.0-1f6feb?style=for-the-badge" alt="Licence : AGPL-3.0"></a>
 </p>
 
 <p align="center"><sub><a href="README.md">Read in English</a> · <a href="https://toskaman.github.io/openbridge/">Site web</a></sub></p>
 
 <p align="center">
   <a href="https://youtu.be/4pzGeubs1A0" title="Voir le film OpenBridge sur YouTube"><img src="docs/assets/readme/film-poster.jpg" width="100%" alt="Voir le film OpenBridge (3 min) sur YouTube"></a>
-  <br><sub>▶ <b><a href="https://youtu.be/4pzGeubs1A0">Voir le film OpenBridge</a></b> · 3 min · s'ouvre sur YouTube (en anglais)</sub>
+  <br><sub><b><a href="https://youtu.be/4pzGeubs1A0">Voir le film</a></b> (3 min, YouTube, en anglais)</sub>
 </p>
 
-<p align="center">
-  <img src="docs/assets/readme/interop-demo.svg" alt="Animated demo: a watch, tablet, laptop, phone, fridge, VR headset and smart glasses gain new skills and drive lights, a coffee machine, a smart plug and a robot vacuum" width="100%">
-  <br><sub><i>Certaines scènes sont des concepts. Ce qui est vérifié sur du vrai matériel est listé dans <a href="#prouvé-sur-du-vrai-matériel">Prouvé sur du vrai matériel</a>.</i></sub>
-</p>
+Votre TV reçoit des boutons pour l'aspirateur robot. Votre montre devient une télécommande pour la TV. Les marques ne l'ont jamais prévu ; OpenBridge le fait avec les appareils que vous avez déjà.
 
-<table align="center">
-  <tr>
-    <td align="center" width="20%"><b>40</b><br><sub>tests d'appareils vérifiés</sub></td>
-    <td align="center" width="20%"><b>30</b><br><sub>sur du vrai matériel</sub></td>
-    <td align="center" width="20%"><b>7</b><br><sub>familles : TV, montre, téléphone, lunettes, box, robot, PC</sub></td>
-    <td align="center" width="20%"><b>IA locale</b><br><sub>sur votre propre machine</sub></td>
-    <td align="center" width="20%"><b>Relecture</b><br><sub>chaque action revérifiée sur l'appareil</sub></td>
-  </tr>
-</table>
+Demandez en une phrase, en français ou en anglais : « mets les boutons de l'aspirateur sur la TV ». OpenBridge attend votre accord, vérifie sur l'appareil que c'est fait, et peut l'annuler.
+
+Il tourne sur un PC chez vous, avec un petit modèle d'IA local. Des règles fixes dans le code décident de ce qui est permis : il ne déverrouillera jamais une porte et ne désarmera jamais une alarme.
+
+Je le développe seul et je le teste sur mes propres appareils : [voir ce qui marche sur du vrai matériel](#prouvé-sur-du-vrai-matériel). Vous l'avez essayé avec autre chose ? [Dites-moi ce qui casse](https://github.com/toskaman/openbridge/issues).
+
+## OpenBridge et Home Assistant
+
+Home Assistant lance les automatisations que vous configurez. OpenBridge peut utiliser ses appareils ([guide, en anglais](docs/HOME_ASSISTANT.md)) et ajoute ce qu'il n'a pas :
+
+- de nouvelles commandes créées à partir d'une phrase, sur l'écran de votre choix (TV, montre, téléphone, lunettes), sans tableau de bord à construire ;
+- une vérification sur l'appareil après chaque action, et une annulation exacte. Home Assistant n'a pas d'annulation intégrée.
+
+## Essayer en 2 minutes (sans matériel)
+
+Dans le navigateur, sans rien installer : la [simulation](https://toskaman.github.io/openbridge/try.html). Il y a aussi une [liste de compatibilité](https://toskaman.github.io/openbridge/compatibility.html) et des [mesures de performance](https://toskaman.github.io/openbridge/benchmarks.html).
+
+Sous Windows : [téléchargez OpenBridge](https://github.com/toskaman/openbridge/releases/latest) (environ 15 Mo, Python inclus), décompressez, puis double-cliquez sur *Start OpenBridge*.
+
+Depuis les sources, sous Windows, Linux ou macOS (Python 3.14, aucun autre paquet) :
+
+```sh
+git clone https://github.com/toskaman/openbridge.git
+cd openbridge
+python -m src.cli demo      # démo hors ligne, sans appareil
+python -m src.server        # puis ouvrir http://127.0.0.1:18765
+```
+
+Documentation (en anglais) : [démarrage rapide](docs/QUICKSTART.md), [tutoriels](docs/tutorials/README.md), [brancher votre propre appareil](docs/INTEGRATE_YOUR_DEVICE.md), [sécurité](SECURITY.md), [confidentialité](docs/PRIVACY.md), [RGPD](docs/GDPR.md), [tout le reste](docs/README.md).
 
 <!-- partners:start (promised to partners, checked in CI: see docs/partners/COMMITMENTS.md) -->
 <p align="center">
-  <sub><b>ILS NOUS FONT CONFIANCE</b></sub>
+  <sub><b>Partenaires matériel</b></sub>
   <br><br>
   <a href="https://www.engoeyewear.com"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/engo-white.png"><img src="docs/assets/partners/engo-black.png" height="34" alt="ENGO smart glasses"></picture></a>
   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
   <a href="https://www.activelook.net"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/activelook-white.svg"><img src="docs/assets/partners/activelook-black.svg" height="40" alt="ActiveLook by Microoled"></picture></a>
   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
   <a href="https://heltec.cn/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/heltec-white.svg"><img src="docs/assets/partners/heltec-black.svg" height="40" alt="Heltec Automation"></picture></a>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <br><br>
   <a href="https://www.elecrow.com"><img src="docs/assets/partners/elecrow.png" height="32" alt="Elecrow"></a>
   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
   <a href="https://www.airgradient.com"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/airgradient-white.svg"><img src="docs/assets/partners/airgradient-color.svg" height="40" alt="AirGradient"></picture></a>
-  <br><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4,3 pouces</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE Indoor Monitor I-9PSL</a></sub>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="https://szboxking.com"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/chinapc-white.png"><img src="docs/assets/partners/chinapc-black.png" height="34" alt="ChinaPC"></picture></a>
+  <br><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4,3 pouces</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE Indoor Monitor I-9PSL</a> · <a href="https://szboxking.com">ChinaPC</a> W6 mini PC + ZBDongle-E</sub>
 </p>
 <!-- partners:end -->
 
@@ -56,12 +71,16 @@
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
-- `2026-11-29 01:35` **Appairer le Companion avec un QR code :** le PC affiche un QR code, le téléphone le scanne et il est appairé, rien à saisir (les TV et montres saisissent le code affiché dessous) ; même sécurité CPace, valable 2 minutes et une seule fois. Companion 0.17.0.
-- `2026-11-29 01:16` **Banc matériel chaque nuit :** `python -m dev.nightly_bench` appuie chaque nuit sur un vrai contrôle du Companion sur le téléphone de test (tâche planifiée Windows) et garde le résultat dans `artifacts/bench/` ; les textes de fiche pour le Companion sont prêts dans `fastlane/metadata`.
-- `2026-11-29 01:06` **L'interface du PC parle français :** appuyez sur **FR** en haut (ou utilisez un navigateur réglé en français) et l'accueil, les appareils, les contrôles personnalisés, l'assistant et les pages du Companion passent en français ; un test empêche qu'un nouveau texte arrive sans traduction. [Docs](docs/README.md)
+- `2026-11-30 12:57` **Un README plus simple :** ce que fait OpenBridge en quelques phrases, depuis le bureau où il est testé, quand Home Assistant suffit, et ce qui tourne sur du vrai matériel. Moins de jargon, plus de slogan.
+- `2026-11-30 12:35` **Nouveau partenaire matériel : ChinaPC.** Un mini-PC W6 avec une clé Sonoff ZBDongle-E arrive, pour tester Home Assistant avec ZHA, puis Zigbee2MQTT, une coupure de courant, et OpenBridge par-dessus ; `python -m dev.w6_eval` mesure chaque phase, avec des bilans à J14 et J30. Rien de mesuré pour l'instant. [ChinaPC](docs/partners/CHINAPC.md)
+- `2026-11-30 01:20` **Une page d'accueil plus claire :** une phrase simple sur ce que fait OpenBridge, qui le construit et sur quels appareils, et « Essayer en 2 minutes » juste après le film. Crédits des partenaires inchangés.
 <details>
 <summary>Mises à jour précédentes</summary>
 
+- `2026-11-30 00:54` **OpenBridge passe en open source (GNU AGPL-3.0) :** utilisez-le, modifiez-le et partagez-le librement, entreprises comprises ; une licence commerciale reste possible pour les produits fermés, et la licence d'évaluation de 90 jours n'est plus nécessaire. [Licences](docs/LICENSING.md)
+- `2026-11-29 01:35` **Appairer le Companion avec un QR code :** le PC affiche un QR code, le téléphone le scanne et il est appairé, rien à saisir (les TV et montres saisissent le code affiché dessous) ; même sécurité CPace, valable 2 minutes et une seule fois. Companion 0.17.0.
+- `2026-11-29 01:16` **Banc matériel chaque nuit :** `python -m dev.nightly_bench` appuie chaque nuit sur un vrai contrôle du Companion sur le téléphone de test (tâche planifiée Windows) et garde le résultat dans `artifacts/bench/` ; les textes de fiche pour le Companion sont prêts dans `fastlane/metadata`.
+- `2026-11-29 01:06` **L'interface du PC parle français :** appuyez sur **FR** en haut (ou utilisez un navigateur réglé en français) et l'accueil, les appareils, les contrôles personnalisés, l'assistant et les pages du Companion passent en français ; un test empêche qu'un nouveau texte arrive sans traduction. [Docs](docs/README.md)
 - `2026-11-28 19:57` **Profils d'appareils à écrire vous-même, nouveautés dans l'app, versions signées du Companion :** ce que propose « Générer depuis mes appareils » vient maintenant de petits fichiers JSON (ajoutez-en un pour votre modèle, sans code), la page d'accueil du PC affiche ces nouveautés, le Companion dit ce qui est nouveau après une mise à jour, et un workflow publie l'APK signé. [Profils d'appareils](docs/DEVICE_PROFILES.md)
 - `2026-11-28 19:48` **Nommez vos appareils, puis dites-le :** renommez n'importe quel appareil (« PC1 », « Port USB lampe », « Télé du salon »), ajoutez d'autres noms, puis tapez ou dites « démarre le PC1 » ou « allume le port USB lampe » sur le PC ou un Companion ; les nombres en lettres, les lettres épelées et les petites erreurs de la dictée sont compris, le Wake-on-LAN démarre les PC nommés, et les ordres venant du téléphone ne s'exécutent que pour les appareils que vous autorisez. [Guide](docs/DEVICE_NAMES.md)
 - `2026-11-28 18:34` **Prêt tout de suite, et testable chaque nuit :** après la découverte, OpenBridge mesure seul ce que chaque appareil Android sait faire (un téléphone obtient son curseur de volume), l'accueil propose l'étape suivante (créer votre écran, mettre à jour le Companion), quatre tutoriels courts avec de vraies captures, et un banc qui appuie sur les boutons d'un vrai téléphone et vérifie le résultat. [Tutoriels](docs/tutorials/README.md)
@@ -110,70 +129,68 @@
 <sub>Heures de Paris. Historique complet : [CHANGELOG](CHANGELOG.md).</sub>
 
 ---
+
 ## En action
 
-<sub>Filmé au téléphone sur le vrai matériel, fin octobre et début novembre 2026.</sub>
+<sub>Filmé au téléphone devant les vrais appareils, fin octobre et début novembre 2026.</sub>
 
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="docs/assets/readme/demo-tv-vacuum.webp" width="260" alt="Saying 'start vacuum' to the TV starts the robot vacuum"><br>
-      <b>« Lance l'aspirateur », dit à la TV</b><br>
-      <sub>La TV reçoit des boutons « aspirateur » qu'elle n'a jamais eus.</sub>
+      <img src="docs/assets/readme/demo-tv-vacuum.webp" width="260" alt="Dire « démarre l'aspirateur » à la TV démarre l'aspirateur robot"><br>
+      <b>On parle à la TV, l'aspirateur démarre</b><br>
+      <sub>La TV n'avait aucun bouton pour l'aspirateur avant.</sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/assets/readme/demo-watch-creates-tv-controls.webp" width="260" alt="Asking the watch for TV volume buttons, then using them"><br>
-      <b>La montre devient une télécommande TV</b><br>
-      <sub>Demandez à voix haute : les boutons apparaissent et pilotent la TV.</sub>
+      <img src="docs/assets/readme/demo-watch-creates-tv-controls.webp" width="260" alt="Demander à la montre des boutons de volume pour la TV, puis les utiliser"><br>
+      <b>La montre comme télécommande de la TV</b><br>
+      <sub>Je demande des boutons de volume, puis je m'en sers.</sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/assets/readme/demo-refused.webp" width="260" alt="OpenBridge refusing an action because the device state is stale"><br>
-      <b>Il sait dire non</b><br>
-      <sub>État non confirmé ? Il refuse et explique pourquoi.</sub>
+      <img src="docs/assets/readme/demo-refused.webp" width="260" alt="OpenBridge refuse une action car l'état de l'appareil n'est pas à jour"><br>
+      <b>Un refus</b><br>
+      <sub>Il n'a pas pu confirmer l'état de l'aspirateur, donc il n'a rien fait et a dit pourquoi.</sub>
     </td>
   </tr>
 </table>
 
 <p align="center">
-  <a href="https://youtu.be/TZaxCcRmrLQ"><img src="docs/assets/readme/demo-poster.jpg" width="70%" alt="Voir la démo complète d'OpenBridge"></a>
+  <a href="https://youtu.be/TZaxCcRmrLQ" title="Voir la démo sur YouTube"><img src="docs/assets/readme/demo-poster.jpg" width="70%" alt="Démo : je parle à la TV, ou à la montre, et l'aspirateur robot démarre"></a>
+  <br><sub><a href="https://youtu.be/TZaxCcRmrLQ">Voir la démo complète</a> (3 min, YouTube, en anglais), filmée au téléphone sur les vrais appareils.</sub>
 </p>
-
----
 
 ## Comment ça marche
 
+1. OpenBridge cherche les appareils de votre réseau, et ceux en Bluetooth à travers un téléphone ou une TV, et note ce que chacun accepte.
+2. Vous demandez quelque chose, à l'écrit ou à la voix, depuis le PC, un téléphone, la TV ou une montre.
+3. Il propose le changement ou les nouveaux boutons, et attend votre accord.
+4. Il envoie la commande, relit l'appareil pour vérifier le résultat, et garde de quoi l'annuler.
+
+Plus de détails (en anglais) : [pourquoi OpenBridge, et ce qui existe déjà](docs/WHY_OPENBRIDGE.md).
+
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/how-it-works-dark.svg"><img src="docs/assets/readme/how-it-works-light.svg" alt="How it works: Discover, Understand, Create, Approve and verify" width="100%"></picture>
+  <img src="docs/assets/readme/interop-demo.svg" alt="Animation : une montre, une tablette, un PC portable, un téléphone, un frigo, un casque VR et des lunettes connectées gagnent de nouvelles fonctions et pilotent des lampes, une machine à café, une prise et un aspirateur robot" width="100%">
+  <br><sub><i>Certaines scènes sont des concepts. Ce qui est vérifié sur du vrai matériel est listé dans <a href="#prouvé-sur-du-vrai-matériel">Prouvé sur du vrai matériel</a>.</i></sub>
 </p>
-
-1. **Découvrir.** OpenBridge trouve les appareils autour de vous et apprend ce que chacun sait vraiment faire.
-2. **Demander.** En français ou en anglais, à l'écrit ou à la voix, depuis n'importe quel écran.
-3. **Créer.** L'IA construit la commande dont vous avez besoin, même si aucun fabricant ne l'a prévue.
-4. **Approuver et vérifier.** Rien ne s'exécute sans votre accord, et le résultat est relu sur l'appareil.
-
-[Ce qui le rend différent, et ce qui est déjà construit (en anglais) →](docs/WHY_OPENBRIDGE.md)
-
----
 
 ## Prouvé sur du vrai matériel
 
-| Appareil | Ce que fait OpenBridge | Preuve |
+| Appareil | Ce qu'OpenBridge en fait | Testé sur |
 |---|---|---|
-| **Android TV** | Panneaux de commande créés par l'IA, requêtes vocales, volume | Vrai matériel |
-| **Samsung Galaxy Watch7** | Requêtes vocales, commandes créées et retirées en direct | Vrai matériel |
-| **Téléphones Android** (Xiaomi, Blackview) | Companion, appairage, relais Bluetooth | Vrai matériel |
-| **Robot aspirateur** (Tuya) | Démarrer, pause, retour à la base, avec relecture de l'état | Vrai matériel |
-| **Freebox Delta** (box internet) | Inventaire réseau, en lecture seule par principe | Vrai matériel |
-| **PC Windows** | Agent à distance, tâches soumises à accord | Vrai matériel |
-| **Lunettes ENGO 3** | Menus, messages, réponses de l'Oracle dictées au téléphone, 38 fonctions tête haute | Matériel réel (via le téléphone) |
-| **Windows XP · 7 · Linux** | Agent léger sur de vrais systèmes invités | Machines virtuelles |
-| **ESP32 · Pixel 6 · PICO OS 6** | Agent natif et companion | Émulateurs officiels |
-| **Elecrow CrowPanel Advance 4.3** (ESP32-S3 + ESP32-H2) | Écran de commande tactile, tests Matter / Thread | Intégration en cours |
-| **AirGradient ONE** (I-9PSL) | Qualité de l'air (PM2,5, CO₂, COV, NOx) pour alertes et automatisations, via son API locale | Intégration en cours |
+| TV Android | Panneaux de commande créés à la demande, requêtes vocales, volume | le vrai appareil |
+| Samsung Galaxy Watch7 | Requêtes vocales, boutons ajoutés et retirés en direct | le vrai appareil |
+| Téléphones Android (Xiaomi, Blackview) | Application compagnon, appairage, relais Bluetooth | les vrais appareils |
+| Aspirateur robot Tuya | Démarrer, pause, retour à la base, avec vérification de son état ensuite | le vrai appareil |
+| Freebox Delta | Liste des appareils du réseau (lecture seule) | le vrai appareil |
+| PC Windows | Agent à distance ; chaque tâche demande votre accord | les vrais appareils |
+| Lunettes ENGO 3 | Menus et messages dans les lunettes, via le téléphone | le vrai appareil |
+| Windows XP, Windows 7, Linux | Petit agent | machines virtuelles |
+| ESP32, Pixel 6, PICO OS 6 | Agent natif et application compagnon | émulateurs officiels |
+| Elecrow CrowPanel Advance 4.3 | Écran de commande tactile, tests Matter et Thread | intégration en cours |
+| AirGradient ONE (I-9PSL) | Qualité de l'air pour des alertes et des automatisations, via son API locale | intégration en cours |
+| ChinaPC W6 avec un kit Zigbee | Hôte Home Assistant avec un capteur d'ouverture et une prise connectée | matériel en route |
 
-Chaque résultat est dans le [registre public des preuves](docs/DEVICE_EVIDENCE.json). Les tests émulés sont signalés et ne comptent jamais comme preuve physique. [Limites connues](docs/KNOWN_LIMITATIONS.md).
-
----
+Chaque résultat a sa fiche dans le [registre des preuves](docs/DEVICE_EVIDENCE.json). Les tests sur émulateur sont signalés comme tels et ne comptent pas comme preuve sur matériel. Voir aussi les [limites connues](docs/KNOWN_LIMITATIONS.md).
 
 ## Partenaires matériel
 
@@ -193,53 +210,25 @@ Chaque résultat est dans le [registre public des preuves](docs/DEVICE_EVIDENCE.
   <a href="https://www.airgradient.com"><img src="docs/assets/readme/partner-airgradient.svg" width="100%" alt="Official hardware partner: AirGradient, AirGradient ONE Indoor Monitor I-9PSL kit"></a>
 </p>
 
-<p align="center"><a href="docs/partners/HARDWARE_PARTNERS.md">En savoir plus sur nos partenaires →</a></p>
-
----
-
-<a id="for-device-makers"></a>
-
-## Pour les fabricants
-
-<table>
-  <tr>
-    <td width="33%" valign="top"><b>Interopérabilité avec toutes les marques</b><br><sub>Votre produit fonctionne avec les TV, montres, téléphones, box, robots et PC des autres marques, avec un seul modèle d'accord et de vérification.</sub></td>
-    <td width="33%" valign="top"><b>Tests et mesures de performance sur votre vrai matériel</b><br><sub>Une suite de tests complète pour votre produit, lancée à chaque version, en CI sur trois systèmes d'exploitation.</sub></td>
-    <td width="33%" valign="top"><b>Un émulateur de votre produit</b><br><sub>Un modèle logiciel fidèle pour vos développeurs, votre QA et vos démos commerciales, sans appareil sur le bureau.</sub></td>
-  </tr>
-</table>
-
 <p align="center">
-  <a href="mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Hardware%20partnership"><img src="https://img.shields.io/badge/Contact-info@lepcpro.fr-2dd4bf?style=for-the-badge" alt="Contact : info@lepcpro.fr"></a>
-  <br><sub><a href="docs/partners/README.md">En savoir plus sur le programme partenaire (en anglais) →</a></sub>
+  <a href="https://szboxking.com"><img src="docs/assets/readme/partner-chinapc.svg" width="100%" alt="Official hardware partner: ChinaPC, W6 mini PC (Celeron N3450) with a Sonoff ZBDongle-E for Home Assistant and Zigbee"></a>
 </p>
 
----
+<p align="center"><a href="docs/partners/HARDWARE_PARTNERS.md">En savoir plus sur nos partenaires →</a></p>
 
-## Essayer en 2 minutes
+## Remerciements
 
-**Sans installation :** [simulation dans le navigateur](https://toskaman.github.io/openbridge/try.html) · [compatibilité](https://toskaman.github.io/openbridge/compatibility.html) · [mesures de performance](https://toskaman.github.io/openbridge/benchmarks.html)
+Merci à Simon Peyton Jones pour son soutien à OpenBridge. Pour un projet mené par une seule personne, ça compte beaucoup.
 
-**Windows :** [télécharger OpenBridge](https://github.com/toskaman/openbridge/releases/latest) (environ 15 Mo, Python inclus), décompresser, puis double-cliquer sur *Start OpenBridge*.
+<a id="for-device-makers"></a>
+## Pour les fabricants
 
-**Depuis les sources** (Windows, Linux ou macOS · Python 3.14 · aucun paquet tiers) :
-
-```sh
-git clone https://github.com/toskaman/openbridge.git
-cd openbridge
-python -m src.cli demo      # démo hors ligne, sans appareil
-python -m src.server        # ouvrir http://127.0.0.1:18765
-```
-
-Documentation (en anglais) : [Démarrage rapide](docs/QUICKSTART.md) · [Tutoriels](docs/tutorials/README.md) · [Par où commencer](docs/START_HERE.md) · [Intégrer votre appareil](docs/INTEGRATE_YOUR_DEVICE.md) · [Architecture](docs/UNIVERSAL_DEVICE_ARCHITECTURE.md) · [Sécurité](SECURITY.md) · [Confidentialité](docs/PRIVACY.md) · [RGPD](docs/GDPR.md) · [Toute la documentation](docs/README.md)
-
----
+Si vous fabriquez des appareils connectés et voulez qu'ils fonctionnent avec OpenBridge, je peux écrire l'intégration, un émulateur de votre appareil et des tests lancés à chaque version. En échange, je demande du matériel à garder et un contact technique. Plus de détails dans le [programme partenaire](docs/partners/README.md) (en anglais), ou écrivez à [info@lepcpro.fr](mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Hardware%20partnership).
 
 ## À propos
 
-Développeur indépendant et **AMD ROCm™ Certified Associate**, je construis OpenBridge seul, par passion de toujours pour le matériel, l'IA et l'interopérabilité.
-Mes autres projets sur [mon profil GitHub](https://github.com/toskaman) · Contact : [info@lepcpro.fr](mailto:info@lepcpro.fr?subject=OpenBridge)
+Je suis développeur indépendant (AMD ROCm Certified Associate) et je travaille seul sur OpenBridge. Mes autres projets sont sur [mon profil GitHub](https://github.com/toskaman). Contact : [info@lepcpro.fr](mailto:info@lepcpro.fr?subject=OpenBridge).
 
 ---
 
-<sub>« OpenBridge » est un nom provisoire, non définitif : le projet sera renommé plus tard. **Licence :** le cœur est en source disponible sous [PolyForm Strict 1.0.0](LICENSE) (usage non commercial ; ni redistribution ni œuvre dérivée). Le kit d'intégration est sous [Apache 2.0](LICENSES/Apache-2.0.txt). Les entreprises peuvent l'évaluer gratuitement 90 jours avec la [licence d'évaluation](LICENSES/OpenBridge-Evaluation-1.0.md) ; les partenaires reçoivent une [licence partenaire](docs/partners/PARTNER_LICENSE.md#version-française) écrite, et je travaille volontiers sous NDA. [Détails des licences](docs/LICENSING.md) · [Composants tiers](THIRD_PARTY.md) · [Nouveautés](CHANGELOG.md).</sub>
+<sub>« OpenBridge » est un nom provisoire ; le projet sera renommé plus tard. Licence : open source sous [GNU AGPL-3.0](LICENSE). Le kit d'intégration est sous [Apache 2.0](LICENSES/Apache-2.0.txt). Les entreprises qui ne peuvent pas suivre l'AGPL peuvent obtenir une [licence commerciale](docs/partners/PARTNER_LICENSE.md#version-française). [Licences](docs/LICENSING.md) · [Composants tiers](THIRD_PARTY.md) · [Journal des changements](CHANGELOG.md) · [Anciennes versions du README](docs/README_HISTORY.md)</sub>

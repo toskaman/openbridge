@@ -35,6 +35,7 @@ For a hardware maker, that means your product stops being an island.
 - **[ENGO](ENGO.md)** ([engoeyewear.com](https://www.engoeyewear.com)): heads-up display smart glasses, powered by ActiveLook by Microoled.
 - **[Elecrow](ELECROW.md)** ([elecrow.com](https://www.elecrow.com)): [CrowPanel Advance 4.3-inch](https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html) (ESP32-S3) with an ESP32-H2 module for Matter and Thread.
 - **[AirGradient](AIRGRADIENT.md)** ([airgradient.com](https://www.airgradient.com)): [AirGradient ONE Indoor Monitor I-9PSL](https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501) (kit), open-source indoor air quality monitor.
+- **[ChinaPC](CHINAPC.md)** ([szboxking.com](https://szboxking.com)): W6 mini PC (Intel Celeron N3450) with a Sonoff ZBDongle-E, evaluated as a Home Assistant and Zigbee host ([plan](https://github.com/toskaman/openbridge/issues/243)).
 
 What each partner was promised is tracked in [partners.json](partners.json) and checked in CI ([commitments](COMMITMENTS.md)).
 
@@ -71,9 +72,9 @@ regression tests and benchmarks run on every release for the life of the integra
 the bench. Plus access to APIs, SDKs or developer documentation, and
 a technical contact for integration questions.
 
-**Try it first, for free:** the [evaluation licence](../../LICENSES/OpenBridge-Evaluation-1.0.md) lets your engineers
-install and test OpenBridge with your products for 90 days, internally, with no signature. What each plan includes
-(Evaluation, Partner, OEM, and services such as audits, voice models and skill packs) is on [Plans](PLANS.md).
+**Try it first, for free:** OpenBridge is open source under the [AGPL-3.0](../../LICENSE): your engineers can
+install and test it with your products, internally, with no signature and no time limit. What each plan includes
+(Community, Partner, OEM, and services such as audits, voice models and skill packs) is on [Plans](PLANS.md).
 
 ---
 
@@ -105,9 +106,9 @@ only if the owner connects one by hand ([details](../AI_PROVIDERS.md)).
 **Who owns the integration code?**
 You do. The integration kit and everything `openbridge partner new` generates (adapter, emulator, tests, checklist)
 are **Apache 2.0**, and the code you write is yours, under the licence you choose: you can keep it in your own
-repository and ship it. The OpenBridge core it runs on stays under [PolyForm Strict 1.0.0](../../LICENSE) (read, run
-and test, noncommercial); using the core commercially (your QA and CI, customer demos, shipping it in your products)
-is covered by a written [partner licence](PARTNER_LICENSE.md). Details: [licensing](../LICENSING.md).
+repository and ship it. The OpenBridge core it runs on is under the [GNU AGPL-3.0](../../LICENSE): free to use, modify and test, and
+a product that ships it follows the AGPL; to ship it without publishing your changes, a written
+[commercial licence](PARTNER_LICENSE.md) replaces the AGPL. Details: [licensing](../LICENSING.md).
 
 **Can our documentation stay confidential?**
 Working under an NDA can be arranged: what you share confidentially stays out of the public repository, and

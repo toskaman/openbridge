@@ -6,4 +6,4 @@ Le Companion OpenBridge s'appaire avec OpenBridge sur votre PC (local, sans comp
 
 Chaque action demande un appui long. Le Companion ne parle qu'au PC avec lequel il est appairé (messages signés et chiffrés) et n'envoie jamais rien sur Internet.
 
-Partenaires matériels : ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient.
+Partenaires matériels : ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient, ChinaPC.

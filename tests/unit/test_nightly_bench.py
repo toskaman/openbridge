@@ -48,7 +48,7 @@ class Nightly(unittest.TestCase):
             short = (root / lang / 'short_description.txt').read_text(encoding='utf-8').strip()
             self.assertLessEqual(len(short), 80)
             self.assertTrue((root / lang / 'changelogs' / '16.txt').exists())
-            self.assertNotIn('open source', (root / lang / 'full_description.txt').read_text(encoding='utf-8').lower())   # PolyForm Strict
+            self.assertNotIn('polyform', (root / lang / 'full_description.txt').read_text(encoding='utf-8').lower())   # AGPL-3.0 since 30 Nov 2026
 
 
 if __name__ == '__main__':

@@ -1,5 +1,9 @@
 # V4 independent causality and security audit
 
+> **Historical record (Meta AI hackathon, October–November 2026).** Kept unchanged for provenance. Licence
+> statements below describe that time: since 30 November 2026, OpenBridge is open source under the GNU AGPL-3.0
+> ([licensing](../../LICENSING.md)). `CONTRIBUTIONS.md` and the hackathon licence files mentioned here were removed that day.
+
 **Verdict: V4 flagship not established; security release gate BLOCKED.** This is an independent development audit, not product certification or new hardware acceptance. Baseline `dcf852775aab0a4129b1c9e117f9457db77f985d`; auditor source `41e57f7`. [Machine receipt](receipt.json), [spec reconciliation](KIT_SPEC_MAPPING.csv), [test inventory](test_inventory.json) and [next evaluation protocol](HELDOUT_PROTOCOL.md).
 
 ## SCOPE_AND_CURRENT_HEAD

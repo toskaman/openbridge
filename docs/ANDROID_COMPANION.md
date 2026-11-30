@@ -62,8 +62,8 @@ Locally, `OPENBRIDGE_KEYSTORE` and `OPENBRIDGE_KEYSTORE_PASS` make `python -m de
 After an update, the Companion shows "New in 0.16.0" once.
 
 Store listing text (English and French) lives in `fastlane/metadata/android/`. F-Droid only accepts apps under a free
-software licence; OpenBridge is under the PolyForm Strict License, so an F-Droid listing needs a licence decision by
-the owner first.
+software licence; since 30 November 2026 OpenBridge is under the GNU AGPL-3.0, so the licence no longer blocks an
+F-Droid listing (F-Droid's other inclusion rules still apply).
 
 ## 0.15.0 (27 November 2026)
 

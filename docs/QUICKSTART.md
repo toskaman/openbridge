@@ -27,6 +27,8 @@ OpenBridge is tested on real devices, some of them provided by its hardware part
 - **[ENGO](https://www.engoeyewear.com)**: heads-up display smart glasses powered by ActiveLook ([partner page](partners/ENGO.md)).
 - **[AirGradient](https://www.airgradient.com)**: [AirGradient ONE Indoor Monitor I-9PSL (Kit)](https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501)
   (integration in progress, [partner page](partners/AIRGRADIENT.md)).
+- **[ChinaPC](https://szboxking.com)**: W6 mini PC (Intel Celeron N3450) with a Sonoff ZBDongle-E, as a Home Assistant host
+  (evaluation planned, pending hardware delivery, [partner page](partners/CHINAPC.md)).
 
 ## First session
 

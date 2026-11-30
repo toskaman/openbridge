@@ -58,6 +58,12 @@ Discovery subscribes to `tele/+/STATE`, `shellies/+/relay/+` and `zigbee2mqtt/+`
 time; bridge, availability and `/set` topics are ignored. Raw topics stay off the graph snapshot
 (only opaque identifiers and labels); see the ingest test.
 
+## Planned: a real broker (ChinaPC W6)
+
+The ChinaPC W6 evaluation runs Zigbee2MQTT and Mosquitto on real hardware, and reads the smart plug back on its
+`zigbee2mqtt/<name>` topic, independently of Home Assistant ([plan](partners/CHINAPC.md)). Pending hardware
+delivery; until then the status above stands.
+
 ## Limits
 
 - MQTT 3.1.1 subset: QoS 0–1, no TLS (LAN-only, documented), no retained-store serving, no MQTT 5.

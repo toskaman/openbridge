@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 the OpenBridge author. This file and the files it generates are licensed under the Apache License,
-# Version 2.0 (LICENSES/Apache-2.0.txt), unlike the rest of OpenBridge (PolyForm Strict 1.0.0, see docs/LICENSING.md).
+# Version 2.0 (LICENSES/Apache-2.0.txt), unlike the rest of OpenBridge (GNU AGPL-3.0, see docs/LICENSING.md).
 """Bring your device, leave with an integration: an OpenAPI 3 description -> a device spec -> adapter, emulator, tests.
 
 `api_spec(openapi)` reads the description and decides, with fixed rules a partner can predict:

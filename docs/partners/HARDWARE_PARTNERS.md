@@ -66,9 +66,22 @@ Details, commitments and media authorization: [Elecrow partner page](ELECROW.md)
 
 Details and commitments: [AirGradient partner page](AIRGRADIENT.md).
 
+## ChinaPC
+
+<p align="center">
+  <a href="https://szboxking.com"><img src="../assets/readme/partner-chinapc.svg" width="100%" alt="Official hardware partner: ChinaPC, W6 mini PC (Celeron N3450) with a Sonoff ZBDongle-E for Home Assistant and Zigbee"></a>
+</p>
+
+**[ChinaPC](https://szboxking.com)** sells mini PCs and Home Assistant hardware. ChinaPC is sending OpenBridge a **W6 mini PC** (Intel Celeron N3450), to keep on the test bench, with a Sonoff ZBDongle-E, a Zigbee door sensor and a Zigbee smart plug.
+
+- **Home Assistant host, tested in the open:** ZHA, then Zigbee2MQTT on the same dongle, compared; then a power cut to check the W6 boots and the automation comes back on its own ([plan, issue #243](https://github.com/toskaman/openbridge/issues/243)).
+- **Then OpenBridge on top:** consent, independent read-back, exact Undo and safety refusals on a real Home Assistant with real Zigbee devices. Day 14 and Day 30 reports; no results claimed before the hardware arrives.
+
+Details and commitments: [ChinaPC partner page](CHINAPC.md).
+
 ## Become the next partner
 
-**ENGO, Heltec, Elecrow and AirGradient took the first step. Your devices could be next.**
+**ENGO, Heltec, Elecrow, AirGradient and ChinaPC took the first step. Your devices could be next.**
 
 <p align="center">
   <a href="README.md"><img src="../assets/readme/partner-value.svg" width="100%" alt="Partner with OpenBridge: new features, interoperability, tests and benchmarks, wider compatibility. ENGO case study: 38 HUD features, 82 tests, a pro emulator and 19 technical documents before the hardware arrived."></a>
@@ -82,15 +95,15 @@ If you build or sell connected devices (smart-home products, robot vacuums, TVs 
 - 📈 **Wider compatibility:** USB, Wi-Fi, BLE or relay, on 6 platforms, even legacy Windows.
 - 🖥️ **An emulator of your device**, an expert review of your API / SDK, a **public verified compatibility report**, and your brand featured here like ENGO.
 
-**Your engineers can start today, for free:** the [evaluation licence](../../LICENSES/OpenBridge-Evaluation-1.0.md) lets your company test OpenBridge with your products for 90 days, internally, with no signature. `python -m src.cli partner new "Your Device"` scaffolds an adapter, an emulator and tests that pass on day one ([guide](../INTEGRATE_YOUR_DEVICE.md)). Evaluation, Partner and OEM side by side: **[Plans](PLANS.md)**.
+**Your engineers can start today, for free:** OpenBridge is open source under the [AGPL-3.0](../../LICENSE), so your company can test it with your products internally, with no signature and no time limit. `python -m src.cli partner new "Your Device"` scaffolds an adapter, an emulator and tests that pass on day one ([guide](../INTEGRATE_YOUR_DEVICE.md)). Community, Partner and OEM side by side: **[Plans](PLANS.md)**.
 
 **What I ask in return:** 📦 **hardware to keep** (donated units or a permanent loan, never a time-limited one, so tests and benchmarks keep running on every release), API / SDK documentation, and a technical contact.
 
-🔐 **Your code and data stay yours.** The integration kit is Apache 2.0 and your own code keeps your licence; a written partner licence covers commercial use of the OpenBridge core, and I gladly work under your NDA: confidential material never reaches this repository. [Licensing](../LICENSING.md#commercial--partner-licensing) · [Security](../../SECURITY.md) · [Privacy](../PRIVACY.md)
+🔐 **Your code and data stay yours.** The integration kit is Apache 2.0 and your own code keeps your licence; a commercial licence is available if you cannot follow the AGPL, and I gladly work under your NDA: confidential material never reaches this repository. [Licensing](../LICENSING.md#commercial-licensing) · [Security](../../SECURITY.md) · [Privacy](../PRIVACY.md)
 
 <p align="center">
   <a href="README.md"><img src="https://img.shields.io/badge/📘_Partner_program-What_you_gain-1f2a52?style=for-the-badge" alt="Partner program"></a>
-  <a href="PLANS.md"><img src="https://img.shields.io/badge/📋_Plans-Evaluation_free_90_days-2dd4bf?style=for-the-badge" alt="Plans"></a>
+  <a href="PLANS.md"><img src="https://img.shields.io/badge/📋_Plans-Community_free_(AGPL)-2dd4bf?style=for-the-badge" alt="Plans"></a>
   <a href="mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Hardware%20partnership"><img src="https://img.shields.io/badge/📩_info@lepcpro.fr-Let's_talk-2dd4bf?style=for-the-badge" alt="Email me"></a>
   <a href="../../site/OpenBridge-Partner-Brief.pdf"><img src="https://img.shields.io/badge/📄_Partner_brief-PDF,_1_page-1f2a52?style=for-the-badge" alt="Partner brief (PDF)"></a>
   <a href="https://github.com/toskaman/openbridge/discussions/categories/partner-requests"><img src="https://img.shields.io/badge/💬_Partner_requests-Discussions-1f2a52?style=for-the-badge" alt="Partner requests on Discussions"></a>
@@ -103,12 +116,14 @@ If you build or sell connected devices (smart-home products, robot vacuums, TVs 
 
 **[AirGradient](https://www.airgradient.com)** a rejoint le projet comme **partenaire matériel** : AirGradient nous envoie un **[AirGradient ONE Indoor Monitor I-9PSL (kit)](https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501)**, un capteur de qualité de l'air open source (particules fines PM1 / PM2,5 / PM10, CO₂, COV, NOx, température, humidité). La qualité de l'air devient une information à laquelle vos autres appareils peuvent réagir, avec votre accord, et tout passe par l'API locale du capteur, sans compte cloud ([page partenaire](AIRGRADIENT.md)).
 
+**[ChinaPC](https://szboxking.com)** a rejoint le projet comme **partenaire matériel** : ChinaPC nous envoie un **mini-PC W6** (Intel Celeron N3450), qui restera sur le banc de test, avec une clé Sonoff ZBDongle-E, un capteur d'ouverture et une prise connectée Zigbee. Au programme : Home Assistant avec ZHA puis Zigbee2MQTT, comparés, une coupure de courant pour vérifier que tout redémarre seul, puis OpenBridge par-dessus. Bilans à J14 et J30, aucun résultat annoncé avant l'arrivée du matériel ([page partenaire](CHINAPC.md), [plan](https://github.com/toskaman/openbridge/issues/243)).
+
 **ENGO** (Grenoble) a rejoint le projet comme **partenaire matériel** : ses lunettes à affichage tête haute, basées sur la plateforme ActiveLook de Microoled, affichent désormais l'état de vos appareils et les réponses de l'Oracle directement dans votre champ de vision (testé sur une vraie paire ENGO 3, via le Bluetooth du téléphone).
 
 **[Heltec Automation](https://heltec.cn/)** a aussi rejoint le projet comme **partenaire matériel** : Heltec nous envoie une **carte de développement Heltec WiFi LoRa 32 V4** (ESP32-S3 + LoRa SX1262, Wi-Fi, Bluetooth LE, écran OLED). Elle sera le premier ESP32 physique du labo : l'agent ESP32 d'OpenBridge n'a été vérifié jusqu'ici que sur l'émulateur QEMU d'Espressif. Merci Heltec !
 
 **Vous fabriquez ou distribuez des appareils connectés ?** Rejoignez ENGO. Je cherche des partenaires pour du **matériel à conserver** (don ou prêt permanent, jamais de prêt limité dans le temps, pour que les tests et benchmarks tournent à chaque version) et un accès à vos **API / SDK**. En échange : une **intégration native** dans OpenBridge, des **scripts dédiés**, de **nouvelles fonctionnalités**, des **centaines voire milliers de tests et benchmarks sur le matériel réel**, un **rapport de compatibilité public et vérifié**, et un retour technique détaillé sur votre API.
 
-🔐 **Votre code et vos données restent à vous** : le kit d'intégration est sous Apache 2.0 et votre code garde votre licence ; une licence partenaire écrite couvre l'usage commercial du cœur d'OpenBridge, et je travaille volontiers sous NDA ([conditions](PARTNER_LICENSE.md#version-française)). [Plaquette partenaire (PDF, en anglais)](../../site/OpenBridge-Partner-Brief.pdf) · [Site du projet](https://toskaman.github.io/openbridge/)
+🔐 **Votre code et vos données restent à vous** : le kit d'intégration est sous Apache 2.0 et votre code garde votre licence ; une licence commerciale est possible si vous ne pouvez pas suivre l'AGPL, et je travaille volontiers sous NDA ([conditions](PARTNER_LICENSE.md#version-française)). [Plaquette partenaire (PDF, en anglais)](../../site/OpenBridge-Partner-Brief.pdf) · [Site du projet](https://toskaman.github.io/openbridge/)
 
 📩 **info@lepcpro.fr**

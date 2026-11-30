@@ -1,5 +1,9 @@
 # Release evidence index
 
+> **Historical record (Meta AI hackathon, October–November 2026).** Kept unchanged for provenance. Licence
+> statements below describe that time: since 30 November 2026, OpenBridge is open source under the GNU AGPL-3.0
+> ([licensing](LICENSING.md)). `CONTRIBUTIONS.md` and the hackathon licence files mentioned here were removed that day.
+
 Receipts: docs/evidence/receipts/physical-package-receipt.json, agent-loop-receipt.json, crash-recovery-receipt.json, glimmer-smoke-receipt.json, local-meta-adb-receipt.json, runtime-meta-receipt.json, physical-transaction-attempt.json (refusal). Benchmarks: docs/benchmark/. Screens: docs/jury/screens/. Full chronological log: [EVIDENCE_LEDGER.md](evidence/EVIDENCE_LEDGER.md) (frozen 27 Oct — later evidence lives in docs/evidence/*.md + the registry). Baseline: DEVICE_FABRIC_BASELINE.md. Limitations: KNOWN_LIMITATIONS.md.
 
 ## Latest integrated evidence — 28 October

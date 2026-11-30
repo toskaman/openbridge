@@ -6,4 +6,4 @@ The OpenBridge Companion pairs with OpenBridge on your PC (runs locally, no clou
 
 Every action needs a long press. The Companion talks only to the PC it is paired with (signed, encrypted messages) and never sends anything to the Internet.
 
-Hardware partners: ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient.
+Hardware partners: ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient, ChinaPC.

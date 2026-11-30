@@ -7,7 +7,7 @@
     'nav.partners': 'Partenaires', 'nav.cta': 'Devenir partenaire', 'nav.integrate': 'Intégrer',
     'foot.by': 'OpenBridge, conçu par un développeur indépendant.', 'foot.start': 'Par où commencer',
     'foot.security': 'Sécurité', 'foot.privacy': 'Confidentialité', 'foot.licensing': 'Licences', 'foot.new': 'Nouveautés', 'foot.roadmap': 'Feuille de route',
-    'foot.notrack': 'Cœur consultable sous licence PolyForm Strict 1.0.0 ; kit d\'intégration sous Apache 2.0. Aucun traceur sur ce site. La vidéo ne se charge depuis YouTube que si vous appuyez sur lecture.',
+    'foot.notrack': 'Open source sous licence GNU AGPL-3.0 ; kit d\'intégration sous Apache 2.0. Aucun traceur sur ce site. La vidéo ne se charge depuis YouTube que si vous appuyez sur lecture.',
     'lvl.real': 'Matériel réel', 'lvl.vm': 'Machines virtuelles', 'lvl.off': 'Émulateurs officiels', 'lvl.emu': 'Émulateur, matériel à venir', 'lvl.emuwait': 'Émulateur, lunettes en route',
 
     /* integrate */
@@ -96,6 +96,7 @@
     'home.b6.p': 'Exporter un ensemble de commandes vers un autre foyer et le réapprouver. Aucune autorisation n’est héritée.',
     'home.pa.elecrow': 'Elecrow CrowPanel Advance 4.3 pouces (ESP32-S3) avec module ESP32-H2 : intégration en cours',
     'home.pa.airgradient': 'AirGradient ONE Indoor Monitor I-9PSL : la qualité de l’air pour les alertes et les automatisations, intégration en cours',
+    'home.pa.chinapc': 'Mini-PC ChinaPC W6 avec clé Sonoff ZBDongle-E : évaluation Home Assistant et Zigbee, matériel en route',
     'compat.partners': 'Partenaires matériels :',
     'home.g1.h': 'De nouvelles fonctionnalités, sans nouveau firmware', 'home.g1.p': 'Commandes, alertes, voix et parcours multi-appareils, construits sur ce que votre appareil expose déjà.',
     'home.g2.h': 'Interopérabilité avec les autres marques', 'home.g2.p': 'Votre appareil fonctionne avec les TV, montres, téléphones, box, robots et PC d’autres fabricants, sous un même modèle de consentement et de vérification.',
@@ -110,7 +111,7 @@
     'home.ask.h': 'Ce que nous demandons',
     'home.ask.p': '<strong>Du matériel à conserver :</strong> un don ou un prêt permanent, jamais un prêt limité dans le temps, pour que les tests et benchmarks tournent à chaque version. Plus la documentation de l’API ou du SDK et un contact technique.',
     'home.keep.h': 'Ce qui reste à vous',
-    'home.keep.p': '<strong>Votre code et vos données.</strong> Les partenaires reçoivent une licence commerciale pour leur intégration, et nous travaillons volontiers sous votre NDA : rien de confidentiel n’arrive dans le dépôt public. Voir <a href="https://github.com/toskaman/openbridge/blob/main/docs/LICENSING.md#commercial--partner-licensing">licences</a>, <a href="https://github.com/toskaman/openbridge/blob/main/SECURITY.md">sécurité</a> et <a href="https://github.com/toskaman/openbridge/blob/main/docs/PRIVACY.md">confidentialité</a> (en anglais).',
+    'home.keep.p': '<strong>Votre code et vos données.</strong> Les partenaires reçoivent une licence commerciale pour leur intégration, et nous travaillons volontiers sous votre NDA : rien de confidentiel n’arrive dans le dépôt public. Voir <a href="https://github.com/toskaman/openbridge/blob/main/docs/LICENSING.md#commercial-licensing">licences</a>, <a href="https://github.com/toskaman/openbridge/blob/main/SECURITY.md">sécurité</a> et <a href="https://github.com/toskaman/openbridge/blob/main/docs/PRIVACY.md">confidentialité</a> (en anglais).',
     'home.road.h': 'La suite dépend du matériel sur le banc.', 'home.road.p': 'Un appareil partenaire passe directement en tête de liste.',
     'home.road.now': 'Maintenant', 'home.road.next': 'Ensuite', 'home.road.later': 'Plus tard',
     'home.road.n1': 'Lunettes ENGO : Bluetooth direct depuis le PC, alertes des vrais appareils', 'home.road.n2': 'Rapports de benchmarks publics par appareil', 'home.road.n3': 'Programme partenaires',

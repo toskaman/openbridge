@@ -1,5 +1,9 @@
 # 180-second demo storyboard (30 Oct 2026)
 
+> **Historical record (Meta AI hackathon, October–November 2026).** Kept unchanged for provenance. Licence
+> statements below describe that time: since 30 November 2026, OpenBridge is open source under the GNU AGPL-3.0
+> ([licensing](../LICENSING.md)). `CONTRIBUTIONS.md` and the hackathon licence files mentioned here were removed that day.
+
 Historical as of 30-Oct-2026: superseded by [DEMO_STORYBOARD_FINAL.md](DEMO_STORYBOARD_FINAL.md) (31 Oct one-story redesign); beats kept for history.
 
 Real captures only, names redacted. Each beat shows its status label on

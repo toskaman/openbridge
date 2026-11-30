@@ -33,7 +33,7 @@ versions it ships, for the agreed period (see [Plans](partners/PLANS.md)).
 |---|---|---|
 | [GitHub issues](https://github.com/toskaman/openbridge/issues) | bugs, questions, device requests | best effort |
 | [Security policy](../SECURITY.md) | vulnerabilities (private reporting) | acknowledged within 72 hours |
-| [info@lepcpro.fr](mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Support) | evaluation licence holders | best effort, by email |
+| [info@lepcpro.fr](mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Support) | companies using OpenBridge | best effort, by email |
 | Agreed channel | partner and OEM plans | response times set in the agreement |
 
 OpenBridge is built by an independent developer: there is no 24/7 service. A bug report helps most with the command
@@ -41,7 +41,7 @@ you ran, `openbridge doctor --json`, and the receipt of the action that went wro
 
 ## What "supported" does not mean
 
-No warranty: the [licence](../LICENSE) and the [evaluation licence](../LICENSES/OpenBridge-Evaluation-1.0.md) say so.
+No warranty: the [licence](../LICENSE) (GNU AGPL-3.0, sections 15 and 16) says so.
 OpenBridge refuses dangerous actions (unlocking doors, garage doors, alarms, firmware) by design; it is not a safety
 or security system and must not be used as one.
 

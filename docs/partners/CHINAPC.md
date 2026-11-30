@@ -1,0 +1,66 @@
+# ChinaPC × OpenBridge
+
+<p align="center">
+  <a href="https://szboxking.com"><img src="../assets/readme/partner-chinapc.svg" width="100%" alt="Official hardware partner: ChinaPC, W6 mini PC (Celeron N3450) with a Sonoff ZBDongle-E for Home Assistant and Zigbee"></a>
+</p>
+
+**[ChinaPC](https://szboxking.com)** is an OpenBridge hardware partner. ChinaPC sells mini PCs and Home Assistant
+hardware. ChinaPC is sending OpenBridge a W6 mini PC, to be kept on the test bench after the evaluation, with a Zigbee
+kit to test it as a Home Assistant host.
+
+| Hardware | Role in OpenBridge |
+|---|---|
+| **ChinaPC W6 mini PC (Intel Celeron N3450)** | Home Assistant OS host on the test bench, then the Home Assistant node OpenBridge drives. |
+| **Sonoff ZBDongle-E** (EFR32MG21) | Zigbee coordinator, used by ZHA or by Zigbee2MQTT, never by both at the same time. |
+| **A Zigbee door sensor and a Zigbee smart plug** (with a lamp on it) | The test scenario: the door opens, the lamp plug turns on, and its new state is read back. |
+
+## Evaluation plan
+
+Agreed with ChinaPC and tracked in [issue #243](https://github.com/toskaman/openbridge/issues/243). Each phase runs on
+its own, on the real W6, in this order:
+
+1. **Home Assistant OS + ZHA.** Automation `door sensor → smart plug`; the lamp is seen on, and the plug's new state is
+   read back.
+2. **Home Assistant OS + Zigbee2MQTT + Mosquitto**, on the same ZBDongle-E and the same devices, after ZHA is stopped.
+   Same scenario, then ZHA and Zigbee2MQTT compared: latency, stability, coordinator firmware (EmberZNet / EZSP).
+3. **Power loss and auto-boot.** Cut the power, restore it: the W6 must boot on its own (BIOS *Restore on AC Power
+   Loss*), the ZBDongle-E must come back, and the automation must work again with nobody touching anything.
+4. **OpenBridge on top**, once Home Assistant works on its own: explicit consent, independent state read-back, exact
+   Undo, and a safety refusal.
+
+Then two reports: **[Day 14](chinapc/DAY_14_REPORT.md)** and **[Day 30](chinapc/DAY_30_REPORT.md)**. How to reproduce
+every step: [W6 reproducibility guide](chinapc/W6_REPRODUCIBILITY.md). The runner that measures and logs each phase:
+`python -m dev.w6_eval` ([what it does](chinapc/README.md#the-runner)).
+
+## Status
+
+| Step | Status |
+|---|---|
+| Partnership confirmed by ChinaPC | Done, evaluation plan opened 30 Nov 2026 ([#243](https://github.com/toskaman/openbridge/issues/243)) |
+| W6, ZBDongle-E, door sensor and smart plug received | Planned / pending hardware delivery |
+| Phase 1: Home Assistant OS + ZHA | Planned / pending hardware delivery |
+| Phase 2: Zigbee2MQTT + Mosquitto, compared with ZHA | Planned / pending hardware delivery |
+| Phase 3: power loss and auto-boot | Planned / pending hardware delivery |
+| Phase 4: OpenBridge end to end | Planned / pending hardware delivery |
+| Day 14 report | Planned (template ready) |
+| Day 30 report | Planned (template ready) |
+| Entry in the [hardware compatibility report](../HARDWARE_TEST_MATRIX.md) | Listed as a partner; test rows are added only once a run on the real W6 passes |
+
+As for every device, nothing is claimed before it is verified on the real hardware. The runner's automated tests use a
+simulated Home Assistant and a simulated broker; they test the runner, not the W6, and are never counted as results.
+
+## What OpenBridge committed to
+
+These commitments are tracked in [partners.json](partners.json) and checked in CI ([COMMITMENTS.md](COMMITMENTS.md)),
+so they cannot silently disappear.
+
+1. **Partner credit.** ChinaPC is listed as a hardware partner, with a link to szboxking.com, in the
+   [README](../../README.md), the [installation guide](../QUICKSTART.md), the
+   [hardware compatibility report](../HARDWARE_TEST_MATRIX.md) and on the project website.
+2. **The evaluation in the open.** The four phases above, run on the real W6, published in the
+   [Day 14](chinapc/DAY_14_REPORT.md) and [Day 30](chinapc/DAY_30_REPORT.md) reports, failures included.
+3. **The W6 stays on the bench.** Once evaluated, it keeps running OpenBridge's Home Assistant tests on later releases.
+
+## Contact
+
+info@lepcpro.fr (English or French).

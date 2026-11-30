@@ -65,7 +65,7 @@ def build(version, bundle=None, now=None):
     main = {'type': 'application', 'bom-ref': 'openbridge', 'name': 'OpenBridge', 'version': version,
             'description': 'Local AI interoperability layer for home and personal devices (demo release, not the final '
                            'version with the dedicated model)',
-            'licenses': _lic(name='PolyForm Strict 1.0.0', url='https://polyformproject.org/licenses/strict/1.0.0'),
+            'licenses': _lic('AGPL-3.0-only'),
             'purl': 'pkg:github/toskaman/openbridge@v%s' % version,
             'externalReferences': [{'type': 'vcs', 'url': REPO}, {'type': 'website', 'url': 'https://toskaman.github.io/openbridge/'}]}
     if build_info.get('git_rev'):

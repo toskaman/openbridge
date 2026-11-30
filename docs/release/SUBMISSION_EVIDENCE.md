@@ -1,5 +1,9 @@
 # Submission evidence worksheet
 
+> **Historical record (Meta AI hackathon, October–November 2026).** Kept unchanged for provenance. Licence
+> statements below describe that time: since 30 November 2026, OpenBridge is open source under the GNU AGPL-3.0
+> ([licensing](../LICENSING.md)). `CONTRIBUTIONS.md` and the hackathon licence files mentioned here were removed that day.
+
 Draft preparation only; no submission, organizer acceptance, score, or final video is claimed. The participant must complete the unknown fields and review every public statement before using it in the portal.
 
 | Portal item | Evidence / proposed content | Remaining human input |

@@ -100,6 +100,50 @@
     "docs/QUICKSTART.md",
     "docs/HARDWARE_TEST_MATRIX.md"
    ]
+  },
+  {
+   "id": "chinapc",
+   "name": "ChinaPC",
+   "url": "https://szboxking.com",
+   "products": [
+    {
+     "name": "ChinaPC W6 mini PC (Intel Celeron N3450), kept on the test bench",
+     "url": null
+    },
+    {
+     "name": "Sonoff ZBDongle-E Zigbee coordinator, Zigbee door sensor and smart plug (evaluation kit)",
+     "url": null
+    }
+   ],
+   "page": "docs/partners/CHINAPC.md",
+   "credit_required_in": [
+    "README.md",
+    "docs/QUICKSTART.md",
+    "docs/HARDWARE_TEST_MATRIX.md",
+    "site/index.html",
+    "site/compatibility.html"
+   ],
+   "deliverables": [
+    {
+     "id": "w6-day-14-report",
+     "what": "Day 14 report: phases 1 to 4 (ZHA, Zigbee2MQTT, power loss, OpenBridge) on the real W6",
+     "file": "docs/partners/chinapc/DAY_14_REPORT.md",
+     "status": "planned"
+    },
+    {
+     "id": "w6-day-30-report",
+     "what": "Day 30 report: thirty days of the W6 on the bench",
+     "file": "docs/partners/chinapc/DAY_30_REPORT.md",
+     "status": "planned"
+    },
+    {
+     "id": "w6-reproducibility",
+     "what": "Reproducibility guide (BIOS AC power recovery, ZBDongle-E firmware, ZHA / Zigbee2MQTT switch)",
+     "file": "docs/partners/chinapc/W6_REPRODUCIBILITY.md",
+     "status": "ready"
+    }
+   ],
+   "tracking_issue": "https://github.com/toskaman/openbridge/issues/243"
   }
  ]
 }

@@ -1,0 +1,47 @@
+# ChinaPC W6: Day 14 report
+
+> **Status: planned / pending hardware delivery.** This is the template. Every cell says "not run" until the phase has
+> been run on the real W6; then it holds the measured value and a link to the runner's file in
+> `artifacts/partners/chinapc/`. Nothing is filled in from emulators or estimates.
+
+Partner: [ChinaPC](../CHINAPC.md) · Plan: [issue #243](https://github.com/toskaman/openbridge/issues/243) ·
+How it was run: [W6 reproducibility guide](W6_REPRODUCIBILITY.md)
+
+## Setup
+
+| Item | Value |
+|---|---|
+| Hardware received | not yet |
+| W6 BIOS version, *Restore on AC Power Loss* path | not run |
+| Home Assistant OS / Core version | not run |
+| ZBDongle-E firmware (before / after, tool) | not run |
+| Zigbee2MQTT and Mosquitto versions | not run |
+| Door sensor and smart plug (models) | not run |
+| OpenBridge version (commit) | not run |
+
+## Results
+
+| Phase | What passes | Result | Evidence |
+|---|---|---|---|
+| 1. ZHA | 10 door openings: plug on, read back, lamp seen on | not run | |
+| 2. Zigbee2MQTT | same 10, plug read back on Zigbee2MQTT's topic | not run | |
+| 1 vs 2 | latency p50 / p95 / max, success rate, firmware | not run | |
+| 3. Power loss | auto-boot, dongle back, automation fires again, with nobody touching anything | not run | |
+| 4. OpenBridge | refused without consent, change + read-back, exact Undo, safety refusal | not run | |
+
+## ZHA vs Zigbee2MQTT
+
+| | ZHA | Zigbee2MQTT |
+|---|---|---|
+| Verified / trials | not run | not run |
+| Latency p50 / p95 / max (ms) | not run | not run |
+| Failures | not run | not run |
+| Coordinator firmware | not run | not run |
+
+## What went wrong
+
+Nothing run yet. Every failure, retry and workaround goes here, as it happened.
+
+## For ChinaPC
+
+Findings that would help W6 owners (BIOS defaults, USB placement, cooling, documentation). Not written yet.
