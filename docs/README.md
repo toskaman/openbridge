@@ -27,7 +27,7 @@ Start with [project overview and setup](../README.md). Current instructions and 
 | Models and results | [Model evaluation index](MODEL_USAGE_AND_EVALUATION.md), [routing results](evaluation/routing-v1/RESULTS.md), [Forge v2 results](forge/evaluation-v2/RESULTS.md) |
 | Explanation-stage preparation | [Draft freeze guide](evaluation/routing-v1/explain/FREEZE_GUIDE.md) |
 | Submission | [Worksheet](release/SUBMISSION_EVIDENCE.md), [jury rehearsal](release/JURY_REHEARSAL.md) |
-| Attribution | [Contributions](../CONTRIBUTIONS.md), [third-party notices](../THIRD_PARTY.md), [license](../LICENSE) |
+| Attribution | [third-party notices](../THIRD_PARTY.md), [license](../LICENSE) |
 | Workspace maintenance | [Layout and safe cleanup](WORKSPACE.md) |
 | Earlier status | [Consolidated checkpoints](archive/RELEASE_CHECKPOINTS.md), [README history](README_HISTORY.md) |
 

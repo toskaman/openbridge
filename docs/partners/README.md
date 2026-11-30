@@ -71,9 +71,9 @@ regression tests and benchmarks run on every release for the life of the integra
 the bench. Plus access to APIs, SDKs or developer documentation, and
 a technical contact for integration questions.
 
-**Try it first, for free:** the [evaluation licence](../../LICENSES/OpenBridge-Evaluation-1.0.md) lets your engineers
-install and test OpenBridge with your products for 90 days, internally, with no signature. What each plan includes
-(Evaluation, Partner, OEM, and services such as audits, voice models and skill packs) is on [Plans](PLANS.md).
+**Try it first, for free:** OpenBridge is open source under the [AGPL-3.0](../../LICENSE): your engineers can
+install and test it with your products, internally, with no signature and no time limit. What each plan includes
+(Community, Partner, OEM, and services such as audits, voice models and skill packs) is on [Plans](PLANS.md).
 
 ---
 
@@ -105,9 +105,9 @@ only if the owner connects one by hand ([details](../AI_PROVIDERS.md)).
 **Who owns the integration code?**
 You do. The integration kit and everything `openbridge partner new` generates (adapter, emulator, tests, checklist)
 are **Apache 2.0**, and the code you write is yours, under the licence you choose: you can keep it in your own
-repository and ship it. The OpenBridge core it runs on stays under [PolyForm Strict 1.0.0](../../LICENSE) (read, run
-and test, noncommercial); using the core commercially (your QA and CI, customer demos, shipping it in your products)
-is covered by a written [partner licence](PARTNER_LICENSE.md). Details: [licensing](../LICENSING.md).
+repository and ship it. The OpenBridge core it runs on is under the [GNU AGPL-3.0](../../LICENSE): free to use, modify and test, and
+a product that ships it follows the AGPL; to ship it without publishing your changes, a written
+[commercial licence](PARTNER_LICENSE.md) replaces the AGPL. Details: [licensing](../LICENSING.md).
 
 **Can our documentation stay confidential?**
 Working under an NDA can be arranged: what you share confidentially stays out of the public repository, and

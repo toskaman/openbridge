@@ -59,7 +59,7 @@ class PartnerKitTests(unittest.TestCase):
                 text = (Path(d) / rel).read_text(encoding='utf-8')
                 if rel.endswith('.py'):
                     self.assertTrue(text.startswith('# SPDX-License-Identifier: Apache-2.0'), rel)
-                    self.assertIn('PolyForm Strict', text)      # the imported core is not Apache
+                    self.assertIn('GNU AGPL-3.0', text)        # the imported core is not Apache
                 else:
                     self.assertIn('Apache License 2.0', text)
         self.assertTrue((Path(kit.ROOT) / 'LICENSES' / 'Apache-2.0.txt').exists())

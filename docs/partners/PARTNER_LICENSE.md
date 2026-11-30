@@ -1,11 +1,12 @@
 # OpenBridge partner licence: term sheet
 
-This is the outline of the written licence offered to hardware partners. It is a basis for discussion, not a licence
+This is the outline of the commercial licence offered to hardware partners and companies that do not want the
+obligations of the GNU AGPL-3.0, under which OpenBridge is otherwise free for everyone. It is a basis for discussion, not a licence
 by itself: the binding terms are those of the agreement both parties sign. It should be reviewed by counsel before
 signature. [Version française plus bas](#version-française).
 
-Before an agreement, a company can test OpenBridge for free for 90 days under the
-[evaluation licence](../../LICENSES/OpenBridge-Evaluation-1.0.md). Plans side by side: [Plans](PLANS.md).
+Before an agreement, a company can already install, modify and test OpenBridge internally for free under the
+[AGPL-3.0](../../LICENSE). Plans side by side: [Plans](PLANS.md).
 
 ## 1. Parties and scope
 
@@ -17,7 +18,8 @@ Before an agreement, a company can test OpenBridge for free for 90 days under th
 
 ## 2. Rights granted to the partner
 
-Non-exclusive, worldwide, for the term, for the integration of the named products:
+Non-exclusive, worldwide, for the term, for the integration of the named products, in place of the AGPL-3.0
+(no obligation to publish the partner's changes or its products' source):
 
 1. **Use** the core internally, commercially, for development, QA and continuous integration.
 2. **Demonstrate** the core with the integration to customers, distributors and press.
@@ -58,14 +60,15 @@ Set in the agreement. Distribution rights (2.4) are priced case by case.
 ## Version française
 
 Résumé de la licence partenaire. Ce n'est pas une licence en soi : les conditions qui engagent sont celles de
-l'accord signé par les deux parties, à faire relire par un juriste.
+l'accord signé par les deux parties, à faire relire par un juriste. Elle remplace l'AGPL-3.0 pour le partenaire.
 
 - **Ce qui est libre sans accord :** le kit d'intégration (`src/partner_kit.py`, les fichiers générés par
   `openbridge partner new`, le guide d'intégration) est sous **Apache 2.0**. Votre propre code reste sous la licence
   de votre choix (propriétaire, MIT, Apache...).
-- **Ce que la licence partenaire ajoute :** utiliser le cœur d'OpenBridge (sous PolyForm Strict) commercialement en
-  interne, en QA et en CI ; le montrer à vos clients ; le modifier pour l'interopérabilité ; et, si l'option est
-  retenue, le distribuer dans vos produits ou applis.
+- **Ce qui est libre sans accord :** le cœur d'OpenBridge est sous **GNU AGPL-3.0** : vous pouvez l'utiliser,
+  le modifier et le tester gratuitement, y compris en entreprise ; si vous le diffusez, votre version reste ouverte.
+- **Ce que la licence partenaire ajoute :** utiliser, modifier et livrer le cœur dans vos produits ou applis sans
+  les obligations de l'AGPL (pas de publication de vos modifications), avec intégration et support convenus.
 - **Ce qui reste à chacun :** vos firmwares, SDK, docs, données de test et marques restent à vous ; le cœur, le nom
   et le logo OpenBridge restent à l'auteur d'OpenBridge.
 - **Interdits :** sous-licencier ou vendre le cœur hors de vos produits, retirer les mentions de licence ou les

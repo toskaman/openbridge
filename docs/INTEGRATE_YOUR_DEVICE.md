@@ -5,7 +5,7 @@ a hardware partner; no prior knowledge of the codebase needed.
 
 > **Licence.** This guide, the kit (`src/partner_kit.py`) and every file it generates are **Apache 2.0**
 > ([text](../LICENSES/Apache-2.0.txt)): you may modify, keep and ship them, and the code you add is yours. The OpenBridge
-> core they import stays under PolyForm Strict 1.0.0; using it commercially needs a [partner licence](partners/PARTNER_LICENSE.md).
+> core they import is under the GNU AGPL-3.0 ([text](../LICENSE)); shipping it without the AGPL needs a [commercial licence](partners/PARTNER_LICENSE.md).
 > [Licensing overview](LICENSING.md)
 
 > **Already in Home Assistant?** If your device has a Home Assistant integration (including Matter, Zigbee or Thread),

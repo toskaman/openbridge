@@ -29,7 +29,6 @@ HTML_LINK = re.compile(r"""(?:href|src)=["']([^"'#]+)(?:#[^"']*)?["']""")
 INCLUDE = [
     "README.md",
     "docs/evidence/EVIDENCE_LEDGER.md",
-    "CONTRIBUTIONS.md",
     "THIRD_PARTY.md",
     "LICENSE",
     "docs/DEVICE_SCOPE.md",
@@ -89,7 +88,6 @@ INCLUDE = [
     "dev/s5_tv_panel_chain.py",
     "dev/device_registry.py",
     # Pack-completeness (Nov 2026): files the staged docs link to.
-    "LICENSES/HACKATHON_EVALUATION_PERMISSION.md",
     "docs/ui/**/*",
     "docs/benchmark/**/*",
     "docs/superpowers/**/*",

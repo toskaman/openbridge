@@ -82,7 +82,7 @@ If you build or sell connected devices (smart-home products, robot vacuums, TVs 
 - 📈 **Wider compatibility:** USB, Wi-Fi, BLE or relay, on 6 platforms, even legacy Windows.
 - 🖥️ **An emulator of your device**, an expert review of your API / SDK, a **public verified compatibility report**, and your brand featured here like ENGO.
 
-**Your engineers can start today, for free:** the [evaluation licence](../../LICENSES/OpenBridge-Evaluation-1.0.md) lets your company test OpenBridge with your products for 90 days, internally, with no signature. `python -m src.cli partner new "Your Device"` scaffolds an adapter, an emulator and tests that pass on day one ([guide](../INTEGRATE_YOUR_DEVICE.md)). Evaluation, Partner and OEM side by side: **[Plans](PLANS.md)**.
+**Your engineers can start today, for free:** OpenBridge is open source under the [AGPL-3.0](../../LICENSE), so your company can test it with your products internally, with no signature and no time limit. `python -m src.cli partner new "Your Device"` scaffolds an adapter, an emulator and tests that pass on day one ([guide](../INTEGRATE_YOUR_DEVICE.md)). Community, Partner and OEM side by side: **[Plans](PLANS.md)**.
 
 **What I ask in return:** 📦 **hardware to keep** (donated units or a permanent loan, never a time-limited one, so tests and benchmarks keep running on every release), API / SDK documentation, and a technical contact.
 

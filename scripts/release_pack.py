@@ -43,7 +43,7 @@ APP_EXCLUDE_DIRS = {'.git', '__pycache__', '.xbuild', '.pytest_cache', '.venv',
 APP_EXCLUDE_SUFFIXES = {'.pyc', '.pyo'}
 APP_REQUIRED = ('src/server.py', 'src/cli.py', 'requirements.txt', 'docs/QUICKSTART.md',
                 'docs/TROUBLESHOOTING.md', 'docs/PLATFORMS.md', 'docs/OFFLINE_DEMO.md',
-                'README.md', 'LICENSE', 'CONTRIBUTIONS.md', 'THIRD_PARTY.md',
+                'README.md', 'LICENSE', 'THIRD_PARTY.md',
                 'scripts/verify/clean_install_check.py')
 
 EVIDENCE_DOCS = [('README.md', 'README.md'),
@@ -58,7 +58,6 @@ EVIDENCE_DOCS = [('README.md', 'README.md'),
                  ('docs/HEADLESS_DEPLOYMENT.md', 'HEADLESS_DEPLOYMENT.md'),
                  ('docs/KNOWN_LIMITATIONS.md', 'KNOWN_LIMITATIONS.md'),
                  ('docs/release/COMPANION_0_12_0.md', 'COMPANION_0_12_0.md'),
-                 ('CONTRIBUTIONS.md', 'CONTRIBUTIONS.md'),
                  ('THIRD_PARTY.md', 'THIRD_PARTY.md'),
                  ('LICENSE', 'LICENSE')]
 
