@@ -22,9 +22,13 @@ Un petit modèle d'IA, qui tourne sur votre propre PC, transforme votre phrase e
 
 Ce qui marche sur du vrai matériel est listé [plus bas](#prouvé-sur-du-vrai-matériel). Si vous l'essayez avec autre chose, [dites-moi ce qui casse](https://github.com/toskaman/openbridge/issues).
 
-## Ai-je besoin de ça si j'utilise Home Assistant ?
+## OpenBridge et Home Assistant
 
-Probablement pas, si Home Assistant fait déjà ce que vous voulez. Il a des milliers d'intégrations et une grande communauté, et OpenBridge peut s'y connecter ([guide, en anglais](docs/HOME_ASSISTANT.md)). OpenBridge sert quand vous voulez demander une nouvelle commande en une phrase et l'avoir sur l'écran de votre choix (TV, montre, téléphone ou lunettes), avec une vérification après chaque action et une annulation possible. Il atteint aussi les appareils Bluetooth proches grâce à son application compagnon sur un téléphone ou une TV.
+Home Assistant connecte des milliers d'appareils et lance les automatisations que vous configurez, par exemple « quand la porte s'ouvre, allume la lampe ». OpenBridge peut s'en servir comme source d'appareils ([guide, en anglais](docs/HOME_ASSISTANT.md)) et ajoute deux choses qu'il ne fait pas tout seul.
+
+D'abord, vous demandez une commande en une phrase et elle apparaît sur l'écran de votre choix : la TV, la montre, un téléphone ou les lunettes, sans tableau de bord à configurer. C'est comme ça que la TV a eu des boutons pour l'aspirateur dans la démo.
+
+Ensuite, chaque action est vérifiée sur l'appareil, et vous pouvez l'annuler pour revenir exactement à l'état d'avant. Home Assistant n'a pas d'annulation intégrée pour une action : il faut préparer une scène ou un script à l'avance.
 
 ## Essayer en 2 minutes (sans matériel)
 

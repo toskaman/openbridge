@@ -22,9 +22,13 @@ A small AI model running on your own PC turns your sentence into buttons. What i
 
 What works on real hardware is listed [below](#proven-on-real-hardware). If you try it with something else, [tell me what breaks](https://github.com/toskaman/openbridge/issues).
 
-## Do I need this if I use Home Assistant?
+## OpenBridge and Home Assistant
 
-Probably not, if Home Assistant already does what you want. It has thousands of integrations and a large community, and OpenBridge can connect to it ([guide](docs/HOME_ASSISTANT.md)). OpenBridge is for when you want to ask for a new control in a sentence and get it on the screen you choose (TV, watch, phone or glasses), with a check after every action and an undo. It also reaches nearby Bluetooth devices through its companion app on a phone or a TV.
+Home Assistant connects thousands of devices and runs the automations you set up, for example "when the door opens, turn on the lamp". OpenBridge can use it as a source of devices ([guide](docs/HOME_ASSISTANT.md)) and adds two things it does not do on its own.
+
+First, you ask for a control in a sentence and it appears on the screen you choose: the TV, the watch, a phone or the glasses, with no dashboard to set up. That is how the TV got buttons for the vacuum in the demo.
+
+Second, every action is checked on the device afterwards and can be undone, back to exactly how it was. Home Assistant has no built-in undo for an action; you have to prepare a scene or a script in advance.
 
 ## Try it in 2 minutes (no hardware needed)
 
