@@ -4,6 +4,7 @@ The newest changes first. Planned work is in the [roadmap](ROADMAP.md).
 
 ## Unreleased
 
+- README (EN/FR) reordered for newcomers: a plain one-paragraph summary, a first-person note on the test hardware, "Try it in 2 minutes" moved up, AGPL-3.0 badge, partner strip relabelled "Hardware partners" with every credit kept (ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient). Hackathon-era documents carry a "historical record" note; dead links to removed licence files unlinked.
 - Relicensed the OpenBridge core from PolyForm Strict 1.0.0 to the GNU AGPL-3.0 (`AGPL-3.0-only`), with a commercial licence as the alternative ([licensing](docs/LICENSING.md)); the integration kit stays Apache 2.0. Removed `CONTRIBUTIONS.md`, the hackathon evaluation permission and the 90-day evaluation licence; plans, partner pages (ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient), site footers, SBOM and kit headers updated. Earlier versions keep the licence they were published under.
 - QR-code pairing for the Companion: PC-chosen code shown as a QR code (`src/runtime/qr.py`, `src/fabric/pairing_qr.py`), `pair_poll`, `openbridge://pair` link on Companion 0.17.0, typed fallback kept (#230).
 - Nightly hardware bench (`dev/nightly_bench.py`) that picks the attached device with a paired Companion, and store listing texts in `fastlane/metadata/android` (EN/FR); F-Droid is not possible under PolyForm Strict (#236, #231).
@@ -145,7 +146,7 @@ The newest changes first. Planned work is in the [roadmap](ROADMAP.md).
 
 ### For companies
 - 🆓 **Free 90-day evaluation licence** for any company: install it, test it with your products, in your lab and CI,
-  no signature needed. [Evaluation licence](LICENSES/OpenBridge-Evaluation-1.0.md) · [Plans](docs/partners/PLANS.md)
+  no signature needed. Evaluation licence (replaced by the AGPL-3.0 on 30 Nov 2026) · [Plans](docs/partners/PLANS.md)
   (Community, Evaluation, Partner, OEM) · a [source-available option](docs/LICENSING_FSL_OPTION.md) under study.
 - 🧰 **Bring your device, leave with an integration:** `openbridge partner new NAME --from-openapi FILE`, or the
   [Integrate page](https://toskaman.github.io/openbridge/integrate.html) in the browser, turns an OpenAPI description

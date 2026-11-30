@@ -1,5 +1,9 @@
 # FINAL RELEASE AUDIT — 1 November 2026 (OPERATION FINAL FRONTIER)
 
+> **Historical record (Meta AI hackathon, October–November 2026).** Kept unchanged for provenance. Licence
+> statements below describe that time: since 30 November 2026, OpenBridge is open source under the GNU AGPL-3.0
+> ([licensing](../LICENSING.md)). `CONTRIBUTIONS.md` and the hackathon licence files mentioned here were removed that day.
+
 Freeze SHA: `ae1194a6a2d486dfb2e61d2d082aea7ee17ea5f5` (origin/main).
 Auditor: Final Frontier run (autonomous, owner-authorized merges/releases;
 no force-push, no rewritten history, no bypassed checks).

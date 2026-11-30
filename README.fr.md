@@ -2,13 +2,15 @@
   <img src="docs/assets/readme/hero.svg" alt="OpenBridge. One AI. Many devices. New possibilities." width="100%">
 </p>
 
+
 <h1 align="center">Donnez à votre matériel des pouvoirs qu'il n'a jamais eus.</h1>
 
-<h3 align="center">Dites ce que vous voulez. Vos appareils s'organisent ensemble, et chaque résultat est vérifié sur l'appareil réel.</h3>
+<p align="center">OpenBridge trouve les appareils de votre réseau, apprend ce que chacun sait vraiment faire, et laisse une IA locale créer de nouvelles commandes entre eux. Rien ne s'exécute sans votre accord, chaque résultat est relu sur l'appareil, et vous pouvez tout annuler.</p>
 
 <p align="center">
   <a href="#for-device-makers"><img src="https://img.shields.io/badge/Devenir_partenaire-Fabricants-2dd4bf?style=for-the-badge" alt="Devenir partenaire"></a>
   <a href="https://toskaman.github.io/openbridge/try.html"><img src="https://img.shields.io/badge/Essayer-dans_le_navigateur-7c3aed?style=for-the-badge" alt="Essayer dans le navigateur"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Licence-AGPL--3.0-1f6feb?style=for-the-badge" alt="Licence : AGPL-3.0"></a>
 </p>
 
 <p align="center"><sub><a href="README.md">Read in English</a> · <a href="https://toskaman.github.io/openbridge/">Site web</a></sub></p>
@@ -18,10 +20,28 @@
   <br><sub>▶ <b><a href="https://youtu.be/4pzGeubs1A0">Voir le film OpenBridge</a></b> · 3 min · s'ouvre sur YouTube (en anglais)</sub>
 </p>
 
-<p align="center">
-  <img src="docs/assets/readme/interop-demo.svg" alt="Animated demo: a watch, tablet, laptop, phone, fridge, VR headset and smart glasses gain new skills and drive lights, a coffee machine, a smart plug and a robot vacuum" width="100%">
-  <br><sub><i>Certaines scènes sont des concepts. Ce qui est vérifié sur du vrai matériel est listé dans <a href="#prouvé-sur-du-vrai-matériel">Prouvé sur du vrai matériel</a>.</i></sub>
-</p>
+Je développe OpenBridge seul et je le teste sur les appareils de mon bureau : une TV Android, une Galaxy Watch7, deux téléphones Android, une Freebox Delta, un aspirateur robot Tuya, deux PC Windows et une paire de lunettes ENGO. Ce qui marche sur du vrai matériel est listé [plus bas](#prouvé-sur-du-vrai-matériel), et ce qui n'est qu'émulé est indiqué comme tel. Si vous l'essayez avec autre chose, [dites-moi ce qui casse](https://github.com/toskaman/openbridge/issues).
+
+---
+
+## Essayer en 2 minutes (sans matériel)
+
+**Sans installation :** [simulation dans le navigateur](https://toskaman.github.io/openbridge/try.html) · [compatibilité](https://toskaman.github.io/openbridge/compatibility.html) · [mesures de performance](https://toskaman.github.io/openbridge/benchmarks.html)
+
+**Windows :** [télécharger OpenBridge](https://github.com/toskaman/openbridge/releases/latest) (environ 15 Mo, Python inclus), décompresser, puis double-cliquer sur *Start OpenBridge*.
+
+**Depuis les sources** (Windows, Linux ou macOS · Python 3.14 · aucun paquet tiers) :
+
+```sh
+git clone https://github.com/toskaman/openbridge.git
+cd openbridge
+python -m src.cli demo      # démo hors ligne, sans appareil
+python -m src.server        # ouvrir http://127.0.0.1:18765
+```
+
+Documentation (en anglais) : [Démarrage rapide](docs/QUICKSTART.md) · [Tutoriels](docs/tutorials/README.md) · [Par où commencer](docs/START_HERE.md) · [Intégrer votre appareil](docs/INTEGRATE_YOUR_DEVICE.md) · [Architecture](docs/UNIVERSAL_DEVICE_ARCHITECTURE.md) · [Sécurité](SECURITY.md) · [Confidentialité](docs/PRIVACY.md) · [RGPD](docs/GDPR.md) · [Toute la documentation](docs/README.md)
+
+---
 
 <table align="center">
   <tr>
@@ -35,7 +55,7 @@
 
 <!-- partners:start (promised to partners, checked in CI: see docs/partners/COMMITMENTS.md) -->
 <p align="center">
-  <sub><b>ILS NOUS FONT CONFIANCE</b></sub>
+  <sub><b>Partenaires matériel</b></sub>
   <br><br>
   <a href="https://www.engoeyewear.com"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/engo-white.png"><img src="docs/assets/partners/engo-black.png" height="34" alt="ENGO smart glasses"></picture></a>
   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
@@ -56,12 +76,13 @@
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-11-30 01:20` **Une page d'accueil plus claire :** une phrase simple sur ce que fait OpenBridge, qui le construit et sur quels appareils, et « Essayer en 2 minutes » juste après le film. Crédits des partenaires inchangés.
 - `2026-11-30 00:54` **OpenBridge passe en open source (GNU AGPL-3.0) :** utilisez-le, modifiez-le et partagez-le librement, entreprises comprises ; une licence commerciale reste possible pour les produits fermés, et la licence d'évaluation de 90 jours n'est plus nécessaire. [Licences](docs/LICENSING.md)
 - `2026-11-29 01:35` **Appairer le Companion avec un QR code :** le PC affiche un QR code, le téléphone le scanne et il est appairé, rien à saisir (les TV et montres saisissent le code affiché dessous) ; même sécurité CPace, valable 2 minutes et une seule fois. Companion 0.17.0.
-- `2026-11-29 01:16` **Banc matériel chaque nuit :** `python -m dev.nightly_bench` appuie chaque nuit sur un vrai contrôle du Companion sur le téléphone de test (tâche planifiée Windows) et garde le résultat dans `artifacts/bench/` ; les textes de fiche pour le Companion sont prêts dans `fastlane/metadata`.
 <details>
 <summary>Mises à jour précédentes</summary>
 
+- `2026-11-29 01:16` **Banc matériel chaque nuit :** `python -m dev.nightly_bench` appuie chaque nuit sur un vrai contrôle du Companion sur le téléphone de test (tâche planifiée Windows) et garde le résultat dans `artifacts/bench/` ; les textes de fiche pour le Companion sont prêts dans `fastlane/metadata`.
 - `2026-11-29 01:06` **L'interface du PC parle français :** appuyez sur **FR** en haut (ou utilisez un navigateur réglé en français) et l'accueil, les appareils, les contrôles personnalisés, l'assistant et les pages du Companion passent en français ; un test empêche qu'un nouveau texte arrive sans traduction. [Docs](docs/README.md)
 - `2026-11-28 19:57` **Profils d'appareils à écrire vous-même, nouveautés dans l'app, versions signées du Companion :** ce que propose « Générer depuis mes appareils » vient maintenant de petits fichiers JSON (ajoutez-en un pour votre modèle, sans code), la page d'accueil du PC affiche ces nouveautés, le Companion dit ce qui est nouveau après une mise à jour, et un workflow publie l'APK signé. [Profils d'appareils](docs/DEVICE_PROFILES.md)
 - `2026-11-28 19:48` **Nommez vos appareils, puis dites-le :** renommez n'importe quel appareil (« PC1 », « Port USB lampe », « Télé du salon »), ajoutez d'autres noms, puis tapez ou dites « démarre le PC1 » ou « allume le port USB lampe » sur le PC ou un Companion ; les nombres en lettres, les lettres épelées et les petites erreurs de la dictée sont compris, le Wake-on-LAN démarre les PC nommés, et les ordres venant du téléphone ne s'exécutent que pour les appareils que vous autorisez. [Guide](docs/DEVICE_NAMES.md)
@@ -111,6 +132,7 @@
 <sub>Heures de Paris. Historique complet : [CHANGELOG](CHANGELOG.md).</sub>
 
 ---
+
 ## En action
 
 <sub>Filmé au téléphone sur le vrai matériel, fin octobre et début novembre 2026.</sub>
@@ -153,6 +175,11 @@
 4. **Approuver et vérifier.** Rien ne s'exécute sans votre accord, et le résultat est relu sur l'appareil.
 
 [Ce qui le rend différent, et ce qui est déjà construit (en anglais) →](docs/WHY_OPENBRIDGE.md)
+
+<p align="center">
+  <img src="docs/assets/readme/interop-demo.svg" alt="Animated demo: a watch, tablet, laptop, phone, fridge, VR headset and smart glasses gain new skills and drive lights, a coffee machine, a smart plug and a robot vacuum" width="100%">
+  <br><sub><i>Certaines scènes sont des concepts. Ce qui est vérifié sur du vrai matériel est listé dans <a href="#prouvé-sur-du-vrai-matériel">Prouvé sur du vrai matériel</a>.</i></sub>
+</p>
 
 ---
 
@@ -214,25 +241,6 @@ Chaque résultat est dans le [registre public des preuves](docs/DEVICE_EVIDENCE.
   <a href="mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Hardware%20partnership"><img src="https://img.shields.io/badge/Contact-info@lepcpro.fr-2dd4bf?style=for-the-badge" alt="Contact : info@lepcpro.fr"></a>
   <br><sub><a href="docs/partners/README.md">En savoir plus sur le programme partenaire (en anglais) →</a></sub>
 </p>
-
----
-
-## Essayer en 2 minutes
-
-**Sans installation :** [simulation dans le navigateur](https://toskaman.github.io/openbridge/try.html) · [compatibilité](https://toskaman.github.io/openbridge/compatibility.html) · [mesures de performance](https://toskaman.github.io/openbridge/benchmarks.html)
-
-**Windows :** [télécharger OpenBridge](https://github.com/toskaman/openbridge/releases/latest) (environ 15 Mo, Python inclus), décompresser, puis double-cliquer sur *Start OpenBridge*.
-
-**Depuis les sources** (Windows, Linux ou macOS · Python 3.14 · aucun paquet tiers) :
-
-```sh
-git clone https://github.com/toskaman/openbridge.git
-cd openbridge
-python -m src.cli demo      # démo hors ligne, sans appareil
-python -m src.server        # ouvrir http://127.0.0.1:18765
-```
-
-Documentation (en anglais) : [Démarrage rapide](docs/QUICKSTART.md) · [Tutoriels](docs/tutorials/README.md) · [Par où commencer](docs/START_HERE.md) · [Intégrer votre appareil](docs/INTEGRATE_YOUR_DEVICE.md) · [Architecture](docs/UNIVERSAL_DEVICE_ARCHITECTURE.md) · [Sécurité](SECURITY.md) · [Confidentialité](docs/PRIVACY.md) · [RGPD](docs/GDPR.md) · [Toute la documentation](docs/README.md)
 
 ---
 

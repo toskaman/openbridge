@@ -1,5 +1,9 @@
 # OpenBridge — README history (superseded by the jury README, kept for provenance)
 
+> **Historical record (Meta AI hackathon, October–November 2026).** Kept unchanged for provenance. Licence
+> statements below describe that time: since 30 November 2026, OpenBridge is open source under the GNU AGPL-3.0
+> ([licensing](LICENSING.md)). `CONTRIBUTIONS.md` and the hackathon licence files mentioned here were removed that day.
+
 A local device workspace for inspecting facts, understanding permissions and making evidence-backed decisions.
 
 ## Current release: read-only device workshop

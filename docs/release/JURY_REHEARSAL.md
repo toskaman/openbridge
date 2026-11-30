@@ -1,5 +1,9 @@
 # Internal jury rehearsal
 
+> **Historical record (Meta AI hackathon, October–November 2026).** Kept unchanged for provenance. Licence
+> statements below describe that time: since 30 November 2026, OpenBridge is open source under the GNU AGPL-3.0
+> ([licensing](../LICENSING.md)). `CONTRIBUTIONS.md` and the hackathon licence files mentioned here were removed that day.
+
 Historical as of 27-Oct-2026: internal self-review snapshot; ratings provisional, video/portal gates NOT ASSESSED.
 
 27 October 2026. This is one evidence-based internal self-review using the preparation kit's `JURY_RELEASE_GATES.md` and `ELIGIBILITY_AND_SCORECARD.md`. It is not an official score, actual judge assessment, independent human panel, or simulated claim that twelve experts reviewed the product. The four equal 0–10 ratings below are subjective, provisional practice ratings; the anchors are the preparation kit's internal anchors, not organizer scoring thresholds.

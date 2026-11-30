@@ -1,5 +1,9 @@
 # Hackathon compliance checklist (updated 1 Nov 2026)
 
+> **Historical record (Meta AI hackathon, October–November 2026).** Kept unchanged for provenance. Licence
+> statements below describe that time: since 30 November 2026, OpenBridge is open source under the GNU AGPL-3.0
+> ([licensing](../LICENSING.md)). `CONTRIBUTIONS.md` and the hackathon licence files mentioned here were removed that day.
+
 Source-backed; each item names its source or is marked OPEN for the owner to
 verify in the accepted Official Rules / submission portal. Do not treat this
 file as authoritative over the official rules.
@@ -44,4 +48,4 @@ The submitted revision is the exact commit SHA the owner enters in the portal (r
 
 ## License clarification (participant-provided, 1 November 2026)
 
-The owner supplied a Cerebral Valley organizer clarification that **no OSI-approved license is required**, and public source-available licenses are acceptable if judges can access and run the submission. This is participant-provided organizer guidance, not an independently authenticated waiver. OpenBridge's current source-available license is [PolyForm Strict 1.0.0](../../LICENSE); judges receive a separate scoped [evaluation permission](../../LICENSES/HACKATHON_EVALUATION_PERMISSION.md). The repository must stay public, the demo instructions must work, and official hackathon entry terms continue to apply.
+The owner supplied a Cerebral Valley organizer clarification that **no OSI-approved license is required**, and public source-available licenses are acceptable if judges can access and run the submission. This is participant-provided organizer guidance, not an independently authenticated waiver. OpenBridge's current source-available license is [PolyForm Strict 1.0.0](../../LICENSE); judges receive a separate scoped evaluation permission. The repository must stay public, the demo instructions must work, and official hackathon entry terms continue to apply.

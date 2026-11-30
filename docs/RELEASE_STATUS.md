@@ -1,5 +1,9 @@
 # Release status and remaining work
 
+> **Historical record (Meta AI hackathon, October–November 2026).** Kept unchanged for provenance. Licence
+> statements below describe that time: since 30 November 2026, OpenBridge is open source under the GNU AGPL-3.0
+> ([licensing](LICENSING.md)). `CONTRIBUTIONS.md` and the hackathon licence files mentioned here were removed that day.
+
 > **Frozen at v0.3.2 (November 2026).** This page is the historical record of the v0.3.x jury releases; it is no
 > longer updated. For what shipped since (v0.4.0, v0.5.0 and later), see the [changelog](../CHANGELOG.md) and the
 > [roadmap](../ROADMAP.md). Test counts and statuses below are history, not current state.
