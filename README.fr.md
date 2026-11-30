@@ -1,6 +1,6 @@
 <h1 align="center">OpenBridge</h1>
 
-<p align="center">Faites travailler ensemble les appareils que vous avez déjà, même quand leurs marques ne l'ont jamais prévu.</p>
+<p align="center">Connectez les appareils que vous avez déjà, faites-les se piloter entre eux, et donnez-leur des fonctions qu'ils n'avaient pas.</p>
 
 <p align="center">
   <a href="https://toskaman.github.io/openbridge/try.html"><img src="https://img.shields.io/badge/Essayer-dans_le_navigateur-7c3aed?style=for-the-badge" alt="Essayer dans le navigateur"></a>
@@ -14,21 +14,20 @@
   <br><sub><a href="https://youtu.be/TZaxCcRmrLQ">Voir la démo</a> (3 min, YouTube, en anglais), filmée au téléphone sur les vrais appareils.</sub>
 </p>
 
-Sur mon bureau, il y a une TV Android, une Galaxy Watch, un aspirateur robot Tuya, une Freebox et quelques PC. Chacun a son application, et aucun ne parle aux autres. OpenBridge est le programme que j'ai écrit pour changer ça. Il tourne sur un PC du même réseau, trouve ces appareils et permet à l'un de piloter l'autre : la TV reçoit des boutons pour l'aspirateur, et la montre devient une télécommande pour la TV.
+Votre TV reçoit des boutons pour l'aspirateur robot. Votre montre devient une télécommande pour la TV. Les marques ne l'ont jamais prévu ; OpenBridge le fait avec les appareils que vous avez déjà.
 
-Vous demandez ce que vous voulez en une phrase, en français ou en anglais, par exemple « mets les boutons de l'aspirateur sur la TV ». OpenBridge vous montre ce qu'il va faire et attend votre accord. Après chaque action, il relit l'appareil pour vérifier que c'est vraiment fait, et vous pouvez annuler.
+Demandez en une phrase, en français ou en anglais : « mets les boutons de l'aspirateur sur la TV ». OpenBridge attend votre accord, vérifie sur l'appareil que c'est fait, et peut l'annuler.
 
-Un petit modèle d'IA, qui tourne sur votre propre PC, transforme votre phrase en boutons. Ce qui est permis est fixé par des règles dans le code : le modèle ne peut pas déverrouiller une porte ou désarmer une alarme, quoi que vous tapiez.
+Il tourne sur un PC chez vous, avec un petit modèle d'IA local. Des règles fixes dans le code décident de ce qui est permis : il ne déverrouillera jamais une porte et ne désarmera jamais une alarme.
 
-Ce qui marche sur du vrai matériel est listé [plus bas](#prouvé-sur-du-vrai-matériel). Si vous l'essayez avec autre chose, [dites-moi ce qui casse](https://github.com/toskaman/openbridge/issues).
+Je le développe seul et je le teste sur mes propres appareils : [voir ce qui marche sur du vrai matériel](#prouvé-sur-du-vrai-matériel). Vous l'avez essayé avec autre chose ? [Dites-moi ce qui casse](https://github.com/toskaman/openbridge/issues).
 
 ## OpenBridge et Home Assistant
 
-Home Assistant connecte des milliers d'appareils et lance les automatisations que vous configurez, par exemple « quand la porte s'ouvre, allume la lampe ». OpenBridge peut s'en servir comme source d'appareils ([guide, en anglais](docs/HOME_ASSISTANT.md)) et ajoute deux choses qu'il ne fait pas tout seul.
+Home Assistant lance les automatisations que vous configurez. OpenBridge peut utiliser ses appareils ([guide, en anglais](docs/HOME_ASSISTANT.md)) et ajoute ce qu'il n'a pas :
 
-D'abord, vous demandez une commande en une phrase et elle apparaît sur l'écran de votre choix : la TV, la montre, un téléphone ou les lunettes, sans tableau de bord à configurer. C'est comme ça que la TV a eu des boutons pour l'aspirateur dans la démo.
-
-Ensuite, chaque action est vérifiée sur l'appareil, et vous pouvez l'annuler pour revenir exactement à l'état d'avant. Home Assistant n'a pas d'annulation intégrée pour une action : il faut préparer une scène ou un script à l'avance.
+- de nouvelles commandes créées à partir d'une phrase, sur l'écran de votre choix (TV, montre, téléphone, lunettes), sans tableau de bord à construire ;
+- une vérification sur l'appareil après chaque action, et une annulation exacte. Home Assistant n'a pas d'annulation intégrée.
 
 ## Essayer en 2 minutes (sans matériel)
 

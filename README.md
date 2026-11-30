@@ -1,6 +1,6 @@
 <h1 align="center">OpenBridge</h1>
 
-<p align="center">Make the devices you already own work together, even when their brands never planned it.</p>
+<p align="center">Connect the devices you already own, let them control each other, and give them features they never had.</p>
 
 <p align="center">
   <a href="https://toskaman.github.io/openbridge/try.html"><img src="https://img.shields.io/badge/Try_it-in_your_browser-7c3aed?style=for-the-badge" alt="Try it in your browser"></a>
@@ -14,21 +14,20 @@
   <br><sub><a href="https://youtu.be/TZaxCcRmrLQ">Watch the demo</a> (3 min, YouTube), filmed with a phone on the real devices.</sub>
 </p>
 
-On my desk there is an Android TV, a Galaxy Watch, a Tuya robot vacuum, a Freebox and a few PCs. Each one has its own app, and none of them talk to each other. OpenBridge is the program I wrote to change that. It runs on a PC on the same network, finds those devices, and lets one control another: the TV gets buttons for the vacuum, and the watch becomes a remote for the TV.
+Your TV gets buttons for your robot vacuum. Your watch becomes a remote for the TV. The brands never planned it; OpenBridge does it with the devices you already have.
 
-You ask for what you want in a sentence, in English or French, for example "put the vacuum buttons on the TV". OpenBridge shows you what it is about to do and waits for your OK. After each action it reads the device again to check that it really happened, and you can undo it.
+Ask in a sentence, in English or French: "put the vacuum buttons on the TV". OpenBridge waits for your OK, checks on the device that it worked, and can undo it.
 
-A small AI model running on your own PC turns your sentence into buttons. What is allowed is set by fixed rules in the code, so the model cannot unlock a door or disarm an alarm, whatever you type.
+It runs on a PC at home, with a small local AI model. Fixed rules in the code decide what is allowed, so it will never unlock a door or disarm an alarm.
 
-What works on real hardware is listed [below](#proven-on-real-hardware). If you try it with something else, [tell me what breaks](https://github.com/toskaman/openbridge/issues).
+I build it alone and test it on my own devices: [see what works on real hardware](#proven-on-real-hardware). Tried it with something else? [Tell me what breaks](https://github.com/toskaman/openbridge/issues).
 
 ## OpenBridge and Home Assistant
 
-Home Assistant connects thousands of devices and runs the automations you set up, for example "when the door opens, turn on the lamp". OpenBridge can use it as a source of devices ([guide](docs/HOME_ASSISTANT.md)) and adds two things it does not do on its own.
+Home Assistant runs the automations you set up. OpenBridge can use its devices ([guide](docs/HOME_ASSISTANT.md)) and adds what it doesn't have:
 
-First, you ask for a control in a sentence and it appears on the screen you choose: the TV, the watch, a phone or the glasses, with no dashboard to set up. That is how the TV got buttons for the vacuum in the demo.
-
-Second, every action is checked on the device afterwards and can be undone, back to exactly how it was. Home Assistant has no built-in undo for an action; you have to prepare a scene or a script in advance.
+- new controls made from a sentence, on the screen you pick (TV, watch, phone, glasses), with no dashboard to build;
+- a check on the device after every action, and an exact undo. Home Assistant has no built-in undo.
 
 ## Try it in 2 minutes (no hardware needed)
 
