@@ -166,6 +166,11 @@ There is also a longer [film about the project](https://youtu.be/4pzGeubs1A0) (3
 
 More detail: [why OpenBridge, and what is already built](docs/WHY_OPENBRIDGE.md).
 
+<p align="center">
+  <img src="docs/assets/readme/interop-demo.svg" alt="Animated demo: a watch, tablet, laptop, phone, fridge, VR headset and smart glasses gain new skills and drive lights, a coffee machine, a smart plug and a robot vacuum" width="100%">
+  <br><sub><i>Some scenes are concept previews. What is verified on real hardware is listed under <a href="#proven-on-real-hardware">Proven on real hardware</a>.</i></sub>
+</p>
+
 ## Proven on real hardware
 
 | Device | What OpenBridge does with it | Tested on |

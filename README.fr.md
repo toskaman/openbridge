@@ -166,6 +166,11 @@ Il existe aussi un [film plus long sur le projet](https://youtu.be/4pzGeubs1A0) 
 
 Plus de détails (en anglais) : [pourquoi OpenBridge, et ce qui existe déjà](docs/WHY_OPENBRIDGE.md).
 
+<p align="center">
+  <img src="docs/assets/readme/interop-demo.svg" alt="Animation : une montre, une tablette, un PC portable, un téléphone, un frigo, un casque VR et des lunettes connectées gagnent de nouvelles fonctions et pilotent des lampes, une machine à café, une prise et un aspirateur robot" width="100%">
+  <br><sub><i>Certaines scènes sont des concepts. Ce qui est vérifié sur du vrai matériel est listé dans <a href="#prouvé-sur-du-vrai-matériel">Prouvé sur du vrai matériel</a>.</i></sub>
+</p>
+
 ## Prouvé sur du vrai matériel
 
 | Appareil | Ce qu'OpenBridge en fait | Testé sur |
