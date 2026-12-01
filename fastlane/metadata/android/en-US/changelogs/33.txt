@@ -1,0 +1,1 @@
+The Devices page now shows how the PC can reach this device, including its Wi-Fi address, USB-ADB link, and mDNS announcement. The relay also reports its available transport endpoints directly to the PC.

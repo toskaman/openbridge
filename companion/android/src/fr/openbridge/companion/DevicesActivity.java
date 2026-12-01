@@ -38,7 +38,7 @@ public class DevicesActivity extends Activity {
     private int lookRev;
     private final Handler h = new Handler(Looper.getMainLooper());
     private LinearLayout box, selfBox;
-    private TextView age, wifiLine, relayLine, battLine;
+    private TextView age, wifiLine, relayLine, battLine, linkLine, mdnsLine;
     private Button selfBtn;
     private volatile boolean selfTesting;
     private String shown = "";
@@ -59,6 +59,8 @@ public class DevicesActivity extends Activity {
         relayLine.setText("○ :" + RelayServer.PORT + "  ·  " + L.t("checking…"));
         relayLine.setTextColor(Look.MUTED);
         battLine = metricRow(tc, L.t("Battery"), true);
+        linkLine = metricRow(tc, L.t("Link"), true);
+        mdnsLine = metricRow(tc, L.t("mDNS"), true);
         Look.add(col, tc, 0);
 
         // ---- quick actions ----
@@ -284,6 +286,19 @@ public class DevicesActivity extends Activity {
             relayLine.setText((ok ? "● " : "○ ") + ":" + RelayServer.PORT + "  ·  "
                     + (ok ? L.t("listening") : L.t("not running")));
             relayLine.setTextColor(ok ? Look.OK : Look.MUTED);
+            try {
+                JSONObject tr = Transports.status(DevicesActivity.this, r.isNsdOn(), ok);
+                JSONObject wifi = tr.optJSONObject("wifi");
+                JSONObject usb = tr.optJSONObject("usb_adb");
+                String ip = wifi != null ? wifi.optString("ip", "") : "";
+                boolean wifiOn = wifi != null && wifi.optBoolean("connected", false);
+                boolean usbReady = usb != null && usb.optBoolean("enabled", false) && usb.optBoolean("connected", false);
+                linkLine.setText(!ip.isEmpty() ? (ip + ":" + Transports.RELAY_PORT)
+                        : usbReady ? "USB-ADB"
+                        : wifiOn ? L.t("LAN only")
+                        : L.t("Offline"));
+                mdnsLine.setText(tr.optBoolean("mdns", false) ? L.t("announced") : L.t("Off"));
+            } catch (Exception ignored) { }
             JSONArray cards = r.cards();
             GlassesLink g = r.glasses();
             boolean wide = isWide();

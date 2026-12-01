@@ -518,6 +518,8 @@ final class RelayServer {
     }
 
     /** True while the relay's accept loop is live on PORT in this process. */
+    boolean isNsdOn() { return nsdListener != null; }
+
     boolean isRunning() {
         return running && listening;
     }
@@ -1079,7 +1081,7 @@ final class RelayServer {
         if (module("sensors")) caps.put("phone_sensors");
         boolean tv = ctx.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
         boolean watch = ctx.getPackageManager().hasSystemFeature("android.hardware.type.watch");
-        return new JSONObject().put("capabilities", caps).put("permissions", perms).put("battery_powered", !tv)
+        return new JSONObject().put("capabilities", caps).put("permissions", perms).put("transports", Transports.status(ctx, nsdListener != null, isRunning())).put("battery_powered", !tv)
                 .put("sdk", Build.VERSION.SDK_INT).put("television", tv).put("watch", watch)
                 .put("form_factor", watch ? "watch" : (tv ? "tv" : "phone")).put("full_control", fullControl())
                 .put("language", L.resolved(ctx)).put("modules", modules()).put("profile", Profiles.current(ctx))

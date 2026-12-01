@@ -118,6 +118,9 @@ final class L {
         FR.put("Appearance", "Apparence");
         FR.put("Theme", "Thème");
         FR.put("Button shape", "Forme des boutons");
+        FR.put("mDNS", "mDNS");
+        FR.put("LAN only", "R\u00e9seau local");
+        FR.put("announced", "annonc\u00e9");
         FR.put("Aegis HUD uses fixed angular corners.", "Aegis HUD utilise des coins anguleux fixes.");
         FR.put("Pill", "Pilule");
         FR.put("Rounded", "Arrondi");
