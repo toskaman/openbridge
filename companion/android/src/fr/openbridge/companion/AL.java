@@ -21,6 +21,10 @@ final class AL {
     }
 
     static byte[] luma(int level) { return frame(0x10, new byte[]{(byte) Math.max(0, Math.min(15, level))}); }
+    /** Enable/disable Ambient Light Sensor auto-brightness only (cmd 0x22, persisted by firmware). */
+    static byte[] autoBright(boolean on) {
+        return frame(0x22, new byte[]{(byte) (on ? 1 : 0)});
+    }
     static byte[] clear() { return frame(0x01, new byte[0]); }
     static byte[] hold(boolean flush) { return frame(0x39, new byte[]{(byte) (flush ? 1 : 0)}); }
     static byte[] grey(int level) { return frame(0x30, new byte[]{(byte) Math.max(0, Math.min(15, level))}); }

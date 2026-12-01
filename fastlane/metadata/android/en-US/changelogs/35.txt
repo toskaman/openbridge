@@ -1,0 +1,1 @@
+A new auto-brightness toggle lets you disable the glasses' light sensor in dark rooms for full manual slider control. Connecting to the glasses now clears the stale on-lens banner and applies your saved brightness right away.

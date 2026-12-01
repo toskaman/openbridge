@@ -4,6 +4,7 @@ The newest changes first. Planned work is in the [roadmap](ROADMAP.md).
 
 ## Unreleased
 
+- Companion 0.35.0: glasses auto-brightness toggle (manual slider control in dark rooms); connect clears stale on-lens banner and applies saved brightness.
 - Fixed PC-to-relay Bluetooth scans over Wi-Fi failing with a misleading replay error by giving scans a timeout covering their full duration on every URL while keeping fail-fast timeouts for short operations.
 - Companion 0.34.0: Settings toggle for relay keep-awake (CPU + Wi-Fi locks) with immediate apply while serving.
 - Companion 0.33.0: transport endpoint detection (Devices Link/mDNS rows, transports in relay status for PC failover); no Bluetooth PC-link transport (Wi-Fi/mDNS + ADB cover all cases).
