@@ -1,0 +1,1 @@
+La page Appareils indique dÃ©sormais comment le PC peut joindre cet appareil (adresse Wi-Fi, lien USB-ADB et annonce mDNS). Le relais signale aussi ses points de connexion disponibles directement au PC.
