@@ -23,6 +23,7 @@ import android.speech.tts.UtteranceProgressListener;
 import android.text.Editable;
 import android.text.SpannableString;
 import android.text.Spanned;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.text.style.ForegroundColorSpan;
 import android.util.TypedValue;
@@ -122,7 +123,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
             new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault());
     private TextView flowOut, flowIn;
     // Wide-tablet command center: status ribbon + embedded device rows (built only when Look.wide()).
-    private TextView ribPc, ribWifi, ribProf, ribBatt, ribGlas;
+    private TextView ribPc, ribWifi, ribProf, ribBatt, ribGlas, ribRelay;
     private LinearLayout devBox;
     private String devKey = "";
     private Button flowsBtn, oracleBtn;
@@ -209,6 +210,24 @@ public class MainActivity extends Activity implements RelayServer.Ui {
             header.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             header.addView(chip);
         }
+        // Settings entry point, always one tap away (the pages grid sits far below on tablets).
+        Button gearBtn = button("", PillIcon.GEAR, CYAN, STYLE_NORMAL);
+        gearBtn.setContentDescription(L.t("Settings"));
+        gearBtn.setGravity(Gravity.CENTER);   // icon-only: center the gear, drop the text padding
+        int gp = dp(12);
+        gearBtn.setPadding(gp, dp(8), gp, dp(8));
+        gearBtn.setCompoundDrawablePadding(0);
+        gearBtn.setMinHeight(dp(48)); gearBtn.setMinimumHeight(dp(48));
+        gearBtn.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        if (watch) {
+            LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            glp.topMargin = dp(6); glp.gravity = Gravity.CENTER_HORIZONTAL;
+            header.addView(gearBtn, glp);
+        } else {
+            LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            glp.leftMargin = dp(8);
+            header.addView(gearBtn, glp);
+        }
 
         orb = new VoiceOrbView(this);
         orb.setLight(LIGHT);
@@ -260,6 +279,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         LinearLayout.LayoutParams sendLp = new LinearLayout.LayoutParams(gs, gs); sendLp.leftMargin = gGap;
         bar.addView(send, sendLp);
         commandResult = text("", HUD ? 12 : 13, false, MUTED); commandResult.setGravity(Gravity.CENTER); commandResult.setPadding(0, dp(8), 0, 0);
+        commandResult.setMaxLines(2); commandResult.setEllipsize(TextUtils.TruncateAt.END);
         if (HUD) commandResult.setTypeface(Typeface.MONOSPACE);
 
         // ---- live flows: legend + toggle ---------------------------------------------------------------
@@ -271,6 +291,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         for (TextView tv0 : new TextView[]{flowOut, flowIn}) {
             int col = tv0 == flowOut ? FlowOverlayView.C_OUT : FlowOverlayView.C_IN;
             tv0.setPadding(dp(12), dp(6), dp(12), dp(6));
+            tv0.setMaxLines(2); tv0.setEllipsize(TextUtils.TruncateAt.END);   // narrow rails wrap instead of clipping
             if (HUD) {
                 tv0.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
                 tv0.setLetterSpacing(0.04f);
@@ -539,8 +560,9 @@ public class MainActivity extends Activity implements RelayServer.Ui {
             // Top status ribbon: PC · Wi-Fi · profile · battery · glasses.
             LinearLayout ribbon = card();
             LinearLayout rrow = new LinearLayout(this); rrow.setOrientation(LinearLayout.HORIZONTAL);
-            ribPc = ribCell(rrow); ribWifi = ribCell(rrow); ribProf = ribCell(rrow);
-            ribBatt = ribCell(rrow); ribGlas = ribCell(rrow);
+            ribPc = ribCell(rrow, L.t("PC")); ribWifi = ribCell(rrow, L.t("Wi-Fi"));
+            ribProf = ribCell(rrow, L.t("Profile")); ribBatt = ribCell(rrow, L.t("Battery"));
+            ribGlas = ribCell(rrow, L.t("Glasses")); ribRelay = ribCell(rrow, L.t("Relay"));
             ribbon.addView(rrow);
             root.addView(ribbon);
             LinearLayout split = new LinearLayout(this); split.setOrientation(LinearLayout.HORIZONTAL);
@@ -1535,12 +1557,19 @@ public class MainActivity extends Activity implements RelayServer.Ui {
     }
     private void setTile(TextView value, TextView dot, String s, int color) { value.setText(s); dot.setTextColor(color); }
 
-    /** Wide ribbon cell: small label over a bold value, equal widths. */
-    private TextView ribCell(LinearLayout row) {
+    /** Wide ribbon cell: micro label over a bold value, equal widths, single line each. */
+    private TextView ribCell(LinearLayout row, String label) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
+        TextView k = text(label.toUpperCase(java.util.Locale.ROOT), 10, true, MUTED);
+        k.setGravity(Gravity.CENTER_HORIZONTAL);
+        k.setSingleLine(true);
+        if (HUD) k.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        c.addView(k);
         TextView v = text("—", 14, true, TEXT);
         v.setGravity(Gravity.CENTER_HORIZONTAL);
+        v.setSingleLine(true);
+        v.setEllipsize(TextUtils.TruncateAt.END);
         c.addView(v);
         row.addView(c, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         return v;
@@ -1560,6 +1589,9 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         ribBatt.setText(battPct());
         ribGlas.setText(L.t("READY".equals(relay.glasses().state()) ? "connected" : "not connected"));
         ribGlas.setTextColor("READY".equals(relay.glasses().state()) ? OK : MUTED);
+        boolean run = relay.isRunning();
+        ribRelay.setText(":" + RelayServer.PORT + " " + L.t(run ? "listening" : "Off"));
+        ribRelay.setTextColor(run ? OK : MUTED);
     }
 
     private String battPct() {
