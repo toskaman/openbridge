@@ -176,6 +176,15 @@ public class SettingsActivity extends Activity {
         stm.setOnClickListener(v -> { boolean on = !(Boolean) v.getTag(); StationMode.set(this, on); Look.setToggle(stm, L.t("Station mode (desk display)"), on); });
         stc.addView(stm);
         Look.add(stc, Look.text(this, L.t("Keeps the screen on; dims to a clock after 10 idle minutes."), 12, false, Look.FAINT), 8);
+        Button rka = Look.toggle(this, L.t("Keep relay awake (CPU + Wi-Fi)"), BgPrefs.get(this, BgPrefs.KEY_RELAY_AWAKE, true));
+        rka.setOnClickListener(v -> {
+            boolean on = !(Boolean) v.getTag();
+            BgPrefs.set(this, BgPrefs.KEY_RELAY_AWAKE, on);
+            Look.setToggle(rka, L.t("Keep relay awake (CPU + Wi-Fi)"), on);
+            if (RelayService.running(this)) RelayService.start(this);
+        });
+        Look.add(stc, rka, 12);
+        Look.add(stc, Look.text(this, L.t("Uses more battery; keeps the relay reachable with the screen off."), 12, false, Look.FAINT), 8);
         cards.add(stc);
 
         // ---- more ----

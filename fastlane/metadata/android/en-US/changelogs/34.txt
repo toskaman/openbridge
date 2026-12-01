@@ -1,0 +1,1 @@
+A new Settings toggle lets you keep the relay awake (CPU and Wi-Fi) with the screen off, or turn it off to save battery. Changes apply immediately while the relay is running.

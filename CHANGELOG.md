@@ -4,6 +4,7 @@ The newest changes first. Planned work is in the [roadmap](ROADMAP.md).
 
 ## Unreleased
 
+- Companion 0.34.0: Settings toggle for relay keep-awake (CPU + Wi-Fi locks) with immediate apply while serving.
 - Companion 0.33.0: transport endpoint detection (Devices Link/mDNS rows, transports in relay status for PC failover); no Bluetooth PC-link transport (Wi-Fi/mDNS + ADB cover all cases).
 - Companion 0.32.0: full background operation (relay, glasses remote, sensors, wake word survive screen-off, Doze and reboot via persisted toggles + BootReceiver), wake/Wi-Fi locks while serving, battery-optimization exemption prompt, notification-listener rebind.
 - README (EN/FR) rewritten in plain words after reader feedback, checked against Wikipedia's "Signs of AI writing": the project explained from the devices it runs on, a "Do I need this if I use Home Assistant?" answer, jargon replaced (read-back, exact Undo, consent), no slogan, hero banner, stats table or concept animation (files kept), no bold-label lists. Partner strip and cards (ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient, ChinaPC) unchanged; ChinaPC W6 added to the hardware table as "hardware on its way".
