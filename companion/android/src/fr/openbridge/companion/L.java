@@ -18,6 +18,8 @@ final class L {
     private static final Map<String, String> FR = new HashMap<>();
 
     static {
+        // ---- 0.30: header settings, ribbon labels ----
+        FR.put("PC", "PC");
         // ---- 0.28: relay replies localized ----
         FR.put("Not paired with a PC", "Non appairé à un PC");
         FR.put("This control is no longer authorized", "Ce contrôle n'est plus autorisé");
