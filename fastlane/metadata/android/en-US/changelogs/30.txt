@@ -1,0 +1,1 @@
+Toggle switches now keep their On/Off badge on a single line, and theme descriptions are fully readable. The button-shape setting hides automatically under the Aegis HUD theme, which uses fixed angular corners.

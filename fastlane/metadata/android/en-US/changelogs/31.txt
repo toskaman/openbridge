@@ -1,0 +1,1 @@
+The voice orb animation is smoother and uses less battery, while keeping the exact same look.

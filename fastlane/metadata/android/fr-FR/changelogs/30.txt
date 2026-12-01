@@ -1,0 +1,1 @@
+Les interrupteurs gardent dÃ©sormais leur badge ActivÃ©/DÃ©sactivÃ© sur une seule ligne, et les descriptions des thÃ¨mes sont entiÃ¨rement lisibles. Le rÃ©glage de forme des boutons se masque automatiquement sous le thÃ¨me Aegis HUD, qui utilise des coins anguleux fixes.
