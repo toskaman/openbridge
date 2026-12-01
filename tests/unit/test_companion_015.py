@@ -32,7 +32,7 @@ class CompanionTests(unittest.TestCase):
         m = MANIFEST.read_text(encoding='utf-8')
         for name in NEW_FILES[:14]:
             self.assertIn('android:name=".%s"' % name, m, name)
-        self.assertRegex(m, r'android:versionName="0\.(1[5-9]|2[0-9])\.\d+"')      # 0.15 screens stay declared in later versions
+        self.assertRegex(m, r'android:versionName="0\.(1[5-9]|2[0-9]|3[0-9])\.\d+"')      # 0.15 screens stay declared in later versions
 
     def test_relay_operations_match(self):
         from src.fabric import relay as R
