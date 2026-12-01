@@ -250,10 +250,11 @@ final class Look {
 
     static void setToggle(Button b, String label, boolean on) {
         String safeLabel = (label != null) ? label : "";
+        String state = (on ? L.t("On") : L.t("Off")).replace(' ', '\u00a0');
         String indicator = HUD
-                ? (on ? ("[■ " + L.t("On").toUpperCase(Locale.ROOT) + "]")
-                      : ("[□ " + L.t("Off").toUpperCase(Locale.ROOT) + "]"))
-                : (on ? ("● " + L.t("On")) : ("○ " + L.t("Off")));
+                ? (on ? ("[\u25a0\u00a0" + state.toUpperCase(Locale.ROOT) + "]")
+                      : ("[\u25a1\u00a0" + state.toUpperCase(Locale.ROOT) + "]"))
+                : (on ? ("\u25cf\u00a0" + state) : ("\u25cb\u00a0" + state));
         String full = safeLabel + "   " + indicator;
         SpannableString styled = new SpannableString(full);
         int split = safeLabel.length();
