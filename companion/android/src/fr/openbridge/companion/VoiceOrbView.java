@@ -63,6 +63,33 @@ public class VoiceOrbView extends View {
     private float hudLastCx = -1f, hudLastCy = -1f, hudLastBaseR = -1f;
     private final float density;
 
+    // ---- Shader caches & precomputed ribbon tables (perf: no per-frame shader/array allocs) ----
+    private static final int RIBBON_STEPS = 72;
+    private static final float SHADER_EPS = 0.5f;
+    private static final float[] HALO_STOPS = {0f, 0.45f, 1f};
+    private static final float[] CORE_STOPS = {0f, 0.35f, 1f};
+    private static final float[] FADE_STOPS = {0f, 0.3f, 0.7f, 1f};
+    private static final float[] RIBBON_U = new float[RIBBON_STEPS + 1];
+    private static final float[] RIBBON_ENV = new float[RIBBON_STEPS + 1];
+
+    static {
+        for (int j = 0; j <= RIBBON_STEPS; j++) {
+            float u = -1f + 2f * j / RIBBON_STEPS;
+            RIBBON_U[j] = u;
+            RIBBON_ENV[j] = (float) Math.pow(4f / (4f + Math.pow(u * 2.2f, 4)), 4);
+        }
+    }
+
+    private final Shader[] radialShaders = new Shader[2];
+    private final float[] radialCx = new float[2], radialCy = new float[2], radialR = new float[2];
+    private final int[] radialC0 = new int[2], radialC1 = new int[2];
+    private final int[] radialColors = new int[3];
+
+    private final Shader[] fadeShaders = new Shader[6];
+    private final float[] fadeCx = new float[6], fadeSpan = new float[6];
+    private final int[] fadeColor = new int[6];
+    private final int[] fadeColors = new int[4];
+
     public VoiceOrbView(Context c) {
         super(c);
         density = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 1, c.getResources().getDisplayMetrics());
@@ -156,9 +183,9 @@ public class VoiceOrbView extends View {
 
         // Ambient halo
         float haloR = R * (2.0f + 0.5f * energy);
-        glow.setShader(new RadialGradient(cx, cy, haloR,
-                new int[]{argb(0.34f + 0.3f * energy, dcol[1]), argb(0.12f + 0.1f * energy, dcol[0]), Color.TRANSPARENT},
-                new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+        int haloC0 = argb(0.34f + 0.3f * energy, dcol[1]);
+        int haloC1 = argb(0.12f + 0.1f * energy, dcol[0]);
+        glow.setShader(radialCached(0, cx, cy, haloR, haloC0, haloC1, HALO_STOPS));
         c.drawCircle(cx, cy, haloR, glow);
 
         // Expanding event ring
@@ -195,9 +222,9 @@ public class VoiceOrbView extends View {
 
         // Inner core
         float coreR = R * (0.62f + 0.18f * level);
-        fill.setShader(new RadialGradient(cx, cy, coreR,
-                new int[]{argb(0.55f + 0.35f * level, mixWhite(dcol[2], 0.55f)), argb(0.30f, dcol[0]), Color.TRANSPARENT},
-                new float[]{0f, 0.35f, 1f}, Shader.TileMode.CLAMP));
+        int coreC0 = argb(0.55f + 0.35f * level, mixWhite(dcol[2], 0.55f));
+        int coreC1 = argb(0.30f, dcol[0]);
+        fill.setShader(radialCached(1, cx, cy, coreR, coreC0, coreC1, CORE_STOPS));
         c.drawCircle(cx, cy, coreR, fill);
         fill.setShader(null);
 
@@ -208,24 +235,24 @@ public class VoiceOrbView extends View {
             float freq = 1.6f + r * 0.55f, speed = 2.4f + r * 1.3f, ph = r * 2.1f;
             float a = ribbonAmp * (1f - r * 0.22f);
             path.reset();
-            int steps = 72;
-            for (int j = 0; j <= steps; j++) {
-                float u = -1f + 2f * j / steps;
-                float env = (float) Math.pow(4f / (4f + Math.pow(u * 2.2f, 4)), 4);
-                float yv = (float) Math.sin(u * Math.PI * freq + t * speed + ph) * a * env;
+            for (int j = 0; j <= RIBBON_STEPS; j++) {
+                float u = RIBBON_U[j];
+                float yv = (float) Math.sin(u * Math.PI * freq + t * speed + ph) * a * RIBBON_ENV[j];
                 float px = cx + u * span;
                 if (j == 0) path.moveTo(px, cy + yv); else path.lineTo(px, cy + yv);
             }
-            for (int j = steps; j >= 0; j--) {
-                float u = -1f + 2f * j / steps;
-                float env = (float) Math.pow(4f / (4f + Math.pow(u * 2.2f, 4)), 4);
-                float yv = (float) Math.sin(u * Math.PI * freq + t * speed + ph + 0.9f) * a * env * 0.35f;
+            for (int j = RIBBON_STEPS; j >= 0; j--) {
+                float u = RIBBON_U[j];
+                float yv = (float) Math.sin(u * Math.PI * freq + t * speed + ph + 0.9f) * a * RIBBON_ENV[j] * 0.35f;
                 path.lineTo(cx + u * span, cy - yv);
             }
             path.close();
-            fill.setShader(fade(cx, span, argb(0.22f + 0.25f * level, dcol[r])));
+            int fillCol = argb(0.22f + 0.25f * level, dcol[r]);
+            int strokeCol = argb(0.45f + 0.4f * level, mixWhite(dcol[r], 0.25f));
+            fill.setShader(fadeCached(r * 2, cx, span, fillCol));
             c.drawPath(path, fill);
-            stroke.setShader(fade(cx, span, argb(0.45f + 0.4f * level, mixWhite(dcol[r], 0.25f)))); stroke.setStrokeWidth(density * 1.4f);
+            stroke.setShader(fadeCached(r * 2 + 1, cx, span, strokeCol));
+            stroke.setStrokeWidth(density * 1.4f);
             c.drawPath(path, stroke);
             fill.setShader(null); stroke.setShader(null);
         }
@@ -334,10 +361,44 @@ public class VoiceOrbView extends View {
         c.drawLines(hudCardinals, hudPaint);
     }
 
-    /** Horizontal fade so ribbons melt into the halo instead of ending in a hard line. */
-    private static Shader fade(float cx, float span, int color) {
-        int clear = color & 0x00FFFFFF;
-        return new LinearGradient(cx - span, 0, cx + span, 0, new int[]{clear, color, color, clear}, new float[]{0f, 0.3f, 0.7f, 1f}, Shader.TileMode.CLAMP);
+    /** Cached radial gradient (slot 0 = halo, slot 1 = core); rebuilds only on >0.5px geometry or colour change. */
+    private Shader radialCached(int slot, float cx, float cy, float r, int c0, int c1, float[] stops) {
+        if (radialShaders[slot] == null
+                || Math.abs(cx - radialCx[slot]) > SHADER_EPS
+                || Math.abs(cy - radialCy[slot]) > SHADER_EPS
+                || Math.abs(r - radialR[slot]) > SHADER_EPS
+                || c0 != radialC0[slot]
+                || c1 != radialC1[slot]) {
+            radialCx[slot] = cx;
+            radialCy[slot] = cy;
+            radialR[slot] = r;
+            radialC0[slot] = c0;
+            radialC1[slot] = c1;
+            radialColors[0] = c0;
+            radialColors[1] = c1;
+            radialColors[2] = Color.TRANSPARENT;
+            radialShaders[slot] = new RadialGradient(cx, cy, r, radialColors, stops, Shader.TileMode.CLAMP);
+        }
+        return radialShaders[slot];
+    }
+
+    /** Cached horizontal fade (slots 0..5 = 3 ribbons x fill/stroke); rebuilds only on >0.5px geometry or colour change. */
+    private Shader fadeCached(int slot, float cx, float span, int color) {
+        if (fadeShaders[slot] == null
+                || Math.abs(cx - fadeCx[slot]) > SHADER_EPS
+                || Math.abs(span - fadeSpan[slot]) > SHADER_EPS
+                || color != fadeColor[slot]) {
+            fadeCx[slot] = cx;
+            fadeSpan[slot] = span;
+            fadeColor[slot] = color;
+            int clear = color & 0x00FFFFFF;
+            fadeColors[0] = clear;
+            fadeColors[1] = color;
+            fadeColors[2] = color;
+            fadeColors[3] = clear;
+            fadeShaders[slot] = new LinearGradient(cx - span, 0, cx + span, 0, fadeColors, FADE_STOPS, Shader.TileMode.CLAMP);
+        }
+        return fadeShaders[slot];
     }
 
     // ---- colour helpers ---------------------------------------------------------------------------
