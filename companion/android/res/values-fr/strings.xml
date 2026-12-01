@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_desc">Lunettes : retour, ouvrir, suivant, Oracle</string>
+    <string name="tile_ask">Parler à OpenBridge</string>
+    <string name="tile_relay">Relais Bridge</string>
+    <string name="shortcut_voice">Voix</string>
+    <string name="shortcut_devices">Appareils</string>
+    <string name="shortcut_glasses">Lunettes</string>
+    <string name="dash_desc">Station : lien PC et appareils en direct</string>
+</resources>

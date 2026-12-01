@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_desc">Glasses: back, open, next, Oracle</string>
+    <string name="tile_ask">Ask OpenBridge</string>
+    <string name="tile_relay">Bridge relay</string>
+    <string name="shortcut_voice">Voice</string>
+    <string name="shortcut_devices">Devices</string>
+    <string name="shortcut_glasses">Glasses</string>
+    <string name="dash_desc">Station: PC link and live devices</string>
 </resources>

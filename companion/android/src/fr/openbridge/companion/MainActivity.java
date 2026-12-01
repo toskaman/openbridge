@@ -4,9 +4,12 @@ import android.app.Activity;
 import android.bluetooth.BluetoothAdapter;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
@@ -18,7 +21,10 @@ import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.text.Editable;
+import android.text.SpannableString;
+import android.text.Spanned;
 import android.text.TextWatcher;
+import android.text.style.ForegroundColorSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -45,14 +51,35 @@ serving in the background once started (foreground service, notification shown).
 foreground-only by design: opening the app is the owner's consent to scan.
  */
 public class MainActivity extends Activity implements RelayServer.Ui {
-    // ---- palette -------------------------------------------------------------------------------------
-    private static final int BG_TOP = Color.rgb(3, 5, 14), BG_BOTTOM = Color.rgb(12, 10, 30),
-            GLASS = Color.argb(20, 255, 255, 255), GLASS_HI = Color.argb(34, 255, 255, 255), GLASS_LINE = Color.argb(36, 255, 255, 255),
-            TEXT = Color.rgb(236, 240, 255), MUTED = Color.rgb(138, 148, 182), FAINT = Color.rgb(92, 100, 132),
-            CYAN = Color.rgb(0, 229, 255), VIOLET = Color.rgb(140, 100, 255), MAGENTA = Color.rgb(255, 79, 216),
-            OK = Color.rgb(105, 240, 174), WARN = Color.rgb(255, 183, 77), INK = Color.rgb(6, 8, 18),
-            ERR = Color.rgb(255, 82, 82);
+    // ---- palette (instance fields: loaded from Settings > Appearance in onCreate) ---------------------------
+    private int BG_TOP, BG_MID, BG_BOTTOM, GLASS, GLASS_HI, GLASS_LINE, BTN_FILL, BTN_FILL_OFF,
+            TEXT, MUTED, FAINT, CYAN, VIOLET, MAGENTA, OK, WARN, INK, ERR, DANGER_INK, FOCUS_RING, BTN_R;
+    private boolean LIGHT, HUD;
+    private int lookRev;
+
+    private void loadTheme() {
+        Themes.Theme t = Themes.apply(this);
+        BG_TOP = t.bgTop; BG_MID = t.bgMid; BG_BOTTOM = t.bgBottom;
+        GLASS = t.glass; GLASS_LINE = t.glassLine;
+        BTN_FILL = Look.BTN_FILL; BTN_FILL_OFF = Look.BTN_FILL_OFF;
+        GLASS_HI = t.light ? GLASS : BTN_FILL;
+        TEXT = t.text; MUTED = t.muted; FAINT = t.faint;
+        CYAN = t.accent; VIOLET = t.accent2; MAGENTA = t.accent2;
+        OK = t.ok; WARN = t.warn; INK = t.ink; ERR = t.err;
+        DANGER_INK = t.light ? t.err : Look.mix(t.err, t.text, 0.18f);
+        FOCUS_RING = t.light ? t.accent : Look.mix(t.accent, t.text, 0.22f);
+        BTN_R = Themes.btnRadius(this);
+        LIGHT = t.light;
+        HUD = Look.HUD;
+    }
+
+    /** Tonal surface step derived from GLASS toward TEXT (opaque, hue-consistent on dark and light themes). */
+    private int glassA(int alpha) {
+        return Look.mix(GLASS, TEXT, Math.max(0f, Math.min(1f, alpha / 255f)));
+    }
     private static final int STYLE_NORMAL = 0, STYLE_PRIMARY = 1, STYLE_TOGGLE = 2, STYLE_DANGER = 3;
+    /** UI-thread only: SimpleDateFormat is not thread-safe; accessed exclusively inside runOnUiThread in log(). */
+    private static final SimpleDateFormat LOG_TIME = new SimpleDateFormat("HH:mm:ss", Locale.getDefault());
 
     private RelayServer relay;
     private boolean tv, watch;
@@ -65,7 +92,8 @@ public class MainActivity extends Activity implements RelayServer.Ui {
     private GlyphButton mic, send;
     private TextView commandResult;
     // Pairing
-    private LinearLayout codeCard, scanRow;
+    private LinearLayout codeCard, scanRow, pairGuide;
+    private TextView pairWifi;
     private TextView code, codeHint;
     private static final int QR_SCAN = 41;
     // Controls
@@ -85,7 +113,18 @@ public class MainActivity extends Activity implements RelayServer.Ui {
     private ScrollView scroll;
     // Live data flows
     private FlowOverlayView flows;
+    // Station ambient view (station mode + 10 idle minutes): clock + status + alerts over a black screen.
+    private View contentView, ambientView;
+    private TextView ambientClock, ambientStatus;
+    private long lastTouch;
+    private boolean inAmbient;
+    private static final java.text.SimpleDateFormat AMBIENT_CLOCK =
+            new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault());
     private TextView flowOut, flowIn;
+    // Wide-tablet command center: status ribbon + embedded device rows (built only when Look.wide()).
+    private TextView ribPc, ribWifi, ribProf, ribBatt, ribGlas;
+    private LinearLayout devBox;
+    private String devKey = "";
     private Button flowsBtn, oracleBtn;
     private LinearLayout glassesRow;
 
@@ -97,28 +136,65 @@ public class MainActivity extends Activity implements RelayServer.Ui {
     // Voice capture
     private static final int VOICE_PERM = 11;
     private static final int VOICE_RATE = 16000, VOICE_MAX_S = 15;
-    private AudioRecord recorder;
     private Thread recordThread;
     private volatile boolean recording;
+    private volatile int recordGen;
     private TextToSpeech tts;
     private final Handler h = new Handler(android.os.Looper.getMainLooper());
+    private boolean started;
+    private final Runnable flowsLoop = new Runnable() {
+        @Override public void run() {
+            if (!started || isFinishing() || isDestroyed()) return;
+            renderFlows();
+            if (started && !isFinishing() && !isDestroyed()) h.postDelayed(this, 300);
+        }
+    };
+    private final Runnable orbLoop = new Runnable() {
+        int tick;
+        @Override public void run() {
+            if (!started || isFinishing() || isDestroyed()) return;
+            if (++tick % 5 == 0) { String s = relay.expirePending(); if (s != null) { resultText.setText(s); log(s); orb.pulse(); } renderBusy(); refreshDevRows(false); if (tick % 30 == 0) refreshRibbon(); }
+            updateOrb();
+            if (inAmbient) updateAmbient();
+            else if (StationMode.on(MainActivity.this) && lastTouch > 0
+                    && android.os.SystemClock.uptimeMillis() - lastTouch > 600_000) enterAmbient();
+            if (started && !isFinishing() && !isDestroyed()) h.postDelayed(this, 1000);
+        }
+    };
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         L.init(this);                                   // Settings > Language / Langue: Auto, Français, English
+        loadTheme();                                    // Settings > Appearance: theme + button shape
+        lookRev = Themes.epoch();
         tv = getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
         watch = getPackageManager().hasSystemFeature("android.hardware.type.watch");
         relay = RelayServer.get(this, this);
-        getWindow().setStatusBarColor(BG_TOP);
-        getWindow().setNavigationBarColor(BG_BOTTOM);
+        styleSystemBars();
 
         // ---- presence: header + orb + state + caption --------------------------------------------------
         LinearLayout header = new LinearLayout(this); header.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout titles = new LinearLayout(this); titles.setOrientation(LinearLayout.VERTICAL);
-        TextView brand = text("OPENBRIDGE", 11, true, CYAN); brand.setLetterSpacing(0.35f);
+        TextView brand = text("OPENBRIDGE", 11, true, CYAN); brand.setLetterSpacing(0.24f);
+        if (HUD) brand.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         titles.addView(brand);
-        titles.addView(text(L.t("Companion"), tv ? 26 : watch ? 20 : 22, false, TEXT, "sans-serif-light"));
-        chip = text("", 12, true, MUTED); chip.setPadding(dp(12), dp(6), dp(14), dp(6)); chip.setLetterSpacing(0.08f);
+        TextView companionTitle = HUD
+                ? text(L.t("Companion").toUpperCase(Locale.ROOT), tv ? 22 : watch ? 18 : 20, false, TEXT)
+                : text(L.t("Companion"), tv ? 26 : watch ? 20 : 24, true, TEXT);
+        if (HUD) {
+            companionTitle.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            companionTitle.setLetterSpacing(0.08f);
+        } else {
+            companionTitle.setLetterSpacing(-0.02f);
+        }
+        titles.addView(companionTitle);
+        chip = text("", HUD ? 11 : 12, !HUD, MUTED); chip.setPadding(dp(12), dp(6), dp(12), dp(6));
+        if (HUD) {
+            chip.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            chip.setLetterSpacing(0.10f);
+        } else {
+            chip.setLetterSpacing(0.08f);
+        }
         if (watch) {
             // 240dp round screen: titles and status chip stacked and centered, never side by side.
             header.setOrientation(LinearLayout.VERTICAL); header.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -127,7 +203,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
             titles.setGravity(Gravity.CENTER_HORIZONTAL);
             header.addView(titles);
             LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            chipLp.topMargin = dp(6); chipLp.gravity = Gravity.CENTER_HORIZONTAL;
+            chipLp.topMargin = dp(8); chipLp.gravity = Gravity.CENTER_HORIZONTAL;
             header.addView(chip, chipLp);
         } else {
             header.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
@@ -135,19 +211,31 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         }
 
         orb = new VoiceOrbView(this);
+        orb.setLight(LIGHT);
+        orb.setHud(HUD);
         orb.setOnClickListener(v -> toggleRecord());          // tap the orb to talk
         orb.setFocusable(false);
 
-        stateLabel = text("", 12, true, CYAN); stateLabel.setGravity(Gravity.CENTER); stateLabel.setLetterSpacing(0.4f);
+        stateLabel = text("", 12, !HUD, CYAN); stateLabel.setGravity(Gravity.CENTER); stateLabel.setLetterSpacing(0.24f);
+        if (HUD) stateLabel.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         caption = text("", tv ? 24 : 20, false, TEXT, "sans-serif-light"); caption.setGravity(Gravity.CENTER);
-        caption.setLineSpacing(0, 1.2f); caption.setPadding(dp(8), dp(6), dp(8), 0); caption.setMaxLines(4);
+        caption.setLineSpacing(0f, 1.25f); caption.setPadding(dp(8), dp(8), dp(8), 0); caption.setMaxLines(4);
 
         // ---- input bar -------------------------------------------------------------------------------
         LinearLayout bar = new LinearLayout(this); bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(dp(watch ? 12 : 18), dp(6), dp(watch ? 4 : 6), dp(6)); bar.setBackground(round(GLASS_HI, GLASS_LINE, 32));
+        bar.setPadding(dp(watch ? 12 : 16), dp(6), dp(watch ? 6 : 8), dp(6));
+        bar.setBackground(HUD
+                ? HudFrame.button(this, GLASS_HI, GLASS_LINE, CYAN, false)
+                : round(GLASS_HI, GLASS_LINE, BTN_R <= 4 ? 8 : Math.max(24, BTN_R)));
         commandInput = new EditText(this); commandInput.setHint(watch ? L.t("Ask OpenBridge…") : L.t("Ask OpenBridge…  e.g. Start my vacuum"));
         commandInput.setTextColor(TEXT); commandInput.setHintTextColor(FAINT); commandInput.setBackground(null);
-        commandInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, tv ? 19 : watch ? 14 : 16); commandInput.setSingleLine(true);
+        if (HUD) {
+            commandInput.setTypeface(Typeface.MONOSPACE);
+            commandInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, tv ? 17 : watch ? 13 : 14);
+        } else {
+            commandInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, tv ? 19 : watch ? 14 : 16);
+        }
+        commandInput.setSingleLine(true);
         commandInput.setImeOptions(EditorInfo.IME_ACTION_SEND);
         commandInput.setOnEditorActionListener((v, id, e) -> {
             if (id == EditorInfo.IME_ACTION_SEND || (e != null && e.getKeyCode() == KeyEvent.KEYCODE_ENTER && e.getAction() == KeyEvent.ACTION_DOWN)) { sendCommand(); return true; }
@@ -160,26 +248,42 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         });
         bar.addView(commandInput, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         int gs = dp(tv ? 56 : watch ? 40 : 48);
+        int gGap = dp(watch ? 4 : 8);
         mic = new GlyphButton(this, GlyphButton.MIC, MAGENTA);
+        mic.setLight(LIGHT);
         mic.setOnClickListener(v -> toggleRecord());
-        LinearLayout.LayoutParams micLp = new LinearLayout.LayoutParams(gs, gs); micLp.leftMargin = dp(6);
+        LinearLayout.LayoutParams micLp = new LinearLayout.LayoutParams(gs, gs); micLp.leftMargin = gGap;
         bar.addView(mic, micLp);
         send = new GlyphButton(this, GlyphButton.SEND, CYAN);
+        send.setLight(LIGHT);
         send.setOnClickListener(v -> sendCommand());
-        LinearLayout.LayoutParams sendLp = new LinearLayout.LayoutParams(gs, gs); sendLp.leftMargin = dp(6);
+        LinearLayout.LayoutParams sendLp = new LinearLayout.LayoutParams(gs, gs); sendLp.leftMargin = gGap;
         bar.addView(send, sendLp);
-        commandResult = text("", 13, false, MUTED); commandResult.setGravity(Gravity.CENTER); commandResult.setPadding(0, dp(8), 0, 0);
+        commandResult = text("", HUD ? 12 : 13, false, MUTED); commandResult.setGravity(Gravity.CENTER); commandResult.setPadding(0, dp(8), 0, 0);
+        if (HUD) commandResult.setTypeface(Typeface.MONOSPACE);
 
         // ---- live flows: legend + toggle ---------------------------------------------------------------
         LinearLayout legend = new LinearLayout(this); legend.setGravity(Gravity.CENTER);
         if (watch) legend.setOrientation(LinearLayout.VERTICAL);
-        flowOut = text("", 12, true, FlowOverlayView.C_OUT); flowIn = text("", 12, true, FlowOverlayView.C_IN);
+        flowOut = text("", HUD ? 11 : 12, !HUD, flowInk(FlowOverlayView.C_OUT));
+        flowIn = text("", HUD ? 11 : 12, !HUD, flowInk(FlowOverlayView.C_IN));
+        int legendRadius = BTN_R <= 4 ? 6 : 16;
         for (TextView tv0 : new TextView[]{flowOut, flowIn}) {
             int col = tv0 == flowOut ? FlowOverlayView.C_OUT : FlowOverlayView.C_IN;
-            tv0.setPadding(dp(12), dp(5), dp(12), dp(5));
-            tv0.setBackground(round(Color.argb(22, Color.red(col), Color.green(col), Color.blue(col)), Color.argb(110, Color.red(col), Color.green(col), Color.blue(col)), 14));
+            tv0.setPadding(dp(12), dp(6), dp(12), dp(6));
+            if (HUD) {
+                tv0.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+                tv0.setLetterSpacing(0.04f);
+                tv0.setBackground(HudFrame.row(this,
+                        Look.mix(GLASS, col, 0.12f),
+                        Look.mix(GLASS_LINE, col, 0.45f),
+                        col));
+            } else {
+                tv0.setBackground(round(Look.mix(GLASS, col, LIGHT ? 0.10f : 0.14f),
+                        Look.mix(GLASS_LINE, col, 0.48f), legendRadius));
+            }
             LinearLayout.LayoutParams lp0 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (tv0 == flowIn) { if (watch) lp0.topMargin = dp(6); else lp0.leftMargin = dp(8); }
+            if (tv0 == flowIn) { if (watch) lp0.topMargin = dp(8); else lp0.leftMargin = dp(8); }
             legend.addView(tv0, lp0);
         }
         flowsBtn = button(L.t("View flows"), PillIcon.FLOWS, FlowOverlayView.C_OUT, STYLE_TOGGLE);
@@ -196,24 +300,36 @@ public class MainActivity extends Activity implements RelayServer.Ui {
             startActivity(new Intent(this, OracleVoiceActivity.class).putExtra("oracle_lang", lang));
         });
         LinearLayout flowRow = new LinearLayout(this); flowRow.setOrientation(LinearLayout.VERTICAL); flowRow.setGravity(Gravity.CENTER_HORIZONTAL);
-        flowRow.setPadding(0, dp(12), 0, 0);
+        flowRow.setPadding(0, dp(16), 0, 0);
         flowRow.addView(legend);
         LinearLayout.LayoutParams obl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        obl.topMargin = dp(10);
+        obl.topMargin = dp(8);
         flowRow.addView(oracleBtn, obl);
         oracleBtn.setVisibility(RelayServer.get(this, null).moduleOracle() ? View.VISIBLE : View.GONE);
         // Glasses navigation: the ENGO 3 has a single input (double tap = next); open / back / home come from here.
-        glassesRow = new LinearLayout(this); glassesRow.setOrientation(LinearLayout.HORIZONTAL); glassesRow.setGravity(Gravity.CENTER_HORIZONTAL);
-        for (String[] gb : new String[][]{{"next", L.t("Next")}, {"ok", L.t("Open")}, {"back", L.t("Back")}, {"home", L.t("Home")}}) {
+        glassesRow = new LinearLayout(this); glassesRow.setGravity(Gravity.CENTER_HORIZONTAL);
+        String[][] gbs = new String[][]{{"next", L.t("Next")}, {"ok", L.t("Open")}, {"back", L.t("Back")}, {"home", L.t("Home")}};
+        // Narrow phones (<420dp, FR labels): 2x2 pad so labels never wrap; else a single row of 4.
+        boolean narrowPad = getResources().getConfiguration().screenWidthDp < 420;
+        glassesRow.setOrientation(narrowPad ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        LinearLayout padRow = null;
+        for (int i = 0; i < gbs.length; i++) {
+            if (narrowPad && i % 2 == 0) {
+                padRow = new LinearLayout(this); padRow.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams prl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                if (i > 0) prl.topMargin = dp(8);
+                glassesRow.addView(padRow, prl);
+            }
+            String[] gb = gbs[i];
             Button bt = button(gb[1], PillIcon.SPARK, MAGENTA, STYLE_PRIMARY);
             final String ev = gb[0];
             bt.setOnClickListener(v -> RelayServer.get(this, null).glasses().button(ev));
             LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            gl.setMargins(dp(3), 0, dp(3), 0);
-            glassesRow.addView(bt, gl);
+            if (narrowPad ? i % 2 == 1 : i > 0) gl.leftMargin = dp(8);
+            (narrowPad ? padRow : glassesRow).addView(bt, gl);
         }
         LinearLayout.LayoutParams grl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        grl.topMargin = dp(10);
+        grl.topMargin = dp(8);
         flowRow.addView(glassesRow, grl);
         glassesRow.setVisibility("READY".equals(RelayServer.get(this, null).glasses().state()) ? View.VISIBLE : View.GONE);
         // Pages: glasses (live screen, remote), devices, phone sensors, settings (modules, profiles, messages, AI).
@@ -224,16 +340,21 @@ public class MainActivity extends Activity implements RelayServer.Ui {
                                  {L.t("Sensors"), SensorsActivity.class}, {L.t("Settings"), SettingsActivity.class}};
         LinearLayout prow = null;
         for (int i = 0; i < defs.length; i++) {
-            if (i % 2 == 0) { prow = new LinearLayout(this); prow.setOrientation(LinearLayout.HORIZONTAL); pages.addView(prow); }
+            if (i % 2 == 0) {
+                prow = new LinearLayout(this); prow.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                if (i > 0) rowLp.topMargin = dp(8);
+                pages.addView(prow, rowLp);
+            }
             Button pb = button((String) defs[i][0], PillIcon.SPARK, VIOLET, STYLE_NORMAL);
             final Class<?> target = (Class<?>) defs[i][1];
             pb.setOnClickListener(v -> startActivity(new Intent(this, target)));
             LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            pl.setMargins(dp(3), dp(3), dp(3), dp(3));
+            if (i % 2 == 1) pl.leftMargin = dp(8);
             prow.addView(pb, pl);
         }
         LinearLayout.LayoutParams pgl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        pgl.topMargin = dp(10);
+        pgl.topMargin = dp(8);
         flowRow.addView(pages, pgl);
         LinearLayout.LayoutParams fbl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         fbl.topMargin = dp(8);
@@ -245,22 +366,63 @@ public class MainActivity extends Activity implements RelayServer.Ui {
 
         // ---- pairing code ----------------------------------------------------------------------------
         codeCard = card(); codeCard.setGravity(Gravity.CENTER_HORIZONTAL); codeCard.setVisibility(View.GONE);
-        codeCard.setBackground(round(Color.argb(30, 255, 183, 77), Color.argb(120, 255, 183, 77), 22));
-        codeHint = text(L.t("ENTER THIS CODE IN OPENBRIDGE ON YOUR PC"), 11, true, WARN); codeHint.setGravity(Gravity.CENTER); codeHint.setLetterSpacing(0.2f);
-        code = text("", tv ? 64 : 52, false, TEXT, "sans-serif-thin"); code.setGravity(Gravity.CENTER); code.setLetterSpacing(0.18f);
+        codeCard.setBackground(HUD
+                ? HudFrame.card(this, Look.mix(GLASS, WARN, 0.10f), Look.mix(GLASS_LINE, WARN, 0.55f), WARN, true)
+                : round(Look.mix(GLASS, WARN, LIGHT ? 0.08f : 0.12f),
+                        Look.mix(GLASS_LINE, WARN, 0.55f), cardRadius()));
+        codeHint = text(L.t("ENTER THIS CODE IN OPENBRIDGE ON YOUR PC"), 11, !HUD, WARN); codeHint.setGravity(Gravity.CENTER);
+        if (HUD) {
+            codeHint.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            codeHint.setLetterSpacing(0.14f);
+        } else {
+            codeHint.setLetterSpacing(0.16f);
+        }
+        code = HUD
+                ? text("", tv ? 54 : 44, false, TEXT)
+                : text("", tv ? 64 : 52, false, TEXT, "sans-serif-thin");
+        if (HUD) code.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        code.setGravity(Gravity.CENTER); code.setLetterSpacing(0.18f);
         // QR pairing: the PC shows a QR code; scan it here (or type the code printed under it on TVs and watches).
         scanRow = new LinearLayout(this); scanRow.setGravity(Gravity.CENTER); scanRow.setVisibility(View.GONE);
+        scanRow.setPadding(0, dp(8), 0, 0);
         Button scanQr = button(L.t("Scan the QR code"), true), typeCode = button(L.t("Type the code"), false);
         scanQr.setOnClickListener(v -> startQrScan()); typeCode.setOnClickListener(v -> typePairCode());
         if (!tv && !watch) scanRow.addView(scanQr);
-        scanRow.addView(typeCode);
+        LinearLayout.LayoutParams typeLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        if (!tv && !watch) typeLp.leftMargin = dp(8);
+        scanRow.addView(typeCode, typeLp);
         codeCard.addView(codeHint); codeCard.addView(code); codeCard.addView(scanRow);
+
+        // ---- guided pairing (shown only while unpaired): 3 plain steps, no jargon ----------------------
+        pairGuide = card();
+        pairGuide.addView(sectionTitle(L.t("PAIR WITH YOUR PC"), null));
+        pairGuide.addView(text("1.  " + L.t("Open OpenBridge on your PC"), 14, false, TEXT));
+        pairWifi = text("", 14, false, TEXT);
+        pairGuide.addView(pairWifi);
+        pairGuide.addView(text("3.  " + L.t("Click Pair on the PC, then scan its QR code"), 14, false, TEXT));
+        LinearLayout pairBtns = new LinearLayout(this);
+        pairBtns.setOrientation(LinearLayout.HORIZONTAL);
+        Button gScan = button(L.t("Scan the QR code"), PillIcon.SPARK, CYAN, STYLE_PRIMARY);
+        gScan.setOnClickListener(v -> startQrScan());
+        Button gType = button(L.t("Type the code"), -1, CYAN, STYLE_NORMAL);
+        gType.setOnClickListener(v -> typePairCode());
+        if (!tv && !watch) pairBtns.addView(gScan, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams gtl = new LinearLayout.LayoutParams(
+                (!tv && !watch) ? 0 : ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        if (!tv && !watch) gtl.leftMargin = dp(8);
+        pairBtns.addView(gType, gtl);
+        LinearLayout.LayoutParams pbl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pbl.topMargin = dp(12);
+        pairGuide.addView(pairBtns, pbl);
+        pairGuide.setVisibility(View.GONE);
 
         // ---- controls --------------------------------------------------------------------------------
         controlsCard = card(); controlsCard.setVisibility(View.GONE);
         controlsCard.addView(sectionTitle(L.t("QUICK CONTROLS"), L.t("hold to send")));
         controlsBox = new LinearLayout(this); controlsBox.setOrientation(LinearLayout.VERTICAL); controlsCard.addView(controlsBox);
-        resultText = text("", 13, false, OK); resultText.setPadding(dp(2), dp(4), 0, 0); controlsCard.addView(resultText);
+        resultText = text("", 13, false, OK); resultText.setPadding(dp(2), dp(4), 0, 0);
+        if (HUD) resultText.setTypeface(Typeface.MONOSPACE);
+        controlsCard.addView(resultText);
 
         // ---- live info -------------------------------------------------------------------------------
         LinearLayout live = card();
@@ -282,7 +444,12 @@ public class MainActivity extends Activity implements RelayServer.Ui {
             t = tile(r2, L.t("CONTROLS")); ctrlValue = t[0]; ctrlDot = t[1];
             live.addView(r1); live.addView(spacer(8)); live.addView(r2);
         }
-        deviceLine = text("", 12, false, FAINT); deviceLine.setPadding(dp(2), dp(12), 0, 0); live.addView(deviceLine);
+        deviceLine = text("", HUD ? 11 : 12, false, FAINT); deviceLine.setPadding(dp(2), dp(12), 0, 0);
+        if (HUD) {
+            deviceLine.setTypeface(Typeface.MONOSPACE);
+            deviceLine.setLetterSpacing(0.03f);
+        }
+        live.addView(deviceLine);
 
         LinearLayout activity = card();
         activity.addView(sectionTitle(L.t("ACTIVITY"), null));
@@ -291,19 +458,28 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         // ---- system & permissions (collapsible) ------------------------------------------------------
         LinearLayout system = card();
         LinearLayout sysHead = new LinearLayout(this); sysHead.setGravity(Gravity.CENTER_VERTICAL);
-        sysHead.setFocusable(true); sysHead.setClickable(true); sysHead.setPadding(0, dp(2), 0, dp(2));
-        sysHead.setBackground(focusOnly(14));
-        TextView sysTitle = text(L.t("SYSTEM & PERMISSIONS"), 11, true, MUTED); sysTitle.setLetterSpacing(0.2f);
+        sysHead.setFocusable(true); sysHead.setClickable(true); sysHead.setPadding(dp(4), dp(8), dp(4), dp(8));
+        sysHead.setBackground(focusOnly(BTN_R <= 4 ? 6 : 12));
+        TextView sysTitle = HUD
+                ? hudMicroLabel(L.t("SYSTEM & PERMISSIONS"))
+                : text(L.t("SYSTEM & PERMISSIONS"), 11, true, MUTED);
+        if (!HUD) sysTitle.setLetterSpacing(0.16f);
         sysHead.addView(sysTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        systemToggle = text(L.t("Show"), 13, true, CYAN); sysHead.addView(systemToggle);
+        systemToggle = text(L.t("Show"), HUD ? 12 : 13, !HUD, CYAN);
+        if (HUD) {
+            systemToggle.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            systemToggle.setLetterSpacing(0.06f);
+        }
+        sysHead.addView(systemToggle);
         sysHead.setOnClickListener(v -> { systemTouched = true; systemOpen = !systemOpen; renderSystem(); });
         system.addView(sysHead);
         systemBody = new LinearLayout(this); systemBody.setOrientation(LinearLayout.VERTICAL);
+        if (HUD) systemBody.setPadding(0, dp(6), 0, 0);
         checklist = new LinearLayout(this); checklist.setOrientation(LinearLayout.VERTICAL); systemBody.addView(checklist);
         systemBody.addView(spacer(8));
         setup = button(L.t("Set up everything"), PillIcon.SPARK, CYAN, STYLE_PRIMARY);
         bluetooth = button(L.t("Turn on Bluetooth"), PillIcon.BLUETOOTH, CYAN, STYLE_NORMAL);
-        location = button("Turn on location (needed by Android " + Build.VERSION.RELEASE + ")", PillIcon.PIN, CYAN, STYLE_NORMAL);
+        location = button(String.format(L.t("Turn on location (needed by Android %s)"), Build.VERSION.RELEASE), PillIcon.PIN, CYAN, STYLE_NORMAL);
         permission = button(L.t("Allow Bluetooth scanning"), PillIcon.SHIELD, CYAN, STYLE_NORMAL);
         enable = button(L.t("Bluetooth scans"), PillIcon.HOLD, OK, STYLE_TOGGLE);
         unpair = button(L.t("Remove pairing"), PillIcon.UNLINK, ERR, STYLE_DANGER);
@@ -322,50 +498,98 @@ public class MainActivity extends Activity implements RelayServer.Ui {
             engoWatchBtn = button(L.t("ENGO 3 Controls"), PillIcon.SPARK, MAGENTA, STYLE_PRIMARY);
             engoWatchBtn.setOnClickListener(v -> {
                 String msg = relay.submitCommand("__engo_watch_controls__:toggle");
-                log(msg.startsWith("Sent") ? L.t("Requested ENGO 3 controls…") : L.t(msg));
+                log(RelayServer.isSent(msg) ? L.t("Requested ENGO 3 controls…") : L.t(msg));
             });
             systemBody.addView(engoWatchBtn);
             systemBody.addView(spacer(8));
         }
         systemBody.addView(unpair);
         systemBody.addView(spacer(8));
-        statusLine = text(L.t("Starting…"), 12, false, FAINT); systemBody.addView(statusLine);
+        statusLine = text(L.t("Starting…"), 12, false, FAINT);
+        if (HUD) statusLine.setTypeface(Typeface.MONOSPACE);
+        systemBody.addView(statusLine);
         system.addView(systemBody);
 
-        TextView footer = text("Scans run only while this app is open, only on a signed request from your paired PC, and never use location data. "
-                + "The relay itself can run in the background (notification shown). Voice is sent only to your paired PC.", 12, false, FAINT);
+        TextView footer = text(L.t("Scans run only while this app is open, only on a signed request from your paired PC, and never use location data. ")
+                + L.t("The relay itself can run in the background (notification shown). Voice is sent only to your paired PC."), 12, false, FAINT);
         footer.setPadding(dp(4), dp(4), dp(4), 0);
 
         // ---- assemble --------------------------------------------------------------------------------
-        int pad = dp(tv ? 40 : watch ? 26 : 18);
+        int pad = dp(tv ? 32 : watch ? 24 : 16);
         LinearLayout info = new LinearLayout(this); info.setOrientation(LinearLayout.VERTICAL);
         if (tv) {
             LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.HORIZONTAL);
-            root.setBackground(bg()); root.setPadding(pad, dp(28), pad, dp(24));
+            root.setBackground(bg()); root.setPadding(pad, dp(24), pad, dp(24));
             LinearLayout left = new LinearLayout(this); left.setOrientation(LinearLayout.VERTICAL);
             left.addView(header);
             left.addView(orb, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-            left.addView(stateLabel); left.addView(caption); left.addView(spacer(18));
+            left.addView(stateLabel); left.addView(caption); left.addView(spacer(16));
             left.addView(bar); left.addView(commandResult); left.addView(flowRow);
             root.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.15f));
-            for (View v : new View[]{codeCard, controlsCard, live, activity, system, footer}) { info.addView(v); info.addView(spacer(14)); }
-            scroll = new ScrollView(this); scroll.setVerticalScrollBarEnabled(false); scroll.addView(info);
+            for (View v : new View[]{pairGuide, codeCard, controlsCard, live, activity, system, footer}) { info.addView(v); info.addView(spacer(16)); }
+            scroll = new ScrollView(this); scroll.setVerticalScrollBarEnabled(false);
+            scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS); scroll.addView(info);
             LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1); rl.leftMargin = dp(32);
             root.addView(scroll, rl);
             setContentView(withFlows(root));
+            getWindow().setBackgroundDrawable(null);
+        } else if (Look.wide(this)) {
+            LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
+            root.setBackground(bg()); root.setPadding(pad, dp(16), pad, dp(16));
+            // Top status ribbon: PC · Wi-Fi · profile · battery · glasses.
+            LinearLayout ribbon = card();
+            LinearLayout rrow = new LinearLayout(this); rrow.setOrientation(LinearLayout.HORIZONTAL);
+            ribPc = ribCell(rrow); ribWifi = ribCell(rrow); ribProf = ribCell(rrow);
+            ribBatt = ribCell(rrow); ribGlas = ribCell(rrow);
+            ribbon.addView(rrow);
+            root.addView(ribbon);
+            LinearLayout split = new LinearLayout(this); split.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams splitLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+            splitLp.topMargin = dp(16);
+            // Left rail ~38%: presence + voice.
+            LinearLayout left = new LinearLayout(this); left.setOrientation(LinearLayout.VERTICAL);
+            left.addView(header);
+            int orbHw = Math.min(dp(300), Math.round(getResources().getDisplayMetrics().heightPixels * 0.30f));
+            FrameLayout orbBoxW = new FrameLayout(this);
+            orbBoxW.addView(orb, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, orbHw));
+            left.addView(orbBoxW, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, orbHw));
+            left.addView(stateLabel); left.addView(caption); left.addView(spacer(12));
+            left.addView(bar); left.addView(commandResult); left.addView(flowRow);
+            split.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.38f));
+            // Right workspace ~62%: devices first, then everything else scrolls.
+            LinearLayout devCard = card();
+            devCard.addView(sectionTitle(L.t("DEVICES"), L.t("tap to manage")));
+            devBox = new LinearLayout(this); devBox.setOrientation(LinearLayout.VERTICAL);
+            devCard.addView(devBox);
+            devCard.setOnClickListener(v -> startActivity(new Intent(this, DevicesActivity.class)));
+            for (View v : new View[]{devCard, pairGuide, codeCard, controlsCard, live, activity, system, footer}) { info.addView(v); info.addView(spacer(16)); }
+            scroll = new ScrollView(this); scroll.setVerticalScrollBarEnabled(false);
+            scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS); scroll.addView(info);
+            LinearLayout.LayoutParams wrl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.62f);
+            wrl.leftMargin = dp(16);
+            split.addView(scroll, wrl);
+            root.addView(split, splitLp);
+            setContentView(withFlows(root));
+            getWindow().setBackgroundDrawable(null);
+            refreshDevRows(true);
         } else {
-            info.setPadding(pad, dp(20), pad, dp(28));
+            info.setPadding(pad, dp(24), pad, dp(32));
             info.addView(header);
             int orbH = Math.min(dp(360), Math.round(getResources().getDisplayMetrics().heightPixels * 0.42f));
             FrameLayout orbBox = new FrameLayout(this);
             orbBox.addView(orb, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, orbH));
             info.addView(orbBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, orbH));
-            info.addView(stateLabel); info.addView(caption); info.addView(spacer(20));
-            info.addView(bar); info.addView(commandResult); info.addView(flowRow); info.addView(spacer(18));
-            for (View v : new View[]{codeCard, controlsCard, live, activity, system, footer}) { info.addView(v); info.addView(spacer(14)); }
-            scroll = new ScrollView(this); scroll.setBackground(bg()); scroll.setVerticalScrollBarEnabled(false); scroll.addView(info);
+            info.addView(stateLabel); info.addView(caption); info.addView(spacer(16));
+            info.addView(bar); info.addView(commandResult); info.addView(flowRow); info.addView(spacer(16));
+            for (View v : new View[]{pairGuide, codeCard, controlsCard, live, activity, system, footer}) { info.addView(v); info.addView(spacer(16)); }
+            scroll = new ScrollView(this); scroll.setBackground(bg()); scroll.setVerticalScrollBarEnabled(false);
+            scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS); scroll.addView(info);
             setContentView(withFlows(scroll));
-            scroll.getViewTreeObserver().addOnScrollChangedListener(() -> flows.invalidate());   // comets follow the orb
+            getWindow().setBackgroundDrawable(null);
+            scroll.getViewTreeObserver().addOnScrollChangedListener(() -> {
+                if (flows != null && flows.getVisibility() == View.VISIBLE && flows.showFlows()) flows.invalidate();
+            });   // comets follow the orb
         }
 
         setup.setOnClickListener(v -> { setupRunning = true; nextSetupStep(); });
@@ -373,7 +597,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         location.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)));
         permission.setOnClickListener(v -> requestScanPermission());
         enable.setOnClickListener(v -> { relay.setOwnerEnabled(!relay.ownerEnabled()); log(relay.ownerEnabled() ? L.t("Scans resumed") : L.t("Scans paused by you")); refresh(); });
-        unpair.setOnClickListener(v -> { relay.unpair(); refresh(); });
+        unpair.setOnClickListener(v -> { relay.unpair(); controls(new org.json.JSONArray()); refresh(); });
         fullctl.setOnClickListener(v -> toggleFullControl());
         background.setOnClickListener(v -> {
             long now = System.currentTimeMillis();
@@ -405,24 +629,40 @@ public class MainActivity extends Activity implements RelayServer.Ui {
                 });
             });
         } catch (Exception e) { tts = null; }   // no TTS engine: results still show as text
-        h.postDelayed(new Runnable() {
-            @Override public void run() {
-                renderFlows();
-                if (!isFinishing()) h.postDelayed(this, 300);
-            }
-        }, 300);
-        h.postDelayed(new Runnable() {
-            int tick;
-            @Override public void run() {
-                if (++tick % 5 == 0) { String s = relay.expirePending(); if (s != null) { resultText.setText(s); log(s); orb.pulse(); } renderBusy(); }
-                updateOrb();
-                if (!isFinishing()) h.postDelayed(this, 1000);
-            }
-        }, 1000);
         if (!getSharedPreferences("ui", MODE_PRIVATE).getBoolean("setup_offered", false)) {
             getSharedPreferences("ui", MODE_PRIVATE).edit().putBoolean("setup_offered", true).apply();
             setupRunning = true; nextSetupStep();      // first launch: walk through the system dialogs once
         }
+        // Cold start from a scanned QR code (the camera may have killed our process): same handling as onNewIntent.
+        // Fresh creations only (b == null): rotation recreates with the same intent and must not replay the link.
+        if (b == null && getIntent() != null && getIntent().getData() != null) handlePairLink(getIntent().getData());
+        publishShortcuts();
+        // Launcher shortcut deep links arrive here (secondary activities stay non-exported by design).
+        if (b == null && getIntent() != null) {
+            String target = getIntent().getStringExtra("ob_target");
+            if ("devices".equals(target)) startActivity(new Intent(this, DevicesActivity.class));
+            else if ("glasses".equals(target)) startActivity(new Intent(this, GlassesActivity.class));
+        }
+    }
+
+    /** Launcher long-press shortcuts (dynamic: localizable labels, trampoline for private activities). */
+    private void publishShortcuts() {
+        try {
+            android.content.pm.ShortcutManager sm = getSystemService(android.content.pm.ShortcutManager.class);
+            if (sm == null) return;
+            int icon = getResources().getIdentifier("ic_launcher", "mipmap", getPackageName());
+            java.util.List<android.content.pm.ShortcutInfo> list = new java.util.ArrayList<>();
+            list.add(new android.content.pm.ShortcutInfo.Builder(this, "voice")
+                    .setShortLabel(L.t("Voice")).setIcon(android.graphics.drawable.Icon.createWithResource(this, icon))
+                    .setIntent(new Intent(this, MainActivity.class).setAction(Intent.ACTION_VIEW)).build());
+            list.add(new android.content.pm.ShortcutInfo.Builder(this, "devices")
+                    .setShortLabel(L.t("Devices")).setIcon(android.graphics.drawable.Icon.createWithResource(this, icon))
+                    .setIntent(new Intent(this, MainActivity.class).setAction(Intent.ACTION_VIEW).putExtra("ob_target", "devices")).build());
+            list.add(new android.content.pm.ShortcutInfo.Builder(this, "glasses")
+                    .setShortLabel(L.t("Glasses")).setIcon(android.graphics.drawable.Icon.createWithResource(this, icon))
+                    .setIntent(new Intent(this, MainActivity.class).setAction(Intent.ACTION_VIEW).putExtra("ob_target", "glasses")).build());
+            sm.setDynamicShortcuts(list);
+        } catch (Exception ignored) { }
     }
 
     // =================================================================================================
@@ -440,7 +680,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
             boolean o = flows.activity(FlowOverlayView.OUT) > 0.22f, i = flows.activity(FlowOverlayView.IN) > 0.22f;
             s = o ? VoiceOrbView.SPEAKING : VoiceOrbView.LISTENING;
             label = o && i ? L.t("EXCHANGING") : o ? L.t("SENDING") : L.t("RECEIVING");
-            color = o && i ? Color.rgb(255, 210, 122) : o ? FlowOverlayView.C_OUT : FlowOverlayView.C_IN;
+            color = o && i ? WARN : flowInk(o ? FlowOverlayView.C_OUT : FlowOverlayView.C_IN);
         }
         else { s = VoiceOrbView.IDLE; label = relay.paired() ? L.t("READY") : L.t("WAITING FOR YOUR PC"); color = relay.paired() ? CYAN : MUTED; }
         orb.setState(s);
@@ -469,14 +709,19 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         runOnUiThread(() -> {
             String[] top = events.peekFirst();
             if (top != null && top[1].equals(msg)) return;
-            events.addFirst(new String[]{new SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(new Date()), msg});
+            events.addFirst(new String[]{LOG_TIME.format(new Date()), msg});
             while (events.size() > 6) events.removeLast();
             feed.removeAllViews();
             int i = 0;
             for (String[] e : events) {
-                LinearLayout row = new LinearLayout(this); row.setPadding(0, dp(7), 0, dp(7));
-                View bead = new View(this); bead.setBackground(round(i == 0 ? CYAN : Color.argb(90, 140, 150, 190), Color.TRANSPARENT, 4));
-                LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(dp(6), dp(6)); bl.topMargin = dp(7); bl.rightMargin = dp(12);
+                LinearLayout row = new LinearLayout(this); row.setPadding(0, dp(8), 0, dp(8));
+                View bead = new View(this);
+                if (HUD) {
+                    bead.setBackgroundColor(i == 0 ? CYAN : GLASS_LINE);
+                } else {
+                    bead.setBackground(round(i == 0 ? CYAN : GLASS_LINE, Color.TRANSPARENT, 4));
+                }
+                LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(dp(6), dp(6)); bl.topMargin = dp(6); bl.rightMargin = dp(12);
                 row.addView(bead, bl);
                 TextView time = text(e[0], 12, false, FAINT, "monospace"); time.setPadding(0, 0, dp(12), 0);
                 row.addView(time);
@@ -489,11 +734,21 @@ public class MainActivity extends Activity implements RelayServer.Ui {
     // =================================================================================================
     // Typed and spoken commands
     // =================================================================================================
+    /** Best-effort tactile tick (keyboards, sends, holds, toggles). Silent on devices without a vibrator. */
+    private void tap() {
+        try {
+            View v = getCurrentFocus();
+            if (v == null) v = getWindow().getDecorView();
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+        } catch (Exception ignored) { }
+    }
+
     private void sendCommand() {
         String typed = commandInput.getText().toString().trim();
         String s = relay.submitCommand(typed);
         commandResult.setText(s);
-        if (s != null && s.startsWith("Sent")) {
+        tap();
+        if (RelayServer.isSent(s)) {
             commandInput.setText("");
             setCaption("“" + typed + "”");
             log("You: " + typed);
@@ -505,6 +760,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
     /** Device-side voice: record raw PCM16 here, the PC transcribes with local Meta STT and
         reports back; this device speaks the report. Sound never leaves this flow except to the paired PC. */
     private void toggleRecord() {
+        tap();
         if (recording) { stopRecord(false); return; }
         if (!relay.paired()) { commandResult.setText(L.t("Pair with your PC first.")); orb.pulse(); return; }
         if (tts != null && speaking) { try { tts.stop(); } catch (Exception ignored) { } speaking = false; }
@@ -517,11 +773,19 @@ public class MainActivity extends Activity implements RelayServer.Ui {
     private void startRecord() {
         int min = AudioRecord.getMinBufferSize(VOICE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
         if (min <= 0) { commandResult.setText(L.t("Voice recording is not supported on this device.")); return; }
+        final AudioRecord rec;
+        AudioRecord created = null;
         try {
-            recorder = new AudioRecord(MediaRecorder.AudioSource.MIC, VOICE_RATE, AudioFormat.CHANNEL_IN_MONO,
+            created = new AudioRecord(MediaRecorder.AudioSource.MIC, VOICE_RATE, AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT, Math.max(min * 2, VOICE_RATE * 2));
-            if (recorder.getState() != AudioRecord.STATE_INITIALIZED) throw new IllegalStateException("init");
-        } catch (Exception e) { commandResult.setText(L.t("Microphone unavailable.")); recorder = null; return; }
+            if (created.getState() != AudioRecord.STATE_INITIALIZED) throw new IllegalStateException("init");
+            rec = created;
+        } catch (Exception e) {
+            if (created != null) { try { created.release(); } catch (Exception ignored) { } }
+            commandResult.setText(L.t("Microphone unavailable."));
+            return;
+        }
+        final int gen = ++recordGen;
         final int cap = VOICE_RATE * 2 * VOICE_MAX_S;
         final ByteArrayOutputStream pcm = new ByteArrayOutputStream(cap);
         recording = true;
@@ -532,42 +796,45 @@ public class MainActivity extends Activity implements RelayServer.Ui {
             short[] buf = new short[VOICE_RATE / 20];              // 50 ms chunks: the orb follows your voice closely
             byte[] raw = new byte[buf.length * 2];
             try {
-                recorder.startRecording();
-                while (recording && pcm.size() < cap) {
-                    int n = recorder.read(buf, 0, buf.length);
+                rec.startRecording();
+                while (recording && recordGen == gen && pcm.size() < cap) {
+                    int n = rec.read(buf, 0, buf.length);
                     if (n <= 0) break;
                     double sum = 0;
                     for (int i = 0; i < n; i++) { raw[2 * i] = (byte) buf[i]; raw[2 * i + 1] = (byte) (buf[i] >> 8); sum += (double) buf[i] * buf[i]; }
                     pcm.write(raw, 0, n * 2);
                     double rms = Math.sqrt(sum / n) / 32768.0;
                     double db = 20 * Math.log10(Math.max(rms, 1e-6));    // ~ -55 dB silence .. -10 dB loud speech
-                    orb.setLevel((float) Math.max(0, Math.min(1, (db + 55) / 42)));
+                    if (recording && recordGen == gen) orb.setLevel((float) Math.max(0, Math.min(1, (db + 55) / 42)));
                 }
-            } catch (Exception ignored) { }
+            } catch (Exception ignored) {
+            } finally {
+                try { rec.stop(); } catch (Exception ignored) { }
+                try { rec.release(); } catch (Exception ignored) { }
+            }
             final byte[] clip = pcm.toByteArray();
-            runOnUiThread(() -> stopRecord(clip, pcm.size() >= cap));
+            final boolean capped = pcm.size() >= cap;
+            runOnUiThread(() -> stopRecord(gen, clip, capped));
         }, "openbridge-voice");
         recordThread.start();
     }
 
     /** UI-thread stop (tap): the reader thread finishes and queues. Cancel (pause) drops the clip. */
-    private boolean dropClip;
     private void stopRecord(boolean cancel) {
         recording = false;
-        dropClip = cancel;
+        if (cancel) recordGen++;
         updateOrb();
         if (cancel) commandResult.setText(L.t("Voice cancelled."));
     }
 
-    private void stopRecord(byte[] clip, boolean capped) {
+    private void stopRecord(int gen, byte[] clip, boolean capped) {
+        if (gen != recordGen) return;
         recording = false;
-        releaseRecorder();
         updateOrb();
-        if (dropClip) { dropClip = false; return; }
         if (clip == null || clip.length < 16000) { commandResult.setText(L.t("Too short — hold a little longer.")); setCaption(L.t("I didn't catch that.")); return; }
         String s = relay.submitVoice(clip);
         commandResult.setText((capped ? "15 s limit — " : "") + s);
-        if (s != null && s.startsWith("Sent")) {
+        if (RelayServer.isSent(s)) {
             log("You spoke (" + (clip.length / (VOICE_RATE * 2)) + " s)");
             setCaption(L.t("Got it — working on it…"));
             thinkingUntil = System.currentTimeMillis() + 25_000;
@@ -577,7 +844,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
 
     private void releaseRecorder() {
         recording = false;
-        if (recorder != null) { try { recorder.stop(); } catch (Exception ignored) { } try { recorder.release(); } catch (Exception ignored) { } recorder = null; }
+        recordGen++;
     }
 
     // =================================================================================================
@@ -626,9 +893,9 @@ public class MainActivity extends Activity implements RelayServer.Ui {
     private void toggleFullControl() {
         if (!relay.paired()) { commandResult.setText(L.t("Pair with your PC first.")); Toast.makeText(this, L.t("Pair with your PC first."), Toast.LENGTH_LONG).show(); log("Full control needs pairing first"); orb.pulse(); return; }
         if (relay.fullControl()) { relay.setFullControl(false); log(L.t("Full control revoked on this device")); refresh(); return; }
-        new android.app.AlertDialog.Builder(this)
+        Look.dialog(this)
                 .setTitle(L.t("Allow full control?"))
-                .setMessage("OpenBridge on your PC will be able to send ALL commands to this device's controls without asking you each time. Only allow this on your own devices. You can revoke it here at any moment.")
+                .setMessage(L.t("OpenBridge on your PC will be able to send ALL commands to this device's controls without asking you each time. Only allow this on your own devices. You can revoke it here at any moment."))
                 .setNegativeButton(L.t("Cancel"), (d, w) -> { })
                 .setPositiveButton(L.t("Allow"), (d, w) -> { relay.setFullControl(true); log(L.t("Full control allowed on this device")); orb.pulse(); refresh(); })
                 .show();
@@ -702,7 +969,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
     private void typePairCode() {
         EditText in = new EditText(this);
         in.setInputType(android.text.InputType.TYPE_CLASS_NUMBER); in.setHint("12345 67890");
-        new android.app.AlertDialog.Builder(this)
+        Look.dialog(this)
                 .setTitle(L.t("Code shown on the PC"))
                 .setView(in)
                 .setNegativeButton(L.t("Cancel"), (d, w) -> { })
@@ -710,8 +977,28 @@ public class MainActivity extends Activity implements RelayServer.Ui {
                 .show();
     }
 
-    @Override protected void onResume() { super.onResume(); relay = RelayServer.get(this, this); relay.foreground = true; relay.start(); refresh(); }
-    @Override protected void onPause() { if (recording) stopRecord(true); relay.foreground = false; super.onPause(); }
+    @Override protected void onStart() {
+        super.onStart();
+        started = true;
+        h.removeCallbacks(flowsLoop);
+        h.removeCallbacks(orbLoop);
+        h.postDelayed(flowsLoop, 300);
+        h.postDelayed(orbLoop, 1000);
+    }
+    @Override protected void onResume() {
+        super.onResume();
+        if (lookRev != Themes.epoch()) { recreate(); return; }   // theme/shape changed in Settings
+        StationMode.apply(this);
+        lastTouch = android.os.SystemClock.uptimeMillis();
+        relay = RelayServer.get(this, this); relay.foreground = true; relay.start(); refresh();
+    }
+    @Override protected void onPause() { if (recording) stopRecord(true); relay.foreground = false; exitAmbient(); StationMode.clear(this); super.onPause(); }
+    @Override protected void onStop() {
+        started = false;
+        h.removeCallbacks(flowsLoop);
+        h.removeCallbacks(orbLoop);
+        super.onStop();
+    }
     @Override protected void onDestroy() { h.removeCallbacksAndMessages(null); releaseRecorder(); RelayServer.release(this); if (tts != null) { try { tts.shutdown(); } catch (Exception ignored) { } } super.onDestroy(); }
 
     // =================================================================================================
@@ -725,9 +1012,27 @@ public class MainActivity extends Activity implements RelayServer.Ui {
             // Header chip
             String chipText = paired ? L.t("PAIRED") : codeShown ? L.t("PAIRING") : L.t("NOT PAIRED");
             int chipColor = paired ? OK : codeShown ? WARN : MUTED;
-            chip.setText("●  " + chipText); chip.setTextColor(chipColor);
-            chip.setBackground(round(Color.argb(28, Color.red(chipColor), Color.green(chipColor), Color.blue(chipColor)),
-                    Color.argb(90, Color.red(chipColor), Color.green(chipColor), Color.blue(chipColor)), 20));
+            chip.setText((HUD ? "■  " : "●  ") + chipText); chip.setTextColor(chipColor);
+            if (HUD) {
+                chip.setBackground(HudFrame.row(this,
+                        Look.mix(GLASS, chipColor, 0.12f),
+                        Look.mix(GLASS_LINE, chipColor, 0.45f),
+                        chipColor));
+            } else {
+                chip.setBackground(round(Look.mix(GLASS, chipColor, LIGHT ? 0.10f : 0.14f),
+                        Look.mix(GLASS_LINE, chipColor, 0.45f), BTN_R <= 4 ? 6 : 20));
+            }
+
+            refreshRibbon();
+            refreshDevRows(false);
+            RelayService.refresh(this);
+            refreshWidgets();
+
+            // Guided pairing card (unpaired only) + live Wi-Fi step
+            pairGuide.setVisibility(paired || codeShown ? View.GONE : View.VISIBLE);
+            String pssid = Profiles.ssid(this);
+            pairWifi.setText("2.  " + L.t("Put both on the same Wi-Fi") + " (" + L.t("this tablet") + ": "
+                    + (pssid.isEmpty() ? L.t("Unknown") : pssid) + ")");
 
             // Live tiles
             setTile(linkValue, linkDot, paired ? L.t("Paired") : codeShown ? L.t("Pairing…") : relayFailed ? L.t("Offline") : L.t("Not paired"),
@@ -736,9 +1041,9 @@ public class MainActivity extends Activity implements RelayServer.Ui {
             setTile(scanValue, scanDot, !paired || !ble ? "—" : scanning ? L.t("Scanning") : enabled ? L.t("Allowed") : L.t("Paused"),
                     scanning ? VIOLET : paired && ble && enabled ? OK : MUTED);
             int n = relay.controls().length();
-            setTile(ctrlValue, ctrlDot, n == 0 ? L.t("None") : n + (n == 1 ? " control" : " controls"), n > 0 ? CYAN : MUTED);
+            setTile(ctrlValue, ctrlDot, n == 0 ? L.t("None") : n + " " + L.t(n == 1 ? "control" : "controls"), n > 0 ? CYAN : MUTED);
             String id = relay.relayId();
-            deviceLine.setText((tv ? "Android TV" : watch ? "Watch" : "Phone") + " · Android " + Build.VERSION.RELEASE + " · " + id.substring(0, Math.min(14, id.length())) + " · port " + RelayServer.PORT);
+            deviceLine.setText((tv ? "Android TV" : watch ? L.t("Watch") : L.t("Phone")) + " · Android " + Build.VERSION.RELEASE + " · " + id.substring(0, Math.min(14, id.length())) + " · " + L.t("relay") + " :" + RelayServer.PORT + " · " + lanIp());
 
             // Checklist
             checklist.removeAllViews();
@@ -780,15 +1085,48 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         systemToggle.setText(systemOpen ? L.t("Hide") : L.t("Show"));
     }
 
+    private static String lanIpCache = "";
+    private static long lanIpAt;
+
+    /** First non-loopback IPv4 (what to type on the PC when auto-discovery fails), cached 30 s. */
+    private static String lanIp() {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - lanIpAt < 30_000 && !lanIpCache.isEmpty()) return lanIpCache;
+        lanIpAt = now;
+        try {
+            java.util.Enumeration<java.net.NetworkInterface> nis = java.net.NetworkInterface.getNetworkInterfaces();
+            while (nis != null && nis.hasMoreElements()) {
+                java.util.Enumeration<java.net.InetAddress> ads = nis.nextElement().getInetAddresses();
+                while (ads.hasMoreElements()) {
+                    java.net.InetAddress a = ads.nextElement();
+                    if (!a.isLoopbackAddress() && a instanceof java.net.Inet4Address) {
+                        lanIpCache = a.getHostAddress();
+                        return lanIpCache;
+                    }
+                }
+            }
+        } catch (Exception ignored) { }
+        lanIpCache = "";
+        return "";
+    }
+
     private void row(String label, boolean ok, String value) {
         LinearLayout r = new LinearLayout(this); r.setGravity(Gravity.CENTER_VERTICAL); r.setPadding(0, dp(8), 0, dp(8));
         int c = ok ? OK : WARN;
-        TextView dot = text(ok ? "✓" : "!", 13, true, c); dot.setGravity(Gravity.CENTER);
-        dot.setBackground(round(Color.argb(36, Color.red(c), Color.green(c), Color.blue(c)), Color.TRANSPARENT, 12));
+        TextView dot = text(ok ? "✓" : "!", 13, !HUD, c); dot.setGravity(Gravity.CENTER);
+        if (HUD) {
+            dot.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            dot.setBackground(HudFrame.row(this, Look.mix(GLASS, c, 0.14f), Look.mix(GLASS_LINE, c, 0.45f), c));
+        } else {
+            dot.setBackground(round(Look.mix(GLASS, c, LIGHT ? 0.12f : 0.16f),
+                    Look.mix(GLASS_LINE, c, 0.40f), 12));
+        }
         r.addView(dot, new LinearLayout.LayoutParams(dp(24), dp(24)));
         TextView l = text(label, 15, false, TEXT); l.setPadding(dp(12), 0, dp(8), 0);
         r.addView(l, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        r.addView(text(value, 13, false, ok ? MUTED : WARN));
+        TextView val = text(value, HUD ? 12 : 13, false, ok ? MUTED : WARN);
+        if (HUD) val.setTypeface(Typeface.MONOSPACE);
+        r.addView(val);
         checklist.addView(r);
     }
 
@@ -799,13 +1137,12 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         try { now = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return; }
         String seen = p.getString("seen", "");
         p.edit().putString("seen", now).apply();
-        if (seen.isEmpty() || seen.equals(now) || !(now.startsWith("0.16") || now.startsWith("0.17"))) return;   // first install or nothing new to say
-        String body = (now.startsWith("0.17") ? "• " + L.t("Pair by scanning the QR code shown on the PC: nothing to type.") + "\n\n" : "")
-                + "• " + L.t("Your own screens: tabs, sections, switches, sliders, theme.") + "\n\n"
-                + "• " + L.t("Edit them here: tap Edit, then a control.") + "\n\n"
-                + "• " + L.t("Name your devices on the PC, then say \"start PC1\" or \"turn on the USB lamp port\".") + "\n\n"
-                + "• " + L.t("Messages in your language, and the PC updates this app for you.");
-        new android.app.AlertDialog.Builder(this).setTitle(L.t("New in") + " " + now).setMessage(body)
+        if (seen.isEmpty() || seen.equals(now)) return;   // first install or already shown
+        String body = "• " + L.t("9 themes, 3 button shapes: Nebula, Arctic, Aegis HUD…") + "\n\n"
+                + "• " + L.t("Devices is now a station: tablet status, quick actions, self-test.") + "\n\n"
+                + "• " + L.t("Home widget, quick tiles and a live relay notification.") + "\n\n"
+                + "• " + L.t("Pair by scanning the QR code shown on the PC: nothing to type.");
+        Look.dialog(this).setTitle(L.t("New in") + " " + now).setMessage(body)
                 .setPositiveButton("OK", null).show();
     }
 
@@ -829,11 +1166,12 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         if (custom == null) custom = new CustomControls(this, tv, watch, new CustomControls.Host() {
             @Override public String press(String id, String label, String gesture, org.json.JSONObject touch, Integer value) {
                 orb.bump(0.3f);
+                tap();
                 String s = relay.press(id, gesture, touch, value);
                 customBusy = busySignature(relay.controls());       // the control now shows "Sending…"; the answer redraws it
                 if (s != null) {
                     resultText.setText(s);
-                    if (s.startsWith("Sent")) { log("Pressed " + label + (value == null ? "" : " (" + value + ")")); thinkingUntil = System.currentTimeMillis() + 20_000; orb.pulse(); updateOrb(); }
+                    if (RelayServer.isSent(s)) { log("Pressed " + label + (value == null ? "" : " (" + value + ")")); thinkingUntil = System.currentTimeMillis() + 20_000; orb.pulse(); updateOrb(); }
                 }
                 return s;
             }
@@ -855,6 +1193,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
             org.json.JSONObject v3 = relay.layout();
             if (v3 != null) {                                       // layout v3: pages, sections, grid, look, switches, sliders
                 custom().render(controlsBox, c, v3, relay.palette(), relay.editable());
+                if (c.length() > 0) maybeShowHoldTip();
                 customBusy = busySignature(c);
                 controlsCard.setVisibility(c.length() > 0 || relay.editable() ? View.VISIBLE : View.GONE);
                 relay.markRendered(relay.layoutRevision());
@@ -874,7 +1213,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
                 }
                 if ("status".equals(kind)) {                        // last outcome of another control, pushed by the PC
                     String v = o.optString("value", "");
-                    TextView t = text(label + "  ·  " + (v.isEmpty() ? "no result yet" : v), 13, false, v.startsWith("done") ? OK : v.isEmpty() ? FAINT : WARN);
+                    TextView t = text(label + "  ·  " + (v.isEmpty() ? L.t("no result yet") : v), 13, false, v.startsWith("done") ? OK : v.isEmpty() ? FAINT : WARN);
                     t.setPadding(dp(2), dp(2), 0, dp(2)); t.setFocusable(true);
                     controlsBox.addView(t); controlsBox.addView(spacer(6)); continue;
                 }
@@ -898,11 +1237,11 @@ public class MainActivity extends Activity implements RelayServer.Ui {
                     try { if (touch != null) { touch.put("down_ms", android.os.SystemClock.uptimeMillis() - touch.getLong("t")); touch.remove("t"); } } catch (Exception ignored) { }
                     down[0] = null;
                     if (confirm) {                                  // the PC refuses a confirm control without this step
-                        new android.app.AlertDialog.Builder(this)
+                        Look.dialog(this)
                                 .setTitle(L.t("Confirm"))
-                                .setMessage("Run \"" + label + "\" now?")
+                                .setMessage(String.format(L.t("Run \"%s\" now?"), label))
                                 .setNegativeButton(L.t("Cancel"), (d, w) -> resultText.setText(L.t("Cancelled")))
-                                .setPositiveButton("Run", (d, w) -> sendPress(id, label, "confirm", touch))
+                                .setPositiveButton(L.t("Run"), (d, w) -> sendPress(id, label, "confirm", touch))
                                 .show();
                         return true;
                     }
@@ -911,19 +1250,31 @@ public class MainActivity extends Activity implements RelayServer.Ui {
                 });
                 controlsBox.addView(b); controlsBox.addView(spacer(8));
             }
+            if (actions > 0) maybeShowHoldTip();
             controlsCard.setVisibility(c.length() > 0 ? View.VISIBLE : View.GONE);
-            if (before != controlsBox.getChildCount() && actions > 0) { log(actions + " control(s) authorized by your PC"); orb.pulse(); }
+            if (before != controlsBox.getChildCount() && actions > 0) { log(actions + " " + L.t(actions == 1 ? "control" : "controls") + " " + L.t("authorized by your PC")); orb.pulse(); }
             relay.markRendered(relay.layoutRevision());             // ACK: this revision is on screen
             renderBusy();
             refresh();
         });
     }
 
+    /** One-time discovery tip: hold-to-send is invisible until explained. */
+    private void maybeShowHoldTip() {
+        android.content.SharedPreferences ui = getSharedPreferences("ui", MODE_PRIVATE);
+        if (ui.getBoolean("hold_hint_shown", false)) return;
+        ui.edit().putBoolean("hold_hint_shown", true).apply();
+        TextView tip = text(L.t("Tip: hold a button to send — a tap never sends."), 12, false, FAINT);
+        tip.setPadding(dp(2), 0, 0, dp(6));
+        controlsBox.addView(tip, 0);
+    }
+
     private void sendPress(String id, String label, String gesture, org.json.JSONObject touch) {
+        tap();
         String s = relay.press(id, gesture, touch);
         if (s != null) {
             resultText.setText(s);
-            if (s.startsWith("Sent")) { log("Pressed " + label); thinkingUntil = System.currentTimeMillis() + 20_000; orb.pulse(); updateOrb(); }
+            if (RelayServer.isSent(s)) { log("Pressed " + label); thinkingUntil = System.currentTimeMillis() + 20_000; orb.pulse(); updateOrb(); }
         }
         renderBusy();                                               // feedback on the button itself: L.t("Sending…"), disabled
     }
@@ -980,8 +1331,8 @@ public class MainActivity extends Activity implements RelayServer.Ui {
 
     private void renderFlows() {
         if (flows == null) return;
-        flowOut.setText("↑ OUT  " + flows.messages(FlowOverlayView.OUT) + " msgs  ·  " + FlowOverlayView.human(Math.round(flows.bytesPerSecond(FlowOverlayView.OUT))) + "/s");
-        flowIn.setText("↓ IN  " + flows.messages(FlowOverlayView.IN) + " msgs  ·  " + FlowOverlayView.human(Math.round(flows.bytesPerSecond(FlowOverlayView.IN))) + "/s");
+        flowOut.setText("↑ " + L.t("OUT") + "  " + flows.messages(FlowOverlayView.OUT) + " " + L.t("msgs") + "  ·  " + FlowOverlayView.human(Math.round(flows.bytesPerSecond(FlowOverlayView.OUT))) + "/s");
+        flowIn.setText("↓ " + L.t("IN") + "  " + flows.messages(FlowOverlayView.IN) + " " + L.t("msgs") + "  ·  " + FlowOverlayView.human(Math.round(flows.bytesPerSecond(FlowOverlayView.IN))) + "/s");
         float ao = flows.activity(FlowOverlayView.OUT), ai = flows.activity(FlowOverlayView.IN);
         flowOut.setAlpha(0.55f + 0.45f * Math.min(1f, ao)); flowIn.setAlpha(0.55f + 0.45f * Math.min(1f, ai));
         if (ao > 0.02f || ai > 0.02f || L.t("SENDING").contentEquals(stateLabel.getText()) || L.t("RECEIVING").contentEquals(stateLabel.getText())
@@ -990,26 +1341,95 @@ public class MainActivity extends Activity implements RelayServer.Ui {
 
     /** Content + touch-transparent flow layer on top (comets may cross the whole screen). */
     private View withFlows(View content) {
+        contentView = content;
         FrameLayout frame = new FrameLayout(this);
         frame.addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         frame.addView(flows, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        ambientView = ambientOverlay();
+        ambientView.setVisibility(View.GONE);
+        frame.addView(ambientView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         return frame;
+    }
+
+    /** Black ambient overlay: mono clock, orb status line, critical alerts count. Built once, static. */
+    private View ambientOverlay() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setGravity(Gravity.CENTER);
+        l.setBackgroundColor(Color.BLACK);
+        ambientClock = text("--:--", 64, false, TEXT, "monospace");
+        ambientClock.setGravity(Gravity.CENTER);
+        l.addView(ambientClock);
+        ambientStatus = text("", 14, false, MUTED, "monospace");
+        ambientStatus.setGravity(Gravity.CENTER);
+        ambientStatus.setPadding(0, dp(12), 0, 0);
+        l.addView(ambientStatus);
+        return l;
+    }
+
+    private void enterAmbient() {
+        if (inAmbient || contentView == null) return;
+        inAmbient = true;
+        contentView.setVisibility(View.GONE);
+        flows.setVisibility(View.GONE);
+        updateAmbient();
+        ambientView.setVisibility(View.VISIBLE);
+        android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+        lp.screenBrightness = 0.1f;
+        getWindow().setAttributes(lp);
+    }
+
+    private void exitAmbient() {
+        if (!inAmbient) return;
+        inAmbient = false;
+        ambientView.setVisibility(View.GONE);
+        contentView.setVisibility(View.VISIBLE);
+        flows.setVisibility(View.VISIBLE);
+        android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+        lp.screenBrightness = -1f;
+        getWindow().setAttributes(lp);
+    }
+
+    private void updateAmbient() {
+        if (!inAmbient) return;
+        ambientClock.setText(AMBIENT_CLOCK.format(new java.util.Date()));
+        int alerts = 0;
+        try {
+            org.json.JSONArray cards = relay.cards();
+            for (int i = 0; i < cards.length(); i++) {
+                org.json.JSONObject c = cards.optJSONObject(i);
+                if (c != null && "alert".equals(c.optString("tone"))) alerts++;
+            }
+        } catch (Exception ignored) { }
+        if (!"READY".equals(relay.glasses().state())) alerts++;
+        ambientStatus.setText(stateLabel.getText() + "   ·   " + alerts + " " + L.t("alerts"));
+    }
+
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        if (e != null && e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+            lastTouch = android.os.SystemClock.uptimeMillis();
+            if (inAmbient) exitAmbient();
+        }
+        return super.dispatchTouchEvent(e);
     }
 
     @Override public void status(String text) {
         runOnUiThread(() -> {
+            exitAmbient();   // a relay event wakes the desk display
             statusLine.setText(text);
             if (text.startsWith("Scanning")) scanning = true;
             else if (text.startsWith("Scan finished") || text.startsWith("Pairing removed")) scanning = false;
             relayFailed = text.startsWith("Relay could not start");
-            if (text.startsWith("Paired with")) setCaption("Paired. Ask me anything — type, or tap the orb to talk.");
-            if (text.startsWith("Pairing removed")) setCaption("Pairing removed. Open OpenBridge on your PC to pair again.");
+            if (text.startsWith("Paired with")) setCaption(L.t("Paired. Ask me anything — type, or tap the orb to talk."));
+            if (text.startsWith("Pairing removed")) setCaption(L.t("Pairing removed. Open OpenBridge on your PC to pair again."));
             log(text); orb.pulse(); refresh();
         });
     }
 
     @Override public void nsd(boolean ok, int err) {
-        log(ok ? "mDNS: this relay is advertised on the LAN" : "mDNS: advertisement failed (err " + err + ")");
+        if (ok) { log(L.t("Found automatically on your network")); return; }
+        String ip = lanIp();
+        log(L.t("Not found automatically (network err ") + err + L.t("). On the PC, use address: ") + (ip.isEmpty() ? L.t("Unknown") : ip));
     }
 
     @Override public void scan(boolean waiting) {
@@ -1046,16 +1466,50 @@ public class MainActivity extends Activity implements RelayServer.Ui {
     }
 
     // =================================================================================================
-    // View helpers
+    // View helpers (aligned with Look.java editorial tokens & 8pt spacing rhythm + Aegis HUD grammar)
     // =================================================================================================
+    private TextView hudMicroLabel(String title) {
+        String upper = title != null ? title.toUpperCase(Locale.ROOT) : "";
+        String full = "// " + upper;
+        SpannableString styled = new SpannableString(full);
+        styled.setSpan(new ForegroundColorSpan(CYAN), 0, 3, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        styled.setSpan(new ForegroundColorSpan(MUTED), 3, full.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        TextView t = text("", 11, false, MUTED);
+        t.setText(styled);
+        t.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        t.setLetterSpacing(0.14f);
+        return t;
+    }
+
     private TextView[] tile(LinearLayout rowParent, String label) {
         LinearLayout t = new LinearLayout(this); t.setOrientation(LinearLayout.VERTICAL);
-        t.setPadding(dp(14), dp(12), dp(14), dp(12)); t.setBackground(round(Color.argb(12, 255, 255, 255), Color.argb(22, 255, 255, 255), 16));
+        t.setPadding(dp(12), dp(12), dp(12), dp(12));
+        if (HUD) {
+            t.setBackground(HudFrame.row(this, BTN_FILL_OFF, GLASS_LINE, Look.mix(GLASS_LINE, CYAN, 0.55f)));
+        } else {
+            t.setBackground(round(BTN_FILL_OFF, GLASS_LINE, BTN_R <= 4 ? 6 : 12));
+        }
         LinearLayout top = new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView dot = text("●", 9, false, MUTED); dot.setPadding(0, 0, dp(6), 0);
-        TextView l = text(label, 10, true, FAINT); l.setLetterSpacing(0.2f);
+        TextView dot = text(HUD ? "■" : "●", HUD ? 8 : 9, false, MUTED); dot.setPadding(0, 0, dp(6), 0);
+        if (HUD) dot.setTypeface(Typeface.MONOSPACE);
+        TextView l = HUD
+                ? text(label != null ? label.toUpperCase(Locale.ROOT) : "", 10, false, MUTED)
+                : text(label, 11, true, MUTED);
+        if (HUD) {
+            l.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            l.setLetterSpacing(0.14f);
+        } else {
+            l.setLetterSpacing(0.16f);
+        }
         top.addView(dot); top.addView(l); t.addView(top);
-        TextView v = text("—", tv ? 18 : 16, false, TEXT, "sans-serif-medium"); v.setPadding(0, dp(4), 0, 0); t.addView(v);
+        TextView v = HUD
+                ? text("—", tv ? 16 : 14, false, TEXT)
+                : text("—", tv ? 18 : 16, true, TEXT);
+        if (HUD) {
+            v.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            v.setLetterSpacing(0.04f);
+        }
+        v.setPadding(0, dp(4), 0, 0); t.addView(v);
         LinearLayout.LayoutParams lp;
         if (rowParent.getOrientation() == LinearLayout.VERTICAL) {
             lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1069,33 +1523,161 @@ public class MainActivity extends Activity implements RelayServer.Ui {
     }
     private void setTile(TextView value, TextView dot, String s, int color) { value.setText(s); dot.setTextColor(color); }
 
+    /** Wide ribbon cell: small label over a bold value, equal widths. */
+    private TextView ribCell(LinearLayout row) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        TextView v = text("—", 14, true, TEXT);
+        v.setGravity(Gravity.CENTER_HORIZONTAL);
+        c.addView(v);
+        row.addView(c, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return v;
+    }
+
+    private void refreshRibbon() {
+        if (ribPc == null) return;
+        boolean paired = relay.paired();
+        ribPc.setText(paired ? L.t("PC online") : L.t("PC offline"));
+        ribPc.setTextColor(paired ? OK : MUTED);
+        String ssid = Profiles.ssid(this);
+        ribWifi.setText(ssid.isEmpty() ? L.t("Unknown") : ssid);
+        ribWifi.setTextColor(ssid.isEmpty() ? MUTED : TEXT);
+        String prof = Profiles.current(this);
+        ribProf.setText(prof.isEmpty() ? "—" : prof);
+        ribProf.setTextColor(TEXT);
+        ribBatt.setText(battPct());
+        ribGlas.setText(L.t("READY".equals(relay.glasses().state()) ? "connected" : "not connected"));
+        ribGlas.setTextColor("READY".equals(relay.glasses().state()) ? OK : MUTED);
+    }
+
+    private String battPct() {
+        try {
+            android.content.Intent bat = registerReceiver(null,
+                    new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+            if (bat == null) return "—";
+            int l = bat.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
+            int s = bat.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 0);
+            return (l < 0 || s <= 0) ? "—" : (l * 100 / s) + " %";
+        } catch (Exception e) { return "—"; }
+    }
+
+    /** Embedded device rows for the wide workspace; rebuilt only when the device signature changes. */
+    private void refreshDevRows(boolean force) {
+        if (devBox == null) return;
+        org.json.JSONArray cards = relay.cards();
+        GlassesLink g = relay.glasses();
+        boolean sens = SensorService.running();
+        String key = cards.toString() + "|" + g.name() + "|" + g.state() + "|" + sens;
+        if (!force && key.equals(devKey)) return;
+        devKey = key;
+        devBox.removeAllViews();
+        addDevRow(g.name().isEmpty() ? L.t("Glasses") : g.name(),
+                L.t("READY".equals(g.state()) ? "connected" : "not connected"),
+                "READY".equals(g.state()) ? OK : MUTED);
+        int shown = 0;
+        for (int i = 0; i < cards.length() && shown < 4; i++) {
+            org.json.JSONObject c = cards.optJSONObject(i);
+            if (c == null || c.optString("id").equals("glasses")) continue;
+            int col;
+            switch (c.optString("tone")) {
+                case "ok": col = OK; break;
+                case "warn": col = WARN; break;
+                case "alert": col = ERR; break;
+                case "muted": col = MUTED; break;
+                default: col = CYAN;
+            }
+            addDevRow(c.optString("title"), c.optString("state"), col);
+            shown++;
+        }
+        addDevRow(L.t("Phone sensors"), L.t(sens ? "on" : "off"), sens ? OK : MUTED);
+    }
+
+    private void addDevRow(String title, String state, int color) {
+        TextView t = text((HUD ? "■ " : "● ") + title + "  ·  " + state, 13, false, color);
+        t.setPadding(dp(2), dp(5), 0, dp(5));
+        t.setOnClickListener(v -> startActivity(new Intent(this, DevicesActivity.class)));
+        devBox.addView(t);
+    }
+
+    private String widgetKey = "";
+
+    /** Push home-screen widgets only when device state actually changed (refresh() runs often). */
+    private void refreshWidgets() {
+        String key = relay.cards().toString() + "|" + relay.glasses().state() + "|" + relay.paired();
+        if (key.equals(widgetKey)) return;
+        widgetKey = key;
+        GlassesWidget.refreshAll(this);
+        DashboardWidget.refreshAll(this);
+    }
+
     private LinearLayout sectionTitle(String title, String hint) {
-        LinearLayout r = new LinearLayout(this); r.setGravity(Gravity.CENTER_VERTICAL); r.setPadding(0, 0, 0, dp(10));
-        TextView t = text(title, 11, true, MUTED); t.setLetterSpacing(0.2f);
+        LinearLayout r = new LinearLayout(this); r.setGravity(Gravity.CENTER_VERTICAL);
+        if (HUD) {
+            r.setPadding(0, dp(2), 0, dp(6));
+            r.setBackground(HudFrame.sectionRule(this, GLASS_LINE, CYAN));
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rlp.bottomMargin = dp(8);
+            r.setLayoutParams(rlp);
+            r.addView(hudMicroLabel(title), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            if (hint != null) {
+                TextView ht = text(hint, 10, false, FAINT);
+                ht.setTypeface(Typeface.MONOSPACE);
+                ht.setLetterSpacing(0.04f);
+                r.addView(ht);
+            }
+            return r;
+        }
+        r.setPadding(0, 0, 0, dp(8));
+        TextView t = text(title, 11, true, MUTED); t.setLetterSpacing(0.16f);
         r.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         if (hint != null) r.addView(text(hint, 11, false, FAINT));
         return r;
     }
 
     private LinearLayout card() {
-        LinearLayout c = new LinearLayout(this); c.setOrientation(LinearLayout.VERTICAL); c.setPadding(dp(18), dp(16), dp(18), dp(16));
-        c.setBackground(round(GLASS, GLASS_LINE, 22)); return c;
+        LinearLayout c = new LinearLayout(this); c.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(16);
+        if (HUD) {
+            c.setPadding(pad, dp(18), pad, pad);
+            c.setBackground(HudFrame.card(this, GLASS, GLASS_LINE, CYAN));
+            return c;
+        }
+        c.setPadding(pad, pad, pad, pad);
+        c.setBackground(round(GLASS, GLASS_LINE, cardRadius()));
+        return c;
     }
+
+    private int cardRadius() { return BTN_R <= 4 ? 8 : 16; }
 
     private Button button(String s, boolean primary) { return button(s, -1, CYAN, primary ? STYLE_PRIMARY : STYLE_NORMAL); }
 
-    /** Pill button: vector icon, role colour, pressed/focused states (TV remote gets a glowing ring). */
+    /** Pill/editorial button (or angular mono HUD button when Aegis is active): vector icon, role surface, states. */
     private Button button(String s, int icon, int accent, int style) {
-        Button b = new Button(this); b.setText(s); b.setAllCaps(false); b.setTextSize(tv ? 18 : watch ? 14 : 15);
-        b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        b.setMinHeight(dp(tv ? 60 : watch ? 48 : 52)); b.setFocusable(true); b.setStateListAnimator(null);
+        Button b = new Button(this);
+        b.setText(s);
+        if (HUD) {
+            b.setAllCaps(true);
+            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, tv ? 15 : watch ? 12 : 13);
+            b.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            b.setLetterSpacing(0.06f);
+        } else {
+            b.setAllCaps(false);
+            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, tv ? 18 : watch ? 14 : 15);
+            b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            b.setLetterSpacing(0.01f);
+        }
+        int minH = dp(tv ? 56 : 48);
+        b.setMinHeight(minH); b.setMinimumHeight(minH);
+        b.setFocusable(true); b.setStateListAnimator(null); b.setElevation(0f);
         b.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        b.setPadding(dp(watch ? 14 : 18), 0, dp(watch ? 12 : 16), 0); b.setCompoundDrawablePadding(dp(watch ? 10 : 12));
+        b.setPadding(dp(watch ? 12 : 16), dp(12), dp(watch ? 12 : 16), dp(12));
+        b.setCompoundDrawablePadding(dp(watch ? 8 : 12));
         b.setTag(R_ROLE, new int[]{icon, accent, style});
         styleButton(b, false);
         return b;
     }
-    private static final int R_ROLE = 0x7f0b0001;
+    private static final int R_ROLE = 0x7e0b0001;   // 0x7e namespace: never collides with AAPT2's 0x7f ids
 
     private void setToggle(Button b, boolean on) { styleButton(b, on); }
 
@@ -1103,63 +1685,219 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         int[] role = (int[]) b.getTag(R_ROLE);
         int icon = role[0], acc = role[1], style = role[2];
         boolean primary = style == STYLE_PRIMARY, danger = style == STYLE_DANGER, toggle = style == STYLE_TOGGLE;
-        int ink = primary ? INK : danger ? Color.rgb(255, 179, 179) : on ? Color.WHITE : TEXT;
-        b.setTextColor(ink);
-        PillIcon left = icon >= 0 ? new PillIcon(icon, primary ? INK : danger ? ERR : on ? acc : Color.rgb(216, 222, 245), dp(1)) : null;
+        int solidAccent = (acc != 0) ? (0xFF000000 | acc) : CYAN;
+        boolean neutral = (acc == 0 || acc == MUTED || acc == FAINT);
+
+        int enabledText;
+        int iconColor;
+        Drawable idle;
+        Drawable pressed;
+        Drawable focused;
+        Drawable disabled;
+
+        if (HUD) {
+            disabled = HudFrame.button(this, BTN_FILL_OFF, GLASS_LINE, GLASS_LINE, false);
+            if (primary) {
+                enabledText = Look.inkFor(solidAccent);
+                iconColor = enabledText;
+                int pressFill = Look.mix(solidAccent, BG_TOP, 0.20f);
+                int focusFill = Look.mix(solidAccent, BG_TOP, 0.12f);
+                idle = HudFrame.button(this, solidAccent, solidAccent, Look.mix(solidAccent, TEXT, 0.35f), false);
+                pressed = HudFrame.button(this, pressFill, TEXT, TEXT, false);
+                focused = HudFrame.button(this, focusFill, TEXT, TEXT, true);
+            } else if (danger) {
+                enabledText = DANGER_INK;
+                iconColor = DANGER_INK;
+                int idleFill = Look.mix(BTN_FILL, ERR, 0.08f);
+                int idleLine = Look.mix(GLASS_LINE, ERR, 0.52f);
+                int pressFill = Look.mix(BTN_FILL, ERR, 0.20f);
+                int focusFill = Look.mix(idleFill, ERR, 0.14f);
+                idle = HudFrame.button(this, idleFill, idleLine, ERR, false);
+                pressed = HudFrame.button(this, pressFill, ERR, TEXT, false);
+                focused = HudFrame.button(this, focusFill, ERR, Look.mix(ERR, TEXT, 0.35f), true);
+            } else if (toggle) {
+                if (on) {
+                    enabledText = TEXT;
+                    iconColor = solidAccent;
+                    int idleFill = Look.mix(BTN_FILL, solidAccent, 0.10f);
+                    int idleLine = Look.mix(GLASS_LINE, solidAccent, 0.48f);
+                    int pressFill = Look.mix(idleFill, solidAccent, 0.14f);
+                    int focusFill = Look.mix(idleFill, solidAccent, 0.12f);
+                    idle = HudFrame.button(this, idleFill, idleLine, solidAccent, false);
+                    pressed = HudFrame.button(this, pressFill, solidAccent, TEXT, false);
+                    focused = HudFrame.button(this, focusFill, solidAccent, Look.mix(solidAccent, TEXT, 0.35f), true);
+                } else {
+                    enabledText = MUTED;
+                    iconColor = MUTED;
+                    int idleBracket = Look.mix(GLASS_LINE, MUTED, 0.45f);
+                    int focusFill = Look.mix(BTN_FILL, solidAccent, 0.10f);
+                    idle = HudFrame.button(this, BTN_FILL_OFF, GLASS_LINE, idleBracket, false);
+                    pressed = HudFrame.button(this, BTN_FILL, Look.mix(GLASS_LINE, solidAccent, 0.55f), solidAccent, false);
+                    focused = HudFrame.button(this, focusFill, solidAccent, Look.mix(solidAccent, TEXT, 0.30f), true);
+                }
+            } else {
+                enabledText = TEXT;
+                iconColor = TEXT;
+                int bracketAccent = neutral ? CYAN : solidAccent;
+                int idleLine = neutral ? GLASS_LINE : Look.mix(GLASS_LINE, solidAccent, 0.45f);
+                int idleBracket = Look.mix(idleLine, bracketAccent, 0.65f);
+                int pressFill = Look.mix(BTN_FILL, bracketAccent, 0.16f);
+                int focusFill = Look.mix(BTN_FILL, bracketAccent, 0.12f);
+                int focusBracket = Look.mix(bracketAccent, TEXT, 0.35f);
+                idle = HudFrame.button(this, BTN_FILL, idleLine, idleBracket, false);
+                pressed = HudFrame.button(this, pressFill, bracketAccent, TEXT, false);
+                focused = HudFrame.button(this, focusFill, bracketAccent, focusBracket, true);
+            }
+        } else {
+            disabled = glass(BTN_FILL_OFF, GLASS_LINE);
+            if (primary) {
+                enabledText = Look.inkFor(solidAccent);
+                iconColor = enabledText;
+                int pressFill = Look.mix(solidAccent, LIGHT ? TEXT : BG_TOP, 0.18f);
+                int focusFill = Look.mix(solidAccent, BG_TOP, 0.14f);
+                idle = glass(solidAccent, solidAccent);
+                pressed = glass(pressFill, pressFill);
+                focused = focusDrawable(focusFill, TEXT, solidAccent);
+            } else if (danger) {
+                enabledText = DANGER_INK;
+                iconColor = DANGER_INK;
+                int idleFill = Look.mix(BTN_FILL, ERR, LIGHT ? 0.05f : 0.08f);
+                int idleLine = Look.mix(GLASS_LINE, ERR, LIGHT ? 0.45f : 0.55f);
+                int pressFill = Look.mix(BTN_FILL, ERR, LIGHT ? 0.14f : 0.20f);
+                int pressLine = Look.mix(GLASS_LINE, ERR, 0.80f);
+                int ringColor = LIGHT ? ERR : Look.mix(ERR, TEXT, 0.22f);
+                int focusFill = Look.mix(idleFill, ringColor, 0.12f);
+                idle = glass(idleFill, idleLine);
+                pressed = glass(pressFill, pressLine);
+                focused = focusDrawable(focusFill, ringColor, ringColor);
+            } else if (toggle) {
+                int ringColor = LIGHT ? solidAccent : Look.mix(solidAccent, TEXT, 0.22f);
+                if (on) {
+                    enabledText = TEXT;
+                    iconColor = LIGHT ? Look.mix(solidAccent, TEXT, 0.22f) : solidAccent;
+                    int base = LIGHT ? GLASS : BTN_FILL;
+                    int idleFill = Look.mix(base, solidAccent, LIGHT ? 0.06f : 0.08f);
+                    int idleLine = Look.mix(GLASS_LINE, solidAccent, LIGHT ? 0.42f : 0.45f);
+                    int pressFill = Look.mix(idleFill, solidAccent, 0.14f);
+                    int pressLine = Look.mix(GLASS_LINE, solidAccent, 0.72f);
+                    int focusFill = Look.mix(idleFill, ringColor, 0.10f);
+                    idle = glass(idleFill, idleLine);
+                    pressed = glass(pressFill, pressLine);
+                    focused = focusDrawable(focusFill, ringColor, ringColor);
+                } else {
+                    enabledText = MUTED;
+                    iconColor = MUTED;
+                    int pressLine = Look.mix(GLASS_LINE, solidAccent, 0.45f);
+                    int focusFill = Look.mix(BTN_FILL_OFF, ringColor, 0.10f);
+                    idle = glass(BTN_FILL_OFF, GLASS_LINE);
+                    pressed = glass(BTN_FILL, pressLine);
+                    focused = focusDrawable(focusFill, ringColor, ringColor);
+                }
+            } else {
+                enabledText = TEXT;
+                iconColor = TEXT;
+                int idleLine = neutral ? GLASS_LINE : Look.mix(GLASS_LINE, solidAccent, LIGHT ? 0.36f : 0.44f);
+                int pressTarget = neutral ? TEXT : solidAccent;
+                int pressFill = Look.mix(BTN_FILL, pressTarget, LIGHT ? 0.10f : 0.14f);
+                int pressLine = Look.mix(GLASS_LINE, pressTarget, 0.68f);
+                int ringSource = neutral ? CYAN : solidAccent;
+                int ringColor = LIGHT ? ringSource : Look.mix(ringSource, TEXT, 0.20f);
+                int focusFill = Look.mix(BTN_FILL, ringColor, 0.10f);
+                idle = glass(BTN_FILL, idleLine);
+                pressed = glass(pressFill, pressLine);
+                focused = focusDrawable(focusFill, ringColor, ringColor);
+            }
+        }
+
+        b.setTextColor(new ColorStateList(
+                new int[][]{new int[]{-android.R.attr.state_enabled}, new int[]{}},
+                new int[]{FAINT, enabledText}));
+        PillIcon left = icon >= 0 ? new PillIcon(icon, iconColor, dp(1)) : null;
         PillIcon right = toggle ? PillIcon.toggle(on, acc, dp(1)) : null;
         b.setCompoundDrawablesRelativeWithIntrinsicBounds(left, null, right, null);
-        int a = (acc & 0x00FFFFFF);
-        GradientDrawable idle = primary ? gradient(CYAN, VIOLET, 26)
-                : glass(on ? (0x2A000000 | a) : Color.argb(16, 255, 255, 255), danger ? (0x66000000 | a) : on ? (0xCC000000 | a) : GLASS_LINE);
-        GradientDrawable pressed = primary ? gradient(GlyphButton.lighten(CYAN, 0.3f), VIOLET, 26) : glass(0x4D000000 | a, 0xFF000000 | a);
-        android.graphics.drawable.LayerDrawable focused = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
-                round(Color.TRANSPARENT, 0x55000000 | (primary ? (CYAN & 0x00FFFFFF) : a), 30),
-                primary ? gradient(CYAN, VIOLET, 26) : glass(0x33000000 | a, Color.WHITE)});
-        ((GradientDrawable) focused.getDrawable(0)).setStroke(dp(4), 0x55000000 | (primary ? (CYAN & 0x00FFFFFF) : a));
-        if (!primary) ((GradientDrawable) focused.getDrawable(1)).setStroke(dp(2), Color.WHITE);
-        focused.setLayerInset(1, dp(3), dp(3), dp(3), dp(3));
+
         StateListDrawable states = new StateListDrawable();
         states.addState(new int[]{android.R.attr.state_pressed}, pressed);
         states.addState(new int[]{android.R.attr.state_focused}, focused);
-        states.addState(new int[]{-android.R.attr.state_enabled}, glass(Color.argb(8, 255, 255, 255), GLASS_LINE));
+        states.addState(new int[]{-android.R.attr.state_enabled}, disabled);
         states.addState(new int[]{}, idle);
         b.setBackground(states);
     }
 
-    /** Glassy pill: soft top highlight over the fill, 1dp edge. */
-    private GradientDrawable glass(int fill, int stroke) {
-        int top = Color.argb(Math.min(255, Color.alpha(fill) + 22), Math.min(255, Color.red(fill) + 18), Math.min(255, Color.green(fill) + 18), Math.min(255, Color.blue(fill) + 18));
-        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, fill});
-        d.setCornerRadius(dp(26)); d.setStroke(dp(1), stroke); return d;
+    /** Crisp 1.5dp editorial focus border inside a subtle outer TV D-pad focus halo, honoring BTN_R. */
+    private LayerDrawable focusDrawable(int fill, int ringColor, int haloColor) {
+        int outerRadius = BTN_R <= 4 ? BTN_R + 2 : BTN_R + 3;
+        GradientDrawable halo = stroke(Color.TRANSPARENT, alphaColor(haloColor, LIGHT ? 64 : 92), outerRadius, 3f);
+        GradientDrawable inner = stroke(fill, ringColor, BTN_R, 1.5f);
+        LayerDrawable ld = new LayerDrawable(new Drawable[]{halo, inner});
+        int inset = dp(2);
+        ld.setLayerInset(1, inset, inset, inset, inset);
+        ld.setPadding(0, 0, 0, 0);
+        return ld;
+    }
+
+    /** Tonal flat surface honoring BTN_R with a crisp 1dp hairline edge. */
+    private GradientDrawable glass(int fill, int strokeColor) {
+        return round(fill, strokeColor, BTN_R);
     }
 
     private StateListDrawable focusOnly(int radius) {
         StateListDrawable s = new StateListDrawable();
-        GradientDrawable f = round(Color.argb(20, 255, 255, 255), Color.WHITE, radius); f.setStroke(dp(2), Color.WHITE);
-        s.addState(new int[]{android.R.attr.state_focused}, f);
+        if (HUD) {
+            s.addState(new int[]{android.R.attr.state_pressed},
+                    HudFrame.row(this, Look.mix(GLASS, CYAN, 0.14f), CYAN, TEXT));
+            s.addState(new int[]{android.R.attr.state_focused},
+                    HudFrame.button(this, Look.mix(GLASS, CYAN, 0.10f), CYAN, Look.mix(CYAN, TEXT, 0.35f), true));
+            s.addState(new int[]{}, HudFrame.sectionRule(this, GLASS_LINE, CYAN));
+            return s;
+        }
+        s.addState(new int[]{android.R.attr.state_pressed},
+                round(glassA(LIGHT ? 16 : 20), Color.TRANSPARENT, radius));
+        s.addState(new int[]{android.R.attr.state_focused},
+                stroke(Look.mix(GLASS, FOCUS_RING, 0.12f), FOCUS_RING, radius, 1.5f));
         s.addState(new int[]{}, round(Color.TRANSPARENT, Color.TRANSPARENT, radius));
         return s;
     }
 
-    private GradientDrawable bg() {
-        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{BG_TOP, Color.rgb(8, 8, 24), BG_BOTTOM});
+    private Drawable bg() {
+        GradientDrawable grad = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{BG_TOP, BG_MID, BG_BOTTOM});
+        if (HUD) {
+            return new LayerDrawable(new Drawable[]{grad, HudFrame.blueprintGrid(this, CYAN, 56)});
+        }
+        return grad;
+    }
+    private GradientDrawable round(int fill, int strokeColor, int radiusDp) {
+        return stroke(fill, strokeColor, radiusDp, 1f);
+    }
+    private GradientDrawable stroke(int fill, int strokeColor, int radiusDp, float strokeDp) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(fill);
+        d.setCornerRadius(dp(radiusDp));
+        d.setStroke(Math.max(1, dp(strokeDp)), strokeColor);
         return d;
     }
-    private GradientDrawable gradient(int a, int b, int radiusDp) {
-        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{a, b});
-        d.setCornerRadius(dp(radiusDp)); return d;
+    private int flowInk(int c) { return LIGHT ? Look.mix(c, TEXT, 0.45f) : c; }
+    private static int alphaColor(int rgb, int alpha) {
+        return Color.argb(alpha, Color.red(rgb), Color.green(rgb), Color.blue(rgb));
     }
-    private GradientDrawable round(int fill, int stroke, int radiusDp) {
-        GradientDrawable d = new GradientDrawable(); d.setColor(fill); d.setCornerRadius(dp(radiusDp)); d.setStroke(dp(1), stroke); return d;
+    @SuppressWarnings("deprecation")
+    private void styleSystemBars() {
+        // API 26 ignores LIGHT_NAVIGATION_BAR: keep a dark nav bar there so icons stay visible on light themes.
+        getWindow().setStatusBarColor(BG_TOP);
+        getWindow().setNavigationBarColor(LIGHT && android.os.Build.VERSION.SDK_INT < 27 ? TEXT : BG_BOTTOM);
+        View decor = getWindow().getDecorView();
+        int flags = decor.getSystemUiVisibility();
+        int lightMask = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        decor.setSystemUiVisibility(LIGHT ? (flags | lightMask) : (flags & ~lightMask));
     }
     private TextView text(String s, int size, boolean bold, int color) { return text(s, size, bold, color, null); }
     private TextView text(String s, int size, boolean bold, int color, String family) {
         TextView t = new TextView(this); t.setText(s); t.setTextSize(TypedValue.COMPLEX_UNIT_SP, size); t.setTextColor(color);
-        t.setLineSpacing(0, 1.15f);
+        t.setLineSpacing(0f, 1.25f);
         if (family != null) t.setTypeface(Typeface.create(family, bold ? Typeface.BOLD : Typeface.NORMAL));
-        else if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        else if (bold) t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         return t;
     }
     private View spacer(int h) { View v = new View(this); v.setLayoutParams(new LinearLayout.LayoutParams(1, dp(h))); return v; }
-    private int dp(int v) { return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics())); }
+    private int dp(float v) { return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics())); }
 }

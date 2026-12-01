@@ -8,6 +8,7 @@ import android.graphics.drawable.BitmapDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -16,13 +17,29 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import java.util.function.Consumer;
 
 /** Glasses page: what the glasses show right now (drawn from the frames sent to them), the link and battery, big
  *  Next / Open / Back / Home buttons, the phone's volume keys as a remote, brightness, controls in the notification,
  *  and reconnecting the glasses from the phone. */
 public class GlassesActivity extends Activity {
     static final String PREFS = "glasses";
+    private static final int REQ_POST_NOTIF = 21;
+    private static final long LUMA_THROTTLE_MS = 250L;
+    private static volatile Consumer<Bitmap> activeMirrorCb;
     private final Handler h = new Handler(Looper.getMainLooper());
+    private final Consumer<Bitmap> mirrorCb = this::onMirrorFrame;
+    private final Object lumaLock = new Object();
+    private int pendingLuma = -1;
+    private boolean lumaFlushNow;
+    private boolean lumaClosed;
+    private Thread lumaWorker;
+    private final Object batteryLock = new Object();
+    private boolean batteryInFlight;
+    private boolean batteryRequested;
+    private boolean batteryClosed;
+    private Thread batteryWorker;
+    private boolean started;
     private GlassesLink link;
     private SharedPreferences prefs;
     private ImageView screen;
@@ -52,7 +69,6 @@ public class GlassesActivity extends Activity {
         screen.setPadding(p, p, p, p);
         sc.addView(screen, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Look.dp(this, 230)));
         mirrorInfo = Look.add(sc, Look.text(this, "", 12, false, Look.FAINT), 6);
-        Look.add(col, sc, 0);
 
         // ---- navigation ----
         LinearLayout nav = Look.card(this);
@@ -67,15 +83,21 @@ public class GlassesActivity extends Activity {
         notifControls.setOnClickListener(v -> {
             boolean on = !(Boolean) v.getTag();
             if (on) {
-                if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
-                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 21);
+                if (android.os.Build.VERSION.SDK_INT >= 33
+                        && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_POST_NOTIF);
+                    return;
+                }
                 GlassesRemoteService.start(this);
-            } else GlassesRemoteService.stop(this);
-            prefs.edit().putBoolean("remote_service", on).apply();
-            Look.setToggle(notifControls, L.t("Controls in the notification and lock screen"), on);
+                prefs.edit().putBoolean("remote_service", true).apply();
+                Look.setToggle(notifControls, L.t("Controls in the notification and lock screen"), true);
+            } else {
+                GlassesRemoteService.stop(this);
+                prefs.edit().putBoolean("remote_service", false).apply();
+                Look.setToggle(notifControls, L.t("Controls in the notification and lock screen"), false);
+            }
         });
         Look.add(nav, Look.text(this, L.t("With the notification controls on, the volume keys drive the glasses even with the screen off."), 12, false, Look.FAINT), 6);
-        Look.add(col, nav, 14);
 
         // ---- link ----
         LinearLayout lk = Look.card(this);
@@ -87,20 +109,55 @@ public class GlassesActivity extends Activity {
         SeekBar luma = new SeekBar(this);
         luma.setMax(15);
         luma.setProgress(prefs.getInt("luma", 12));
+        luma.getProgressDrawable().mutate().setTint(Look.CYAN);
+        luma.getThumb().mutate().setTint(Look.CYAN);
         luma.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar s, int v, boolean user) { if (user) setLuma(v); }
+            @Override public void onProgressChanged(SeekBar s, int v, boolean user) { if (user) setLuma(v, false); }
             @Override public void onStartTrackingTouch(SeekBar s) { }
-            @Override public void onStopTrackingTouch(SeekBar s) { }
+            @Override public void onStopTrackingTouch(SeekBar s) { setLuma(s.getProgress(), true); }
         });
         Look.add(lk, luma, 4);
         reconnect = Look.add(lk, Look.button(this, L.t("Reconnect the glasses"), Look.CYAN, false), 12);
         reconnect.setOnClickListener(v -> reconnect());
         Look.add(lk, Look.text(this, L.t("Close the ENGO app first: the glasses accept one connection at a time."), 12, false, Look.FAINT), 6);
-        Look.add(col, lk, 14);
+        if (Look.wide(this)) {
+            // Tablet: mirror + link left, remote pad right (tap nav while watching the mirror).
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout left = new LinearLayout(this);
+            left.setOrientation(LinearLayout.VERTICAL);
+            left.addView(sc);
+            Look.add(left, lk, 14);
+            row.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            rlp.leftMargin = Look.dp(this, 14);
+            row.addView(nav, rlp);
+            col.addView(row);
+        } else {
+            Look.add(col, sc, 0);
+            Look.add(col, nav, 14);
+            Look.add(col, lk, 14);
+        }
 
-        GlassesLink.MIRROR.setListener(bm -> h.post(() -> show(bm)));
+        activeMirrorCb = mirrorCb;
+        GlassesLink.MIRROR.setListener(mirrorCb::accept);
         if (GlassesLink.MIRROR.last() != null) show(GlassesLink.MIRROR.last());
+    }
+
+    @Override protected void onStart() {
+        super.onStart();
+        if (viaPc) return;
+        started = true;
+        h.removeCallbacks(tick);
         h.post(tick);
+    }
+
+    @Override protected void onStop() {
+        if (!viaPc) {
+            started = false;
+            h.removeCallbacks(tick);
+        }
+        super.onStop();
     }
 
     private Button nav(String ev, String label, boolean primary) {
@@ -145,9 +202,103 @@ public class GlassesActivity extends Activity {
         link.button(ev);          // to the PC, or to the phone's own hub in standalone mode (GlassesLink tap)
     }
 
-    private void setLuma(int v) {
+    private void setLuma(int v, boolean immediate) {
         prefs.edit().putInt("luma", v).apply();
-        new Thread(() -> { try { link.writeLocal(AL.luma(v)); } catch (Exception ignored) { } }, "glasses-luma").start();
+        synchronized (lumaLock) {
+            if (lumaClosed) return;
+            pendingLuma = v;
+            if (immediate) lumaFlushNow = true;
+            if (lumaWorker == null) {
+                lumaWorker = new Thread(this::lumaLoop, "glasses-luma");
+                lumaWorker.setDaemon(true);
+                lumaWorker.start();
+            }
+            lumaLock.notifyAll();
+        }
+    }
+
+    private void lumaLoop() {
+        long lastWrite = 0L;
+        boolean written = false;
+        while (true) {
+            int val;
+            synchronized (lumaLock) {
+                while (true) {
+                    if (lumaClosed && pendingLuma < 0) return;
+                    if (pendingLuma >= 0) {
+                        long waitMs = (!written || lumaFlushNow || lumaClosed) ? 0L
+                                : LUMA_THROTTLE_MS - (SystemClock.uptimeMillis() - lastWrite);
+                        if (waitMs <= 0L) {
+                            val = pendingLuma;
+                            pendingLuma = -1;
+                            lumaFlushNow = false;
+                            break;
+                        }
+                        try { lumaLock.wait(waitMs); } catch (InterruptedException e) { if (lumaClosed) return; }
+                    } else {
+                        try { lumaLock.wait(); } catch (InterruptedException e) { if (lumaClosed) return; }
+                    }
+                }
+            }
+            try { link.writeLocal(AL.luma(val)); } catch (Exception ignored) { }
+            lastWrite = SystemClock.uptimeMillis();
+            written = true;
+        }
+    }
+
+    private void requestBattery() {
+        synchronized (batteryLock) {
+            if (batteryClosed || batteryInFlight || batteryRequested) return;
+            batteryRequested = true;
+            if (batteryWorker == null) {
+                batteryWorker = new Thread(this::batteryLoop, "glasses-battery");
+                batteryWorker.setDaemon(true);
+                batteryWorker.start();
+            }
+            batteryLock.notifyAll();
+        }
+    }
+
+    private void batteryLoop() {
+        while (true) {
+            synchronized (batteryLock) {
+                while (!batteryRequested && !batteryClosed) {
+                    try { batteryLock.wait(); } catch (InterruptedException e) { if (batteryClosed) return; }
+                }
+                if (batteryClosed) return;
+                batteryRequested = false;
+                batteryInFlight = true;
+            }
+            int bat = -1;
+            try { bat = link.battery(); } catch (Exception ignored) { }
+            final int b = bat;
+            boolean closed;
+            synchronized (batteryLock) {
+                batteryInFlight = false;
+                closed = batteryClosed;
+            }
+            if (!closed && !isDestroyed() && !isFinishing()) {
+                h.post(() -> {
+                    if (!isDestroyed() && !isFinishing() && !connecting) {
+                        info.setText(b >= 0 ? L.t("Battery") + " " + b + " %" : L.t("Battery unknown"));
+                    }
+                });
+            }
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(req, perms, res);
+        if (req != REQ_POST_NOTIF || notifControls == null) return;
+        boolean granted = res != null && res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        if (granted) {
+            GlassesRemoteService.start(this);
+            prefs.edit().putBoolean("remote_service", true).apply();
+            Look.setToggle(notifControls, L.t("Controls in the notification and lock screen"), true);
+        } else {
+            prefs.edit().putBoolean("remote_service", false).apply();
+            Look.setToggle(notifControls, L.t("Controls in the notification and lock screen"), false);
+        }
     }
 
     private void reconnect() {
@@ -164,6 +315,12 @@ public class GlassesActivity extends Activity {
         }, "glasses-reconnect").start();
     }
 
+    private void onMirrorFrame(Bitmap bm) {
+        h.post(() -> {
+            if (!isDestroyed() && activeMirrorCb == mirrorCb) show(bm);
+        });
+    }
+
     private void show(Bitmap bm) {
         if (bm == null) return;
         BitmapDrawable d = new BitmapDrawable(getResources(), bm);
@@ -174,16 +331,17 @@ public class GlassesActivity extends Activity {
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
+            if (!started || isFinishing() || isDestroyed()) return;
             String st = link.state();
             boolean ready = "READY".equals(st);
             String name = link.name().isEmpty() ? link.lastName() : link.name();
             state.setText((name.isEmpty() ? L.t("Glasses") : name) + " · " + L.t(ready ? "connected" : "not connected"));
             state.setTextColor(ready ? Look.OK : Look.MUTED);
             if (ready && !connecting) {
-                new Thread(() -> { int bat = link.battery(); h.post(() -> { if (!connecting) info.setText(bat >= 0 ? L.t("Battery") + " " + bat + " %" : L.t("Battery unknown")); }); }, "glasses-battery").start();
+                requestBattery();
             }
             if (GlassesLink.MIRROR.last() == null) mirrorInfo.setText(L.t("Nothing shown yet: the picture appears as soon as something is sent to the glasses."));
-            h.postDelayed(this, 2000);
+            if (started && !isFinishing() && !isDestroyed()) h.postDelayed(this, 2000);
         }
     };
 
@@ -197,8 +355,20 @@ public class GlassesActivity extends Activity {
 
     @Override protected void onDestroy() {
         if (viaPc) { super.onDestroy(); return; }
+        started = false;
         h.removeCallbacks(tick);
-        GlassesLink.MIRROR.setListener(null);
+        synchronized (lumaLock) {
+            lumaClosed = true;
+            lumaLock.notifyAll();
+        }
+        synchronized (batteryLock) {
+            batteryClosed = true;
+            batteryLock.notifyAll();
+        }
+        if (activeMirrorCb == mirrorCb) {
+            activeMirrorCb = null;
+            GlassesLink.MIRROR.setListener(null);
+        }
         super.onDestroy();
     }
 }
