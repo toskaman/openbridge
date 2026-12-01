@@ -71,6 +71,7 @@ Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/READ
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-01 21:55` **Full background operation in the Companion:** relay, glasses remote, sensors, and wake word now survive screen-off, Doze, and reboot (owner toggles restore automatically); holds wake and Wi-Fi locks while serving and prompts for battery-optimization exemption. Companion 0.32.0.
 - `2026-11-30 12:57` **Plainer README:** what OpenBridge does, in a few sentences from the desk where it is tested, when Home Assistant is enough, and what runs on real hardware. Less jargon, no slogan.
 - `2026-11-30 12:35` **New hardware partner: ChinaPC.** A W6 mini PC with a Sonoff ZBDongle-E is on its way, to test Home Assistant with ZHA, then Zigbee2MQTT, a power cut, and OpenBridge on top; `python -m dev.w6_eval` measures each phase, with Day 14 and Day 30 reports. Nothing measured yet. [ChinaPC](docs/partners/CHINAPC.md)
 - `2026-11-30 01:20` **A clearer front page:** one plain sentence on what OpenBridge does, who builds it and on which devices, and "Try it in 2 minutes" right after the film. Partner credits unchanged.
