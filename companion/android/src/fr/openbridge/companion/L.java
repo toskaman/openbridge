@@ -119,6 +119,8 @@ final class L {
         FR.put("Theme", "Thème");
         FR.put("Button shape", "Forme des boutons");
         FR.put("mDNS", "mDNS");
+FR.put("Keep relay awake (CPU + Wi-Fi)", "Garder le relais Ã©veillÃ© (CPU + Wi-Fi)");
+FR.put("Uses more battery; keeps the relay reachable with the screen off.", "Consomme plus de batterie ; garde le relais joignable Ã©cran Ã©teint.");
         FR.put("LAN only", "R\u00e9seau local");
         FR.put("announced", "annonc\u00e9");
         FR.put("Aegis HUD uses fixed angular corners.", "Aegis HUD utilise des coins anguleux fixes.");

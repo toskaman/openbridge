@@ -1,0 +1,1 @@
+Un nouveau rÃ©glage dans les ParamÃ¨tres permet de garder le relais Ã©veillÃ© (CPU et Wi-Fi) Ã©cran Ã©teint, ou de le dÃ©sactiver pour Ã©conomiser la batterie. Le changement s'applique immÃ©diatement lorsque le relais est actif.

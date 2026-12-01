@@ -71,6 +71,7 @@ Documentation (en anglais) : [démarrage rapide](docs/QUICKSTART.md), [tutoriels
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-01 22:15` **RÃ©glage de maintien Ã©veillÃ© du relais dans les ParamÃ¨tres :** choisissez de maintenir les verrous CPU et Wi-Fi pour garder le relais joignable Ã©cran Ã©teint, ou de les dÃ©sactiver pour Ã©conomiser la batterie ; appliquÃ© immÃ©diatement pendant le service. Companion 0.34.0.
 - `2026-12-01 21:58` **Le Companion affiche ses points de connexion joignables :** la page Appareils affiche dÃ©sormais une ligne Lien (adresse Wi-Fi, USB-ADB ou rÃ©seau local) et l'Ã©tat mDNS ; le relais remonte aussi ses points de transport au PC pour la bascule. Companion 0.33.0.
 - `2026-12-01 21:55` **Fonctionnement complet du Companion en arriÃ¨re-plan :** le relais, la tÃ©lÃ©commande des lunettes, les capteurs et le mot-clÃ© vocal survivent dÃ©sormais Ã  l'Ã©cran Ã©teint, au mode Doze et au redÃ©marrage (les services activÃ©s sont restaurÃ©s automatiquement) ; verrous CPU et Wi-Fi maintenus pendant le service, avec invite d'exemption d'optimisation de la batterie. Companion 0.32.0.
 - `2026-11-30 12:57` **Un README plus simple :** ce que fait OpenBridge en quelques phrases, depuis le bureau où il est testé, quand Home Assistant suffit, et ce qui tourne sur du vrai matériel. Moins de jargon, plus de slogan.
