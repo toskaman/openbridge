@@ -58,6 +58,34 @@ public class NotifListener extends NotificationListenerService {
         return flat != null && flat.contains(new ComponentName(ctx, NotifListener.class).flattenToString());
     }
 
+    private static volatile boolean connected;
+    private static volatile long lastRebindMs;
+
+    static void requestRebindIfEnabled(Context c) {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (now - lastRebindMs < 15_000L) return;
+        String flat = android.provider.Settings.Secure.getString(
+                c.getContentResolver(), "enabled_notification_listeners");
+        android.content.ComponentName cn = new android.content.ComponentName(c, NotifListener.class);
+        if (flat != null && flat.contains(cn.flattenToString())) {
+            lastRebindMs = now;
+            try {
+                android.service.notification.NotificationListenerService.requestRebind(cn);
+            } catch (RuntimeException ignored) {}
+        }
+    }
+
+    @Override
+    public void onListenerConnected() {
+        connected = true;
+        lastRebindMs = 0L;
+    }
+
+    @Override
+    public void onListenerDisconnected() {
+        requestRebindIfEnabled(this);
+    }
+
     /** Hands the queued messages to the paired PC and forgets them. */
     static synchronized JSONArray drain() {
         JSONArray out = new JSONArray();

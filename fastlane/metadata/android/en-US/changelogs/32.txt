@@ -1,0 +1,1 @@
+The relay, glasses remote, sensors, and wake word now stay active with the screen off, through Doze, and after a reboot. Your enabled services restore automatically, with a built-in prompt to exempt the app from battery optimization.

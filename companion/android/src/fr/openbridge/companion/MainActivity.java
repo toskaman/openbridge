@@ -627,13 +627,15 @@ public class MainActivity extends Activity implements RelayServer.Ui {
             backgroundLastTap = now;
             boolean willRun;
             if (RelayService.running(this)) { RelayService.stop(this); relay.start(); log(L.t("Background relay stopped")); willRun = false; }
-            else { RelayService.start(this); log(L.t("Background relay started")); willRun = true; }
+            else { RelayService.start(this); BatteryExempt.request(this); log(L.t("Background relay started")); willRun = true; }
             setToggle(background, willRun);
             background.setContentDescription("Background relay, " + (willRun ? "on" : "off"));
             h.postDelayed(this::refresh, 600);            // re-render once the service state has converged
         });
 
-        relay.start(); RelayService.start(this); refresh(); controls(relay.controls());
+        relay.start();
+        if (BgPrefs.get(this, BgPrefs.KEY_RELAY, true)) RelayService.start(this);
+        refresh(); controls(relay.controls());
         setCaption(relay.paired() ? L.t("Hi. Ask me anything — type, or tap the orb to talk.") : L.t("Open OpenBridge on your PC to pair this device."));
         log(L.t("Companion started"));
         showWhatsNew();

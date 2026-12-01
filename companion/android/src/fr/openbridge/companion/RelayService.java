@@ -26,11 +26,13 @@ public class RelayService extends Service {
     private static long lastNotifAt;
 
     static void start(Context ctx) {
+        BgPrefs.set(ctx, BgPrefs.KEY_RELAY, true);
         Intent i = new Intent(ctx, RelayService.class).setAction(ACTION_START);
         ctx.startForegroundService(i);
     }
 
     static void stop(Context ctx) {
+        BgPrefs.set(ctx, BgPrefs.KEY_RELAY, false);
         ctx.startService(new Intent(ctx, RelayService.class).setAction(ACTION_STOP));
     }
 
@@ -53,6 +55,7 @@ public class RelayService extends Service {
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? "" : intent.getAction();
         if (ACTION_STOP.equals(action)) {
+            BgPrefs.set(this, BgPrefs.KEY_RELAY, false);
             RelayServer.get(this, null).stop();
             stopForeground(STOP_FOREGROUND_REMOVE);
             stopSelf();
@@ -76,11 +79,9 @@ public class RelayService extends Service {
             return START_STICKY;
         }
         Notification note = buildNote(this);
-        if (Build.VERSION.SDK_INT >= 29) {
-            startForeground(NOTIF_ID, note, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
-        } else {
-            startForeground(NOTIF_ID, note);
-        }
+        if (!ServiceCompat.startForegroundSafe(this, NOTIF_ID, note,
+                android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)) return START_NOT_STICKY;
+        acquireRelayLocks();
         RelayServer.get(this, null).start();   // idempotent: same socket the UI uses
         return START_STICKY;
     }
@@ -136,9 +137,53 @@ public class RelayService extends Service {
                 .build();
     }
 
+    private android.os.PowerManager.WakeLock wakeLock;
+    private android.net.wifi.WifiManager.WifiLock wifiLock;
+
+    private void acquireRelayLocks() {
+        if (!BgPrefs.get(this, BgPrefs.KEY_RELAY_AWAKE, true)) {
+            releaseRelayLocks();
+            return;
+        }
+        if (wakeLock == null) {
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            if (pm != null) {
+                wakeLock = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "openbridge:relay");
+                wakeLock.setReferenceCounted(false);
+            }
+        }
+        if (wakeLock != null && !wakeLock.isHeld()) {
+            wakeLock.acquire();
+        }
+        if (wifiLock == null) {
+            android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) getApplicationContext()
+                    .getSystemService(WIFI_SERVICE);
+            if (wm != null) {
+                int mode = android.os.Build.VERSION.SDK_INT >= 29
+                        ? android.net.wifi.WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                        : android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF;
+                wifiLock = wm.createWifiLock(mode, "openbridge:relay_wifi");
+                wifiLock.setReferenceCounted(false);
+            }
+        }
+        if (wifiLock != null && !wifiLock.isHeld()) {
+            wifiLock.acquire();
+        }
+    }
+
+    private void releaseRelayLocks() {
+        if (wifiLock != null && wifiLock.isHeld()) {
+            try { wifiLock.release(); } catch (RuntimeException ignored) {}
+        }
+        if (wakeLock != null && wakeLock.isHeld()) {
+            try { wakeLock.release(); } catch (RuntimeException ignored) {}
+        }
+    }
+
     @Override public IBinder onBind(Intent intent) { return null; }
 
     @Override public void onDestroy() {
+        releaseRelayLocks();
         try { RelayServer.get(this, null).stop(); } catch (Exception ignored) { }
         super.onDestroy();
     }

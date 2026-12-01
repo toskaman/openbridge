@@ -46,8 +46,8 @@ public class WakeService extends Service {
                 .setContentText(L.t("On the phone only. Tap to turn off."))
                 .setContentIntent(PendingIntent.getActivity(this, 3, new Intent(this, AiActivity.class), PendingIntent.FLAG_IMMUTABLE))
                 .setOngoing(true).build();
-        if (Build.VERSION.SDK_INT >= 30) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
-        else startForeground(NOTIF_ID, n);
+        if (!ServiceCompat.startForegroundSafe(this, NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)) return START_NOT_STICKY;
+        acquireWakeLock();
         if (!loop) {
             loop = true;
             thread = new Thread(this::listen, "wake-word");
@@ -142,9 +142,32 @@ public class WakeService extends Service {
         if (r.paired()) r.submitCommand(said);
     }
 
+
+    private android.os.PowerManager.WakeLock wakeLock;
+
+    private void acquireWakeLock() {
+        if (wakeLock == null) {
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            if (pm != null) {
+                wakeLock = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "openbridge:wake");
+                wakeLock.setReferenceCounted(false);
+            }
+        }
+        if (wakeLock != null && !wakeLock.isHeld()) {
+            wakeLock.acquire();
+        }
+    }
+
+    private void releaseWakeLock() {
+        if (wakeLock != null && wakeLock.isHeld()) {
+            try { wakeLock.release(); } catch (RuntimeException ignored) {}
+        }
+    }
+
     @Override public IBinder onBind(Intent i) { return null; }
 
     @Override public void onDestroy() {
+        releaseWakeLock();
         loop = false;
         running = false;
         if (thread != null) thread.interrupt();

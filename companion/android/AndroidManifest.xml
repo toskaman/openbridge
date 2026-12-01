@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="fr.openbridge.companion" android:versionCode="31" android:versionName="0.31.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="fr.openbridge.companion" android:versionCode="32" android:versionName="0.32.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -54,6 +54,14 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <!-- Glasses remote and phone sensors show an ongoing notification (Android 13+ asks the owner). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Background operation: restart owner-enabled services after reboot / update. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- API 34 prerequisite for the connectedDevice foreground-service type. -->
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <!-- Relay keep-awake (owner toggle): CPU + Wi-Fi stay up while serving. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Deep-Doze survival for the relay socket and the wake word (owner is asked). -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Diagnostics (phase 2 `diag` op): granted once over ADB by the owner, never auto-granted. -->
     <uses-permission android:name="android.permission.DUMP" />
     <uses-permission android:name="android.permission.READ_LOGS" />
@@ -119,5 +127,11 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+        <receiver android:name=".BootReceiver" android:directBootAware="false" android:enabled="true" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
