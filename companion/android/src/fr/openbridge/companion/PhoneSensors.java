@@ -117,15 +117,20 @@ final class PhoneSensors {
         return false;
     }
 
-    @SuppressLint("MissingPermission")
     synchronized void start() {
+        start(true);
+    }
+
+    @SuppressLint("MissingPermission")
+    synchronized void start(boolean allowGps) {
         if (running) return;
         running = true;
+        final boolean gpsOk = allowGps;
         thread = new HandlerThread("phone-sensors");
         thread.start();
         handler = new Handler(thread.getLooper());
         handler.post(() -> {
-            if (locationPermission()) {
+            if (gpsOk && locationPermission()) {
                 LocationManager lm = (LocationManager) ctx.getSystemService(Context.LOCATION_SERVICE);
                 try { if (lm != null) lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, gps, thread.getLooper()); } catch (Exception e) { Diag.log("GPS: " + e.getMessage()); }
             }

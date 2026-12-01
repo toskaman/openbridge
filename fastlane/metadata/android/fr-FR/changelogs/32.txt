@@ -1,0 +1,1 @@
+Le relais, la tÃ©lÃ©commande des lunettes, les capteurs et le mot-clÃ© vocal restent dÃ©sormais actifs Ã©cran Ã©teint, en mode Doze et aprÃ¨s un redÃ©marrage. Vos services activÃ©s se relancent automatiquement, avec une invite dÃ©diÃ©e pour exempter l'application de l'optimisation de la batterie.

@@ -25,8 +25,8 @@ public class GlassesRemoteService extends Service {
 
     static boolean running(Context c) { return running; }
 
-    static void start(Context c) { c.startForegroundService(new Intent(c, GlassesRemoteService.class)); }
-    static void stop(Context c) { c.stopService(new Intent(c, GlassesRemoteService.class)); }
+    static void start(Context c) { BgPrefs.set(c, BgPrefs.KEY_REMOTE, true); c.startForegroundService(new Intent(c, GlassesRemoteService.class)); }
+    static void stop(Context c) { BgPrefs.set(c, BgPrefs.KEY_REMOTE, false); c.stopService(new Intent(c, GlassesRemoteService.class)); }
 
     @Override public void onCreate() {
         super.onCreate();
@@ -81,8 +81,7 @@ public class GlassesRemoteService extends Service {
                 .addAction(action("home", L.t("Home"), android.R.drawable.ic_menu_revert))
                 .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0, 1, 2))
                 .build();
-        if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
-        else startForeground(NOTIF_ID, n);
+        if (!ServiceCompat.startForegroundSafe(this, NOTIF_ID, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)) return START_NOT_STICKY;
         return START_STICKY;
     }
 

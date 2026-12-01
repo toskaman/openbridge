@@ -35,15 +35,49 @@ public class SensorService extends Service {
                 .setOngoing(true).build();
         int type = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE;
         if (PhoneSensors.get(this).locationPermission()) type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION;
-        if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, type); else startForeground(NOTIF_ID, n);
-        PhoneSensors.get(this).start();
+        boolean degradedGps = false;
+        if (!ServiceCompat.tryStartForeground(this, NOTIF_ID, n, type)) {
+            if ((type & ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) == 0
+                    || !ServiceCompat.tryStartForeground(this, NOTIF_ID, n,
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)) {
+                stopSelf();
+                return START_NOT_STICKY;
+            }
+            // API 34 background restart without background-location: run without GPS.
+            degradedGps = true;
+        }
+        acquireWakeLock();
+        PhoneSensors.get(this).start(!degradedGps);
         running = true;
         return START_STICKY;
+    }
+
+
+    private android.os.PowerManager.WakeLock wakeLock;
+
+    private void acquireWakeLock() {
+        if (wakeLock == null) {
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            if (pm != null) {
+                wakeLock = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "openbridge:sensor");
+                wakeLock.setReferenceCounted(false);
+            }
+        }
+        if (wakeLock != null && !wakeLock.isHeld()) {
+            wakeLock.acquire();
+        }
+    }
+
+    private void releaseWakeLock() {
+        if (wakeLock != null && wakeLock.isHeld()) {
+            try { wakeLock.release(); } catch (RuntimeException ignored) {}
+        }
     }
 
     @Override public IBinder onBind(Intent i) { return null; }
 
     @Override public void onDestroy() {
+        releaseWakeLock();
         running = false;
         PhoneSensors.get(this).stop();
         super.onDestroy();
