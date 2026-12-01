@@ -71,6 +71,7 @@ Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/READ
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-02 00:05` **Fixed relay Bluetooth scans over Wi-Fi:** PC-to-relay scans no longer fail with a misleading replay error; each scan now gets a timeout covering its full duration on every URL, while short operations keep fail-fast behavior.
 - `2026-12-01 22:15` **Relay keep-awake toggle in Settings:** choose whether to hold CPU and Wi-Fi locks so the relay stays reachable with the screen off, or turn it off to save battery; applies immediately while serving. Companion 0.34.0.
 - `2026-12-01 21:58` **Companion shows its reachable endpoints:** the Devices page now displays a Link row (Wi-Fi address, USB-ADB, or LAN) and mDNS state; the relay also reports its transport endpoints to the PC for failover. Companion 0.33.0.
 - `2026-12-01 21:55` **Full background operation in the Companion:** relay, glasses remote, sensors, and wake word now survive screen-off, Doze, and reboot (owner toggles restore automatically); holds wake and Wi-Fi locks while serving and prompts for battery-optimization exemption. Companion 0.32.0.
