@@ -14,7 +14,7 @@ import android.graphics.drawable.Drawable;
  */
 public class PillIcon extends Drawable {
     public static final int SPARK = 0, BLUETOOTH = 1, PIN = 2, SHIELD = 3, PAUSE = 4, PLAY = 5, BOLT = 6, UNLINK = 7,
-            FLOWS = 8, HOLD = 9, SWITCH = 10;
+            FLOWS = 8, HOLD = 9, SWITCH = 10, GLASSES = 11, GRID = 12, GEAR = 13;
 
     private final int kind, sizePx, wPx;
     private final float dp;
@@ -108,6 +108,30 @@ public class PillIcon extends Drawable {
                 c.drawCircle(cx, cy, 3 * s, p);
                 p.setAlpha(140); c.drawCircle(cx, cy, 6.5f * s, p);
                 p.setAlpha(70); c.drawCircle(cx, cy, 9.2f * s, p); p.setAlpha(255);
+                break;
+            case GLASSES:                                       /* two lenses + bridge */
+                c.drawCircle(cx - 4.6f * s, cy + 0.5f * s, 3.4f * s, p);
+                c.drawCircle(cx + 4.6f * s, cy + 0.5f * s, 3.4f * s, p);
+                path.moveTo(cx - 1.4f * s, cy - 0.5f * s); path.quadTo(cx, cy - 2.6f * s, cx + 1.4f * s, cy - 0.5f * s);
+                c.drawPath(path, p); path.reset();
+                break;
+            case GRID:                                          /* 2x2 rounded tiles */
+                for (int gx = -1; gx <= 1; gx += 2) {
+                    for (int gy = -1; gy <= 1; gy += 2) {
+                        r.set(cx + gx * 4.6f * s - 3.4f * s, cy + gy * 4.6f * s - 3.4f * s,
+                                cx + gx * 4.6f * s + 3.4f * s, cy + gy * 4.6f * s + 3.4f * s);
+                        c.drawRoundRect(r, 1.6f * s, 1.6f * s, p);
+                    }
+                }
+                break;
+            case GEAR:                                          /* ring + 8 teeth */
+                c.drawCircle(cx, cy, 4.6f * s, p);
+                c.drawCircle(cx, cy, 1.8f * s, p);
+                for (int k = 0; k < 8; k++) {
+                    double a = k * Math.PI / 4;
+                    float ux = (float) Math.cos(a), uy = (float) Math.sin(a);
+                    c.drawLine(cx + ux * 4.4f * s, cy + uy * 4.4f * s, cx + ux * 8.4f * s, cy + uy * 8.4f * s, p);
+                }
                 break;
             default: break;
         }
