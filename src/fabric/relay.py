@@ -516,8 +516,9 @@ class RelayManager:
                 raise RelayError('Relay busy')
             relay['busy'] = True
         try:
-            start = command(relay['key'], rid, 'start_discovery', {'radio': 'ble', 'seconds': min(seconds, MAX_SCAN_SECONDS)})
-            reply = self.transport(relay, start)
+            dur = min(seconds, MAX_SCAN_SECONDS)
+            start = command(relay['key'], rid, 'start_discovery', {'radio': 'ble', 'seconds': dur})
+            reply = send_with_timeout(self.transport, relay, start, float(dur) + SCAN_TIMEOUT_MARGIN)
             msg = verify(relay['key'], reply, relay['seen'])
             with self._lock:  # a revoke or permission loss mid-flight voids the result (no revoked observations)
                 current = self.relays.get(rid)
@@ -606,7 +607,10 @@ def http_transport(base_url, timeout=25):
     return send
 
 
-def failover_transport(urls, lan_timeout=3, timeout=25):
+SCAN_TIMEOUT_MARGIN = 10.0
+
+
+def failover_transport(urls, lan_timeout=3, timeout=25, transport_factory=None):
     """POST JSON trying each relay URL in order. Transport errors (refused,
     reset, timeout) move to the next URL; protocol refusals (RelayError)
     propagate at once: a wrong key or a stale forward answering from another
@@ -614,19 +618,27 @@ def failover_transport(urls, lan_timeout=3, timeout=25):
     so blackholed subnets (client isolation) fall back quickly; loopback
     (adb forward) keeps the full `timeout`. Malformed replies (HTTPException,
     or bad JSON surfaced as RelayError) propagate at once: fail-closed,
-    never rerouted."""
+    never rerouted. `transport_factory` (tests only) builds the per-URL
+    senders; the returned sender also carries `.urls` and
+    `.send_with_timeout(relay, message, op_timeout)` for long ops."""
     from urllib.parse import urlsplit
     import ipaddress
+    factory = transport_factory or http_transport
     urls = list(urls or [])
     if not urls:
         raise RelayError('No relay URL')
     for u in urls:
         _check_scope(u)
-    sends = []
-    for u in urls:
-        ip = ipaddress.ip_address(urlsplit(u).hostname)
-        sends.append(http_transport(u, timeout=timeout if ip.is_loopback else lan_timeout))
-    def send(_relay, message):
+
+    def build(op_timeout=None):
+        sends = []
+        for u in urls:
+            ip = ipaddress.ip_address(urlsplit(u).hostname)
+            base = timeout if ip.is_loopback else lan_timeout
+            sends.append(factory(u, timeout=max(op_timeout, base) if op_timeout else base))
+        return sends
+
+    def run(sends, _relay, message):
         last = None
         for s in sends:
             try:
@@ -636,7 +648,32 @@ def failover_transport(urls, lan_timeout=3, timeout=25):
             except (OSError, TimeoutError) as e:
                 last = e
         raise last
+
+    default_sends = build()
+
+    def send(_relay, message):
+        return run(default_sends, _relay, message)
+
+    def send_with_timeout(_relay, message, op_timeout):
+        return run(build(float(op_timeout)), _relay, message)
+
+    send.urls = tuple(urls)
+    send.send_with_timeout = send_with_timeout
     return send
+
+
+def send_with_timeout(transport, relay, message, timeout):
+    """Invoke a per-call timeout override when backed by failover_transport; fall back cleanly for mocks."""
+    relay_send = relay.get('send') if isinstance(relay, dict) else None
+    override = getattr(relay_send, 'send_with_timeout', None)
+    if callable(override):
+        return override(relay, message, timeout)
+    transport_override = getattr(transport, 'send_with_timeout', None)
+    if callable(transport_override):
+        return transport_override(relay, message, timeout)
+    if relay_send is None and isinstance(relay, dict) and relay.get('urls'):
+        return failover_transport(relay['urls'], timeout=timeout, lan_timeout=timeout)(relay, message)
+    return transport(relay, message)
 
 
 def voice_sig(key, clip_id, ts, nonce):

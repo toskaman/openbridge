@@ -71,6 +71,7 @@ Documentation (en anglais) : [démarrage rapide](docs/QUICKSTART.md), [tutoriels
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-02 00:05` **Correction des scans Bluetooth du relais en Wi-Fi :** les scans du PC vers le relais n'Ã©chouent plus avec une erreur Â« replay Â» trompeuse ; chaque scan dispose dÃ©sormais d'un dÃ©lai couvrant toute sa durÃ©e sur chaque URL, tandis que les opÃ©rations courtes conservent le basculement rapide.
 - `2026-12-01 22:15` **RÃ©glage de maintien Ã©veillÃ© du relais dans les ParamÃ¨tres :** choisissez de maintenir les verrous CPU et Wi-Fi pour garder le relais joignable Ã©cran Ã©teint, ou de les dÃ©sactiver pour Ã©conomiser la batterie ; appliquÃ© immÃ©diatement pendant le service. Companion 0.34.0.
 - `2026-12-01 21:58` **Le Companion affiche ses points de connexion joignables :** la page Appareils affiche dÃ©sormais une ligne Lien (adresse Wi-Fi, USB-ADB ou rÃ©seau local) et l'Ã©tat mDNS ; le relais remonte aussi ses points de transport au PC pour la bascule. Companion 0.33.0.
 - `2026-12-01 21:55` **Fonctionnement complet du Companion en arriÃ¨re-plan :** le relais, la tÃ©lÃ©commande des lunettes, les capteurs et le mot-clÃ© vocal survivent dÃ©sormais Ã  l'Ã©cran Ã©teint, au mode Doze et au redÃ©marrage (les services activÃ©s sont restaurÃ©s automatiquement) ; verrous CPU et Wi-Fi maintenus pendant le service, avec invite d'exemption d'optimisation de la batterie. Companion 0.32.0.

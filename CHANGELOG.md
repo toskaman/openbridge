@@ -4,6 +4,7 @@ The newest changes first. Planned work is in the [roadmap](ROADMAP.md).
 
 ## Unreleased
 
+- Fixed PC-to-relay Bluetooth scans over Wi-Fi failing with a misleading replay error by giving scans a timeout covering their full duration on every URL while keeping fail-fast timeouts for short operations.
 - Companion 0.34.0: Settings toggle for relay keep-awake (CPU + Wi-Fi locks) with immediate apply while serving.
 - Companion 0.33.0: transport endpoint detection (Devices Link/mDNS rows, transports in relay status for PC failover); no Bluetooth PC-link transport (Wi-Fi/mDNS + ADB cover all cases).
 - Companion 0.32.0: full background operation (relay, glasses remote, sensors, wake word survive screen-off, Doze and reboot via persisted toggles + BootReceiver), wake/Wi-Fi locks while serving, battery-optimization exemption prompt, notification-listener rebind.

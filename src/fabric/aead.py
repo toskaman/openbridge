@@ -83,16 +83,28 @@ def unwrap_reply(key, relay_id, envelope):
 
 def encrypting_send(raw_send, relay_id):
     """Wrap a relay transport: every signed message goes out sealed, every reply must come back sealed."""
-    def send(relay, message):
+    def unwrap_or_raise(relay, reply):
         from src.fabric.relay import RelayError          # callers already handle RelayError/OSError
-        reply = raw_send(relay, wrap(relay['key'], relay_id, message))
         if not isinstance(reply, dict) or reply.get('enc') != VERSION:
             raise RelayError('relay answered in plaintext after aead1 was negotiated (refused)')
         try:
             return unwrap_reply(relay['key'], relay_id, reply)
         except AeadError as e:
             raise RelayError('encrypted reply rejected: %s' % e) from None
+
+    def send(relay, message):
+        return unwrap_or_raise(relay, raw_send(relay, wrap(relay['key'], relay_id, message)))
+
+    def send_with_timeout(relay, message, op_timeout):
+        inner = getattr(raw_send, 'send_with_timeout', None)
+        sealed = wrap(relay['key'], relay_id, message)
+        if callable(inner):
+            return unwrap_or_raise(relay, inner(relay, sealed, op_timeout))
+        return unwrap_or_raise(relay, raw_send(relay, sealed))
+
     send.aead = VERSION
+    send.send_with_timeout = send_with_timeout
+    send.urls = getattr(raw_send, 'urls', ())
     return send
 
 
