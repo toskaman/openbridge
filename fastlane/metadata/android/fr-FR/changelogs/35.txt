@@ -1,0 +1,1 @@
+Un nouveau rÃ©glage de luminositÃ© automatique permet de dÃ©sactiver le capteur de lumiÃ¨re des lunettes dans le noir pour un contrÃ´le manuel complet via le curseur. La connexion efface dÃ©sormais la banniÃ¨re persistante sur les verres et applique aussitÃ´t votre luminositÃ© enregistrÃ©e.

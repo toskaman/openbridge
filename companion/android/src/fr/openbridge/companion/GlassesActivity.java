@@ -117,6 +117,23 @@ public class GlassesActivity extends Activity {
             @Override public void onStopTrackingTouch(SeekBar s) { setLuma(s.getProgress(), true); }
         });
         Look.add(lk, luma, 4);
+        boolean autoInit = prefs.getBoolean("luma_auto", true);
+        Button autoBtn = Look.toggle(this, L.t("Auto brightness (light sensor)"), autoInit);
+        autoBtn.setOnClickListener(v -> {
+            boolean on = !(Boolean) v.getTag();
+            prefs.edit().putBoolean("luma_auto", on).apply();
+            Look.setToggle(autoBtn, L.t("Auto brightness (light sensor)"), on);
+            new Thread(() -> {
+                try {
+                    if (link != null) {
+                        link.writeLocal(AL.autoBright(on));
+                        if (!on) link.writeLocal(AL.luma(prefs.getInt("luma", 12)));
+                    }
+                } catch (Exception ignored) {}
+            }, "ob-luma-auto").start();
+        });
+        Look.add(lk, autoBtn, 10);
+        Look.add(lk, Look.text(this, L.t("Turn off in dark rooms for full manual slider control."), 12, false, Look.FAINT), 6);
         reconnect = Look.add(lk, Look.button(this, L.t("Reconnect the glasses"), Look.CYAN, false), 12);
         reconnect.setOnClickListener(v -> reconnect());
         Look.add(lk, Look.text(this, L.t("Close the ENGO app first: the glasses accept one connection at a time."), 12, false, Look.FAINT), 6);
@@ -308,7 +325,11 @@ public class GlassesActivity extends Activity {
         info.setText(L.t("Connecting…"));
         new Thread(() -> {
             String msg;
-            try { link.connect(link.lastAddress(), "ENGO", 8); link.writeLocal(AL.gestureOn()); msg = L.t("Connected."); }
+            try { link.connect(link.lastAddress(), "ENGO", 8);
+                try { link.writeLocal(AL.gestureOn()); } catch (Exception ignored) {}
+                try { link.writeLocal(AL.clear()); } catch (Exception ignored) {}
+                try { link.writeLocal(AL.autoBright(prefs.getBoolean("luma_auto", true))); } catch (Exception ignored) {}
+                setLuma(prefs.getInt("luma", 12), true); msg = L.t("Connected."); }
             catch (Exception e) { msg = e.getMessage() == null ? L.t("Not connected.") : e.getMessage(); }
             final String m = msg;
             h.post(() -> { connecting = false; reconnect.setEnabled(true); info.setText(m); });

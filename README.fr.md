@@ -71,6 +71,7 @@ Documentation (en anglais) : [démarrage rapide](docs/QUICKSTART.md), [tutoriels
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-02 00:35` **LuminositÃ© auto des lunettes et connexion propre :** dÃ©sactivez le capteur de lumiÃ¨re ambiante dans le noir pour un contrÃ´le manuel complet via le curseur ; la connexion efface dÃ©sormais la banniÃ¨re persistante sur les verres et applique aussitÃ´t votre luminositÃ© enregistrÃ©e. Companion 0.35.0.
 - `2026-12-02 00:05` **Correction des scans Bluetooth du relais en Wi-Fi :** les scans du PC vers le relais n'Ã©chouent plus avec une erreur Â« replay Â» trompeuse ; chaque scan dispose dÃ©sormais d'un dÃ©lai couvrant toute sa durÃ©e sur chaque URL, tandis que les opÃ©rations courtes conservent le basculement rapide.
 - `2026-12-01 22:15` **RÃ©glage de maintien Ã©veillÃ© du relais dans les ParamÃ¨tres :** choisissez de maintenir les verrous CPU et Wi-Fi pour garder le relais joignable Ã©cran Ã©teint, ou de les dÃ©sactiver pour Ã©conomiser la batterie ; appliquÃ© immÃ©diatement pendant le service. Companion 0.34.0.
 - `2026-12-01 21:58` **Le Companion affiche ses points de connexion joignables :** la page Appareils affiche dÃ©sormais une ligne Lien (adresse Wi-Fi, USB-ADB ou rÃ©seau local) et l'Ã©tat mDNS ; le relais remonte aussi ses points de transport au PC pour la bascule. Companion 0.33.0.
