@@ -88,23 +88,27 @@ public class SettingsActivity extends Activity {
                 Look.add(ac, themeRow(t, on), 8);
             }
         }
-        TextView shapeLabel = Look.text(this, Look.HUD ? L.t("Button shape").toUpperCase(Locale.ROOT) : L.t("Button shape"),
-                Look.HUD ? 11 : 13, !Look.HUD, Look.MUTED);
         if (Look.HUD) {
-            shapeLabel.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-            shapeLabel.setLetterSpacing(0.12f);
+            Look.add(ac, Look.text(this, L.t("Aegis HUD uses fixed angular corners."), 12, false, Look.MUTED), 16);
+        } else {
+            TextView shapeLabel = Look.text(this, Look.HUD ? L.t("Button shape").toUpperCase(Locale.ROOT) : L.t("Button shape"),
+                    Look.HUD ? 11 : 13, !Look.HUD, Look.MUTED);
+            if (Look.HUD) {
+                shapeLabel.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+                shapeLabel.setLetterSpacing(0.12f);
+            }
+            Look.add(ac, shapeLabel, 16);
+            int bs = Themes.btnStyle(this);
+            String[] shapes = {L.t("Pill"), L.t("Rounded"), L.t("Square")};
+            Button[] srow = new Button[3];
+            for (int i = 0; i < 3; i++) {
+                final int style = i;
+                srow[i] = Look.button(this, shapes[i], Look.CYAN, bs == i);
+                srow[i].setOnClickListener(v -> { Themes.setBtnStyle(this, style); recreate(); });
+            }
+            Look.add(ac, Look.row(this, srow), 8);
+            Look.add(ac, Look.text(this, L.t("Applies at once, on every screen."), 12, false, Look.FAINT), 10);
         }
-        Look.add(ac, shapeLabel, 16);
-        int bs = Themes.btnStyle(this);
-        String[] shapes = {L.t("Pill"), L.t("Rounded"), L.t("Square")};
-        Button[] srow = new Button[3];
-        for (int i = 0; i < 3; i++) {
-            final int style = i;
-            srow[i] = Look.button(this, shapes[i], Look.CYAN, bs == i);
-            srow[i].setOnClickListener(v -> { Themes.setBtnStyle(this, style); recreate(); });
-        }
-        Look.add(ac, Look.row(this, srow), 8);
-        Look.add(ac, Look.text(this, L.t("Applies at once, on every screen."), 12, false, Look.FAINT), 10);
         cards.add(ac);
 
         // ---- modules ----
@@ -311,7 +315,7 @@ public class SettingsActivity extends Activity {
                 sub.setLetterSpacing(0.02f);
             }
             if (selected) sub.setAlpha(0.88f);
-            sub.setMaxLines(1);
+            sub.setMaxLines(2);
             sub.setEllipsize(TextUtils.TruncateAt.END);
             Look.add(copy, sub, 2);
         }
