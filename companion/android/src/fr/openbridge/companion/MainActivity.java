@@ -346,7 +346,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
                 if (i > 0) rowLp.topMargin = dp(8);
                 pages.addView(prow, rowLp);
             }
-            Button pb = button((String) defs[i][0], PillIcon.SPARK, VIOLET, STYLE_NORMAL);
+            Button pb = button((String) defs[i][0], pageIcon((Class<?>) defs[i][1]), VIOLET, STYLE_NORMAL);
             final Class<?> target = (Class<?>) defs[i][1];
             pb.setOnClickListener(v -> startActivity(new Intent(this, target)));
             LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -402,7 +402,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         pairGuide.addView(text("3.  " + L.t("Click Pair on the PC, then scan its QR code"), 14, false, TEXT));
         LinearLayout pairBtns = new LinearLayout(this);
         pairBtns.setOrientation(LinearLayout.HORIZONTAL);
-        Button gScan = button(L.t("Scan the QR code"), PillIcon.SPARK, CYAN, STYLE_PRIMARY);
+        Button gScan = button(L.t("Scan the QR code"), PillIcon.GRID, CYAN, STYLE_PRIMARY);
         gScan.setOnClickListener(v -> startQrScan());
         Button gType = button(L.t("Type the code"), -1, CYAN, STYLE_NORMAL);
         gType.setOnClickListener(v -> typePairCode());
@@ -477,7 +477,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         if (HUD) systemBody.setPadding(0, dp(6), 0, 0);
         checklist = new LinearLayout(this); checklist.setOrientation(LinearLayout.VERTICAL); systemBody.addView(checklist);
         systemBody.addView(spacer(8));
-        setup = button(L.t("Set up everything"), PillIcon.SPARK, CYAN, STYLE_PRIMARY);
+        setup = button(L.t("Set up everything"), PillIcon.GEAR, CYAN, STYLE_PRIMARY);
         bluetooth = button(L.t("Turn on Bluetooth"), PillIcon.BLUETOOTH, CYAN, STYLE_NORMAL);
         location = button(String.format(L.t("Turn on location (needed by Android %s)"), Build.VERSION.RELEASE), PillIcon.PIN, CYAN, STYLE_NORMAL);
         permission = button(L.t("Allow Bluetooth scanning"), PillIcon.SHIELD, CYAN, STYLE_NORMAL);
@@ -495,7 +495,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         language.setOnClickListener(v -> { L.cycle(this); recreate(); });     // applied at once, no restart
         for (Button x : new Button[]{language, setup, bluetooth, location, permission, enable, fullctl, background, messages}) { systemBody.addView(x); systemBody.addView(spacer(8)); }
         if (watch) {
-            engoWatchBtn = button(L.t("ENGO 3 Controls"), PillIcon.SPARK, MAGENTA, STYLE_PRIMARY);
+            engoWatchBtn = button(L.t("ENGO 3 Controls"), PillIcon.GLASSES, MAGENTA, STYLE_PRIMARY);
             engoWatchBtn.setOnClickListener(v -> {
                 String msg = relay.submitCommand("__engo_watch_controls__:toggle");
                 log(RelayServer.isSent(msg) ? L.t("Requested ENGO 3 controls…") : L.t(msg));
@@ -734,6 +734,14 @@ public class MainActivity extends Activity implements RelayServer.Ui {
     // =================================================================================================
     // Typed and spoken commands
     // =================================================================================================
+    /** One unmistakable glyph per destination page (no more all-SPARK grid). */
+    private static int pageIcon(Class<?> target) {
+        if (target == GlassesActivity.class) return PillIcon.GLASSES;
+        if (target == DevicesActivity.class) return PillIcon.GRID;
+        if (target == SensorsActivity.class) return PillIcon.BOLT;
+        return PillIcon.GEAR;
+    }
+
     /** Best-effort tactile tick (keyboards, sends, holds, toggles). Silent on devices without a vibrator. */
     private void tap() {
         try {
@@ -1156,6 +1164,10 @@ public class MainActivity extends Activity implements RelayServer.Ui {
 
     @Override public void modulesChanged() {
         runOnUiThread(() -> { if (oracleBtn != null) oracleBtn.setVisibility(RelayServer.get(this, null).moduleOracle() ? View.VISIBLE : View.GONE); });
+    }
+
+    @Override public void cardsChanged() {
+        runOnUiThread(() -> { refreshDevRows(false); refreshWidgets(); });
     }
 
     /** Layout v3 renderer and on-device editor (null until the PC sends a v3 layout). */
