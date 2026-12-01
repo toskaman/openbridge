@@ -18,6 +18,116 @@ final class L {
     private static final Map<String, String> FR = new HashMap<>();
 
     static {
+        // ---- 0.28: relay replies localized ----
+        FR.put("Not paired with a PC", "Non appairé à un PC");
+        FR.put("This control is no longer authorized", "Ce contrôle n'est plus autorisé");
+        FR.put("This item only shows information", "Cet élément n'affiche que des informations");
+        FR.put("Too many pending requests; wait for the PC", "Trop de demandes en attente ; attendez le PC");
+        FR.put("Already sending…", "Envoi en cours…");
+        FR.put("Could not queue the request", "Impossible de mettre la demande en file");
+        FR.put("Could not queue the command", "Impossible de mettre la commande en file");
+        FR.put("Could not queue oracle request", "Impossible de mettre la demande Oracle en file");
+        FR.put("Could not queue the voice clip", "Impossible de mettre l'audio en file");
+        FR.put("Could not queue the photo", "Impossible de mettre la photo en file");
+        FR.put("Type a command first", "Saisissez d'abord une commande");
+        FR.put("Command too long (500 characters max)", "Commande trop longue (500 caractères max)");
+        FR.put("Too many pending commands; wait for the PC", "Trop de commandes en attente ; attendez le PC");
+        FR.put("Empty transcript", "Transcription vide");
+        FR.put("Photo too large", "Photo trop lourde");
+        FR.put("Sent voice to your PC…", "Audio envoyé à votre PC…");
+        FR.put("Oracle queued…", "Oracle mis en file…");
+        FR.put("Sent — the answer will show on your glasses", "Envoyé — la réponse s'affichera sur vos lunettes");
+        // ---- 0.27: themed dialogs, TalkBack, narrow pad ----
+        FR.put("selected", "sélectionné");
+        FR.put("9 themes, 3 button shapes: Nebula, Arctic, Aegis HUD…", "9 thèmes, 3 formes de boutons : Nebula, Arctic, Aegis HUD…");
+        FR.put("Devices is now a station: tablet status, quick actions, self-test.", "Appareils est une station : état tablette, actions rapides, auto-test.");
+        FR.put("Home widget, quick tiles and a live relay notification.", "Widget d'accueil, tuiles rapides et notification relais en direct.");
+        // ---- 0.26: rich notification, tiles, shortcuts, dashboard widget ----
+        FR.put("OpenBridge relay", "Relais OpenBridge");
+        FR.put("Connected", "Connecté");
+        FR.put("Talk", "Parler");
+        FR.put("Pause scans", "Suspendre les scans");
+        FR.put("Resume scans", "Reprendre les scans");
+        FR.put("Scans on", "Scans actifs");
+        FR.put("Scans off", "Scans coupés");
+        FR.put("Voice", "Voix");
+        // ---- 0.25: tablet command center ----
+        FR.put("DEVICES", "APPAREILS");
+        FR.put("tap to manage", "toucher pour gérer");
+        FR.put("PC online", "PC en ligne");
+        FR.put("PC offline", "PC hors ligne");
+        // ---- 0.24: guided pairing, hold tip, humanized errors, string audit ----
+        FR.put("PAIR WITH YOUR PC", "APPAIREZ VOTRE PC");
+        FR.put("Open OpenBridge on your PC", "Ouvrez OpenBridge sur votre PC");
+        FR.put("Put both on the same Wi-Fi", "Mettez les deux sur le même Wi-Fi");
+        FR.put("this tablet", "cette tablette");
+        FR.put("Click Pair on the PC, then scan its QR code", "Cliquez sur Appairer sur le PC, puis scannez son QR code");
+        FR.put("Tip: hold a button to send — a tap never sends.", "Astuce : maintenez un bouton pour envoyer — un appui bref n'envoie jamais.");
+        FR.put("Found automatically on your network", "Trouvé automatiquement sur votre réseau");
+        FR.put("Not found automatically (network err ", "Non trouvé automatiquement (réseau err ");
+        FR.put("). On the PC, use address: ", "). Sur le PC, utilisez l'adresse : ");
+        FR.put("control", "contrôle");
+        FR.put("controls", "contrôles");
+        FR.put("authorized by your PC", "autorisés par votre PC");
+        FR.put("Watch", "Montre");
+        FR.put("Phone", "Téléphone");
+        FR.put("relay", "relais");
+        FR.put("OUT", "ÉMIS");
+        FR.put("IN", "REÇU");
+        FR.put("msgs", "msgs");
+        FR.put("Turn on location (needed by Android %s)", "Activez la localisation (exigée par Android %s)");
+        FR.put("Scans run only while this app is open, only on a signed request from your paired PC, and never use location data. ", "Les scans ne tournent que quand cette app est ouverte, uniquement sur demande signée de votre PC appairé, et n'utilisent jamais la localisation. ");
+        FR.put("The relay itself can run in the background (notification shown). Voice is sent only to your paired PC.", "Le relais lui-même peut tourner en fond (notification affichée). La voix n'est envoyée qu'à votre PC appairé.");
+        FR.put("OpenBridge on your PC will be able to send ALL commands to this device's controls without asking you each time. Only allow this on your own devices. You can revoke it here at any moment.", "OpenBridge sur votre PC pourra envoyer TOUTES les commandes aux contrôles de cet appareil sans demander à chaque fois. N'autorisez que vos propres appareils. Vous pouvez révoquer ici à tout moment.");
+        FR.put("Paired. Ask me anything — type, or tap the orb to talk.", "Appairé. Demandez-moi ce que vous voulez — écrivez, ou touchez l'orbe pour parler.");
+        FR.put("Pairing removed. Open OpenBridge on your PC to pair again.", "Appairage supprimé. Ouvrez OpenBridge sur votre PC pour appairer de nouveau.");
+        FR.put("Send", "Envoyer");
+        FR.put("Stop recording", "Arrêter l'enregistrement");
+        FR.put("Speak", "Parler");
+        // ---- 0.23: Devices staleness + connection self-test + station mode ----
+        FR.put("Station", "Station");
+        FR.put("Station mode (desk display)", "Mode station (écran de bureau)");
+        FR.put("Keeps the screen on; dims to a clock after 10 idle minutes.", "Garde l'écran allumé ; bascule sur une horloge après 10 minutes sans toucher.");
+        FR.put("alerts", "alertes");
+        FR.put("Connection test", "Test de connexion");
+        FR.put("Run connection test", "Lancer le test de connexion");
+        FR.put("Testing…", "Test en cours…");
+        FR.put("Stale", "Périmé");
+        FR.put("Stale - PC offline?", "Périmé - PC hors ligne ?");
+        FR.put("Bluetooth", "Bluetooth");
+        // ---- 0.22: SettingsActivity async apps list ----
+        FR.put("Loading apps…", "Chargement des apps…");
+        // ---- 0.21: Aegis cinematic HUD theme ----
+        FR.put("Tactical HUD, phosphor on black", "HUD tactique, phosphore sur noir");
+        // ---- 0.20: P0/P1 stability fixes ----
+        FR.put("Sent to your PC…", "Envoyé à votre PC…");
+        // ---- 0.19: editorial Devices dashboard & theme mood swatches ----
+        FR.put("Your devices", "Vos appareils");
+        FR.put("checking…", "vérification…");
+        FR.put("Midnight slate, cornflower blue", "Ardoise minuit, bleu barbeau");
+        FR.put("True black, glacial ice", "Noir profond, glace polaire");
+        FR.put("Warm paper, petrol ink", "Papier chaud, encre pétrole");
+        FR.put("Umber dusk, terracotta", "Crépuscule ombre, terracotta");
+        FR.put("Deep pine, aged brass", "Pin profond, laiton patiné");
+        FR.put("Oxblood, rose garnet", "Lie-de-vin, grenat rose");
+        FR.put("Smoked plum, satin gold", "Prune fumée, or satiné");
+        FR.put("Graphite, platinum", "Graphite, platine");
+        // ---- 0.18: appearance themes, button shapes, Devices station ----
+        FR.put("Appearance", "Apparence");
+        FR.put("Theme", "Thème");
+        FR.put("Button shape", "Forme des boutons");
+        FR.put("Pill", "Pilule");
+        FR.put("Rounded", "Arrondi");
+        FR.put("Square", "Carré");
+        FR.put("Applies at once, on every screen.", "Appliqué aussitôt, sur tous les écrans.");
+        FR.put("This tablet", "Cette tablette");
+        FR.put("Quick actions", "Actions rapides");
+        FR.put("Wi-Fi", "Wi-Fi");
+        FR.put("Relay", "Relais");
+        FR.put("listening", "à l'écoute");
+        FR.put("not running", "arrêté");
+        FR.put("Unknown", "Inconnu");
+        FR.put("charging", "en charge");
         // ---- 0.17: QR-code pairing ----
         FR.put("Pair by scanning the QR code shown on the PC: nothing to type.", "Appairez en scannant le QR code affiché sur le PC : rien à saisir.");
         FR.put("PAIRING: SCAN THE QR CODE ON YOUR PC", "APPAIRAGE : SCANNEZ LE QR CODE SUR VOTRE PC");

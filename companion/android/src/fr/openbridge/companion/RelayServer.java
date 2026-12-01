@@ -14,9 +14,10 @@ import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
 import android.os.Build;
 import android.os.ParcelUuid;
+import android.os.SystemClock;
 import android.util.SparseArray;
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.ServerSocket;
@@ -72,8 +73,17 @@ final class RelayServer {
     private final java.util.Set<String> voiceRequests = new java.util.HashSet<>();
     /** Owner-authorized controls pushed by the paired PC (label + id only; the PC keeps skill, target and params). */
     private JSONArray controls = new JSONArray();
+    private boolean controlsLoaded;
+    private final Object jsonCacheLock = new Object();
+    private JSONObject cachedLayout;
+    private boolean layoutLoaded;
+    private JSONArray cachedPalette;
+    private boolean paletteLoaded;
+    private JSONArray cachedCards;
+    private boolean cardsLoaded;
     private final java.util.ArrayDeque<JSONObject> requests = new java.util.ArrayDeque<>();
     private long lastPress;
+    private long pressSeq = -1;
     /** Layout v2: revision the PC asked for, and the revision the screen actually rendered (reported back as the ACK). */
     private volatile long renderedRevision = -1;
     void markRendered(long revision) { renderedRevision = revision; }
@@ -81,11 +91,25 @@ final class RelayServer {
     static boolean actionKind(String kind) { return "button".equals(kind) || "confirm".equals(kind) || "toggle".equals(kind) || "slider".equals(kind); }
     /** Layout v3 options from the PC ({columns, theme}), or null for a v1/v2 layout (plain buttons). */
     JSONObject layout() {
-        String s = prefs.getString("layout_v3", null);
-        try { return s == null ? null : new JSONObject(s); } catch (Exception e) { return null; }
+        synchronized (jsonCacheLock) {
+            if (!layoutLoaded) {
+                String s = prefs.getString("layout_v3", null);
+                try { cachedLayout = s == null ? null : new JSONObject(s); } catch (Exception e) { cachedLayout = null; }
+                layoutLoaded = true;
+            }
+            return cachedLayout;
+        }
     }
     /** Controls the owner lets this screen add in its own editor (palette id, label, section, icon, kind; no action). */
-    JSONArray palette() { try { return new JSONArray(prefs.getString("palette", "[]")); } catch (Exception e) { return new JSONArray(); } }
+    JSONArray palette() {
+        synchronized (jsonCacheLock) {
+            if (!paletteLoaded) {
+                try { cachedPalette = new JSONArray(prefs.getString("palette", "[]")); } catch (Exception e) { cachedPalette = new JSONArray(); }
+                paletteLoaded = true;
+            }
+            return cachedPalette;
+        }
+    }
     boolean editable() { return prefs.getBoolean("palette_editable", false); }
     /** request_id -> switch / slider position sent with that press, kept until the PC answers. */
     private final java.util.Map<String, Integer> pendingValues = new java.util.HashMap<>();
@@ -106,7 +130,7 @@ final class RelayServer {
         long now = System.currentTimeMillis(); int n = 0;
         synchronized (requests) {
             java.util.Iterator<java.util.Map.Entry<String, Long>> it = pending.entrySet().iterator();
-            while (it.hasNext()) { java.util.Map.Entry<String, Long> e = it.next(); if (now - e.getValue() > PENDING_TIMEOUT_MS) { pendingControls.remove(e.getKey()); it.remove(); n++; } }
+            while (it.hasNext()) { java.util.Map.Entry<String, Long> e = it.next(); if (now - e.getValue() > PENDING_TIMEOUT_MS) { pendingControls.remove(e.getKey()); pendingValues.remove(e.getKey()); it.remove(); n++; } }
         }
         return n == 0 ? null : "Not confirmed by your PC. Check the device before pressing again.";
     }
@@ -114,6 +138,7 @@ final class RelayServer {
     private final Context ctx;
     private volatile Ui ui;
     private final SharedPreferences prefs;
+    private final SharedPreferences seqPrefs;
     private final SecureRandom random = new SecureRandom();
     /** nonce -> expires_at (s). A nonce is forgotten only after its command expired; never evicted while live. */
     private final Map<String, Long> seen = new LinkedHashMap<>();
@@ -123,6 +148,7 @@ final class RelayServer {
         `seen`; cleared on (re)pairing and unpair. Guarded by the `seen` monitor. */
     private final Map<String, JSONObject> replies = new LinkedHashMap<>();
     private volatile boolean running;
+    private volatile boolean listening;
     private static RelayServer instance;
     /** Last signed request from the paired PC (local AI decides "the PC is away" from it). */
     static volatile long lastPcAt;
@@ -191,6 +217,7 @@ final class RelayServer {
     RelayServer(Context ctx, Ui ui) {
         this.ctx = ctx; this.ui = ui;
         this.prefs = ctx.getSharedPreferences("relay", Context.MODE_PRIVATE);
+        this.seqPrefs = ctx.getSharedPreferences("relay_seq", Context.MODE_PRIVATE);
         Profiles.startAuto(ctx);
         if (StandaloneHub.enabled(ctx)) StandaloneHub.get(ctx).start();
     }
@@ -215,7 +242,13 @@ final class RelayServer {
     }
     /** Device cards pushed by the PC (op set_cards): what each device is doing, for the Devices page. */
     JSONArray cards() {
-        try { return new JSONArray(prefs.getString("cards", "[]")); } catch (Exception e) { return new JSONArray(); }
+        synchronized (jsonCacheLock) {
+            if (!cardsLoaded) {
+                try { cachedCards = new JSONArray(prefs.getString("cards", "[]")); } catch (Exception e) { cachedCards = new JSONArray(); }
+                cardsLoaded = true;
+            }
+            return cachedCards;
+        }
     }
     long cardsAt() { return prefs.getLong("cards_at", 0); }
     boolean ownerEnabled() { return prefs.getBoolean("owner_enabled", false); }
@@ -228,11 +261,30 @@ final class RelayServer {
         if (id == null) { id = "relay-" + hex(bytes(6)); prefs.edit().putString("relay_id", id).apply(); }
         return id;
     }
+    private JSONArray controlsLocked() {
+        if (!controlsLoaded) {
+            try { controls = new JSONArray(prefs.getString("controls", "[]")); } catch (Exception e) { controls = new JSONArray(); }
+            controlsLoaded = true;
+        }
+        return controls;
+    }
     JSONArray controls() {
         synchronized (requests) {
-            if (controls.length() == 0) { try { controls = new JSONArray(prefs.getString("controls", "[]")); } catch (Exception e) { controls = new JSONArray(); } }
-            return controls;
+            controlsLocked();
+            try { return new JSONArray(controls.toString()); } catch (Exception e) { return new JSONArray(); }
         }
+    }
+
+    /** Success marker for press()/submitCommand(): compare with isSent(), never with an English prefix. */
+    static final String SENT_KEY = "Sent to your PC…";
+    static final String SENT_VOICE_KEY = "Sent voice to your PC…";
+    static final String SENT_ORACLE_KEY = "Oracle queued…";
+    static final String SENT_PHOTO_KEY = "Sent — the answer will show on your glasses";
+
+    /** True when a press()/submit*() reply means "queued". Locale-proof: the success text is localized. */
+    static boolean isSent(String s) {
+        return s != null && (L.t(SENT_KEY).equals(s) || L.t(SENT_VOICE_KEY).equals(s)
+            || L.t(SENT_ORACLE_KEY).equals(s) || L.t(SENT_PHOTO_KEY).equals(s));
     }
 
     /** The owner pressed a control on this device: queue one request; the PC picks it up over the signed channel. */
@@ -241,61 +293,64 @@ final class RelayServer {
 
     /** gesture + coarse touch info travel with the request so the PC can tell a deliberate hold from a phantom touch. */
     String press(String controlId, String gesture, JSONObject touch, Integer value) {
-        if (!paired()) return "Not paired with a PC";
+        if (!paired()) return L.t("Not paired with a PC");
         long now = System.currentTimeMillis();
         synchronized (requests) {
             if (now - lastPress < 400) return null;                 // debounce one physical press
             boolean known = false;
-            JSONArray cs = controls();
+            JSONArray cs = controlsLocked();
             for (int i = 0; i < cs.length(); i++) if (cs.optJSONObject(i) != null && controlId.equals(cs.optJSONObject(i).optString("control_id"))) known = true;
-            if (!known) return "This control is no longer authorized";
+            if (!known) return L.t("This control is no longer authorized");
             for (int i = 0; i < cs.length(); i++) {
                 JSONObject c = cs.optJSONObject(i);
-                if (c != null && controlId.equals(c.optString("control_id")) && !actionKind(c.optString("kind", "button"))) return "This item only shows information";
+                if (c != null && controlId.equals(c.optString("control_id")) && !actionKind(c.optString("kind", "button"))) return L.t("This item only shows information");
             }
-            if (requests.size() >= MAX_QUEUE) return "Too many pending requests; wait for the PC";
-            for (JSONObject q : requests) if (controlId.equals(q.optString("control_id"))) return "Already sending…";
-            if (pendingControls.containsValue(controlId)) return "Already sending…";   // one press in flight per control
+            if (requests.size() >= MAX_QUEUE) return L.t("Too many pending requests; wait for the PC");
+            for (JSONObject q : requests) if (controlId.equals(q.optString("control_id"))) return L.t("Already sending…");
+            if (pendingControls.containsValue(controlId)) return L.t("Already sending…");   // one press in flight per control
             lastPress = now;
-            long seq = prefs.getLong("press_seq", 0) + 1; prefs.edit().putLong("press_seq", seq).apply();
+            if (pressSeq < 0) pressSeq = seqPrefs.contains("press_seq") ? seqPrefs.getLong("press_seq", 0) : prefs.getLong("press_seq", 0);
+            long seq = ++pressSeq;
+            seqPrefs.edit().putLong("press_seq", seq).apply();
             try {
                 JSONObject r = new JSONObject().put("request_id", hex(bytes(16))).put("control_id", controlId).put("pressed_at", now)
                         .put("seq", seq).put("gesture", gesture);
                 if (touch != null) r.put("touch", touch);
                 if (value != null) { r.put("value", (int) value); pendingValues.put(r.getString("request_id"), value); }
                 requests.add(r);
+                requests.notifyAll();
                 android.util.Log.i("OpenBridgeRemote", "request seq=" + seq + " control=" + controlId + " gesture=" + gesture + " touch=" + touch);
             }
-            catch (Exception e) { return "Could not queue the request"; }
+            catch (Exception e) { return L.t("Could not queue the request"); }
         }
-        return L.t("Sent to your PC…");
+        return L.t(SENT_KEY);
     }
 
     /** Queue one owner-typed command for the PC to parse (local tiers only). Explicit send; nothing automatic. */
     String submitCommand(String text) {
-        if (!paired()) return "Not paired with a PC";
+        if (!paired()) return L.t("Not paired with a PC");
         String t = text == null ? "" : text.trim();
-        if (t.isEmpty()) return "Type a command first";
-        if (t.length() > MAX_COMMAND_TEXT) return "Command too long (500 characters max)";
+        if (t.isEmpty()) return L.t("Type a command first");
+        if (t.length() > MAX_COMMAND_TEXT) return L.t("Command too long (500 characters max)");
         synchronized (commands) {
-            if (commands.size() >= MAX_COMMANDS) return "Too many pending commands; wait for the PC";
+            if (commands.size() >= MAX_COMMANDS) return L.t("Too many pending commands; wait for the PC");
             try {
                 String lang = java.util.Locale.getDefault().getLanguage().startsWith("fr") ? "fr" : "en";
                 commands.add(new JSONObject().put("request_id", hex(bytes(16))).put("text", t).put("lang", lang).put("quality", "auto"));
                 commands.notifyAll();
-            } catch (Exception e) { return "Could not queue the command"; }
+            } catch (Exception e) { return L.t("Could not queue the command"); }
         }
-        return L.t("Sent to your PC…");
+        return L.t(SENT_KEY);
     }
 
     /** Queue one VoiceAI Oracle transcript for ultra-fast PC inference -> ENGO 3 HUD. */
     String submitOracle(String text, String micSource) {
-        if (!paired()) return "Not paired with a PC";
+        if (!paired()) return L.t("Not paired with a PC");
         String t = text == null ? "" : text.trim();
-        if (t.isEmpty()) return "Empty transcript";
+        if (t.isEmpty()) return L.t("Empty transcript");
         if (t.length() > MAX_COMMAND_TEXT) t = t.substring(0, MAX_COMMAND_TEXT);
         synchronized (commands) {
-            if (commands.size() >= MAX_COMMANDS) return "Too many pending commands; wait for the PC";
+            if (commands.size() >= MAX_COMMANDS) return L.t("Too many pending commands; wait for the PC");
             try {
                 String lang = java.util.Locale.getDefault().getLanguage().startsWith("fr") ? "fr" : "en";
                 JSONObject item = new JSONObject()
@@ -309,9 +364,9 @@ final class RelayServer {
                 }
                 commands.add(item);
                 commands.notifyAll();
-            } catch (Exception e) { return "Could not queue oracle request"; }
+            } catch (Exception e) { return L.t("Could not queue oracle request"); }
         }
-        return "Oracle queued…";
+        return L.t(SENT_ORACLE_KEY);
     }
 
     /** Queue one owner-recorded voice clip: the PC downloads the bytes, transcribes locally, parses as text. */
@@ -319,11 +374,11 @@ final class RelayServer {
 
     /** mode "oracle": the PC transcribes the clip and answers it with the Oracle (phones without a speech service). */
     String submitVoice(byte[] pcm, String mode) {
-        if (!paired()) return "Not paired with a PC";
+        if (!paired()) return L.t("Not paired with a PC");
         if (pcm == null || pcm.length < 16000 || pcm.length > VOICE_MAX_BYTES || pcm.length % 2 != 0)
             return pcm != null && pcm.length < 16000 ? "Too short — hold a little longer" : "Voice clip too long (15 seconds max)";
         synchronized (commands) {
-            if (commands.size() >= MAX_COMMANDS) return "Too many pending commands; wait for the PC";
+            if (commands.size() >= MAX_COMMANDS) return L.t("Too many pending commands; wait for the PC");
             try {
                 String lang = java.util.Locale.getDefault().getLanguage().startsWith("fr") ? "fr" : "en";
                 String clip = "v" + hex(bytes(6));
@@ -340,20 +395,20 @@ final class RelayServer {
                     commands.removeIf(o -> rq != null && rq.equals(o.optString("request_id")));
                 }
                 commands.notifyAll();
-            } catch (Exception e) { return "Could not queue the voice clip"; }
+            } catch (Exception e) { return L.t("Could not queue the voice clip"); }
         }
-        return "Sent voice to your PC…";
+        return L.t(SENT_VOICE_KEY);
     }
 
     /** Visual Oracle: a JPEG photo (shrunk on the phone) and the owner's question. Held and downloaded exactly like a
      *  voice clip (same signed, encrypted, one-at-a-time path); the PC answers with a local vision model. */
     String submitPhoto(byte[] jpeg, String question) {
-        if (!paired()) return "Not paired with a PC";
-        if (jpeg == null || jpeg.length < 1000 || jpeg.length > VOICE_MAX_BYTES) return "Photo too large";
+        if (!paired()) return L.t("Not paired with a PC");
+        if (jpeg == null || jpeg.length < 1000 || jpeg.length > VOICE_MAX_BYTES) return L.t("Photo too large");
         String q = question == null ? "" : question.trim();
         if (q.length() > 300) q = q.substring(0, 300);
         synchronized (commands) {
-            if (commands.size() >= MAX_COMMANDS) return "Too many pending commands; wait for the PC";
+            if (commands.size() >= MAX_COMMANDS) return L.t("Too many pending commands; wait for the PC");
             try {
                 String lang = java.util.Locale.getDefault().getLanguage().startsWith("fr") ? "fr" : "en";
                 String clip = "p" + hex(bytes(6));
@@ -369,16 +424,19 @@ final class RelayServer {
                     commands.removeIf(o -> rq != null && rq.equals(o.optString("request_id")));
                 }
                 commands.notifyAll();
-            } catch (Exception e) { return "Could not queue the photo"; }
+            } catch (Exception e) { return L.t("Could not queue the photo"); }
         }
         Diag.log("photo queued for the visual Oracle (" + jpeg.length / 1024 + " KB)");
-        return "Sent — the answer will show on your glasses";
+        return L.t(SENT_PHOTO_KEY);
     }
 
     /** One-shot signed download of a queued voice clip. Mirrors the PC's voice_url HMAC byte for byte. */
     private void serveVoice(Socket c, String request) throws Exception {
+        int prefixLen = "GET /voice?".length();
+        int sp = request.lastIndexOf(' ');
+        if (sp <= prefixLen) { respond(c, 400, "{\"error\":\"bad request\"}"); return; }
         Map<String, String> q = new LinkedHashMap<>();
-        String qs = request.substring("GET /voice?".length(), request.lastIndexOf(' '));
+        String qs = request.substring(prefixLen, sp);
         for (String part : qs.split("&")) { int eq = part.indexOf('='); if (eq > 0) q.put(part.substring(0, eq), part.substring(eq + 1)); }
         byte[] key = key();
         String clip = q.get("clip"), ts = q.get("ts"), nonce = q.get("nonce"), sig = q.get("sig");
@@ -408,8 +466,22 @@ final class RelayServer {
         ui.flow(true, "voice clip", pcm.length);
     }
 
-    void unpair() { if (glasses != null) glasses.disconnect(); synchronized (requests) { controls = new JSONArray(); requests.clear(); } synchronized (commands) { commands.clear(); pendingCommands.clear(); clips.clear(); clipRequest.clear(); voiceRequests.clear(); commands.notifyAll(); } synchronized (seen) { seen.clear(); replies.clear(); }
-        prefs.edit().remove("controls").remove("key").remove("require_aead").putBoolean("owner_enabled", false).putBoolean("full_control", false).commit(); ui.status("Pairing removed. This device no longer accepts commands."); }
+    void unpair() {
+        if (glasses != null) glasses.disconnect();
+        synchronized (requests) {
+            controls = new JSONArray(); controlsLoaded = true;
+            requests.clear(); pending.clear(); pendingControls.clear(); pendingValues.clear();
+            requests.notifyAll();
+        }
+        synchronized (jsonCacheLock) { layoutLoaded = false; paletteLoaded = false; cardsLoaded = false; }
+        synchronized (commands) { commands.clear(); pendingCommands.clear(); clips.clear(); clipRequest.clear(); voiceRequests.clear(); commands.notifyAll(); }
+        synchronized (seen) { seen.clear(); replies.clear(); }
+        prefs.edit().remove("controls").remove("key").remove("require_aead")
+                .remove("layout_v3").remove("palette").remove("palette_editable")
+                .remove("cards").remove("cards_at").remove("layout_revision")
+                .putBoolean("owner_enabled", false).putBoolean("full_control", false).apply();
+        ui.status("Pairing removed. This device no longer accepts commands.");
+    }
 
     boolean bleHardware() { return ctx.getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE); }
     boolean scanPermission() {
@@ -435,34 +507,91 @@ final class RelayServer {
         return a != null && a.isEnabled();
     }
 
+    private final Object lifecycleLock = new Object();
+    private long lifecycleGen;
     private java.util.concurrent.ExecutorService pool;
 
+    private boolean isLifecycleActive(long gen) {
+        synchronized (lifecycleLock) { return running && lifecycleGen == gen; }
+    }
+
+    /** True while the relay's accept loop is live on PORT in this process. */
+    boolean isRunning() {
+        return running && listening;
+    }
+
     void start() {
-        if (running) return;
-        running = true;
-        pool = java.util.concurrent.Executors.newFixedThreadPool(4);
+        final java.util.concurrent.ExecutorService myPool;
+        final long gen;
+        synchronized (lifecycleLock) {
+            if (running) return;
+            running = true;
+            gen = ++lifecycleGen;
+            myPool = java.util.concurrent.Executors.newFixedThreadPool(8);
+            pool = myPool;
+        }
         new Thread(() -> {
             try (ServerSocket s = new ServerSocket(PORT, 16, InetAddress.getByName("0.0.0.0"))) {
-                server = s;
-                try { new android.os.Handler(ctx.getMainLooper()).post(this::registerNsd); }
-                catch (Exception ignored) { registerNsd(); }
-                ui.status("Listening for OpenBridge on port " + PORT + (paired() ? " · paired" : " · not paired"));
-                while (running) {
-                    final Socket c = s.accept();
-                    pool.execute(() -> {
-                        try (Socket client = c) { client.setSoTimeout(6000); handle(client); } catch (Exception ignored) { }
-                    });
+                synchronized (lifecycleLock) {
+                    if (!running || lifecycleGen != gen) return;
+                    server = s;
+                    listening = true;
                 }
-            } catch (Exception e) { ui.status("Relay could not start: " + e.getClass().getSimpleName()); running = false; }
+                try {
+                    try { new android.os.Handler(ctx.getMainLooper()).post(() -> { if (isLifecycleActive(gen)) registerNsd(); }); }
+                    catch (Exception ignored) { if (isLifecycleActive(gen)) registerNsd(); }
+                    ui.status("Listening for OpenBridge on port " + PORT + (paired() ? " · paired" : " · not paired"));
+                    while (isLifecycleActive(gen)) {
+                        final Socket c = s.accept();
+                        try {
+                            myPool.execute(() -> {
+                                try (Socket client = c) { client.setSoTimeout(6000); handle(client); } catch (Exception ignored) { }
+                            });
+                        } catch (java.util.concurrent.RejectedExecutionException ignored) {
+                            try { c.close(); } catch (Exception ignored2) { }
+                        }
+                    }
+                } finally {
+                    synchronized (lifecycleLock) {
+                        if (server == s) server = null;
+                        if (lifecycleGen == gen) listening = false;
+                    }
+                }
+            } catch (Exception e) {
+                boolean reportError;
+                java.util.concurrent.ExecutorService failedPool = null;
+                synchronized (lifecycleLock) {
+                    reportError = running && lifecycleGen == gen;
+                    if (reportError) {
+                        running = false;
+                        listening = false;
+                        if (pool == myPool) { failedPool = pool; pool = null; }
+                    }
+                }
+                if (failedPool != null) failedPool.shutdownNow();
+                if (reportError) ui.status("Relay could not start: " + e.getClass().getSimpleName());
+            }
         }, "openbridge-relay").start();
     }
 
-    void stop() { running = false;
+    void stop() {
+        final java.util.concurrent.ExecutorService p;
+        final ServerSocket s;
+        synchronized (lifecycleLock) {
+            if (!running && pool == null && server == null) return;
+            running = false;
+            listening = false;
+            lifecycleGen++;
+            p = pool; pool = null;
+            s = server; server = null;
+        }
+        synchronized (requests) { requests.notifyAll(); }
         synchronized (commands) { commands.notifyAll(); }
-        if (pool != null) { pool.shutdownNow(); pool = null; }
+        if (p != null) p.shutdownNow();
         try { new android.os.Handler(ctx.getMainLooper()).post(this::unregisterNsd); }
         catch (Exception ignored) { unregisterNsd(); }
-        try { if (server != null) server.close(); } catch (Exception ignored) { } }
+        try { if (s != null) s.close(); } catch (Exception ignored) { }
+    }
 
     /** mDNS advertisement so the PC finds this relay on the LAN with no adb address and no setup.
      *  The broadcast carries the relay id (useless without the on-screen pairing code), the protocol,
@@ -518,23 +647,27 @@ final class RelayServer {
     }
 
     private void handle(Socket c) throws Exception {
-        BufferedReader in = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8));
+        // Raw bytes throughout: Content-Length counts UTF-8 bytes, and a BufferedReader would steal body bytes.
+        InputStream in = c.getInputStream();
         String line; int length = -1;
-        String request = in.readLine();
+        String request = readHttpLine(in);
         if (request == null) { respond(c, 404, "{\"error\":\"not found\"}"); return; }
         if (request.startsWith("GET /voice?")) {
-            while ((line = in.readLine()) != null && !line.isEmpty()) { }   // consume headers, no body
+            while ((line = readHttpLine(in)) != null && !line.isEmpty()) { }   // consume headers, no body
             try { serveVoice(c, request); } catch (Exception e) { respond(c, 403, "{\"error\":\"forbidden\"}"); }
             return;
         }
         if (!request.startsWith("POST /ob ")) { respond(c, 404, "{\"error\":\"not found\"}"); return; }
-        while ((line = in.readLine()) != null && !line.isEmpty()) {
-            if (line.toLowerCase().startsWith("content-length:")) length = Integer.parseInt(line.substring(15).trim());
+        while ((line = readHttpLine(in)) != null && !line.isEmpty()) {
+            if (line.toLowerCase(java.util.Locale.ROOT).startsWith("content-length:")) {
+                try { length = Integer.parseInt(line.substring(15).trim()); }
+                catch (NumberFormatException e) { respond(c, 400, "{\"error\":\"length\"}"); return; }
+            }
         }
         if (length < 0 || length > MAX_BODY) { respond(c, 413, "{\"error\":\"size\"}"); return; }
-        char[] buf = new char[length]; int read = 0;
-        while (read < length) { int n = in.read(buf, read, length - read); if (n < 0) break; read += n; }
-        JSONObject msg = new JSONObject(new String(buf, 0, read));
+        byte[] raw = new byte[length]; int read = 0;
+        while (read < length) { int n = in.read(raw, read, length - read); if (n < 0) break; read += n; }
+        JSONObject msg = new JSONObject(new String(raw, 0, read, StandardCharsets.UTF_8));
         // aead1: once the PC has sent one sealed message, plaintext commands are refused (no silent downgrade).
         boolean sealed = Aead.VERSION.equals(msg.optString("enc"));
         byte[] k = key();
@@ -583,6 +716,21 @@ final class RelayServer {
                              : reply.toString();
         respond(c, 200, body);
         ui.flow(true, opOut[0], body.length());
+    }
+
+    /** One ASCII header line from the raw stream (headers are US-ASCII); null on EOF. Capped: absurd lines fail closed below. */
+    private static String readHttpLine(InputStream in) throws Exception {
+        ByteArrayOutputStream b = new ByteArrayOutputStream(128);
+        boolean any = false;
+        int ch;
+        while ((ch = in.read()) >= 0) {
+            any = true;
+            if (ch == '\n') break;
+            if (ch != '\r') b.write(ch);
+            if (b.size() > 8192) break;
+        }
+        if (!any) return null;
+        return new String(b.toByteArray(), StandardCharsets.US_ASCII);
     }
 
     private void respond(Socket c, int code, String body) throws Exception {
@@ -642,10 +790,20 @@ final class RelayServer {
                 for (int i = 0; i < in.length(); i++) clean.put(cleanControl(in.getJSONObject(i), lay != null));
                 long revision = sp.optLong("revision", 0);
                 if (revision < 0 || revision > 100000) throw new SecurityException("bounds");
-                String layoutJson = lay == null ? null : cleanLayout(lay).toString();
-                synchronized (requests) { controls = clean; requests.clear(); pending.clear(); pendingControls.clear(); pendingValues.clear(); }
-                prefs.edit().putString("controls", clean.toString()).putLong("layout_revision", revision).putString("layout_v3", layoutJson).apply();
-                ui.controls(clean); break;
+                JSONObject cleanLay = lay == null ? null : cleanLayout(lay);
+                String layoutJson = cleanLay == null ? null : cleanLay.toString();
+                String controlsJson;
+                JSONArray snapshot;
+                synchronized (requests) {
+                    controls = clean;
+                    controlsLoaded = true;
+                    controlsJson = controls.toString();
+                    snapshot = new JSONArray(controlsJson);
+                    requests.clear(); pending.clear(); pendingControls.clear(); pendingValues.clear();
+                }
+                synchronized (jsonCacheLock) { cachedLayout = cleanLay; layoutLoaded = true; }
+                prefs.edit().putString("controls", controlsJson).putLong("layout_revision", revision).putString("layout_v3", layoutJson).apply();
+                ui.controls(snapshot); break;
             }
             case "set_palette": {
                 JSONObject pp = cmd.getJSONObject("params");
@@ -664,6 +822,7 @@ final class RelayServer {
                     o.put("kind", kind);
                     clean.put(o);
                 }
+                synchronized (jsonCacheLock) { cachedPalette = clean; paletteLoaded = true; }
                 prefs.edit().putString("palette", clean.toString()).putBoolean("palette_editable", pp.optBoolean("editable", false)).apply();
                 ui.paletteChanged(); break;
             }
@@ -671,9 +830,10 @@ final class RelayServer {
                 // Status values only: pending presses and the layout stay as they are.
                 JSONObject vals = cmd.getJSONObject("params").getJSONObject("values");
                 if (vals.length() == 0 || vals.length() > MAX_CONTROLS_V3) throw new SecurityException("bounds");
-                JSONArray cs;
+                String controlsJson;
+                JSONArray snapshot;
                 synchronized (requests) {
-                    cs = controls();
+                    JSONArray cs = controlsLocked();
                     for (int i = 0; i < cs.length(); i++) {
                         JSONObject c = cs.getJSONObject(i);
                         String id = c.optString("control_id");
@@ -683,17 +843,35 @@ final class RelayServer {
                             c.put("value", v);
                         }
                     }
+                    controlsJson = cs.toString();
+                    snapshot = new JSONArray(controlsJson);
                 }
-                prefs.edit().putString("controls", cs.toString()).apply();
-                ui.controls(cs); break;
+                prefs.edit().putString("controls", controlsJson).apply();
+                ui.controls(snapshot); break;
             }
             case "get_requests": {
+                JSONObject gp = cmd.optJSONObject("params");
+                int waitMs = gp == null ? 0 : Math.max(0, Math.min(3500, gp.optInt("wait_ms", 0)));
                 JSONArray out = new JSONArray();
-                long now = System.currentTimeMillis();
                 synchronized (requests) {
-                    while (!requests.isEmpty()) { JSONObject r = requests.poll(); out.put(r); pending.put(r.getString("request_id"), now); pendingControls.put(r.getString("request_id"), r.optString("control_id")); }
+                    if (requests.isEmpty() && waitMs > 0) {
+                        long deadline = android.os.SystemClock.elapsedRealtime() + waitMs;
+                        while (requests.isEmpty() && running) {
+                            long rem = deadline - android.os.SystemClock.elapsedRealtime();
+                            if (rem <= 0) break;
+                            try { requests.wait(rem); } catch (InterruptedException ignored) { break; }
+                        }
+                    }
+                    long now = System.currentTimeMillis();
+                    while (!requests.isEmpty()) {
+                        JSONObject r = requests.poll();
+                        out.put(r);
+                        pending.put(r.getString("request_id"), now);
+                        pendingControls.put(r.getString("request_id"), r.optString("control_id"));
+                    }
                 }
                 params.put("requests", out);
+                params.put("full_control", fullControl());
                 if (renderedRevision >= 0) params.put("applied_revision", renderedRevision);
                 break;
             }
@@ -701,11 +879,11 @@ final class RelayServer {
                 JSONObject p = cmd.getJSONObject("params");
                 String text = p.optString("text", "");
                 String rqid = p.optString("request_id"), state = p.optString("state", "");
-                String cid; Integer val; boolean changed = false; JSONArray cs;
+                String cid; Integer val; boolean changed = false; String controlsJson = null; JSONArray snapshot = null;
                 synchronized (requests) {
                     cid = pendingControls.remove(rqid); val = pendingValues.remove(rqid);
                     if (pending.remove(rqid) == null) break;                       // unknown or late: ignored
-                    cs = controls();
+                    JSONArray cs = controlsLocked();
                     if (val != null && cid != null && ("VERIFIED".equals(state) || "EXECUTED".equals(state))) {
                         for (int i = 0; i < cs.length(); i++) {
                             JSONObject c = cs.optJSONObject(i);
@@ -715,10 +893,12 @@ final class RelayServer {
                             changed = true;
                         }
                     }
+                    if (changed) controlsJson = cs.toString();
+                    if (val != null) snapshot = new JSONArray(controlsJson != null ? controlsJson : cs.toString());
                 }
-                if (changed) prefs.edit().putString("controls", cs.toString()).apply();
+                if (changed) prefs.edit().putString("controls", controlsJson).apply();
                 ui.result(text.length() > 80 ? text.substring(0, 80) : text);
-                if (val != null) ui.controls(cs);                                 // the switch / slider shows the confirmed position
+                if (val != null) ui.controls(snapshot);                                 // the switch / slider shows the confirmed position
                 break;
             }
             case "get_commands": {
@@ -810,7 +990,9 @@ final class RelayServer {
                     o.put("tone", tone.matches("ok|warn|alert|muted") ? tone : "");
                     out.put(o);
                 }
-                prefs.edit().putString("cards", out.toString()).putLong("cards_at", System.currentTimeMillis()).apply();
+                long now = System.currentTimeMillis();
+                synchronized (jsonCacheLock) { cachedCards = out; cardsLoaded = true; }
+                prefs.edit().putString("cards", out.toString()).putLong("cards_at", now).apply();
                 params.put("cards", out.length()); break;
             }
             case "get_sessions":          // sport sessions recorded in standalone mode, handed over once

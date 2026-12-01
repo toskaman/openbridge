@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.util.TypedValue;
@@ -44,6 +45,22 @@ final class CustomControls {
     }
 
     private static final int TEXT = Color.rgb(236, 240, 255), MUTED = Color.rgb(138, 148, 182), INK = Color.rgb(13, 19, 48);
+
+    /** PC theme background, defaulting to the device theme (the host card follows it: Arctic's is light). */
+    private static String bg(JSONObject theme) {
+        return theme.has("background") ? theme.optString("background", "dark") : (Look.LIGHT ? "light" : "dark");
+    }
+
+    /** Text drawn on top of control fills: device ink on Arctic, PC contract otherwise. */
+    private static int ink(JSONObject theme) {
+        if (!"light".equals(bg(theme))) return TEXT;
+        return Look.LIGHT ? Look.TEXT : INK;
+    }
+
+    /** Secondary text on the host card (labels, hints): device muted on Arctic. */
+    private static int cardMuted() {
+        return Look.LIGHT ? Look.MUTED : MUTED;
+    }
 
     private final Activity a;
     private final boolean tv, watch;
@@ -97,7 +114,8 @@ final class CustomControls {
             if (c == null || !page.equals(c.optString("page", ""))) continue;
             String sec = c.optString("section", "");
             if (!sec.isEmpty() && !sec.equals(section)) {
-                TextView h = text(sec.toUpperCase(java.util.Locale.ROOT), watch ? 11 : 12, true, accent);
+                TextView h = text(sec.toUpperCase(java.util.Locale.ROOT), watch ? 11 : 12, true,
+                        Look.LIGHT ? Look.mix(accent, Look.TEXT, 0.4f) : accent);
                 h.setLetterSpacing(0.12f); h.setPadding(dp(4), dp(10), dp(4), dp(4)); if (watch) h.setGravity(Gravity.CENTER);
                 box.addView(h); row = null; inRow = 0;
             }
@@ -116,7 +134,7 @@ final class CustomControls {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             lp.setMargins(dp(3), dp(3), dp(3), dp(3)); row.addView(v, lp); inRow++;
         }
-        if (controls.length() == 0) box.addView(text(editing ? L.t("Tap Add to put your first control here.") : L.t("No controls yet."), 13, false, MUTED));
+        if (controls.length() == 0) box.addView(text(editing ? L.t("Tap Add to put your first control here.") : L.t("No controls yet."), 13, false, cardMuted()));
     }
 
     // ---------- pieces ----------
@@ -128,7 +146,7 @@ final class CustomControls {
         bar.addView(edit);
         if (editing) {
             Button add = chip(L.t("Add"), false, accent); add.setOnClickListener(v -> addDialog()); bar.addView(add);
-            Button gen = chip(L.t("Generate"), false, accent); gen.setOnClickListener(v -> new AlertDialog.Builder(a)
+            Button gen = chip(L.t("Generate"), false, accent); gen.setOnClickListener(v -> Look.dialog(a)
                     .setTitle(L.t("Generate from my devices"))
                     .setMessage(L.t("Replace this screen with a layout made from the devices your PC found? You can edit it afterwards."))
                     .setNegativeButton(L.t("Cancel"), null)
@@ -156,10 +174,11 @@ final class CustomControls {
     private View control(JSONObject c, int index, JSONObject theme, int accent) {
         String id = c.optString("control_id"), label = c.optString("label"), kind = c.optString("kind", "button");
         int col = color(c.optString("color", ""), accent);
-        if ("label".equals(kind)) { TextView t = text(label, 13, true, MUTED); t.setPadding(dp(4), dp(4), 0, dp(2)); return t; }
+        if ("label".equals(kind)) { TextView t = text(label, 13, true, cardMuted()); t.setPadding(dp(4), dp(4), 0, dp(2)); return t; }
         if ("status".equals(kind)) {
             String v = c.optString("value", "");
-            TextView t = text(label + "  ·  " + (v.isEmpty() ? L.t("no result yet") : v), 13, false, v.startsWith("done") ? Color.rgb(105, 240, 174) : MUTED);
+            int doneCol = Look.LIGHT ? Look.OK : Color.rgb(105, 240, 174);
+            TextView t = text(label + "  ·  " + (v.isEmpty() ? L.t("no result yet") : v), 13, false, v.startsWith("done") ? doneCol : cardMuted());
             t.setPadding(dp(4), dp(2), 0, dp(2)); t.setFocusable(true); return t;
         }
         if ("slider".equals(kind)) return slider(c, index, theme, col);
@@ -169,8 +188,7 @@ final class CustomControls {
         b.setTextSize(TypedValue.COMPLEX_UNIT_SP, size(theme, 15));
         b.setMinHeight(dp(height(theme))); b.setMinimumHeight(dp(height(theme)));
         b.setPadding(dp(12), 0, dp(12), 0); b.setCompoundDrawablePadding(dp(8));
-        boolean light = "light".equals(theme.optString("background"));
-        b.setTextColor(light ? INK : TEXT);
+        b.setTextColor(ink(theme));
         boolean on = c.optBoolean("state", false);
         b.setText(busy ? L.t("Sending…") : label); b.setEnabled(!busy || editing);
         b.setGravity(Gravity.CENTER);
@@ -193,7 +211,7 @@ final class CustomControls {
             try { if (touch != null) { touch.put("down_ms", android.os.SystemClock.uptimeMillis() - touch.getLong("t")); touch.remove("t"); } } catch (Exception ignored) { }
             String gesture = touch == null ? "key" : "long_press";
             if ("confirm".equals(kind)) {
-                new AlertDialog.Builder(a).setTitle(L.t("Confirm")).setMessage(String.format(L.t("Run \"%s\" now?"), label))
+                Look.dialog(a).setTitle(L.t("Confirm")).setMessage(String.format(L.t("Run \"%s\" now?"), label))
                         .setNegativeButton(L.t("Cancel"), (d, w) -> host.message(L.t("Cancelled")))
                         .setPositiveButton(L.t("Run"), (d, w) -> { host.press(id, label, "confirm", touch, null); redraw(); }).show();
                 return true;
@@ -212,28 +230,37 @@ final class CustomControls {
         int current = c.has("state") ? c.optInt("state") : lo;
         Integer draft = sliderDraft.get(id);
         int shown = draft != null ? draft : current;
-        boolean light = "light".equals(theme.optString("background"));
+        int fillInk = ink(theme);
         LinearLayout wrap = new LinearLayout(a); wrap.setOrientation(LinearLayout.VERTICAL);
         wrap.setPadding(dp(12), dp(8), dp(12), dp(8)); wrap.setBackground(states(theme, col, false));
         LinearLayout head = new LinearLayout(a); head.setGravity(Gravity.CENTER_VERTICAL);
         if (c.has("icon")) { View ic = new View(a); ic.setBackground(new ControlIcon(c.optString("icon"), col, dp(18))); head.addView(ic, new LinearLayout.LayoutParams(dp(18), dp(18))); }
-        TextView name = text(label, (int) size(theme, 15), true, light ? INK : TEXT); name.setPadding(dp(6), 0, 0, 0);
+        TextView name = text(label, (int) size(theme, 15), true, fillInk); name.setPadding(dp(6), 0, 0, 0);
         head.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView val = text(String.valueOf(shown), 14, true, col); head.addView(val);
+        TextView val = text(String.valueOf(shown), 14, true, Look.LIGHT ? Look.mix(col, Look.TEXT, 0.35f) : col); head.addView(val);
         boolean busy = host.busy(id);
         Button set = new Button(a); set.setAllCaps(false); set.setText(busy ? L.t("Sending…") : L.t("Set")); set.setEnabled(!busy);
-        set.setTextColor(light ? INK : TEXT); set.setMinHeight(dp(36)); set.setMinimumHeight(dp(36)); set.setPadding(dp(12), 0, dp(12), 0);
-        set.setBackground(states(theme, col, draft != null)); set.setFocusable(true);
+        set.setTextColor(fillInk); set.setMinHeight(dp(36)); set.setMinimumHeight(dp(36)); set.setPadding(dp(12), 0, dp(12), 0);
+        final boolean initialDirty = draft != null;
+        set.setBackground(states(theme, col, initialDirty)); set.setFocusable(true);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)); sl.leftMargin = dp(8);
         head.addView(set, sl);
         wrap.addView(head);
         SeekBar bar = new SeekBar(a); bar.setMax((hi - lo) / step); bar.setProgress((shown - lo) / step); bar.setFocusable(true);
-        bar.getProgressDrawable().setTint(col); bar.getThumb().setTint(col);
+        Drawable pd = bar.getProgressDrawable();
+        if (pd != null) pd.mutate().setTint(col);
+        Drawable th = bar.getThumb();
+        if (th != null) th.mutate().setTint(col);
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            private boolean dirty = initialDirty;
             @Override public void onProgressChanged(SeekBar s, int p, boolean user) {
                 if (!user) return;
                 int v = Math.min(hi, lo + p * step); sliderDraft.put(id, v); val.setText(String.valueOf(v));
-                set.setBackground(states(theme, col, v != current));
+                boolean changed = v != current;
+                if (changed != dirty) {
+                    dirty = changed;
+                    set.setBackground(states(theme, col, changed));
+                }
             }
             @Override public void onStartTrackingTouch(SeekBar s) { }
             @Override public void onStopTrackingTouch(SeekBar s) { host.message(String.format(L.t("Hold Set to send %s"), sliderDraft.get(id))); }
@@ -258,7 +285,7 @@ final class CustomControls {
     private interface Pick { void on(int index); }
 
     private void pick(String title, String[] items, Pick p) {
-        new AlertDialog.Builder(a).setTitle(title).setItems(items, (d, w) -> p.on(w)).setNegativeButton(L.t("Cancel"), null).show();
+        Look.dialog(a).setTitle(title).setItems(items, (d, w) -> p.on(w)).setNegativeButton(L.t("Cancel"), null).show();
     }
 
     private void op(String name) { try { host.edit(new JSONObject().put("op", name)); } catch (Exception ignored) { } }
@@ -287,7 +314,7 @@ final class CustomControls {
                     case 5: ask(L.t("Section"), c.optString("section", ""), s -> look(id, "section", s)); break;
                     case 6: ask(L.t("Page (tab)"), c.optString("page", ""), s -> look(id, "page", s)); break;
                     default:
-                        new AlertDialog.Builder(a).setTitle(String.format(L.t("Remove \"%s\"?"), c.optString("label")))
+                        Look.dialog(a).setTitle(String.format(L.t("Remove \"%s\"?"), c.optString("label")))
                                 .setMessage(L.t("It disappears from this screen; your PC keeps the profile so you can add it back."))
                                 .setNegativeButton(L.t("Cancel"), null)
                                 .setPositiveButton(L.t("Remove"), (d, x) -> { try { host.edit(new JSONObject().put("op", "remove").put("id", id)); } catch (Exception ignored) { } })
@@ -302,7 +329,7 @@ final class CustomControls {
     private void ask(String title, String value, Text t) {
         EditText in = new EditText(a); in.setSingleLine(true); in.setText(value); in.setSelectAllOnFocus(true);
         in.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(24)});
-        new AlertDialog.Builder(a).setTitle(title).setView(in).setNegativeButton(L.t("Cancel"), null)
+        Look.dialog(a).setTitle(title).setView(in).setNegativeButton(L.t("Cancel"), null)
                 .setPositiveButton(L.t("Save"), (d, w) -> t.on(in.getText().toString().trim())).show();
     }
 
@@ -338,18 +365,23 @@ final class CustomControls {
 
     private StateListDrawable states(JSONObject theme, int col, boolean on) {
         int radius = dp(theme.optInt("radius", 18));
-        String bg = theme.optString("background", "dark");
+        String b = bg(theme);
+        boolean light = "light".equals(b);
         int rgb = col & 0x00FFFFFF;
-        int fill = on ? (0x40000000 | rgb) : "light".equals(bg) ? Color.rgb(233, 238, 247) : "plain".equals(bg) ? Color.TRANSPARENT
-                : "glass".equals(bg) ? Color.argb(26, 255, 255, 255) : Color.argb(16, 255, 255, 255);
+        int fill = on ? (0x40000000 | rgb) : light ? (Look.LIGHT ? Look.BTN_FILL : Color.rgb(233, 238, 247))
+                : "plain".equals(b) ? Color.TRANSPARENT
+                : "glass".equals(b) ? (Look.LIGHT ? Color.argb(26, 30, 41, 59) : Color.argb(26, 255, 255, 255))
+                : (Look.LIGHT ? Color.argb(16, 30, 41, 59) : Color.argb(16, 255, 255, 255));
         int stroke = on ? (0xCC000000 | rgb) : (0x66000000 | rgb);
         GradientDrawable idle = shape(fill, stroke, radius, 1);
         GradientDrawable pressed = shape(0x55000000 | rgb, 0xFF000000 | rgb, radius, 1);
-        GradientDrawable focused = shape(0x33000000 | rgb, Color.WHITE, radius, 2);   // TV remote focus ring
+        GradientDrawable focused = shape(0x33000000 | rgb, light ? col : Color.WHITE, radius, 2);   // TV remote focus ring
         StateListDrawable s = new StateListDrawable();
         s.addState(new int[]{android.R.attr.state_pressed}, pressed);
         s.addState(new int[]{android.R.attr.state_focused}, focused);
-        s.addState(new int[]{-android.R.attr.state_enabled}, shape(Color.argb(8, 255, 255, 255), Color.argb(36, 255, 255, 255), radius, 1));
+        s.addState(new int[]{-android.R.attr.state_enabled}, shape(
+                Look.LIGHT ? Look.BTN_FILL_OFF : Color.argb(8, 255, 255, 255),
+                Look.LIGHT ? Look.GLASS_LINE : Color.argb(36, 255, 255, 255), radius, 1));
         s.addState(new int[]{}, idle);
         return s;
     }
@@ -360,7 +392,8 @@ final class CustomControls {
 
     private Button chip(String s, boolean on, int accent) {
         Button b = new Button(a); b.setAllCaps(false); b.setText(s); b.setSingleLine(true); b.setStateListAnimator(null); b.setFocusable(true);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, watch ? 12 : 13); b.setTextColor(on ? Color.WHITE : MUTED);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, watch ? 12 : 13);
+        b.setTextColor(on ? (Look.LIGHT ? Look.inkFor(accent) : Color.WHITE) : cardMuted());
         b.setMinHeight(dp(watch ? 34 : 38)); b.setMinimumHeight(dp(watch ? 34 : 38)); b.setPadding(dp(14), 0, dp(14), 0);
         b.setBackground(states(new JSONObject(), accent, on));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

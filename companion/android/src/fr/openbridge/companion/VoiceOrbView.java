@@ -35,6 +35,7 @@ public class VoiceOrbView extends View {
     };
 
     private static final int LAT = 18, LON = 46;
+    private static final int HUD_TICKS = 24;
     private final float[] ux = new float[LAT * LON], uy = new float[LAT * LON], uz = new float[LAT * LON];
     private final float[] lat01 = new float[LAT * LON], lon01 = new float[LAT * LON], poleW = new float[LAT * LON];
 
@@ -44,23 +45,31 @@ public class VoiceOrbView extends View {
     private volatile long pulseAt;       // last event time (ns)
 
     private final float[][] col = new float[3][3];   // current colours (lerped toward the state palette)
+    private final float[][] dcol = new float[3][3];  // draw colours: col, deepened on light themes for contrast
     private float level, energy, spin, think, speakMix, listenMix;
     private float t;
     private long lastNs;
+    private boolean light;
+    private boolean hud;
 
     private final Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG), fill = new Paint(Paint.ANTI_ALIAS_FLAG),
-            stroke = new Paint(Paint.ANTI_ALIAS_FLAG), glow = new Paint(Paint.ANTI_ALIAS_FLAG);
+            stroke = new Paint(Paint.ANTI_ALIAS_FLAG), glow = new Paint(Paint.ANTI_ALIAS_FLAG),
+            mark = new Paint(Paint.ANTI_ALIAS_FLAG), hudPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final PorterDuffXfermode add = new PorterDuffXfermode(PorterDuff.Mode.ADD);
     private final Path path = new Path();
     private final RectF arc = new RectF();
+    private final float[] hudOuterTicks = new float[HUD_TICKS * 4];
+    private final float[] hudCardinals = new float[4 * 4];
+    private float hudLastCx = -1f, hudLastCy = -1f, hudLastBaseR = -1f;
     private final float density;
 
     public VoiceOrbView(Context c) {
         super(c);
         density = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 1, c.getResources().getDisplayMetrics());
-        PorterDuffXfermode add = new PorterDuffXfermode(PorterDuff.Mode.ADD);
         dot.setXfermode(add); fill.setXfermode(add); stroke.setXfermode(add); glow.setXfermode(add);
         fill.setStyle(Paint.Style.FILL);
         stroke.setStyle(Paint.Style.STROKE); stroke.setStrokeCap(Paint.Cap.ROUND);
+        hudPaint.setStyle(Paint.Style.STROKE); hudPaint.setStrokeCap(Paint.Cap.BUTT);
         int i = 0;
         for (int a = 0; a < LAT; a++) {
             double th = Math.PI * (a + 0.5) / LAT;
@@ -85,6 +94,22 @@ public class VoiceOrbView extends View {
     public void pulse() { pulseAt = System.nanoTime(); burst = Math.max(burst, 0.6f); if (!moving()) postInvalidate(); }
     /** Short burst of motion (a spoken word, a typed key). */
     public void bump(float b) { burst = Math.max(burst, Math.min(1f, b)); }
+
+    /** Light theme: additive glow would vanish on a pale background, so draw dense normal-blend colours. */
+    public void setLight(boolean l) {
+        if (l == light) return;
+        light = l;
+        dot.setXfermode(l ? null : add); fill.setXfermode(l ? null : add);
+        stroke.setXfermode(l ? null : add); glow.setXfermode(l ? null : add);
+        invalidate();
+    }
+
+    /** Tactical HUD mode: adds a static thin reticle ring, 4 cardinal ticks, and an outer tick ring around the orb. */
+    public void setHud(boolean h) {
+        if (h == hud) return;
+        hud = h;
+        invalidate();
+    }
 
     @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); lastNs = 0; postInvalidateOnAnimation(); }
 
@@ -111,13 +136,18 @@ public class VoiceOrbView extends View {
         listenMix += ((s == LISTENING ? 1f : 0f) - listenMix) * Math.min(1f, dt * 3f);
         spin += dt * (0.25f + 1.6f * think + 0.6f * energy);
         for (int k = 0; k < 3; k++) lerpRgb(col[k], PALETTE[s][k], Math.min(1f, dt * 3.5f));
+        for (int k = 0; k < 3; k++) {  // light themes: deepen brights so they read on pale paper
+            float f = light ? 0.58f : 1f;
+            dcol[k][0] = col[k][0] * f; dcol[k][1] = col[k][1] * f; dcol[k][2] = col[k][2] * f;
+        }
         float pulseAge = (now - pulseAt) / 1e9f;
         float pulse = pulseAge < 1.4f ? 1f - pulseAge / 1.4f : 0f;
 
         // ---- geometry -------------------------------------------------------------------------------
         int w = getWidth(), h = getHeight();
         float cx = w / 2f, cy = h / 2f;
-        float R = Math.min(w, h) * 0.30f * (1f + 0.06f * level + 0.05f * pulse * pulse);
+        float baseR = Math.min(w, h) * 0.30f;
+        float R = baseR * (1f + 0.06f * level + 0.05f * pulse * pulse);
         if (Float.isNaN(level) || Float.isNaN(energy)) { level = 0f; energy = 0f; }   // never let a bad frame poison later ones
         if (!(R >= 1f)) {                       // not laid out yet (0x0 on some TVs): RadialGradient needs radius > 0
             if (isAttachedToWindow() && getVisibility() == VISIBLE) postInvalidateOnAnimation();
@@ -127,7 +157,7 @@ public class VoiceOrbView extends View {
         // Ambient halo
         float haloR = R * (2.0f + 0.5f * energy);
         glow.setShader(new RadialGradient(cx, cy, haloR,
-                new int[]{argb(0.34f + 0.3f * energy, col[1]), argb(0.12f + 0.1f * energy, col[0]), Color.TRANSPARENT},
+                new int[]{argb(0.34f + 0.3f * energy, dcol[1]), argb(0.12f + 0.1f * energy, dcol[0]), Color.TRANSPARENT},
                 new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
         c.drawCircle(cx, cy, haloR, glow);
 
@@ -135,8 +165,8 @@ public class VoiceOrbView extends View {
         if (pulse > 0f) {
             float pr = R * (1.05f + (1f - pulse) * 0.95f);
             stroke.setShader(null); stroke.setStrokeWidth(density * (1f + 3f * pulse));
-            stroke.setColor(argb(0.55f * pulse, col[2])); c.drawCircle(cx, cy, pr, stroke);
-            stroke.setColor(argb(0.25f * pulse, col[0])); c.drawCircle(cx, cy, pr * 0.92f, stroke);
+            stroke.setColor(argb(0.55f * pulse, dcol[2])); c.drawCircle(cx, cy, pr, stroke);
+            stroke.setColor(argb(0.25f * pulse, dcol[0])); c.drawCircle(cx, cy, pr * 0.92f, stroke);
         }
 
         // 3D particle sphere
@@ -166,7 +196,7 @@ public class VoiceOrbView extends View {
         // Inner core
         float coreR = R * (0.62f + 0.18f * level);
         fill.setShader(new RadialGradient(cx, cy, coreR,
-                new int[]{argb(0.55f + 0.35f * level, mixWhite(col[2], 0.55f)), argb(0.30f, col[0]), Color.TRANSPARENT},
+                new int[]{argb(0.55f + 0.35f * level, mixWhite(dcol[2], 0.55f)), argb(0.30f, dcol[0]), Color.TRANSPARENT},
                 new float[]{0f, 0.35f, 1f}, Shader.TileMode.CLAMP));
         c.drawCircle(cx, cy, coreR, fill);
         fill.setShader(null);
@@ -193,25 +223,31 @@ public class VoiceOrbView extends View {
                 path.lineTo(cx + u * span, cy - yv);
             }
             path.close();
-            fill.setShader(fade(cx, span, argb(0.22f + 0.25f * level, col[r])));
+            fill.setShader(fade(cx, span, argb(0.22f + 0.25f * level, dcol[r])));
             c.drawPath(path, fill);
-            stroke.setShader(fade(cx, span, argb(0.45f + 0.4f * level, mixWhite(col[r], 0.25f)))); stroke.setStrokeWidth(density * 1.4f);
+            stroke.setShader(fade(cx, span, argb(0.45f + 0.4f * level, mixWhite(dcol[r], 0.25f)))); stroke.setStrokeWidth(density * 1.4f);
             c.drawPath(path, stroke);
             fill.setShader(null); stroke.setShader(null);
         }
+
+        // Central presence mark: crisp logo above the ribbons, pulsing with the voice level
+        drawMark(c, cx, cy, R);
+
+        // Static tactical HUD reticle framing the orb (zero per-frame allocations or shaders)
+        if (hud) drawHudReticle(c, cx, cy, baseR);
 
         // Thinking: orbiting arcs
         if (think > 0.02f) {
             float ar = R * 1.22f;
             arc.set(cx - ar, cy - ar, cx + ar, cy + ar);
             stroke.setStrokeWidth(density * 2.2f);
-            stroke.setColor(argb(0.75f * think, col[2]));
+            stroke.setColor(argb(0.75f * think, dcol[2]));
             c.drawArc(arc, (t * 220f) % 360f, 70f, false, stroke);
-            stroke.setColor(argb(0.55f * think, col[0]));
+            stroke.setColor(argb(0.55f * think, dcol[0]));
             c.drawArc(arc, (t * 220f + 180f) % 360f, 40f, false, stroke);
             ar = R * 1.32f; arc.set(cx - ar, cy - ar, cx + ar, cy + ar);
             stroke.setStrokeWidth(density * 1.2f);
-            stroke.setColor(argb(0.4f * think, col[1]));
+            stroke.setColor(argb(0.4f * think, dcol[1]));
             c.drawArc(arc, 360f - (t * 140f) % 360f, 110f, false, stroke);
         }
 
@@ -220,6 +256,83 @@ public class VoiceOrbView extends View {
 
     /** "Remove animations" (Accessibility) or animator scale 0: the orb is drawn still and redrawn only on changes. */
     static boolean moving() { return android.animation.ValueAnimator.areAnimatorsEnabled(); }
+
+    /** Central presence mark (lens reticle): the orb's crisp logo, readable on dark and light themes. */
+    private void drawMark(Canvas c, float cx, float cy, float R) {
+        float pulse = 1f + 0.10f * level + 0.06f * energy;
+        float ring = R * 0.16f * pulse;
+        int accent = Color.rgb(clamp(dcol[2][0]), clamp(dcol[2][1]), clamp(dcol[2][2]));
+        mark.setStyle(Paint.Style.STROKE);
+        mark.setStrokeWidth(Math.max(1f, density * 1.6f));
+        mark.setColor((0xE6 << 24) | (accent & 0xFFFFFF));
+        c.drawCircle(cx, cy, ring, mark);
+        mark.setStyle(Paint.Style.FILL);
+        mark.setColor((0xFF << 24) | (accent & 0xFFFFFF));
+        c.drawCircle(cx, cy, Math.max(1.5f, R * 0.028f * pulse), mark);
+        float inR = R * 0.24f * pulse, outR = R * 0.30f * pulse;
+        mark.setStrokeWidth(Math.max(1f, density * 1.2f));
+        mark.setColor((0x99 << 24) | (accent & 0xFFFFFF));
+        c.drawLine(cx - outR, cy, cx - inR, cy, mark);
+        c.drawLine(cx + inR, cy, cx + outR, cy, mark);
+        c.drawLine(cx, cy - outR, cx, cy - inR, mark);
+        c.drawLine(cx, cy + inR, cx, cy + outR, mark);
+        mark.setShader(null);
+    }
+
+    /** Static HUD reticle: thin inner ring, 4 cardinal ticks, and outer 24-tick ring; cached by bounds. */
+    private void drawHudReticle(Canvas c, float cx, float cy, float baseR) {
+        float innerR = baseR * 1.36f;
+        float outerR = baseR * 1.50f;
+        if (cx != hudLastCx || cy != hudLastCy || baseR != hudLastBaseR) {
+            hudLastCx = cx;
+            hudLastCy = cy;
+            hudLastBaseR = baseR;
+
+            float cIn = baseR * 1.27f;
+            float cOut = baseR * 1.45f;
+            hudCardinals[0] = cx;        hudCardinals[1] = cy - cOut; hudCardinals[2] = cx;        hudCardinals[3] = cy - cIn;
+            hudCardinals[4] = cx;        hudCardinals[5] = cy + cIn;  hudCardinals[6] = cx;        hudCardinals[7] = cy + cOut;
+            hudCardinals[8] = cx - cOut; hudCardinals[9] = cy;        hudCardinals[10] = cx - cIn; hudCardinals[11] = cy;
+            hudCardinals[12] = cx + cIn; hudCardinals[13] = cy;       hudCardinals[14] = cx + cOut;hudCardinals[15] = cy;
+
+            float tInMinor = baseR * 1.47f;
+            float tOutMinor = baseR * 1.53f;
+            float tInMajor = baseR * 1.45f;
+            float tOutMajor = baseR * 1.56f;
+            int idx = 0;
+            for (int i = 0; i < HUD_TICKS; i++) {
+                double ang = (2.0 * Math.PI * i) / HUD_TICKS;
+                float cos = (float) Math.cos(ang);
+                float sin = (float) Math.sin(ang);
+                boolean major = (i % 6) == 0;
+                float r0 = major ? tInMajor : tInMinor;
+                float r1 = major ? tOutMajor : tOutMinor;
+                hudOuterTicks[idx++] = cx + cos * r0;
+                hudOuterTicks[idx++] = cy + sin * r0;
+                hudOuterTicks[idx++] = cx + cos * r1;
+                hudOuterTicks[idx++] = cy + sin * r1;
+            }
+        }
+
+        int hi = Color.rgb(clamp(dcol[2][0]), clamp(dcol[2][1]), clamp(dcol[2][2]));
+        int pri = Color.rgb(clamp(dcol[0][0]), clamp(dcol[0][1]), clamp(dcol[0][2]));
+
+        hudPaint.setStrokeWidth(Math.max(1f, density * 0.75f));
+        hudPaint.setColor((0x38 << 24) | (pri & 0xFFFFFF));
+        c.drawCircle(cx, cy, outerR, hudPaint);
+
+        hudPaint.setStrokeWidth(Math.max(1f, density * 0.9f));
+        hudPaint.setColor((0x66 << 24) | (pri & 0xFFFFFF));
+        c.drawLines(hudOuterTicks, hudPaint);
+
+        hudPaint.setStrokeWidth(Math.max(1f, density * 1.1f));
+        hudPaint.setColor((0x88 << 24) | (hi & 0xFFFFFF));
+        c.drawCircle(cx, cy, innerR, hudPaint);
+
+        hudPaint.setStrokeWidth(Math.max(1.5f, density * 1.6f));
+        hudPaint.setColor((0xCC << 24) | (hi & 0xFFFFFF));
+        c.drawLines(hudCardinals, hudPaint);
+    }
 
     /** Horizontal fade so ribbons melt into the halo instead of ending in a hard line. */
     private static Shader fade(float cx, float span, int color) {
@@ -230,7 +343,7 @@ public class VoiceOrbView extends View {
     // ---- colour helpers ---------------------------------------------------------------------------
     private int tri(float m, float depth) {
         float[] a, bb; float f;
-        if (m < 0.5f) { a = col[0]; bb = col[1]; f = m * 2f; } else { a = col[1]; bb = col[2]; f = (m - 0.5f) * 2f; }
+        if (m < 0.5f) { a = dcol[0]; bb = dcol[1]; f = m * 2f; } else { a = dcol[1]; bb = dcol[2]; f = (m - 0.5f) * 2f; }
         f = f * f * (3 - 2 * f);
         float lift = 0.25f * depth * depth;                      // front particles catch the light
         return Color.rgb(clamp((a[0] + (bb[0] - a[0]) * f) * (1 - lift) + 255 * lift),

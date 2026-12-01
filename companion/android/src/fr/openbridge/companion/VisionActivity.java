@@ -87,6 +87,6 @@ public class VisionActivity extends Activity {
         if (q.isEmpty()) q = L.t("What is this?");
         String r = RelayServer.get(this, null).submitPhoto(jpeg, q);
         status.setText(L.t(r));
-        if (r.startsWith("Sent")) jpeg = null;
+        if (RelayServer.isSent(r)) jpeg = null;
     }
 }
