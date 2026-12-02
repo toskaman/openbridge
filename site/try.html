@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="try.title">Try OpenBridge in your browser (simulation)</title>
-<meta name="description" content="A playable simulation of OpenBridge: ask, approve, press the buttons it creates, and see the receipts. Runs entirely in your browser.">
+<meta name="description" content="A playable simulation of OpenBridge: ask in plain words, approve the plan, press the buttons it creates, and read the receipts. Guided tour included. Runs entirely in your browser.">
 <meta property="og:title" content="Try OpenBridge in your browser (simulation)">
 <meta property="og:description" content="An AI that builds new controls across your TV, watch, phone, router, robots and PCs. Approved by you, verified on the real device.">
 <meta property="og:image" content="https://toskaman.github.io/openbridge/social-preview.png">
@@ -13,8 +13,9 @@
 <meta name="theme-color" content="#070b1a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d1117'/%3E%3Cpath d='M11 50 Q32 -12 53 50' fill='none' stroke='%232dd4bf' stroke-width='6.5' stroke-linecap='round'/%3E%3Cpath d='M4 50 H60' stroke='%232dd4bf' stroke-width='6.5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='19' r='7' fill='%232dd4bf'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/try.css">
 </head>
-<body data-page="try">
+<body data-page="try" class="tp">
 <a class="skip" href="#main" data-i18n="nav.skip">Skip to content</a>
 <header class="nav">
   <div class="wrap">
@@ -33,64 +34,270 @@
 </header>
 
 <main id="main">
-<section class="page-head" style="padding-bottom:28px">
+
+<!-- ============ hero ============ -->
+<section class="tp-hero">
+  <div class="wrap tp-hero-grid">
+    <div class="tp-hero-copy">
+      <p class="tp-eyebrow"><span class="tp-live" aria-hidden="true"></span><span data-i18n="try.eyebrow">Interactive simulation · nothing to install</span></p>
+      <h1 data-i18n="try.hero.h">Say it once. Your devices work it out together.</h1>
+      <p class="lede" data-i18n="try.hero.p">OpenBridge is an open-source AI that links the devices you already own (TV, watch, phone, robot vacuum, router, PCs) and builds the controls they never shipped with. It shows you a plan, waits for your OK, acts, then reads the device back to prove it worked. Try the whole loop right here.</p>
+      <div class="tp-actions">
+        <button class="btn btn-main" type="button" data-tour><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg><span data-i18n="try.tour">Play the guided tour</span></button>
+        <a class="btn btn-ghost" href="#play" data-i18n="try.jump">Try it yourself</a>
+      </div>
+      <ul class="tp-facts">
+        <li><b>3</b><span data-i18n="try.f1">simulated devices</span></li>
+        <li><b>5</b><span data-i18n="try.f2">steps, every time</span></li>
+        <li><b>0</b><span data-i18n="try.f3">bytes sent anywhere</span></li>
+      </ul>
+    </div>
+
+    <div class="tp-hero-art" aria-hidden="true">
+      <svg viewBox="0 0 520 440" class="tp-orbit">
+        <defs>
+          <radialGradient id="hubg" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#7cf3e1"/><stop offset=".55" stop-color="#2dd4bf"/><stop offset="1" stop-color="#7c3aed"/></radialGradient>
+          <radialGradient id="halo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="rgba(45,212,191,.35)"/><stop offset="1" stop-color="rgba(45,212,191,0)"/></radialGradient>
+          <linearGradient id="scr2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16225a"/><stop offset="1" stop-color="#22145a"/></linearGradient>
+        </defs>
+        <circle cx="260" cy="220" r="170" fill="none" stroke="#1b2550" stroke-dasharray="2 8"/>
+        <circle cx="260" cy="220" r="110" fill="none" stroke="#1b2550"/>
+        <!-- links -->
+        <g class="lk">
+          <path id="pYou" d="M104 92 Q170 120 232 196"/>
+          <path id="pTv" d="M288 196 Q350 120 410 96"/>
+          <path id="pWatch" d="M290 244 Q350 300 410 338"/>
+          <path id="pBot" d="M232 246 Q170 300 112 340"/>
+        </g>
+        <g class="lk-live">
+          <path d="M104 92 Q170 120 232 196"/><path d="M288 196 Q350 120 410 96"/><path d="M290 244 Q350 300 410 338"/><path d="M232 246 Q170 300 112 340"/>
+        </g>
+        <circle r="5" fill="#7cf3e1"><animateMotion dur="5s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.2;1" calcMode="linear"><mpath href="#pYou"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;.2;.21;1"/></circle>
+        <circle r="5" fill="#a78bfa"><animateMotion dur="5s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;.3;.5;1" calcMode="linear"><mpath href="#pTv"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;.29;.3;.5;.51;1"/></circle>
+        <circle r="5" fill="#7cf3e1"><animateMotion dur="5s" repeatCount="indefinite" keyPoints="1;1;0;0" keyTimes="0;.58;.78;1" calcMode="linear"><mpath href="#pBot"/></animateMotion><animate attributeName="opacity" dur="5s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;.57;.58;.78;.79;1"/></circle>
+        <!-- hub -->
+        <circle cx="260" cy="220" r="96" fill="url(#halo)" class="hub-halo"/>
+        <circle cx="260" cy="220" r="44" fill="url(#hubg)"/>
+        <g transform="translate(236 196) scale(.75)" fill="none" stroke="#04121a" stroke-width="6.5" stroke-linecap="round"><path d="M11 50 Q32 -12 53 50"/><path d="M4 50 H60"/><circle cx="32" cy="19" r="7" fill="#04121a" stroke="none"/></g>
+        <!-- you -->
+        <g class="nd nd-you">
+          <circle cx="78" cy="78" r="34" fill="#111a3d" stroke="#3a2f7a" stroke-width="2"/>
+          <circle cx="78" cy="68" r="10" fill="#a78bfa"/><path d="M58 98 Q78 78 98 98" fill="#a78bfa"/>
+          <g class="bubble"><rect x="0" y="6" width="214" height="32" rx="16" fill="#1a1240" stroke="#8b5cf6"/><text x="107" y="27" text-anchor="middle" data-i18n="try.art.say">“Vacuum controls on the TV”</text></g>
+        </g>
+        <!-- tv -->
+        <g class="nd nd-tv">
+          <rect x="384" y="52" width="112" height="72" rx="8" fill="#0a1024" stroke="#2a3870" stroke-width="2"/>
+          <rect x="391" y="59" width="98" height="58" rx="4" fill="url(#scr2)"/>
+          <rect x="398" y="96" width="26" height="12" rx="4" fill="#2dd4bf" class="tb1"/><rect x="428" y="96" width="26" height="12" rx="4" fill="#1f2a5c" stroke="#3a4b8f" class="tb2"/><rect x="458" y="96" width="24" height="12" rx="4" fill="#1f2a5c" stroke="#3a4b8f" class="tb3"/>
+          <path d="M424 132 h32" stroke="#2a3870" stroke-width="4" stroke-linecap="round"/>
+        </g>
+        <!-- watch -->
+        <g class="nd nd-watch">
+          <rect x="430" y="300" width="22" height="80" rx="6" fill="#151c3e"/>
+          <circle cx="441" cy="340" r="30" fill="#05081a" stroke="#1d2448" stroke-width="6"/>
+          <rect x="426" y="332" width="30" height="7" rx="3.5" fill="#2dd4bf" class="wb"/><rect x="426" y="343" width="30" height="7" rx="3.5" fill="#1f2a5c" class="wb"/>
+        </g>
+        <!-- robot -->
+        <g class="nd nd-bot">
+          <g class="bot-spin"><circle cx="84" cy="350" r="34" fill="#16204a" stroke="#3a4b8f" stroke-width="2"/><circle cx="84" cy="350" r="22" fill="none" stroke="#24305e" stroke-width="2"/><rect x="80" y="318" width="8" height="10" rx="3" fill="#3a4b8f"/></g>
+          <circle cx="84" cy="350" r="6" class="bot-led"/>
+        </g>
+        <!-- receipt -->
+        <g class="rcpt2"><rect x="168" y="388" width="184" height="34" rx="17" fill="#0b1a2a" stroke="#2dd4bf"/><circle cx="188" cy="405" r="9" fill="#2dd4bf"/><path d="M183.5 405 l3 3 l6 -6" stroke="#04121a" stroke-width="2.2" fill="none" stroke-linecap="round"/><text x="204" y="410" data-i18n="try.art.rc">Done, verified on the robot</text></g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ============ what it does ============ -->
+<section class="tp-sec">
   <div class="wrap">
-    <h1 data-i18n="try.h1">Try OpenBridge in your browser.</h1>
-    <p class="lede" data-i18n="try.p">Ask for something across three devices. OpenBridge proposes a plan, waits for your approval, creates the buttons, then reads the device back before it says “done”.</p>
+    <div class="tp-head rv">
+      <p class="tp-kicker" data-i18n="try.what.k">What OpenBridge does</p>
+      <h2 data-i18n="try.what.h">Your devices already have the hardware. OpenBridge gives them new skills.</h2>
+    </div>
+    <div class="tp-cards">
+      <article class="tp-card rv">
+        <span class="tp-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg></span>
+        <h3 data-i18n="try.c1.h">Finds what you own</h3>
+        <p data-i18n="try.c1.p">It discovers the TVs, watches, phones, robots, routers and PCs around you, and learns what each one can safely do.</p>
+      </article>
+      <article class="tp-card rv">
+        <span class="tp-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M7 10h3M14 10h3"/></svg></span>
+        <h3 data-i18n="try.c2.h">Builds what's missing</h3>
+        <p data-i18n="try.c2.p">Ask in plain words. It creates new buttons and links across brands: vacuum controls on your TV, a TV remote on your watch.</p>
+      </article>
+      <article class="tp-card rv">
+        <span class="tp-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+        <h3 data-i18n="try.c3.h">Asks before it acts</h3>
+        <p data-i18n="try.c3.p">Every change is shown as a plan first. Nothing happens until you approve it, and risky requests are refused outright.</p>
+      </article>
+      <article class="tp-card rv">
+        <span class="tp-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12l2 2 4-4M9 17h6"/></svg></span>
+        <h3 data-i18n="try.c4.h">Proves it worked</h3>
+        <p data-i18n="try.c4.p">After each action it reads the device back and writes a receipt. “Done” means verified on the device, not “probably”.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ playground ============ -->
+<section class="tp-sec tp-playsec" id="play">
+  <div class="wrap">
+    <div class="tp-head rv">
+      <p class="tp-kicker" data-i18n="try.play.k">The playground</p>
+      <h2 data-i18n="try.play.h">Ask. Approve. Watch it happen.</h2>
+      <p class="lede" data-i18n="try.play.p">Type your own request, in English or French, or pick a suggestion. The strip below lights up as OpenBridge moves through each step.</p>
+    </div>
+
+    <ol class="tp-pipe" id="pipe" aria-label="How OpenBridge handles a request" data-i18n-attr="aria-label:try.pipe">
+      <li data-step="ask"><span class="n">1</span><b data-i18n="try.s.ask">Ask</b><small data-i18n="try.s.askd">You say what you want, in your own words.</small></li>
+      <li data-step="plan"><span class="n">2</span><b data-i18n="try.s.plan">Plan</b><small data-i18n="try.s.pland">It proposes exactly what it will change.</small></li>
+      <li data-step="approve"><span class="n">3</span><b data-i18n="try.s.approve">Approve</b><small data-i18n="try.s.approved">Nothing moves until you say yes.</small></li>
+      <li data-step="act"><span class="n">4</span><b data-i18n="try.s.act">Act</b><small data-i18n="try.s.actd">It sends the command to the device.</small></li>
+      <li data-step="verify"><span class="n">5</span><b data-i18n="try.s.verify">Verify</b><small data-i18n="try.s.verifyd">It reads the device back and writes a receipt.</small></li>
+    </ol>
+
+    <div class="tp-tourbar" id="tourBar" hidden>
+      <span class="tp-live" aria-hidden="true"></span>
+      <span class="tp-tourstep" id="tourStep"></span>
+      <span id="tourCap" aria-live="polite"></span>
+      <button class="chip" type="button" id="tourStop" data-i18n="try.tour.stop">Stop the tour</button>
+    </div>
+
+    <div class="tp-grid">
+      <div class="tp-chatp">
+        <div class="tp-chathead">
+          <span class="tp-av" aria-hidden="true"><svg viewBox="0 0 64 64" width="20" height="20"><path d="M11 50 Q32 -12 53 50" fill="none" stroke="#04121a" stroke-width="7" stroke-linecap="round"/><path d="M4 50 H60" stroke="#04121a" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="19" r="7" fill="#04121a"/></svg></span>
+          <div><h2 data-i18n="try.ask">Ask OpenBridge</h2><small><span class="tp-dot"></span><span data-i18n="try.online">Online · simulated, in your browser</span></small></div>
+          <button class="tp-iconbtn" type="button" data-tour title="Play the guided tour" data-i18n-attr="title:try.tour;aria-label:try.tour" aria-label="Play the guided tour"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></button>
+          <button class="tp-iconbtn" id="reset" type="button" title="Start over" data-i18n-attr="title:try.reset;aria-label:try.reset" aria-label="Start over"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+        <div class="chat" id="chat" aria-live="polite"></div>
+        <div class="tp-chatfoot">
+          <div class="chips" id="chips"></div>
+          <form class="ask" id="askForm">
+            <label for="askInput" class="sr" data-i18n="try.inputlabel">Your request</label>
+            <input id="askInput" autocomplete="off" placeholder="Put vacuum controls on the TV" data-i18n-attr="placeholder:sim.s1">
+            <button class="btn btn-main" type="submit"><span data-i18n="try.send">Send</span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          </form>
+          <label class="toggle"><input type="checkbox" id="stale"><span data-i18n="try.stale">Simulate a stale device state (to see a refusal)</span></label>
+        </div>
+      </div>
+
+      <div class="tp-devs" id="devs">
+        <svg class="tp-beams" id="beams" aria-hidden="true"></svg>
+
+        <div class="tp-dev tp-tv" id="tvCard">
+          <div class="tp-devhead"><span class="tp-tag"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 20h6"/></svg><span data-i18n="sim.dev.tv">Living room TV</span></span><span class="state" id="tvState"></span></div>
+          <div class="tp-screen" id="tvScreen">
+            <div class="tp-scene" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="tp-osd" id="tvOsd" aria-hidden="true"><span id="tvOsdBar"></span></div>
+            <div class="tp-ob">
+              <small data-i18n="try.tvsmall">Quick controls created by OpenBridge</small>
+              <div class="ctrls" id="tvCtrls"></div>
+            </div>
+          </div>
+          <div class="tp-stand" aria-hidden="true"></div>
+        </div>
+
+        <div class="tp-dev tp-robot docked" id="robot">
+          <div class="tp-devhead"><span class="tp-tag"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></svg><span data-i18n="sim.dev.robot">Robot vacuum</span></span><span class="state" id="robotStatus"></span></div>
+          <div class="tp-floor" aria-hidden="true">
+            <div class="tp-dock"></div>
+            <div class="tp-bot"><i></i></div>
+          </div>
+          <dl>
+            <dt data-i18n="try.battery">Battery</dt><dd><span class="tp-bat"><i id="robotBatBar"></i></span><span id="robotBattery"></span></dd>
+            <dt data-i18n="try.lastread">Last read</dt><dd id="robotFresh"></dd>
+          </dl>
+        </div>
+
+        <div class="tp-dev tp-watch" id="watchCard">
+          <div class="tp-devhead"><span class="tp-tag"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M9 3h6M9 21h6"/></svg><span data-i18n="sim.dev.watch">Galaxy watch</span></span></div>
+          <div class="tp-face">
+            <time id="watchTime">10:09</time>
+            <div class="ctrls" id="watchCtrls"></div>
+          </div>
+        </div>
+
+        <div class="tp-dev tp-receipts">
+          <div class="tp-devhead"><span class="tp-tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12l2 2 4-4"/></svg><span data-i18n="try.receipts">Receipts</span></span><span class="state" id="rcCount"></span></div>
+          <ol id="rcList"></ol>
+        </div>
+      </div>
+    </div>
+
     <p class="sim-label" role="note"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 5v5M9 12.5v.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span data-i18n="try.label"><b>Simulation.</b> It runs entirely in your browser: no real devices, no AI model, no network. A few fixed rules stand in for the AI. The real OpenBridge does this on real hardware, as the <a href="./#demo">demo video</a> shows.</span></p>
   </div>
 </section>
 
-<section style="padding:0">
-  <div class="wrap sim">
-    <div class="panel">
-      <h2 data-i18n="try.ask">Ask OpenBridge</h2>
-      <form class="ask" id="askForm">
-        <label for="askInput" class="sr" data-i18n="try.inputlabel">Your request</label>
-        <input id="askInput" autocomplete="off" placeholder="Put vacuum controls on the TV" data-i18n-attr="placeholder:sim.s1">
-        <button class="btn btn-main" type="submit" data-i18n="try.send">Send</button>
-      </form>
-      <div class="chips" id="chips"></div>
-      <div class="chat" id="chat" aria-live="polite"></div>
-      <label class="toggle"><input type="checkbox" id="stale"><span data-i18n="try.stale">Simulate a stale device state (to see a refusal)</span></label>
-      <p style="margin-top:14px"><button class="chip" id="reset" type="button" data-i18n="try.reset">Start over</button></p>
+<!-- ============ safety ============ -->
+<section class="tp-sec">
+  <div class="wrap">
+    <div class="tp-head rv">
+      <p class="tp-kicker" data-i18n="try.safe.k">Built-in safety</p>
+      <h2 data-i18n="try.safe.h">Designed to say no when it should.</h2>
+      <p class="lede" data-i18n="try.safe.p">An assistant that can press buttons on your devices has to be careful. Each card below runs a real scenario in the playground.</p>
     </div>
-
-    <div class="stage">
-      <div class="dev tv">
-        <h3><span data-i18n="sim.dev.tv">Living room TV</span><span class="state" id="tvState"></span></h3>
-        <div class="screen">
-          <small data-i18n="try.tvsmall">Quick controls created by OpenBridge</small>
-          <div class="ctrls" id="tvCtrls"></div>
-        </div>
-      </div>
-      <div class="dev robot" id="robot">
-        <h3><span data-i18n="sim.dev.robot">Robot vacuum</span></h3>
-        <div class="body" aria-hidden="true"></div>
-        <dl>
-          <dt data-i18n="try.status">Status</dt><dd id="robotStatus"></dd>
-          <dt data-i18n="try.battery">Battery</dt><dd id="robotBattery"></dd>
-          <dt data-i18n="try.lastread">Last read</dt><dd id="robotFresh"></dd>
-        </dl>
-      </div>
-      <div class="dev watch">
-        <h3><span data-i18n="sim.dev.watch">Galaxy watch</span></h3>
-        <div class="face"><div class="ctrls" id="watchCtrls" style="justify-content:center"></div></div>
-      </div>
-      <div class="dev receipts">
-        <h3 data-i18n="try.receipts">Receipts</h3>
-        <ol id="rcList"></ol>
-      </div>
+    <div class="tp-safe">
+      <article class="tp-sc rv"><span class="tp-ico ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></span><h3 data-i18n="try.g1.h">Nothing without your OK</h3><p data-i18n="try.g1.p">Every plan waits for Approve. Decline it, and nothing is sent.</p><button class="chip" type="button" data-try="sim.s1" data-i18n="try.g.try">Try it</button></article>
+      <article class="tp-sc rv"><span class="tp-ico no"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M6.5 6.5l11 11"/></svg></span><h3 data-i18n="try.g2.h">Off-limits by policy</h3><p data-i18n="try.g2.p">Router settings are read-only. Firmware, factory resets, unlocking and passwords are refused, whoever asks.</p><button class="chip" type="button" data-try="sim.s5" data-i18n="try.g.try">Try it</button></article>
+      <article class="tp-sc rv"><span class="tp-ico no"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M9 9l4 4M13 9l-4 4"/></svg></span><h3 data-i18n="try.g3.h">Only devices it has verified</h3><p data-i18n="try.g3.p">Ask for a door or an oven it never found, and it says so instead of guessing.</p><button class="chip" type="button" data-try="sim.s6" data-i18n="try.g.try">Try it</button></article>
+      <article class="tp-sc rv"><span class="tp-ico no"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></span><h3 data-i18n="try.g4.h">No acting on stale data</h3><p data-i18n="try.g4.p">If a device's state hasn't been confirmed recently, the action is refused.</p><button class="chip" type="button" data-try="sim.s3" data-stale="1" data-i18n="try.g.try">Try it</button></article>
+      <article class="tp-sc rv"><span class="tp-ico ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg></span><h3 data-i18n="try.g5.h">One sentence undoes it</h3><p data-i18n="try.g5.p">“Remove the buttons” takes every OpenBridge control off every device, and old presses stop working.</p><button class="chip" type="button" data-try="sim.s4" data-i18n="try.g.try">Try it</button></article>
     </div>
   </div>
 </section>
 
-<section style="padding:0 0 110px">
+<!-- ============ simulation vs real ============ -->
+<section class="tp-sec">
   <div class="wrap">
-    <div class="crumbs">
-      <a class="btn btn-main" href="./#demo" data-i18n="try.real">See it on real hardware</a>
-      <a class="btn btn-ghost" href="compatibility.html" data-i18n="home.proof.compat">Explore every verified run</a>
-      <a class="btn btn-ghost" href="https://github.com/toskaman/openbridge/releases/latest" data-i18n="try.install">Download for Windows</a>
+    <div class="tp-head rv">
+      <p class="tp-kicker" data-i18n="try.vs.k">This page vs the real thing</p>
+      <h2 data-i18n="try.vs.h">Same flow. Real hardware.</h2>
+    </div>
+    <div class="tp-vs rv">
+      <div class="tp-vsrow tp-vshead"><span></span><b data-i18n="try.vs.here">In this simulation</b><b data-i18n="try.vs.real">In the real OpenBridge</b></div>
+      <div class="tp-vsrow"><span data-i18n="try.vs.r1">Who understands you</span><p data-i18n="try.vs.r1a">A few fixed rules</p><p data-i18n="try.vs.r1b">An AI model running on your own PC (a small mini PC at home is enough), with a rules fallback</p></div>
+      <div class="tp-vsrow"><span data-i18n="try.vs.r2">Devices</span><p data-i18n="try.vs.r2a">Three pretend devices</p><p data-i18n="try.vs.r2b">Android TVs, Galaxy watches, Android phones, robot vacuums, smart glasses, Windows PCs, a router (read-only) and everything Home Assistant knows</p></div>
+      <div class="tp-vsrow"><span data-i18n="try.vs.r3">Proof</span><p data-i18n="try.vs.r3a">A simulated read-back</p><p data-i18n="try.vs.r3b">Read back from the actual device, with every verified run <a href="compatibility.html">published</a></p></div>
+      <div class="tp-vsrow"><span data-i18n="try.vs.r4">Where it runs</span><p data-i18n="try.vs.r4a">Only in this browser tab</p><p data-i18n="try.vs.r4b">At home, on your local network. No cloud account needed</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ faq ============ -->
+<section class="tp-sec">
+  <div class="wrap tp-faqwrap">
+    <div class="tp-head rv">
+      <p class="tp-kicker" data-i18n="try.faq.k">Questions</p>
+      <h2 data-i18n="try.faq.h">Good to know.</h2>
+    </div>
+    <div class="tp-faq">
+      <details class="rv"><summary data-i18n="try.q1">Is this the real OpenBridge?</summary><p data-i18n="try.a1">No. It is a faithful mock-up of the flow, with fixed rules instead of the AI and pretend devices instead of real ones. The real thing is in the 3-minute demo video, filmed on real hardware with no mock-ups.</p></details>
+      <details class="rv"><summary data-i18n="try.q2">Does anything I type leave my browser?</summary><p data-i18n="try.a2">No. This page makes no network requests and has no trackers. A small script inside the page handles your requests.</p></details>
+      <details class="rv"><summary data-i18n="try.q3">What can the real OpenBridge control today?</summary><p data-i18n="try.a3">Android TVs, Galaxy watches, Android phones, Tuya robot vacuums, ENGO smart glasses, Windows PCs, a Freebox router (read-only) and the lights, plugs, thermostats and locks Home Assistant knows. The <a href="compatibility.html">compatibility page</a> lists every device with its verified runs.</p></details>
+      <details class="rv"><summary data-i18n="try.q4">Do I need the cloud or an account?</summary><p data-i18n="try.a4">No. OpenBridge runs at home, on a Windows PC or a small mini PC. A cloud option and smaller models that run directly on tablets and phones are being worked on: the project is still at an early stage.</p></details>
+      <details class="rv"><summary data-i18n="try.q5">How do I install it?</summary><p data-i18n="try.a5">Download the Windows app from the latest release. To add another device, open the install page OpenBridge serves on your home network from that device: it detects it and offers the right companion.</p></details>
+      <details class="rv"><summary data-i18n="try.q6">Is it free?</summary><p data-i18n="try.a6">Yes. OpenBridge is open source under the GNU AGPL-3.0, and the integration kit for device makers is under Apache 2.0.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ cta ============ -->
+<section class="tp-cta">
+  <div class="wrap">
+    <div class="tp-ctabox rv">
+      <h2 data-i18n="try.cta.h">Seen the simulation? Now see the real thing.</h2>
+      <p class="lede" data-i18n="try.cta.p">Real devices, a real living room, filmed with a phone. Then grab the code, or give the project a star: it really helps an independent developer.</p>
+      <div class="crumbs">
+        <a class="btn btn-main" href="./#demo" data-i18n="try.real">See it on real hardware</a>
+        <a class="btn btn-ghost" href="https://github.com/toskaman/openbridge"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.4l-5.5 2.9 1-6.2L3 9.7l6.2-.9z" fill="currentColor"/></svg><span data-i18n="try.star">Star on GitHub</span></a>
+        <a class="btn btn-ghost" href="https://github.com/toskaman/openbridge/releases/latest" data-i18n="try.install">Download for Windows</a>
+        <a class="btn btn-ghost" href="compatibility.html" data-i18n="home.proof.compat">Explore every verified run</a>
+      </div>
     </div>
   </div>
 </section>
