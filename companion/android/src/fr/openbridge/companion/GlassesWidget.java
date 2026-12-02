@@ -27,25 +27,28 @@ public class GlassesWidget extends AppWidgetProvider {
         return PendingIntent.getBroadcast(c, ev.hashCode(), i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
-    private static void update(Context c, AppWidgetManager m, int[] ids) {
-        L.init(c);
-        GlassesLink g = RelayServer.get(c, null).glasses();
-        boolean ready = "READY".equals(g.state());
-        RemoteViews v = new RemoteViews(c.getPackageName(), id(c, "widget_glasses", "layout"));
-        v.setTextViewText(id(c, "w_state", "id"), (ready ? "● " : "○ ") + L.t(ready ? "Glasses connected" : "Glasses not connected"));
-        v.setTextViewText(id(c, "w_back", "id"), L.t("Back"));
-        v.setTextViewText(id(c, "w_ok", "id"), L.t("Open"));
-        v.setTextViewText(id(c, "w_next", "id"), L.t("Next"));
-        v.setTextViewText(id(c, "w_oracle", "id"), L.t("Oracle"));
-        v.setOnClickPendingIntent(id(c, "w_back", "id"), press(c, "back"));
-        v.setOnClickPendingIntent(id(c, "w_ok", "id"), press(c, "ok"));
-        v.setOnClickPendingIntent(id(c, "w_next", "id"), press(c, "next"));
-        v.setOnClickPendingIntent(id(c, "w_oracle", "id"), PendingIntent.getActivity(c, 8,
-                new Intent(c, OracleVoiceActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE));
-        v.setOnClickPendingIntent(id(c, "w_state", "id"), PendingIntent.getActivity(c, 9,
-                new Intent(c, GlassesActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE));
-        for (int i : ids) m.updateAppWidget(i, v);
-    }
+private static void update(Context c, AppWidgetManager m, int[] ids) {
+    L.init(c);
+    GlassesLink g = RelayServer.get(c, null).glasses();
+    boolean ready = "READY".equals(g.state());
+    RemoteViews v = new RemoteViews(c.getPackageName(), id(c, "widget_glasses", "layout"));
+    v.setTextViewText(id(c, "w_dot", "id"), ready ? "\u25CF" : "\u25CB");
+    v.setTextColor(id(c, "w_dot", "id"), ready ? 0xFF34D399 : 0xFF64748B);
+    v.setTextViewText(id(c, "w_state", "id"), L.t(ready ? "Glasses connected" : "Glasses not connected"));
+    v.setTextColor(id(c, "w_state", "id"), ready ? 0xFFECF0FF : 0xFF8A94B6);
+    v.setTextViewText(id(c, "w_badge", "id"), L.t(ready ? "Live" : "Idle"));
+    v.setTextColor(id(c, "w_badge", "id"), ready ? 0xFF6EE7FF : 0xFF8A94B6);
+    v.setTextViewText(id(c, "w_back", "id"), L.t("Back"));
+    v.setTextViewText(id(c, "w_ok", "id"), L.t("Open"));
+    v.setTextViewText(id(c, "w_next", "id"), L.t("Next"));
+    v.setTextViewText(id(c, "w_oracle", "id"), L.t("Oracle"));
+    v.setOnClickPendingIntent(id(c, "w_back", "id"), press(c, "back"));
+    v.setOnClickPendingIntent(id(c, "w_ok", "id"), press(c, "ok"));
+    v.setOnClickPendingIntent(id(c, "w_next", "id"), press(c, "next"));
+    v.setOnClickPendingIntent(id(c, "w_oracle", "id"), PendingIntent.getActivity(c, 8, new Intent(c, OracleVoiceActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE));
+    v.setOnClickPendingIntent(id(c, "w_state", "id"), PendingIntent.getActivity(c, 9, new Intent(c, GlassesActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE));
+    for (int i : ids) m.updateAppWidget(i, v);
+}
 
     @Override public void onReceive(Context c, Intent i) {
         String a = i.getAction();

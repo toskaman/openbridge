@@ -1,0 +1,3 @@
+Redesigned both home widgets with dark glass cards, status pills, and colored state dots for clearer hierarchy at a glance. Refined action buttons make controlling voice, glasses, and devices faster right from your home screen.
+
+**

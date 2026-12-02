@@ -4,6 +4,7 @@ The newest changes first. Planned work is in the [roadmap](ROADMAP.md).
 
 ## Unreleased
 
+- Companion 0.36.0: premium home widgets redesign (dark glass, status pills, colored state dots, refined buttons).
 - Companion 0.35.0: glasses auto-brightness toggle (manual slider control in dark rooms); connect clears stale on-lens banner and applies saved brightness.
 - Fixed PC-to-relay Bluetooth scans over Wi-Fi failing with a misleading replay error by giving scans a timeout covering their full duration on every URL while keeping fail-fast timeouts for short operations.
 - Companion 0.34.0: Settings toggle for relay keep-awake (CPU + Wi-Fi locks) with immediate apply while serving.

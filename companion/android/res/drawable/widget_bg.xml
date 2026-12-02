@@ -1,4 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#E60C0A1E" /><corners android:radius="22dp" /><stroke android:width="1dp" android:color="#24FFFFFF" />
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Outer dark obsidian glass body + cyan hairline -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="135"
+                android:startColor="#F2070C1A"
+                android:centerColor="#F50B1224"
+                android:endColor="#F70E1830"
+                android:type="linear" />
+            <corners android:radius="20dp" />
+            <stroke
+                android:width="1dp"
+                android:color="#4D6EE7FF" />
+        </shape>
+    </item>
+    <!-- Subtle inner top glass sheen -->
+    <item
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp"
+        android:bottom="1dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#1A6EE7FF"
+                android:centerColor="#000B1224"
+                android:endColor="#000B1224"
+                android:type="linear" />
+            <corners android:radius="19dp" />
+        </shape>
+    </item>
+</layer-list>

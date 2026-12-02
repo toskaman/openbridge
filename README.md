@@ -71,6 +71,9 @@ Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/READ
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-02 01:20` **Premium home widgets redesign.** Both the Dashboard and Glasses home widgets now feature dark glass cards, header status pills, colored state dots on device rows, and refined action buttons. Companion 0.36.0.
+
+**
 - `2026-12-02 00:35` **Glasses auto-brightness toggle and clean connect:** disable the ambient light sensor in dark rooms for full manual slider control; connecting now clears the stale on-lens banner and applies your saved brightness right away. Companion 0.35.0.
 - `2026-12-02 00:05` **Fixed relay Bluetooth scans over Wi-Fi:** PC-to-relay scans no longer fail with a misleading replay error; each scan now gets a timeout covering its full duration on every URL, while short operations keep fail-fast behavior.
 - `2026-12-01 22:15` **Relay keep-awake toggle in Settings:** choose whether to hold CPU and Wi-Fi locks so the relay stays reachable with the screen off, or turn it off to save battery; applies immediately while serving. Companion 0.34.0.
