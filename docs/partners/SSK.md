@@ -1,10 +1,10 @@
 # SSK Technology × OpenBridge
 
 <p align="center">
-  <a href="https://www.ssk.cn"><img src="../assets/readme/partner-ssk.svg" width="100%" alt="Official hardware partner: SSK Technology, NVMe/SATA docking station for the OpenBridge test bench"></a>
+  <a href="https://www.ssk.cn/"><img src="../assets/readme/partner-ssk.svg" width="100%" alt="Official hardware partner: SSK Technology, NVMe/SATA docking station for the OpenBridge test bench"></a>
 </p>
 
-**[SSK Technology](https://www.ssk.cn)** (SSK Corporation, Shenzhen) has specialised in storage for over 24 years. SSK
+**[SSK Technology](https://www.ssk.cn/)** (SSK Corporation, Shenzhen) has specialised in storage for over 24 years. SSK
 is sending OpenBridge an **NVMe/SATA docking station**, to keep on the test bench.
 
 | Hardware | Role in OpenBridge |
@@ -22,7 +22,7 @@ It is not a connected device, so it does not appear in the device demos; it supp
 
 ## What OpenBridge committed to
 
-- Credit SSK Technology as a hardware partner, with a link to [ssk.cn](https://www.ssk.cn), in the README, the hardware
+- Credit SSK Technology as a hardware partner, with a link to [ssk.cn](https://www.ssk.cn/), in the README, the hardware
   compatibility report and the project website (checked in CI, see [COMMITMENTS.md](COMMITMENTS.md)).
 - Never publish results that were not measured on the real dock.
 
