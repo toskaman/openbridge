@@ -61,7 +61,9 @@ Documentation (en anglais) : [démarrage rapide](docs/QUICKSTART.md), [tutoriels
   <a href="https://www.airgradient.com"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/airgradient-white.svg"><img src="docs/assets/partners/airgradient-color.svg" height="40" alt="AirGradient"></picture></a>
   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
   <a href="https://szboxking.com"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/chinapc-white.png"><img src="docs/assets/partners/chinapc-black.png" height="34" alt="ChinaPC"></picture></a>
-  <br><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4,3 pouces</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE Indoor Monitor I-9PSL</a> · <a href="https://szboxking.com">ChinaPC</a> W6 mini PC + ZBDongle-E</sub>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="https://www.ssk.cn"><b>SSK Technology</b></a>
+  <br><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4,3 pouces</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE Indoor Monitor I-9PSL</a> · <a href="https://szboxking.com">ChinaPC</a> W6 mini PC + ZBDongle-E · <a href="https://www.ssk.cn">SSK</a> NVMe/SATA docking station</sub>
 </p>
 <!-- partners:end -->
 
@@ -71,6 +73,7 @@ Documentation (en anglais) : [démarrage rapide](docs/QUICKSTART.md), [tutoriels
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-02 12:10` **Nouveau partenaire matériel : SSK Technology.** SSK, spécialiste du stockage depuis plus de 24 ans, nous envoie une station d'accueil NVMe/SATA pour le banc de test : les disques des modèles d'IA locaux, des jeux de données et des images de test. [Page partenaire](docs/partners/SSK.md)
 - `2026-12-02 01:20` **Refonte premium des widgets d'accueil.** Les widgets Tableau de bord et Lunettes adoptent des cartes en verre sombre, des pastilles de statut en en-tÃªte, des points d'Ã©tat colorÃ©s sur les lignes d'appareils et des boutons d'action affinÃ©s. Companion 0.36.0.
 - `2026-12-02 00:35` **LuminositÃ© auto des lunettes et connexion propre :** dÃ©sactivez le capteur de lumiÃ¨re ambiante dans le noir pour un contrÃ´le manuel complet via le curseur ; la connexion efface dÃ©sormais la banniÃ¨re persistante sur les verres et applique aussitÃ´t votre luminositÃ© enregistrÃ©e. Companion 0.35.0.
 - `2026-12-02 00:05` **Correction des scans Bluetooth du relais en Wi-Fi :** les scans du PC vers le relais n'Ã©chouent plus avec une erreur Â« replay Â» trompeuse ; chaque scan dispose dÃ©sormais d'un dÃ©lai couvrant toute sa durÃ©e sur chaque URL, tandis que les opÃ©rations courtes conservent le basculement rapide.
@@ -218,6 +221,10 @@ Chaque résultat a sa fiche dans le [registre des preuves](docs/DEVICE_EVIDENCE.
 
 <p align="center">
   <a href="https://szboxking.com"><img src="docs/assets/readme/partner-chinapc.svg" width="100%" alt="Official hardware partner: ChinaPC, W6 mini PC (Celeron N3450) with a Sonoff ZBDongle-E for Home Assistant and Zigbee"></a>
+</p>
+
+<p align="center">
+  <a href="https://www.ssk.cn"><img src="docs/assets/readme/partner-ssk.svg" width="100%" alt="Official hardware partner: SSK Technology, NVMe/SATA docking station for the OpenBridge test bench"></a>
 </p>
 
 <p align="center"><a href="docs/partners/HARDWARE_PARTNERS.md">En savoir plus sur nos partenaires →</a></p>

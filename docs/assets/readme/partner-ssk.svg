@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 380" width="1280" height="380" role="img" aria-label="Hardware partner: SSK Technology, NVMe/SATA docking station for the OpenBridge test bench">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#060b1a"/><stop offset="0.6" stop-color="#0b1430"/><stop offset="1" stop-color="#111a3d"/></linearGradient>
+    <radialGradient id="g" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#a78bfa" stop-opacity="0.22"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></radialGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3142"/><stop offset="1" stop-color="#11151f"/></linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#fff" stroke-opacity="0.035"/></pattern>
+    <style>
+      .k{font:700 14px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;letter-spacing:5px;fill:#2dd4bf}
+      .n{font:800 56px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#ffffff;letter-spacing:1px}
+      .s{font:500 18px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#a9b8dc}
+      .sb{font:700 18px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#ffffff}
+      .m{font:600 15px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#9fb3d9}
+      .t{font:600 15px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#eaf4ff}
+      .td{font:500 12px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#c4b5fd;fill-opacity:.85}
+      .blink{animation:b 2.4s ease-in-out infinite}
+      @keyframes b{0%,100%{opacity:1}50%{opacity:.35}}
+      .led{animation:led 1.2s steps(2) infinite}
+      @keyframes led{0%{fill:#34d399}50%{fill:#0f5132}}
+    </style>
+  </defs>
+  <rect width="1280" height="380" rx="20" fill="url(#bg)"/>
+  <rect width="1280" height="380" rx="20" fill="url(#grid)"/>
+  <rect x="0.5" y="0.5" width="1279" height="379" rx="20" fill="none" stroke="#2dd4bf" stroke-opacity=".25"/>
+  <text x="64" y="74" class="k">OFFICIAL HARDWARE PARTNER</text>
+  <text x="64" y="146" class="n">SSK Technology</text>
+  <text x="64" y="200" class="s">Storage specialist for over 24 years</text>
+  <text x="64" y="230" class="s">sending OpenBridge an <tspan class="sb">NVMe/SATA docking station</tspan></text>
+  <text x="64" y="258" class="s">for the test bench: AI models, datasets and test images</text>
+  <circle cx="72" cy="326" r="6" fill="#facc15" class="blink"/>
+  <text x="88" y="332" class="m">Hardware on its way  ·  ssk.cn</text>
+  <circle cx="960" cy="190" r="200" fill="url(#g)"/>
+  <!-- illustration of a generic dual-bay dock (not the product photo) -->
+  <rect x="800" y="150" width="320" height="120" rx="18" fill="url(#body)" stroke="#a78bfa" stroke-opacity=".5" stroke-width="1.5"/>
+  <rect x="826" y="132" width="120" height="26" rx="4" fill="#1b2233" stroke="#9fb3d9" stroke-opacity=".4"/>
+  <text x="844" y="150" class="td">NVMe</text>
+  <rect x="972" y="112" width="122" height="46" rx="4" fill="#1b2233" stroke="#9fb3d9" stroke-opacity=".4"/>
+  <text x="1012" y="140" class="td">SATA</text>
+  <circle cx="830" cy="245" r="5" class="led" fill="#34d399"/>
+  <circle cx="852" cy="245" r="5" fill="#2dd4bf"/>
+  <text x="878" y="250" class="t">Test-bench storage</text>
+  <text x="800" y="310" class="td">Illustration, not the product. Not a connected device: it serves the bench.</text>
+</svg>

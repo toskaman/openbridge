@@ -144,6 +144,25 @@
     }
    ],
    "tracking_issue": "https://github.com/toskaman/openbridge/issues/243"
+  },
+  {
+   "id": "ssk",
+   "name": "SSK Technology",
+   "url": "https://www.ssk.cn",
+   "products": [
+    {
+     "name": "SSK NVMe/SATA docking station, kept on the test bench",
+     "url": null
+    }
+   ],
+   "page": "docs/partners/SSK.md",
+   "credit_required_in": [
+    "README.md",
+    "docs/HARDWARE_TEST_MATRIX.md",
+    "site/index.html",
+    "site/compatibility.html"
+   ],
+   "deliverables": []
   }
  ]
 }
