@@ -27,6 +27,7 @@ GET_ROUTES = ('/api/v2/ai/providers', '/api/v2/hardware/facts', '/api/v2/permiss
               '/api/v2/relays/samples',
               '/api/v2/catalog',
               '/api/v2/onboarding',
+              '/api/v2/onboarding/install-portal',
               '/api/v2/command/tiers',
               '/api/v2/companion/commands',
               '/api/v2/capabilities/explore',
@@ -50,7 +51,7 @@ GET_ROUTES = ('/api/v2/ai/providers', '/api/v2/hardware/facts', '/api/v2/permiss
               '/api/v2/companion_modules',
               '/api/v2/engo_watch_controls')
 POST_ROUTES = ('/api/v2/ai/providers', '/api/v2/ai/providers/test', '/api/v2/ai/providers/remove', '/api/v2/ai/providers/activate', '/api/v2/hardware/rank', '/api/v2/hardware/bench', '/api/v2/permissions/open', '/api/v2/permissions/recheck', '/api/v2/workflows/grant', '/api/v2/workflows/run', '/api/v2/workflows/revoke', '/api/v2/manifests/ui_install', '/api/v2/manifests/compile', '/api/v2/manifests/grant', '/api/v2/manifests/revoke', '/api/v2/manifests/invoke', '/api/v2/remote_controls', '/api/v2/remote_controls/invoke',
-              '/api/v2/remote_controls/full_control', '/api/v2/skill_policy', '/api/v2/skill_arm', '/api/v2/skill_invoke', '/api/v2/onboarding/apk-portal', '/api/v2/execute', '/api/v2/recovery/acknowledge', '/api/v2/voice/intent', '/api/v2/voice/transcribe', '/api/v2/command/parse', '/api/v2/command/approve', '/api/v2/command/execute', '/api/v2/capabilities/layouts', '/api/v2/capabilities/followup', '/api/v2/orchestration/run', '/api/v2/orchestration/approve', '/api/v2/orchestration/cancel', '/api/v2/dashboards/create', '/api/v2/control_profiles/save', '/api/v2/control_profiles/delete', '/api/v2/control_profiles/apply', '/api/v2/control_profiles/capture', '/api/v2/control_profiles/clear', '/api/v2/control_profiles/generate', '/api/v2/control_profiles/live', '/api/v2/control_profiles/device_edit', '/api/v2/custom_ui/validate', '/api/v2/custom_ui/import', '/api/v2/custom_ui/export', '/api/v2/companion/update', '/api/v2/device_names', '/api/v2/dashboards/patch', '/api/v2/dashboards/save', '/api/v2/dashboards/load', '/api/v2/dashboards/delete', '/api/v2/dashboards/restore', '/api/v2/migrate/propose', '/api/v2/migrate/apply', '/api/v2/migrate/rollback', '/api/v2/composer/compose', '/api/v2/route_intel/dispatch', '/api/v2/route_intel/failover', '/api/v2/route_intel/simulate_loss', '/api/v2/diagnose', '/api/v2/transplant/run', '/api/v2/transplant/revoke', '/api/v2/transplant/report', '/api/v2/transplant/get',
+              '/api/v2/remote_controls/full_control', '/api/v2/skill_policy', '/api/v2/skill_arm', '/api/v2/skill_invoke', '/api/v2/onboarding/apk-portal', '/api/v2/onboarding/install-portal', '/api/v2/execute', '/api/v2/recovery/acknowledge', '/api/v2/voice/intent', '/api/v2/voice/transcribe', '/api/v2/command/parse', '/api/v2/command/approve', '/api/v2/command/execute', '/api/v2/capabilities/layouts', '/api/v2/capabilities/followup', '/api/v2/orchestration/run', '/api/v2/orchestration/approve', '/api/v2/orchestration/cancel', '/api/v2/dashboards/create', '/api/v2/control_profiles/save', '/api/v2/control_profiles/delete', '/api/v2/control_profiles/apply', '/api/v2/control_profiles/capture', '/api/v2/control_profiles/clear', '/api/v2/control_profiles/generate', '/api/v2/control_profiles/live', '/api/v2/control_profiles/device_edit', '/api/v2/custom_ui/validate', '/api/v2/custom_ui/import', '/api/v2/custom_ui/export', '/api/v2/companion/update', '/api/v2/device_names', '/api/v2/dashboards/patch', '/api/v2/dashboards/save', '/api/v2/dashboards/load', '/api/v2/dashboards/delete', '/api/v2/dashboards/restore', '/api/v2/migrate/propose', '/api/v2/migrate/apply', '/api/v2/migrate/rollback', '/api/v2/composer/compose', '/api/v2/route_intel/dispatch', '/api/v2/route_intel/failover', '/api/v2/route_intel/simulate_loss', '/api/v2/diagnose', '/api/v2/transplant/run', '/api/v2/transplant/revoke', '/api/v2/transplant/report', '/api/v2/transplant/get',
  '/api/v2/pc/full-control',
  '/api/v2/library/approve', '/api/v2/library/run', '/api/v2/library/enable', '/api/v2/library/remove',
  '/api/v2/remote_controls/skills',
@@ -540,6 +541,8 @@ def get(server, path, query):
         return 200, {'receipts': list(workflows(server).receipts[-30:])}
     if path == '/api/v2/manifests/receipts':
         return 200, {'receipts': list(substrate(server).receipts[-50:])}
+    if path == '/api/v2/onboarding/install-portal':
+        return 200, install_portal_state(server, qr=True)
     if path == '/api/v2/onboarding':
         from src.fabric import agent_matrix, onboarding
         apk = getattr(server, 'companion_apk', None)
@@ -547,9 +550,12 @@ def get(server, path, query):
         agent_dir = getattr(server, 'agent_dir', None) or 'artifacts/agent'
         matrix = [{k: v for k, v in m.items() if k != 'path'}
                   for m in agent_matrix.matrix_status(apk, agent_dir)]
-        return 200, {'candidates': onboarding.candidates(server.fabric_snapshot, server.fabric_registry, bool(apk and apk.exists())),
+        install = install_portal_state(server, qr=True)
+        return 200, {'candidates': onboarding.candidates(server.fabric_snapshot, server.fabric_registry, bool(apk and apk.exists()),
+                                                         install=install),
                      'discovered': server.fabric_snapshot is not None,
                      'apk_portal': portal.state() if portal else {'running': False},
+                     'install_portal': install,
                      'agent_matrix': matrix,
                      'note': None if server.fabric_snapshot else 'Run discovery first: nothing is probed until you ask.'}
     if path == '/api/v2/catalog':
@@ -796,6 +802,60 @@ def voice(server, path, body):
         return 409, {'error': str(e), 'fallback': 'type the command instead'}
     except OSError as e:
         return 503, {'error': f'local STT unavailable ({type(e).__name__})', 'fallback': 'type the command instead'}
+
+
+def agent_key():
+    """The agent pre-shared key (OS vault entry windows-bridge-psk, else OPENBRIDGE_WINDOWS_PSK), read on demand."""
+    import os
+    try:
+        from src.fabric.credential_vault import Vault
+        key = Vault().get('windows-bridge-psk')
+    except Exception:
+        key = None
+    return key or os.environ.get('OPENBRIDGE_WINDOWS_PSK') or None
+
+
+def install_portal_state(server, qr=False):
+    portal = getattr(server, 'install_portal', None)
+    if portal is None:
+        return {'running': False, 'url': None, 'visits': []}
+    return portal.state(qr=qr)
+
+
+def install_portal(server, body):
+    """Start or stop the LAN install page (src/fabric/install_portal.py). Owner-only: the local UI's CSRF token."""
+    from src.fabric.install_portal import DEFAULT_MINUTES, MAX_MINUTES, InstallPortal
+    from src.fabric.mdns import default_scope, lan_interface_ip
+    if set(body) - {'minutes', 'stop', 'approve', 'refuse'}:
+        return 400, {'error': 'Unexpected fields'}
+    old = getattr(server, 'install_portal', None)
+    for field, ok in (('approve', True), ('refuse', False)):
+        if field in body:
+            if not isinstance(body[field], str) or not old or not old.running():
+                return 400, {'error': f'{field} needs the id of a pending request on a running install page'}
+            if old.decide(body[field], ok) is None:
+                return 409, {'error': 'That request is no longer pending' + ('' if not ok or old._psk() else
+                                                                             ' (or this PC has no agent key)')}
+            return 200, old.state(qr=True)
+    if body.get('stop') is True:
+        if old:
+            old.stop()
+        return 200, {'running': False, 'url': None, 'visits': old.visit_list() if old else []}
+    minutes = body.get('minutes', DEFAULT_MINUTES)
+    if not isinstance(minutes, int) or isinstance(minutes, bool) or not 1 <= minutes <= MAX_MINUTES:
+        return 400, {'error': f'minutes must be a whole number from 1 to {MAX_MINUTES}'}
+    if old and old.running():
+        return 200, old.state(qr=True)
+    ip = lan_interface_ip(default_scope())
+    if not ip:
+        return 409, {'error': 'No private LAN interface found on this PC'}
+    try:
+        server.install_portal = InstallPortal(ip, server.companion_apk, getattr(server, 'agent_dir', None) or 'artifacts/agent',
+                                              minutes=minutes, psk_provider=agent_key,
+                                              agent_listening=getattr(server, 'windows_bridge', None) is not None).start()
+    except (ValueError, OSError) as e:
+        return 409, {'error': f'Cannot open the install page: {type(e).__name__}'}
+    return 200, server.install_portal.state(qr=True)
 
 
 def apk_portal(server, body):
@@ -1426,6 +1486,8 @@ def post(server, path, body):
         return 200, layout
     if path == '/api/v2/onboarding/apk-portal' and isinstance(body, dict):
         return apk_portal(server, body)
+    if path == '/api/v2/onboarding/install-portal' and isinstance(body, dict):
+        return install_portal(server, body)
     if path.startswith('/api/v2/voice/') and isinstance(body, dict):
         return voice(server, path, body)
     if path == '/api/v2/recovery/acknowledge' and isinstance(body, dict):

@@ -1012,7 +1012,22 @@
 "Scripted playback of the recorded S5/S5b receipts — the offline fallback when owner hardware is unavailable.": "Relecture scénarisée des reçus enregistrés S5/S5b — la solution hors ligne quand le matériel n'est pas disponible.",
 "On the device, tap \"Scan the QR code\" (or open the camera and point it here). TV or watch: type the code below on the device.": "Sur l'appareil, touchez « Scanner le QR code » (ou ouvrez l'appareil photo et visez ici). TV ou montre : saisissez le code ci-dessous sur l'appareil.",
 "Show a code on the device instead": "Afficher plutôt un code sur l'appareil",
-"Paired. Scans are allowed by the device owner.": "Appairé. Les scans sont autorisés par le propriétaire de l'appareil."
+"Paired. Scans are allowed by the device owner.": "Appairé. Les scans sont autorisés par le propriétaire de l'appareil.",
+"Install page for a new device": "Page d’installation pour un nouvel appareil",
+"On the new device (same network), open:": "Sur le nouvel appareil (même réseau), ouvrez :",
+"Waiting for a device to open the page…": "En attente d’un appareil qui ouvre la page…",
+"Computers cannot link yet: start OpenBridge with --windows-bridge so the agent can connect back.": "Les ordinateurs ne peuvent pas encore se connecter : démarrez OpenBridge avec --windows-bridge pour que l’agent puisse se connecter.",
+"Computers will need the agent key typed by hand: no agent key is set on this PC (vault entry windows-bridge-psk or OPENBRIDGE_WINDOWS_PSK).": "Les ordinateurs devront taper la clé de l’agent à la main : aucune clé d’agent n’est définie sur ce PC (entrée windows-bridge-psk du coffre ou OPENBRIDGE_WINDOWS_PSK).",
+"Approve only if the same code shows on that device. It then downloads its connection file (with the agent key), once.": "Acceptez seulement si le même code s’affiche sur cet appareil. Il télécharge alors son fichier de connexion (avec la clé de l’agent), une seule fois.",
+"Open the install page (30 min)": "Ouvrir la page d’installation (30 min)",
+"Close the page": "Fermer la page",
+"Refuse": "Refuser",
+"Request refused": "Demande refusée",
+"Install page on your network (simplest)": "Page d’installation sur votre réseau (le plus simple)",
+"Install page on your network": "Page d’installation sur votre réseau",
+"(QR code at the top of this list)": "(QR code en haut de cette liste)",
+"Address:": "Adresse :",
+"Open one address on the new computer, phone or tablet: OpenBridge recognises it from its browser and offers the right agent or Companion. Nothing installs without you: a computer connects only after you approve it here.": "Ouvrez une seule adresse sur le nouvel ordinateur, téléphone ou tablette : OpenBridge le reconnaît grâce à son navigateur et propose le bon agent ou le Companion. Rien ne s’installe sans vous : un ordinateur ne se connecte qu’après votre accord ici."
 },
 "patterns": [
 [
@@ -1218,6 +1233,38 @@
 [
 "Pairing stopped: (.+)",
 "Appairage arrêté : $1"
+],
+[
+"(.+) \\((.+)\\) wants to connect",
+"$1 ($2) demande à se connecter"
+],
+[
+"Closes by itself in (\\d+) min\\.",
+"Se ferme tout seul dans $1 min."
+],
+[
+"· (.+) · opened the page",
+"· $1 · a ouvert la page"
+],
+[
+"· (.+) · downloaded (.+)",
+"· $1 · a téléchargé $2"
+],
+[
+"· (.+) · waiting for your approval",
+"· $1 · attend votre accord"
+],
+[
+"· (.+) · connection file received: open the agent on it",
+"· $1 · fichier de connexion reçu : ouvrez l’agent sur cet appareil"
+],
+[
+"(.+): approved — it can now download its connection file",
+"$1 : accepté, il peut télécharger son fichier de connexion"
+],
+[
+"Install page blocked: (.+)",
+"Page d’installation bloquée : $1"
 ]
 ]
 }

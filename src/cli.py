@@ -2708,6 +2708,100 @@ def cmd_serve(args):
     return {'served': True, 'port': port}
 
 
+def qr_text(text):
+    """QR code drawn with Unicode half blocks, for a terminal (dark modules as spaces on a light quiet zone)."""
+    from src.runtime import qr
+    m = qr.matrix(text)
+    n = len(m)
+    cell = lambda r, c: 0 <= r < n and 0 <= c < n and m[r][c]
+    rows = []
+    for r in range(-2, n + 2, 2):
+        rows.append(''.join(' ' if cell(r, c) and cell(r + 1, c) else '\u2584' if cell(r, c) else '\u2580' if cell(r + 1, c)
+                            else '\u2588' for c in range(-2, n + 2)))
+    return '\n'.join(rows)
+
+
+def cmd_install_page(args):
+    """Open the LAN install page on its own (no full server): one address the new device opens in its browser."""
+    from src.fabric.install_portal import DEFAULT_PORT, InstallPortal, MAX_MINUTES
+    from src.fabric.mdns import default_scope, lan_interface_ip
+    minutes = int(getattr(args, 'minutes', None) or 30)
+    if not 1 <= minutes <= MAX_MINUTES:
+        raise CliError('args', 'BAD_MINUTES', f'--minutes must be between 1 and {MAX_MINUTES}')
+    ip = getattr(args, 'ip', None) or lan_interface_ip(default_scope())
+    if not ip:
+        raise CliError('device', 'NO_LAN', 'No private LAN interface found on this PC')
+    apk = os.environ.get('OPENBRIDGE_COMPANION_APK', 'artifacts/companion/openbridge-companion.apk')
+    agent_dir = os.environ.get('OPENBRIDGE_AGENT_DIR', 'artifacts/agent')
+    stop = threading.Event()
+
+    def _handler(signum, frame):
+        stop.set()
+
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        try:
+            signal.signal(sig, _handler)
+        except (OSError, ValueError):
+            pass
+
+    import queue
+    asks = queue.Queue()
+
+    def on_event(kind, visit):
+        if kind == 'enroll':
+            asks.put(visit['ip'] if visit else None)
+        if visit and not getattr(args, 'json', False):
+            what = {'download': 'downloaded ' + (visit['downloads'][-1]['id'] if visit.get('downloads') else ''),
+                    'enroll': 'asks to connect', 'approved': 'approved', 'refused': 'refused',
+                    'delivered': 'received its connection file'}.get(kind, 'opened the page')
+            line = '  %s  %-15s %s: %s\n' % (time.strftime('%H:%M:%S'), visit['ip'], visit.get('summary'), what)
+            try:
+                line.encode(getattr(sys.stderr, 'encoding', None) or 'ascii')
+            except (UnicodeEncodeError, LookupError):
+                line = line.replace('\u00b7', '|')
+            sys.stderr.write(line)
+
+    try:
+        from src.runtime.api_v2 import agent_key
+        portal = InstallPortal(ip, apk, agent_dir, minutes=minutes, port=int(getattr(args, 'port', None) or DEFAULT_PORT),
+                               agent_listening=not getattr(args, 'no_agent', False), on_event=on_event,
+                               psk_provider=agent_key).start()
+    except (ValueError, OSError) as e:
+        raise CliError('device', 'INSTALL_PAGE', 'Cannot open the install page: %s' % e)
+    staged = [b for b in portal.state()['builds'] if b['staged']]
+    if not getattr(args, 'json', False):
+        sys.stderr.write('\nOpenBridge install page: %s\n\n' % portal.url)
+        block = qr_text(portal.url)
+        try:
+            block.encode(getattr(sys.stderr, 'encoding', None) or 'ascii')
+            sys.stderr.write(block + '\n\n')
+        except (UnicodeEncodeError, LookupError):
+            pass   # a console without Unicode block characters (stderr would print escapes): the address is enough
+        sys.stderr.write('Open it on the new device (same network). It closes in %d min; Ctrl+C closes it now.\n' % minutes)
+        sys.stderr.write('Builds ready: %s\n\n' % (', '.join(b['id'] for b in staged) or 'none staged yet (see docs/INSTALL_PAGE.md)'))
+    interactive = sys.stdin.isatty() and not getattr(args, 'json', False)
+    try:
+        while portal.running() and not stop.is_set():
+            try:
+                asks.get(timeout=0.5)
+            except queue.Empty:
+                continue
+            for r in [x for x in portal.enrollment_list() if x['status'] == 'pending']:
+                if not interactive:
+                    sys.stderr.write('  %s asks to connect (code %s): approve it in OpenBridge\n' % (r['ip'], r['code']))
+                    continue
+                try:
+                    yes = input('\n  Connect %s at %s to OpenBridge? It shows the code %s. [y/N] '
+                                % (r['summary'], r['ip'], r['code'])).strip().lower() in ('y', 'yes', 'o', 'oui')
+                except EOFError:
+                    yes = False
+                portal.decide(r['id'], yes)
+    finally:
+        visits = portal.visit_list()
+        portal.stop()
+    return {'url': portal.url, 'minutes': minutes, 'visits': visits}
+
+
 def cmd_agent_start(args):
     import src.server as server_mod
     port = int(getattr(args, 'port', None) or 9876)
@@ -3076,6 +3170,12 @@ def build_parser():
     serve_parser = leaf(subs, 'serve', cmd_serve, 'serve')
     serve_parser.add_argument('--port', type=int, default=18765)
     serve_parser.add_argument('--headless', action='store_true')
+
+    page = leaf(subs, 'install-page', cmd_install_page, 'install-page')
+    page.add_argument('--minutes', type=int, default=30, help='closes by itself after this many minutes (1-120)')
+    page.add_argument('--port', type=int, default=8790, help='preferred port (another free port is used if taken)')
+    page.add_argument('--ip', help='LAN address to listen on (default: this PC\'s private address)')
+    page.add_argument('--no-agent', action='store_true', help='warn visitors that this PC does not accept agents yet')
 
     agent = subs.add_parser('agent')
     agent_subs = agent.add_subparsers(dest='agent_command')

@@ -54,6 +54,7 @@ the preview step prints a `--consent HASH` that must be passed back.
 - `demo` — scripted read-only demonstration ending in an evidence export, no hardware needed (`judge demo` is the older name and still works).
 - `serve [--port 18765] [--headless]` — foreground server, graceful SIGINT/SIGTERM.
 - `agent start [--port 9876]` — Bridge agent listener, graceful shutdown.
+- `install-page [--minutes 30] [--port 8790] [--ip ADDR] [--no-agent]` — LAN install page: open its address on a new device, it recognises the platform from the browser and offers the matching agent or Companion; prints the address, a terminal QR code and each visit. See [INSTALL_PAGE.md](INSTALL_PAGE.md).
 
 ## Client mode
 
