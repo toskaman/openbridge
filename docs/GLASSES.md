@@ -169,8 +169,8 @@ The same menus answer to `openbridge glasses press next|prev|ok|back|home|up|dow
 `openbridge glasses run --site` adds a **Site** menu and four screens for industrial use: a machine alarm acknowledged
 with a double tap, a vehicle approaching (radar, caution and danger rings, NO SIGNAL when a tag goes silent), a
 procedure followed step by step with a timed report, and site messages. PLCs (Modbus TCP), MQTT and an HTTP webhook
-feed them; every answer goes back to the site. Full guide: [INDUSTRIAL_HUD.md](INDUSTRIAL_HUD.md). Shown in HUD Studio
-(SIMULATED), not yet filmed on the real pair.
+feed them; every answer goes back to the site. Full guide: [INDUSTRIAL_HUD.md](INDUSTRIAL_HUD.md). Filmed on a real ENGO 3
+Photochromic on 3 Dec 2026 with taps sent by the PC ([evidence](evidence/engo3-industrial-03dec.md)).
 
 ## Safety
 

@@ -7,8 +7,9 @@ on the site's machines.
 
 ![The industrial screens, rendered by HUD Studio (SIMULATED)](img/industrial_screens.png)
 
-*Rendered by HUD Studio, the ENGO 3 emulator (SIMULATED). The same frames go to the real glasses over the same link
-as the other glasses screens; these screens have not yet been filmed on the real pair.*
+*Rendered by HUD Studio, the ENGO 3 emulator (SIMULATED). On 3 Dec 2026 the four demos were shown and filmed on a real
+ENGO 3 Photochromic through the phone link, with the taps sent by the control port:
+[evidence](evidence/engo3-industrial-03dec.md).*
 
 Demo kit (simulators, four scripted demos, videos, examples, integration guide):
 [toskaman/openbridge-industrial-hud](https://github.com/toskaman/openbridge-industrial-hud).
