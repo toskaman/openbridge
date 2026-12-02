@@ -10,8 +10,8 @@
 <p align="center"><sub><a href="README.fr.md">Lire en français</a> · <a href="https://toskaman.github.io/openbridge/">Website</a></sub></p>
 
 <p align="center">
-  <a href="https://youtu.be/4pzGeubs1A0" title="Watch the OpenBridge film on YouTube"><img src="docs/assets/readme/film-poster.jpg" width="100%" alt="Watch the OpenBridge film (3 min) on YouTube"></a>
-  <br><sub><b><a href="https://youtu.be/4pzGeubs1A0">Watch the film</a></b> (3 min, YouTube)</sub>
+  <a href="https://youtu.be/EU9ymzJjFwE" title="Watch the OpenBridge film on YouTube"><img src="docs/assets/readme/film-poster.jpg" width="100%" alt="Watch the OpenBridge film (3 min) on YouTube"></a>
+  <br><sub><b><a href="https://youtu.be/EU9ymzJjFwE">Watch the film</a></b> (3 min, YouTube)</sub>
 </p>
 
 Your TV gets buttons for your robot vacuum. Your watch becomes a remote for the TV. The brands never planned it; OpenBridge does it with the devices you already have.
@@ -73,6 +73,7 @@ Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/READ
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-02 13:50` **New version of the film:** the 3-minute OpenBridge film on YouTube is now [the latest version](https://youtu.be/EU9ymzJjFwE).
 - `2026-12-02 12:35` **SSK Technology logo:** the official SSK logo (transparent) now shows in the partner strip, the partner banner and on the website. [Partner page](docs/partners/SSK.md)
 - `2026-12-02 12:10` **New hardware partner: SSK Technology.** SSK, a storage specialist for over 24 years, is sending an NVMe/SATA docking station for the test bench: the drives for local AI models, datasets and test images. [Partner page](docs/partners/SSK.md)
 - `2026-12-02 01:20` **Premium home widgets redesign.** Both the Dashboard and Glasses home widgets now feature dark glass cards, header status pills, colored state dots on device rows, and refined action buttons. Companion 0.36.0.
