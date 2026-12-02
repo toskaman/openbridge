@@ -75,6 +75,7 @@ Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/READ
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-02 17:15` **Install page for new devices.** Open one address on a new laptop, PC, Raspberry Pi or Android device: OpenBridge recognises it from its browser (Windows 64-bit, ARM64, XP/7, Linux, Android) and offers the matching agent or Companion. Nothing to type: approve the computer on your OpenBridge PC (same code on both screens) and the agent connects by itself. Discovered devices without a client offer it first, and a device that opens the page appears in Connect a device. `openbridge install-page`. [Guide](docs/INSTALL_PAGE.md)
 - `2026-12-02 15:15` **New hardware partner: Sawatell.** Sawatell (Poitiers, France), a home automation, connected security and IoT specialist, is sending a Shelly H&T Gen3 (Wi-Fi temperature and humidity), a SONOFF SNZB-02LD (Zigbee waterproof temperature probe) and a SONOFF SNZB-06P (Zigbee presence sensor) for the test bench. [Partner page](docs/partners/SAWATELL.md)
 - `2026-12-02 13:50` **New version of the film:** the 3-minute OpenBridge film on YouTube is now [the latest version](https://youtu.be/EU9ymzJjFwE).
 - `2026-12-02 12:35` **SSK Technology logo:** the official SSK logo (transparent) now shows in the partner strip, the partner banner and on the website. [Partner page](docs/partners/SSK.md)

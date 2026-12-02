@@ -10,7 +10,13 @@ Nothing here probes the network. Each candidate lists ordered onboarding methods
 Model names come from the device itself (ADB getprop, mDNS TXT) or the gateway inventory; vendor-only guesses
 from Bluetooth company identifiers are marked weak. Computers never guess their OS: an unlinked PC offers a
 guided OS/CPU pick and OpenBridge serves the matching agent build from the hardware matrix.
+
+The install page (src/fabric/install_portal.py) is the simplest path for a computer, phone, tablet or TV that has no
+OpenBridge client yet: one address opened on the device, whose browser says what it is. When it runs, every such
+candidate offers it first; a device that opened the page carries what its browser reported (matched by IP address),
+and a visitor discovery has not seen yet is listed on its own, so a new laptop appears as soon as it opens the page.
 """
+from src.fabric.install_portal import visitor_for
 
 APPLE_PREFIX = (('iPhone', 'phone'), ('iPad', 'tablet'), ('Watch', 'watch'), ('AppleTV', 'tv'), ('Mac', 'computer'), ('iMac', 'computer'))
 PHONE_BLE = {76: 'Apple', 117: 'Samsung', 224: 'Google', 343: 'Xiaomi', 911: 'Xiaomi', 637: 'Huawei', 1177: 'OnePlus'}
@@ -64,7 +70,65 @@ def _methods_computer(key, dev, registry):
                        '(Windows 64/32-bit, ARM64, Linux, ESP32). Nothing is installed silently.'}]
 
 
-def candidates(snapshot, registry, companion_ready=False):
+def _ips(dev):
+    ips = {v for k, v in dev.get('weak', ()) if k == 'ip'}
+    ips |= {ep[0] for ep in (dev.get('endpoints') or {}).values() if isinstance(ep, (tuple, list)) and ep}
+    return ips
+
+
+def install_method(install, visit=None):
+    """'Install page' method: READY with its address while the page runs, else one step to open it."""
+    on = bool(install and install.get('running'))
+    url = install.get('url') if on else None
+    m = {'id': 'install_page', 'title': 'Install page on your network (simplest)', 'status': 'READY' if on else 'NEEDS_STEP',
+         'url': url,
+         'steps': ([f'On that device, open {url} (same network) and download what it offers',
+                    'Computer: click "Connect this computer" there, then Approve here (same code on both screens)',
+                    'Open the downloaded agent and click Yes: it connects by itself'] if on else
+                   ['Open the install page from this PC (one button, closes by itself)',
+                    'On that device, open the address or scan the QR code',
+                    'It recognises the device and offers the matching build']),
+         'detail': 'One address for every device: the page reads what the browser reports (Windows 64-bit, ARM64, '
+                   'Linux, Android…) and offers the right agent or Companion. A computer gets its connection settings '
+                   'only after you approve it here; nothing installs without the owner.'}
+    if visit:
+        m['visit'] = {k: visit.get(k) for k in ('ip', 'summary', 'os', 'arch', 'recommended', 'downloads', 'last_seen', 'enroll')}
+        got = [d['id'] for d in visit.get('downloads') or []]
+        state = visit.get('enroll')
+        m['steps'] = (['Waiting for your approval: check the code and press Approve at the top of this list'] if state == 'pending' else
+                      ['Connection file received: open the agent on the device and click Yes'] if state == 'delivered' else
+                      [f'Downloaded {", ".join(sorted(set(got)))}: click "Connect this computer" on the device, then approve it here']
+                      if got else [f'Opened the page ({visit.get("summary")}): download the recommended build there'])
+    return m
+
+
+def _visitor_candidate(v, install):
+    kind = {'computer': 'computer', 'phone': 'phone', 'tablet': 'phone', 'tv': 'tv'}.get(v.get('device'), 'computer')
+    platform = {'ios': 'ios/apple', 'macos': 'ios/apple'}.get(v.get('os'), v.get('os') or 'unknown')
+    if v.get('os') in ('ios', 'macos', 'chromeos'):
+        methods = [{'id': 'install_page', 'title': 'Install page on your network', 'status': 'UNAVAILABLE', 'steps': [],
+                    'reason': 'No OpenBridge client for this platform yet.', 'detail': 'The page told the visitor so plainly.'}]
+    else:
+        methods = [install_method(install, v)]
+    return {'device_key': None, 'visit_ip': v['ip'], 'label': f'{v.get("summary") or "Device"} at {v["ip"]}', 'kind': kind,
+            'category': 'visitor', 'model': v.get('model'), 'vendor': None, 'platform': platform, 'confidence': 'browser',
+            'evidence': ['opened the OpenBridge install page (reported by its browser)'],
+            'state': 'READY' if methods[0]['status'] == 'READY' else 'ACTION_NEEDED', 'methods': methods}
+
+
+def candidates(snapshot, registry, companion_ready=False, install=None):
+    out = _candidates(snapshot, registry, companion_ready, install)
+    seen = {c.get('_ip_match') for c in out} - {None}
+    for c in out:
+        c.pop('_ip_match', None)
+    for v in (install or {}).get('visits', []):
+        if v.get('ip') not in seen:
+            out.append(_visitor_candidate(v, install))
+    order = {'READY': 0, 'ACTION_NEEDED': 1, 'IDENTIFY': 2, 'CONNECTED': 3}
+    return sorted(out, key=lambda c: (order.get(c['state'], 9), c['kind'], c['label']))
+
+
+def _candidates(snapshot, registry, companion_ready=False, install=None):
     if not snapshot or registry is None:
         return []
     out = []
@@ -125,6 +189,14 @@ def candidates(snapshot, registry, companion_ready=False):
                         'detail': 'Bluetooth advertisements alone cannot prove what this device is.'}]
         else:
             methods = _methods_apple(model)
+        visit = visitor_for(_ips(dev), install)
+        if visit:
+            evidence = evidence + [f'opened the install page: {visit.get("summary")}']
+        offer = (kind == 'computer' and 'WINDOWS_AGENT' not in handles) or \
+                (kind in ('phone', 'tv') and not apple and not linked['USB'] and not linked['WIFI']
+                 and not ep.get('_openbridge-relay._tcp'))
+        if offer and (install is not None or visit):
+            methods.insert(0, install_method(install, visit))
         state = 'CONNECTED' if any(m['status'] == 'CONNECTED' for m in methods) else 'READY' if any(m['status'] == 'READY' for m in methods) else 'ACTION_NEEDED' if kind != 'phone_maybe' else 'IDENTIFY'
         if apple:
             platform = 'ios/apple'
@@ -134,7 +206,12 @@ def candidates(snapshot, registry, companion_ready=False):
             platform = 'windows'
         else:
             platform = 'unknown'
-        out.append({'device_key': key, 'label': d['label'], 'kind': kind, 'category': cat, 'model': model, 'vendor': vendor,
-                    'platform': platform, 'confidence': confidence, 'evidence': evidence, 'state': state, 'methods': methods})
-    order = {'READY': 0, 'ACTION_NEEDED': 1, 'IDENTIFY': 2, 'CONNECTED': 3}
-    return sorted(out, key=lambda c: (order.get(c['state'], 9), c['kind'], c['label']))
+        if visit and platform == 'unknown' and visit.get('os'):
+            platform = {'ios': 'ios/apple', 'macos': 'ios/apple'}.get(visit['os'], visit['os'])
+        item = {'device_key': key, 'label': d['label'], 'kind': kind, 'category': cat, 'model': model, 'vendor': vendor,
+                'platform': platform, 'confidence': confidence, 'evidence': evidence, 'state': state, 'methods': methods,
+                '_ip_match': visit.get('ip') if visit else None}
+        if visit:
+            item['browser_report'] = {k: visit.get(k) for k in ('ip', 'summary', 'os', 'arch', 'recommended', 'downloads')}
+        out.append(item)
+    return out

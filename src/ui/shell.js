@@ -821,13 +821,14 @@
     main.append(scan);
     let data;
     try { data = await api('/api/v2/onboarding'); } catch (e) { main.append(h('p', { class: 'bad', text: 'Onboarding view unavailable: ' + e.message })); return; }
+    main.append(installPanel(data.install_portal, () => openConnect()));
     if (!data.candidates.length) { main.append(empty(data.discovered ? 'No phone, watch or PC found' : 'No discovery yet', data.discovered ? 'Turn on Wireless debugging on an Android phone or watch, or pick a device type on the left.' : 'Press Scan again, or pick the device type on the left.', null)); return; }
     const list = h('div', { class: 'cand-list' });
-    for (const c of data.candidates) list.append(candidateCard(c, data.apk_portal, data.agent_matrix));
+    for (const c of data.candidates) list.append(candidateCard(c, data.apk_portal, data.agent_matrix, data.install_portal));
     main.append(list);
   }
   const MSTATE = { READY: ['Ready', 'available'], NEEDS_STEP: ['One step on the device', 'permission'], CONNECTED: ['Connected', 'available'], UNAVAILABLE: ['Not available', 'unsupported'] };
-  function candidateCard(c, portal, matrix) {
+  function candidateCard(c, portal, matrix, install) {
     const ic = c.platform === 'ios/apple' ? 'apple' : ICON[c.kind] || (c.kind === 'phone_maybe' ? 'ble' : 'phone');
     const card = h('article', { class: 'cand' }, h('div', { class: 'cand-head' }, h('span', { class: 'dicon' }, icon(ic)), h('div', {}, h('strong', { text: c.model && c.model !== c.label ? `${c.label} · ${c.model}` : c.label }), h('small', { text: `${c.vendor ? c.vendor + ' · ' : ''}${c.evidence.join(' · ')}${c.confidence === 'weak' ? ' (weak signal)' : ''}` })), h('span', { class: 'pill ' + (c.state === 'CONNECTED' ? 'available' : c.state === 'READY' ? 'available' : 'permission'), text: { CONNECTED: 'Connected', READY: 'Ready to pair', ACTION_NEEDED: 'Needs a step', IDENTIFY: 'Identify' }[c.state] || c.state })));
     const ms = h('div', { class: 'methods' });
@@ -838,10 +839,64 @@
       if (m.id === 'companion_apk' && m.status === 'READY') box.append(h('button', { class: 'ghost small', type: 'button', onclick: async e => { e.currentTarget.disabled = true; try { const r = await post('/api/companion-install', { device_id: (st.snap.devices.find(d => d.key === c.device_key).handles || {}).USB || (st.snap.devices.find(d => d.key === c.device_key).handles || {}).WIFI }); toast(`Companion install: ${r.state || 'started'} — accept the prompt on the phone`); } catch (err) { toast('Install blocked: ' + err.message, 'bad'); } } }, 'Install from this PC'));
       if (m.id === 'companion_apk' && m.status !== 'UNAVAILABLE') box.append(apkPortal(portal));
       if (m.id === 'agent_lan' && m.needs_pick) box.append(agentPicker((matrix || []).filter(e => e.id !== 'android-apk')));
+      if (m.id === 'install_page' && m.status === 'READY' && m.url) box.append(h('p', { class: 'ip-inline' }, 'Address: ', h('code', { text: m.url }), ' (QR code at the top of this list)'));
+      if (m.id === 'install_page' && m.status === 'NEEDS_STEP') box.append(h('button', { class: 'ghost small', type: 'button', onclick: async e => { e.currentTarget.disabled = true; try { await post('/api/v2/onboarding/install-portal', { minutes: 30 }); openConnect(); } catch (err) { toast('Install page blocked: ' + err.message, 'bad'); e.currentTarget.disabled = false; } } }, 'Open the install page (30 min)'));
       ms.append(box);
     }
     card.append(ms);
     return card;
+  }
+  // LAN install page (src/fabric/install_portal.py): one address for any new device; the page reads the browser's
+  // platform and offers the matching agent or Companion. Visitors show up here live (polled while the page is open).
+  function installPanel(state, refresh) {
+    const box = h('section', { class: 'install-panel', 'aria-live': 'polite' });
+    let last = JSON.stringify(((state || {}).visits || []).map(v => [v.ip, v.summary, v.downloads.length]));
+    const poll = async () => {
+      if (!box.isConnected) return;
+      try {
+        const s2 = await api('/api/v2/onboarding/install-portal');
+        const now = JSON.stringify((s2.visits || []).map(v => [v.ip, v.summary, v.downloads.length]));
+        if (now !== last && refresh) { last = now; return refresh(); }
+        draw(s2);
+        if (s2.running) setTimeout(poll, 2000);
+      } catch (e) { setTimeout(poll, 8000); }
+    };
+    const draw = s2 => {
+      box.replaceChildren(h('div', { class: 'ip-head' }, h('strong', { text: 'Install page for a new device' }), h('small', { text: 'Open one address on the new computer, phone or tablet: OpenBridge recognises it from its browser and offers the right agent or Companion. Nothing installs without you: a computer connects only after you approve it here.' })));
+      if (!s2.running) {
+        const btn = h('button', { class: 'primary small', type: 'button', onclick: async () => { btn.disabled = true; try { const r = await post('/api/v2/onboarding/install-portal', { minutes: 30 }); draw(r); setTimeout(poll, 2000); } catch (err) { toast('Install page blocked: ' + err.message, 'bad'); btn.disabled = false; } } }, 'Open the install page (30 min)');
+        box.append(btn);
+        if ((s2.visits || []).length) box.append(visitList(s2.visits));
+        return;
+      }
+      const qrEl = h('div', { class: 'ip-qr' });
+      if (s2.qr_svg) qrEl.innerHTML = s2.qr_svg;   // generated by this PC's server (src/runtime/qr.py), no outside content
+      const close = h('button', { class: 'ghost small', type: 'button', onclick: async () => { close.disabled = true; try { draw(await post('/api/v2/onboarding/install-portal', { stop: true })); } catch (err) { toast(err.message, 'bad'); } } }, 'Close the page');
+      box.append(h('div', { class: 'ip-live' }, qrEl, h('div', { class: 'ip-text' },
+        h('p', { class: 'sub', text: 'On the new device (same network), open:' }), h('p', { class: 'ip-url' }, h('code', { text: s2.url })),
+        h('p', { class: 'sub', text: `Closes by itself in ${Math.max(1, Math.round(s2.expires_in_s / 60))} min.` }),
+        s2.agent_listening ? null : h('p', { class: 'bad', text: 'Computers cannot link yet: start OpenBridge with --windows-bridge so the agent can connect back.' }),
+        close)));
+      const pend = (s2.enrollments || []).filter(r => r.status === 'pending');
+      for (const r of pend) {
+        const decide = ok => async () => { try { draw(await post('/api/v2/onboarding/install-portal', ok ? { approve: r.id } : { refuse: r.id })); toast(ok ? `${r.summary}: approved — it can now download its connection file` : 'Request refused'); } catch (err) { toast(err.message, 'bad'); } };
+        box.append(h('div', { class: 'ip-ask', role: 'alert' },
+          h('div', {}, h('strong', { text: `${r.summary} (${r.ip}) wants to connect` }),
+            h('small', { text: 'Approve only if the same code shows on that device. It then downloads its connection file (with the agent key), once.' })),
+          h('span', { class: 'ip-code', text: r.code }),
+          h('button', { class: 'primary small', type: 'button', onclick: decide(true) }, 'Approve'),
+          h('button', { class: 'ghost small', type: 'button', onclick: decide(false) }, 'Refuse')));
+      }
+      if (!s2.can_enroll) box.append(h('p', { class: 'sub', text: 'Computers will need the agent key typed by hand: no agent key is set on this PC (vault entry windows-bridge-psk or OPENBRIDGE_WINDOWS_PSK).' }));
+      box.append((s2.visits || []).length ? visitList(s2.visits) : h('p', { class: 'sub', text: 'Waiting for a device to open the page…' }));
+    };
+    draw(state || { running: false, visits: [] });
+    if (state && state.running) setTimeout(poll, 2000);
+    return box;
+  }
+  function visitList(visits) {
+    return h('ul', { class: 'ip-visits' }, ...visits.map(v => h('li', {}, h('strong', { text: v.summary || 'Device' }),
+      h('span', { text: ` · ${v.ip} · ` + ({ pending: 'waiting for your approval', delivered: 'connection file received: open the agent on it' }[v.enroll] || (v.downloads.length ? 'downloaded ' + [...new Set(v.downloads.map(d => d.id))].join(', ') : 'opened the page')) }))));
   }
   function pairForm(kind, address) {
     const addr = h('input', { 'aria-label': 'Pairing address (IP:port)', placeholder: 'IP:port, e.g. 192.168.1.23:37105', inputmode: 'decimal', value: address || '' });
@@ -897,6 +952,7 @@
     return h('details', { class: 'method ' + cls, open: true }, h('summary', {}, h('strong', { text: title }), h('span', { class: 'pill ' + cls, text: t })), detail ? h('p', { class: 'sub', text: detail }) : null, steps ? h('ol', {}, ...steps.map(x => h('li', { text: x }))) : null, ...(extra || []));
   }
   function guideFor(type, main) {
+    if (type === 'pc' || type === 'phone' || type === 'tv') { const holder = h('div'); api('/api/v2/onboarding/install-portal').then(s2 => holder.replaceChildren(installPanel(s2, () => openConnect(type)))).catch(() => {}); setTimeout(() => main.prepend(holder), 0); }
     const G = {
       phone: ['Android phone or tablet', 'Pick the simplest way. Wi-Fi needs no cable; USB gives the most complete control; the Companion app adds Bluetooth reach.'],
       watch: ['Wear OS watch (e.g. Galaxy Watch7)', 'Watches connect over Wi-Fi debugging. Control actions stay consent-gated.'],
