@@ -175,6 +175,7 @@ class TestInfo(unittest.TestCase):
 class TestRendering(unittest.TestCase):
     def test_every_screen_renders_inside_the_panel(self):
         try:
+            import PIL  # noqa: F401  (the dependency-free CI job has no Pillow)
             from src.glasses.preview import to_image
         except ImportError:                                  # pragma: no cover
             self.skipTest('Pillow missing')
