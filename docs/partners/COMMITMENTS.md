@@ -29,3 +29,4 @@ must **always** be kept, through every README rewrite, site redesign and docs re
 | ChinaPC | Credited as hardware partner, with a link to szboxking.com (the W6 is named, not linked) | README, installation guide (docs/QUICKSTART.md), hardware compatibility report, project website | Done |
 | ChinaPC | W6 evaluation in four phases (ZHA, Zigbee2MQTT, power loss, OpenBridge), [issue #243](https://github.com/toskaman/openbridge/issues/243) | [chinapc/DAY_14_REPORT.md](chinapc/DAY_14_REPORT.md), [chinapc/DAY_30_REPORT.md](chinapc/DAY_30_REPORT.md) | Planned, pending hardware delivery |
 | ChinaPC | Reproducibility guide for the W6 setup | [chinapc/W6_REPRODUCIBILITY.md](chinapc/W6_REPRODUCIBILITY.md) | Ready |
+| SSK Technology | Credited as hardware partner, with a link to ssk.cn (the NVMe/SATA docking station is named, not linked) | README, hardware compatibility report, project website | Done |

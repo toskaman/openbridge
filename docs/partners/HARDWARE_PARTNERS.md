@@ -79,9 +79,19 @@ Details and commitments: [AirGradient partner page](AIRGRADIENT.md).
 
 Details and commitments: [ChinaPC partner page](CHINAPC.md).
 
+## SSK Technology
+
+<p align="center">
+  <a href="https://www.ssk.cn"><img src="../assets/readme/partner-ssk.svg" width="100%" alt="Official hardware partner: SSK Technology, NVMe/SATA docking station for the OpenBridge test bench"></a>
+</p>
+
+**[SSK Technology](https://www.ssk.cn)** has specialised in storage for over 24 years. SSK is sending OpenBridge an **NVMe/SATA docking station**, to keep on the test bench: swapping the drives that hold the local AI models, datasets and test images used by CI and the benchmarks. It is not a connected device, so it stays behind the scenes.
+
+Details and commitments: [SSK Technology partner page](SSK.md).
+
 ## Become the next partner
 
-**ENGO, Heltec, Elecrow, AirGradient and ChinaPC took the first step. Your devices could be next.**
+**ENGO, Heltec, Elecrow, AirGradient, ChinaPC and SSK took the first step. Your devices could be next.**
 
 <p align="center">
   <a href="README.md"><img src="../assets/readme/partner-value.svg" width="100%" alt="Partner with OpenBridge: new features, interoperability, tests and benchmarks, wider compatibility. ENGO case study: 38 HUD features, 82 tests, a pro emulator and 19 technical documents before the hardware arrived."></a>
@@ -117,6 +127,8 @@ If you build or sell connected devices (smart-home products, robot vacuums, TVs 
 **[AirGradient](https://www.airgradient.com)** a rejoint le projet comme **partenaire matériel** : AirGradient nous envoie un **[AirGradient ONE Indoor Monitor I-9PSL (kit)](https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501)**, un capteur de qualité de l'air open source (particules fines PM1 / PM2,5 / PM10, CO₂, COV, NOx, température, humidité). La qualité de l'air devient une information à laquelle vos autres appareils peuvent réagir, avec votre accord, et tout passe par l'API locale du capteur, sans compte cloud ([page partenaire](AIRGRADIENT.md)).
 
 **[ChinaPC](https://szboxking.com)** a rejoint le projet comme **partenaire matériel** : ChinaPC nous envoie un **mini-PC W6** (Intel Celeron N3450), qui restera sur le banc de test, avec une clé Sonoff ZBDongle-E, un capteur d'ouverture et une prise connectée Zigbee. Au programme : Home Assistant avec ZHA puis Zigbee2MQTT, comparés, une coupure de courant pour vérifier que tout redémarre seul, puis OpenBridge par-dessus. Bilans à J14 et J30, aucun résultat annoncé avant l'arrivée du matériel ([page partenaire](CHINAPC.md), [plan](https://github.com/toskaman/openbridge/issues/243)).
+
+**[SSK Technology](https://www.ssk.cn)** a rejoint le projet comme **partenaire matériel** : SSK, spécialiste du stockage depuis plus de 24 ans, nous envoie une **station d'accueil NVMe/SATA**, qui restera sur le banc de test pour les disques des modèles d'IA locaux, des jeux de données et des images de test ([page partenaire](SSK.md)).
 
 **ENGO** (Grenoble) a rejoint le projet comme **partenaire matériel** : ses lunettes à affichage tête haute, basées sur la plateforme ActiveLook de Microoled, affichent désormais l'état de vos appareils et les réponses de l'Oracle directement dans votre champ de vision (testé sur une vraie paire ENGO 3, via le Bluetooth du téléphone).
 

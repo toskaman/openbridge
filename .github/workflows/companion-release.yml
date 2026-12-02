@@ -22,7 +22,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Release key (hardware partners named in CI per AGENTS.md - ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient, ChinaPC)
+      - name: Release key (hardware partners named in CI per AGENTS.md - ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient, ChinaPC, SSK Technology)
         env:
           KEY_B64: ${{ secrets.COMPANION_KEYSTORE_B64 }}
           KEY_PASS: ${{ secrets.COMPANION_KEYSTORE_PASS }}

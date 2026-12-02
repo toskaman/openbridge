@@ -12,6 +12,7 @@ These companies provide real hardware so OpenBridge can be built and tested on t
 - **[Elecrow](https://www.elecrow.com)**: [CrowPanel Advance 4.3-inch HMI display (ESP32-S3)](https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html), ESP32-H2 wireless module (Thread / Zigbee / Matter). [Partner page](partners/ELECROW.md)
 - **[AirGradient](https://www.airgradient.com)**: [AirGradient ONE Indoor Monitor I-9PSL (Kit)](https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501). [Partner page](partners/AIRGRADIENT.md)
 - **[ChinaPC](https://szboxking.com)**: ChinaPC W6 mini PC (Intel Celeron N3450), kept on the test bench, Sonoff ZBDongle-E Zigbee coordinator, Zigbee door sensor and smart plug (evaluation kit). [Partner page](partners/CHINAPC.md)
+- **[SSK Technology](https://www.ssk.cn)**: SSK NVMe/SATA docking station, kept on the test bench. [Partner page](partners/SSK.md)
 
 ## Test runs
 
