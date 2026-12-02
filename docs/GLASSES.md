@@ -164,6 +164,14 @@ says which applies (`tap next, say open` on the ENGO 3).
 The same menus answer to `openbridge glasses press next|prev|ok|back|home|up|down|left|right`, to the HUD Studio
 `G` key, and to voice. A new message slides in at the top for six seconds; two waves open it.
 
+## Site screens (industry)
+
+`openbridge glasses run --site` adds a **Site** menu and four screens for industrial use: a machine alarm acknowledged
+with a double tap, a vehicle approaching (radar, caution and danger rings, NO SIGNAL when a tag goes silent), a
+procedure followed step by step with a timed report, and site messages. PLCs (Modbus TCP), MQTT and an HTTP webhook
+feed them; every answer goes back to the site. Full guide: [INDUSTRIAL_HUD.md](INDUSTRIAL_HUD.md). Shown in HUD Studio
+(SIMULATED), not yet filmed on the real pair.
+
 ## Safety
 
 - **Nothing acts until you grant it, once, on the PC**, listing exactly what the glasses may do:
@@ -187,6 +195,8 @@ openbridge glasses set --privacy sender --apps discord,telegram,sms,messages
 openbridge glasses set --rotate on                       # if the calibration arrow is not at the top left
 openbridge glasses notify --app telegram --from "Maman" --text "Tu viens ?"
 openbridge glasses say "monte le son de la télé"
+openbridge glasses run --link ble --site --mqtt 127.0.0.1 --webhook 8795    # industrial screens + site feeds
+openbridge glasses hud --message '{"type":"alarm","id":"p7","severity":"critical","title":"Press 7 overheating"}'
 openbridge glasses status
 openbridge glasses watch-controls status|show|hide --page main --lang fr
 ```

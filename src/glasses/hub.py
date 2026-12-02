@@ -442,6 +442,23 @@ class Hub:
         self._last_frame = b''
         self._draw = threading.Lock()
         self.ctx.linked = bool(self.executor)
+        self.industrial = None            # industrial.Industrial once a site feed is attached
+
+    # ---- industrial (site alarms, proximity, procedures)
+    def attach_industrial(self, engine):
+        """Show the site's alarms, nearby vehicles and procedures (src/glasses/industrial.py)."""
+        self.industrial = engine
+        self.ctx.industrial = engine
+        return engine
+
+    def hud(self, message):
+        """One openbridge.hud/1 message (or a batch) from the control port, a feed or a test."""
+        if self.industrial is None:
+            from src.glasses.industrial import Industrial
+            self.attach_industrial(Industrial(clock=self.clock))
+        out = self.industrial.ingest(message)
+        self.tick()
+        return out
 
     # ---- sport
     def start_sport(self, sport='run', route=None, workout=None, ghost=None, max_hr=None):
@@ -496,6 +513,14 @@ class Hub:
         if action.kind == 'ack':
             self.scheduler.ack()
             return None
+        if action.kind == 'industrial':               # ack / seen / procedure step: recorded and sent to the site
+            if self.industrial is None:
+                return None
+            from src.glasses.industrial import run_action
+            rec = run_action(self.industrial, action, hub=self)
+            if rec:
+                self.log.append({'industrial': rec['event'], 'id': rec['id'], 'at': rec['at']})
+            return rec
         if action.kind == 'setting':                  # changed from the glasses Settings screen
             self.settings.update(action.params)
             if self.persist:
@@ -600,6 +625,8 @@ class Hub:
         'oracle': lambda: ui.OracleScreen(),
         'settings': lambda: ui.SettingsScreen(),
         'calibration': lambda: ui.Calibration(),
+        'site': lambda: __import__('src.glasses.industrial', fromlist=['IndustrialHome']).IndustrialHome(),
+        'procedure': lambda: __import__('src.glasses.industrial', fromlist=['ProcedureScreen']).ProcedureScreen(),
     }
 
     def open_screen(self, name: str):
@@ -797,6 +824,8 @@ class Hub:
         if self.sport is not None:
             self.ctx.sport = self.sport.snapshot()
         self.ctx.event = self.scheduler.tick()
+        if self.industrial is not None:
+            self.industrial.sync_menu(self.menu)
         self.redraw(force=False)
         return acted
 

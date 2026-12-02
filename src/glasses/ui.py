@@ -75,6 +75,7 @@ class Context:
     sport: dict = field(default_factory=dict)      # live values from the sport engines (None = unknown / stale)
     input: str = 'wave'                            # 'wave' (ENGO 1/2 gesture sensor) or 'tap' (ENGO 3 double tap)
     modules: dict = field(default_factory=dict)    # Companion modules switched off on the phone hide their menu
+    industrial: object = None                      # industrial.Industrial when a site feed is attached (Site menu)
 
     def tr(self, key, **kw):
         return t(key, self.lang, **kw)
@@ -286,6 +287,10 @@ class Home(Screen):
                 (ctx.tr('menu.vacuum'), 'vacuum', vac_sub or ctx.tr('menu.vacuum.sub'), VacuumScreen),
                 (ctx.tr('menu.voice'), 'mic', ctx.tr('menu.voice.sub'), VoiceScreen),
                 (ctx.tr('menu.settings'), 'gear', ctx.tr('menu.settings.sub'), SettingsScreen)]
+        if ctx.industrial is not None:                   # a site feed is attached: the Site menu comes first
+            from src.glasses.industrial import IndustrialHome
+            n = len(ctx.industrial.alarms)
+            items.insert(0, (ctx.tr('ind.menu'), 'bell', ctx.tr('ind.menu.alarms', n=n), IndustrialHome))
         return [i for i in items if ctx.modules.get(HOME_MODULE.get(i[3]), True)]
 
     def on(self, ev, ctx):
@@ -896,6 +901,11 @@ class Menu:
         """Apply one input event. Returns an Action to run, or None."""
         if ev not in EVENTS:
             return None
+        if self.ctx.industrial is not None and ev in ('next', 'ok'):
+            from src.glasses import industrial as IND
+            if IND.wants_tap(self):                       # a tap dismisses the site message first
+                self.ctx.industrial.dismiss_info()
+                return None
         if self.ctx.toast and self.ctx.toast.get('until', 0) >= self.ctx.clock():
             item = self.ctx.toast
             self.ctx.toast = None
@@ -921,6 +931,10 @@ class Menu:
     def render(self, colour=True, rotate180=False, x_offset=None) -> Panel:
         p = Panel(colour=colour, rotate180=rotate180, **({} if x_offset is None else {'x_offset': x_offset})).begin()
         self.screen.render(p, self.ctx)
+        if self.ctx.industrial is not None:
+            from src.glasses.industrial import info_card
+            self.ctx._top_screen = self.screen
+            info_card(p, self.ctx)
         toast(p, self.ctx)
         return p.end()
 
