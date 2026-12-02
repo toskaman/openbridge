@@ -7,6 +7,8 @@
     openbridge glasses press next|prev|ok|back|home|up|down|left|right
     openbridge glasses notify --app telegram --from "Maman" --text "Tu viens ?"
     openbridge glasses say "baisse le son de la télé"
+    openbridge glasses run --link studio --site --mqtt 127.0.0.1 --webhook 8795   # industrial screens + site feeds
+    openbridge glasses hud --message '{"type":"alarm","id":"p7","severity":"critical","title":"Press 7 overheating"}'
 """
 from __future__ import annotations
 
@@ -131,6 +133,61 @@ def cmd_say(args):
     return _send_or_explain({'voice': args.text})
 
 
+def cmd_hud(args):
+    """Send one openbridge.hud/1 message (alarm, clear, proximity, procedure, info) to the running hub."""
+    from src import cli
+    if args.file:
+        try:
+            raw = Path(args.file).read_text(encoding='utf-8')
+        except OSError as e:
+            raise _err(cli, 'BAD_FILE', str(e)[:200])
+    elif args.message:
+        raw = args.message
+    else:
+        return _send_or_explain({'hud_state': True})
+    try:
+        msg = json.loads(raw)
+    except ValueError:
+        raise _err(cli, 'BAD_HUD_MESSAGE', 'not JSON')
+    return _send_or_explain({'hud': msg})
+
+
+def _start_site_feeds(hub, lock, args):
+    """--site / --mqtt / --webhook / --modbus: attach the industrial screens and start the site feeds."""
+    if not (args.site or args.mqtt or args.webhook or args.modbus):
+        return []
+    from src import cli
+    from src.glasses import industrial_feed as F
+    from src.glasses.industrial import Industrial
+    eng = hub.industrial or hub.attach_industrial(Industrial(clock=hub.clock, operator=args.operator))
+    feeds = []
+    if args.mqtt:
+        host, _, port = args.mqtt.partition(':')
+        try:
+            feeds.append(F.MqttFeed(eng, host, int(port or 1883), topic=args.mqtt_topic, hub=hub, lock=lock,
+                                    username=args.mqtt_user, password=os.environ.get('OB_MQTT_PASSWORD')).start())
+        except (OSError, PermissionError, ValueError) as e:
+            raise _err(cli, 'MQTT_UNAVAILABLE', str(e)[:200], 'device')
+    if args.webhook:
+        try:
+            feeds.append(F.WebhookFeed(eng, args.webhook, host=args.webhook_host,
+                                       token=args.webhook_token or os.environ.get('OB_HUD_TOKEN'),
+                                       callback=args.webhook_callback, hub=hub, lock=lock).start())
+        except (OSError, ValueError) as e:
+            raise _err(cli, 'WEBHOOK_UNAVAILABLE', str(e)[:200], 'device')
+    if args.modbus:
+        host, _, port = args.modbus.partition(':')
+        if not args.modbus_rules:
+            raise _err(cli, 'MODBUS_RULES_REQUIRED', 'give the registers to watch: --modbus-rules rules.json')
+        try:
+            doc = F.load_rules(args.modbus_rules)
+            feeds.append(F.ModbusPoller(eng, host, int(port or 502), unit=int(doc.get('unit', 1)), rules=doc['rules'],
+                                        interval=float(doc.get('interval', 0.5)), hub=hub, lock=lock).start())
+        except (OSError, PermissionError, ValueError, KeyError) as e:
+            raise _err(cli, 'MODBUS_UNAVAILABLE', str(e)[:200], 'device')
+    return feeds
+
+
 def cmd_module(args):
     """Switch an optional Companion module (the Oracle) on or off, on one paired screen or all of them."""
     from src import cli
@@ -243,6 +300,15 @@ class Control:
             if 'notify' in req:
                 item = h.notify(dict(req['notify']))
                 return {'shown': bool(item), 'unread': h.inbox.unread()}
+            if 'hud' in req:                             # openbridge.hud/1 message(s): alarm, proximity, procedure
+                from src.glasses.industrial import HudMessageError
+                try:
+                    out = h.hud(req['hud'])
+                except HudMessageError as e:
+                    return {'error': 'BAD_HUD_MESSAGE', 'detail': str(e)}
+                return dict(out, screen=type(h.menu.screen).__name__)
+            if 'hud_state' in req:
+                return h.industrial.summary() if h.industrial else {'alarms': [], 'tracks': [], 'procedure': None}
         if 'voice' in req:                              # outside the lock: the model takes a moment
             return {'outcome': h.voice(str(req['voice'])), 'voice': h.ctx.voice}
         if 'oracle' in req and isinstance(req['oracle'], dict):
@@ -428,6 +494,7 @@ def cmd_run(args):
             cc.listeners = getattr(cc, 'listeners', [])
             cc.listeners.append(lambda rid, text, doc: None if doc.get('skill_id') == 'voice.oracle' else hub.voice(text))
         Control(hub, lock, args.control_port)
+        site_feeds = _start_site_feeds(hub, lock, args)
         feed = None
         if not args.offline:                             # modules, device cards, phone sensors, standalone sessions
             from src.glasses.phone_feed import PhoneFeed
@@ -447,8 +514,13 @@ def cmd_run(args):
             time.sleep(0.05)
         if feed is not None:
             feed.stop()
+        for f in site_feeds:
+            f.stop()
         link.close()
-        return {'ran_s': args.seconds, 'devices': devices, 'log': hub.log[-20:]}
+        out = {'ran_s': args.seconds, 'devices': devices, 'log': hub.log[-20:]}
+        if hub.industrial is not None:
+            out['site'] = hub.industrial.summary()
+        return out
 
 
 def _parse_workout(spec):
@@ -567,6 +639,17 @@ def register(subs, leaf):
     r.add_argument('--workout', default=None, help='intervals, e.g. 6x400@4:15')
     r.add_argument('--max-hr', type=int, default=None, help='your max heart rate, for zones')
     r.add_argument('--simulate', type=float, default=None, help='SIMULATED: move along the GPX at this speed (m/s)')
+    r.add_argument('--site', action='store_true', help='industrial screens: site alarms, nearby vehicles, procedures')
+    r.add_argument('--mqtt', default=None, help='site MQTT broker HOST[:PORT] (LAN): HUD messages in, answers out')
+    r.add_argument('--mqtt-topic', default='openbridge/hud/in/#', help='topic filter for HUD messages')
+    r.add_argument('--mqtt-user', default=None, help='broker user (password from OB_MQTT_PASSWORD)')
+    r.add_argument('--webhook', type=int, default=None, help='HTTP port for POST /hud (industrial messages)')
+    r.add_argument('--webhook-host', default='127.0.0.1', help='address to bind (a LAN address needs a token)')
+    r.add_argument('--webhook-token', default=None, help='Bearer token for the webhook (or OB_HUD_TOKEN)')
+    r.add_argument('--webhook-callback', default=None, help='URL that receives every ack / step / report as JSON')
+    r.add_argument('--modbus', default=None, help='PLC HOST[:PORT] polled over Modbus TCP')
+    r.add_argument('--modbus-rules', default=None, help='JSON file: registers, scale, thresholds (see docs/INDUSTRIAL_HUD.md)')
+    r.add_argument('--operator', default='glasses', help='name written in acks and reports')
     gr = leaf(gs, 'grant', cmd_grant, 'glasses grant')
     gr.add_argument('--allow', required=True, help=', '.join(G.GRANTABLE))
     leaf(gs, 'revoke', cmd_revoke, 'glasses revoke')
@@ -591,6 +674,9 @@ def register(subs, leaf):
     nt.add_argument('--text', required=True)
     sy = leaf(gs, 'say', cmd_say, 'glasses say')
     sy.add_argument('text')
+    hd = leaf(gs, 'hud', cmd_hud, 'glasses hud')
+    hd.add_argument('--message', default=None, help='one openbridge.hud/1 message, e.g. {"type":"alarm",...}')
+    hd.add_argument('--file', default=None, help='a JSON file with one message or a list (procedure, batch)')
     comp = subs.add_parser('companion', help='OpenBridge Companion on the phone: AI models')
     cs = comp.add_subparsers(dest='companion_command')
     cai = cs.add_parser('ai', help='AI on the phone')

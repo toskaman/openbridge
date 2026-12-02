@@ -1,6 +1,6 @@
 # Suggestions for ENGO: what OpenBridge would need from the glasses
 
-*Living document, kept up to date by the OpenBridge project. Last update: 2026-11-26 20:30 (Paris).*
+*Living document, kept up to date by the OpenBridge project. Last update: 2026-12-02 23:40 (Paris).*
 
 OpenBridge drives an **ENGO 3 Photochromic** through the phone's Bluetooth: menus, messages, TV and vacuum control,
 sport screens and an AI assistant answering questions spoken into the phone. Everything below was found while
@@ -51,6 +51,12 @@ A shorter window, or the raw per-tap events, would remove both at once.
 | I7 | **Document the touch characteristic** | We subscribed and got nothing; we don't know what it is for | One paragraph in the SDK docs |
 | I8 | **Let the app choose the tap window** | Fast users vs gloves | A command setting the multi-tap timeout |
 | I9 | **Cut the tap-to-event latency** (about 2 s today) | The HUD should react as fast as a watch | A shorter debounce, or emit each tap as it happens and let the app group them |
+
+**Industrial screens (added 2 Dec 2026).** The [site screens](../../INDUSTRIAL_HUD.md) make I9 and I1 more pressing:
+a critical machine alarm is acknowledged with the double tap, and the reaction time is recorded and sent back to the
+site's supervision, so the ~2 s tap latency is counted against the technician. A distinct long press (I3) would give
+"previous step" in a procedure without the phone, and T1 would let site messages keep `°C`, `°F` and accented words
+(today `92.4 °C` shows as `92.4 C`). Measured in the HUD Studio emulator only for now.
 
 ## Priority 1: text
 
