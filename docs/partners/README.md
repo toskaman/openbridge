@@ -37,6 +37,7 @@ For a hardware maker, that means your product stops being an island.
 - **[AirGradient](AIRGRADIENT.md)** ([airgradient.com](https://www.airgradient.com)): [AirGradient ONE Indoor Monitor I-9PSL](https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501) (kit), open-source indoor air quality monitor.
 - **[ChinaPC](CHINAPC.md)** ([szboxking.com](https://szboxking.com)): W6 mini PC (Intel Celeron N3450) with a Sonoff ZBDongle-E, evaluated as a Home Assistant and Zigbee host ([plan](https://github.com/toskaman/openbridge/issues/243)).
 - **[SSK Technology](SSK.md)** ([ssk.cn](https://www.ssk.cn/)): NVMe/SATA docking station for the test bench storage (models, datasets, test images)
+- **[Sawatell](SAWATELL.md)** ([sawatell.shop](https://sawatell.shop/)): Shelly H&T Gen3 (Wi-Fi temperature and humidity), SONOFF SNZB-02LD (Zigbee waterproof temperature probe) and SNZB-06P (Zigbee presence sensor) for the test bench
 
 What each partner was promised is tracked in [partners.json](partners.json) and checked in CI ([commitments](COMMITMENTS.md)).
 

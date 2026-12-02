@@ -163,6 +163,33 @@
     "site/compatibility.html"
    ],
    "deliverables": []
+  },
+  {
+   "id": "sawatell",
+   "name": "Sawatell",
+   "url": "https://sawatell.shop/",
+   "products": [
+    {
+     "name": "Shelly H&T Gen3 (Wi-Fi temperature and humidity sensor, e-paper display)",
+     "url": null
+    },
+    {
+     "name": "SONOFF SNZB-02LD (Zigbee waterproof temperature probe with LCD)",
+     "url": null
+    },
+    {
+     "name": "SONOFF SNZB-06P (Zigbee human presence sensor, 5.8 GHz radar)",
+     "url": null
+    }
+   ],
+   "page": "docs/partners/SAWATELL.md",
+   "credit_required_in": [
+    "README.md",
+    "docs/HARDWARE_TEST_MATRIX.md",
+    "site/index.html",
+    "site/compatibility.html"
+   ],
+   "deliverables": []
   }
  ]
 }

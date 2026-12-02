@@ -63,7 +63,9 @@ Documentation (en anglais) : [démarrage rapide](docs/QUICKSTART.md), [tutoriels
   <a href="https://szboxking.com"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/chinapc-white.png"><img src="docs/assets/partners/chinapc-black.png" height="34" alt="ChinaPC"></picture></a>
   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
   <a href="https://www.ssk.cn/"><img src="docs/assets/partners/ssk.png" height="38" alt="SSK Technology"></a>
-  <br><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4,3 pouces</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE Indoor Monitor I-9PSL</a> · <a href="https://szboxking.com">ChinaPC</a> W6 mini PC + ZBDongle-E · <a href="https://www.ssk.cn/">SSK</a> NVMe/SATA docking station</sub>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="https://sawatell.shop/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/sawatell-plate.png"><img src="docs/assets/partners/sawatell.png" height="38" alt="Sawatell"></picture></a>
+  <br><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4,3 pouces</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE Indoor Monitor I-9PSL</a> · <a href="https://szboxking.com">ChinaPC</a> W6 mini PC + ZBDongle-E · <a href="https://www.ssk.cn/">SSK</a> NVMe/SATA docking station · <a href="https://sawatell.shop/">Sawatell</a> Shelly H&amp;T Gen3 + SONOFF SNZB-02LD + SNZB-06P</sub>
 </p>
 <!-- partners:end -->
 
@@ -73,6 +75,7 @@ Documentation (en anglais) : [démarrage rapide](docs/QUICKSTART.md), [tutoriels
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-02 15:15` **Nouveau partenaire matériel : Sawatell.** Sawatell (Poitiers), spécialiste de la domotique, de la sécurité connectée et de l'IoT, nous envoie un Shelly H&T Gen3 (température et humidité en Wi-Fi), un SONOFF SNZB-02LD (sonde de température Zigbee étanche) et un SONOFF SNZB-06P (capteur de présence Zigbee) pour le banc de test. [Page partenaire](docs/partners/SAWATELL.md)
 - `2026-12-02 13:50` **Nouvelle version du film :** le film OpenBridge de 3 minutes sur YouTube pointe maintenant vers [la dernière version](https://youtu.be/EU9ymzJjFwE).
 - `2026-12-02 12:35` **Logo SSK Technology :** le logo officiel de SSK (transparent) apparaît dans la bande des partenaires, la bannière partenaire et sur le site. [Page partenaire](docs/partners/SSK.md)
 - `2026-12-02 12:10` **Nouveau partenaire matériel : SSK Technology.** SSK, spécialiste du stockage depuis plus de 24 ans, nous envoie une station d'accueil NVMe/SATA pour le banc de test : les disques des modèles d'IA locaux, des jeux de données et des images de test. [Page partenaire](docs/partners/SSK.md)
@@ -227,6 +230,10 @@ Chaque résultat a sa fiche dans le [registre des preuves](docs/DEVICE_EVIDENCE.
 
 <p align="center">
   <a href="https://www.ssk.cn/"><img src="docs/assets/readme/partner-ssk.svg" width="100%" alt="Official hardware partner: SSK Technology, NVMe/SATA docking station for the OpenBridge test bench"></a>
+</p>
+
+<p align="center">
+  <a href="https://sawatell.shop/"><img src="docs/assets/readme/partner-sawatell.svg" width="100%" alt="Official hardware partner: Sawatell, Shelly H&amp;T Gen3, SONOFF SNZB-02LD and SNZB-06P sensors for the OpenBridge test bench"></a>
 </p>
 
 <p align="center"><a href="docs/partners/HARDWARE_PARTNERS.md">En savoir plus sur nos partenaires →</a></p>

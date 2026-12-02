@@ -13,6 +13,7 @@ These companies provide real hardware so OpenBridge can be built and tested on t
 - **[AirGradient](https://www.airgradient.com)**: [AirGradient ONE Indoor Monitor I-9PSL (Kit)](https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501). [Partner page](partners/AIRGRADIENT.md)
 - **[ChinaPC](https://szboxking.com)**: ChinaPC W6 mini PC (Intel Celeron N3450), kept on the test bench, Sonoff ZBDongle-E Zigbee coordinator, Zigbee door sensor and smart plug (evaluation kit). [Partner page](partners/CHINAPC.md)
 - **[SSK Technology](https://www.ssk.cn/)**: SSK NVMe/SATA docking station, kept on the test bench. [Partner page](partners/SSK.md)
+- **[Sawatell](https://sawatell.shop/)**: Shelly H&T Gen3 (Wi-Fi temperature and humidity sensor, e-paper display), SONOFF SNZB-02LD (Zigbee waterproof temperature probe with LCD), SONOFF SNZB-06P (Zigbee human presence sensor, 5.8 GHz radar). [Partner page](partners/SAWATELL.md)
 
 ## Test runs
 

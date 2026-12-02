@@ -98,6 +98,7 @@
     'home.pa.airgradient': 'AirGradient ONE Indoor Monitor I-9PSL : la qualité de l’air pour les alertes et les automatisations, intégration en cours',
     'home.pa.chinapc': 'Mini-PC ChinaPC W6 avec clé Sonoff ZBDongle-E : évaluation Home Assistant et Zigbee, matériel en route',
     'home.pa.ssk': 'Station d’accueil NVMe/SATA SSK Technology : le stockage du banc de test (modèles, jeux de données, images de test), matériel en route',
+    'home.pa.sawatell': 'Sawatell : capteurs Shelly H&T Gen3, SONOFF SNZB-02LD et SNZB-06P (température, humidité, présence) pour le banc de test, matériel en route',
     'compat.partners': 'Partenaires matériels :',
     'home.g1.h': 'De nouvelles fonctionnalités, sans nouveau firmware', 'home.g1.p': 'Commandes, alertes, voix et parcours multi-appareils, construits sur ce que votre appareil expose déjà.',
     'home.g2.h': 'Interopérabilité avec les autres marques', 'home.g2.p': 'Votre appareil fonctionne avec les TV, montres, téléphones, box, robots et PC d’autres fabricants, sous un même modèle de consentement et de vérification.',
