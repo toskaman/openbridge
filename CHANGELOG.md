@@ -4,6 +4,7 @@ The newest changes first. Planned work is in the [roadmap](ROADMAP.md).
 
 ## Unreleased
 
+- 🤝 **New hardware partner: [Sawatell](https://sawatell.shop/).** Shelly H&T Gen3 (Wi-Fi temperature and humidity), SONOFF SNZB-02LD (Zigbee waterproof temperature probe) and SONOFF SNZB-06P (Zigbee presence sensor) for the test bench. [Partner page](docs/partners/SAWATELL.md)
 - 🎬 New version of the 3-minute OpenBridge film: README links now point to https://youtu.be/EU9ymzJjFwE.
 - 🤝 **New hardware partner: [SSK Technology](https://www.ssk.cn/).** An NVMe/SATA docking station for the test bench storage (models, datasets, test images). [Partner page](docs/partners/SSK.md)
 - Companion 0.36.0: premium home widgets redesign (dark glass, status pills, colored state dots, refined buttons).
