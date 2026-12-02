@@ -10,8 +10,8 @@
 <p align="center"><sub><a href="README.md">Read in English</a> · <a href="https://toskaman.github.io/openbridge/">Site web</a></sub></p>
 
 <p align="center">
-  <a href="https://youtu.be/4pzGeubs1A0" title="Voir le film OpenBridge sur YouTube"><img src="docs/assets/readme/film-poster.jpg" width="100%" alt="Voir le film OpenBridge (3 min) sur YouTube"></a>
-  <br><sub><b><a href="https://youtu.be/4pzGeubs1A0">Voir le film</a></b> (3 min, YouTube, en anglais)</sub>
+  <a href="https://youtu.be/EU9ymzJjFwE" title="Voir le film OpenBridge sur YouTube"><img src="docs/assets/readme/film-poster.jpg" width="100%" alt="Voir le film OpenBridge (3 min) sur YouTube"></a>
+  <br><sub><b><a href="https://youtu.be/EU9ymzJjFwE">Voir le film</a></b> (3 min, YouTube, en anglais)</sub>
 </p>
 
 Votre TV reçoit des boutons pour l'aspirateur robot. Votre montre devient une télécommande pour la TV. Les marques ne l'ont jamais prévu ; OpenBridge le fait avec les appareils que vous avez déjà.
@@ -73,6 +73,7 @@ Documentation (en anglais) : [démarrage rapide](docs/QUICKSTART.md), [tutoriels
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-02 13:50` **Nouvelle version du film :** le film OpenBridge de 3 minutes sur YouTube pointe maintenant vers [la dernière version](https://youtu.be/EU9ymzJjFwE).
 - `2026-12-02 12:35` **Logo SSK Technology :** le logo officiel de SSK (transparent) apparaît dans la bande des partenaires, la bannière partenaire et sur le site. [Page partenaire](docs/partners/SSK.md)
 - `2026-12-02 12:10` **Nouveau partenaire matériel : SSK Technology.** SSK, spécialiste du stockage depuis plus de 24 ans, nous envoie une station d'accueil NVMe/SATA pour le banc de test : les disques des modèles d'IA locaux, des jeux de données et des images de test. [Page partenaire](docs/partners/SSK.md)
 - `2026-12-02 01:20` **Refonte premium des widgets d'accueil.** Les widgets Tableau de bord et Lunettes adoptent des cartes en verre sombre, des pastilles de statut en en-tÃªte, des points d'Ã©tat colorÃ©s sur les lignes d'appareils et des boutons d'action affinÃ©s. Companion 0.36.0.
