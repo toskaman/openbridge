@@ -1,0 +1,3 @@
+Refonte des deux widgets d'accueil avec des cartes en verre sombre, des pastilles de statut et des points d'Ã©tat colorÃ©s pour une lecture plus claire au premier coup d'Å“il. Les boutons d'action affinÃ©s accÃ©lÃ¨rent l'accÃ¨s Ã  la voix, aux lunettes et aux appareils depuis l'Ã©cran d'accueil.
+
+**

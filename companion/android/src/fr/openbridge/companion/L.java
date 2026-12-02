@@ -119,6 +119,9 @@ final class L {
         FR.put("Theme", "Thème");
         FR.put("Button shape", "Forme des boutons");
         FR.put("mDNS", "mDNS");
+FR.put("Live", "Actif");
+FR.put("Idle", "Veille");
+FR.put("No devices", "Aucun appareil");
 FR.put("Auto brightness (light sensor)", "LuminositÃ© auto (capteur de lumiÃ¨re)");
 FR.put("Turn off in dark rooms for full manual slider control.", "DÃ©sactivez dans le noir pour un contrÃ´le manuel complet.");
 FR.put("Keep relay awake (CPU + Wi-Fi)", "Garder le relais Ã©veillÃ© (CPU + Wi-Fi)");
