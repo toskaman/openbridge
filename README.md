@@ -65,7 +65,9 @@ Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/READ
   <a href="https://www.ssk.cn/"><img src="docs/assets/partners/ssk.png" height="38" alt="SSK Technology"></a>
   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
   <a href="https://sawatell.shop/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/sawatell-plate.png"><img src="docs/assets/partners/sawatell.png" height="38" alt="Sawatell"></picture></a>
-  <br><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4.3-inch</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE Indoor Monitor I-9PSL</a> · <a href="https://szboxking.com">ChinaPC</a> W6 mini PC + ZBDongle-E · <a href="https://www.ssk.cn/">SSK</a> NVMe/SATA docking station · <a href="https://sawatell.shop/">Sawatell</a> Shelly H&amp;T Gen3 + SONOFF SNZB-02LD + SNZB-06P</sub>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="https://www.lattepanda.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/lattepanda-white.svg"><img src="docs/assets/partners/lattepanda-black.svg" height="38" alt="LattePanda by DFRobot"></picture></a>
+  <br><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4.3-inch</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE Indoor Monitor I-9PSL</a> · <a href="https://szboxking.com">ChinaPC</a> W6 mini PC + ZBDongle-E · <a href="https://www.ssk.cn/">SSK</a> NVMe/SATA docking station · <a href="https://sawatell.shop/">Sawatell</a> Shelly H&amp;T Gen3 + SONOFF SNZB-02LD + SNZB-06P · <a href="https://www.lattepanda.com/">LattePanda</a> by <a href="https://www.dfrobot.com/">DFRobot</a> <a href="https://www.lattepanda.com/lattepanda-3-delta">LattePanda 3 Delta</a></sub>
 </p>
 <!-- partners:end -->
 
@@ -75,18 +77,21 @@ Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/READ
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-03 11:15` **New hardware partner: LattePanda by DFRobot.** The LattePanda team is sponsoring a [LattePanda 3 Delta](https://www.lattepanda.com/lattepanda-3-delta) (Intel N5105, Wi-Fi 6, Bluetooth 5.2, Arduino co-processor) for the test bench: the ENGO glasses over its own Bluetooth instead of the phone relay, and a small site gateway for the industrial screens. Hardware on its way. [Partner page](docs/partners/LATTEPANDA.md)
 - `2026-12-03 01:30` **Real footage instead of the emulator for the industrial screens.** The guide and the ENGO dossier now show frames filmed on a real ENGO 3 Photochromic; the demo videos show the real glasses beside the scenario. Fix found on the real pair: the DANGER label no longer runs under the flashing side bar. [Guide](docs/INDUSTRIAL_HUD.md)
 - `2026-12-03 00:58` **Industrial screens filmed on a real ENGO 3.** The four demos (machine alarm, forklift with NO SIGNAL, lockout procedure, site messages) ran on an ENGO 3 Photochromic through the phone link and were filmed through the lens; the double taps came from the PC, the wearer was holding the camera. [Evidence](docs/evidence/engo3-industrial-03dec.md) · [videos](https://github.com/toskaman/openbridge-industrial-hud/tree/main/docs/media/real)
 - `2026-12-02 23:40` **Industrial screens on ENGO glasses.** Machine alarms acknowledged with a double tap, forklifts approaching (with NO SIGNAL when a tag goes silent), and lockout procedures followed step by step with a timed report. Site systems send short JSON messages over MQTT, an HTTP webhook or Modbus TCP; every answer goes back to them. Shown in the HUD Studio emulator, not yet filmed on the real pair. `openbridge glasses run --site`. [Guide](docs/INDUSTRIAL_HUD.md) · [demo kit and videos](https://github.com/toskaman/openbridge-industrial-hud)
 - `2026-12-02 19:40` **New “Try it” page.** The [in-browser simulation](https://toskaman.github.io/openbridge/try.html) now explains what OpenBridge does, plays a guided tour, lights up each step (ask, plan, approve, act, verify) as it happens, and adds animated devices, safety scenarios you can run in one click, a simulation-vs-real comparison and an FAQ. Still no network, no trackers.
+
+<details>
+<summary>Older updates</summary>
+
 - `2026-12-02 17:15` **Install page for new devices.** Open one address on a new laptop, PC, Raspberry Pi or Android device: OpenBridge recognises it from its browser (Windows 64-bit, ARM64, XP/7, Linux, Android) and offers the matching agent or Companion. Nothing to type: approve the computer on your OpenBridge PC (same code on both screens) and the agent connects by itself. Discovered devices without a client offer it first, and a device that opens the page appears in Connect a device. `openbridge install-page`. [Guide](docs/INSTALL_PAGE.md)
 - `2026-12-02 15:15` **New hardware partner: Sawatell.** Sawatell (Poitiers, France), a home automation, connected security and IoT specialist, is sending a Shelly H&T Gen3 (Wi-Fi temperature and humidity), a SONOFF SNZB-02LD (Zigbee waterproof temperature probe) and a SONOFF SNZB-06P (Zigbee presence sensor) for the test bench. [Partner page](docs/partners/SAWATELL.md)
 - `2026-12-02 13:50` **New version of the film:** the 3-minute OpenBridge film on YouTube is now [the latest version](https://youtu.be/EU9ymzJjFwE).
 - `2026-12-02 12:35` **SSK Technology logo:** the official SSK logo (transparent) now shows in the partner strip, the partner banner and on the website. [Partner page](docs/partners/SSK.md)
 - `2026-12-02 12:10` **New hardware partner: SSK Technology.** SSK, a storage specialist for over 24 years, is sending an NVMe/SATA docking station for the test bench: the drives for local AI models, datasets and test images. [Partner page](docs/partners/SSK.md)
 - `2026-12-02 01:20` **Premium home widgets redesign.** Both the Dashboard and Glasses home widgets now feature dark glass cards, header status pills, colored state dots on device rows, and refined action buttons. Companion 0.36.0.
-
-**
 - `2026-12-02 00:35` **Glasses auto-brightness toggle and clean connect:** disable the ambient light sensor in dark rooms for full manual slider control; connecting now clears the stale on-lens banner and applies your saved brightness right away. Companion 0.35.0.
 - `2026-12-02 00:05` **Fixed relay Bluetooth scans over Wi-Fi:** PC-to-relay scans no longer fail with a misleading replay error; each scan now gets a timeout covering its full duration on every URL, while short operations keep fail-fast behavior.
 - `2026-12-01 22:15` **Relay keep-awake toggle in Settings:** choose whether to hold CPU and Wi-Fi locks so the relay stays reachable with the screen off, or turn it off to save battery; applies immediately while serving. Companion 0.34.0.
@@ -95,9 +100,6 @@ Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/READ
 - `2026-11-30 12:57` **Plainer README:** what OpenBridge does, in a few sentences from the desk where it is tested, when Home Assistant is enough, and what runs on real hardware. Less jargon, no slogan.
 - `2026-11-30 12:35` **New hardware partner: ChinaPC.** A W6 mini PC with a Sonoff ZBDongle-E is on its way, to test Home Assistant with ZHA, then Zigbee2MQTT, a power cut, and OpenBridge on top; `python -m dev.w6_eval` measures each phase, with Day 14 and Day 30 reports. Nothing measured yet. [ChinaPC](docs/partners/CHINAPC.md)
 - `2026-11-30 01:20` **A clearer front page:** one plain sentence on what OpenBridge does, who builds it and on which devices, and "Try it in 2 minutes" right after the film. Partner credits unchanged.
-<details>
-<summary>Older updates</summary>
-
 - `2026-11-30 00:54` **OpenBridge is now open source (GNU AGPL-3.0):** use, modify and share it freely, companies included; a commercial licence stays available for closed products, and the 90-day evaluation licence is no longer needed. [Licensing](docs/LICENSING.md)
 - `2026-11-29 01:35` **Pair the Companion with a QR code:** the PC shows a QR code, the phone scans it and is paired, nothing to type (TVs and watches type the code printed under it); same CPace security, valid 2 minutes and once. Companion 0.17.0.
 - `2026-11-29 01:16` **Nightly hardware bench:** `python -m dev.nightly_bench` presses a real Companion control on the bench phone every night (Windows scheduled task) and keeps the result in `artifacts/bench/`; store texts for the Companion are ready in `fastlane/metadata`.
@@ -114,24 +116,17 @@ Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/READ
 - `2026-11-27 15:30` **Oracle answers reach the glasses again:** pushing an answer card to the ENGO 3 ([ENGO](https://www.engoeyewear.com) / [ActiveLook by Microoled](https://www.activelook.net)) crashed calling a send helper that never existed; it now uses the normal send path, proven live on real hardware with a card shown and confirmed in the glasses.
 - `2026-11-27 14:15` **Reliability fixes and cleanup:** a refused MQTT subscription now raises instead of hanging, discovery ignores stale devices, the microphone loop no longer stalls audio and reports errors, and the first-responder EXPECTANT screen ([ENGO](https://www.engoeyewear.com) / [ActiveLook by Microoled](https://www.activelook.net)) renders instead of crashing; plus case-insensitive local names and a full unused-import cleanup.
 - `2026-11-27 13:45` **AI model pinned to every device class:** a 73-test matrix now locks the official command model, voice intents, discovery grounding and the Oracle to each device class, and fixes the model being told phone/PC/glasses skills work on any device ([ENGO](https://www.engoeyewear.com) / [ActiveLook by Microoled](https://www.activelook.net) controls included); spoken English math like "12 divided by 4" now answers instantly. [Matrix](tests/unit/test_ai_device_matrix.py)
-
 - `2026-11-27 12:30` **Full ENGO 3 controls on Wear OS watches ([ENGO](https://www.engoeyewear.com) × [ActiveLook by Microoled](https://www.activelook.net)):** summon all ENGO 3 controls (navigation, 9 HUD screens, display power, brightness, ALS, tap/gesture toggle, 180° rotation, optical alignment shift, privacy and inbox) onto a Wear OS watch by text, voice or options, with watch menus hidden whenever no watch is detected. [Glasses](docs/GLASSES.md) · [Partner page](docs/partners/ENGO.md)
-
 - `2026-11-27 01:00` **OpenBridge Companion 0.15: glasses page, phone sensors, standalone mode and AI on the phone:** a live copy of what the glasses show, the volume keys as a remote, quick tiles and a widget; device cards; six modules the glasses follow; profiles (home, bike, work); the phone's GPS and sport sensors for the sport screens; a visual Oracle; the phone drives the glasses alone when the PC is away; and a small model, speech-to-text and a command model trained on the PC, running on the phone with no network. [Companion](docs/ANDROID_COMPANION.md#0150-27-november-2026)
-
 - `2026-11-26 20:30` **ENGO 3 tap latency traced to the firmware:** the ~2 s before a double tap registers, and the way extra taps are ignored, are the glasses' own tap detection, not OpenBridge (our path is under 100 ms). Documented, with a concrete firmware ask, in the [suggestions for ENGO](docs/partners/engo/ENGO_FEATURE_REQUESTS.md).
-
 - `2026-11-26 18:50` **Every glasses screen redrawn for the real ENGO 3:** messages, TV, sport, navigation, settings and the voice screen now fit the panel with its real font sizes; the older ENGO demo screens show upright and in colour too, and the emulator no longer draws them upside down. What we'd like from ENGO next is in a [suggestions file](docs/partners/engo/ENGO_FEATURE_REQUESTS.md). [Glasses](docs/GLASSES.md)
-
 - `2026-11-26 16:10` **The Oracle becomes an optional module per Companion:** switch it on or off from the PC (Controls > Modules, or `openbridge glasses module oracle on|off`) or by saying "active / retire l'Oracle" on the phone. [Glasses](docs/GLASSES.md)
 - `2026-11-26 15:45` **ENGO 3 glasses driven through the phone:** a PC without Bluetooth uses the phone's; ask the Oracle out loud on the phone, the answer appears on the glasses, in colour. [Glasses](docs/GLASSES.md)
 - `2026-11-25 23:58` **Partner visibility in logs & GitHub CI:** hardware partner names (ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient) are logged explicitly on every CI run and enforced in `AGENTS.md`.
 - `2026-11-25 16:15` **VoiceAI Oracle for ENGO 3 & multi-mic devices:** instant local math, cached web search, warm local LLM, long-polling Android/Wear OS relay (`Oracle ENGO`), and universal mic connector (`mic_oracle`) rendered on the ENGO 3 HUD.
 - `2026-11-25 13:20` **AirGradient joins as hardware partner:** an AirGradient ONE (I-9PSL) indoor monitor brings air quality to OpenBridge, read over its local API. [Partner page](docs/partners/AIRGRADIENT.md)
 - `2026-11-25 12:50` **Custom controls:** build your own buttons for your TV, watch or phone, save them as profiles and switch in one click. [Guide](docs/CUSTOM_CONTROLS.md)
-
 - `2026-11-25 00:55` **What's new** on the front page: every update, with date and time.
-
 - `2026-11-24 20:03` **Elecrow joins as hardware partner:** CrowPanel Advance 4.3" (ESP32-S3) and ESP32-H2 for Matter / Thread. Partner promises are now checked in CI.
 - `2026-11-24 16:28` **New README:** shorter, proof figures up top, French in [README.fr.md](README.fr.md).
 - `2026-11-24 15:07` **Heltec Automation joins as hardware partner:** a WiFi LoRa 32 V4 board takes the ESP32 agent from QEMU to real hardware.
@@ -241,6 +236,10 @@ Each result has a record in the [evidence registry](docs/DEVICE_EVIDENCE.json). 
 
 <p align="center">
   <a href="https://sawatell.shop/"><img src="docs/assets/readme/partner-sawatell.svg" width="100%" alt="Official hardware partner: Sawatell, Shelly H&amp;T Gen3, SONOFF SNZB-02LD and SNZB-06P sensors for the OpenBridge test bench"></a>
+</p>
+
+<p align="center">
+  <a href="https://www.lattepanda.com/"><img src="docs/assets/readme/partner-lattepanda.svg" width="100%" alt="Official hardware partner: LattePanda by DFRobot, LattePanda 3 Delta x86 single-board computer for the OpenBridge test bench"></a>
 </p>
 
 <p align="center"><a href="docs/partners/HARDWARE_PARTNERS.md">Learn more about our partners →</a></p>

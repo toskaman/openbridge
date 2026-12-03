@@ -190,6 +190,29 @@
     "site/compatibility.html"
    ],
    "deliverables": []
+  },
+  {
+   "id": "lattepanda",
+   "name": "LattePanda by DFRobot",
+   "url": "https://www.lattepanda.com/",
+   "products": [
+    {
+     "name": "LattePanda 3 Delta (x86 single-board computer: Intel Celeron N5105, 8 GB LPDDR4, 64 GB eMMC, Wi-Fi 6, Bluetooth 5.2, ATmega32U4 co-processor)",
+     "url": "https://www.lattepanda.com/lattepanda-3-delta"
+    }
+   ],
+   "page": "docs/partners/LATTEPANDA.md",
+   "credit_required_in": [
+    "README.md",
+    "docs/HARDWARE_TEST_MATRIX.md",
+    "site/index.html",
+    "site/compatibility.html"
+   ],
+   "product_link_required_in": [
+    "README.md",
+    "docs/HARDWARE_TEST_MATRIX.md"
+   ],
+   "deliverables": []
   }
  ]
 }

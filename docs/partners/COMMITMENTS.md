@@ -31,3 +31,5 @@ must **always** be kept, through every README rewrite, site redesign and docs re
 | ChinaPC | Reproducibility guide for the W6 setup | [chinapc/W6_REPRODUCIBILITY.md](chinapc/W6_REPRODUCIBILITY.md) | Ready |
 | SSK Technology | Credited as hardware partner, with a link to ssk.cn (the NVMe/SATA docking station is named, not linked) | README, hardware compatibility report, project website | Done |
 | Sawatell | Credited as hardware partner, with a link to sawatell.shop (Shelly H&T Gen3, SONOFF SNZB-02LD and SNZB-06P are named, not linked) | README, hardware compatibility report, project website | Done |
+| LattePanda by DFRobot | Credited as hardware partner, with links to lattepanda.com and the LattePanda 3 Delta page | README, hardware compatibility report, project website | Done |
+| LattePanda by DFRobot | Practical applications, testing, documentation and reproducible experiments on the LattePanda 3 Delta (ENGO Bluetooth link, industrial gateway, setup guide, benchmark) | [LATTEPANDA.md](LATTEPANDA.md) | Planned, pending hardware delivery |
