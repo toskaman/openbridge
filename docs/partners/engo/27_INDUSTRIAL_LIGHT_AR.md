@@ -28,7 +28,7 @@ Videos, simulators and the step-by-step demo runner:
 [toskaman/openbridge-industrial-hud](https://github.com/toskaman/openbridge-industrial-hud). Reference and options:
 [docs/INDUSTRIAL_HUD.md](../../INDUSTRIAL_HUD.md).
 
-![Industrial screens, HUD Studio render (SIMULATED)](../../img/industrial_screens.png)
+![Industrial screens on a real ENGO 3 Photochromic, filmed through the lens on 3 Dec 2026](../../img/industrial_screens.jpg)
 
 ## Designed for the ENGO 3 as measured
 
@@ -44,7 +44,7 @@ Videos, simulators and the step-by-step demo runner:
 |---|---|---|
 | Message validation, engine, screens, Site menu | Unit-tested | `tests/unit/test_glasses_industrial.py` |
 | MQTT in/out, webhook, Modbus thresholds | Tested on loopback (fake broker client, real HTTP socket, fake PLC) | same file; kit `tests/` for the full chain with a real MQTT broker |
-| Rendering | HUD Studio emulator (SIMULATED) | `python -m src.glasses.industrial --preview` |
+| Screen design | HUD Studio emulator, then checked on the real pair | `python -m src.glasses.industrial --preview` |
 | On the real ENGO 3 | **Display verified** on an ENGO 3 Photochromic, 3 Dec 2026 (phone link, 0 dropped frames); taps from the control port | [evidence](../../evidence/engo3-industrial-03dec.md), [videos](https://github.com/toskaman/openbridge-industrial-hud/tree/main/docs/media/real) |
 | Temple tap on these screens | **Planned** | |
 | On a real site | **Planned**: a pilot with an ENGO customer | to be agreed with ENGO |

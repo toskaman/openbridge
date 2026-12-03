@@ -543,8 +543,10 @@ class ProximityScreen(Screen):
         st = eng.track_state(t)
         tone = {'danger': 'alert', 'lost': 'alert', 'caution': 'warn'}.get(st, 'accent')
         # header: what, how far, which side
-        p.text(VIS_X0, 34, fit(t.label.upper(), 1, 170), 1, tone)
-        p.text_right(VIS_X1, 34, ctx.tr('ind.prox.' + st), 1, tone)
+        p.text(VIS_X0, 34, fit(t.label.upper(), 1, 150), 1, tone)
+        # Kept 12 px clear of the flashing side bar: on the real ENGO 3 (3 Dec 2026) the glyphs run a little wider than
+        # the estimate and the bar cut the last letter ("DANGEF").
+        p.text_right(VIS_X1 - 12, 34, ctx.tr('ind.prox.' + st), 1, tone)
         if st == 'lost':
             for i, ln in enumerate(wrap(ctx.tr('ind.prox.lost_detail'), 1, VIS_W, 2)):
                 p.text(VIS_X0, 60 + i * 24, ln, 1, 'primary')
