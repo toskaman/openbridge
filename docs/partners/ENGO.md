@@ -44,7 +44,7 @@ Details and measurements: [glasses guide](../GLASSES.md) · [evidence, 26 Nov 20
 
 ## What we're building
 
-- **Industrial screens (new, emulator only so far):** machine alarms acknowledged with a double tap, forklift proximity with NO SIGNAL on a silent tag, and lockout procedures step by step, fed by MQTT, an HTTP webhook or Modbus TCP. [Guide](../INDUSTRIAL_HUD.md) · [dossier 27](engo/27_INDUSTRIAL_LIGHT_AR.md) · [demo kit and videos](https://github.com/toskaman/openbridge-industrial-hud)
+- **Industrial screens (new; display filmed on the real ENGO 3 on 3 Dec 2026, taps from the PC):** machine alarms acknowledged with a double tap, forklift proximity with NO SIGNAL on a silent tag, and lockout procedures step by step, fed by MQTT, an HTTP webhook or Modbus TCP. [Guide](../INDUSTRIAL_HUD.md) · [dossier 27](engo/27_INDUSTRIAL_LIGHT_AR.md) · [demo kit and videos](https://github.com/toskaman/openbridge-industrial-hud)
 
 1. **ActiveLook adapter.** Discover and pair the glasses like any other OpenBridge device, with a verified evidence record.
 2. **Status layouts.** A compact, glanceable view of the devices you care about.

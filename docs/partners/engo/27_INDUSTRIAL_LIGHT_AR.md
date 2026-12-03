@@ -1,7 +1,8 @@
 # 27. Industrial Light AR: ENGO glasses as a site screen
 
 *ENGO × ActiveLook by Microoled × OpenBridge. Status: software complete and tested in the HUD Studio emulator and on
-loopback; **not yet filmed on the real ENGO 3 pair** (same frames and link as the screens validated on 26-27 Nov 2026).*
+loopback; **display filmed on a real ENGO 3 Photochromic on 3 Dec 2026** ([evidence](../../evidence/engo3-industrial-03dec.md)),
+taps sent by OpenBridge's control port (temple tap on these screens not yet verified).*
 
 ## The idea
 
@@ -44,7 +45,8 @@ Videos, simulators and the step-by-step demo runner:
 | Message validation, engine, screens, Site menu | Unit-tested | `tests/unit/test_glasses_industrial.py` |
 | MQTT in/out, webhook, Modbus thresholds | Tested on loopback (fake broker client, real HTTP socket, fake PLC) | same file; kit `tests/` for the full chain with a real MQTT broker |
 | Rendering | HUD Studio emulator (SIMULATED) | `python -m src.glasses.industrial --preview` |
-| On the real ENGO 3 | **Planned**: film each demo through the lens with `--link ble --mirror` | kit `docs/REAL_GLASSES.md` |
+| On the real ENGO 3 | **Display verified** on an ENGO 3 Photochromic, 3 Dec 2026 (phone link, 0 dropped frames); taps from the control port | [evidence](../../evidence/engo3-industrial-03dec.md), [videos](https://github.com/toskaman/openbridge-industrial-hud/tree/main/docs/media/real) |
+| Temple tap on these screens | **Planned** | |
 | On a real site | **Planned**: a pilot with an ENGO customer | to be agreed with ENGO |
 
 ## What would make it better on the glasses
