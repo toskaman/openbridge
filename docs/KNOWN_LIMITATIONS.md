@@ -11,16 +11,16 @@
 ## BridgeWindows adapter (Windows PCs)
 BridgeWindows diagnostics use read-only allowlisted methods. A separate consent-gated `pc_job` primitive now permits arbitrary owner-typed commands; these jobs cannot be undone. This exception must not be described as read-only.
 
-The current v4 adapter uses mutual HMAC challenge-response and session-MAC envelopes; it does not transmit the pre-shared key. Payloads are authenticated, not encrypted. Keep the link on a trusted LAN. OpenBridge still accepts one agent at a time; the separate bridge's multi-PC support is not yet ported. The adapter is off unless the server is started with `--windows-bridge`.
+The current v4 adapter uses mutual HMAC challenge-response and session-MAC envelopes; it does not transmit the pre-shared key. Payloads are authenticated, not encrypted. Keep the link on a trusted LAN. OpenBridge accepts up to 8 agents (see "Corrected 29 Oct" below). The adapter is off unless the server is started with `--windows-bridge`.
 
 ## Corrected 23 Nov (supersedes stale rows below, history preserved)
 
-- Relay pairing now uses **CPace** (password-authenticated key exchange on X25519, `src/fabric/cpace.py` + Companion `Cpace.java`, Companion 0.13.0): a recorded pairing no longer allows an offline guess of the 6-digit code. Companions older than 0.13.0 still pair with the legacy PBKDF2 derivation and the pairing reports `legacy-v1` with a warning; `OPENBRIDGE_PAIRING_REQUIRE_PAKE=1` refuses them. Residual: the new Companion must be rebuilt and reinstalled on each device (not yet done on the owner's phone, TV and watch); CPace is checked against RFC 7748 X25519 vectors and Java/Python agreement, plus deterministic properties, and the draft's own vectors run whenever `tests/fabric/cpace_draft_vectors.json` is present (not vendored; see `tests/fabric/test_cpace_vectors.py`). Legacy PBKDF2 pairing is refused by default; only an explicit `OPENBRIDGE_PAIRING_ALLOW_LEGACY=1` still pairs pre-0.13 Companions (already-paired relays keep working).
+- Relay pairing now uses **CPace** (password-authenticated key exchange on X25519, `src/fabric/cpace.py` + Companion `Cpace.java`, Companion 0.13.0): a recorded pairing no longer allows an offline guess of the 6-digit code. Companions older than 0.13.0 are refused by default (legacy PBKDF2 pairing only with `OPENBRIDGE_PAIRING_ALLOW_LEGACY=1`); relays paired earlier stay labelled `legacy-v1`. Residual: a current Companion runs on the owner's phone; the TV and watch still need the reinstall; CPace is checked against RFC 7748 X25519 vectors and Java/Python agreement, plus deterministic properties, and the draft's own vectors run whenever `tests/fabric/cpace_draft_vectors.json` is present (not vendored; see `tests/fabric/test_cpace_vectors.py`). Legacy PBKDF2 pairing is refused by default; only an explicit `OPENBRIDGE_PAIRING_ALLOW_LEGACY=1` still pairs pre-0.13 Companions (already-paired relays keep working).
 - Voice STT now has a **VRAM admission** check: with less than 5 GB free on the GPU the worker loads the model on the CPU, and a CUDA out-of-memory during the GPU load also falls back to the CPU (`tests/runtime/test_stt_vram_admission.py`). Residual: no idle TTL.
 - The T3 generated-panel gap (31 Oct, no refusal channel) is **fixed** since Campaign Two S4.7 (`8894ab30`): a model reply is a proposal, a clarification or a refusal, and a refusal carrying a patch is rejected whole (`tests/forge/test_model_refusal.py`).
 - Home Assistant: exact Undo now restores brightness and colour for lights and playing / paused for media players; slow devices get longer read-back windows ([evidence](evidence/home-assistant-undo-readback-23nov.md): Undo exact 100 %, read-back 95.9 % on demo devices). Physical devices through Home Assistant remain untested.
 - BridgeWindows v5 sealed transport: the Python core is implemented (`src/fabric/sealed.py`, oracle-verified); the C agent side, negotiation and live-link proofs are still missing, so v4 stays authenticated-but-plaintext (trusted home LAN only).
-- Dedicated command model: training in progress; general-purpose models are used meanwhile (see the release notes).
+- Dedicated command model: `openbridge-intent` v4 is the official model in the full edition (Llama 3.2 3B takes over when it is absent); the public downloads (demo edition) use public models only.
 
 ## Corrected 1–2 Nov (supersedes stale rows below, history preserved)
 
@@ -58,7 +58,7 @@ Promotion to the registry requires the SAME validation pipeline for every target
 4. The result is independently verified (oracle outside the channel under test: read-back, screenshot, hash, second observer).
 5. The physical deployment procedure is documented (how the same program reaches real hardware).
 
-Only after all five steps does the entry earn a registry row, a matrix render, and a claim link in [the claim matrix](jury/CLAIM_EVIDENCE_MATRIX.md).
+Only after all five steps does the entry earn a registry row, and a matrix render.
 
 | # | Target | Priority | Step-1 program |
 |---|---|---|---|
@@ -85,7 +85,7 @@ Common requirements for every port:
 - Validation: compile, launch, screenshots, network tests, cross-device commands, disconnect/reconnect, verified results.
 - Compliance: no unauthorized BIOS, firmware or proprietary software in GitHub or distributed archives.
 
-Protocol-lab targets (same pipeline): 32-bit Linux guest (i386), Android/TV/Wear official emulators with the real Companion (Android emulator adb-driven WITHOUT companion proven as registry row 18; companion install still open), MQTT broker + Matter test fabric, Home Assistant test instance, ESPHome/Thread/Zigbee adapters, RetroArch host integration (loopback proof merged via PR146 `db5dedf`, registry row 19), generic IoT protocol simulators.
+Protocol-lab targets (same pipeline): 32-bit Linux guest (i386), Android/TV/Wear official emulators with the real Companion (Android emulator adb-driven WITHOUT companion proven as registry row 18; companion install still open), a real MQTT broker + native Matter fabric, physical ESPHome/Thread/Zigbee hardware (a real Home Assistant instance passed on 22 Nov 2026), RetroArch host integration (loopback proof merged via PR146 `db5dedf`, registry row 19), generic IoT protocol simulators.
 
 Final objective: start OpenBridge on the PC, connect an ESP32, a Playdate, a Commodore 64 or a gateway-fitted Game Boy, and use each as a real control point of the OpenBridge network.
 

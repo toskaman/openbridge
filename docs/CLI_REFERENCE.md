@@ -8,7 +8,7 @@ by construction. No GUI dependency is loaded.
 ## Global flags
 
 `--json` `--quiet` `--verbose` `--no-color` `--timeout SECONDS` `--model TIER`
-`--provider local|meta-cloud` `--session ID` `--evidence-dir DIR` `--dry-run`
+`--provider local|custom` `--session ID` `--evidence-dir DIR` `--dry-run`
 `--yes` `--consent HASH` `--providers a,b,c` `--server URL`
 
 JSON output is a stable versioned envelope:
@@ -119,7 +119,7 @@ See [Devices that learn and talk to each other](DEVICE_LEARNING.md), [Skills](SK
 
 | Command | What it does |
 |---|---|
-| `openbridge glasses run --link studio\|ble\|none [--glasses "ENGO 3"] [--seconds N] [--offline] [--takeover]` | Run the glasses hub: menus, messages from the phone, TV, vacuum, voice |
+| `openbridge glasses run --link studio\|ble\|phone\|none [--glasses "ENGO 3"] [--mirror] [--site] [--seconds N] [--offline] [--takeover]` | Run the glasses hub: menus, messages from the phone, TV, vacuum, voice |
 | `openbridge glasses run ... --sport run\|ride\|hike [--gpx FILE] [--workout 6x400@4:15] [--max-hr N] [--simulate M/S]` | Start a sport session: dashboard, navigation, intervals; `--simulate` moves a fake position along the GPX |
 | `openbridge glasses grant --allow tv_remote,tv_apps,tv_power,vacuum --consent ALLOW` / `revoke` | What the glasses may run on a gesture or a voice command |
 | `openbridge glasses set [--rotate on\|off] [--privacy full\|sender\|off] [--apps ...] [--lang auto\|fr\|en] [--hud-lang follow\|fr\|en] [--units metric\|imperial]` | Display orientation, message privacy, allowed apps, language, glasses language, units |

@@ -49,8 +49,7 @@ in both TV stores; both allow developer sideloading for testing. Effort: weeks. 
 Feasible, foreground-first. Swift + Network framework (TCP listener works while the app runs),
 CryptoKit (X25519, ChaCha20-Poly1305, HKDF all present), BLE central allowed with limits, mic
 drain fine. What iOS forbids: a persistent background TCP server and silent background work — so
-the iOS companion pairs and relays while open (exactly the Android contract: "runs only while the
-app is open") and degrades to thin client in background. Distribution: App Store / TestFlight
+the iOS companion pairs and relays while open (the Android Companion, by contrast, can run in the background since 0.32) and degrades to thin client in background. Distribution: App Store / TestFlight
 worldwide; alternative marketplaces and web distribution in the EU, Japan and Brazil (AltStore PAL
 et al, per Apple support docs October 2026); self-signing elsewhere. The same Swift core builds a
 macOS menu-bar companion (full sockets, notarized) nearly free. Effort: 1–2 months for both.

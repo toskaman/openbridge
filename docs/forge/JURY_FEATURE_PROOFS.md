@@ -1,6 +1,6 @@
 # Capability Forge proof ledger
 
-Current release status (27 October 2026): see [release index](../RELEASE_STATUS.md). The notes below preserve earlier milestones and their original scores/failures; they are historical unless explicitly reaffirmed in that index.
+Current release status (27 October 2026): see [release index](../archive/RELEASE_STATUS.md). The notes below preserve earlier milestones and their original scores/failures; they are historical unless explicitly reaffirmed in that index.
 
 Physical phone and TV publication and the combined TV → local Muse Glimmer → Forge HTTP lifecycle are now proven: [TV journey](TV_GLIMMER_JOURNEY.md). Local authority removal returned 409; removed route returned 404. Automated owner-authorized consent did not demonstrate a fresh human Android permission dialog; remote Companion unpairing was not independently verified. Latest recorded redesigned release validation is 314 local tests and seven passing CI checks for merged PR #20 (`715da96`), not a new test run. Product entrypoint integration and broader reasoning evaluation remain open. No video work until a new explicit owner request, even after project completion.
 

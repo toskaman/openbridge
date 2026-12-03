@@ -10,7 +10,7 @@
 | `docs/` | [Documentation index](README.md), current checklist and evidence |
 | `docs/archive/` | Consolidated historical checkpoints |
 | `docs/internal/` | Working notes, plans and audits kept for traceability (not product documentation) |
-| `docs/jury/`, `docs/submission/` | Hackathon submission material |
+| `docs/jury/`, `docs/archive/submission/` | Hackathon submission material (history) |
 | `docs/evidence/` | Evidence ledger, receipts and dated hardware runs |
 | `artifacts/` | Ignored local runs, screenshots, receipts and temporary outputs; evidence may exist only here |
 | `dist/` | Ignored release packages; retain while needed for distribution or provenance |
@@ -25,4 +25,4 @@ Lack of import references does not prove dead code: many `dev/` tools are standa
 
 ## Consolidated status paths
 
-The former `docs/REMAINING_WORK.md`, `docs/forge/WORK_STATUS.md` and `docs/jury/STATUS.md` are consolidated with earlier release snapshots in [the checkpoint archive](archive/RELEASE_CHECKPOINTS.md). Their current responsibilities belong to [release status and remaining work](RELEASE_STATUS.md). Links were migrated instead of keeping duplicate status pages.
+The former `docs/REMAINING_WORK.md`, `docs/forge/WORK_STATUS.md` and `docs/jury/STATUS.md` are consolidated with earlier release snapshots in [the checkpoint archive](archive/RELEASE_CHECKPOINTS.md). Their current responsibilities belong to [release status and remaining work](archive/RELEASE_STATUS.md). Links were migrated instead of keeping duplicate status pages.

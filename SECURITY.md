@@ -51,9 +51,17 @@ own network.
 ## Supported versions
 
 Security fixes land on the `main` branch first, then in a patch release of the supported versions listed in the
-[support policy](docs/SUPPORT.md) (today: 0.5.x; critical fixes for 0.4.x until 23 February 2027). Each release
+[support policy](docs/SUPPORT.md) (today: 0.6.x; critical fixes for 0.5.x until 3 March 2027 and for 0.4.x until 23 February 2027). Each release
 download comes with a Sigstore build attestation and a CycloneDX SBOM (`OpenBridge-Windows-x64.cdx.json`, also
 attested).
+
+## Threat model and permissions
+
+- [Threat model](docs/THREAT_MODEL.md): assets, trust boundaries (local web UI, Companion relay, industrial site feeds,
+  Bluetooth to the glasses, Home Assistant and MQTT, local and connected AI), what protects each one today, and the
+  known gaps. An external security review has not been done yet.
+- [Permissions and approvals](docs/PERMISSIONS.md): what OpenBridge may do, who approves it, and how to turn each part
+  off or revoke a device.
 
 ## Security design, in short
 

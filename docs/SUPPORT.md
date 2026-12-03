@@ -6,11 +6,12 @@ What is supported, for how long, and how to get help. [Version française](#vers
 
 OpenBridge follows `MAJOR.MINOR.PATCH`. Until 1.0, a minor release (0.5, 0.6...) may change commands, file formats
 or the Companion protocol; every such change is listed in the [changelog](../CHANGELOG.md) with what to do.
-Releases are **demos**: they are not yet the final version with the dedicated model fully wired in.
+Releases are the **demo edition**: the downloads, the Docker image and the one-command installers use public AI models only (Llama 3.2 3B when installed, otherwise no model), never OpenBridge's own trained command model. The full edition runs from source.
 
 | Version | Status | Security fixes |
 |---|---|---|
-| **0.5.x** (current) | supported | until 3 months after 0.6.0 |
+| **0.6.x** (current) | supported | until 3 months after 0.7.0 |
+| 0.5.x | end of life on 3 March 2027 | critical fixes only, until then |
 | 0.4.x | end of life on 23 February 2027 | critical fixes only, until then |
 | 0.3.x and older | end of life | none: please upgrade |
 
@@ -49,9 +50,10 @@ or security system and must not be used as one.
 
 ## Version française
 
-- **Versions** : 0.5.x est maintenue (correctifs de sécurité jusqu'à 3 mois après la 0.6.0) ; 0.4.x reçoit les
-  correctifs critiques jusqu'au 23 février 2027 ; les versions plus anciennes ne sont plus maintenues. Les versions
-  publiées sont des **démos**, pas encore la version finale avec le modèle dédié.
+- **Versions** : 0.6.x est maintenue (correctifs de sécurité jusqu'à 3 mois après la 0.7.0) ; 0.5.x reçoit les
+  correctifs critiques jusqu'au 3 mars 2027, 0.4.x jusqu'au 23 février 2027 ; les versions plus anciennes ne sont plus
+  maintenues. Les versions publiées sont l'**édition démo** : modèles d'IA publics uniquement, jamais le modèle de
+  commandes entraîné d'OpenBridge ; l'édition complète tourne depuis les sources.
 - **Plateformes** : Windows 10/11 x64 (téléchargement prêt à l'emploi), Linux et macOS depuis les sources, Companion
   Android 0.13.0, Home Assistant, modèles locaux via Ollama.
 - **Aide** : issues GitHub (au mieux), politique de sécurité (accusé de réception sous 72 h), e-mail pour les

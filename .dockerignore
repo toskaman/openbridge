@@ -1,0 +1,13 @@
+# Only what the Dockerfile copies is needed; keep the build context small.
+*
+!src/
+!config/
+!docs/schemas/
+!docs/evidence/demo-replay-s5-s5b.json
+!LICENSE
+!LICENSES/
+!README.md
+!CHANGELOG.md
+!SECURITY.md
+!pyproject.toml
+**/__pycache__

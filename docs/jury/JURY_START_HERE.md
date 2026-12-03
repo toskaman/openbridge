@@ -46,7 +46,7 @@ python -m src.cli judge demo           # offline demo → DEMO_COMPLETE
 python -m src.server                   # → http://127.0.0.1:18765
 ```
 
-Submitted revision: release tag v0.3.2 (docs-only over v0.3.1: official video re-voiced with Meta MMS-TTS, https://youtu.be/TZaxCcRmrLQ; video-link commit on v0.3.0 `a413829`; content freeze `7d74757`, merge #188; full SHAs in docs/submission/FINAL_SUBMISSION.md; count history: 2115 main-line-era / 2132 jury-final / 2378 absolute-final). See the [compliance checklist](COMPLIANCE_CHECKLIST.md) line-in-sand.
+Submitted revision: release tag v0.3.2 (docs-only over v0.3.1: official video re-voiced with Meta MMS-TTS, https://youtu.be/TZaxCcRmrLQ; video-link commit on v0.3.0 `a413829`; content freeze `7d74757`, merge #188; full SHAs in docs/archive/submission/FINAL_SUBMISSION.md; count history: 2115 main-line-era / 2132 jury-final / 2378 absolute-final). See the [compliance checklist](COMPLIANCE_CHECKLIST.md) line-in-sand.
 
 No hardware? The offline demo, fixtures, and browser smokes reproduce the safe
 subset. With hardware: [QUICKSTART](../QUICKSTART.md). With models:
@@ -58,7 +58,7 @@ subset. With hardware: [QUICKSTART](../QUICKSTART.md). With models:
 - [Verified capabilities](VERIFIED_CAPABILITIES.md) — scenario-by-scenario verdicts
 - [Hardware matrix](../HARDWARE_TEST_MATRIX.md) + [registry](../DEVICE_EVIDENCE.json) — 37 rows
 - [Benchmark status](../benchmark/STATUS.md) + [model usage](../MODEL_USAGE_AND_EVALUATION.md)
-- [Release evidence](../RELEASE_EVIDENCE.md) · [release status](../RELEASE_STATUS.md)
+- [Release evidence](../archive/RELEASE_EVIDENCE.md) · [release status](../archive/RELEASE_STATUS.md)
 - [Compliance checklist](COMPLIANCE_CHECKLIST.md) — portal items marked OPEN stay OPEN
 - [Final storyboard](DEMO_STORYBOARD_FINAL.md) · [narration](DEMO_NARRATION.md) · [capture checklist](VIDEO_CAPTURE_CHECKLIST.md)
 

@@ -17,7 +17,7 @@ untested and unsupported). Use `python3` where a guide writes
   with orphan check) on 6 hosted targets — `windows-2025`, `ubuntu-24.04`,
   `macos-15-intel`, `macos-26`, `ubuntu-24.04-arm`, `windows-11-arm` — plus a
   Debian container. Latest green run and per-target evidence are referenced
-  from [RELEASE_STATUS.md](RELEASE_STATUS.md).
+  from [RELEASE_STATUS.md](archive/RELEASE_STATUS.md).
 - Browser CI: Playwright Chromium on Ubuntu plus Chromium and WebKit on
   macOS (`tests/e2e/*_smoke.py`).
 - `android.yml`: Companion APK build and device/emulator checks.

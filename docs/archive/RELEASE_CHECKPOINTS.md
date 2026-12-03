@@ -1,11 +1,11 @@
 # Archived release checkpoints
 
-Historical snapshots only. Use [current release status](../RELEASE_STATUS.md) for current work. Original files remain in Git at `dfaf972819aae68e25e2533ffaa8da985a5c71a8` and in the targeted cleanup backup. Relative links are rebased; old claims, counts, branch names and service states remain historical.
+Historical snapshots only. Use [current release status](RELEASE_STATUS.md) for current work. Original files remain in Git at `dfaf972819aae68e25e2533ffaa8da985a5c71a8` and in the targeted cleanup backup. Relative links are rebased; old claims, counts, branch names and service states remain historical.
 
 
 ---
 
-## Source snapshot: `docs/RELEASE_STATUS.md`
+## Source snapshot: `docs/archive/RELEASE_STATUS.md`
 
 Original Git blob SHA-256: `407d7ff55e868be61f48234cd0b1883ab8a1c5c8266f2d496358dc986a3b4ffe`. [Original source](https://github.com/toskaman/openbridge/blob/dfaf972819aae68e25e2533ffaa8da985a5c71a8/docs/RELEASE_STATUS.md).
 
@@ -15,7 +15,7 @@ Original Git blob SHA-256: `407d7ff55e868be61f48234cd0b1883ab8a1c5c8266f2d496358
 
 The [complete handover](../release/COMPLETE_HANDOVER.md) and [Watch control report](../release/WATCH_CONTROL_ACCEPTANCE.md) are contributor-recorded demonstrations with explicit provenance and acceptance limits. Earlier partial runs remain available. The original repeated-action cause is still unproven. Claude's main application theme is retained; historical Meta design contributions remain attributed in their original scope.
 
-Open gates are enumerated in the [current backlog](../RELEASE_STATUS.md): PR #56 persistence fixes, frozen unseen evaluation, hardware cleanup/edge-case confirmation, coordinated reload and participant submission. No submission or organizer acceptance is claimed. No video work is authorized.
+Open gates are enumerated in the [current backlog](RELEASE_STATUS.md): PR #56 persistence fixes, frozen unseen evaluation, hardware cleanup/edge-case confirmation, coordinated reload and participant submission. No submission or organizer acceptance is claimed. No video work is authorized.
 
 The following dated checkpoints are historical, including their test counts, model-run progress and main-theme descriptions.
 
@@ -23,7 +23,7 @@ The following dated checkpoints are historical, including their test counts, mod
 
 # Current release evidence update — 27 October 2026
 
-Current prioritized work and ownership: [remaining work](../RELEASE_STATUS.md). Latest source audit: `038f463` (including Watch7/Blackview evidence); older checkpoint counts and revisions below remain historical.
+Current prioritized work and ownership: [remaining work](RELEASE_STATUS.md). Latest source audit: `038f463` (including Watch7/Blackview evidence); older checkpoint counts and revisions below remain historical.
 
 This update supersedes conflicting historical checkpoints below. Integration base: `437dfa3`; newer runtime work is preserved, not re-authored here. Final verification of this base is being recorded separately.
 
@@ -68,7 +68,7 @@ Hosted requests require a fresh eligible promotional-credit observation, a $0.10
 
 **No videos, recordings, video edits or renders until a new explicit owner request, even after project completion.** Historical video receipts remain historical evidence and do not authorize production. No desktop keyboard/mouse automation. New public content and user interfaces must be English. Hardware/backend/Companion/permission/transaction/recovery implementation remains runtime-owner-owned under the mission split.
 
-[Known limitations](../KNOWN_LIMITATIONS.md), [risk register](../RISK_REGISTER.md) and [device scope](../DEVICE_SCOPE.md) preserve the limits of the demonstrated core. Older audit/spec/plan documents and the [README history](../README_HISTORY.md) are historical context, not a live backlog. The original Markdown audit describes its audited revision and is not a freshly rerun acceptance report.
+[Known limitations](../KNOWN_LIMITATIONS.md), [risk register](../RISK_REGISTER.md) and [device scope](../DEVICE_SCOPE.md) preserve the limits of the demonstrated core. Older audit/spec/plan documents and the [README history](README_HISTORY.md) are historical context, not a live backlog. The original Markdown audit describes its audited revision and is not a freshly rerun acceptance report.
 
 
 ---

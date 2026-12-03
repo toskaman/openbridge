@@ -73,9 +73,12 @@ class MetaOnlyNetworkTrace(unittest.TestCase):
 
     def test_a_non_meta_destination_would_be_caught(self):
         import urllib.request
+        # A direct opener (no proxy): with HTTPS_PROXY set, urlopen would connect to the proxy instead and the
+        # destination would never reach the socket layer this test records.
+        direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         with Trace() as t:
             with self.assertRaises(Exception):
-                urllib.request.urlopen('https://api.example-non-meta.test/v1', timeout=1)
+                direct.open('https://api.example-non-meta.test/v1', timeout=1)
         self.assertIn(('api.example-non-meta.test', 443), t.seen)
         self.assertNotIn(('api.example-non-meta.test', 443), ALLOWED)
 

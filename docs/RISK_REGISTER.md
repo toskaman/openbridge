@@ -1,13 +1,13 @@
 # Current risks
 
-Updated 23 Nov 2026. The 27 Oct snapshot is kept below for history.
+Updated 3 Dec 2026 (row 2: CPace now required by default). Full threat model: [THREAT_MODEL.md](THREAT_MODEL.md). The 27 Oct snapshot is kept below for history.
 
 | # | Risk | Mitigation today | Next step |
 |---|---|---|---|
 | 1 | **Hardware diversity.** Real-hardware evidence covers a few devices (Xiaomi and Blackview phones, one Android TV, a Galaxy Watch7, a Tuya vacuum, a Freebox, Windows PCs). Other vendors may behave differently. | Adapters fail closed; every action is read back and reported as unverified when it cannot be confirmed. | Partner hardware; real Zigbee / Matter devices through Home Assistant ([procedure](HOME_ASSISTANT.md#test-with-your-real-devices)). |
-| 2 | **Old Companions pair with the legacy code derivation**, which a recorded pairing exposes to offline guessing. | CPace pairing in Companion 0.13.0; legacy pairings are labelled `legacy-v1` with a warning; `OPENBRIDGE_PAIRING_REQUIRE_PAKE=1` refuses them. | Reinstall Companion 0.13.0 on every device, re-pair, then make CPace mandatory by default. |
+| 2 | **Old Companions pair with the legacy code derivation**, which a recorded pairing exposes to offline guessing. | CPace pairing since Companion 0.13.0, now **required by default**: legacy pairing is refused unless the owner sets `OPENBRIDGE_PAIRING_ALLOW_LEGACY=1` for one too-old Companion ([relay.py](../src/fabric/relay.py)). Relays paired earlier keep their keys and stay labelled `legacy-v1`. | Reinstall a current Companion on every device and re-pair the remaining `legacy-v1` relays. |
 | 3 | **BridgeWindows v4 is authenticated but not encrypted** on the LAN. | PSK of 16+ characters, mutual HMAC, specific LAN bind address, read-only allowlist. | v5 sealed transport (X25519 + AEAD), agent and master. |
-| 4 | **Local models are weak at planning**; the dedicated model is not shipped yet. | Safety never depends on the model: typed skills, consent per action, read-back, refusals by policy. | Dedicated model (v2 training in progress), then quantized serving through Ollama. |
+| 4 | **Local models are weak at planning**; the dedicated command model (`openbridge-intent` v4) only turns a sentence into one skill, planning stays on general models. | Safety never depends on the model: typed skills, consent per action, read-back, refusals by policy. | Keep planning on reviewed general models; measure the command model on each new device class ([AI training](AI_TRAINING.md)). |
 | 5 | **Large local models compete for one GPU.** | Pinned model registry, STT VRAM admission with CPU fallback, worker isolation. | Idle TTL for the STT worker. |
 | 6 | **Loopback isolation does not stop malicious software running as the same local user.** | Out of scope by design; secrets in the OS vault, never logged. | — |
 | 7 | **A compromised paired device can report false observations.** | Observations are observe-only and never trigger actions by themselves. | Cross-device corroboration for safety-relevant observations. |

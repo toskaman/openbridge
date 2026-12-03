@@ -121,7 +121,7 @@ every relative link validates. Start at `docs/jury/JURY_START_HERE.md`.
 Suggested reading map: README.md (pitch) → docs/jury/JURY_START_HERE.md
 (judge fast-track) → docs/QUICKSTART.md (run it) →
 docs/UNIVERSAL_DEVICE_ARCHITECTURE.md (design) →
-docs/jury/VERIFIED_CAPABILITIES.md (verdicts) → docs/RELEASE_EVIDENCE.md
+docs/jury/VERIFIED_CAPABILITIES.md (verdicts) → docs/archive/RELEASE_EVIDENCE.md
 (index) → docs/KNOWN_LIMITATIONS.md (limits) →
 docs/jury/COMPLIANCE_CHECKLIST.md (hackathon gates) →
 docs/jury/DEMO_STORYBOARD_FINAL.md + DEMO_NARRATION.md +

@@ -48,6 +48,21 @@ def rig(tmp):
 
 
 class PlaceFile(unittest.TestCase):
+    LAN = '192.168.1.20'
+
+    def setUp(self):
+        # The pull portal listens on the PC's private LAN address. Give it a fixed one and serve it on loopback, so
+        # the tests do not depend on the machine having a LAN interface (CI runners do; sandboxes and containers
+        # often do not). The portal still refuses anything but a private address, as in production.
+        from http.server import ThreadingHTTPServer
+        from unittest import mock
+        from src.fabric import apk_portal
+        for p in (mock.patch('src.fabric.mdns.lan_interface_ip', return_value=self.LAN),
+                  mock.patch.object(apk_portal, 'ThreadingHTTPServer',
+                                    lambda _addr, handler: ThreadingHTTPServer(('127.0.0.1', 0), handler))):
+            p.start()
+            self.addCleanup(p.stop)
+
     def test_blocked_without_full_control(self):
         import tempfile
         from pathlib import Path
@@ -87,7 +102,9 @@ class PlaceFile(unittest.TestCase):
 
             def agent_dl(command, shell, timeout_s):
                 m = re.search(r"Invoke-WebRequest -Uri '(http://[^']+)'", command)
-                with urllib.request.urlopen(m.group(1), timeout=10) as r:
+                url = m.group(1).replace(self.LAN, '127.0.0.1')   # the portal is served on loopback in tests
+                direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                with direct.open(url, timeout=10) as r:
                     got = r.read()
                 self.assertEqual(shell, 'powershell')
                 out = hashlib.sha256(got).hexdigest()

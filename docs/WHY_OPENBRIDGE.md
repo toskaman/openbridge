@@ -75,7 +75,7 @@ These capabilities are **implemented and covered by automated tests**. What they
 
 **New: your messages, TV and vacuum on ENGO glasses.** Discord, Telegram and SMS slide into view; a wave moves through a TV remote, the vacuum and voice commands spoken into the phone. Nothing acts before a one-time grant on the PC ([ENGO glasses](GLASSES.md)).
 
-**Next integrations on the roadmap:** [ENGO / ActiveLook HUD glasses](partners/ENGO.md) (hardware on its way) · native Matter · ESPHome · OpenWrt · FRITZ!Box · more TVs, wearables, robots and EV / automotive interfaces.
+**Next integrations on the roadmap:** [ENGO / ActiveLook HUD glasses](partners/ENGO.md) (on the bench since 26 Nov 2026; [industrial screens](INDUSTRIAL_HUD.md)) · native Matter · ESPHome · OpenWrt · FRITZ!Box · more TVs, wearables, robots and EV / automotive interfaces.
 
 <details>
 <summary><b>More screenshots</b></summary>

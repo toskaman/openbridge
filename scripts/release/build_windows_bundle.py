@@ -2,7 +2,8 @@
 
     python scripts/release/build_windows_bundle.py --out dist/OpenBridge-Windows-x64.zip [--smoke]
 
-Contents: the tracked application files (code, configuration, tests, text docs; no media), the official Python
+Contents (demo edition, see src/runtime/edition.py): the tracked application files (code, configuration, tests, text
+docs; no media) plus an EDITION file, the official Python
 "embeddable package" for Windows x64 from python.org, and double-click launchers. The Python archive's SHA-256 is
 recorded in BUILD.json; pass --python-sha256 to require a known value. --smoke runs the offline demo with the
 embedded Python before zipping (Windows only). Standard library only.
@@ -116,6 +117,7 @@ def build(out, version, python_zip=None, python_sha256=None, smoke=False):
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / rel, dst)
         (stage / 'BUILD.json').write_text(json.dumps({'git_rev': git_rev()}), encoding='utf-8')
+        (stage / 'EDITION').write_text('demo\n', encoding='ascii')   # public download = demo edition (src/runtime/edition.py)
 
         py_zip = tmp / 'python.zip'
         fetch_python(version, py_zip, python_zip)
