@@ -4,6 +4,8 @@ The newest changes first. Planned work is in the [roadmap](ROADMAP.md).
 
 ## Unreleased
 
+- 🧭 README (EN/FR) opens with one sentence on the problem and six feature lines; the three intro paragraphs they replace are gone. New 1280×640 social preview image `docs/assets/readme/social-preview.png` (name, logo, one line on what it does), set as the repository link preview.
+
 ## v0.6.0: 3 December 2026
 
 Everything below shipped since 0.5.0. Hardware partners: ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow,

@@ -9,16 +9,19 @@
 
 <p align="center"><sub><a href="README.md">Read in English</a> · <a href="https://toskaman.github.io/openbridge/">Site web</a></sub></p>
 
+**Le problème :** chaque marque enferme ses appareils dans sa propre appli, donc ce que vous possédez déjà ne peut pas fonctionner ensemble et les commandes que vous voulez n'existent pas.
+
+- 🗣️ **De nouvelles commandes en une phrase.** « Mets les boutons de l'aspirateur sur la TV », « fais de ma montre une télécommande » : OpenBridge le construit avec vos appareils.
+- 🏠 **Tourne chez vous.** Un petit modèle d'IA tourne sur un PC chez vous. Pas besoin de compte cloud.
+- ✅ **Vous gardez la main.** Il attend votre accord, vérifie sur l'appareil que c'est fait, et peut l'annuler exactement.
+- 🔒 **Des limites dures.** Des règles fixes dans le code refusent serrures et alarmes, quoi que dise l'IA.
+- 🔌 **Marche avec ce que vous avez.** Téléphones, TV et montres Android, Home Assistant, MQTT, routeurs, lunettes ENGO, PC.
+- 📦 **Installation en une commande.** Windows, Linux, macOS ou Docker. Open source (AGPL-3.0).
+
 <p align="center">
   <a href="https://youtu.be/EU9ymzJjFwE" title="Voir le film OpenBridge sur YouTube"><img src="docs/assets/readme/film-poster.jpg" width="100%" alt="Voir le film OpenBridge (3 min) sur YouTube"></a>
   <br><sub><b><a href="https://youtu.be/EU9ymzJjFwE">Voir le film</a></b> (3 min, YouTube, en anglais)</sub>
 </p>
-
-Votre TV reçoit des boutons pour l'aspirateur robot. Votre montre devient une télécommande pour la TV. Les marques ne l'ont jamais prévu ; OpenBridge le fait avec les appareils que vous avez déjà.
-
-Demandez en une phrase, en français ou en anglais : « mets les boutons de l'aspirateur sur la TV ». OpenBridge attend votre accord, vérifie sur l'appareil que c'est fait, et peut l'annuler.
-
-Il tourne sur un PC chez vous, avec un petit modèle d'IA local. Des règles fixes dans le code décident de ce qui est permis : il ne déverrouillera jamais une porte et ne désarmera jamais une alarme.
 
 Je le développe seul et je le teste sur mes propres appareils : [voir ce qui marche sur du vrai matériel](#prouvé-sur-du-vrai-matériel). Vous l'avez essayé avec autre chose ? [Dites-moi ce qui casse](https://github.com/toskaman/openbridge/issues).
 
@@ -95,15 +98,16 @@ Documentation (en anglais) : [démarrage rapide](docs/QUICKSTART.md), [tutoriels
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-03 17:50` **Le README dit enfin quel problème OpenBridge résout.** Une phrase sur le problème et six lignes sur ce qu'il fait, tout en haut, et les liens vers le dépôt affichent maintenant une vraie image d'aperçu au lieu de la carte GitHub par défaut. [Image d'aperçu](docs/assets/readme/social-preview.png)
 - `2026-12-03 15:27` **OpenBridge 0.6.0 : installation en une commande.** Windows, Linux, macOS ou Docker, testée sur des machines neuves en CI. Les téléchargements sont l'édition démo (modèles d'IA publics uniquement, jamais le modèle entraîné d'OpenBridge) ; l'édition complète tourne depuis les sources. Aussi : un [modèle de menaces](docs/THREAT_MODEL.md), les [permissions](docs/PERMISSIONS.md), un [guide de contribution](CONTRIBUTING.md), l'[architecture](docs/ARCHITECTURE.md) et une doc plus claire. [Journal](CHANGELOG.md)
 - `2026-12-03 11:15` **Nouveau partenaire matériel : LattePanda by DFRobot.** L'équipe LattePanda nous offre une [LattePanda 3 Delta](https://www.lattepanda.com/lattepanda-3-delta) (Intel N5105, Wi-Fi 6, Bluetooth 5.2, coprocesseur Arduino) pour le banc de test : les lunettes ENGO sur son propre Bluetooth au lieu du relais téléphone, et une petite passerelle de site pour les écrans industriels. Matériel en route. [Page partenaire](docs/partners/LATTEPANDA.md)
 - `2026-12-03 01:30` **Vraies images au lieu de l'émulateur pour les écrans industriels.** Le guide et le dossier ENGO montrent maintenant des images filmées sur une vraie ENGO 3 Photochromic ; les vidéos de démo montrent les vraies lunettes à côté du scénario. Correctif trouvé sur la vraie paire : le libellé DANGER ne passe plus sous la barre latérale clignotante. [Guide](docs/INDUSTRIAL_HUD.md)
 - `2026-12-03 00:58` **Écrans industriels filmés sur une vraie ENGO 3.** Les quatre démos (alarme machine, chariot avec SANS SIGNAL, consignation, messages du site) ont tourné sur une ENGO 3 Photochromic via le lien téléphone et ont été filmées à travers le verre ; les double taps venaient du PC, le porteur tenait la caméra. [Preuve](docs/evidence/engo3-industrial-03dec.md) · [vidéos](https://github.com/toskaman/openbridge-industrial-hud/tree/main/docs/media/real)
-- `2026-12-02 23:40` **Écrans industriels sur les lunettes ENGO.** Alarmes machine acquittées d'un double tap, chariots en approche (avec SANS SIGNAL quand une balise se tait) et procédures de consignation suivies pas à pas avec un rapport horodaté. Les systèmes du site envoient de courts messages JSON en MQTT, par webhook HTTP ou en Modbus TCP ; chaque réponse leur revient. Montré dans l'émulateur HUD Studio, pas encore filmé sur la vraie paire. `openbridge glasses run --site`. [Guide](docs/INDUSTRIAL_HUD.md) · [kit de démo et vidéos](https://github.com/toskaman/openbridge-industrial-hud)
 
 <details>
 <summary>Mises à jour précédentes</summary>
 
+- `2026-12-02 23:40` **Écrans industriels sur les lunettes ENGO.** Alarmes machine acquittées d'un double tap, chariots en approche (avec SANS SIGNAL quand une balise se tait) et procédures de consignation suivies pas à pas avec un rapport horodaté. Les systèmes du site envoient de courts messages JSON en MQTT, par webhook HTTP ou en Modbus TCP ; chaque réponse leur revient. Montré dans l'émulateur HUD Studio, pas encore filmé sur la vraie paire. `openbridge glasses run --site`. [Guide](docs/INDUSTRIAL_HUD.md) · [kit de démo et vidéos](https://github.com/toskaman/openbridge-industrial-hud)
 - `2026-12-02 19:40` **Nouvelle page « Essayer ».** La [simulation dans le navigateur](https://toskaman.github.io/openbridge/try.html?lang=fr) explique maintenant ce que fait OpenBridge, propose une visite guidée, allume chaque étape (demander, planifier, approuver, agir, vérifier) au moment où elle se produit, et ajoute des appareils animés, des scénarios de sécurité à lancer en un clic, une comparaison simulation / réel et une FAQ. Toujours sans réseau ni traceur.
 - `2026-12-02 17:15` **Page d'installation pour les nouveaux appareils.** Ouvrez une seule adresse sur un nouveau portable, PC, Raspberry Pi ou appareil Android : OpenBridge le reconnaît grâce à son navigateur (Windows 64 bits, ARM64, XP/7, Linux, Android) et propose le bon agent ou le Companion. Rien à taper : acceptez l'ordinateur sur votre PC OpenBridge (le même code s'affiche des deux côtés) et l'agent se connecte tout seul. Les appareils découverts sans client la proposent en premier, et un appareil qui ouvre la page apparaît dans Connecter un appareil. `openbridge install-page`. [Guide](docs/INSTALL_PAGE.md)
 - `2026-12-02 15:15` **Nouveau partenaire matériel : Sawatell.** Sawatell (Poitiers), spécialiste de la domotique, de la sécurité connectée et de l'IoT, nous envoie un Shelly H&T Gen3 (température et humidité en Wi-Fi), un SONOFF SNZB-02LD (sonde de température Zigbee étanche) et un SONOFF SNZB-06P (capteur de présence Zigbee) pour le banc de test. [Page partenaire](docs/partners/SAWATELL.md)
