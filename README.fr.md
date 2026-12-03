@@ -65,7 +65,9 @@ Documentation (en anglais) : [démarrage rapide](docs/QUICKSTART.md), [tutoriels
   <a href="https://www.ssk.cn/"><img src="docs/assets/partners/ssk.png" height="38" alt="SSK Technology"></a>
   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
   <a href="https://sawatell.shop/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/sawatell-plate.png"><img src="docs/assets/partners/sawatell.png" height="38" alt="Sawatell"></picture></a>
-  <br><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4,3 pouces</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE Indoor Monitor I-9PSL</a> · <a href="https://szboxking.com">ChinaPC</a> W6 mini PC + ZBDongle-E · <a href="https://www.ssk.cn/">SSK</a> NVMe/SATA docking station · <a href="https://sawatell.shop/">Sawatell</a> Shelly H&amp;T Gen3 + SONOFF SNZB-02LD + SNZB-06P</sub>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="https://www.lattepanda.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/lattepanda-white.svg"><img src="docs/assets/partners/lattepanda-black.svg" height="38" alt="LattePanda by DFRobot"></picture></a>
+  <br><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4,3 pouces</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE Indoor Monitor I-9PSL</a> · <a href="https://szboxking.com">ChinaPC</a> W6 mini PC + ZBDongle-E · <a href="https://www.ssk.cn/">SSK</a> NVMe/SATA docking station · <a href="https://sawatell.shop/">Sawatell</a> Shelly H&amp;T Gen3 + SONOFF SNZB-02LD + SNZB-06P · <a href="https://www.lattepanda.com/">LattePanda</a> by <a href="https://www.dfrobot.com/">DFRobot</a> <a href="https://www.lattepanda.com/lattepanda-3-delta">LattePanda 3 Delta</a></sub>
 </p>
 <!-- partners:end -->
 
@@ -75,6 +77,7 @@ Documentation (en anglais) : [démarrage rapide](docs/QUICKSTART.md), [tutoriels
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-03 11:15` **Nouveau partenaire matériel : LattePanda by DFRobot.** L'équipe LattePanda nous offre une [LattePanda 3 Delta](https://www.lattepanda.com/lattepanda-3-delta) (Intel N5105, Wi-Fi 6, Bluetooth 5.2, coprocesseur Arduino) pour le banc de test : les lunettes ENGO sur son propre Bluetooth au lieu du relais téléphone, et une petite passerelle de site pour les écrans industriels. Matériel en route. [Page partenaire](docs/partners/LATTEPANDA.md)
 - `2026-12-03 01:30` **Vraies images au lieu de l'émulateur pour les écrans industriels.** Le guide et le dossier ENGO montrent maintenant des images filmées sur une vraie ENGO 3 Photochromic ; les vidéos de démo montrent les vraies lunettes à côté du scénario. Correctif trouvé sur la vraie paire : le libellé DANGER ne passe plus sous la barre latérale clignotante. [Guide](docs/INDUSTRIAL_HUD.md)
 - `2026-12-03 00:58` **Écrans industriels filmés sur une vraie ENGO 3.** Les quatre démos (alarme machine, chariot avec SANS SIGNAL, consignation, messages du site) ont tourné sur une ENGO 3 Photochromic via le lien téléphone et ont été filmées à travers le verre ; les double taps venaient du PC, le porteur tenait la caméra. [Preuve](docs/evidence/engo3-industrial-03dec.md) · [vidéos](https://github.com/toskaman/openbridge-industrial-hud/tree/main/docs/media/real)
 - `2026-12-02 23:40` **Écrans industriels sur les lunettes ENGO.** Alarmes machine acquittées d'un double tap, chariots en approche (avec SANS SIGNAL quand une balise se tait) et procédures de consignation suivies pas à pas avec un rapport horodaté. Les systèmes du site envoient de courts messages JSON en MQTT, par webhook HTTP ou en Modbus TCP ; chaque réponse leur revient. Montré dans l'émulateur HUD Studio, pas encore filmé sur la vraie paire. `openbridge glasses run --site`. [Guide](docs/INDUSTRIAL_HUD.md) · [kit de démo et vidéos](https://github.com/toskaman/openbridge-industrial-hud)
@@ -239,6 +242,10 @@ Chaque résultat a sa fiche dans le [registre des preuves](docs/DEVICE_EVIDENCE.
 
 <p align="center">
   <a href="https://sawatell.shop/"><img src="docs/assets/readme/partner-sawatell.svg" width="100%" alt="Official hardware partner: Sawatell, Shelly H&amp;T Gen3, SONOFF SNZB-02LD and SNZB-06P sensors for the OpenBridge test bench"></a>
+</p>
+
+<p align="center">
+  <a href="https://www.lattepanda.com/"><img src="docs/assets/readme/partner-lattepanda.svg" width="100%" alt="Official hardware partner: LattePanda by DFRobot, LattePanda 3 Delta x86 single-board computer for the OpenBridge test bench"></a>
 </p>
 
 <p align="center"><a href="docs/partners/HARDWARE_PARTNERS.md">En savoir plus sur nos partenaires →</a></p>
