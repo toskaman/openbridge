@@ -4,6 +4,7 @@ The newest changes first. Planned work is in the [roadmap](ROADMAP.md).
 
 ## Unreleased
 
+- 📰 README "What's new" (EN/FR) trimmed to the 5 newest entries; everything older stays under "Older updates", full history in this CHANGELOG.
 - 🤝 **New hardware partner: [LattePanda by DFRobot](https://www.lattepanda.com/).** A [LattePanda 3 Delta](https://www.lattepanda.com/lattepanda-3-delta) sponsored for the test bench (ENGO link over its own Bluetooth 5.2, site gateway for the industrial HUD, Arduino inputs). Logo in the partner strip, banner, partner page, commitments and website. [Partner page](docs/partners/LATTEPANDA.md)
 - 🖼️ **Industrial screens: real ENGO 3 footage replaces the emulator renders** in `docs/INDUSTRIAL_HUD.md` and ENGO dossier 27 (`docs/img/industrial_screens.jpg`, filmed 3 Dec 2026). Fix from the real pair (ENGO, ActiveLook by Microoled): the proximity state label (DANGER) is kept 12 px clear of the flashing side bar, which cut its last letter.
 - 🎥 **Industrial screens on a real ENGO 3 Photochromic (ENGO, ActiveLook by Microoled)**: the four demos shown and filmed through the lens over the phone link on 3 Dec 2026 (alarm, forklift, procedure, connector; 0 dropped frames). Taps sent by the control port; temple tap on these screens still to verify. [docs/evidence/engo3-industrial-03dec.md](docs/evidence/engo3-industrial-03dec.md)
