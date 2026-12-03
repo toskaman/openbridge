@@ -9,12 +9,13 @@ Status legend: 🟢 shipped · 🟡 in progress · 🔵 next · ⚪ later / conc
 
 | | Item | Status |
 |---|---|---|
-| 🕶️ | **ENGO smart glasses (ActiveLook):** move from emulator-validated to real-hardware-validated. Run the 38 HUD features, the 82 tests and the latency / battery benchmarks on the physical pair. | 🟡 glasses on their way |
+| 🕶️ | **ENGO smart glasses (ActiveLook):** the real ENGO 3 Photochromic is on the bench: Bluetooth link, menus, notifications and the VoiceAI Oracle tested on 26-27 Nov 2026, the industrial screens filmed on 3 Dec 2026 ([evidence](docs/evidence/engo3-industrial-03dec.md)). Next: the wearer's own taps on camera, latency and battery benchmarks on the physical pair. | 🟡 on the bench |
 | 🖥️ | **Elecrow CrowPanel Advance 4.3 (ESP32-S3) + ESP32-H2:** OpenBridge control panel on the touch screen, then Matter / Thread tests, published as [notes for Elecrow](docs/partners/elecrow/ESP32-H2_MATTER_THREAD.md). [Partner page](docs/partners/ELECROW.md) | 🟡 in progress |
 | 📊 | **Public benchmark reports per device:** latency, success rate, refusal correctness, linked to CI runs. | 🟡 |
 | 🏠 | **Home Assistant bridge:** lights, plugs, thermostats, media players, blinds, locks and robots known to Home Assistant (Matter, Zigbee and Thread included), with consent, read-back and exact Undo. [Guide](docs/HOME_ASSISTANT.md) | 🟢 shipped, verified on a real Home Assistant (demo devices) |
 | 🧰 | **Partner integration kit:** `openbridge partner new` scaffolds an adapter, an emulator and passing tests. [Guide](docs/INTEGRATE_YOUR_DEVICE.md) | 🟢 shipped |
 | 🤝 | **Partner program:** one adapter, one emulator and one test suite per partner device, with a verified compatibility report. | 🟡 open |
+| 📥 | **Install in one command** (Windows, Linux, macOS, Docker), tested on fresh machines in CI; public downloads run the demo edition (public models only). [Contributing](CONTRIBUTING.md) | 🟢 shipped in 0.6.0 |
 
 ## Everyday use: install, first steps, clear feedback
 
@@ -28,12 +29,12 @@ What makes OpenBridge easy to start and pleasant to live with. Tracked as GitHub
 | 🔎 | **Automatic read-only probe after discovery** (volume range, apps, screen): features are ready without a manual step | 🟢 shipped |
 | 📚 | **Task tutorials** with real screenshots ([docs/tutorials](docs/tutorials/README.md)) | 🟢 first four |
 | 🧪 | **Nightly hardware bench**: install the APK, apply a screen, press, screenshot, compare, on a real phone through the Windows bridge | 🟡 script shipped, schedule next |
-| 🔗 | **QR-code pairing**: the PC shows a QR, the Companion scans it (no code typing) | 🔵 next |
-| 📦 | **Signed Companion releases** on GitHub Releases, then F-Droid | 🔵 next |
+| 🔗 | **QR-code pairing**: the PC shows a QR, the Companion scans it (no code typing) | 🟢 shipped (Companion 0.17) |
+| 📦 | **Signed Companion releases** on GitHub Releases, then F-Droid | 🟡 release workflow shipped, F-Droid next |
 | 📺 | **Layout v3 on Android TV and Wear OS hardware** (rendered, D-pad and round-screen runs) | 🔵 next, hardware on hand |
-| 🗂️ | **Device profiles as JSON** (recipes per model without Python), contributed by the community | 🔵 next |
+| 🗂️ | **Device profiles as JSON** (recipes per model without Python), contributed by the community | 🟢 shipped ([guide](docs/DEVICE_PROFILES.md)) |
 | 📡 | **Google Cast and DLNA media** for the TVs and speakers discovery already sees (SSDP / mDNS) | 🔵 next |
-| 🆕 | **"What's new" inside the app** (PC and Companion) | 🔵 next |
+| 🆕 | **"What's new" inside the app** (PC and Companion) | 🟢 shipped |
 
 ## Next
 
@@ -55,7 +56,7 @@ composer, adaptive routing, device diagnostics, portable dashboards (see the [RE
 |---|---|---|
 | 📡 | **OpenBridge without a PC:** devices use each other directly through a made-to-measure, self-updating client and an OpenBridge server over the internet. [Concept](docs/concepts/PC_LESS_OPENBRIDGE.md) | ⚪ concept |
 | 🚗 | Mobility: EV chargers, automotive and e-bike interfaces | ⚪ |
-| 🏭 | Industry: gateways and test benches | ⚪ |
+| 🏭 | Industry: gateways and test benches. First step shipped: [industrial HUD](docs/INDUSTRIAL_HUD.md) on ENGO glasses (MQTT, HTTP webhook, Modbus TCP read-only); next: a site gateway on the LattePanda 3 Delta | 🟡 |
 
 ## What partners can influence
 

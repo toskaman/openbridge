@@ -18,7 +18,7 @@ fields below use event-page-verified facts + release artifacts.
 - Repository: https://github.com/toskaman/openbridge
 - Submitted revision: release tag v0.3.1 (video-link commit on v0.3.0
   `a413829`; content freeze `7d74757`, merge #188;
-  full SHAs in docs/submission/FINAL_SUBMISSION.md; owner enters the exact
+  full SHAs in docs/archive/submission/FINAL_SUBMISSION.md; owner enters the exact
   SHA in the portal (v0.2.0 tag retired 09-Nov-2026); attach app/evidence/media packs).
 - License at the submitted revision: PolyForm Strict 1.0.0 (owner PR #170
   merged 01-Nov; see docs/LICENSING.md) + the

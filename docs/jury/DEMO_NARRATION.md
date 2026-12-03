@@ -26,7 +26,7 @@ slow, calm delivery; let the screens breathe.
   or drop the beat) — never voice over a claim the footage doesn't show.
 - Numbers spoken on air must match the committed evidence at record time
   (suite count, registry rows, run ids); re-verify against
-  [RELEASE_STATUS.md](../RELEASE_STATUS.md) on recording day.
+  [RELEASE_STATUS.md](../archive/RELEASE_STATUS.md) on recording day.
 
 ## Provenance overlays (beats 2–6, lower third)
 

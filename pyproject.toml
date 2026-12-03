@@ -1,0 +1,64 @@
+# OpenBridge packaging metadata.
+#
+# The runtime is Python standard library only, so OpenBridge also runs straight from a clone
+# (`python -m src.cli demo`). This file adds the `openbridge` and `openbridge-server` commands:
+#
+#     python -m pip install -e .          # from a clone (editable: the code stays in the clone)
+#
+# Use the editable install: the application reads files that live next to the code (config/, docs/schemas/),
+# so a regular wheel install is not supported yet. The public one-command installers and the Docker image
+# install the demo edition instead (see scripts/install/ and Dockerfile).
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openbridge"
+dynamic = ["version"]
+description = "Local, owner-approved control of the devices you already own: new controls across your TV, watch, phone, glasses and smart home, with read-back and exact undo."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "AGPL-3.0-only"
+license-files = ["LICENSE", "LICENSES/*"]
+authors = [{ name = "Jordy Cuvelier", email = "info@lepcpro.fr" }]
+keywords = ["home-automation", "smart-home", "iot", "smart-glasses", "activelook", "local-ai", "device-control"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Web Environment",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Home Automation",
+]
+dependencies = []  # standard library only
+
+[project.optional-dependencies]
+# Same pins as requirements-optional.txt.
+ble = ["bleak==3.0.2"]
+tuya = ["tinytuya==1.20.0"]
+hud = ["pillow==12.2.0"]
+all = ["bleak==3.0.2", "tinytuya==1.20.0", "pillow==12.2.0"]
+
+[project.scripts]
+openbridge = "src.cli:main"
+openbridge-server = "src.server:main"
+
+[project.urls]
+Homepage = "https://toskaman.github.io/openbridge/"
+Source = "https://github.com/toskaman/openbridge"
+Changelog = "https://github.com/toskaman/openbridge/blob/main/CHANGELOG.md"
+Issues = "https://github.com/toskaman/openbridge/issues"
+Security = "https://github.com/toskaman/openbridge/blob/main/SECURITY.md"
+
+[tool.setuptools.dynamic]
+version = { attr = "src.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["src*"]

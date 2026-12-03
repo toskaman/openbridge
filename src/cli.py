@@ -378,8 +378,17 @@ def require_consent(args, expected_hash, label):
 # ---------------- version / doctor / init ----------------
 
 def cmd_version(args):
-    return {'name': NAME, 'cli_version': CLI_VERSION, 'python': platform.python_version(),
+    from src import __version__
+    from src.runtime import edition
+    return {'name': NAME, 'version': __version__, 'edition': edition.current(), 'cli_version': CLI_VERSION,
+            'python': platform.python_version(),
             'platform': '%s %s' % (platform.system(), platform.machine()), 'core': 'ok'}
+
+
+def cmd_edition(args):
+    """Which edition runs (demo = public downloads, public models only; full = from source)."""
+    from src.runtime import edition
+    return edition.describe()
 
 
 def cmd_init(args):
@@ -433,7 +442,12 @@ def cmd_doctor(args):
 def official_model_status():
     """OpenBridge's own command model: installed, and the pinned version (digest)?"""
     from src.ai import own_model
+    from src.runtime import edition
     from src.runtime.nl_router import OllamaIntentTransport
+    if not edition.own_model_allowed():
+        return {'model': own_model.MODEL_ID, 'version': own_model.VERSION, 'edition': 'demo', 'installed': False,
+                'role': 'not part of the demo edition: the public Llama 3.2 3B (or no model) is used instead',
+                'install': None}
     up, models = tags_probe(own_model.ENDPOINT)
     present = own_model.MODEL_ID in models
     pinned = present and OllamaIntentTransport(own_model.MODEL_ID, own_model.ENDPOINT, digest=own_model.MODEL_DIGEST).ready()
@@ -451,7 +465,8 @@ def cmd_models_list(args):
         manifest = [{'model_id': m, 'endpoint': e} for m, e in sorted(registry.load())]
     except registry.RegistryInvalid:
         manifest = []
-    return {'official_command_model': official_model_status(),
+    from src.runtime import edition
+    return {'edition': edition.describe(), 'official_command_model': official_model_status(),
             'pinned': sorted(registry.BUILT_IN_MODELS), 'manifest': manifest,
             'paid_models_built_in': False, 'connected_ai': connected_ai(),
             'availability': {'local_fast': avail['local_fast'],
@@ -2668,6 +2683,10 @@ def cmd_judge_demo(args):
     verified = cmd_evidence_verify(args)
     steps.append({'step': 'evidence_verify', 'verified': verified['verified'],
                   'say': 'Evidence file verified: nothing was modified.'})
+    from src.runtime import edition
+    info = edition.describe()
+    steps.append({'step': 'edition', 'edition': info['edition'],
+                  'say': 'OpenBridge %s edition: %s.' % (info['edition'], info['models'])})
     verdict = 'DEMO_COMPLETE' if split['global'] == 'READY' else 'DEMO_BLOCKED'
     return {'steps': steps, 'verdict': verdict}
 
@@ -2863,6 +2882,7 @@ def build_parser():
         return leaf_parser
 
     leaf(subs, 'version', cmd_version, 'version')
+    leaf(subs, 'edition', cmd_edition, 'edition')
     leaf(subs, 'doctor', cmd_doctor, 'doctor')
     leaf(subs, 'init', cmd_init, 'init')
 

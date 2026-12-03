@@ -25,4 +25,4 @@ Lack of import references does not prove dead code: many `dev/` tools are standa
 
 ## Consolidated status paths
 
-The former `docs/REMAINING_WORK.md`, `docs/forge/WORK_STATUS.md` and `docs/jury/STATUS.md` are consolidated with earlier release snapshots in [the checkpoint archive](archive/RELEASE_CHECKPOINTS.md). Their current responsibilities belong to [release status and remaining work](RELEASE_STATUS.md). Links were migrated instead of keeping duplicate status pages.
+The former `docs/REMAINING_WORK.md`, `docs/forge/WORK_STATUS.md` and `docs/jury/STATUS.md` are consolidated with earlier release snapshots in [the checkpoint archive](archive/RELEASE_CHECKPOINTS.md). Their current responsibilities belong to [release status and remaining work](archive/RELEASE_STATUS.md). Links were migrated instead of keeping duplicate status pages.

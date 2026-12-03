@@ -60,7 +60,11 @@ def adb(run=subprocess.run):
 def models(fetch=None):
     fetch = fetch or (lambda url: json.loads(urllib.request.urlopen(url, timeout=2).read()))
     out = []
+    from src.runtime import edition
     for port, (model, digest, why) in MODELS.items():
+        if model == _OWN.MODEL_ID and not edition.own_model_allowed():
+            out.append(check(f'model:{model}', 'OPTIONAL_ABSENT', 'not part of the demo edition (public models only)'))
+            continue
         try:
             tags = fetch(f'http://127.0.0.1:{port}/api/tags')
         except Exception:

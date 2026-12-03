@@ -98,11 +98,15 @@ def _low(server):
     if t is None:
         from src.ai import own_model
         from src.ai.local_meta import MODEL_DIGEST
+        from src.runtime import edition
         from src.runtime.nl_router import OllamaIntentTransport, PreferredTransport, TIERS
         model, endpoint = TIERS['low']
-        t = server.command_low = PreferredTransport(
-            OllamaIntentTransport(own_model.MODEL_ID, own_model.ENDPOINT, digest=own_model.MODEL_DIGEST),
-            OllamaIntentTransport(model, endpoint, digest=MODEL_DIGEST))
+        public = OllamaIntentTransport(model, endpoint, digest=MODEL_DIGEST)
+        if not edition.own_model_allowed():
+            t = server.command_low = public   # demo edition: public Llama 3.2 3B only, never the own model
+        else:
+            t = server.command_low = PreferredTransport(
+                OllamaIntentTransport(own_model.MODEL_ID, own_model.ENDPOINT, digest=own_model.MODEL_DIGEST), public)
     return t
 
 

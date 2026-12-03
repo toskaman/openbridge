@@ -1,4 +1,4 @@
-# Cross-Device Workflow Composer (Campaign Two §4.3)
+# Cross-Device Workflow Composer
 
 Say what you want in plain words ("make the living room quiet"). A local Meta
 model proposes a bounded multi-device workflow from your devices' actual
@@ -7,7 +7,7 @@ existing DAG engine runs whatever the composer admits.
 
 ## The three stages
 
-1. **Propose (Meta, untrusted).** The model sees device labels, categories and
+1. **Propose (AI model, untrusted).** The model sees device labels, categories and
    candidate skills only — never device keys — and replies with 1–8 steps.
 2. **Compose (deterministic).** Every step is checked against the live graph:
    a typed primitive, a verified device (live link required), a permitted

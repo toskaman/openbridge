@@ -130,8 +130,7 @@ openbridge glasses run --link studio --sport run --gpx parcours.gpx --simulate 3
 ```
 
 `--simulate` moves a fake position along the track at the given speed (m/s), to try navigation at home; everything
-it produces is marked as simulated. On a real outing the phone's GPS will feed the position; that Companion part is
-next.
+it produces is marked as simulated. On a real outing the Companion (0.15 or newer) feeds the phone's GPS position, when you allow it.
 
 ## Language
 
@@ -144,8 +143,8 @@ openbridge glasses set --units imperial     # metric | imperial, independent of 
 ```
 
 The Companion app has the same choice (the language button, first in its system buttons: Auto → Français →
-English). Distances, times and paces follow the language (`1,2 km` / `1.2 km`). The PC web interface is still in
-English.
+English). Distances, times and paces follow the language (`1,2 km` / `1.2 km`). The PC web interface has the same
+FR / EN switch (top bar).
 
 ## Moving around
 
@@ -204,24 +203,24 @@ openbridge glasses watch-controls status|show|hide --page main --lang fr
 `python dev/glasses_e2e.py --out <dir> [--tv-volume] [--voice]` drives a running hub step by step through its control
 port and saves a HUD Studio screenshot after each step.
 
-## Status (23 November 2026)
+## Status (3 December 2026)
 
 | Part | Status |
 |---|---|
-| Menus, messages, TV and vacuum screens, voice screen | Verified in HUD Studio, end to end through `openbridge glasses run` |
+| Menus, messages, TV and vacuum screens, voice screen | Verified in HUD Studio end to end through `openbridge glasses run`; menus, messages and the Oracle also on the real ENGO 3 (26-27 Nov) |
 | Voice understanding (phone transcript → command model → action) | Verified: "monte / baisse le son de la télé" → volume up / down; "commande une pizza" refused |
 | TV actions | Reached the gate; not run on the TV (no ADB link at test time) |
 | Vacuum actions | Wired through the gate; not run (no physical test requested) |
-| Companion notification access + `get_notifications` | Built (APK compiles); to test on the phone |
+| Companion notification access + `get_notifications` | Verified on the phone with the real ENGO 3 (26-27 Nov 2026) |
 | Sport, intervals, Ghost, GPX navigation | Engines and screens tested on simulated data and in HUD Studio |
 | Bluetooth sensors (heart rate, RSC, CSC, power, trainer) | Decoders tested on the standard byte layouts; no real sensor connected yet |
 | Bluetooth transport (MTU, flow control, one controller, reconnect) | Unit-tested; to measure on the real pair |
 | Français / English (glasses and Companion) | Built and tested; Companion switch to try on the phone |
 | Real ENGO 3 Photochromic through the phone's Bluetooth (26 Nov 2026) | Verified by the owner wearing them: menus upright and readable, colours from the palette, Oracle answer to a question spoken into the phone shown on the glasses |
-| Real ENGO 3 Photochromic over Bluetooth from the PC | Not tested (this PC has no Bluetooth). Previously: waiting for the glasses. First: the **calibration screen** (Settings → Calibrate display) to check orientation, then colours and fonts. Procedure: [validation report](partners/engo/22_REAL_HARDWARE_VALIDATION_REPORT.md) |
+| Real ENGO 3 Photochromic over Bluetooth from the PC | Not tested (this PC has no Bluetooth: the link goes through the phone). Orientation, visible area, colours and tap delay were measured on the real pair through the phone (26-27 Nov). Procedure: [validation report](partners/engo/22_REAL_HARDWARE_VALIDATION_REPORT.md) |
 
-Known gaps: on the move (no PC nearby) the glasses need the phone to hold the Bluetooth link itself and to feed its
-GPS; that Companion part is the next step.
+On the move (no PC nearby), Companion 0.15 or newer holds the Bluetooth link, feeds the GPS and runs standalone.
+Industrial screens filmed on the real pair (3 Dec 2026): [evidence](evidence/engo3-industrial-03dec.md).
 
 Every feature, its status and its evidence: [traceability matrix](partners/engo/21_FEATURE_TRACEABILITY_MATRIX.md).
 The contracts behind it: [API and data contracts](partners/engo/24_API_AND_DATA_CONTRACTS.md).

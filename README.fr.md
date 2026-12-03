@@ -33,9 +33,24 @@ Home Assistant lance les automatisations que vous configurez. OpenBridge peut ut
 
 Dans le navigateur, sans rien installer : la [simulation](https://toskaman.github.io/openbridge/try.html). Il y a aussi une [liste de compatibilité](https://toskaman.github.io/openbridge/compatibility.html) et des [mesures de performance](https://toskaman.github.io/openbridge/benchmarks.html).
 
-Sous Windows : [téléchargez OpenBridge](https://github.com/toskaman/openbridge/releases/latest) (environ 15 Mo, Python inclus), décompressez, puis double-cliquez sur *Start OpenBridge*.
+Installation en une commande (édition démo, sans droits administrateur ; chaque installeur vérifie le résultat avec la démo hors ligne) :
 
-Depuis les sources, sous Windows, Linux ou macOS (Python 3.14, aucun autre paquet) :
+```sh
+# Windows (PowerShell) : télécharge le zip avec Python inclus et vérifie son SHA-256
+irm https://raw.githubusercontent.com/toskaman/openbridge/main/scripts/install/install.ps1 | iex
+
+# Linux et macOS (Python 3.12 ou plus récent requis)
+curl -fsSL https://raw.githubusercontent.com/toskaman/openbridge/main/scripts/install/install.sh | sh
+
+# Docker (publié sur votre machine uniquement)
+docker run --rm -p 127.0.0.1:18765:18765 ghcr.io/toskaman/openbridge:latest
+```
+
+Puis ouvrez http://127.0.0.1:18765. Vous pouvez aussi [télécharger le zip Windows](https://github.com/toskaman/openbridge/releases/latest)
+(environ 15 Mo, Python inclus), le décompresser et double-cliquer sur *Start OpenBridge*.
+
+Les téléchargements sont l'**édition démo** : modèles d'IA publics uniquement (Llama 3.2 3B si vous l'installez dans
+Ollama, sinon aucun modèle). L'**édition complète** tourne depuis les sources (Python 3.14, aucun autre paquet) :
 
 ```sh
 git clone https://github.com/toskaman/openbridge.git
@@ -43,6 +58,9 @@ cd openbridge
 python -m src.cli demo      # démo hors ligne, sans appareil
 python -m src.server        # puis ouvrir http://127.0.0.1:18765
 ```
+
+`python -m pip install -e .` ajoute les commandes `openbridge` et `openbridge-server`. Pour contribuer :
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 Documentation (en anglais) : [démarrage rapide](docs/QUICKSTART.md), [tutoriels](docs/tutorials/README.md), [brancher votre propre appareil](docs/INTEGRATE_YOUR_DEVICE.md), [sécurité](SECURITY.md), [confidentialité](docs/PRIVACY.md), [RGPD](docs/GDPR.md), [tout le reste](docs/README.md).
 
@@ -77,15 +95,16 @@ Documentation (en anglais) : [démarrage rapide](docs/QUICKSTART.md), [tutoriels
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-03 15:27` **OpenBridge 0.6.0 : installation en une commande.** Windows, Linux, macOS ou Docker, testée sur des machines neuves en CI. Les téléchargements sont l'édition démo (modèles d'IA publics uniquement, jamais le modèle entraîné d'OpenBridge) ; l'édition complète tourne depuis les sources. Aussi : un [modèle de menaces](docs/THREAT_MODEL.md), les [permissions](docs/PERMISSIONS.md), un [guide de contribution](CONTRIBUTING.md), l'[architecture](docs/ARCHITECTURE.md) et une doc plus claire. [Journal](CHANGELOG.md)
 - `2026-12-03 11:15` **Nouveau partenaire matériel : LattePanda by DFRobot.** L'équipe LattePanda nous offre une [LattePanda 3 Delta](https://www.lattepanda.com/lattepanda-3-delta) (Intel N5105, Wi-Fi 6, Bluetooth 5.2, coprocesseur Arduino) pour le banc de test : les lunettes ENGO sur son propre Bluetooth au lieu du relais téléphone, et une petite passerelle de site pour les écrans industriels. Matériel en route. [Page partenaire](docs/partners/LATTEPANDA.md)
 - `2026-12-03 01:30` **Vraies images au lieu de l'émulateur pour les écrans industriels.** Le guide et le dossier ENGO montrent maintenant des images filmées sur une vraie ENGO 3 Photochromic ; les vidéos de démo montrent les vraies lunettes à côté du scénario. Correctif trouvé sur la vraie paire : le libellé DANGER ne passe plus sous la barre latérale clignotante. [Guide](docs/INDUSTRIAL_HUD.md)
 - `2026-12-03 00:58` **Écrans industriels filmés sur une vraie ENGO 3.** Les quatre démos (alarme machine, chariot avec SANS SIGNAL, consignation, messages du site) ont tourné sur une ENGO 3 Photochromic via le lien téléphone et ont été filmées à travers le verre ; les double taps venaient du PC, le porteur tenait la caméra. [Preuve](docs/evidence/engo3-industrial-03dec.md) · [vidéos](https://github.com/toskaman/openbridge-industrial-hud/tree/main/docs/media/real)
 - `2026-12-02 23:40` **Écrans industriels sur les lunettes ENGO.** Alarmes machine acquittées d'un double tap, chariots en approche (avec SANS SIGNAL quand une balise se tait) et procédures de consignation suivies pas à pas avec un rapport horodaté. Les systèmes du site envoient de courts messages JSON en MQTT, par webhook HTTP ou en Modbus TCP ; chaque réponse leur revient. Montré dans l'émulateur HUD Studio, pas encore filmé sur la vraie paire. `openbridge glasses run --site`. [Guide](docs/INDUSTRIAL_HUD.md) · [kit de démo et vidéos](https://github.com/toskaman/openbridge-industrial-hud)
-- `2026-12-02 19:40` **Nouvelle page « Essayer ».** La [simulation dans le navigateur](https://toskaman.github.io/openbridge/try.html?lang=fr) explique maintenant ce que fait OpenBridge, propose une visite guidée, allume chaque étape (demander, planifier, approuver, agir, vérifier) au moment où elle se produit, et ajoute des appareils animés, des scénarios de sécurité à lancer en un clic, une comparaison simulation / réel et une FAQ. Toujours sans réseau ni traceur.
 
 <details>
 <summary>Mises à jour précédentes</summary>
 
+- `2026-12-02 19:40` **Nouvelle page « Essayer ».** La [simulation dans le navigateur](https://toskaman.github.io/openbridge/try.html?lang=fr) explique maintenant ce que fait OpenBridge, propose une visite guidée, allume chaque étape (demander, planifier, approuver, agir, vérifier) au moment où elle se produit, et ajoute des appareils animés, des scénarios de sécurité à lancer en un clic, une comparaison simulation / réel et une FAQ. Toujours sans réseau ni traceur.
 - `2026-12-02 17:15` **Page d'installation pour les nouveaux appareils.** Ouvrez une seule adresse sur un nouveau portable, PC, Raspberry Pi ou appareil Android : OpenBridge le reconnaît grâce à son navigateur (Windows 64 bits, ARM64, XP/7, Linux, Android) et propose le bon agent ou le Companion. Rien à taper : acceptez l'ordinateur sur votre PC OpenBridge (le même code s'affiche des deux côtés) et l'agent se connecte tout seul. Les appareils découverts sans client la proposent en premier, et un appareil qui ouvre la page apparaît dans Connecter un appareil. `openbridge install-page`. [Guide](docs/INSTALL_PAGE.md)
 - `2026-12-02 15:15` **Nouveau partenaire matériel : Sawatell.** Sawatell (Poitiers), spécialiste de la domotique, de la sécurité connectée et de l'IoT, nous envoie un Shelly H&T Gen3 (température et humidité en Wi-Fi), un SONOFF SNZB-02LD (sonde de température Zigbee étanche) et un SONOFF SNZB-06P (capteur de présence Zigbee) pour le banc de test. [Page partenaire](docs/partners/SAWATELL.md)
 - `2026-12-02 13:50` **Nouvelle version du film :** le film OpenBridge de 3 minutes sur YouTube pointe maintenant vers [la dernière version](https://youtu.be/EU9ymzJjFwE).
@@ -259,4 +278,4 @@ Je suis développeur indépendant (AMD ROCm Certified Associate) et je travaille
 
 ---
 
-<sub>« OpenBridge » est un nom provisoire ; le projet sera renommé plus tard. Licence : open source sous [GNU AGPL-3.0](LICENSE). Le kit d'intégration est sous [Apache 2.0](LICENSES/Apache-2.0.txt). Les entreprises qui ne peuvent pas suivre l'AGPL peuvent obtenir une [licence commerciale](docs/partners/PARTNER_LICENSE.md#version-française). [Licences](docs/LICENSING.md) · [Composants tiers](THIRD_PARTY.md) · [Journal des changements](CHANGELOG.md) · [Anciennes versions du README](docs/README_HISTORY.md)</sub>
+<sub>« OpenBridge » est un nom provisoire ; le projet sera renommé plus tard. Licence : open source sous [GNU AGPL-3.0](LICENSE). Le kit d'intégration est sous [Apache 2.0](LICENSES/Apache-2.0.txt). Les entreprises qui ne peuvent pas suivre l'AGPL peuvent obtenir une [licence commerciale](docs/partners/PARTNER_LICENSE.md#version-française). [Licences](docs/LICENSING.md) · [Composants tiers](THIRD_PARTY.md) · [Journal des changements](CHANGELOG.md) · [Anciennes versions du README](docs/archive/README_HISTORY.md)</sub>

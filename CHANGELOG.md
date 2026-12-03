@@ -4,6 +4,16 @@ The newest changes first. Planned work is in the [roadmap](ROADMAP.md).
 
 ## Unreleased
 
+## v0.6.0: 3 December 2026
+
+Everything below shipped since 0.5.0. Hardware partners: ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow,
+AirGradient, ChinaPC, SSK Technology, Sawatell, LattePanda by DFRobot.
+
+- 📥 **Install in one command, demo edition:** `scripts/install/install.ps1` (Windows: the zip with Python included, SHA-256 checked), `scripts/install/install.sh` (Linux and macOS, Python 3.12+), a Docker image (`ghcr.io/toskaman/openbridge`, published on the host loopback only) and `pyproject.toml` (`pip install -e .` adds `openbridge` and `openbridge-server`). The downloads run the **demo edition** (`src/runtime/edition.py`): public models only (Llama 3.2 3B when installed, else no model), never OpenBridge's own trained command model; a clone is the full edition. `openbridge edition`, `openbridge version` (now 0.6.0) and the offline demo say which edition runs. `install.yml` installs it on fresh Windows, Ubuntu and macOS runners and in Docker on every pull request; `docker.yml` publishes the image for each release. `python -m src.server --host` exists for the container; requests are still only answered on `127.0.0.1:<port>`.
+- 🛡️ **Threat model and permissions:** [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) (STRIDE per trust boundary, what protects it, known gaps; no external review yet) and [docs/PERMISSIONS.md](docs/PERMISSIONS.md) (what OpenBridge may do, who approves it, how to turn it off). The industrial HUD answer callback (`--webhook-callback`) is now limited to the local network, with no proxy and no redirect.
+- 🤝 **Contributor docs:** [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) (Contributor Covenant 2.1) and a one-page [architecture](docs/ARCHITECTURE.md).
+- 🧹 **Docs clean-up:** a current / history split in [docs/README.md](docs/README.md); hackathon-era pages moved to `docs/archive/`; ROADMAP, support policy (0.6.x supported, 0.5.x critical fixes until 3 March 2027) and risk register brought up to date (CPace pairing is required by default).
+- ✅ **Tests that depended on the machine:** the `pc_place_file` tests no longer need a LAN interface and the Meta-only network trace no longer breaks behind an HTTPS proxy; the full suite passes in sandboxes and containers too.
 - 📰 README "What's new" (EN/FR) trimmed to the 5 newest entries; everything older stays under "Older updates", full history in this CHANGELOG.
 - 🤝 **New hardware partner: [LattePanda by DFRobot](https://www.lattepanda.com/).** A [LattePanda 3 Delta](https://www.lattepanda.com/lattepanda-3-delta) sponsored for the test bench (ENGO link over its own Bluetooth 5.2, site gateway for the industrial HUD, Arduino inputs). Logo in the partner strip, banner, partner page, commitments and website. [Partner page](docs/partners/LATTEPANDA.md)
 - 🖼️ **Industrial screens: real ENGO 3 footage replaces the emulator renders** in `docs/INDUSTRIAL_HUD.md` and ENGO dossier 27 (`docs/img/industrial_screens.jpg`, filmed 3 Dec 2026). Fix from the real pair (ENGO, ActiveLook by Microoled): the proximity state label (DANGER) is kept 12 px clear of the flashing side bar, which cut its last letter.
@@ -165,7 +175,7 @@ The newest changes first. Planned work is in the [roadmap](ROADMAP.md).
 ### For companies
 - 🆓 **Free 90-day evaluation licence** for any company: install it, test it with your products, in your lab and CI,
   no signature needed. Evaluation licence (replaced by the AGPL-3.0 on 30 Nov 2026) · [Plans](docs/partners/PLANS.md)
-  (Community, Evaluation, Partner, OEM) · a [source-available option](docs/LICENSING_FSL_OPTION.md) under study.
+  (Community, Evaluation, Partner, OEM) · a [source-available option](docs/archive/LICENSING_FSL_OPTION.md) under study.
 - 🧰 **Bring your device, leave with an integration:** `openbridge partner new NAME --from-openapi FILE`, or the
   [Integrate page](https://toskaman.github.io/openbridge/integrate.html) in the browser, turns an OpenAPI description
   into an adapter, an emulator and passing tests. The page and the command line write byte-identical files (tested).

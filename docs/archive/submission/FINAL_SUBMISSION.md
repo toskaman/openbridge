@@ -2,7 +2,7 @@
 
 > **Historical record (Meta AI hackathon, October–November 2026).** Kept unchanged for provenance. Licence
 > statements below describe that time: since 30 November 2026, OpenBridge is open source under the GNU AGPL-3.0
-> ([licensing](../LICENSING.md)). `CONTRIBUTIONS.md` and the hackathon licence files mentioned here were removed that day.
+> ([licensing](../../LICENSING.md)). `CONTRIBUTIONS.md` and the hackathon licence files mentioned here were removed that day.
 
 Status: prepared 03-Nov-2026, owner submits before 4 Nov 9 PM ET. Video + portal-only
 confirmations remain owner actions (see bottom).

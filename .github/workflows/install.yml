@@ -1,0 +1,123 @@
+name: Install (demo edition)
+# Installs the demo edition with the one-command installers on fresh GitHub-hosted machines, and in Docker, on every
+# push and pull request; on each published release it also runs the public one-liners against that release.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-macos:
+    if: github.event_name != 'release'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python found on the fresh machine (no setup-python on purpose)
+        run: python3 --version
+      - name: install.sh from this checkout
+        run: OB_SOURCE_DIR="$GITHUB_WORKSPACE" OB_HOME="$RUNNER_TEMP/obhome" OB_BIN="$RUNNER_TEMP/obbin" sh scripts/install/install.sh
+      - name: Demo edition, version and server
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/obbin/openbridge" edition | grep -q 'edition: demo'
+          "$RUNNER_TEMP/obbin/openbridge" version
+          HOME="$RUNNER_TEMP/home" "$RUNNER_TEMP/obbin/openbridge-server" --port 18765 > server.log 2>&1 &
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: 127.0.0.1:18765' http://127.0.0.1:18765/ || true)
+            [ "$code" = "200" ] && break
+            sleep 1
+          done
+          cat server.log
+          [ "$code" = "200" ]
+          grep -q 'demo edition' server.log
+          [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: attacker.example:18765' http://127.0.0.1:18765/)" = "403" ]
+  windows:
+    if: github.event_name != 'release'
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14.4'   # only to build the bundle; the installed app runs on the Python inside the bundle
+      - name: Build the Windows download (Python included)
+        run: python scripts/release/build_windows_bundle.py --out "$env:RUNNER_TEMP\OpenBridge-Windows-x64.zip"
+      - name: install.ps1 with that bundle (PowerShell 7, as `irm | iex` runs it)
+        shell: pwsh
+        run: |
+          $env:OB_SOURCE_ZIP = "$env:RUNNER_TEMP\OpenBridge-Windows-x64.zip"
+          $env:OB_HOME = "$env:RUNNER_TEMP\obhome"
+          Get-Content -Raw ./scripts/install/install.ps1 | Invoke-Expression
+      - name: install.ps1 again in Windows PowerShell 5.1 (re-install over the first one)
+        shell: powershell
+        run: |
+          $env:OB_SOURCE_ZIP = "$env:RUNNER_TEMP\OpenBridge-Windows-x64.zip"
+          $env:OB_HOME = "$env:RUNNER_TEMP\obhome"
+          Get-Content -Raw ./scripts/install/install.ps1 | Invoke-Expression
+      - name: Demo edition from the installed launcher
+        run: |
+          $out = & "$env:RUNNER_TEMP\obhome\openbridge.cmd" edition | Out-String
+          Write-Host $out
+          if ($out -notmatch 'edition: demo') { throw 'not the demo edition' }
+  docker:
+    if: github.event_name != 'release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -t openbridge:ci .
+      - name: Offline demo and edition in the container
+        run: |
+          docker run --rm openbridge:ci openbridge demo | tee demo.log
+          grep -q DEMO_COMPLETE demo.log
+          docker run --rm openbridge:ci openbridge edition | grep -q 'edition: demo'
+      - name: Server on the host loopback only, healthy
+        run: |
+          set -eu
+          docker run -d --name ob -p 127.0.0.1:18765:18765 openbridge:ci
+          for i in $(seq 1 40); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' ob)" = "healthy" ] && break
+            sleep 2
+          done
+          docker logs ob
+          [ "$(docker inspect -f '{{.State.Health.Status}}' ob)" = "healthy" ]
+          [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: 127.0.0.1:18765' http://127.0.0.1:18765/)" = "200" ]
+          [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: attacker.example:18765' http://127.0.0.1:18765/)" = "403" ]
+  public-one-liners:
+    # The exact commands from the README, against the release that was just published.
+    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - name: Wait for the Windows download
+        if: github.event_name == 'release' && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          # release-windows.yml attaches the zip a few minutes after the release is published
+          $url = "https://github.com/toskaman/openbridge/releases/download/${{ github.event.release.tag_name }}/OpenBridge-Windows-x64.zip.sha256"
+          for ($i = 0; $i -lt 60; $i++) {
+            try { Invoke-WebRequest -UseBasicParsing -Method Head $url | Out-Null; exit 0 } catch { Start-Sleep 20 }
+          }
+          throw 'the Windows download was not attached within 20 minutes'
+      - name: curl | sh
+        if: runner.os != 'Windows'
+        run: curl -fsSL https://raw.githubusercontent.com/toskaman/openbridge/main/scripts/install/install.sh | sh
+      - name: irm | iex
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: irm https://raw.githubusercontent.com/toskaman/openbridge/main/scripts/install/install.ps1 | iex

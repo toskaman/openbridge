@@ -12,7 +12,7 @@ The same pinned broker resolve_ledger accepts arbitrary explicit paths; runner e
 
 ## G3 plan and submission pack — changes required before freeze
 
-Source: merged PR83/main9167df8, docs/forge/G3_RUN_PLAN.md and docs/submission/DRAFT_PACK.md. These are correctly marked proposals, not execution authorization. No protected/owner document was modified here.
+Source: merged PR83/main9167df8, docs/forge/G3_RUN_PLAN.md and docs/archive/submission/DRAFT_PACK.md. These are correctly marked proposals, not execution authorization. No protected/owner document was modified here.
 
 1. **Novelty/contamination:** the proposed TV mute mapping and target family already appear in public development fixtures and integration tests (PR72 tests/substrate/fixtures/manifest_tv_mute.json; tests/substrate/test_forge_wiring.py). A TV-mute run can be an integration smoke demonstration, not an unseen held-out capability. Rename/scope it accordingly or select a genuinely untouched target/task and freeze its independent gold before Muse sees it. Record registry absence; new IDs alone do not establish novelty.
 2. **Independent oracle:** registry state.screen explicitly reads power/focused app, not audio mute. A following screen read cannot prove mute toggled. Define an independent supported mute-state or owner-observed audio oracle before generation and record UNKNOWN when unavailable. Do not invent an audio primitive or treat a generic signed receipt as audio truth. Initial state and exact restoration semantics must be recorded; repeated toggle is not an unconditional rollback.

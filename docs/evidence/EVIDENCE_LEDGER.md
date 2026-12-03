@@ -1,6 +1,6 @@
 # Evidence ledger — 26 October 2026
 
-Current interpretation: this ledger is chronological. Counts, failures and statements such as NOT TESTED describe their recorded milestone; later sections may supersede them. See [release status](../RELEASE_STATUS.md) for the current backlog. Hosted-credit guards are $0.10 reserved per explicit request, $0.20 per fresh observation and $1 persistent local lifetime allowance; none is an account-wide provider billing cap.
+Current interpretation: this ledger is chronological. Counts, failures and statements such as NOT TESTED describe their recorded milestone; later sections may supersede them. See [release status](../archive/RELEASE_STATUS.md) for the current backlog. Hosted-credit guards are $0.10 reserved per explicit request, $0.20 per fresh observation and $1 persistent local lifetime allowance; none is an account-wide provider billing cap.
 
 ## Phase 1 local checks
 
@@ -219,7 +219,7 @@ No model gate, provider identity, hackathon eligibility or physical result is ce
 
 - src/fabric/ssdp.py: read-only M-SEARCH (sent twice, TTL 1, LAN interface), replies grouped by description LOCATION, description XML fetched once with DTD/entity refusal and size cap; UPnP UDN is a strong identifier; IGD control is BLOCKED (no SOAP, no port mapping). Real network: the Freebox announced 10 UPnP service types, first shown as 3 devices (embedded sub-devices) and fixed to 1; the Android TV answered DIAL in 1 of 3 runs (it was likely entering standby).
 - Endurance (dev/endurance.py, docs/benchmark/STATUS.md): 1,500 nodes, 20 rounds, 5,000 malformed packets, relay churn — bounded time/memory, no crash, no leaked threads.
-- README rewritten for the jury around the Device Fabric scenario (old README kept as docs/README_HISTORY.md).
+- README rewritten for the jury around the Device Fabric scenario (old README kept as docs/archive/README_HISTORY.md).
 
 ## Device Runtime v2 — /api/v2 on the participant LAN (27 Oct 2026, branch feat/device-runtime-v2)
 

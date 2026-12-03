@@ -496,8 +496,11 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=None, fabric_salt=None, session_journal=None,
-                  relay_store=None, pc_consent=None, adb_remember=None):
-    server = LocalServer(('127.0.0.1', port), Handler)
+                  relay_store=None, pc_consent=None, adb_remember=None, host='127.0.0.1'):
+    # host: the interface to listen on. 127.0.0.1 by default. Requests are still only answered when their Host header
+    # is exactly 127.0.0.1:<port> (anti DNS-rebinding), so binding 0.0.0.0 inside a container only serves a port the
+    # owner published on the host's loopback (docker run -p 127.0.0.1:18765:18765).
+    server = LocalServer((host, port), Handler)
     # Durable pairings are opt-in per launcher (main passes a vault-backed store); tests stay hermetic.
     server.relay_store = relay_store
     server.pc_consent = pc_consent
@@ -919,7 +922,7 @@ def start_windows_bridge(port=9876):
     return bridge.start()
 
 
-def owner_server(port=18765, broker=None, agent=False):
+def owner_server(port=18765, broker=None, agent=False, host='127.0.0.1'):
     """The server as the owner runs it: saved Companion pairings, PC consent, remembered Wi-Fi adb devices and the
     simulated sandbox journal, all under %LOCALAPPDATA%/OpenBridge. `python -m src.server` and `openbridge serve`
     both start this, so a pairing made with one is there with the other."""
@@ -938,20 +941,24 @@ def owner_server(port=18765, broker=None, agent=False):
     from src.fabric.pc_consent import PcConsentStore
     pc_consent = PcConsentStore(private_root / 'pc_full_control.json')
     return create_server(port, model_broker=broker, demo_engine=demo_engine, agent_dir=agent_dir, relay_store=relay_store,
-                         pc_consent=pc_consent, adb_remember=private_root / 'adb_known.json')
+                         pc_consent=pc_consent, adb_remember=private_root / 'adb_known.json', host=host)
 
 
 def banner(server):
     """One honest start line: real devices are controlled; the sandbox and the AI model are said as they are."""
     paired = len(server.relay_store.load()) if getattr(server, 'relay_store', None) is not None else 0
     model = 'local model on' if getattr(server, 'model_broker', None) is not None else 'no local model'
-    return (f'OpenBridge: http://127.0.0.1:{server.server_port} (real devices, owner-approved actions; '
+    from src.runtime import edition
+    return (f'OpenBridge: http://127.0.0.1:{server.server_port} ({edition.current()} edition; real devices, owner-approved actions; '
             f'{paired} paired Companion(s); {model}; demo sandbox SIMULATED)')
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', type=int, default=18765)
+    parser.add_argument('--host', default=os.environ.get('OB_HOST', '127.0.0.1'),
+                        help='Interface to listen on (default 127.0.0.1). 0.0.0.0 is meant for a container whose port is '
+                             'published on the host loopback only; requests must still use Host 127.0.0.1:<port>.')
     parser.add_argument('--glimmer',action='store_true',help='With --local-meta: use pinned Meta Muse Glimmer (open weights, local GPU/CPU) instead of Llama 3.2 3B')
     parser.add_argument('--agent',action='store_true',help='Enable the consent-gated physical agent (requires --local-meta)')
     parser.add_argument('--windows-bridge',action='store_true',help='Accept one BridgeWindows agent on the LAN interface (read-only allowlist). Key: vault entry windows-bridge-psk or OPENBRIDGE_WINDOWS_PSK')
@@ -961,7 +968,11 @@ def main():
     if args.local_meta:
         broker=GlimmerBroker() if args.glimmer else LocalMetaBroker()
         registry.require(broker.model_id,broker.endpoint)
-    with owner_server(args.port, broker=broker, agent=args.agent) as server:
+    if args.host not in ('127.0.0.1', 'localhost'):
+        print(f'Listening on {args.host}:{args.port}. Only requests addressed to 127.0.0.1:{args.port} are answered; '
+              'publish the port on the host loopback only (docker run -p 127.0.0.1:18765:18765).', flush=True)
+    host = '127.0.0.1' if args.host == 'localhost' else args.host
+    with owner_server(args.port, broker=broker, agent=args.agent, host=host) as server:
         if args.windows_bridge:
             server.windows_bridge=start_windows_bridge()
         from src.runtime import command_drain

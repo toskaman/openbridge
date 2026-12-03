@@ -129,7 +129,7 @@ class WebhookFeed:
         if host not in ('127.0.0.1', 'localhost', '::1') and not token:
             raise ValueError('a webhook reachable from the network needs a token (--webhook-token)')
         self.engine, self.hub, self.lock = engine, hub, lock
-        self.token, self.callback = token, callback
+        self.token, self.callback = token, _check_callback(callback)
         self.events = []                                   # (seq, record) answers, for GET /hud/events
         self.seq = 0
         self.stats = {'accepted': 0, 'refused': 0, 'unauthorised': 0, 'callbacks': 0, 'callback_errors': 0}
@@ -220,7 +220,7 @@ class WebhookFeed:
         try:
             req = urllib.request.Request(self.callback, data=json.dumps(rec, default=str).encode('utf-8'),
                                          headers={'Content-Type': 'application/json'}, method='POST')
-            urllib.request.urlopen(req, timeout=5).close()
+            _CALLBACK_OPENER.open(req, timeout=5).close()
             self.stats['callbacks'] += 1
         except OSError:
             self.stats['callback_errors'] += 1
@@ -316,6 +316,28 @@ class ModbusRule:
             return {'type': 'clear', 'id': self.id, 'source': source}
         return {'type': 'alarm', 'id': self.id, 'severity': new, 'title': self.title, 'value': v, 'unit': self.unit,
                 'limit': limit, 'location': self.location, 'detail': self.detail, 'source': source}
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None   # a redirect could send the operator's answers to another host: refused
+
+
+# Callbacks go straight to the declared host: no proxy, no redirect.
+_CALLBACK_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
+
+
+def _check_callback(url):
+    """The answer callback must be an http(s) URL on the local network (same rule as the MQTT broker and the
+    Modbus device), so operator answers cannot be sent to the internet by mistake."""
+    if not url:
+        return None
+    from urllib.parse import urlsplit
+    from src.fabric import netguard
+    parts = urlsplit(url)
+    if parts.scheme not in ('http', 'https') or not parts.hostname or not netguard.local_host(parts.hostname):
+        raise PermissionError('refusing a callback outside the local network: %r' % (url,))
+    return url
 
 
 class ModbusPoller:

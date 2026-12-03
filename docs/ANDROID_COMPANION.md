@@ -1,12 +1,12 @@
 # OpenBridge Companion (Android phone / Android TV)
 
-Native Android app in Java (companion/android), no third-party libraries, built with the official SDK tools only (`python -m dev.build_companion`: javac -> d8 -> aapt2 -> zipalign -> apksigner). Kotlin was preferred by the brief; Java was chosen because it needs no Gradle/Kotlin toolchain download and keeps the build reproducible offline. minSdk 26, targetSdk 34, about 0.5 MB without the AI engine, 7.8 MB with it (0.15.0).
+Native Android app in Java (companion/android), no third-party libraries, built with the official SDK tools only (`python -m dev.build_companion`: javac -> d8 -> aapt2 -> zipalign -> apksigner). Java was chosen because it needs no Gradle/Kotlin toolchain download and keeps the build reproducible offline. minSdk 26, targetSdk 34, about 0.5 MB without the AI engine, 7.8 MB with it (0.15.0).
 
 - TV: LEANBACK_LAUNCHER entry, large focusable buttons, D-pad navigation, no touchscreen requirement.
 - Bluetooth: `hasSystemFeature(FEATURE_BLUETOOTH_LE)`; Android 12+ `BLUETOOTH_SCAN` with `neverForLocation`; Android 8–11 legacy BLUETOOTH/ADMIN. Location (0.15) is asked only when the owner turns the phone sensors on (GPS for the glasses' sport screens) or sets a Wi-Fi rule for a profile. Permissions are requested through the system dialog only; never granted silently.
-- Runs only while the app is open; scans only on signed PC request, only after the owner enables scans; stop on request; "Remove pairing" revokes.
+- Can run in the background (0.32 and newer, keep-awake optional since 0.34); scans only on signed PC request, only after the owner enables scans; stop on request; "Remove pairing" revokes.
 - Server: TCP 47800, `POST /ob`, 16 KB request cap. Canonical JSON matches Python `json.dumps(sort_keys=True, separators=(',', ':'))`.
-Status: REAL_HARDWARE_VERIFIED on the participant Xiaomi (Android 14): install, pairing, refused scan before owner consent, real BLE scans. Android TV companion: REAL_HARDWARE_VERIFIED (BLE relay over the LAN, 5 advertisers, consumed by Forge; EVIDENCE_LEDGER 27 Oct).
+Status: REAL_HARDWARE_VERIFIED on the bench Xiaomi (Android 14): install, pairing, refused scan before owner consent, real BLE scans. Android TV companion: REAL_HARDWARE_VERIFIED (BLE relay over the LAN, 5 advertisers, consumed by Forge; EVIDENCE_LEDGER 27 Oct).
 
 
 ## 0.17.0 (29 November 2026): QR-code pairing
@@ -59,7 +59,7 @@ key cannot update an installed app):
 - `COMPANION_KEYSTORE_PASS`: the content of `pass.txt` in the same folder.
 
 Locally, `OPENBRIDGE_KEYSTORE` and `OPENBRIDGE_KEYSTORE_PASS` make `python -m dev.build_companion` sign with a given key.
-After an update, the Companion shows "New in 0.16.0" once.
+After an update, the Companion shows once what is new in that version.
 
 Store listing text (English and French) lives in `fastlane/metadata/android/`. F-Droid only accepts apps under a free
 software licence; since 30 November 2026 OpenBridge is under the GNU AGPL-3.0, so the licence no longer blocks an
