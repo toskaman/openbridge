@@ -5,11 +5,11 @@ back: a machine alarm acknowledged with a double tap, a forklift approaching, a 
 step. Any system sends small JSON messages over MQTT, an HTTP webhook, or Modbus TCP registers; nothing is installed
 on the site's machines.
 
-![The industrial screens, rendered by HUD Studio (SIMULATED)](img/industrial_screens.png)
+![The industrial screens on a real ENGO 3 Photochromic, filmed through the lens](img/industrial_screens.jpg)
 
-*Rendered by HUD Studio, the ENGO 3 emulator (SIMULATED). On 3 Dec 2026 the four demos were shown and filmed on a real
-ENGO 3 Photochromic through the phone link, with the taps sent by the control port:
-[evidence](evidence/engo3-industrial-03dec.md).*
+*A real ENGO 3 Photochromic, filmed through the lens on 3 Dec 2026 (phone link, taps sent by the control port):
+critical and warning alarms, forklift in caution and danger, a procedure step and the end of the procedure.
+[Evidence](evidence/engo3-industrial-03dec.md) · [videos](https://github.com/toskaman/openbridge-industrial-hud/tree/main/docs/media).*
 
 Demo kit (simulators, four scripted demos, videos, examples, integration guide):
 [toskaman/openbridge-industrial-hud](https://github.com/toskaman/openbridge-industrial-hud).
