@@ -1,5 +1,9 @@
 # OpenBridge quickstart (first-time install)
 
+Fastest: install the **demo edition** in one command (Windows, Linux, macOS or Docker), see
+[Try it in 2 minutes](../README.md#try-it-in-2-minutes-no-hardware-needed). It uses public AI models only. This
+guide is the **full edition**, from source.
+
 Requirements: Windows, Linux, or macOS (x64 + ARM64 install clean-room:
 the check script's 8 checks pass in CI; macOS GUI first-run is CI-covered,
 not hand-tested), Python 3.14 (standard library only — no third-party
