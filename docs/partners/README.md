@@ -39,6 +39,7 @@ For a hardware maker, that means your product stops being an island.
 - **[SSK Technology](SSK.md)** ([ssk.cn](https://www.ssk.cn/)): NVMe/SATA docking station for the test bench storage (models, datasets, test images)
 - **[Sawatell](SAWATELL.md)** ([sawatell.shop](https://sawatell.shop/)): Shelly H&T Gen3 (Wi-Fi temperature and humidity), SONOFF SNZB-02LD (Zigbee waterproof temperature probe) and SNZB-06P (Zigbee presence sensor) for the test bench
 - **[LattePanda by DFRobot](LATTEPANDA.md)** ([lattepanda.com](https://www.lattepanda.com/)): [LattePanda 3 Delta](https://www.lattepanda.com/lattepanda-3-delta) x86 single-board computer (Intel N5105, Bluetooth 5.2, Arduino co-processor) for the test bench: ENGO link over its own Bluetooth, industrial site gateway
+- **[Kalea Informatique](KALEA.md)** ([kalea-informatique.com](https://www.kalea-informatique.com/)): 7-port USB hub with an on/off button per port, to power and restart the test bench's USB devices one by one
 
 What each partner was promised is tracked in [partners.json](partners.json) and checked in CI ([commitments](COMMITMENTS.md)).
 

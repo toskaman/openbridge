@@ -33,3 +33,4 @@ must **always** be kept, through every README rewrite, site redesign and docs re
 | Sawatell | Credited as hardware partner, with a link to sawatell.shop (Shelly H&T Gen3, SONOFF SNZB-02LD and SNZB-06P are named, not linked) | README, hardware compatibility report, project website | Done |
 | LattePanda by DFRobot | Credited as hardware partner, with links to lattepanda.com and the LattePanda 3 Delta page | README, hardware compatibility report, project website | Done |
 | LattePanda by DFRobot | Practical applications, testing, documentation and reproducible experiments on the LattePanda 3 Delta (ENGO Bluetooth link, industrial gateway, setup guide, benchmark) | [LATTEPANDA.md](LATTEPANDA.md) | Planned, pending hardware delivery |
+| Kalea Informatique | Credited as hardware partner, with a link to kalea-informatique.com (the 7-port USB hub is named, not linked) | README, hardware compatibility report, project website | Done |
