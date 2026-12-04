@@ -15,7 +15,7 @@ def ingest_mqtt(registry, client, salt, seconds=5.0):
     except Exception as e:  # unreachable broker: reported, never fatal for discovery
         return {'status': 'UNAVAILABLE', 'detail': type(e).__name__}
     hub = registry.upsert([Identifier('mqtt_broker', opaque('mqtt_broker', '%s:%s' % (client.host, client.port), salt), True)],
-                          category='hub', label='MQTT broker %s' % client.host,
+                          category='hub', label='MQTT broker',
                           observations=[DeviceObservation('devices', len(found), 'MQTT', 'LAN', t, True)])
     registry.link(Link('pc', hub, 'LAN', ('observe', 'read'), 'MQTT'))
     registry.capability(hub, Capability('mqtt_api', 'read', 'IMPLEMENTED_UNVERIFIED', 'MQTT', EVIDENCE))
@@ -33,6 +33,7 @@ def ingest_mqtt(registry, client, salt, seconds=5.0):
             continue
         registry.devices[key]['mqtt'] = {k: v for k, v in d.items() if k != 'label'}   # kept off the snapshot
         registry.link(Link(hub, key, 'INVENTORY', ('observe', 'read', 'control'), 'MQTT'))
+        registry.link(Link('pc', key, 'LAN', ('observe', 'read', 'control'), 'MQTT'))
         registry.capability(key, Capability('mqtt_state', 'read', 'IMPLEMENTED_UNVERIFIED', 'MQTT', EVIDENCE))
         registry.capability(key, Capability('mqtt_control', 'write', 'IMPLEMENTED_UNVERIFIED', 'MQTT',
                                             'allowed: ' + ', '.join(acts) + '; consent per action, read back after'))

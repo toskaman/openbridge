@@ -181,6 +181,20 @@ PRIMITIVES = {p.primitive_id: p for p in (
                      ('owner consent for this command',), ('action in the allowlist for this device', 'never unlock, never a garage door or an alarm'),
                      ('device acted on the command',), 'state read after the command; still-moving devices report EXECUTED_UNVERIFIED', '',
                      R.IRREVERSIBLE.value, ('NOT_LINKED', 'BLOCKED'), 30, 'single-per-device', True),
+    ActionDescriptor('mqtt_set', 'Change one MQTT device (Tasmota / Shelly Gen1 / Zigbee2MQTT power or brightness) with read-back and exact Undo',
+                     {'type': 'object', 'properties': {'action': _s('string', enum=['turn_on', 'turn_off', 'set_brightness']), 'value': _s('number')}, 'required': ['action'], 'additionalProperties': False},
+                     ('owner consent', 'MQTT broker connected by the owner'), ('action in the allowlist for this device', 'device available'),
+                     ('device state equals the requested value',), 'independent state read through the MQTT gateway', 'mqtt_undo', R.EXACT.value,
+                     ('NOT_LINKED', 'BLOCKED', 'READBACK_MISMATCH'), 30, 'single-per-device', True),
+    ActionDescriptor('mqtt_command', 'Send one command to an MQTT device (toggle power)',
+                     {'type': 'object', 'properties': {'action': _s('string', enum=['toggle'])}, 'required': ['action'], 'additionalProperties': False},
+                     ('owner consent for this command',), ('action in the allowlist for this device', 'never reset, firmware or configuration'),
+                     ('device acted on the command',), 'state read after the command', '',
+                     R.IRREVERSIBLE.value, ('NOT_LINKED', 'BLOCKED'), 30, 'single-per-device', True),
+    ActionDescriptor('mqtt_undo', 'Restore the MQTT device state recorded before the change',
+                     {'type': 'object', 'properties': {}, 'additionalProperties': False},
+                     ('owner consent',), ('a change was recorded',), ('setting equals the recorded before value',),
+                     'independent state read equals before value', '', R.EXACT.value, ('NOTHING_TO_UNDO', 'RESTORE_NOT_EXACT'), 30, 'single-per-device', True),
     ActionDescriptor('device_capabilities', 'Measure which typed actions an Android phone, TV or watch supports (read-only probe)',
                      {'type': 'object', 'properties': {}, 'additionalProperties': False},
                      ('read grant on a current ADB link',), ('identity re-verified',), ('none: read-only',),
@@ -747,6 +761,87 @@ class Executor:
             raise PrimitiveError('RESTORE_NOT_EXACT', 'restored %r, expected the recorded before value' % (r['restored'],))
         return 'REVERTED', None, r['restored'], True, r
 
+    def _mqtt(self):
+        gw = getattr(self.ctx, 'mqtt_gateway', None)
+        if gw is None or getattr(gw, 'client', None) is None:
+            raise PrimitiveError('NOT_LINKED', 'MQTT broker not connected')
+        return gw
+
+    def _mqtt_desc(self, key):
+        d = self._device(key).get('mqtt')
+        if not d:
+            raise PrimitiveError('BLOCKED', 'not an MQTT device')
+        return d
+
+    def _mqtt_maps(self):
+        gw = self._mqtt()
+        with self._guard:
+            devs = gw.__dict__.setdefault('devices', {})
+            stacks = gw.__dict__.setdefault('undo_stack', {})
+        return gw, devs, stacks
+
+    def _mqtt_dev(self, key):
+        from src.adapters import mqtt as M
+        gw, devs, _ = self._mqtt_maps()
+        mkey = self._mqtt_key(self._mqtt_desc(key))
+        with self._guard:  # stable key (not the rotating device_key); re-open on client swap
+            entry = devs.get(mkey)
+            if entry is None or entry[0] is not gw.client:
+                entry = (gw.client, M.open_device(gw.client, self._mqtt_desc(key)))
+                devs[mkey] = entry
+            return entry[1]
+
+    def _mqtt_key(self, desc):
+        return '%s|%s' % (desc.get('family'), desc.get('topic') or desc.get('shelly_id') or desc.get('name'))
+
+    def _mqtt_act(self, key, params):
+        from src.adapters import mqtt as M
+        action = params['action']
+        try:
+            dev = self._mqtt_dev(key)
+            setting = None
+            if action in ('turn_on', 'turn_off'):
+                r = dev.set_reversible('power', 'on' if action == 'turn_on' else 'off')
+                setting = 'power'
+            elif action == 'set_brightness':
+                v = params.get('value')
+                if not isinstance(v, (int, float)) or isinstance(v, bool):
+                    raise PrimitiveError('INVALID_PARAMS', 'set_brightness needs an integer value')
+                r = dev.set_reversible('brightness', int(v))
+                setting = 'brightness'
+            elif action == 'toggle':
+                r = dev.command('toggle')
+                return 'EXECUTED_UNVERIFIED', None, None, False, r
+            else:
+                raise PrimitiveError('BLOCKED', '%s is not an MQTT action' % action)
+        except M.MqttBlocked as e:
+            raise PrimitiveError('BLOCKED', str(e)) from None
+        if r['verified']:
+            _, _, stacks = self._mqtt_maps()
+            with self._guard:
+                stacks.setdefault(self._mqtt_key(self._mqtt_desc(key)), []).append(setting)
+        state = 'FAILED' if r['verified'] is False else 'VERIFIED' if r['verified'] else 'EXECUTED_UNVERIFIED'
+        return state, r['before'], r['after'], bool(r['verified']), r
+
+    def _mqtt_undo(self, key, params):
+        from src.adapters import mqtt as M
+        _, _, stacks = self._mqtt_maps()
+        mkey = self._mqtt_key(self._mqtt_desc(key))
+        with self._guard:
+            if not stacks.get(mkey):
+                raise PrimitiveError('NOTHING_TO_UNDO', 'no recorded MQTT change for this device')
+            setting = stacks[mkey][-1]
+        try:
+            r = self._mqtt_dev(key).undo(setting)
+        except M.MqttBlocked as e:
+            raise PrimitiveError('NOTHING_TO_UNDO', str(e)) from None
+        if not r['exact']:
+            raise PrimitiveError('RESTORE_NOT_EXACT', 'restored %r' % (r['restored'],))
+        with self._guard:
+            if stacks.get(mkey):
+                stacks[mkey].pop()
+        return 'REVERTED', None, r['restored'], True, r
+
     def _wake_on_lan(self, key, params):
         from src.runtime import device_names
         dev = self._device(key)
@@ -1191,7 +1286,7 @@ class Executor:
             raise ValueError(f'HASH_MISMATCH: device has {digest[:16]}.., expected {want[:16]}..')
         return 'EXECUTED', None, remote, True, {'remote': remote, 'sha256': want, 'bytes': len(data)}
 
-    RUNNERS = {'wake_on_lan': _wake_on_lan, 'ha_set': _ha_act, 'ha_command': _ha_act, 'ha_undo': _ha_undo, 'device_capabilities': _device_capabilities, 'device_action': _device_action, 'device_macro': _device_macro, 'tuya_command': _tuya_command, 'pc_job': _pc_job, 'pc_open_url': _pc_open_url, 'pc_place_file': _pc_place_file, 'pc_wallpaper': _pc_wallpaper, 'tuya_setting': _tuya_setting, 'tuya_undo': _tuya_undo, 'visual_readback': _visual, 'diagnostic_probe': _probe, 'diagnostic_report': _report, 'watch_start': _watch_start, 'watch_stop': _watch_stop,'read_facts': _read_facts, 'bounded_discovery': _bounded_discovery, 'relay_ble_scan': _relay_ble_scan,
+    RUNNERS = {'wake_on_lan': _wake_on_lan, 'ha_set': _ha_act, 'ha_command': _ha_act, 'ha_undo': _ha_undo, 'mqtt_set': _mqtt_act, 'mqtt_command': _mqtt_act, 'mqtt_undo': _mqtt_undo, 'device_capabilities': _device_capabilities, 'device_action': _device_action, 'device_macro': _device_macro, 'tuya_command': _tuya_command, 'pc_job': _pc_job, 'pc_open_url': _pc_open_url, 'pc_place_file': _pc_place_file, 'pc_wallpaper': _pc_wallpaper, 'tuya_setting': _tuya_setting, 'tuya_undo': _tuya_undo, 'visual_readback': _visual, 'diagnostic_probe': _probe, 'diagnostic_report': _report, 'watch_start': _watch_start, 'watch_stop': _watch_stop,'read_facts': _read_facts, 'bounded_discovery': _bounded_discovery, 'relay_ble_scan': _relay_ble_scan,
                'relay_revoke': _relay_revoke, 'android_optional_app_state': _app_state, 'undo_transaction': _undo,
                'session_cleanup': _session_cleanup, 'screen_capture': _screen_capture, 'capture_send': _capture_send,
                'capture_montage': _capture_montage, 'file_pull': _file_pull, 'file_push': _file_push,

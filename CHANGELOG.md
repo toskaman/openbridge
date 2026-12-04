@@ -4,6 +4,8 @@ The newest changes first. Planned work is in the [roadmap](ROADMAP.md).
 
 ## Unreleased
 
+- 🎛️ **Demo interop: 100 simulated devices, every button verified.** Stateful fleet (79 Home Assistant, 20 MQTT, 1 Tuya) through the real adapters; new B2 skills `home_set`/`home_command`/`home_undo` with HA+MQTT providers and 8 device profiles, so on-demand Companion UIs cover every device; each generated control is pressed (toggle/slider/button/confirm) with exact Undo, spoken FR/EN orders run owner-allowed, NLU fallback never misroutes (24/24), and `dev/interop_matrix_100.py` reports READY. Also fixes `set_volume` read-back at 0. [Evidence](docs/evidence/interop-100-04dec.md)
+
 - 🎙️ **Voix sans PC, NLU v4 :** le modèle téléphone (Qwen3.5-0.8B) passe de 0,935 à **184/184** sur le test gelé ; GGUF Q4_K_M à 184/184 (510 Mo, aucune perte vs q8_0), choisi pour `intent.gguf` tablette. [Protocole edge](docs/EDGE_VOICE_PLAN.md).
 
 - 🧭 README (EN/FR) opens with one sentence on the problem and six feature lines; the three intro paragraphs they replace are gone. New 1280×640 social preview image `docs/assets/readme/social-preview.png` (name, logo, one line on what it does), set as the repository link preview.

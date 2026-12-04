@@ -1,0 +1,1 @@
+{"$schema": "https://raw.githubusercontent.com/toskaman/openbridge/main/docs/schemas/openbridge-device.schema.json", "controls": [{"action": "home_command", "icon": "lock", "label": "Lock", "options": {"action": "lock"}, "type": "confirm"}], "description": "Lock a door (OpenBridge never unlocks).", "match": {"category": ["lock"]}, "name": "Lock", "openbridge_device": 1}

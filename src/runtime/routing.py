@@ -71,6 +71,15 @@ SKILLS = {
     'vacuum_command': {'version': 1, 'reversibility': 'IRREVERSIBLE', 'idempotent': False, 'consent': 'per_invocation', 'targeted': True,
                        'input': {'type': 'object', 'properties': {'command': {'type': 'string', 'enum': ['start', 'pause', 'mode', 'dock', 'move', 'seek', 'empty_dust', 'reset_side_brush', 'reset_main_brush', 'reset_filter', 'water_level', 'work_mode']}, 'value': {'type': 'string', 'maxLength': 16}, 'move_s': {'type': 'number'}}, 'required': ['command'], 'additionalProperties': False},
                        'plain': 'Send one typed command to the Tuya robot. Momentary commands report verified=null.'},
+    'home_set': {'version': 1, 'reversibility': 'IRREVERSIBLE', 'idempotent': False, 'consent': 'per_invocation', 'targeted': True,
+                'input': {'type': 'object', 'properties': {'action': {'type': 'string', 'enum': ['turn_on', 'turn_off', 'set_brightness', 'set_color_temp', 'set_color', 'set_volume', 'set_mute', 'set_temperature', 'set_mode', 'set_speed']}, 'value': {'type': 'integer'}, 'mode': {'type': 'string', 'maxLength': 16}}, 'required': ['action'], 'additionalProperties': False},
+                'plain': 'Change one smart-home device (on/off, brightness, colour, volume, mute, temperature, mode, fan speed) with read-back (exact Undo via the home_undo skill).'},
+    'home_command': {'version': 1, 'reversibility': 'IRREVERSIBLE', 'idempotent': False, 'consent': 'per_invocation', 'targeted': True,
+                    'input': {'type': 'object', 'properties': {'action': {'type': 'string', 'enum': ['play', 'pause', 'next', 'previous', 'open', 'close', 'stop', 'lock', 'start', 'return_to_base', 'toggle']}}, 'required': ['action'], 'additionalProperties': False},
+                    'plain': 'Send one command to a smart-home device (media transport, cover, lock, robot, toggle). Momentary commands report verified=null.'},
+    'home_undo': {'version': 1, 'reversibility': 'IRREVERSIBLE', 'idempotent': False, 'consent': 'per_invocation', 'targeted': True,
+                 'input': {'type': 'object', 'properties': {}, 'additionalProperties': False},
+                 'plain': 'Restore the device state recorded before the last change (exact Undo). Refuses when nothing is pending.'},
     'retro_command': {'version': 1, 'reversibility': 'IRREVERSIBLE', 'idempotent': False, 'consent': 'per_invocation', 'targeted': False,
                       'input': {'type': 'object', 'properties': {'command': {'type': 'string', 'enum': ['VERSION', 'GET_STATUS', 'PAUSE_TOGGLE', 'VOLUME_UP', 'VOLUME_DOWN']}}, 'required': ['command'], 'additionalProperties': False},
                       'plain': 'Send one allowlisted command to the RetroArch running on this PC (loopback only).'},
@@ -381,6 +390,46 @@ class Router:
                             LEASE_S.get(tr, 300), 'tuya discovery', reason, detail)
             r['_params'] = lambda p: {'command': p['command'], **({'value': p['value']} if 'value' in p else {}),
                                       **({'move_s': p['move_s']} if 'move_s' in p else {})}
+            return [r]
+        if skill_id in ('home_set', 'home_command', 'home_undo'):
+            reg = self.server.fabric_registry
+            dev = (reg.devices.get(target, {}) if reg else {})
+            backing = 'ha' if 'ha_entity' in dev else ('mqtt' if 'mqtt' in dev else None)
+            if backing is None:
+                return out
+            allowed = {('ha', 'home_set'): {'light', 'plug', 'fan', 'thermostat', 'media_player'},
+                       ('ha', 'home_command'): {'media_player', 'cover', 'lock', 'robot'},
+                       ('mqtt', 'home_set'): {'plug', 'light'},
+                       ('mqtt', 'home_command'): {'plug', 'light'},
+                       ('ha', 'home_undo'): {'light', 'plug', 'fan', 'thermostat', 'media_player'},
+                       ('mqtt', 'home_undo'): {'plug', 'light'}}[(backing, skill_id)]
+            if d.get('category') not in allowed:
+                return out
+            want = 'ha_control' if backing == 'ha' else 'mqtt_control'
+            caps = [c for c in d.get('capabilities', [])
+                    if c.get('name') == want and c.get('level') == 'write']
+            prim = {'home_set': {'ha': 'ha_set', 'mqtt': 'mqtt_set'},
+                    'home_command': {'ha': 'ha_command', 'mqtt': 'mqtt_command'},
+                    'home_undo': {'ha': 'ha_undo', 'mqtt': 'mqtt_undo'}}[skill_id][backing]
+            hops = [{'device_key': target, 'transport': tr, 'primitive_id': prim, 'grant': g, 'required_grant': 'control'}]
+            reason = detail = None
+            if link is None:
+                reason = 'link_down'
+            elif not caps:
+                return out
+            elif any(c.get('status') in ('BLOCKED', 'NOT_SUPPORTED') for c in caps):
+                reason = 'policy_blocked'
+            elif GRANT_RANK.get(g, -1) < GRANT_RANK['control']:
+                reason, detail = 'grant_insufficient', {'missing_grant': 'control', 'hop_index': 0, 'blocking_device_key': None}
+            r = self._route(skill_id, snap, target, hops, 'op:' + prim, prim, observed,
+                            LEASE_S.get(tr, 300), 'home discovery', reason, detail)
+            if skill_id == 'home_undo':
+                r['_params'] = lambda p: {}
+            elif backing == 'ha':
+                r['_params'] = lambda p: {'action': p['action'], **({'value': p['value']} if 'value' in p else {}),
+                                          **({'mode': p['mode']} if 'mode' in p else {})}
+            else:
+                r['_params'] = lambda p: {'action': p['action'], **({'value': p['value']} if 'value' in p else {})}
             return [r]
         if skill_id == 'pc_run':
             # The graph grants computers at most 'read' (ingest design: run_command is
