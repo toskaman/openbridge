@@ -33,7 +33,9 @@ def ingest_home_assistant(registry, ha, salt):
             capped += 1       # registry full: skip new devices, keep merging the rest
             continue
         registry.devices[key]['ha_entity'] = eid          # kept off the snapshot
-        registry.link(Link(hub, key, 'INVENTORY', ('observe', 'read', 'control') if acts else ('observe', 'read'), 'HOME_ASSISTANT'))
+        grants = ('observe', 'read', 'control') if acts else ('observe', 'read')
+        registry.link(Link(hub, key, 'INVENTORY', grants, 'HOME_ASSISTANT'))
+        registry.link(Link('pc', key, 'LAN', grants, 'HOME_ASSISTANT'))
         registry.capability(key, Capability('ha_state', 'read', 'IMPLEMENTED_UNVERIFIED', 'HOME_ASSISTANT', EVIDENCE))
         if acts:
             registry.capability(key, Capability('ha_control', 'write', 'IMPLEMENTED_UNVERIFIED', 'HOME_ASSISTANT',

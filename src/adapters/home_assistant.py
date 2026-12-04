@@ -93,11 +93,46 @@ def _expect_speed(s, a, v):
         return False
 
 
+def _expect_volume(s, a, v):
+    try:
+        return abs(float((s.get('attributes') or {}).get('volume_level', -1)) - v / 100.0) <= 0.02
+    except (TypeError, ValueError):
+        return False
+
+
+def _num(attrs, name):
+    raw = attrs.get(name)
+    return raw if isinstance(raw, (int, float)) and not isinstance(raw, bool) else None
+
+
+def _expect_brightness(s, a, v):
+    if s.get('state') != 'on':
+        return False
+    raw = _num(s.get('attributes') or {}, 'brightness')
+    if raw is None:
+        return False
+    return abs(round(raw * 100 / 255) - v) <= 2
+
+
+def _expect_temperature(s, a, v):
+    raw = _num(s.get('attributes') or {}, 'temperature')
+    if raw is None:
+        return False
+    return abs(raw - v) < 0.05
+
+
+def _expect_mute(s, a, v):
+    raw = (s.get('attributes') or {}).get('is_volume_muted')
+    if not isinstance(raw, bool):
+        return False
+    return raw == bool(v)
+
+
 EXPECT = {'turn_on': lambda s, a, v: s.get('state') not in ('off', 'unavailable', 'unknown'),
           'turn_off': lambda s, a, v: s.get('state') == 'off',
-          'set_brightness': lambda s, a, v: s.get('state') == 'on' and abs(round((s.get('attributes', {}).get('brightness') or 0) * 100 / 255) - v) <= 2,
-          'set_volume': lambda s, a, v: abs(float(s.get('attributes', {}).get('volume_level') or -1) - v / 100.0) <= 0.02,
-          'set_temperature': lambda s, a, v: abs(float(s.get('attributes', {}).get('temperature') or -99) - v) < 0.05,
+          'set_brightness': _expect_brightness,
+          'set_volume': _expect_volume,
+          'set_temperature': _expect_temperature,
           'play': lambda s, a, v: s.get('state') == 'playing', 'pause': lambda s, a, v: s.get('state') == 'paused',
           'open': lambda s, a, v: s.get('state') == 'open', 'close': lambda s, a, v: s.get('state') == 'closed',
           'stop': lambda s, a, v: s.get('state') in ('open', 'closed', 'stopped'),
@@ -107,7 +142,7 @@ EXPECT = {'turn_on': lambda s, a, v: s.get('state') not in ('off', 'unavailable'
           'set_speed': _expect_speed,
           'next': lambda s, a, v: s.get('state') in ('playing', 'paused'),
           'previous': lambda s, a, v: s.get('state') in ('playing', 'paused'),
-          'set_mute': lambda s, a, v: bool((s.get('attributes', {}).get('is_volume_muted'))) == bool(v),
+          'set_mute': _expect_mute,
           'set_mode': lambda s, a, v: s.get('state') == v}
 # Read-back window per action (seconds). Slow mechanical or networked devices need more than the 6 s default;
 # the effective window is max(default, this, 2 x learned p95 latency + 1), capped at MAX_VERIFY_S.
@@ -367,32 +402,32 @@ class HomeAssistant:
     def _service_data(self, domain, action, value, state):
         data = {'entity_id': state['entity_id']}
         if action == 'set_brightness':
-            if not isinstance(value, (int, float)) or not 1 <= value <= 100:
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not 1 <= value <= 100:
                 raise HABlocked('brightness must be between 1 and 100 %')
             data['brightness_pct'] = int(value)
         elif action == 'set_volume':
-            if not isinstance(value, (int, float)) or not 0 <= value <= 100:
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 100:
                 raise HABlocked('volume must be between 0 and 100')
             data['volume_level'] = round(value / 100.0, 2)
         elif action == 'set_temperature':
             lo = max(TEMP_RANGE[0], float((state.get('attributes') or {}).get('min_temp', TEMP_RANGE[0])))
             hi = min(TEMP_RANGE[1], float((state.get('attributes') or {}).get('max_temp', TEMP_RANGE[1])))
-            if not isinstance(value, (int, float)) or not lo <= value <= hi:
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not lo <= value <= hi:
                 raise HABlocked('temperature must be between %g and %g' % (lo, hi))
             data['temperature'] = round(float(value), 1)
         elif action == 'set_color_temp':
             attrs = state.get('attributes') or {}
             lo = float(attrs.get('min_color_temp_kelvin', 2000) or 2000)
             hi = float(attrs.get('max_color_temp_kelvin', 6500) or 6500)
-            if not isinstance(value, (int, float)) or not lo <= value <= hi:
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not lo <= value <= hi:
                 raise HABlocked('colour temperature must be between %g and %g K' % (lo, hi))
             data['color_temp_kelvin'] = int(value)
         elif action == 'set_color':
-            if not isinstance(value, (int, float)) or not 0 <= value <= 360:
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 360:
                 raise HABlocked('hue must be between 0 and 360 degrees')
             data['hs_color'] = [round(float(value)) % 360, 100]
         elif action == 'set_speed':
-            if not isinstance(value, (int, float)) or not 0 <= value <= 100:
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 100:
                 raise HABlocked('fan speed must be between 0 and 100 %')
             data['percentage'] = int(value)
         elif action == 'set_mute':

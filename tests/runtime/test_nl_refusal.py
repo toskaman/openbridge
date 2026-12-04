@@ -247,6 +247,9 @@ class IrreversibleWithoutConsent(unittest.TestCase):
             'pc_place_file': {'transfer_id': 't-1', 'name': 'w.png'},
             'pc_wallpaper': {'name': 'w.png'},
             'engo_control': {'op': 'next'},
+            'home_set': {'action': 'turn_on'},
+            'home_command': {'action': 'play'},
+            'home_undo': {},
         }
         for sid in gated:
             target = 'fabric' if not SKILLS[sid]['targeted'] else 'android tv'

@@ -362,23 +362,75 @@ class RemoteControls:
         grants; re-sending restores the screen. Ids are NOT bumped (unlike a
         re-grant), so presses queued before the blip still validate.
         Returns True when anything was pushed."""
+        with self._grant_send_lock:
+            with self._lock:
+                if self.closed:
+                    raise RemoteControlError(503, 'Remote controls are shut down')
+                self._relay(rid)
+                out = dict(self.grants.get(rid) or {})
+                lay = self.layouts.get(rid) or {}
+                shown = dict(lay.get('display') or {})
+                if not out and not shown:
+                    return False
+                v3_layout = self.v3.get(rid)
+                params = {'controls': self._items(out, shown, v3_layout)}
+                if lay.get('revision') is not None:
+                    params['revision'] = lay['revision']
+                if v3_layout is not None:
+                    params['layout'] = dict(v3_layout)
+            self._send(rid, 'set_controls', params)
+            return True
+
+    def sync_device_state(self, rid, states):
+        """Reflect external (voice/text) device changes on this screen.
+
+        states: {device_key: {setting: value}} post-change facts, e.g.
+        {'dev-1': {'power': 'on', 'brightness': 60}}. Toggle grants flip from
+        power on/off (or the muted flag for mute switches); slider grants take
+        the numeric matching their action, clamped to the slider range.
+        Changed grants update and the screen is re-pushed with the same ids.
+        Returns the refreshed control ids.
+        """
+        if self.closed:
+            raise RemoteControlError(503, 'Remote controls are shut down')
+        self._relay(rid)
+        if not isinstance(states, dict):
+            raise RemoteControlError(400, 'states maps device keys to fact dicts')
+        setting_for = {'set_brightness': 'brightness', 'set_color_temp': 'kelvin',
+                       'set_color': 'hue', 'set_volume': 'volume', 'set_speed': 'speed',
+                       'set_temperature': 'temperature'}
+        refreshed = []
         with self._lock:
-            if self.closed:
-                raise RemoteControlError(503, 'Remote controls are shut down')
-            self._relay(rid)
-            out = dict(self.grants.get(rid) or {})
-            lay = self.layouts.get(rid) or {}
-            shown = dict(lay.get('display') or {})
-            if not out and not shown:
-                return False
-            v3_layout = self.v3.get(rid)
-            params = {'controls': self._items(out, shown, v3_layout)}
-            if lay.get('revision') is not None:
-                params['revision'] = lay['revision']
-            if v3_layout is not None:
-                params['layout'] = dict(v3_layout)
-        self._send(rid, 'set_controls', params)
-        return True
+            for cid, g in (self.grants.get(rid) or {}).items():
+                facts = states.get(g.get('target') or '')
+                if not isinstance(facts, dict):
+                    continue
+                kind = g.get('ui_kind', 'button')
+                action = (g.get('params') or {}).get('action')
+                if kind == 'toggle':
+                    v = facts.get('muted') if action == 'set_mute' else facts.get('power')
+                    if isinstance(v, bool):
+                        new = v
+                    elif v in (0, 1) and not isinstance(v, bool):
+                        new = bool(v)
+                    elif isinstance(v, str) and v.lower() in ('on', 'off'):
+                        new = v.lower() == 'on'
+                    else:
+                        continue
+                elif kind == 'slider':
+                    v = facts.get(setting_for.get(action, ''))
+                    lo, hi = g['slider']['min'], g['slider']['max']
+                    if not isinstance(v, (int, float)) or isinstance(v, bool):
+                        continue
+                    new = max(lo, min(hi, int(round(v))))
+                else:
+                    continue
+                if g.get('state') != new:
+                    g['state'] = new
+                    refreshed.append(cid)
+        if refreshed:
+            self.repush(rid)
+        return refreshed
 
     def invoke_now(self, rid, control_id):
         """Server-initiated invocation under the device's standing full-control consent.
