@@ -88,7 +88,9 @@ Documentation (en anglais) : [démarrage rapide](docs/QUICKSTART.md), [tutoriels
   <a href="https://sawatell.shop/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/sawatell-plate.png"><img src="docs/assets/partners/sawatell.png" height="38" alt="Sawatell"></picture></a>
   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
   <a href="https://www.lattepanda.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/lattepanda-white.svg"><img src="docs/assets/partners/lattepanda-black.svg" height="38" alt="LattePanda by DFRobot"></picture></a>
-  <br><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4,3 pouces</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE Indoor Monitor I-9PSL</a> · <a href="https://szboxking.com">ChinaPC</a> W6 mini PC + ZBDongle-E · <a href="https://www.ssk.cn/">SSK</a> NVMe/SATA docking station · <a href="https://sawatell.shop/">Sawatell</a> Shelly H&amp;T Gen3 + SONOFF SNZB-02LD + SNZB-06P · <a href="https://www.lattepanda.com/">LattePanda</a> by <a href="https://www.dfrobot.com/">DFRobot</a> <a href="https://www.lattepanda.com/lattepanda-3-delta">LattePanda 3 Delta</a></sub>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="https://www.kalea-informatique.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/kalea-white.png"><img src="docs/assets/partners/kalea.png" height="22" alt="Kalea Informatique"></picture></a>
+  <br><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4,3 pouces</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE Indoor Monitor I-9PSL</a> · <a href="https://szboxking.com">ChinaPC</a> W6 mini PC + ZBDongle-E · <a href="https://www.ssk.cn/">SSK</a> NVMe/SATA docking station · <a href="https://sawatell.shop/">Sawatell</a> Shelly H&amp;T Gen3 + SONOFF SNZB-02LD + SNZB-06P · <a href="https://www.lattepanda.com/">LattePanda</a> by <a href="https://www.dfrobot.com/">DFRobot</a> <a href="https://www.lattepanda.com/lattepanda-3-delta">LattePanda 3 Delta</a> · <a href="https://www.kalea-informatique.com/">Kalea Informatique</a> hub USB 7 ports à interrupteurs</sub>
 </p>
 <!-- partners:end -->
 
@@ -98,6 +100,7 @@ Documentation (en anglais) : [démarrage rapide](docs/QUICKSTART.md), [tutoriels
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-04 18:55` **Nouveau partenaire matériel : Kalea Informatique.** [Kalea Informatique](https://www.kalea-informatique.com/), marque française de composants informatiques, de connectivité et d'interfaces depuis 2006, nous envoie un hub USB 7 ports avec un interrupteur par port : le banc de test peut alimenter et redémarrer ses appareils USB (cartes ESP32, clé Zigbee, téléphones) un par un. [Page partenaire](docs/partners/KALEA.md)
 - `2026-12-04 13:55` **100 appareils simulés, tous les boutons au vert.** Une flotte stateful (79 Home Assistant, 20 MQTT, 1 Tuya) tourne sur les vrais adapters ; les nouvelles skills `home_set`/`home_command`/`home_undo` donnent à chaque appareil ses boutons Companion à la demande, chacun pressé et annulé exactement en tests, plus ordres vocaux et rapport readiness. [Preuve](docs/evidence/interop-100-04dec.md)
 - `2026-12-03 22:35` **Modèle vocal téléphone v4 : 184/184, moitié moins lourd.** Le modèle de commandes embarqué (Qwen3.5-0.8B) répond juste à tous les prompts du test gelé ; la version Q4_K_M (510 Mo, sans perte vs q8_0) devient le `intent.gguf` tablette. [Protocole edge](docs/EDGE_VOICE_PLAN.md)
 - `2026-12-03 17:50` **Le README dit enfin quel problème OpenBridge résout.** Une phrase sur le problème et six lignes sur ce qu'il fait, tout en haut, et les liens vers le dépôt affichent maintenant une vraie image d'aperçu au lieu de la carte GitHub par défaut. [Image d'aperçu](docs/assets/readme/social-preview.png)
@@ -265,6 +268,10 @@ Chaque résultat a sa fiche dans le [registre des preuves](docs/DEVICE_EVIDENCE.
 
 <p align="center">
   <a href="https://www.lattepanda.com/"><img src="docs/assets/readme/partner-lattepanda.svg" width="100%" alt="Official hardware partner: LattePanda by DFRobot, LattePanda 3 Delta x86 single-board computer for the OpenBridge test bench"></a>
+</p>
+
+<p align="center">
+  <a href="https://www.kalea-informatique.com/"><img src="docs/assets/readme/partner-kalea.svg" width="100%" alt="Official hardware partner: Kalea Informatique, 7-port USB hub with an on/off button per port for the OpenBridge test bench"></a>
 </p>
 
 <p align="center"><a href="docs/partners/HARDWARE_PARTNERS.md">En savoir plus sur nos partenaires →</a></p>

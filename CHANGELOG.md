@@ -4,6 +4,7 @@ The newest changes first. Planned work is in the [roadmap](ROADMAP.md).
 
 ## Unreleased
 
+- 🤝 **New hardware partner: [Kalea Informatique](https://www.kalea-informatique.com/).** A 7-port USB hub with an on/off button per port, to power and restart the test bench's USB devices one by one. [Partner page](docs/partners/KALEA.md)
 - 🎛️ **Demo interop: 100 simulated devices, every button verified.** Stateful fleet (79 Home Assistant, 20 MQTT, 1 Tuya) through the real adapters; new B2 skills `home_set`/`home_command`/`home_undo` with HA+MQTT providers and 8 device profiles, so on-demand Companion UIs cover every device; each generated control is pressed (toggle/slider/button/confirm) with exact Undo, spoken FR/EN orders run owner-allowed, NLU fallback never misroutes (24/24), and `dev/interop_matrix_100.py` reports READY. Also fixes `set_volume` read-back at 0. [Evidence](docs/evidence/interop-100-04dec.md)
 
 - 🎙️ **Voix sans PC, NLU v4 :** le modèle téléphone (Qwen3.5-0.8B) passe de 0,935 à **184/184** sur le test gelé ; GGUF Q4_K_M à 184/184 (510 Mo, aucune perte vs q8_0), choisi pour `intent.gguf` tablette. [Protocole edge](docs/EDGE_VOICE_PLAN.md).

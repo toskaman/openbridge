@@ -109,9 +109,19 @@ Details and commitments: [Sawatell partner page](SAWATELL.md).
 
 Details and commitments: [LattePanda partner page](LATTEPANDA.md).
 
+## Kalea Informatique
+
+<p align="center">
+  <a href="https://www.kalea-informatique.com/"><img src="../assets/readme/partner-kalea.svg" width="100%" alt="Official hardware partner: Kalea Informatique, 7-port USB hub with an on/off button per port for the OpenBridge test bench"></a>
+</p>
+
+**[Kalea Informatique](https://www.kalea-informatique.com/)** is a French brand of computer components, connectivity and electronic interfaces, designed and selected since 2006. Kalea Informatique is sending OpenBridge a **7-port USB hub with an on/off button per port**, to keep on the test bench: every USB device of the bench (ESP32 boards, Zigbee dongle, Android phones over ADB) stays plugged in, and each one can be powered off and restarted on its own. No results claimed before the hardware arrives.
+
+Details and commitments: [Kalea Informatique partner page](KALEA.md).
+
 ## Become the next partner
 
-**ENGO, Heltec, Elecrow, AirGradient, ChinaPC, SSK, Sawatell and LattePanda took the first step. Your devices could be next.**
+**ENGO, Heltec, Elecrow, AirGradient, ChinaPC, SSK, Sawatell, LattePanda and Kalea Informatique took the first step. Your devices could be next.**
 
 <p align="center">
   <a href="README.md"><img src="../assets/readme/partner-value.svg" width="100%" alt="Partner with OpenBridge: new features, interoperability, tests and benchmarks, wider compatibility. ENGO case study: 38 HUD features, 82 tests, a pro emulator and 19 technical documents before the hardware arrived."></a>
@@ -153,6 +163,8 @@ If you build or sell connected devices (smart-home products, robot vacuums, TVs 
 **[Sawatell](https://sawatell.shop/)** (Poitiers) a rejoint le projet comme **partenaire matériel** : Sawatell, spécialiste de la domotique, de la sécurité connectée et de l'IoT, nous envoie un **Shelly H&T Gen3** (température et humidité en Wi-Fi, écran e-paper), un **SONOFF SNZB-02LD** (sonde de température Zigbee étanche avec écran LCD) et un **SONOFF SNZB-06P** (capteur de présence humaine Zigbee, radar 5,8 GHz) pour le banc de test. Aucun résultat annoncé avant l'arrivée du matériel ([page partenaire](SAWATELL.md)).
 
 **[LattePanda](https://www.lattepanda.com/)**, marque de **[DFRobot](https://www.dfrobot.com/)** (Shanghai), a rejoint le projet comme **partenaire matériel** : l'équipe LattePanda nous offre une **[LattePanda 3 Delta](https://www.lattepanda.com/lattepanda-3-delta)** (Intel Celeron N5105, 8 Go, Wi-Fi 6, Bluetooth 5.2, coprocesseur Arduino), qui restera sur le banc de test : les lunettes ENGO sur son propre Bluetooth au lieu du relais téléphone, une petite passerelle de site pour les écrans industriels, et de vrais boutons et capteurs sur ses broches Arduino. Aucun résultat annoncé avant l'arrivée du matériel.
+
+**[Kalea Informatique](https://www.kalea-informatique.com/)** a rejoint le projet comme **partenaire matériel** : marque française de composants informatiques, de connectivité et d'interfaces électroniques depuis 2006, Kalea Informatique nous envoie un **hub USB 7 ports avec un interrupteur par port**, qui restera sur le banc de test : chaque appareil USB du banc (cartes ESP32, clé Zigbee, téléphones Android en ADB) reste branché et peut être éteint et redémarré seul. Aucun résultat annoncé avant l'arrivée du matériel.
 
 **ENGO** (Grenoble) a rejoint le projet comme **partenaire matériel** : ses lunettes à affichage tête haute, basées sur la plateforme ActiveLook de Microoled, affichent désormais l'état de vos appareils et les réponses de l'Oracle directement dans votre champ de vision (testé sur une vraie paire ENGO 3, via le Bluetooth du téléphone).
 

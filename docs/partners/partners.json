@@ -213,6 +213,25 @@
     "docs/HARDWARE_TEST_MATRIX.md"
    ],
    "deliverables": []
+  },
+  {
+   "id": "kalea",
+   "name": "Kalea Informatique",
+   "url": "https://www.kalea-informatique.com/",
+   "products": [
+    {
+     "name": "7-port USB hub with an on/off button per port (model to be confirmed)",
+     "url": null
+    }
+   ],
+   "page": "docs/partners/KALEA.md",
+   "credit_required_in": [
+    "README.md",
+    "docs/HARDWARE_TEST_MATRIX.md",
+    "site/index.html",
+    "site/compatibility.html"
+   ],
+   "deliverables": []
   }
  ]
 }
