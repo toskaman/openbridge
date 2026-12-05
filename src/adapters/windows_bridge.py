@@ -15,6 +15,12 @@ import secrets
 import socket
 import struct
 import threading
+import time
+
+try:
+    from ..fabric import sealed
+except ImportError:
+    from src.fabric import sealed
 
 PROTOCOL_MAJOR = '4'
 HANDSHAKE_TIMEOUT = 10.0
@@ -32,6 +38,9 @@ def _valid_agent_id(value):
     return isinstance(value, str) and bool(value) and len(value) <= 32 and value[0].isalnum() and all(
         c.isalnum() or c in '_-' for c in value)
 MAX_FRAME = 1 << 20
+SEALED_MIN_RECORD = 24
+ROTATE_MAX_AGE_S = 24 * 3600
+ROTATE_MAX_BYTES = 1 << 30
 CALL_TIMEOUT = 10.0
 # Exact registry values readable through reg.read (hive, subkey, value_name).
 REG_ALLOWLIST = {
@@ -54,18 +63,23 @@ def frame(obj):
 
 
 class WindowsBridge:
-    def __init__(self, psk, bind_ip, port=9876, sock_factory=socket.socket):
+    def __init__(self, psk, bind_ip, port=9876, sock_factory=socket.socket, require_sealed=False):
         if not isinstance(psk, str) or len(psk) < MIN_PSK_LENGTH:
             raise BridgeUnavailable(
                 'a pre-shared key of at least %d characters is required' % MIN_PSK_LENGTH)
         if not bind_ip or bind_ip in ('0.0.0.0', ''):
             raise BridgeUnavailable('a specific LAN address to listen on is required')
         self._psk, self.bind_ip, self.port = psk, bind_ip, port
+        self.require_sealed = bool(require_sealed)
         self._sock_factory = sock_factory
         self._lock = threading.Lock()
         self._send_lock = threading.Lock()
         self._conn = None
         self._sesskey = None
+        self._sealed = None
+        self._sealed_since = None
+        self._sealed_bytes = 0
+        self.channel = None
         self._pending = {}
         self._next = 1
         self.hello = None
@@ -127,6 +141,8 @@ class WindowsBridge:
             pass
         if self._conn is conn:
             self._conn, self.hello, self._sesskey = None, None, None
+            self._sealed, self.channel = None, None
+            self._sealed_since, self._sealed_bytes = None, 0
         for ev in list(self._pending.values()):
             ev['error'] = 'agent disconnected'
             ev['event'].set()
@@ -140,8 +156,27 @@ class WindowsBridge:
             raise ValueError('bad frame')
         return msg
 
+    def _read_sealed(self, conn, sess):
+        (n,) = struct.unpack('!I', self._recv(conn, 4))
+        if not SEALED_MIN_RECORD <= n <= MAX_FRAME:
+            raise ValueError('bad sealed frame length')
+        record = self._recv(conn, n)
+        try:
+            plain = sess.open(record)
+        except sealed.SealedError as e:
+            raise ValueError(f'bad sealed record: {e}') from None
+        with self._lock:
+            self._sealed_bytes += len(plain)
+        try:
+            msg = json.loads(plain.decode('utf-8'))
+        except (ValueError, UnicodeDecodeError):
+            raise ValueError('bad sealed payload') from None
+        if not isinstance(msg, dict):
+            raise ValueError('bad frame')
+        return msg
+
     def _handshake(self, conn):
-        """Mutual HMAC challenge-response. Returns the hello dict, or raises (fail closed)."""
+        """Mutual HMAC challenge-response, optionally upgraded to v5 sealed channel (fail closed)."""
         conn.settimeout(HANDSHAKE_TIMEOUT)
         try:
             hello = self._read_frame(conn)
@@ -152,6 +187,15 @@ class WindowsBridge:
                 raise ValueError('auth.required: v4 hello with agent_id + agent_nonce')
             if not str(p.get('version', '')).startswith(PROTOCOL_MAJOR + '.'):
                 raise ValueError('incompatible protocol')
+            offered_sealed = p.get('sealed') == 'v5'
+            enc_required = p.get('enc_required') is True
+            if self.require_sealed and not offered_sealed:
+                conn.sendall(frame({'jsonrpc': '2.0',
+                                    'error': {'code': -32001, 'message': 'sealed channel required'}}))
+                raise ValueError('sealed channel required')
+            if enc_required and not offered_sealed:
+                raise ValueError('sealed channel required')
+            channel = 'sealed' if offered_sealed else 'plain'
             master_nonce = secrets.token_hex(16)
             conn.sendall(frame({'jsonrpc': '2.0', 'method': 'auth.challenge',
                                 'params': {'master_nonce': master_nonce, 'agent_id': agent_id}}))
@@ -164,12 +208,53 @@ class WindowsBridge:
                     or not hmac.compare_digest(peer, expect):
                 raise ValueError('agent failed authentication')
             conn.sendall(frame({'jsonrpc': '2.0', 'method': 'auth.confirm',
-                                'params': {'hmac': hmac.new(
-                                    self._psk.encode(), (master_nonce + agent_nonce + agent_id).encode(),
-                                    hashlib.sha256).hexdigest()}}))
-            self._sesskey = hashlib.sha256(
-                self._psk.encode() + agent_nonce.encode() + master_nonce.encode()).digest()
-            return {'version': str(p.get('version'))[:16], 'arch': str(p.get('arch'))[:8], 'agent_id': agent_id}
+                                'params': {
+                                    'hmac': hmac.new(
+                                        self._psk.encode(), (master_nonce + agent_nonce + agent_id).encode(),
+                                        hashlib.sha256).hexdigest(),
+                                    'channel': channel,
+                                }}))
+            if channel == 'sealed':
+                sh = self._read_frame(conn)
+                sp = sh.get('params') if sh.get('method') == 'sealed.hello' else None
+                m1_hex = sp.get('m') if isinstance(sp, dict) else None
+                if not _is_hex(m1_hex, 96):
+                    raise ValueError('sealed handshake failed: bad sealed.hello')
+                try:
+                    psk32 = sealed.psk_from_token(self._psk)
+                    aid_bytes = agent_id.encode('ascii')
+                    ans = sealed.answer_b(psk32, aid_bytes, bytes.fromhex(m1_hex))
+                    msg2, st_b = ans if isinstance(ans[0], (bytes, bytearray)) else (ans[1], ans[0])
+                except sealed.SealedError as e:
+                    raise ValueError(f'sealed handshake failed: {e}') from None
+                conn.sendall(frame({'jsonrpc': '2.0', 'method': 'sealed.answer',
+                                    'params': {'m': msg2.hex()}}))
+                sf = self._read_frame(conn)
+                fp = sf.get('params') if sf.get('method') == 'sealed.finish' else None
+                m3_hex = fp.get('m') if isinstance(fp, dict) else None
+                if not _is_hex(m3_hex, 64):
+                    raise ValueError('sealed handshake failed: bad sealed.finish')
+                try:
+                    sess = sealed.finish_b(psk32, aid_bytes, st_b, bytes.fromhex(m3_hex))
+                except sealed.SealedError as e:
+                    raise ValueError(f'sealed handshake failed: {e}') from None
+                self._sealed = sess
+                self._sealed_since = time.monotonic()
+                self._sealed_bytes = 0
+                self._sesskey = None
+            else:
+                self._sealed = None
+                self._sealed_since = None
+                self._sealed_bytes = 0
+                self._sesskey = hashlib.sha256(
+                    self._psk.encode() + agent_nonce.encode() + master_nonce.encode()).digest()
+            self.channel = channel
+            return {
+                'version': str(p.get('version'))[:16],
+                'arch': str(p.get('arch'))[:8],
+                'agent_id': agent_id,
+                'channel': channel,
+            }
         finally:
             conn.settimeout(None)
 
@@ -177,24 +262,29 @@ class WindowsBridge:
         try:
             self.hello = self._handshake(conn)
             while True:
-                env = self._read_frame(conn)
-                body_b64, mac = env.get('body_b64'), env.get('mac')
-                if env.get('v') != 4 or not isinstance(body_b64, str) or not _is_hex(mac, 64) \
-                        or not hmac.compare_digest(hmac.new(
-                            self._sesskey, body_b64.encode('ascii'), hashlib.sha256).hexdigest(), mac):
-                    raise ValueError('bad session MAC')
-                try:
-                    msg = json.loads(base64.b64decode(body_b64, validate=True).decode('utf-8'))
-                except (ValueError, UnicodeDecodeError):
-                    raise ValueError('bad envelope body')
-                if not isinstance(msg, dict):
-                    raise ValueError('bad frame')
+                sess = self._sealed
+                if sess is not None:
+                    msg = self._read_sealed(conn, sess)
+                else:
+                    env = self._read_frame(conn)
+                    body_b64, mac = env.get('body_b64'), env.get('mac')
+                    if env.get('v') != 4 or not isinstance(body_b64, str) or not _is_hex(mac, 64) \
+                            or not hmac.compare_digest(hmac.new(
+                                self._sesskey, body_b64.encode('ascii'), hashlib.sha256).hexdigest(), mac):
+                        raise ValueError('bad session MAC')
+                    try:
+                        msg = json.loads(base64.b64decode(body_b64, validate=True).decode('utf-8'))
+                    except (ValueError, UnicodeDecodeError):
+                        raise ValueError('bad envelope body')
+                    if not isinstance(msg, dict):
+                        raise ValueError('bad frame')
                 pend = self._pending.get(msg.get('id'))
                 if pend:
                     pend['reply'] = msg
                     pend['event'].set()
         except (OSError, ValueError, ConnectionError, struct.error) as e:
-            self.last_error = f'{type(e).__name__}: {str(e)[:80]}'
+            if self._conn is conn:
+                self.last_error = f'{type(e).__name__}: {str(e)[:80]}'
             self._drop(conn)
 
     # ---------- jobs (owner-requested, consent-gated by the pc_job primitive) ----------
@@ -219,10 +309,24 @@ class WindowsBridge:
                 raise BridgeUnavailable('registry value not allowlisted')
         return self._send(method, params, timeout)
 
+    def _needs_rotation(self, sess):
+        if self._sealed_since is not None and (time.monotonic() - self._sealed_since) >= ROTATE_MAX_AGE_S:
+            return True
+        sess_bytes = getattr(sess, 'bytes_sent', 0) + getattr(sess, 'bytes_received', 0)
+        with self._lock:
+            tracked = self._sealed_bytes
+        return max(tracked, sess_bytes) >= ROTATE_MAX_BYTES
+
     def _send(self, method, params, timeout):
         conn = self._conn
-        if conn is None or self.hello is None or self._sesskey is None:
+        sess = self._sealed
+        sesskey = self._sesskey
+        if conn is None or self.hello is None or (sess is None and sesskey is None):
             raise BridgeUnavailable('no authenticated agent connected')
+        if sess is not None and self._needs_rotation(sess):
+            self.last_error = 'rotation: re-handshake'
+            self._drop(conn)
+            raise BridgeUnavailable('rotation: re-handshake')
         with self._lock:
             rid = self._next; self._next += 1
             ev = {'event': threading.Event()}
@@ -231,12 +335,31 @@ class WindowsBridge:
         if params:
             req.update(params); req['params'] = params
         inner = json.dumps(req, separators=(',', ':')).encode()
-        body_b64 = base64.b64encode(inner).decode('ascii')
-        env = {'v': 4, 'body_b64': body_b64,
-               'mac': hmac.new(self._sesskey, body_b64.encode('ascii'), hashlib.sha256).hexdigest()}
         try:
             with self._send_lock:
-                conn.sendall(frame(env))
+                if sess is not None:
+                    if self._conn is not conn or self._sealed is not sess:
+                        raise BridgeUnavailable('agent disconnected')
+                    if self._needs_rotation(sess):
+                        self.last_error = 'rotation: re-handshake'
+                        self._drop(conn)
+                        raise BridgeUnavailable('rotation: re-handshake')
+                    try:
+                        record = sess.seal(inner)
+                    except sealed.SealedError as e:
+                        self.last_error = f'SealedError: {str(e)[:80]}'
+                        self._drop(conn)
+                        raise BridgeUnavailable('sealed session error') from None
+                    if len(record) > MAX_FRAME:
+                        raise BridgeUnavailable('frame too large')
+                    conn.sendall(struct.pack('!I', len(record)) + record)
+                    with self._lock:
+                        self._sealed_bytes += len(inner)
+                else:
+                    body_b64 = base64.b64encode(inner).decode('ascii')
+                    env = {'v': 4, 'body_b64': body_b64,
+                           'mac': hmac.new(sesskey, body_b64.encode('ascii'), hashlib.sha256).hexdigest()}
+                    conn.sendall(frame(env))
             if not ev['event'].wait(timeout):
                 raise BridgeUnavailable(f'{method}: no answer in {timeout:.0f}s')
         except OSError:
