@@ -6,9 +6,9 @@
   "reads": {
     "n": 50,
     "ok": 50,
-    "p50_ms": 0.002,
-    "p95_ms": 0.0039,
-    "max_ms": 0.0099
+    "p50_ms": 0.0032,
+    "p95_ms": 0.0042,
+    "max_ms": 0.0179
   },
   "writes": null,
   "commands": null,
@@ -30,8 +30,8 @@
   "provenance": {
     "ci": false,
     "run_url": null,
-    "sha": "04c4f28c6ff2fd60b321a2ca585078049c521204",
-    "generated_utc": "2026-12-05T19:11:55Z"
+    "sha": "c17b7a30609a2f8638329cf66fcb5bcda461941f",
+    "generated_utc": "2026-12-05T22:51:29Z"
   },
   "skipped": null
 }

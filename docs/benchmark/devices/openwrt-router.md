@@ -4,7 +4,7 @@
 
 | Operation | Attempted | OK / Verified | p50 (ms) | p95 (ms) | max (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| reads (`facts`) | 50 | 50/50 | 0.002 | 0.004 | 0.010 |
+| reads (`facts`) | 50 | 50/50 | 0.003 | 0.004 | 0.018 |
 
 | Summary | Value |
 | --- | --- |
@@ -13,7 +13,7 @@
 | Refusals | 4/4 correct |
 | Honesty | `n/a` (adapter has no writable settings or emulator has no drop_writes flag) |
 
-Provenance: local run | commit `04c4f28` | 2026-12-05T19:11:55Z
+Provenance: local run | commit `c17b7a3` | 2026-12-05T22:51:29Z
 
 ## Real hardware
 

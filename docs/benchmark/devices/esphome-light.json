@@ -7,17 +7,17 @@
     "n": 50,
     "ok": 50,
     "p50_ms": 0.0024,
-    "p95_ms": 0.0039,
-    "max_ms": 0.0199
+    "p95_ms": 0.0041,
+    "max_ms": 0.0194
   },
   "writes": {
     "n": 50,
     "verified": 50,
     "undo_exact": 50,
-    "set_p50_ms": 0.0039,
-    "set_p95_ms": 0.0056,
+    "set_p50_ms": 0.0041,
+    "set_p95_ms": 0.0073,
     "undo_p50_ms": 0.002,
-    "undo_p95_ms": 0.0032
+    "undo_p95_ms": 0.0042
   },
   "commands": {
     "n": 5,
@@ -41,8 +41,8 @@
   "provenance": {
     "ci": false,
     "run_url": null,
-    "sha": "04c4f28c6ff2fd60b321a2ca585078049c521204",
-    "generated_utc": "2026-12-05T19:11:55Z"
+    "sha": "c17b7a30609a2f8638329cf66fcb5bcda461941f",
+    "generated_utc": "2026-12-05T22:51:29Z"
   },
   "skipped": null
 }

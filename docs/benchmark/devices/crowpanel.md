@@ -4,9 +4,9 @@
 
 | Operation | Attempted | OK / Verified | p50 (ms) | p95 (ms) | max (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| set_state round trip | 50 | 50/50 | 0.191 | 0.239 | 0.258 |
-| poll round trip | 50 | 50/50 | 0.169 | 0.214 | 0.236 |
-| tap delivery (exact once) | 50 | 50/50 | 0.172 | 0.195 | 0.213 |
+| set_state round trip | 50 | 50/50 | 0.224 | 0.291 | 0.343 |
+| poll round trip | 50 | 50/50 | 0.232 | 0.318 | 0.728 |
+| tap delivery (exact once) | 50 | 50/50 | 0.251 | 0.327 | 0.709 |
 
 | Summary | Value |
 | --- | --- |
@@ -15,7 +15,7 @@
 | Refusals | 5/5 correct |
 | Honesty | `n/a` (CrowPanel uses RPC round trips without drop_writes simulation) |
 
-Provenance: local run | commit `04c4f28` | 2026-12-05T19:11:55Z
+Provenance: local run | commit `c17b7a3` | 2026-12-05T22:51:29Z
 
 ## Real hardware
 
@@ -33,3 +33,18 @@ Provenance: local run | commit `04c4f28` | 2026-12-05T19:11:55Z
 - **taps_delivered**: 2
 - **evidence**: [docs/evidence/crowpanel-43-05dec.md](../../evidence/crowpanel-43-05dec.md)
 - **not_covered**: v5 sealed channel (panel is v4), Wi-Fi, ESP32-H2 module
+
+### 2026-12-05 (REAL_HARDWARE)
+
+- **approval_dialog.total**: 4
+- **approval_dialog.correct**: 4
+- **approval_dialog.cases**: approve, reject, on-screen timeout 8 s, touch orientation
+- **reconnect_s.n_per_case**: 5
+- **reconnect_s.board_reset_median**: 0.94
+- **reconnect_s.gateway_restart_median**: 2.25
+- **reconnect_s.master_restart_median**: 3.65
+- **reconnect_s.recovered**: 15/15
+- **tile_taps_no_crash**: 34
+- **mic_record_3s_transfer_s**: 20.2
+- **evidence**: [docs/evidence/crowpanel-43-features-05dec.md](../../evidence/crowpanel-43-features-05dec.md)
+- **not_covered**: speaker sound (no speaker connected), v5 sealed channel on the ESP32, ESP32-H2 module

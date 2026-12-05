@@ -42,8 +42,8 @@ DEVICE_STATES = ('online', 'offline', 'busy', 'error', 'unknown')
 DECISIONS = ('approve', 'reject', 'timeout', 'cancelled')
 AUDIO_LIMITS = {
     'audio.tone': {'freq': (100, 8000), 'ms': (20, 3000), 'volume': (1, 100)},
-    'audio.level': {'ms': (100, 3000)},
-    'audio.record': {'ms': (100, 5000)},
+    'audio.level': {'ms': (100, 3000), 'slot': (0, 1)},
+    'audio.record': {'ms': (100, 5000), 'slot': (0, 1)},
     'audio.read': {'offset': (0, 5 * 16000 * 2), 'len': (1, 2048)},
 }
 AUDIO_READ_CHUNK = 2048

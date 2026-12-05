@@ -6,9 +6,9 @@
   "reads": {
     "n": 50,
     "ok": 50,
-    "p50_ms": 0.1685,
-    "p95_ms": 0.2143,
-    "max_ms": 0.2362
+    "p50_ms": 0.232,
+    "p95_ms": 0.3181,
+    "max_ms": 0.7275
   },
   "writes": null,
   "commands": null,
@@ -16,24 +16,24 @@
     "set_state": {
       "n": 50,
       "ok": 50,
-      "p50_ms": 0.1907,
-      "p95_ms": 0.2391,
-      "max_ms": 0.2576
+      "p50_ms": 0.224,
+      "p95_ms": 0.2906,
+      "max_ms": 0.3425
     },
     "poll": {
       "n": 50,
       "ok": 50,
-      "p50_ms": 0.1685,
-      "p95_ms": 0.2143,
-      "max_ms": 0.2362
+      "p50_ms": 0.232,
+      "p95_ms": 0.3181,
+      "max_ms": 0.7275
     },
     "tap_delivery": {
       "n": 50,
       "delivered": 50,
       "exact_once": 50,
-      "p50_ms": 0.172,
-      "p95_ms": 0.1947,
-      "max_ms": 0.2128
+      "p50_ms": 0.2511,
+      "p95_ms": 0.3271,
+      "max_ms": 0.7089
     }
   },
   "refusals": {
@@ -54,8 +54,8 @@
   "provenance": {
     "ci": false,
     "run_url": null,
-    "sha": "04c4f28c6ff2fd60b321a2ca585078049c521204",
-    "generated_utc": "2026-12-05T19:11:55Z"
+    "sha": "c17b7a30609a2f8638329cf66fcb5bcda461941f",
+    "generated_utc": "2026-12-05T22:51:29Z"
   },
   "skipped": null
 }

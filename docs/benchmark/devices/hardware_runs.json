@@ -16,6 +16,20 @@
    "not_covered": "v5 sealed channel (panel is v4), Wi-Fi, ESP32-H2 module"
   },
   {
+   "device": "crowpanel",
+   "title": "Elecrow CrowPanel Advance 4.3, firmware 0.2: approval dialog, devices list, audio, reconnection",
+   "date": "2026-12-05",
+   "label": "REAL_HARDWARE",
+   "evidence": "docs/evidence/crowpanel-43-features-05dec.md",
+   "metrics": {
+    "approval_dialog": {"total": 4, "correct": 4, "cases": ["approve", "reject", "on-screen timeout 8 s", "touch orientation"]},
+    "reconnect_s": {"n_per_case": 5, "board_reset_median": 0.94, "gateway_restart_median": 2.25, "master_restart_median": 3.65, "recovered": "15/15"},
+    "tile_taps_no_crash": 34,
+    "mic_record_3s_transfer_s": 20.2
+   },
+   "not_covered": "speaker sound (no speaker connected), v5 sealed channel on the ESP32, ESP32-H2 module"
+  },
+  {
    "device": "windows-agent-v5",
    "title": "BridgeWindows agent.exe (x64, x86, XP-toolchain build) on Windows 11, v5 sealed channel, loopback",
    "date": "2026-12-05",

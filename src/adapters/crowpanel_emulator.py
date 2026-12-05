@@ -545,6 +545,7 @@ class PanelEmulator:
             return {'ok': True, 'freq': freq, 'ms': ms, 'volume': volume}
         if method == 'audio.level':
             ms = self._audio_int(params, 'ms', 100, 3000, 1000)
+            self._audio_int(params, 'slot', 0, 1, 0)
             samples = self._mic_samples(ms)
             rms = int(math.sqrt(sum(s * s for s in samples) / len(samples)))
             peak = max(abs(s) for s in samples)
@@ -552,6 +553,7 @@ class PanelEmulator:
             return {'ok': True, 'ms': ms, 'samples': len(samples), 'rms': rms, 'peak': peak, 'dbfs': dbfs}
         if method == 'audio.record':
             ms = self._audio_int(params, 'ms', 100, 5000, 2000)
+            self._audio_int(params, 'slot', 0, 1, 0)
             pcm = b''.join(int(s).to_bytes(2, 'little', signed=True) for s in self._mic_samples(ms))
             with self._lock:
                 self._recording = pcm
