@@ -213,6 +213,13 @@ def hkdf_sha256(ikm, salt, info, length):
     return bytes(out[:length])
 
 
+def psk_from_token(token):
+    """Derive a 32-byte v5 PSK from a non-empty token string."""
+    if not isinstance(token, str) or not token:
+        raise SealedError('token must be a non-empty str')
+    return hkdf_sha256(token.encode('utf-8'), b'', b'ob-v5-psk-v1', 32)
+
+
 # ---------- v5 handshake ----------
 
 def _check_psk(psk):
