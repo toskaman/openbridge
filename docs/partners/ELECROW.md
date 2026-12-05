@@ -13,12 +13,22 @@ open hardware for makers and product teams, including the CrowPanel range of ESP
 | Step | Status |
 |---|---|
 | Partnership agreed | Done, 24 Nov 2026 |
-| CrowPanel Advance 4.3 integration | In progress |
+| CrowPanel Advance 4.3 integration | Firmware and OpenBridge adapter written and run on the real board on 5 Dec: handshake, tiles, status, tile loops, and real taps on the screen reaching OpenBridge over USB. [Evidence](../evidence/crowpanel-43-05dec.md) |
 | ESP32-H2 Matter / Thread testing | Planned. Results will be published in [ESP32-H2 Matter and Thread notes](elecrow/ESP32-H2_MATTER_THREAD.md) |
 | Entry in the [hardware compatibility report](../HARDWARE_TEST_MATRIX.md) | Listed as a partner; test rows are added only once a run on the real board passes |
 
 As for every device, nothing is claimed before it is verified on the real hardware. Emulator results, if
 any, are labelled as emulator results.
+
+## How the panel works
+
+The CrowPanel runs the OpenBridge ESP32 agent with a touch screen of up to 8 tiles
+([firmware](https://github.com/toskaman/BridgeWindows-v4/tree/main/agents/esp32-ob/crowpanel)). It connects over its USB
+cable; `serial_gateway.py` relays it to OpenBridge on the PC. In OpenBridge, `src/adapters/crowpanel.py` sends the tiles
+and reads the taps, and `PanelLoop` binds each tile to a Python callable, so a tap on the panel can drive any device
+OpenBridge controls. The panel can only show tiles and report taps: commands, files and the other agent methods are
+refused by both the adapter and the firmware. `src/adapters/crowpanel_emulator.py` speaks the same protocol for tests
+without the board.
 
 ## What OpenBridge committed to
 
