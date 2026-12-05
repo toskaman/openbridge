@@ -4,14 +4,11 @@ Subclasses WindowsBridge to reuse the v4 reverse-TCP listener, mutual HMAC hands
 session-MAC envelopes, and fail-closed lifecycle while locking RPC methods down to the
 panel allowlist (exec.run and host inspection methods are never reachable)."""
 import base64
-import hashlib
-import hmac
-import json
 import re
 import threading
 import time
 
-from src.adapters.windows_bridge import BridgeUnavailable, CALL_TIMEOUT, WindowsBridge, frame
+from src.adapters.windows_bridge import BridgeUnavailable, CALL_TIMEOUT, WindowsBridge
 
 PANEL_METHODS = (
     'sys.ping',
@@ -21,6 +18,14 @@ PANEL_METHODS = (
     'panel.set_state',
     'panel.poll',
     'panel.status',
+    'panel.confirm',
+    'panel.confirm_cancel',
+    'panel.set_devices',
+    'panel.set_view',
+    'audio.tone',
+    'audio.level',
+    'audio.record',
+    'audio.read',
 )
 
 MAX_TILES = 8
@@ -30,6 +35,18 @@ MAX_STATE_LEN = 16
 MAX_STATUS_LEN = 64
 MAX_TITLE_LEN = 64
 TILE_ID_RE = re.compile(r'\A[a-z0-9_-]{1,24}\Z')
+MAX_DEVICES = 12
+MAX_CONFIRM_TITLE_LEN = 40
+MAX_CONFIRM_TEXT_LEN = 160
+DEVICE_STATES = ('online', 'offline', 'busy', 'error', 'unknown')
+DECISIONS = ('approve', 'reject', 'timeout', 'cancelled')
+AUDIO_LIMITS = {
+    'audio.tone': {'freq': (100, 8000), 'ms': (20, 3000), 'volume': (1, 100)},
+    'audio.level': {'ms': (100, 3000)},
+    'audio.record': {'ms': (100, 5000)},
+    'audio.read': {'offset': (0, 5 * 16000 * 2), 'len': (1, 2048)},
+}
+AUDIO_READ_CHUNK = 2048
 
 
 def _validate_tile_id(tile_id):
@@ -80,15 +97,82 @@ def _validate_tiles(tiles):
     return normalized
 
 
-class CrowPanel(WindowsBridge):
-    """Master-side adapter for a CrowPanel agent over the OpenBridge v4 protocol."""
+def _validate_text(value, limit, what, allow_empty=True):
+    if not isinstance(value, str) or len(value) > limit or '\x00' in value or (not allow_empty and not value):
+        raise BridgeUnavailable(f'{what} must be {0 if allow_empty else 1}..{limit} characters')
+    return value
 
-    def __init__(self, psk, bind_ip, port=9876, sock_factory=None):
-        if sock_factory is None:
-            super().__init__(psk, bind_ip, port=port)
-        else:
-            super().__init__(psk, bind_ip, port=port, sock_factory=sock_factory)
+
+def _validate_confirm(params):
+    if not isinstance(params, dict):
+        raise BridgeUnavailable('panel.confirm requires a params dict')
+    timeout_s = params.get('timeout_s', 60)
+    if not isinstance(timeout_s, int) or isinstance(timeout_s, bool) or not 5 <= timeout_s <= 300:
+        raise BridgeUnavailable('timeout_s must be an integer 5..300')
+    return {
+        'id': _validate_tile_id(params.get('id')),
+        'title': _validate_text(params.get('title', ''), MAX_CONFIRM_TITLE_LEN, 'confirm title'),
+        'text': _validate_text(params.get('text', ''), MAX_CONFIRM_TEXT_LEN, 'confirm text'),
+        'timeout_s': timeout_s,
+    }
+
+
+def _validate_audio(method, params):
+    limits = AUDIO_LIMITS[method]
+    params = params or {}
+    if not isinstance(params, dict) or set(params) - set(limits):
+        raise BridgeUnavailable(f'{method}: allowed params are {", ".join(sorted(limits))}')
+    clean = {}
+    for key, (lo, hi) in limits.items():
+        if key not in params:
+            continue
+        value = params[key]
+        if not isinstance(value, int) or isinstance(value, bool) or not lo <= value <= hi:
+            raise BridgeUnavailable(f'{method}: {key} must be an integer {lo}..{hi}')
+        clean[key] = value
+    return clean
+
+
+def _validate_devices(devices):
+    if not isinstance(devices, (list, tuple)) or len(devices) > MAX_DEVICES:
+        raise BridgeUnavailable(f'devices must contain 0..{MAX_DEVICES} items')
+    seen = set()
+    normalized = []
+    for item in devices:
+        if not isinstance(item, dict):
+            raise BridgeUnavailable('each device must be a dict')
+        did = _validate_tile_id(item.get('id'))
+        if did in seen:
+            raise BridgeUnavailable(f'duplicate device id: {did}')
+        seen.add(did)
+        state = item.get('state', 'unknown')
+        if state not in DEVICE_STATES:
+            raise BridgeUnavailable(f'device state must be one of {", ".join(DEVICE_STATES)}')
+        normalized.append({
+            'id': did,
+            'name': _validate_text(item.get('name'), 24, 'device name', allow_empty=False),
+            'kind': _validate_text(item.get('kind', ''), 12, 'device kind'),
+            'state': state,
+            'detail': _validate_text(item.get('detail', ''), 40, 'device detail'),
+        })
+    return normalized
+
+
+class CrowPanel(WindowsBridge):
+    """Master-side adapter for a CrowPanel agent over the OpenBridge v4 protocol (v5 sealed when the panel offers it)."""
+
+    # Params stay nested: a tile or confirm `id` must never overwrite the JSON-RPC request id.
+    FLATTEN_PARAMS = False
+
+    def __init__(self, psk, bind_ip, port=9876, sock_factory=None, require_sealed=False):
+        kwargs = {'port': port, 'require_sealed': require_sealed}
+        if sock_factory is not None:
+            kwargs['sock_factory'] = sock_factory
+        super().__init__(psk, bind_ip, **kwargs)
         self.last_dropped = False
+        self._evt_lock = threading.Lock()
+        self._backlog = []
+        self._decisions = {}
 
     def run_job(self, *args, **kwargs):
         raise BridgeUnavailable('not available on a panel')
@@ -114,51 +198,25 @@ class CrowPanel(WindowsBridge):
             if not isinstance(params, dict):
                 raise BridgeUnavailable('panel.status requires a params dict')
             clean_params = {'text': _validate_status(params.get('text'))}
+        elif method == 'panel.confirm':
+            clean_params = _validate_confirm(params)
+        elif method == 'panel.confirm_cancel':
+            if not isinstance(params, dict):
+                raise BridgeUnavailable('panel.confirm_cancel requires a params dict')
+            clean_params = {'id': _validate_tile_id(params.get('id'))}
+        elif method == 'panel.set_devices':
+            if not isinstance(params, dict):
+                raise BridgeUnavailable('panel.set_devices requires a params dict')
+            clean_params = {'devices': _validate_devices(params.get('devices'))}
+            if params.get('title') is not None:
+                clean_params['title'] = _validate_text(params['title'], MAX_CONFIRM_TITLE_LEN, 'devices title')
+        elif method in AUDIO_LIMITS:
+            clean_params = _validate_audio(method, params)
+        elif method == 'panel.set_view':
+            if not isinstance(params, dict) or params.get('view') not in ('tiles', 'devices'):
+                raise BridgeUnavailable('view must be tiles or devices')
+            clean_params = {'view': params['view']}
         return self._send(method, clean_params, timeout)
-
-    def _send(self, method, params, timeout):
-        """Send a v4 session-MAC JSON-RPC request without flattening params into the envelope.
-
-        WindowsBridge._send() merges params into the top-level request dict, which causes
-        panel.set_state's `id` parameter (tile ID) to overwrite the JSON-RPC request `id`
-        and break response correlation."""
-        conn = self._conn
-        sesskey = self._sesskey
-        if conn is None or self.hello is None or sesskey is None:
-            raise BridgeUnavailable('no authenticated agent connected')
-        with self._lock:
-            rid = self._next
-            self._next += 1
-            ev = {'event': threading.Event()}
-            self._pending[rid] = ev
-        req = {'jsonrpc': '2.0', 'id': rid, 'method': method}
-        if params:
-            req['params'] = params
-        inner = json.dumps(req, separators=(',', ':')).encode()
-        body_b64 = base64.b64encode(inner).decode('ascii')
-        env = {
-            'v': 4,
-            'body_b64': body_b64,
-            'mac': hmac.new(sesskey, body_b64.encode('ascii'), hashlib.sha256).hexdigest(),
-        }
-        try:
-            with self._send_lock:
-                conn.sendall(frame(env))
-            if not ev['event'].wait(timeout):
-                raise BridgeUnavailable(f'{method}: no answer in {timeout:.0f}s')
-        except OSError:
-            self._drop(conn)
-            raise BridgeUnavailable('agent link lost') from None
-        finally:
-            self._pending.pop(rid, None)
-        if 'error' in ev and 'reply' not in ev:
-            raise BridgeUnavailable(ev['error'])
-        reply = ev['reply']
-        if 'error' in reply:
-            raise BridgeUnavailable(
-                f"{method}: agent error {str(reply['error'].get('message', ''))[:80]}"
-            )
-        return reply.get('result') or {}
 
     def info(self):
         return self.call('panel.info')
@@ -175,17 +233,106 @@ class CrowPanel(WindowsBridge):
             'state': _validate_state(state),
         })
 
-    def poll(self):
+    def _drain(self):
+        """Fetch queued panel events once; keep tap events for poll() and decisions for confirm()."""
         res = self.call('panel.poll')
-        self.last_dropped = bool(res.get('dropped', False))
+        dropped = bool(res.get('dropped', False))
         raw_events = res.get('events')
-        if not isinstance(raw_events, list):
-            return []
-        events = []
-        for ev in raw_events:
-            if isinstance(ev, dict) and 'id' in ev and 'seq' in ev and 'ms' in ev:
-                events.append({'id': ev['id'], 'seq': ev['seq'], 'ms': ev['ms']})
+        with self._evt_lock:
+            if dropped:
+                self.last_dropped = True
+            if not isinstance(raw_events, list):
+                return
+            for ev in raw_events:
+                if not (isinstance(ev, dict) and 'id' in ev and 'seq' in ev and 'ms' in ev):
+                    continue
+                decision = ev.get('decision')
+                if decision is not None:
+                    if decision in DECISIONS:
+                        self._decisions[ev['id']] = decision
+                    continue
+                clean = {'id': ev['id'], 'seq': ev['seq'], 'ms': ev['ms']}
+                if ev.get('device') is True:
+                    clean['device'] = True
+                self._backlog.append(clean)
+
+    def poll(self):
+        """Tile taps (and device-row taps, marked "device": True) since the last call."""
+        with self._evt_lock:
+            self.last_dropped = False
+        self._drain()
+        with self._evt_lock:
+            events, self._backlog = self._backlog, []
         return events
+
+    def confirm(self, confirm_id, title, text, timeout_s=60, poll_s=0.25):
+        """Ask the person at the panel to approve. Returns 'approve', 'reject', 'timeout' or 'cancelled'.
+
+        Fail-closed: only a real tap on Approve returns 'approve'. A busy panel raises; if the panel does not
+        answer within timeout_s plus a margin, the request is cancelled and 'timeout' is returned. A lost link
+        raises BridgeUnavailable, which callers must treat as "not approved"."""
+        params = _validate_confirm({'id': confirm_id, 'title': title, 'text': text, 'timeout_s': timeout_s})
+        with self._evt_lock:
+            self._decisions.pop(params['id'], None)
+        res = self.call('panel.confirm', params)
+        if not res.get('ok'):
+            raise BridgeUnavailable(f"panel busy with confirmation {str(res.get('pending', ''))[:24]}")
+        deadline = time.monotonic() + params['timeout_s'] + 5
+        while True:
+            self._drain()
+            with self._evt_lock:
+                decision = self._decisions.pop(params['id'], None)
+            if decision is not None:
+                return decision
+            if time.monotonic() >= deadline:
+                try:
+                    self.call('panel.confirm_cancel', {'id': params['id']})
+                except BridgeUnavailable:
+                    pass
+                return 'timeout'
+            time.sleep(poll_s)
+
+    def approve(self, confirm_id, title, text, timeout_s=60):
+        """True only if the person tapped Approve; False on reject, timeout, cancel or any link error."""
+        try:
+            return self.confirm(confirm_id, title, text, timeout_s=timeout_s) == 'approve'
+        except BridgeUnavailable:
+            return False
+
+    def set_devices(self, devices, title=None):
+        params = {'devices': _validate_devices(devices)}
+        if title is not None:
+            params['title'] = title
+        return self.call('panel.set_devices', params)
+
+    def set_view(self, view):
+        return self.call('panel.set_view', {'view': view})
+
+    def tone(self, freq=1000, ms=300, volume=50):
+        return self.call('audio.tone', {'freq': freq, 'ms': ms, 'volume': volume}, timeout=ms / 1000 + 10)
+
+    def mic_level(self, ms=1000):
+        return self.call('audio.level', {'ms': ms}, timeout=ms / 1000 + 10)
+
+    def record(self, ms=2000):
+        """Record ms of 16 kHz mono s16le audio on the panel microphone and return the raw PCM bytes."""
+        res = self.call('audio.record', {'ms': ms}, timeout=ms / 1000 + 10)
+        if not res.get('ok'):
+            raise BridgeUnavailable(f"audio.record failed: {str(res.get('error', ''))[:60]}")
+        total = res.get('bytes')
+        if not isinstance(total, int) or total < 0 or total > AUDIO_LIMITS['audio.read']['offset'][1]:
+            raise BridgeUnavailable('audio.record: bad size')
+        pcm = bytearray()
+        while len(pcm) < total:
+            chunk = self.call('audio.read', {'offset': len(pcm), 'len': min(AUDIO_READ_CHUNK, total - len(pcm))})
+            try:
+                data = base64.b64decode(chunk.get('b64', ''), validate=True)
+            except ValueError:
+                raise BridgeUnavailable('audio.read: bad base64') from None
+            if chunk.get('offset') != len(pcm) or not data:
+                raise BridgeUnavailable('audio.read: unexpected chunk')
+            pcm += data
+        return bytes(pcm[:total])
 
     def status(self, text):
         return self.call('panel.status', {'text': _validate_status(text)})
@@ -268,7 +415,9 @@ class PanelLoop:
         events = self.panel.poll()
         handled = []
         for ev in events:
-            tid = ev.get('id') if isinstance(ev, dict) else None
+            if not isinstance(ev, dict) or ev.get('device'):
+                continue
+            tid = ev.get('id')
             binding = self._by_id.get(tid)
             if binding is None:
                 continue
@@ -305,3 +454,17 @@ class PanelLoop:
                     break
         except BridgeUnavailable as exc:
             self.last_error = str(exc)
+
+
+def approve_workflow_step(panel, workflow_id, step_id, router, store, title, text, timeout_s=60):
+    """Ask the CrowPanel to approve a workflow step waiting for approval, then record the answer.
+
+    Approve -> workflows.approve(allow=True); Reject or the on-screen timeout -> allow=False (the step is
+    denied, as the panel shows "Auto-reject"). If the panel cannot be reached, or the request is cancelled,
+    nothing is recorded and the step stays waiting for another approver. Returns the decision string."""
+    from src.runtime import workflows
+    confirm_id = re.sub(r'[^a-z0-9_-]', '-', f'wf-{step_id}'.lower())[:MAX_ID_LEN]
+    decision = panel.confirm(confirm_id, title, text, timeout_s=timeout_s)
+    if decision in ('approve', 'reject', 'timeout'):
+        workflows.approve(workflow_id, step_id, decision == 'approve', router, store, actor='crowpanel')
+    return decision
