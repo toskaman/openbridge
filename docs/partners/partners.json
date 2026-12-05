@@ -68,7 +68,7 @@
      "id": "esp32-h2-matter-thread-notes",
      "what": "Technical report / integration notes on the ESP32-H2 Matter and Thread testing",
      "file": "docs/partners/elecrow/ESP32-H2_MATTER_THREAD.md",
-     "status": "planned"
+     "status": "in progress: blocked by a CrowPanel board fault (function switch), module ready"
     }
    ],
    "media_permission": {

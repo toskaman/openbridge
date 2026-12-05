@@ -42,6 +42,11 @@ jobs:
         with:
           python-version: '3.14.4'
       - run: python scripts/verify/bench.py
+      - run: python -m dev.device_bench --check --out "$RUNNER_TEMP/device-bench"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: device-bench
+          path: ${{ runner.temp }}/device-bench
   engo-emulator:
     # HUD renderer tests need Pillow (optional); the dependency-free job above skips them.
     runs-on: ubuntu-24.04

@@ -1428,5 +1428,60 @@
   "status": "VERIFIED",
   "test_id": "device-names-phone",
   "test_utc": "2026-11-28T18:46:00Z"
+ },
+ {
+  "commit_sha": "de6a7da7cb5fd1a32d8d43664dc59fd7b051a8d0",
+  "device_alias": "Elecrow CrowPanel Advance 4.3 (ESP32-S3)",
+  "environment": "REAL_HARDWARE",
+  "evidence": [
+   "docs/evidence/crowpanel-43-05dec.md"
+  ],
+  "firmware": "ob-crowpanel-0.1",
+  "independent_oracle": "owner tapped the screen; the taps arrived as panel.poll events on the PC",
+  "integration": "PROTOCOL_ENDPOINT",
+  "limitations": [
+   "link is v4: authenticated, not encrypted",
+   "USB only, no Wi-Fi",
+   "n=1 board"
+  ],
+  "operations": [
+   "v4 mutual-HMAC handshake over the serial gateway, sys.ping p50 93 ms (n=20)",
+   "panel.set_tiles / set_state / status; 9 tiles and exec.run refused",
+   "tile loop 7 min without error, 2 real taps delivered"
+  ],
+  "platform": "ESP32-S3 panel firmware over USB-serial (serial_gateway.py)",
+  "public_device_id": "elecrow-crowpanel43-01",
+  "status": "VERIFIED",
+  "test_id": "crowpanel-43-05dec",
+  "test_utc": "2026-12-05T17:16:40Z"
+ },
+{
+  "commit_sha": "83fde585d0d0700d83c1e74fa0fd7664459feebc",
+  "device_alias": "Elecrow CrowPanel Advance 4.3 (ESP32-S3)",
+  "environment": "REAL_HARDWARE",
+  "evidence": [
+   "docs/evidence/crowpanel-43-features-05dec.md"
+  ],
+  "firmware": "ob-crowpanel-0.2",
+  "independent_oracle": "owner at the panel followed on-screen prompts, confirmed smooth display and recognised the voice in the microphone recording",
+  "integration": "PROTOCOL_ENDPOINT",
+  "limitations": [
+   "speaker not heard: no speaker connected",
+   "link is v4 on the ESP32",
+   "function switch must stay on 00 on this unit",
+   "n=1 board"
+  ],
+  "operations": [
+   "devices list and row tap",
+   "approval dialog: approve, reject, 8 s on-screen timeout",
+   "34 tile taps with live state changes, no reboot",
+   "microphone level and 3 s recording (left PDM slot)",
+   "reconnection medians: board reset 0.94 s, gateway restart 2.25 s, OpenBridge restart 3.65 s (15/15)"
+  ],
+  "platform": "ESP32-S3 panel firmware over USB-serial (serial_gateway.py)",
+  "public_device_id": "elecrow-crowpanel43-01",
+  "status": "VERIFIED",
+  "test_id": "crowpanel-43-features-05dec",
+  "test_utc": "2026-12-05T22:49:10Z"
  }
 ]

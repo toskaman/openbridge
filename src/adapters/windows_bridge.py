@@ -63,6 +63,10 @@ def frame(obj):
 
 
 class WindowsBridge:
+    # Older agents read params from the top level of the request; agents with their own `id`
+    # parameter (the CrowPanel) need them nested only, or the param would overwrite the request id.
+    FLATTEN_PARAMS = True
+
     def __init__(self, psk, bind_ip, port=9876, sock_factory=socket.socket, require_sealed=False):
         if not isinstance(psk, str) or len(psk) < MIN_PSK_LENGTH:
             raise BridgeUnavailable(
@@ -334,7 +338,9 @@ class WindowsBridge:
             self._pending[rid] = ev
         req = {'jsonrpc': '2.0', 'id': rid, 'method': method}
         if params:
-            req.update(params); req['params'] = params
+            if self.FLATTEN_PARAMS:
+                req.update(params)
+            req['params'] = params
         inner = json.dumps(req, separators=(',', ':')).encode()
         try:
             with self._send_lock:
