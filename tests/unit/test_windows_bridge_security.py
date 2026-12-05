@@ -38,8 +38,8 @@ class PlaintextWarningTests(unittest.TestCase):
         made = {}
 
         class FakeBridge:
-            def __init__(self, psk, bind_ip, port):
-                made.update(psk=psk, bind_ip=bind_ip, port=port)
+            def __init__(self, psk, bind_ip, port, require_sealed=False):
+                made.update(psk=psk, bind_ip=bind_ip, port=port, require_sealed=require_sealed)
 
             def start(self):
                 return self
@@ -61,13 +61,42 @@ class PlaintextWarningTests(unittest.TestCase):
         self.assertEqual((made['bind_ip'], made['port']), ('192.168.1.10', 9999))
         self.assertIn('NOT encrypted', buf.getvalue())
         self.assertIn('v4', buf.getvalue())
+        self.assertFalse(made['require_sealed'])
+
+    def test_require_sealed_from_env(self):
+        import src.server as server
+        made = {}
+
+        class FakeBridge:
+            def __init__(self, psk, bind_ip, port, require_sealed=False):
+                made['require_sealed'] = require_sealed
+
+            def start(self):
+                return self
+
+        class NoVault:
+            def get(self, name):
+                return None
+
+        with mock.patch.object(windows_bridge, 'WindowsBridge', FakeBridge), \
+                mock.patch('src.fabric.mdns.lan_interface_ip', return_value='192.168.1.10'), \
+                mock.patch('src.fabric.mdns.default_scope', return_value='lan'), \
+                mock.patch('src.fabric.credential_vault.Vault', NoVault), \
+                mock.patch.dict(os.environ, {'OPENBRIDGE_WINDOWS_PSK': 'env_psk_0123456789abcdef',
+                                             'OPENBRIDGE_REQUIRE_SEALED': '1'}):
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                server.start_windows_bridge(9999)
+        self.assertTrue(made['require_sealed'])
+        self.assertIn('sealed channel required', buf.getvalue())
+        self.assertNotIn('NOT encrypted', buf.getvalue())
 
     def test_vault_psk_wins_over_env(self):
         import src.server as server
         made = {}
 
         class FakeBridge:
-            def __init__(self, psk, bind_ip, port):
+            def __init__(self, psk, bind_ip, port, require_sealed=False):
                 made['psk'] = psk
 
             def start(self):

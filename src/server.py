@@ -916,9 +916,14 @@ def start_windows_bridge(port=9876):
     except Exception:
         pass
     psk=psk or os.environ.get('OPENBRIDGE_WINDOWS_PSK')
-    bridge = WindowsBridge(psk, lan_interface_ip(default_scope()), port)
-    print('Windows bridge (protocol v4): traffic is HMAC-authenticated but NOT encrypted; '
-          'anyone on the LAN can read it. A strong pre-shared key is required.', flush=True)
+    require_sealed = os.environ.get('OPENBRIDGE_REQUIRE_SEALED') == '1'
+    bridge = WindowsBridge(psk, lan_interface_ip(default_scope()), port, require_sealed=require_sealed)
+    if require_sealed:
+        print('Windows bridge: v5 sealed channel required (encrypted); agents that cannot seal are refused.', flush=True)
+    else:
+        print('Windows bridge: agents that offer v5 get an encrypted sealed channel; older agents fall back to '
+              'protocol v4 (HMAC-authenticated, NOT encrypted, anyone on the LAN can read it). Set '
+              'OPENBRIDGE_REQUIRE_SEALED=1 to refuse them. A strong pre-shared key is required.', flush=True)
     return bridge.start()
 
 

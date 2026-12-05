@@ -135,14 +135,16 @@ class WindowsBridge:
         return buf
 
     def _drop(self, conn):
-        try:
-            conn.close()
-        except OSError:
-            pass
+        # Detach before closing: the reader thread wakes on the closed socket and must already see that this
+        # connection is gone, otherwise it overwrites the reason set by the caller (e.g. rotation) with an OSError.
         if self._conn is conn:
             self._conn, self.hello, self._sesskey = None, None, None
             self._sealed, self.channel = None, None
             self._sealed_since, self._sealed_bytes = None, 0
+        try:
+            conn.close()
+        except OSError:
+            pass
         for ev in list(self._pending.values()):
             ev['error'] = 'agent disconnected'
             ev['event'].set()
@@ -223,8 +225,7 @@ class WindowsBridge:
                 try:
                     psk32 = sealed.psk_from_token(self._psk)
                     aid_bytes = agent_id.encode('ascii')
-                    ans = sealed.answer_b(psk32, aid_bytes, bytes.fromhex(m1_hex))
-                    msg2, st_b = ans if isinstance(ans[0], (bytes, bytearray)) else (ans[1], ans[0])
+                    st_b, msg2 = sealed.answer_b(psk32, aid_bytes, bytes.fromhex(m1_hex))
                 except sealed.SealedError as e:
                     raise ValueError(f'sealed handshake failed: {e}') from None
                 conn.sendall(frame({'jsonrpc': '2.0', 'method': 'sealed.answer',
@@ -351,6 +352,9 @@ class WindowsBridge:
                         self._drop(conn)
                         raise BridgeUnavailable('sealed session error') from None
                     if len(record) > MAX_FRAME:
+                        # The send counter has already advanced: this session cannot continue.
+                        self.last_error = 'frame too large'
+                        self._drop(conn)
                         raise BridgeUnavailable('frame too large')
                     conn.sendall(struct.pack('!I', len(record)) + record)
                     with self._lock:
