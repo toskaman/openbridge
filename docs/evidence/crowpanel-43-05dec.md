@@ -18,9 +18,9 @@ same Windows PC, loopback TCP.
 | `panel.set_state` | Failed in the smoke run: the tile `id` overwrote the JSON-RPC request id (master-side bug). Fixed in the `CrowPanel` adapter, which keeps params nested; covered by `tests/partners/test_crowpanel.py`. |
 | Round trip `sys.ping`, 20 calls over USB-serial at 115200 baud | p50 93.0 ms, p95 98.2 ms, max 105.6 ms |
 | `PanelLoop` for 4 min (4 tiles, poll every 0.25 s, state refresh every 5 s) | Pass: no error, link stayed up |
-| Touch (GT911) | **Not verified.** Nobody was in front of the panel, so no tap was recorded. |
-| Screen content | **Not verified by a person or a camera yet.** The firmware answered every display call; what the screen shows still has to be looked at. |
-| Link through `serial_gateway.py` | **Failed** when the gateway opened the port after the board had booted: the board sent its sync marker only once. Fix: send the marker before every handshake attempt (pending). The runs above used a test relay that resets the board, waits for the marker, then relays bytes exactly like the gateway. |
+| Touch (GT911) | Pass: at 18:14 two real taps on the "PC" tile reached OpenBridge through the gateway (`panel.poll` events, then the loop updated the tile). |
+| Screen content | The taps landed on the tile that was drawn there, so the screen showed the tiles; no photo or video recorded yet. |
+| Link through `serial_gateway.py` | First failed (board sent its sync marker only at boot; the gateway waited for 4096 bytes or 30 s per read and held DTR/RTS). After the fixes (marker before every attempt, gateway returns bytes as they arrive, releases DTR/RTS, connects to the master after the marker): gateway opened on a running board, link up in 11.6 s, 3-minute tile loop without error. |
 
 ## Not covered
 
@@ -33,5 +33,5 @@ same Windows PC, loopback TCP.
 Flashing replaced Elecrow's factory demo. A full flash backup was attempted first and failed (serial read error at
 921600 baud); Elecrow publishes the factory image in its CrowPanel Advance 4.3 repository (`factory_firmware/`).
 
-Raw logs: `smoke_20261205-133506.json` (gateway attempt), the smoke run output and
-`panel_run_20261205-140130.json`, kept on the test PC.
+Raw logs, kept on the test PC: `smoke_20261205-133506.json` (first gateway attempt), the smoke run output,
+`panel_run_20261205-140130.json` (test relay) and `panel_run_20261205-181640.json` (gateway, with the two taps).

@@ -13,7 +13,7 @@ open hardware for makers and product teams, including the CrowPanel range of ESP
 | Step | Status |
 |---|---|
 | Partnership agreed | Done, 24 Nov 2026 |
-| CrowPanel Advance 4.3 integration | Firmware and OpenBridge adapter written; first runs on the real board on 5 Dec (handshake, tiles, status, 4-minute tile loop). Touch and the on-screen result still to be checked by a person. [Evidence](../evidence/crowpanel-43-05dec.md) |
+| CrowPanel Advance 4.3 integration | Firmware and OpenBridge adapter written and run on the real board on 5 Dec: handshake, tiles, status, tile loops, and real taps on the screen reaching OpenBridge over USB. [Evidence](../evidence/crowpanel-43-05dec.md) |
 | ESP32-H2 Matter / Thread testing | Planned. Results will be published in [ESP32-H2 Matter and Thread notes](elecrow/ESP32-H2_MATTER_THREAD.md) |
 | Entry in the [hardware compatibility report](../HARDWARE_TEST_MATRIX.md) | Listed as a partner; test rows are added only once a run on the real board passes |
 
