@@ -1,0 +1,37 @@
+{
+  "id": "fritzbox-router",
+  "title": "FRITZ!Box Router",
+  "label": "EMULATOR",
+  "n": 50,
+  "reads": {
+    "n": 50,
+    "ok": 50,
+    "p50_ms": 0.0027,
+    "p95_ms": 0.0037,
+    "max_ms": 0.0123
+  },
+  "writes": null,
+  "commands": null,
+  "refusals": {
+    "total": 4,
+    "correct": 4,
+    "failures": []
+  },
+  "honesty": {
+    "status": "n/a",
+    "detail": "adapter has no writable settings or emulator has no drop_writes flag"
+  },
+  "success_rate": 1.0,
+  "environment": {
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+    "cpu_count": 2
+  },
+  "provenance": {
+    "ci": false,
+    "run_url": null,
+    "sha": "04c4f28c6ff2fd60b321a2ca585078049c521204",
+    "generated_utc": "2026-12-05T19:11:55Z"
+  },
+  "skipped": null
+}
