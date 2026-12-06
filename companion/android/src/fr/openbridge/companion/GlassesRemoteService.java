@@ -61,6 +61,10 @@ public class GlassesRemoteService extends Service {
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent == null && BgPrefs.get(this, BgPrefs.KEY_USER_QUIT, false)) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         String a = intent == null ? null : intent.getAction();
         if (a != null && a.startsWith(PREFIX)) {
             press(a.substring(PREFIX.length()).toLowerCase(java.util.Locale.ROOT));

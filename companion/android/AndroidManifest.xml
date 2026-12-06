@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="fr.openbridge.companion" android:versionCode="36" android:versionName="0.36.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="fr.openbridge.companion" android:versionCode="37" android:versionName="0.37.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.software.companion_device_setup" android:required="false" />
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Background relay: foreground service keeps the socket alive while the app is closed (owner toggle). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- mDNS self-advertisement so the PC finds this relay with no setup (normal permission, auto-granted). -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <!-- Android 12+: scan only, never used to derive location. -->
@@ -90,6 +92,8 @@
         <activity android:name=".DiagnosticsActivity" android:exported="false" android:label="Diagnostics" />
         <activity android:name=".AiActivity" android:exported="false" android:label="AI" />
         <activity android:name=".VisionActivity" android:exported="false" android:label="Visual Oracle" />
+        <activity android:name=".AudioActivity" android:exported="false" android:label="PC Audio" android:configChanges="orientation|screenSize|keyboardHidden" />
+        <service android:name=".AudioRelayService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <service android:name=".GlassesRemoteService" android:exported="false" android:foregroundServiceType="connectedDevice" />
         <service android:name=".SensorService" android:exported="false" android:foregroundServiceType="location|connectedDevice" />
         <service android:name=".WakeService" android:exported="false" android:foregroundServiceType="microphone" />

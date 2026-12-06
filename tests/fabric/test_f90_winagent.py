@@ -362,12 +362,13 @@ class InFlightNoPhantomTests(unittest.TestCase):
         b.close()
 
     def test_pc_job_reports_failed_never_verified_when_link_dies(self):
+        from src.fabric import pc_consent as PC
         reg = Registry()
-        key = reg.upsert([Identifier('windows_machine_guid', 'id-pc2', True)],
+        key = reg.upsert([Identifier('windows_machine_guid', 'aa01bb02', True)],
                          category='computer', label='PC 2')
 
         class DyingBridge:
-            ident = 'id-pc2'
+            ident = 'aa01bb02'
 
             def connected(self):
                 return True
@@ -378,9 +379,13 @@ class InFlightNoPhantomTests(unittest.TestCase):
             def run_job(self, _c, _sh, _t):
                 raise BridgeUnavailable('agent disconnected')
 
-        ex = Executor(SimpleNamespace(fabric_registry=reg, fabric_salt=b's',
-                                      fabric_adapters=lambda _p=None: {'windows': DyingBridge()}))
-        r = ex.execute('pc_job', key, {'command': 'hostname'}, consent=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            consent = PC.PcConsentStore(Path(tmp) / 'pcfc.json')
+            consent.set('aa01bb02', True, confirm=True)
+            ex = Executor(SimpleNamespace(fabric_registry=reg, fabric_salt=b's',
+                                          fabric_adapters=lambda _p=None: {'windows': DyingBridge()},
+                                          pc_consent=consent))
+            r = ex.execute('pc_job', key, {'command': 'hostname'}, consent=True)
         self.assertNotEqual(r['state'], 'VERIFIED')
         self.assertFalse(r['verified'])
         self.assertTrue(r['errors'][0].startswith('FAILED:'), r['errors'])

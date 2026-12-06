@@ -44,7 +44,8 @@ dependencies = []  # standard library only
 ble = ["bleak==3.0.2"]
 tuya = ["tinytuya==1.20.0"]
 hud = ["pillow==12.2.0"]
-all = ["bleak==3.0.2", "tinytuya==1.20.0", "pillow==12.2.0"]
+fast = ["cryptography>=42"]
+all = ["bleak==3.0.2", "tinytuya==1.20.0", "pillow==12.2.0", "cryptography>=42"]
 
 [project.scripts]
 openbridge = "src.cli:main"
@@ -62,3 +63,10 @@ version = { attr = "src.__version__" }
 
 [tool.setuptools.packages.find]
 include = ["src*"]
+
+[tool.setuptools.package-data]
+"src.runtime" = ["packs/*.json", "device_profiles/*.json"]
+"src.substrate" = ["*.json"]
+"src.glasses" = ["locales/*.json"]
+"src.ui" = ["*.html", "*.js", "*.css", "i18n/*.json", "motion/*.js", "theme/*.css", "views/*.js"]
+"src.forge" = ["ui/*.html", "ui/*.js", "ui/*.css"]

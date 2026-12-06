@@ -117,5 +117,7 @@ Do not open a public issue or discussion for a security vulnerability. See [SECU
 
 ## Licence of contributions
 
-OpenBridge is licensed under the [GNU AGPL-3.0](LICENSE) (the partner integration kit in `src/partner_kit.py` is under [Apache 2.0](LICENSES/Apache-2.0.txt)). Contributions are accepted under the GNU AGPL-3.0. A commercial licence is available for closed products; see [docs/LICENSING.md](docs/LICENSING.md).
+OpenBridge is licensed under the [GNU AGPL-3.0](LICENSE) (the partner integration kit in `src/partner_kit.py` is under [Apache 2.0](LICENSES/Apache-2.0.txt)). A commercial licence is available for closed products; see [docs/LICENSING.md](docs/LICENSING.md).
+
+To preserve dual-licensing (open-source AGPL-3.0 and commercial/OEM licences), contributions merged into the OpenBridge core require signing the [OpenBridge CLA](docs/CLA.md) (`Signed-off-by` DCO trailer + agreement to `docs/CLA.md`). Partner-kit integrations kept in a partner's own repository stay under the partner's chosen licence and do not require signing the CLA.
 

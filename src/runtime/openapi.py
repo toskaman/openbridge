@@ -71,6 +71,11 @@ SUMMARIES = {
     '/api/v2/crowpanel/status': ('CrowPanel 4.3 hub status', 'Live status and current synced controls of the Elecrow CrowPanel Advance 4.3-inch LAN bridge.'),
     'POST /api/v2/crowpanel/ask': ('Ask or build CrowPanel UI', 'Send a typed or spoken French/English command or question to update the CrowPanel screen and control surface.'),
     'POST /api/v2/crowpanel/execute': ('Execute CrowPanel hub control', 'Trigger one action or skill pack from the CrowPanel hub surface through OpenBridge.'),
+    '/api/v2/audio/status': ('Audio bridge status', 'PC render devices, active audio bridge stream state, and paired phone Bluetooth audio status.'),
+    'POST /api/v2/audio/bt-scan': ('Scan Bluetooth audio devices', 'Scan for nearby Bluetooth audio devices via the paired phone relay.'),
+    'POST /api/v2/audio/bt-connect': ('Connect Bluetooth audio device', 'Connect or pair a Bluetooth audio device via the paired phone relay.'),
+    'POST /api/v2/audio/stream/start': ('Start audio bridge stream', 'Start streaming PC audio to the paired phone relay.'),
+    'POST /api/v2/audio/stream/stop': ('Stop audio bridge stream', 'Stop the active PC-to-phone audio bridge stream.'),
 }
 
 SCHEMAS = {
@@ -79,6 +84,7 @@ SCHEMAS = {
                                                   'transcript': {'type': 'string'},
                                                   'audio_b64': {'type': 'string'},
                                                   'language': {'type': 'string'},
+                                                  'lang': {'type': 'string'},
                                                   'crowpanel_ip': {'type': 'string'},
                                                   'push_to_screen': {'type': 'boolean'}}},
     'POST /api/v2/crowpanel/execute': {'required': [],
@@ -112,6 +118,27 @@ SCHEMAS = {
                                                         'relay_id': {'type': 'string'},
                                                         'lang': {'type': 'string'},
                                                         'consent': {'type': 'boolean'}}},
+    'POST /api/v2/audio/bt-scan': {'required': [],
+                                   'properties': {'host': {'type': 'string'},
+                                                  'relay_id': {'type': 'string'},
+                                                  'seconds': {'type': 'integer'}}},
+    'POST /api/v2/audio/bt-connect': {'required': [],
+                                      'properties': {'host': {'type': 'string'},
+                                                     'relay_id': {'type': 'string'},
+                                                     'address': {'type': 'string'},
+                                                     'name_hint': {'type': 'string'},
+                                                     'open_settings': {'type': 'boolean'},
+                                                     'use_cdm': {'type': 'boolean'}}},
+    'POST /api/v2/audio/stream/start': {'required': [],
+                                        'properties': {'host': {'type': 'string'},
+                                                       'relay_id': {'type': 'string'},
+                                                       'device_id': {'type': 'string'},
+                                                       'rate': {'type': 'integer'},
+                                                       'channels': {'type': 'integer'},
+                                                       'require_bt': {'type': 'boolean'}}},
+    'POST /api/v2/audio/stream/stop': {'required': [],
+                                       'properties': {'host': {'type': 'string'},
+                                                      'relay_id': {'type': 'string'}}},
 }
 
 

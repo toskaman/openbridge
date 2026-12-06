@@ -489,6 +489,49 @@ FR.put("Uses more battery; keeps the relay reachable with the screen off.", "Con
         FR.put("ENGO 3 answer", "Réponse ENGO 3");
         FR.put("ENGO 3 Controls", "Contrôles ENGO 3");
         FR.put("Requested ENGO 3 controls…", "Contrôles ENGO 3 demandés…");
+        // ---- 0.37: PC Audio & Bluetooth earbuds bridge ----
+        FR.put("PC Audio", "Audio PC");
+        FR.put("Stream PC music to Bluetooth earbuds over Wi-Fi.", "Diffusez la musique du PC vers vos oreillettes Bluetooth en Wi-Fi.");
+        FR.put("Audio bridge", "Pont audio");
+        FR.put("Waiting for PC stream", "En attente du flux PC");
+        FR.put("Checking Bluetooth earbuds…", "Vérification des oreillettes Bluetooth…");
+        FR.put("Earbuds only (mute speaker)", "Oreillettes uniquement (couper haut-parleur)");
+        FR.put("Stop PC stream", "Arrêter le flux PC");
+        FR.put("Bluetooth earbuds", "Oreillettes Bluetooth");
+        FR.put("Scan earbuds", "Scanner oreillettes");
+        FR.put("Pair (Android)", "Appairer (Android)");
+        FR.put("Bluetooth settings", "Réglages Bluetooth");
+        FR.put("Earbuds and audio devices", "Oreillettes et appareils audio");
+        FR.put("Opening Android pairing chooser…", "Ouverture du sélecteur d'appairage Android…");
+        FR.put("Scanning…", "Scan en cours…");
+        FR.put("Put your earbuds in pairing mode nearby…", "Mettez vos oreillettes en mode appairage à proximité…");
+        FR.put("device(s) found", "appareil(s) trouvé(s)");
+        FR.put("Scan failed", "Échec du scan");
+        FR.put("Connecting", "Connexion à");
+        FR.put("Earbuds connected!", "Oreillettes connectées !");
+        FR.put("Confirm Bluetooth pairing prompt.", "Confirmez la demande d'appairage Bluetooth.");
+        FR.put("Tap earbuds in Bluetooth settings to connect.", "Touchez vos oreillettes dans les réglages Bluetooth pour connecter.");
+        FR.put("Connection failed", "Échec de connexion");
+        FR.put("Streaming PC audio", "Diffusion audio PC active");
+        FR.put("Ready for PC stream", "Prêt pour le flux PC");
+        FR.put("Earbuds connected", "Oreillettes connectées");
+        FR.put("Bluetooth is off", "Bluetooth désactivé");
+        FR.put("No Bluetooth earbuds connected", "Aucune oreillette Bluetooth connectée");
+        FR.put("Output", "Sortie");
+        FR.put("No paired earbuds yet. Tap Scan earbuds.", "Aucune oreillette appairée. Touchez Scanner oreillettes.");
+        FR.put("paired", "appairé");
+        FR.put("PC Music Audio", "Musique PC");
+        FR.put("PC Audio Bridge", "Pont Audio PC");
+        FR.put("Earbuds", "Oreillettes");
+        FR.put("Waiting for Bluetooth earbuds…", "En attente d'oreillettes Bluetooth…");
+        FR.put("Playing on phone speaker", "Lecture sur le haut-parleur du téléphone");
+        FR.put("Stop", "Arrêter");
+        FR.put("Quit", "Quitter");
+        FR.put("Quit app", "Quitter l'app");
+        FR.put("Quit completely", "Fermer complètement");
+        FR.put("Stop all background services (relay, sensors, audio, wake word) and close OpenBridge?", "Arrêter tous les services en arrière-plan (relais, capteurs, audio, mot d'éveil) et fermer OpenBridge ?");
+        FR.put("Stops the relay, glasses remote, sensors, audio bridge and wake word.", "Arrête le relais, la télécommande lunettes, les capteurs, le pont audio et le mot d'éveil.");
+        FR.put("Stopped", "Arrêté");
     }
 
     private L() {}

@@ -19,6 +19,9 @@ from src.runtime import command as CMD
 
 MAX_REPORT = 150   # under the relay's MAX_COMMAND_REPORT (160)
 POLL_INTERVAL_S = 5.0
+MAX_WORKERS = 16
+_WORKER_SEM = threading.BoundedSemaphore(MAX_WORKERS)
+_START_LOCK = threading.Lock()
 
 
 def _short(text, n=MAX_REPORT):
@@ -104,11 +107,6 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
     if _engo is not None:
         _res = _WC.apply_engo_watch_order(server, _engo, source_relay_id=rid)
         return (_res['status'], _short(prefix + _res['text']))
-    if cmd['kind'] == 'oracle':
-        from src.ai import oracle as Oracle
-        ans = Oracle.oracle_answer(cmd['text'])
-        Oracle.push_oracle_to_hud(server, ans, mic_source=cmd.get('mic_source') or rid)
-        return ('resolved', _short(f"{ans['answer']} ({ans['latency_ms']}ms)"))
     if cmd['kind'] == 'voice':
         # Campaign Two §4.6: deterministic fail-closed screens for STT
         # transcripts (refusals, conflicts, presses, moves, locate). Typed
@@ -150,12 +148,19 @@ def _report_one(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn
                          % (rid, cmd['request_id'][:8], type(e).__name__, e))
 
 
+def _report_one_bounded(*args):
+    try:
+        _report_one(*args)
+    finally:
+        _WORKER_SEM.release()
+
+
 def poll_once(server, parse_fn=None, fetch_voice_fn=None, transcribe_fn=None,
               stt_available=None, sync=False, long_poll=False, wait_ms=3000):
     """Poll every command_submit-capable relay once. Never raises for relay errors.
 
-    Each queued command is handled in its own daemon worker so a slow parse or a
-    multi-GB transcription never stalls the poll loop (sync=True handles inline,
+    Each queued command is handled in its own bounded daemon worker so a slow parse
+    or a multi-GB transcription never stalls the poll loop (sync=True handles inline,
     for tests). At-most-once holds either way: get_commands already polled the
     command off the relay queue, and each worker reports exactly once.
     """
@@ -184,16 +189,22 @@ def poll_once(server, parse_fn=None, fetch_voice_fn=None, transcribe_fn=None,
             if sync:
                 _report_one(*args)
             else:
-                threading.Thread(target=_report_one, args=args, name='drain-worker',
-                                 daemon=True).start()
+                _WORKER_SEM.acquire()
+                try:
+                    threading.Thread(target=_report_one_bounded, args=args, name='drain-worker',
+                                     daemon=True).start()
+                except BaseException:
+                    _WORKER_SEM.release()
+                    raise
     return stats
 
 
 def start(server, interval_s=POLL_INTERVAL_S, **kw):
     """Start the background drain thread (idempotent). Daemon: dies with the process."""
-    if getattr(server, '_command_drain_started', False):
-        return None
-    server._command_drain_started = True
+    with _START_LOCK:
+        if getattr(server, '_command_drain_started', False):
+            return None
+        server._command_drain_started = True
     use_long_poll = kw.pop('long_poll', True)
 
     def loop():

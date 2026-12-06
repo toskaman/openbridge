@@ -1,6 +1,6 @@
 """Per-PC full-control consent: deep Windows rights stay OFF unless the owner opts in.
 
-Enabled PCs allow the managed-file skills (pc_place_file, pc_wallpaper)
+Enabled PCs allow the deep Windows skills (pc_job, pc_place_file, pc_wallpaper)
 in addition to the read-only + scoped-open surface. The file holds only
 opaque PC identity hashes (never names); a corrupt file fails closed
 (everything reads OFF). Written atomically, like the relay store.
@@ -22,7 +22,8 @@ FULL_CONTROL_WARNING = """FULL CONTROL for this PC — read before confirming.
 
 ON allows OpenBridge, only with per-call owner consent, to:
 - write files into %LOCALAPPDATA%\\OpenBridge\\managed\\ (bounded size, allowlisted image types, hashed);
-- apply one of those managed files as the desktop wallpaper (previous value recorded).
+- apply one of those managed files as the desktop wallpaper (previous value recorded);
+- run one owner-typed command (`pc_job`) with explicit per-call consent.
 
 ON never allows: arbitrary shell from natural language, deletes outside
 the managed dir, writes anywhere else, silent or recurring actions.

@@ -22,6 +22,7 @@ PANEL_METHODS = (
     'panel.confirm_cancel',
     'panel.set_devices',
     'panel.set_view',
+    'panel.set_wifi',
     'audio.tone',
     'audio.level',
     'audio.record',
@@ -38,6 +39,9 @@ TILE_ID_RE = re.compile(r'\A[a-z0-9_-]{1,24}\Z')
 MAX_DEVICES = 12
 MAX_CONFIRM_TITLE_LEN = 40
 MAX_CONFIRM_TEXT_LEN = 160
+MAX_WIFI_SSID_LEN = 32
+MAX_WIFI_PASS_LEN = 64
+MAX_WIFI_HOST_LEN = 64
 DEVICE_STATES = ('online', 'offline', 'busy', 'error', 'unknown')
 DECISIONS = ('approve', 'reject', 'timeout', 'cancelled')
 AUDIO_LIMITS = {
@@ -71,6 +75,32 @@ def _validate_status(text):
     if not isinstance(text, str) or len(text) > MAX_STATUS_LEN or '\x00' in text:
         raise BridgeUnavailable(f'status text must be 0..{MAX_STATUS_LEN} characters')
     return text
+
+
+def _validate_wifi(params):
+    if not isinstance(params, dict):
+        raise BridgeUnavailable('panel.set_wifi requires a params dict')
+    ssid = params.get('ssid')
+    if not isinstance(ssid, str) or not 1 <= len(ssid) <= MAX_WIFI_SSID_LEN or '\x00' in ssid or '\n' in ssid or '\r' in ssid:
+        raise BridgeUnavailable(f'ssid must be 1..{MAX_WIFI_SSID_LEN} characters')
+    clean = {'ssid': ssid}
+    if 'password' in params and params['password'] is not None:
+        pw = params['password']
+        if not isinstance(pw, str) or len(pw) > MAX_WIFI_PASS_LEN or '\x00' in pw:
+            raise BridgeUnavailable(f'password must be 0..{MAX_WIFI_PASS_LEN} characters')
+        clean['password'] = pw
+    if 'host' in params and params['host'] is not None:
+        host = params['host']
+        if not isinstance(host, str) or not 1 <= len(host) <= MAX_WIFI_HOST_LEN \
+                or any(c in host for c in ('\x00', ' ', '\t', '\r', '\n')):
+            raise BridgeUnavailable(f'host must be 1..{MAX_WIFI_HOST_LEN} non-whitespace characters')
+        clean['host'] = host
+    if 'port' in params and params['port'] is not None:
+        port = params['port']
+        if not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535:
+            raise BridgeUnavailable('port must be an integer 1..65535')
+        clean['port'] = port
+    return clean
 
 
 def _validate_title(title):
@@ -216,6 +246,8 @@ class CrowPanel(WindowsBridge):
             if not isinstance(params, dict) or params.get('view') not in ('tiles', 'devices'):
                 raise BridgeUnavailable('view must be tiles or devices')
             clean_params = {'view': params['view']}
+        elif method == 'panel.set_wifi':
+            clean_params = _validate_wifi(params)
         return self._send(method, clean_params, timeout)
 
     def info(self):
@@ -307,6 +339,17 @@ class CrowPanel(WindowsBridge):
 
     def set_view(self, view):
         return self.call('panel.set_view', {'view': view})
+
+    def set_wifi(self, ssid, password=None, host=None, port=None):
+        """Provision Wi-Fi STA + OpenBridge master endpoint in panel NVS (password never logged/echoed)."""
+        params = {'ssid': ssid}
+        if password is not None:
+            params['password'] = password
+        if host is not None:
+            params['host'] = host
+        if port is not None:
+            params['port'] = port
+        return self.call('panel.set_wifi', params)
 
     def tone(self, freq=1000, ms=300, volume=50):
         return self.call('audio.tone', {'freq': freq, 'ms': ms, 'volume': volume}, timeout=ms / 1000 + 10)

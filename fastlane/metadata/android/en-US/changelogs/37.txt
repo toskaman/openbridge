@@ -1,0 +1,1 @@
+Hardened pairing key storage with Android Keystore AES-GCM encryption and enforced authenticated encryption immediately after CPace pairing. Added Bluetooth audio scanning, pairing, and live PCM relay playback controls from your OpenBridge PC.

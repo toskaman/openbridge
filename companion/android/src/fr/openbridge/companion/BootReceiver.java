@@ -16,6 +16,9 @@ public final class BootReceiver extends BroadcastReceiver {
             return;
         }
         Context app = context.getApplicationContext();
+        if (BgPrefs.get(app, BgPrefs.KEY_USER_QUIT, false)) {
+            return;
+        }
         NotifListener.requestRebindIfEnabled(app);
         if (BgPrefs.get(app, BgPrefs.KEY_RELAY, false)) {
             startFgsSafe(app, RelayService.class);

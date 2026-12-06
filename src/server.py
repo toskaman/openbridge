@@ -99,6 +99,15 @@ def _read_body(rfile, length):
 
 class LocalServer(ThreadingHTTPServer):
     def server_close(self):
+        ab=getattr(self,'audio_bridge',None)
+        if ab is not None:
+            try:ab.stop()
+            except Exception:pass
+        cp=getattr(self,'crowpanel_bridge',None)
+        if cp is not None:
+            try:cp.stop()
+            except Exception:pass
+            self.crowpanel_bridge=None
         wb=getattr(self,'windows_bridge',None)
         if wb is not None:wb.close()
         monitor=getattr(self,'android_events',None)
@@ -106,6 +115,39 @@ class LocalServer(ThreadingHTTPServer):
         ex=getattr(self,'runtime_executor',None)
         if ex is not None and getattr(ex,'_watchers',None) is not None:ex._watchers.stop_all()   # session-scoped watches
         super().server_close()
+
+
+from contextlib import contextmanager
+
+
+@contextmanager
+def _crowpanel_lifecycle(srv, *, enabled=None, port=None, token=None):
+    bridge = None
+    env_on = os.environ.get('OPENBRIDGE_CROWPANEL_BRIDGE', '1') != '0'
+    is_enabled = env_on if enabled is None else (bool(enabled) and env_on)
+    if is_enabled:
+        try:
+            from src.runtime.crowpanel_bridge import start_crowpanel_bridge
+            kwargs = {}
+            if port is not None:
+                kwargs['port'] = port
+            if token is not None:
+                kwargs['token'] = token
+            bridge = start_crowpanel_bridge(srv, **kwargs)
+            srv.crowpanel_bridge = bridge
+        except OSError as exc:
+            port_label = port if port is not None else 'default'
+            print(f'[CrowPanelBridge] Disabled (port {port_label} unavailable: {exc})', flush=True)
+    try:
+        yield bridge
+    finally:
+        if bridge is not None:
+            try:
+                bridge.stop()
+            except Exception:
+                pass
+            if getattr(srv, 'crowpanel_bridge', None) is bridge:
+                srv.crowpanel_bridge = None
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -652,13 +694,19 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
                     out.append((rid, 'OFFLINE'))
                 continue
             handle = server.android.handle_for(serial)
-            if handle is None:
-                continue
-            try:
+            if handle is not None:
                 urls = server.android.relay_urls(handle)
+                device_key = handle
+            else:
+                direct = server.android.lan_url_for_relay(rid, timeout=1.0)
+                if not direct:
+                    continue
+                urls = [direct]
+                device_key = serial
+            try:
                 url = urls[0]
                 send = fabric_relay.failover_transport(urls) if transport_factory is fabric_relay.http_transport else transport_factory(url)
-                server.relays.enroll(rid, key, handle, declared)
+                server.relays.enroll(rid, key, device_key, declared)
                 relay = server.relays.relays[rid]
                 relay['url'] = url
                 relay['urls'] = urls
@@ -981,26 +1029,7 @@ def main():
         print(f'Listening on {args.host}:{args.port}. Only requests addressed to 127.0.0.1:{args.port} are answered; '
               'publish the port on the host loopback only (docker run -p 127.0.0.1:18765:18765).', flush=True)
     host = '127.0.0.1' if args.host == 'localhost' else args.host
-    from contextlib import contextmanager
-
-    @contextmanager
-    def _crowpanel_lifecycle(srv):
-        bridge = None
-        enabled = args.crowpanel_bridge and os.environ.get('OPENBRIDGE_CROWPANEL_BRIDGE', '1') != '0'
-        if enabled:
-            try:
-                from src.runtime.crowpanel_bridge import start_crowpanel_bridge
-                bridge = start_crowpanel_bridge(srv, port=args.crowpanel_port, token=args.crowpanel_token)
-                srv.crowpanel_bridge = bridge
-            except OSError as exc:
-                print(f'[CrowPanelBridge] Disabled (port {args.crowpanel_port} unavailable: {exc})', flush=True)
-        try:
-            yield bridge
-        finally:
-            if bridge is not None:
-                bridge.stop()
-
-    with owner_server(args.port, broker=broker, agent=args.agent, host=host) as server, _crowpanel_lifecycle(server):
+    with owner_server(args.port, broker=broker, agent=args.agent, host=host) as server, _crowpanel_lifecycle(server, enabled=args.crowpanel_bridge, port=args.crowpanel_port, token=args.crowpanel_token):
         if args.windows_bridge:
             server.windows_bridge=start_windows_bridge()
         from src.runtime import command_drain

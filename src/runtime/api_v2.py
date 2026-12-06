@@ -50,13 +50,15 @@ GET_ROUTES = ('/api/v2/ai/providers', '/api/v2/hardware/facts', '/api/v2/permiss
               '/api/v2/voice/oracle/status',
               '/api/v2/companion_modules',
               '/api/v2/engo_watch_controls',
-              '/api/v2/crowpanel/status')
+              '/api/v2/crowpanel/status',
+              '/api/v2/audio/status')
 POST_ROUTES = ('/api/v2/ai/providers', '/api/v2/ai/providers/test', '/api/v2/ai/providers/remove', '/api/v2/ai/providers/activate', '/api/v2/hardware/rank', '/api/v2/hardware/bench', '/api/v2/permissions/open', '/api/v2/permissions/recheck', '/api/v2/workflows/grant', '/api/v2/workflows/run', '/api/v2/workflows/revoke', '/api/v2/manifests/ui_install', '/api/v2/manifests/compile', '/api/v2/manifests/grant', '/api/v2/manifests/revoke', '/api/v2/manifests/invoke', '/api/v2/remote_controls', '/api/v2/remote_controls/invoke',
               '/api/v2/remote_controls/full_control', '/api/v2/skill_policy', '/api/v2/skill_arm', '/api/v2/skill_invoke', '/api/v2/onboarding/apk-portal', '/api/v2/onboarding/install-portal', '/api/v2/execute', '/api/v2/recovery/acknowledge', '/api/v2/voice/intent', '/api/v2/voice/transcribe', '/api/v2/command/parse', '/api/v2/command/approve', '/api/v2/command/execute', '/api/v2/capabilities/layouts', '/api/v2/capabilities/followup', '/api/v2/orchestration/run', '/api/v2/orchestration/approve', '/api/v2/orchestration/cancel', '/api/v2/dashboards/create', '/api/v2/control_profiles/save', '/api/v2/control_profiles/delete', '/api/v2/control_profiles/apply', '/api/v2/control_profiles/capture', '/api/v2/control_profiles/clear', '/api/v2/control_profiles/generate', '/api/v2/control_profiles/live', '/api/v2/control_profiles/device_edit', '/api/v2/custom_ui/validate', '/api/v2/custom_ui/import', '/api/v2/custom_ui/export', '/api/v2/companion/update', '/api/v2/device_names', '/api/v2/dashboards/patch', '/api/v2/dashboards/save', '/api/v2/dashboards/load', '/api/v2/dashboards/delete', '/api/v2/dashboards/restore', '/api/v2/migrate/propose', '/api/v2/migrate/apply', '/api/v2/migrate/rollback', '/api/v2/composer/compose', '/api/v2/route_intel/dispatch', '/api/v2/route_intel/failover', '/api/v2/route_intel/simulate_loss', '/api/v2/diagnose', '/api/v2/transplant/run', '/api/v2/transplant/revoke', '/api/v2/transplant/report', '/api/v2/transplant/get',
  '/api/v2/pc/full-control',
  '/api/v2/library/approve', '/api/v2/library/run', '/api/v2/library/enable', '/api/v2/library/remove',
  '/api/v2/remote_controls/skills',
- '/api/v2/voice/oracle', '/api/v2/companion_modules', '/api/v2/engo_watch_controls', '/api/v2/crowpanel/ask', '/api/v2/crowpanel/execute')
+ '/api/v2/voice/oracle', '/api/v2/companion_modules', '/api/v2/engo_watch_controls', '/api/v2/crowpanel/ask', '/api/v2/crowpanel/execute',
+ '/api/v2/audio/bt-scan', '/api/v2/audio/bt-connect', '/api/v2/audio/stream/start', '/api/v2/audio/stream/stop')
 
 
 import threading
@@ -395,6 +397,20 @@ def ai_providers(path, body=None):
         return 400, {'error': str(e)}
 
 
+def _parse_query(query):
+    if isinstance(query, dict):
+        # In-process callers (CLI) pass already-parsed params; normalize scalars to parse_qs shape.
+        return None, {k: (v if isinstance(v, list) else [v]) for k, v in query.items()}
+    if not isinstance(query, str):
+        return None, {}
+    if len(query) > MAX_QUERY_BYTES:
+        return (414, {'error': 'Query string too long'}), None
+    try:
+        return None, parse_qs(query, max_num_fields=MAX_QUERY_FIELDS)
+    except ValueError:
+        return (400, {'error': 'Too many query parameters'}), None
+
+
 def get(server, path, query):
     if path == '/api/v2/ai/providers':
         return ai_providers(path)
@@ -418,16 +434,44 @@ def get(server, path, query):
             'crowpanel_ip': bridge.crowpanel_ip,
             'hub': hub,
         }
-    if isinstance(query, dict):
-        # In-process callers (CLI) pass already-parsed params; normalize scalars to parse_qs shape.
-        q = {k: (v if isinstance(v, list) else [v]) for k, v in query.items()}
-    else:
-        if len(query) > MAX_QUERY_BYTES:
-            return 414, {'error': 'Query string too long'}
+    if path == '/api/v2/audio/status':
+        from src.fabric import pc_audio as PA
+        err, pq = _parse_query(query)
+        if err is not None:
+            return err
+        host = (pq.get('host') or [None])[0] or None
+        rid = (pq.get('relay_id') or [None])[0] or None
         try:
-            q = parse_qs(query, max_num_fields=MAX_QUERY_FIELDS)
-        except ValueError:
-            return 400, {'error': 'Too many query parameters'}
+            pc_devs = PA.list_render_devices()
+        except Exception:
+            pc_devs = []
+        active = getattr(server, 'audio_bridge', None)
+        out = {
+            'pc_devices': pc_devs,
+            'stream': active.snapshot() if active is not None else {'running': False},
+            'phone': None,
+            'relay_error': None,
+        }
+        try:
+            rkw = {'relay_id': rid, 'host': host}
+            if getattr(server, 'relay_store', None) is not None:
+                rkw['store'] = server.relay_store
+            if getattr(server, 'relays', None) is not None:
+                rkw['relays'] = server.relays
+            rctx = PA.resolve_audio_relay(**rkw)
+            out['relay_id'] = rctx['relay_id']
+            out['relay_url'] = rctx['url']
+            caps = set((rctx.get('status') or {}).get('capabilities') or ())
+            if 'bt_audio' in caps:
+                out['phone'] = PA.relay_call(rctx, 'bt_audio_status', {})
+            else:
+                out['phone'] = {'capabilities': sorted(caps), 'needs_companion_update': True}
+        except Exception as exc:
+            out['relay_error'] = str(exc)
+        return 200, out
+    err, q = _parse_query(query)
+    if err is not None:
+        return err
     ex = executor(server)
     if path == '/api/v2/pc/full-control':
         from src.fabric import pc_consent as PC
@@ -1515,6 +1559,113 @@ def post(server, path, body):
             return 503, {'error': 'CrowPanel bridge not enabled (--crowpanel-bridge)'}
         res = bridge.handle_execute(body)
         return (200 if res.get('ok') else 400), res
+    if path.startswith('/api/v2/audio/') and isinstance(body, dict):
+        import threading
+        from src.fabric import pc_audio as PA
+        from src.fabric import relay as fabric_relay
+        allowed_keys = {
+            '/api/v2/audio/stream/stop': {'host', 'relay_id'},
+            '/api/v2/audio/bt-scan': {'host', 'relay_id', 'seconds'},
+            '/api/v2/audio/bt-connect': {'host', 'relay_id', 'address', 'name_hint', 'open_settings', 'use_cdm'},
+            '/api/v2/audio/stream/start': {'host', 'relay_id', 'device_id', 'rate', 'channels', 'require_bt'},
+        }.get(path)
+        if allowed_keys is None:
+            return 404, {'error': 'Operation unavailable'}
+        extra = set(body) - allowed_keys
+        if extra:
+            return 400, {'error': f'Unexpected parameter(s): {", ".join(sorted(extra))}'}
+        rid = body.get('relay_id')
+        host = body.get('host')
+        if (rid is not None and not isinstance(rid, str)) or (host is not None and not isinstance(host, str)):
+            return 400, {'error': 'relay_id and host must be strings'}
+        rkw = {'relay_id': rid, 'host': host}
+        if getattr(server, 'relay_store', None) is not None:
+            rkw['store'] = server.relay_store
+        if getattr(server, 'relays', None) is not None:
+            rkw['relays'] = server.relays
+
+        lock = getattr(server, '_audio_bridge_lock', None)
+        if lock is None:
+            lock = threading.Lock()
+            try:
+                server._audio_bridge_lock = lock
+            except Exception:
+                pass
+
+        if path == '/api/v2/audio/bt-scan':
+            sec = body.get('seconds', 8)
+            if isinstance(sec, bool) or not isinstance(sec, int) or not (1 <= sec <= 30):
+                return 400, {'error': 'seconds must be an integer between 1 and 30'}
+        elif path == '/api/v2/audio/bt-connect':
+            for flag in ('open_settings', 'use_cdm'):
+                if flag in body and not isinstance(body[flag], bool):
+                    return 400, {'error': f'{flag} must be a boolean'}
+            for sk in ('address', 'name_hint'):
+                if body.get(sk) is not None and not isinstance(body[sk], str):
+                    return 400, {'error': f'{sk} must be a string'}
+        elif path == '/api/v2/audio/stream/start':
+            rate = body.get('rate', PA.DEFAULT_RATE)
+            channels = body.get('channels', PA.DEFAULT_CHANNELS)
+            require_bt = body.get('require_bt', True)
+            dev_id = body.get('device_id')
+            if dev_id is not None and not isinstance(dev_id, str):
+                return 400, {'error': 'device_id must be a string'}
+            if isinstance(rate, bool) or not isinstance(rate, int) or rate not in (44100, 48000):
+                return 400, {'error': 'rate must be 44100 or 48000'}
+            if isinstance(channels, bool) or not isinstance(channels, int) or channels not in (1, 2):
+                return 400, {'error': 'channels must be 1 or 2'}
+            if not isinstance(require_bt, bool):
+                return 400, {'error': 'require_bt must be a boolean'}
+
+        try:
+            if path == '/api/v2/audio/stream/stop':
+                with lock:
+                    active = getattr(server, 'audio_bridge', None)
+                    if active is not None:
+                        snap = active.stop()
+                        server.audio_bridge = None
+                        return 200, snap
+                rctx = PA.resolve_audio_relay(**rkw)
+                return 200, PA.relay_call(rctx, 'audio_stream_stop', {})
+            rctx = PA.resolve_audio_relay(**rkw)
+            if path == '/api/v2/audio/bt-scan':
+                sec = body.get('seconds', 8)
+                return 200, PA.relay_call(rctx, 'bt_audio_scan', {'seconds': sec}, timeout=float(sec) + 12.0)
+            if path == '/api/v2/audio/bt-connect':
+                p = {}
+                if body.get('address'):
+                    p['address'] = body['address'].upper()
+                if body.get('name_hint'):
+                    p['name_hint'] = body['name_hint']
+                if 'open_settings' in body:
+                    p['open_settings'] = body['open_settings']
+                if 'use_cdm' in body:
+                    p['use_cdm'] = body['use_cdm']
+                return 200, PA.relay_call(rctx, 'bt_audio_connect', p, timeout=20.0)
+            if path == '/api/v2/audio/stream/start':
+                with lock:
+                    active = getattr(server, 'audio_bridge', None)
+                    if active is not None and active.running:
+                        return 200, active.snapshot()
+                    sess = PA.AudioBridgeSession(
+                        rctx,
+                        device_id=dev_id,
+                        rate=rate,
+                        channels=channels,
+                        require_bt=require_bt,
+                    )
+                    try:
+                        snap = sess.start()
+                    except Exception:
+                        try:
+                            sess.stop()
+                        except Exception:
+                            pass
+                        raise
+                    server.audio_bridge = sess
+                    return 200, snap
+        except (PA.AudioBridgeError, fabric_relay.RelayError, ValueError, OSError) as exc:
+            return 409, {'error': str(exc)}
     if path == '/api/v2/onboarding/apk-portal' and isinstance(body, dict):
         return apk_portal(server, body)
     if path == '/api/v2/onboarding/install-portal' and isinstance(body, dict):

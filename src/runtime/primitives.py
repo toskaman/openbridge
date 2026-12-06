@@ -958,14 +958,8 @@ class Executor:
     def _pc_job(self, key, params):
         import base64, hashlib, time as _t
         from src.adapters.windows_bridge import BridgeUnavailable
-        dev = self._device(key)
-        bridge = (self.ctx.fabric_adapters(('windows',)) or {}).get('windows')
-        if bridge is None or not bridge.connected():
-            raise PrimitiveError('DEVICE_UNAVAILABLE', 'Windows agent not connected')
-        known = {i.value for i in dev['identifiers'] if i.strong}
+        bridge, _ident = self._pc_full_control(key)
         try:
-            if bridge.identity(self.ctx.fabric_salt) not in known:
-                raise PrimitiveError('IDENTITY_CHANGED', 'A different Windows PC is now connected; re-run discovery')
             t0 = _t.monotonic()
             r = bridge.run_job(params['command'], params.get('shell', 'powershell'), params.get('timeout_s', 120))
         except BridgeUnavailable as e:
@@ -982,7 +976,8 @@ class Executor:
         import time as _t
         from src.adapters.windows_bridge import BridgeUnavailable
         url = params.get('url')
-        if not isinstance(url, str) or not re.fullmatch(r'https?://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(:\d{1,5})?(/[A-Za-z0-9\-._~:/?#\[\]@!&\'()*+,;=%]*)?', url or ''):
+        if not isinstance(url, str) or any(ch in url for ch in ('"', '$', '`', '\r', '\n', '\x00', '\\', ' ', '\t')) \
+                or not re.fullmatch(r'https?://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(:\d{1,5})?(/[A-Za-z0-9\-._~:/?#\[\]@!&\'()*+,;=%]*)?', url or ''):
             # No '$', backtick, quote or whitespace: the URL is embedded in a
             # double-quoted PowerShell string, where $() and backticks expand.
             raise PrimitiveError('BAD_URL', 'http(s) URL only (strict charset, no shell metacharacters)')

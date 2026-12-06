@@ -68,11 +68,14 @@ public class DevicesActivity extends Activity {
         qc.addView(Look.section(this, L.t("Quick actions")));
         Button g = Look.button(this, L.t("Glasses"), Look.CYAN, false);
         g.setOnClickListener(v -> startActivity(new Intent(this, GlassesActivity.class)));
+        Button au = Look.button(this, L.t("PC Audio"), Look.OK, false);
+        au.setOnClickListener(v -> startActivity(new Intent(this, AudioActivity.class)));
         Button s = Look.button(this, L.t("Sensors"), Look.OK, false);
         s.setOnClickListener(v -> startActivity(new Intent(this, SensorsActivity.class)));
         Button st = Look.button(this, L.t("Settings"), Look.VIOLET, false);
         st.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
-        Look.add(qc, Look.row(this, g, s, st), Look.HUD ? 8 : 0);
+        Look.add(qc, Look.row(this, g, au), Look.HUD ? 8 : 0);
+        Look.add(qc, Look.row(this, s, st), 8);
         Look.add(col, qc, 16);
 
         // ---- connection self-test ----
@@ -332,6 +335,15 @@ public class DevicesActivity extends Activity {
                         "",
                         SensorService.running() ? Look.OK : Look.MUTED,
                         SensorsActivity.class));
+                JSONObject audioSt = AudioRelayService.statusSnapshot();
+                boolean audioOn = audioSt.optBoolean("running", false);
+                String audioDetail = audioSt.optBoolean("bt_connected", false) ? audioSt.optString("bt_device", "") : "";
+                items.add(deviceCard(
+                        L.t("PC Audio"),
+                        audioOn ? L.t("Streaming PC audio") : L.t("Waiting for PC stream"),
+                        audioDetail,
+                        audioOn ? Look.OK : Look.MUTED,
+                        AudioActivity.class));
                 renderDeviceCards(items, wide);
                 if (cards.length() == 0) {
                     Look.add(box, Look.text(DevicesActivity.this,

@@ -8,6 +8,7 @@ final class BgPrefs {
     static final String KEY_RELAY = "want_relay";
     static final String KEY_REMOTE = "want_remote";
     static final String KEY_RELAY_AWAKE = "relay_keep_awake";
+    static final String KEY_USER_QUIT = "user_quit";
 
     private static SharedPreferences prefs(Context c) {
         return c.getApplicationContext().getSharedPreferences(FILE, Context.MODE_PRIVATE);
@@ -19,5 +20,9 @@ final class BgPrefs {
 
     static void set(Context c, String key, boolean val) {
         prefs(c).edit().putBoolean(key, val).apply();
+    }
+
+    static void setSync(Context c, String key, boolean val) {
+        prefs(c).edit().putBoolean(key, val).commit();
     }
 }

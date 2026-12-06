@@ -60,8 +60,19 @@ public class NotifListener extends NotificationListenerService {
 
     private static volatile boolean connected;
     private static volatile long lastRebindMs;
+    private static volatile NotifListener activeInstance;
+
+    static void requestUnbindForQuit() {
+        NotifListener inst = activeInstance;
+        if (inst != null) {
+            try {
+                inst.requestUnbind();
+            } catch (Exception ignored) { }
+        }
+    }
 
     static void requestRebindIfEnabled(Context c) {
+        if (BgPrefs.get(c, BgPrefs.KEY_USER_QUIT, false)) return;
         long now = android.os.SystemClock.elapsedRealtime();
         if (now - lastRebindMs < 15_000L) return;
         String flat = android.provider.Settings.Secure.getString(
@@ -77,13 +88,30 @@ public class NotifListener extends NotificationListenerService {
 
     @Override
     public void onListenerConnected() {
+        if (BgPrefs.get(this, BgPrefs.KEY_USER_QUIT, false)) {
+            connected = false;
+            activeInstance = null;
+            try { requestUnbind(); } catch (Exception ignored) { }
+            return;
+        }
+        activeInstance = this;
         connected = true;
         lastRebindMs = 0L;
     }
 
     @Override
     public void onListenerDisconnected() {
+        connected = false;
+        if (activeInstance == this) activeInstance = null;
+        if (BgPrefs.get(this, BgPrefs.KEY_USER_QUIT, false)) return;
         requestRebindIfEnabled(this);
+    }
+
+    @Override
+    public void onDestroy() {
+        connected = false;
+        if (activeInstance == this) activeInstance = null;
+        super.onDestroy();
     }
 
     /** Hands the queued messages to the paired PC and forgets them. */
@@ -106,6 +134,10 @@ public class NotifListener extends NotificationListenerService {
 
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
+        if (BgPrefs.get(this, BgPrefs.KEY_USER_QUIT, false)) {
+            try { requestUnbind(); } catch (Exception ignored) { }
+            return;
+        }
         try {
             if (sbn == null || !allowed(this, sbn.getPackageName())) return;
             RelayServer relay = RelayServer.get(this, null);
@@ -146,6 +178,14 @@ public class NotifListener extends NotificationListenerService {
             if (StandaloneHub.enabled(this)) StandaloneHub.get(this).message(o);
         } catch (Exception ignored) {
             // A malformed notification is skipped; it never stops the listener.
+        }
+    }
+
+    @Override
+    public void onNotificationRemoved(StatusBarNotification sbn) {
+        if (BgPrefs.get(this, BgPrefs.KEY_USER_QUIT, false)) {
+            try { requestUnbind(); } catch (Exception ignored) { }
+            return;
         }
     }
 }

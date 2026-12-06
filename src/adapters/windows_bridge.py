@@ -78,6 +78,8 @@ class WindowsBridge:
         self._sock_factory = sock_factory
         self._lock = threading.Lock()
         self._send_lock = threading.Lock()
+        self._auth_lock = threading.Lock()
+        self._handshake_sem = threading.Semaphore(4)
         self._conn = None
         self._sesskey = None
         self._sealed = None
@@ -122,12 +124,45 @@ class WindowsBridge:
                 continue
             except OSError:
                 return
-            if self._conn is not None:            # one agent only
-                conn.close()
+            if self._conn is not None or not self._handshake_sem.acquire(blocking=False):
+                try:
+                    conn.close()
+                except OSError:
+                    pass
                 continue
-            conn.settimeout(None)
-            self._conn, self.peer_ip = conn, addr[0]
-            threading.Thread(target=self._read_loop, args=(conn,), daemon=True).start()
+            threading.Thread(target=self._accept_client, args=(conn, addr[0]), daemon=True).start()
+
+    def _accept_client(self, conn, peer_ip):
+        hello = None
+        sesskey = None
+        sealed_sess = None
+        channel = None
+        claimed = False
+        try:
+            hello, sesskey, sealed_sess, channel = self._handshake_conn(conn)
+            with self._auth_lock:
+                if self._stop.is_set() or self._conn is not None:
+                    raise ConnectionError('agent slot occupied')
+                self._conn = conn
+                self.peer_ip = peer_ip
+                self.hello = hello
+                self._sesskey = sesskey
+                self._sealed = sealed_sess
+                self._sealed_since = time.monotonic() if sealed_sess is not None else None
+                self._sealed_bytes = 0
+                self.channel = channel
+                claimed = True
+        except (OSError, ValueError, ConnectionError, struct.error) as e:
+            self.last_error = f'{type(e).__name__}: {str(e)[:80]}'
+            try:
+                conn.close()
+            except OSError:
+                pass
+            return
+        finally:
+            self._handshake_sem.release()
+        if claimed:
+            self._read_loop(conn, preauthenticated=True)
 
     def _recv(self, conn, n):
         buf = b''
@@ -181,7 +216,7 @@ class WindowsBridge:
             raise ValueError('bad frame')
         return msg
 
-    def _handshake(self, conn):
+    def _handshake_conn(self, conn):
         """Mutual HMAC challenge-response, optionally upgraded to v5 sealed channel (fail closed)."""
         conn.settimeout(HANDSHAKE_TIMEOUT)
         try:
@@ -240,32 +275,38 @@ class WindowsBridge:
                 if not _is_hex(m3_hex, 64):
                     raise ValueError('sealed handshake failed: bad sealed.finish')
                 try:
-                    sess = sealed.finish_b(psk32, aid_bytes, st_b, bytes.fromhex(m3_hex))
+                    sealed_sess = sealed.finish_b(psk32, aid_bytes, st_b, bytes.fromhex(m3_hex))
                 except sealed.SealedError as e:
                     raise ValueError(f'sealed handshake failed: {e}') from None
-                self._sealed = sess
-                self._sealed_since = time.monotonic()
-                self._sealed_bytes = 0
-                self._sesskey = None
+                sesskey = None
             else:
-                self._sealed = None
-                self._sealed_since = None
-                self._sealed_bytes = 0
-                self._sesskey = hashlib.sha256(
+                sealed_sess = None
+                sesskey = hashlib.sha256(
                     self._psk.encode() + agent_nonce.encode() + master_nonce.encode()).digest()
-            self.channel = channel
-            return {
+            hello_out = {
                 'version': str(p.get('version'))[:16],
                 'arch': str(p.get('arch'))[:8],
                 'agent_id': agent_id,
                 'channel': channel,
             }
+            return hello_out, sesskey, sealed_sess, channel
         finally:
             conn.settimeout(None)
 
-    def _read_loop(self, conn):
+    def _handshake(self, conn):
+        """Compatibility wrapper used by direct unit-test doubles."""
+        hello, sesskey, sealed_sess, channel = self._handshake_conn(conn)
+        self._sesskey = sesskey
+        self._sealed = sealed_sess
+        self._sealed_since = time.monotonic() if sealed_sess is not None else None
+        self._sealed_bytes = 0
+        self.channel = channel
+        return hello
+
+    def _read_loop(self, conn, preauthenticated=False):
         try:
-            self.hello = self._handshake(conn)
+            if not preauthenticated:
+                self.hello = self._handshake(conn)
             while True:
                 sess = self._sealed
                 if sess is not None:
@@ -284,7 +325,7 @@ class WindowsBridge:
                     if not isinstance(msg, dict):
                         raise ValueError('bad frame')
                 pend = self._pending.get(msg.get('id'))
-                if pend:
+                if pend and 'reply' not in pend:
                     pend['reply'] = msg
                     pend['event'].set()
         except (OSError, ValueError, ConnectionError, struct.error) as e:

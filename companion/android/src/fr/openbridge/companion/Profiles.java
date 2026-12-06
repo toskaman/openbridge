@@ -16,6 +16,7 @@ import java.util.Calendar;
 final class Profiles {
     static final String PREFS = "profiles";
     private static volatile boolean started;
+    private static volatile Thread autoThread;
 
     private Profiles() { }
 
@@ -140,12 +141,20 @@ final class Profiles {
         started = true;
         final Context c = ctx.getApplicationContext();
         Thread t = new Thread(() -> {
-            while (true) {
+            while (started && autoThread == Thread.currentThread() && !Thread.currentThread().isInterrupted()) {
                 try { check(c); } catch (Exception ignored) { }
                 try { Thread.sleep(60_000); } catch (InterruptedException e) { return; }
             }
         }, "profiles-auto");
         t.setDaemon(true);
+        autoThread = t;
         t.start();
+    }
+
+    static synchronized void stopAuto() {
+        started = false;
+        Thread t = autoThread;
+        autoThread = null;
+        if (t != null) t.interrupt();
     }
 }

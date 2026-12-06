@@ -88,9 +88,12 @@ class TransactionEngine:
                 lease.close()
             self._thread_lock.release()
 
+    def _field(self):
+        return getattr(self.adapter, 'field', 'screen_timeout_seconds')
+
     @staticmethod
-    def _hash(resource,before,target):
-        data={'resource':resource,'field':'screen_timeout_seconds','before':before,'target':target}
+    def _hash(resource,before,target,field='screen_timeout_seconds'):
+        data={'resource':resource,'field':field,'before':before,'target':target}
         return hashlib.sha256(json.dumps(data,sort_keys=True).encode()).hexdigest()
 
     def get(self,transaction_id):
@@ -98,9 +101,10 @@ class TransactionEngine:
             row=db.execute('SELECT * FROM transactions WHERE id=?',(transaction_id,)).fetchone()
         if row is None:
             raise TransactionBlocked('Unknown transaction')
-        if row['resource'] != self.adapter.identity or row['snapshot_hash'] != self._hash(row['resource'],row['before_value'],row['target']):
+        field=self._field()
+        if row['resource'] != self.adapter.identity or row['snapshot_hash'] != self._hash(row['resource'],row['before_value'],row['target'],field):
             raise TransactionBlocked('Device identity or snapshot integrity check failed')
-        return {'id':row['id'],'source':self.adapter.source,'field':getattr(self.adapter,'field','screen_timeout_seconds'),
+        return {'id':row['id'],'source':self.adapter.source,'field':field,
                 'before':row['before_value'],'target':row['target'],'state':row['state']}
 
     def _state(self,transaction_id,expected,new_state):
@@ -153,7 +157,7 @@ class TransactionEngine:
             resource=self.adapter.identity
             try:
                 with self._db() as db:
-                    db.execute('INSERT INTO transactions VALUES(?,?,?,?,?,?)',(transaction_id,resource,before,target,self._hash(resource,before,target),'PREPARED'))
+                    db.execute('INSERT INTO transactions VALUES(?,?,?,?,?,?)',(transaction_id,resource,before,target,self._hash(resource,before,target,self._field()),'PREPARED'))
                     db.execute('INSERT INTO events(transaction_id,state,recorded) VALUES(?,?,?)',(transaction_id,'PREPARED',time.time()))
             except sqlite3.IntegrityError:
                 raise TransactionBlocked('This resource already has an active transaction') from None
@@ -180,7 +184,10 @@ class TransactionEngine:
                     raise TransactionBlocked('Read-back did not verify the proposed value')
                 self._state(transaction_id,{'EXECUTING'},'VERIFIED')
             except Exception:
-                self._state(transaction_id,{'VERIFIED_BACKUP','EXECUTING'},'QUARANTINED')
+                try:
+                    self._state(transaction_id,{'VERIFIED_BACKUP','EXECUTING'},'QUARANTINED')
+                except TransactionBlocked:
+                    pass
                 raise TransactionBlocked('Transaction quarantined; inspect before recovery') from None
             return self.get(transaction_id)
 

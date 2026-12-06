@@ -8,9 +8,24 @@
    "label": "REAL_HARDWARE",
    "evidence": "docs/evidence/crowpanel-43-05dec.md",
    "metrics": {
-    "ping_round_trip_ms": {"n": 20, "p50": 93.0, "p95": 98.2, "max": 105.6},
-    "refusals": {"total": 2, "correct": 2, "cases": ["9 tiles", "exec.run rm -rf /"]},
-    "tile_loop": {"minutes": 7, "errors": 0},
+    "ping_round_trip_ms": {
+     "n": 20,
+     "p50": 93.0,
+     "p95": 98.2,
+     "max": 105.6
+    },
+    "refusals": {
+     "total": 2,
+     "correct": 2,
+     "cases": [
+      "9 tiles",
+      "exec.run rm -rf /"
+     ]
+    },
+    "tile_loop": {
+     "minutes": 7,
+     "errors": 0
+    },
     "taps_delivered": 2
    },
    "not_covered": "v5 sealed channel (panel is v4), Wi-Fi, ESP32-H2 module"
@@ -22,8 +37,23 @@
    "label": "REAL_HARDWARE",
    "evidence": "docs/evidence/crowpanel-43-features-05dec.md",
    "metrics": {
-    "approval_dialog": {"total": 4, "correct": 4, "cases": ["approve", "reject", "on-screen timeout 8 s", "touch orientation"]},
-    "reconnect_s": {"n_per_case": 5, "board_reset_median": 0.94, "gateway_restart_median": 2.25, "master_restart_median": 3.65, "recovered": "15/15"},
+    "approval_dialog": {
+     "total": 4,
+     "correct": 4,
+     "cases": [
+      "approve",
+      "reject",
+      "on-screen timeout 8 s",
+      "touch orientation"
+     ]
+    },
+    "reconnect_s": {
+     "n_per_case": 5,
+     "board_reset_median": 0.94,
+     "gateway_restart_median": 2.25,
+     "master_restart_median": 3.65,
+     "recovered": "15/15"
+    },
     "tile_taps_no_crash": 34,
     "mic_record_3s_transfer_s": 20.2
    },
@@ -37,11 +67,55 @@
    "evidence": "docs/evidence/crowpanel-43-features-05dec.md",
    "metrics": {
     "channel": "sealed (also with a master that requires it)",
-    "ping_ms": {"n": 20, "p50": 19.5, "p95": 20.0, "max": 20.6},
-    "reconnect_s": {"n_per_case": 5, "board_reset_median": 1.13, "gateway_restart_median": 2.33, "master_restart_median": 3.74, "recovered": "15/15"},
+    "ping_ms": {
+     "n": 20,
+     "p50": 19.5,
+     "p95": 20.0,
+     "max": 20.6
+    },
+    "reconnect_s": {
+     "n_per_case": 5,
+     "board_reset_median": 1.13,
+     "gateway_restart_median": 2.33,
+     "master_restart_median": 3.74,
+     "recovered": "15/15"
+    },
     "forbidden_method_refused": true
    },
    "not_covered": "24 h soak, rotation after 24 h or 1 GiB"
+  },
+  {
+   "device": "crowpanel",
+   "title": "Elecrow CrowPanel Advance 4.3: dual USB + Wi-Fi STA TCP (v5 sealed, unplugged/gatewayless)",
+   "date": "2026-12-06",
+   "label": "REAL_HARDWARE",
+   "evidence": "docs/evidence/crowpanel-43-wifi-06dec.md",
+   "metrics": {
+    "channel": "sealed (require_sealed=True over Wi-Fi TCP and USB)",
+    "wifi_ping_ms": {
+     "n": 20,
+     "p50": 4.46,
+     "p95": 6.32,
+     "max": 26.76
+    },
+    "usb_ping_ms": {
+     "n": 5,
+     "p50": 19.5,
+     "max": 20.0
+    },
+    "wifi_reconnect_s": 1.41,
+    "wifi_record_500ms_bytes": 16000,
+    "refusals": {
+     "total": 3,
+     "correct": 3,
+     "cases": [
+      "exec.run",
+      "proc.list",
+      "reg.read"
+     ]
+    }
+   },
+   "not_covered": "speaker sound (no speaker connected), 24 h soak"
   },
   {
    "device": "windows-agent-v5",
@@ -50,7 +124,17 @@
    "label": "REAL_HARDWARE",
    "evidence": "https://github.com/toskaman/BridgeWindows-v4/pull/9",
    "metrics": {
-    "checks": {"total": 15, "passed": 15, "cases": ["--selftest", "sealed RPCs", "capture without plaintext", "require-sealed master", "tampered record drops the link"]}
+    "checks": {
+     "total": 15,
+     "passed": 15,
+     "cases": [
+      "--selftest",
+      "sealed RPCs",
+      "capture without plaintext",
+      "require-sealed master",
+      "tampered record drops the link"
+     ]
+    }
    },
    "not_covered": "latency, XP/Win7 target OSes, 24 h soak"
   },
@@ -61,7 +145,10 @@
    "label": "REAL_HARDWARE",
    "evidence": "docs/evidence/companion-bench-28nov.md",
    "metrics": {
-    "presses": {"total": 2, "executed_and_confirmed": 2}
+    "presses": {
+     "total": 2,
+     "executed_and_confirmed": 2
+    }
    },
    "not_covered": "latency, Android TV, Wear OS; n=1 phone"
   }

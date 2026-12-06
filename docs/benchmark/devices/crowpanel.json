@@ -6,9 +6,9 @@
   "reads": {
     "n": 50,
     "ok": 50,
-    "p50_ms": 0.1435,
-    "p95_ms": 0.1787,
-    "max_ms": 0.1957
+    "p50_ms": 0.1536,
+    "p95_ms": 0.2193,
+    "max_ms": 0.3957
   },
   "writes": null,
   "commands": null,
@@ -16,24 +16,24 @@
     "set_state": {
       "n": 50,
       "ok": 50,
-      "p50_ms": 0.1602,
-      "p95_ms": 0.201,
-      "max_ms": 0.2424
+      "p50_ms": 0.1562,
+      "p95_ms": 0.2165,
+      "max_ms": 0.2599
     },
     "poll": {
       "n": 50,
       "ok": 50,
-      "p50_ms": 0.1435,
-      "p95_ms": 0.1787,
-      "max_ms": 0.1957
+      "p50_ms": 0.1536,
+      "p95_ms": 0.2193,
+      "max_ms": 0.3957
     },
     "tap_delivery": {
       "n": 50,
       "delivered": 50,
       "exact_once": 50,
-      "p50_ms": 0.1327,
-      "p95_ms": 0.1621,
-      "max_ms": 0.219
+      "p50_ms": 0.1715,
+      "p95_ms": 0.2382,
+      "max_ms": 0.2591
     }
   },
   "refusals": {
@@ -47,15 +47,15 @@
   },
   "success_rate": 1.0,
   "environment": {
-    "python": "3.13.18",
-    "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
-    "cpu_count": 2
+    "python": "3.14.4",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "cpu_count": 16
   },
   "provenance": {
     "ci": false,
     "run_url": null,
-    "sha": "623e0fa7e2437fb5369799d5c481effc4bea338d",
-    "generated_utc": "2026-12-06T11:20:28Z"
+    "sha": "ad7afa51772fed3bf2f5997bbb921c375b7fc96d",
+    "generated_utc": "2026-12-06T14:25:43Z"
   },
   "skipped": null
 }

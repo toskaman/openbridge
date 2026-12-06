@@ -2712,8 +2712,10 @@ def cmd_serve(args):
             pass
     # Same server as `python -m src.server`: saved pairings, PC consent and remembered adb devices are loaded, so a
     # Companion paired from one entry point is there from the other (they used to differ: no pairings here).
+    from contextlib import nullcontext
     factory = server_mod.create_server if os.environ.get('OPENBRIDGE_SERVE_EPHEMERAL') == '1' else server_mod.owner_server
-    with factory(port) as server:
+    _crowpanel_lifecycle = getattr(server_mod, '_crowpanel_lifecycle', None) or (lambda _srv: nullcontext())
+    with factory(port) as server, _crowpanel_lifecycle(server):
         from src.runtime import command_drain
         command_drain.start(server)   # Companion typed/spoken orders -> parse -> report back
         sys.stderr.write('%s (headless=%s)\n' % (server_mod.banner(server), bool(getattr(args, 'headless', False))))
@@ -2847,6 +2849,155 @@ def cmd_agent_start(args):
     return {'agent': 'stopped', 'port': port}
 
 
+def _audio_pick_pc_device(spec):
+    from src.fabric import pc_audio as PA
+    if not spec:
+        return None
+    devs = PA.list_render_devices()
+    for d in devs:
+        if d['id'] == spec or spec.lower() in d['name'].lower():
+            return d['id']
+    raise CliError('device', 'AUDIO_DEVICE_NOT_FOUND', f'PC playback device not found: {spec}')
+
+
+def cmd_audio_devices(args):
+    from src.fabric import pc_audio as PA
+    from src.fabric import relay as fabric_relay
+    out = {'pc_devices': PA.list_render_devices(), 'phone': None}
+    try:
+        rctx = PA.resolve_audio_relay(relay_id=getattr(args, 'relay', None), host=getattr(args, 'host', None))
+        out['relay_id'] = rctx['relay_id']
+        out['relay_url'] = rctx['url']
+        caps = set((rctx.get('status') or {}).get('capabilities') or ())
+        if 'bt_audio' in caps:
+            out['phone'] = PA.relay_call(rctx, 'bt_audio_status', {})
+        else:
+            out['phone'] = {'capabilities': sorted(caps), 'needs_companion_update': True}
+    except (PA.AudioBridgeError, fabric_relay.RelayError, OSError) as exc:
+        out['relay_error'] = str(exc)
+    return out
+
+
+def cmd_audio_bt_scan(args):
+    from src.fabric import pc_audio as PA
+    from src.fabric import relay as fabric_relay
+    try:
+        rctx = PA.resolve_audio_relay(relay_id=getattr(args, 'relay', None), host=getattr(args, 'host', None))
+        sec = max(1, min(15, int(getattr(args, 'seconds', 8))))
+        res = PA.relay_call(rctx, 'bt_audio_scan', {'seconds': sec}, timeout=float(sec) + 12.0)
+        return {'relay_id': rctx['relay_id'], 'relay_url': rctx['url'], **res}
+    except (PA.AudioBridgeError, fabric_relay.RelayError, OSError) as exc:
+        raise CliError('device', 'BT_AUDIO_SCAN_FAILED', str(exc))
+
+
+def cmd_audio_bt_connect(args):
+    from src.fabric import pc_audio as PA
+    from src.fabric import relay as fabric_relay
+    try:
+        rctx = PA.resolve_audio_relay(relay_id=getattr(args, 'relay', None), host=getattr(args, 'host', None))
+        p = {}
+        if getattr(args, 'address', None):
+            p['address'] = str(args.address).upper()
+        if getattr(args, 'name', None):
+            p['name_hint'] = str(args.name)
+        if getattr(args, 'open_settings', False):
+            p['open_settings'] = True
+        if getattr(args, 'cdm', False):
+            p['use_cdm'] = True
+        res = PA.relay_call(rctx, 'bt_audio_connect', p, timeout=20.0)
+        return {'relay_id': rctx['relay_id'], 'relay_url': rctx['url'], **res}
+    except (PA.AudioBridgeError, fabric_relay.RelayError, OSError) as exc:
+        raise CliError('device', 'BT_AUDIO_CONNECT_FAILED', str(exc))
+
+
+def cmd_audio_stream(args):
+    from src.fabric import pc_audio as PA
+    from src.fabric import relay as fabric_relay
+    stop = threading.Event()
+
+    def _handler(signum, frame):
+        stop.set()
+
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        try:
+            signal.signal(sig, _handler)
+        except (OSError, ValueError):
+            pass
+
+    try:
+        rctx = PA.resolve_audio_relay(relay_id=getattr(args, 'relay', None), host=getattr(args, 'host', None))
+        dev_id = _audio_pick_pc_device(getattr(args, 'device', None))
+        sess = PA.AudioBridgeSession(
+            rctx,
+            device_id=dev_id,
+            rate=int(getattr(args, 'rate', PA.DEFAULT_RATE)),
+            channels=2,
+            require_bt=not bool(getattr(args, 'allow_phone_speaker', False)),
+        )
+        snap = sess.start()
+    except (PA.AudioBridgeError, fabric_relay.RelayError, OSError) as exc:
+        raise CliError('device', 'AUDIO_STREAM_FAILED', str(exc))
+
+    dur = float(getattr(args, 'seconds', 0) or 0)
+    if not getattr(args, 'json', False):
+        a2dp = snap.get('stream_info', {}).get('a2dp_devices') or []
+        sys.stderr.write(
+            'Streaming PC audio (%s) -> %s (%s) [BT=%s] — Ctrl+C to stop\n'
+            % (snap.get('pc_device'), snap.get('relay_id'), snap.get('relay_url'), ', '.join(a2dp) or 'waiting')
+        )
+    deadline = (time.monotonic() + dur) if dur > 0 else None
+    try:
+        while not stop.wait(0.25):
+            if not sess.running:
+                break
+            if deadline is not None and time.monotonic() >= deadline:
+                break
+    finally:
+        final = sess.stop()
+    return final
+
+
+def cmd_audio_stop(args):
+    from src.fabric import pc_audio as PA
+    from src.fabric import relay as fabric_relay
+    try:
+        rctx = PA.resolve_audio_relay(relay_id=getattr(args, 'relay', None), host=getattr(args, 'host', None))
+        return PA.relay_call(rctx, 'audio_stream_stop', {})
+    except (PA.AudioBridgeError, fabric_relay.RelayError, OSError) as exc:
+        raise CliError('device', 'AUDIO_STOP_FAILED', str(exc))
+
+
+def cmd_audio_pair(args):
+    from src.fabric import pc_audio as PA
+    from src.fabric import relay as fabric_relay
+    try:
+        code = getattr(args, 'code', None)
+        if code:
+            pending = PA.load_pending_pair(clear=True)
+            if pending is None:
+                raise PA.AudioBridgeError('No pending LAN pairing found or code expired; run without --code first.')
+            return PA.pair_lan_finish(pending, code)
+        pending = PA.pair_lan_start(host=getattr(args, 'host', None))
+        if getattr(args, 'start_only', False):
+            PA.save_pending_pair(pending)
+            decl = pending['hello'].get('declared') or {}
+            return {
+                'state': 'CODE_SHOWN_ON_DEVICE',
+                'relay_id': pending['hello']['relay_id'],
+                'relay_url': pending['url'],
+                'app_version': decl.get('app_version'),
+                'capabilities': decl.get('capabilities', []),
+            }
+        sys.stderr.write('Code affiche sur OpenBridge Companion (%s) : ' % pending['url'])
+        sys.stderr.flush()
+        entered = sys.stdin.readline().strip()
+        if not entered:
+            raise PA.AudioBridgeError('No pairing code entered')
+        return PA.pair_lan_finish(pending, entered)
+    except (PA.AudioBridgeError, fabric_relay.RelayError, OSError) as exc:
+        raise CliError('device', 'AUDIO_PAIR_FAILED', str(exc))
+
+
 # ---------------- argument parsing ----------------
 
 def _globals(parser, leaf=False):
@@ -2917,6 +3068,35 @@ def build_parser():
 
     from src.glasses.cli import register as register_glasses
     register_glasses(subs, leaf)
+
+    audio = subs.add_parser('audio', help='PC music audio -> phone Wi-Fi -> Bluetooth earbuds')
+    audio_subs = audio.add_subparsers(dest='audio_command')
+    for sub_name, sub_fn, sub_label in (
+        ('devices', cmd_audio_devices, 'audio devices'),
+        ('pair', cmd_audio_pair, 'audio pair'),
+        ('bt-scan', cmd_audio_bt_scan, 'audio bt-scan'),
+        ('bt-connect', cmd_audio_bt_connect, 'audio bt-connect'),
+        ('stream', cmd_audio_stream, 'audio stream'),
+        ('stop', cmd_audio_stop, 'audio stop'),
+    ):
+        p = leaf(audio_subs, sub_name, sub_fn, sub_label)
+        p.add_argument('--relay', default=None, help='paired phone relay id')
+        p.add_argument('--host', default=None, help='phone Wi-Fi IP (e.g. 192.168.1.40)')
+        if sub_name == 'pair':
+            p.add_argument('--code', default=None, help='6-digit pairing code shown on phone after --start-only')
+            p.add_argument('--start-only', action='store_true', help='show code on phone and save pending pairing for 120 s')
+        elif sub_name == 'bt-scan':
+            p.add_argument('--seconds', type=int, default=8, help='scan duration 1-15 s')
+        elif sub_name == 'bt-connect':
+            p.add_argument('--address', default=None, help='Bluetooth MAC AA:BB:CC:DD:EE:FF')
+            p.add_argument('--name', default=None, help='earbuds name hint')
+            p.add_argument('--open-settings', action='store_true', help='open Android Bluetooth settings on phone if OS requires tap')
+            p.add_argument('--cdm', action='store_true', help='open Android CompanionDeviceManager pairing picker')
+        elif sub_name == 'stream':
+            p.add_argument('--device', default=None, help='PC playback device name/id (default: Windows default output)')
+            p.add_argument('--rate', type=int, default=48000, choices=[44100, 48000])
+            p.add_argument('--allow-phone-speaker', action='store_true', help='allow phone speaker if Bluetooth earbuds are not yet connected')
+            p.add_argument('--seconds', type=float, default=0, help='stream for N seconds (0 = until Ctrl+C)')
 
     learn = subs.add_parser('learn', help='what OpenBridge learned about each device')
     learn_subs = learn.add_subparsers(dest='learn_command')

@@ -108,7 +108,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
     private LinearLayout systemBody, checklist;
     private TextView systemToggle, statusLine;
     private boolean systemOpen, systemTouched;
-    private Button setup, bluetooth, location, permission, enable, unpair, fullctl, background, messages, language, engoWatchBtn;
+    private Button setup, bluetooth, location, permission, enable, unpair, fullctl, background, messages, language, engoWatchBtn, quitApp;
     private boolean setupRunning;
     private long backgroundLastTap;
     private ScrollView scroll;
@@ -165,6 +165,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        CompanionExit.onUserLaunch(this);
         L.init(this);                                   // Settings > Language / Langue: Auto, Français, English
         loadTheme();                                    // Settings > Appearance: theme + button shape
         lookRev = Themes.epoch();
@@ -218,15 +219,34 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         gearBtn.setPadding(gp, dp(8), gp, dp(8));
         gearBtn.setCompoundDrawablePadding(0);
         gearBtn.setMinHeight(dp(48)); gearBtn.setMinimumHeight(dp(48));
+        gearBtn.setFocusable(true);
         gearBtn.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        Button quitBtn = button("", PillIcon.POWER, ERR, STYLE_DANGER);
+        quitBtn.setContentDescription(L.t("Quit app"));
+        quitBtn.setGravity(Gravity.CENTER);
+        quitBtn.setPadding(gp, dp(8), gp, dp(8));
+        quitBtn.setCompoundDrawablePadding(0);
+        quitBtn.setMinHeight(dp(48)); quitBtn.setMinimumHeight(dp(48));
+        quitBtn.setFocusable(true);
+        quitBtn.setOnClickListener(v -> CompanionExit.confirmAndQuit(this));
         if (watch) {
-            LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            glp.topMargin = dp(6); glp.gravity = Gravity.CENTER_HORIZONTAL;
-            header.addView(gearBtn, glp);
+            LinearLayout hdrBtns = new LinearLayout(this);
+            hdrBtns.setOrientation(LinearLayout.HORIZONTAL);
+            hdrBtns.setGravity(Gravity.CENTER);
+            hdrBtns.addView(gearBtn);
+            LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            qlp.leftMargin = dp(8);
+            hdrBtns.addView(quitBtn, qlp);
+            LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            hlp.topMargin = dp(6); hlp.gravity = Gravity.CENTER_HORIZONTAL;
+            header.addView(hdrBtns, hlp);
         } else {
             LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             glp.leftMargin = dp(8);
             header.addView(gearBtn, glp);
+            LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            qlp.leftMargin = dp(8);
+            header.addView(quitBtn, qlp);
         }
 
         orb = new VoiceOrbView(this);
@@ -357,8 +377,9 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         LinearLayout pages = new LinearLayout(this); pages.setOrientation(LinearLayout.VERTICAL);
         Object[][] defs = tv ? new Object[][]{{L.t("Devices"), DevicesActivity.class}, {L.t("Settings"), SettingsActivity.class}}
                 : watch ? new Object[][]{{L.t("Glasses"), GlassesActivity.class}, {L.t("Devices"), DevicesActivity.class}}
-                : new Object[][]{{L.t("Glasses"), GlassesActivity.class}, {L.t("Devices"), DevicesActivity.class},
-                                 {L.t("Sensors"), SensorsActivity.class}, {L.t("Settings"), SettingsActivity.class}};
+                : new Object[][]{{L.t("Glasses"), GlassesActivity.class}, {L.t("PC Audio"), AudioActivity.class},
+                                 {L.t("Devices"), DevicesActivity.class}, {L.t("Sensors"), SensorsActivity.class},
+                                 {L.t("Settings"), SettingsActivity.class}};
         LinearLayout prow = null;
         for (int i = 0; i < defs.length; i++) {
             if (i % 2 == 0) {
@@ -525,6 +546,10 @@ public class MainActivity extends Activity implements RelayServer.Ui {
             systemBody.addView(spacer(8));
         }
         systemBody.addView(unpair);
+        systemBody.addView(spacer(8));
+        quitApp = button(L.t("Quit app"), PillIcon.POWER, ERR, STYLE_DANGER);
+        quitApp.setOnClickListener(v -> CompanionExit.confirmAndQuit(this));
+        systemBody.addView(quitApp);
         systemBody.addView(spacer(8));
         statusLine = text(L.t("Starting…"), 12, false, FAINT);
         if (HUD) statusLine.setTypeface(Typeface.MONOSPACE);
@@ -761,6 +786,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
     /** One unmistakable glyph per destination page (no more all-SPARK grid). */
     private static int pageIcon(Class<?> target) {
         if (target == GlassesActivity.class) return PillIcon.GLASSES;
+        if (target == AudioActivity.class) return PillIcon.PLAY;
         if (target == DevicesActivity.class) return PillIcon.GRID;
         if (target == SensorsActivity.class) return PillIcon.BOLT;
         return PillIcon.GEAR;
@@ -968,6 +994,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i); setIntent(i);
+        CompanionExit.onUserLaunch(this);
         if (i != null && i.getData() != null) handlePairLink(i.getData());
     }
 
@@ -1031,7 +1058,13 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         h.removeCallbacks(orbLoop);
         super.onStop();
     }
-    @Override protected void onDestroy() { h.removeCallbacksAndMessages(null); releaseRecorder(); RelayServer.release(this); if (tts != null) { try { tts.shutdown(); } catch (Exception ignored) { } } super.onDestroy(); }
+    @Override protected void onDestroy() {
+        if (h != null) h.removeCallbacksAndMessages(null);
+        try { releaseRecorder(); } catch (Exception ignored) { }
+        try { RelayServer.release(this); } catch (Exception ignored) { }
+        if (tts != null) { try { tts.shutdown(); } catch (Exception ignored) { } }
+        super.onDestroy();
+    }
 
     // =================================================================================================
     // Live state

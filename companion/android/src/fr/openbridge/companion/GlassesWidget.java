@@ -29,14 +29,18 @@ public class GlassesWidget extends AppWidgetProvider {
 
 private static void update(Context c, AppWidgetManager m, int[] ids) {
     L.init(c);
-    GlassesLink g = RelayServer.get(c, null).glasses();
-    boolean ready = "READY".equals(g.state());
+    boolean userQuit = BgPrefs.get(c, BgPrefs.KEY_USER_QUIT, false);
+    boolean ready = false;
+    if (!userQuit) {
+        GlassesLink g = RelayServer.get(c, null).glasses();
+        ready = "READY".equals(g.state());
+    }
     RemoteViews v = new RemoteViews(c.getPackageName(), id(c, "widget_glasses", "layout"));
     v.setTextViewText(id(c, "w_dot", "id"), ready ? "\u25CF" : "\u25CB");
     v.setTextColor(id(c, "w_dot", "id"), ready ? 0xFF34D399 : 0xFF64748B);
     v.setTextViewText(id(c, "w_state", "id"), L.t(ready ? "Glasses connected" : "Glasses not connected"));
     v.setTextColor(id(c, "w_state", "id"), ready ? 0xFFECF0FF : 0xFF8A94B6);
-    v.setTextViewText(id(c, "w_badge", "id"), L.t(ready ? "Live" : "Idle"));
+    v.setTextViewText(id(c, "w_badge", "id"), L.t(userQuit ? "Stopped" : (ready ? "Live" : "Idle")));
     v.setTextColor(id(c, "w_badge", "id"), ready ? 0xFF6EE7FF : 0xFF8A94B6);
     v.setTextViewText(id(c, "w_back", "id"), L.t("Back"));
     v.setTextViewText(id(c, "w_ok", "id"), L.t("Open"));
@@ -51,8 +55,12 @@ private static void update(Context c, AppWidgetManager m, int[] ids) {
 }
 
     @Override public void onReceive(Context c, Intent i) {
-        String a = i.getAction();
+        String a = i != null ? i.getAction() : null;
         if (a != null && a.startsWith(PREFIX)) {
+            if (BgPrefs.get(c, BgPrefs.KEY_USER_QUIT, false)) {
+                refreshAll(c);
+                return;
+            }
             String ev = a.substring(PREFIX.length());
             GlassesLink g = RelayServer.get(c, null).glasses();
             if ("READY".equals(g.state())) g.button(ev);

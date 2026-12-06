@@ -62,6 +62,7 @@ class PanelEmulator:
         self._started_at = time.monotonic()
         self._devices = []
         self._view = 'tiles'
+        self._wifi = {'ssid': '', 'password': '', 'host': '', 'port': 9876}
         self._confirm = None  # {'id', 'title', 'text', 'deadline'}
         self.tones = []          # (freq, ms, volume) played, for tests
         self.mic_signal = None   # callable(t_seconds) -> sample in -1..1, None = silence
@@ -353,6 +354,8 @@ class PanelEmulator:
                 result = self._handle_panel_set_devices(params)
             elif method == 'panel.set_view':
                 result = self._handle_panel_set_view(params)
+            elif method == 'panel.set_wifi':
+                result = self._handle_panel_set_wifi(params)
             elif isinstance(method, str) and method.startswith('audio.'):
                 result = self._handle_audio(method, params)
             else:
@@ -370,6 +373,11 @@ class PanelEmulator:
             }
 
     def _handle_panel_info(self):
+        with self._lock:
+            wifi_ssid = self._wifi['ssid']
+            wifi_host = self._wifi['host']
+            wifi_port = self._wifi['port']
+        wifi_cfg = bool(wifi_ssid and wifi_host and wifi_port)
         return {
             'model': EMULATOR_MODEL,
             'width': PANEL_WIDTH,
@@ -377,7 +385,14 @@ class PanelEmulator:
             'touch': True,
             'max_tiles': PANEL_MAX_TILES,
             'fw': EMULATOR_FW,
-            'features': ['tiles', 'status', 'confirm', 'devices', 'audio'],
+            'features': ['tiles', 'status', 'confirm', 'devices', 'audio', 'wifi'],
+            'transport': 'wifi',
+            'wifi_configured': wifi_cfg,
+            'wifi_ready': wifi_cfg,
+            'wifi_ssid': wifi_ssid,
+            'wifi_ip': self.host if wifi_cfg else '',
+            'wifi_host': wifi_host,
+            'wifi_port': wifi_port,
             'max_devices': PANEL_MAX_DEVICES,
             'emulator': True,
         }
@@ -522,6 +537,41 @@ class PanelEmulator:
         with self._lock:
             self._view = view
         return {'ok': True, 'view': view}
+
+    def _handle_panel_set_wifi(self, params):
+        ssid = params.get('ssid')
+        if not isinstance(ssid, str) or not 1 <= len(ssid) <= 32 or '\x00' in ssid:
+            raise ValueError('invalid ssid')
+        has_pass = 'password' in params and params['password'] is not None
+        pw = params.get('password', '')
+        if has_pass and (not isinstance(pw, str) or len(pw) > 64 or '\x00' in pw):
+            raise ValueError('invalid password')
+        host = params.get('host')
+        if host is not None and (not isinstance(host, str) or not 1 <= len(host) <= 64 or '\x00' in host):
+            raise ValueError('invalid host')
+        port = params.get('port')
+        if port is not None and (not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535):
+            raise ValueError('invalid port')
+        with self._lock:
+            next_host = host if host is not None else self._wifi['host']
+            next_port = port if port is not None else self._wifi['port']
+            if not next_host:
+                raise ValueError('host required')
+            self._wifi['ssid'] = ssid
+            if has_pass:
+                self._wifi['password'] = pw
+            self._wifi['host'] = next_host
+            self._wifi['port'] = next_port
+            cfg = bool(self._wifi['ssid'] and self._wifi['host'] and self._wifi['port'])
+            return {
+                'ok': True,
+                'ssid': self._wifi['ssid'],
+                'host': self._wifi['host'],
+                'port': self._wifi['port'],
+                'configured': cfg,
+                'wifi_ready': cfg,
+                'ip': self.host if cfg else '',
+            }
 
     def _audio_int(self, params, key, lo, hi, default):
         value = params.get(key, default)

@@ -13,6 +13,7 @@ import android.content.pm.PackageManager;
 import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
 import android.os.Build;
+import android.os.Looper;
 import android.os.ParcelUuid;
 import android.os.SystemClock;
 import android.util.SparseArray;
@@ -188,8 +189,19 @@ final class RelayServer {
     static synchronized void release(Ui ui) {
         if (instance != null && instance.ui == ui) instance.ui = NOOP;
     }
+    /** Full teardown: reset UI sink, clear singleton, disconnect glasses, and stop server/NSD/executors/hub. */
+    static synchronized void stopIfCreated() {
+        RelayServer inst = instance;
+        if (inst == null) return;
+        instance = null;
+        inst.ui = NOOP;
+        inst.oracleListener = null;
+        inst.disconnectGlasses();
+        inst.stop();
+    }
     private ServerSocket server;
-    private NsdManager.RegistrationListener nsdListener;
+    private final Object nsdLock = new Object();
+    private volatile NsdManager.RegistrationListener nsdListener;
     private android.net.wifi.WifiManager.MulticastLock multicastLock;
     private String pendingCode, pendingRelayNonce, pendingPcNonce;
     /** QR pairing: the PC chose the code and shows it as a QR code; this device learns it by a scan (or typing). */
@@ -214,6 +226,16 @@ final class RelayServer {
             });
         }
         return glasses;
+    }
+    private void disconnectGlasses() {
+        final GlassesLink g;
+        synchronized (this) {
+            g = glasses;
+            glasses = null;
+        }
+        if (g != null) {
+            try { g.disconnect(); } catch (Exception ignored) { }
+        }
     }
 
     RelayServer(Context ctx, Ui ui) {
@@ -582,19 +604,44 @@ final class RelayServer {
         final java.util.concurrent.ExecutorService p;
         final ServerSocket s;
         synchronized (lifecycleLock) {
-            if (!running && pool == null && server == null) return;
             running = false;
             listening = false;
             lifecycleGen++;
             p = pool; pool = null;
             s = server; server = null;
         }
+        scanning = false;
         synchronized (requests) { requests.notifyAll(); }
         synchronized (commands) { commands.notifyAll(); }
-        if (p != null) p.shutdownNow();
-        try { new android.os.Handler(ctx.getMainLooper()).post(this::unregisterNsd); }
-        catch (Exception ignored) { unregisterNsd(); }
         try { if (s != null) s.close(); } catch (Exception ignored) { }
+        if (p != null) p.shutdownNow();
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            unregisterNsd();
+        } else {
+            try { new android.os.Handler(ctx.getMainLooper()).post(this::unregisterNsd); }
+            catch (Exception ignored) { unregisterNsd(); }
+        }
+        disconnectGlasses();
+        stopStandaloneHub();
+    }
+
+    private void stopStandaloneHub() {
+        try {
+            java.lang.reflect.Method m = StandaloneHub.class.getDeclaredMethod("stopIfCreated");
+            m.setAccessible(true);
+            m.invoke(null);
+            return;
+        } catch (NoSuchMethodException ignored) {
+        } catch (Exception ignored) {
+            return;
+        }
+        try {
+            if (StandaloneHub.enabled(ctx)) {
+                java.lang.reflect.Method m = StandaloneHub.class.getDeclaredMethod("stop");
+                m.setAccessible(true);
+                m.invoke(StandaloneHub.get(ctx));
+            }
+        } catch (Exception ignored) { }
     }
 
     /** mDNS advertisement so the PC finds this relay on the LAN with no adb address and no setup.
@@ -607,12 +654,15 @@ final class RelayServer {
             NsdManager nsd = (NsdManager) ctx.getSystemService(Context.NSD_SERVICE);
             if (nsd == null) { ui.nsd(false, -2); return; }
             unregisterNsd();
+            android.net.wifi.WifiManager.MulticastLock lock = null;
             try {
                 android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) ctx.getSystemService(Context.WIFI_SERVICE);
-                multicastLock = wm.createMulticastLock("openbridge-nsd");
-                multicastLock.setReferenceCounted(true);
-                multicastLock.acquire();
-            } catch (Exception ignored) { multicastLock = null; }
+                if (wm != null) {
+                    lock = wm.createMulticastLock("openbridge-nsd");
+                    lock.setReferenceCounted(true);
+                    lock.acquire();
+                }
+            } catch (Exception ignored) { lock = null; }
             String id = relayId();
             NsdServiceInfo info = new NsdServiceInfo();
             info.setServiceName("OpenBridge-" + id.substring(Math.max(0, id.length() - 12)));
@@ -627,27 +677,52 @@ final class RelayServer {
             info.setAttribute("form", pm.hasSystemFeature("android.hardware.type.watch") ? "watch"
                     : pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ? "tv" : "phone");
             info.setAttribute("label", Build.MODEL == null ? "Android" : Build.MODEL);
-            nsdListener = new NsdManager.RegistrationListener() {
+            NsdManager.RegistrationListener listener = new NsdManager.RegistrationListener() {
                 @Override public void onServiceRegistered(NsdServiceInfo s) { ui.nsd(true, 0); }
-                @Override public void onRegistrationFailed(NsdServiceInfo s, int e) { nsdListener = null; ui.nsd(false, e); }
+                @Override public void onRegistrationFailed(NsdServiceInfo s, int e) {
+                    synchronized (nsdLock) { if (nsdListener == this) nsdListener = null; }
+                    releaseMulticastLock();
+                    ui.nsd(false, e);
+                }
                 @Override public void onServiceUnregistered(NsdServiceInfo s) { }
-                @Override public void onUnregistrationFailed(NsdServiceInfo s, int e) { nsdListener = null; }
+                @Override public void onUnregistrationFailed(NsdServiceInfo s, int e) {
+                    synchronized (nsdLock) { if (nsdListener == this) nsdListener = null; }
+                }
             };
-            nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, nsdListener);
-        } catch (Exception e) { nsdListener = null; ui.nsd(false, -1); }
+            synchronized (nsdLock) {
+                multicastLock = lock;
+                nsdListener = listener;
+            }
+            nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, listener);
+        } catch (Exception e) {
+            synchronized (nsdLock) { nsdListener = null; }
+            releaseMulticastLock();
+            ui.nsd(false, -1);
+        }
+    }
+    private void releaseMulticastLock() {
+        final android.net.wifi.WifiManager.MulticastLock lock;
+        synchronized (nsdLock) {
+            lock = multicastLock;
+            multicastLock = null;
+        }
+        if (lock != null) {
+            try { while (lock.isHeld()) lock.release(); } catch (Exception ignored) { }
+        }
     }
     private void unregisterNsd() {
-        NsdManager.RegistrationListener l = nsdListener; nsdListener = null;
+        final NsdManager.RegistrationListener l;
+        synchronized (nsdLock) {
+            l = nsdListener;
+            nsdListener = null;
+        }
         if (l != null) {
             try {
                 NsdManager nsd = (NsdManager) ctx.getSystemService(Context.NSD_SERVICE);
                 if (nsd != null) nsd.unregisterService(l);
             } catch (Exception ignored) { }
         }
-        if (multicastLock != null) {
-            try { while (multicastLock.isHeld()) multicastLock.release(); } catch (Exception ignored) { }
-            multicastLock = null;
-        }
+        releaseMulticastLock();
     }
 
     private void handle(Socket c) throws Exception {
@@ -1007,6 +1082,52 @@ final class RelayServer {
                 params.put("sensors", PhoneSensors.get(ctx).snapshot()); break;
             case "get_notifications":     // messages for the glasses; empty unless the owner granted notification access
                 params.put("notifications", NotifListener.accessGranted(ctx) ? NotifListener.drain() : new JSONArray()); break;
+            case "bt_audio_status":
+                params = BtAudioManager.get(ctx).status(); break;
+            case "bt_audio_scan": {
+                JSONObject p = cmd.optJSONObject("params");
+                int seconds = p == null ? 8 : p.optInt("seconds", 8);
+                if (seconds < 1 || seconds > MAX_SCAN_SECONDS) throw new SecurityException("bounds");
+                params.put("devices", BtAudioManager.get(ctx).scan(seconds)); break;
+            }
+            case "bt_audio_connect": {
+                JSONObject p = cmd.optJSONObject("params");
+                if (p == null) p = new JSONObject();
+                String addr = p.optString("address", "");
+                String hint = p.optString("name_hint", "");
+                boolean openSettings = p.optBoolean("open_settings", false);
+                boolean useCdm = p.optBoolean("use_cdm", false);
+                params = BtAudioManager.get(ctx).connect(addr, hint, openSettings, useCdm); break;
+            }
+            case "audio_stream_start": {
+                JSONObject p = cmd.optJSONObject("params");
+                if (p == null) p = new JSONObject();
+                int rate = p.optInt("rate", 48000);
+                int ch = p.optInt("channels", 2);
+                boolean reqBt = p.optBoolean("require_bt", true);
+                if ((rate != 44100 && rate != 48000) || (ch != 1 && ch != 2)) throw new SecurityException("bounds");
+                String tok = AudioRelayService.startSession(ctx, rate, ch, reqBt);
+                JSONObject st = BtAudioManager.get(ctx).status();
+                params.put("port", AudioRelayService.AUDIO_PORT);
+                params.put("token", tok);
+                params.put("rate", rate);
+                params.put("channels", ch);
+                params.put("require_bt", reqBt);
+                params.put("a2dp_connected", st.optBoolean("a2dp_connected", false));
+                JSONArray a2 = new JSONArray();
+                JSONArray rawA2 = st.optJSONArray("a2dp_devices");
+                if (rawA2 != null) {
+                    for (int i = 0; i < rawA2.length(); i++) {
+                        JSONObject d = rawA2.optJSONObject(i);
+                        if (d != null) a2.put(d.optString("name", d.optString("address", "Bluetooth")));
+                    }
+                }
+                params.put("a2dp_devices", a2);
+                break;
+            }
+            case "audio_stream_stop":
+                AudioRelayService.stopSession(ctx);
+                params = AudioRelayService.statusSnapshot(); break;
             default: throw new SecurityException("unknown op");
         }
         return signed(key, cmd.getString("relay_id"), params);
@@ -1068,9 +1189,12 @@ final class RelayServer {
 
     private JSONObject status() throws Exception {
         JSONObject perms = new JSONObject();
-        perms.put("BLUETOOTH_SCAN", scanPermission()).put("owner_enabled", ownerEnabled()).put("bluetooth_on", bluetoothOn()).put("location_on", locationOn()).put("bluetooth_service", bluetoothServiceEnabled());
+        perms.put("BLUETOOTH_SCAN", scanPermission()).put("BLUETOOTH_CONNECT", BtAudioManager.get(ctx).connectPermission())
+                .put("owner_enabled", ownerEnabled()).put("bluetooth_on", bluetoothOn()).put("location_on", locationOn()).put("bluetooth_service", bluetoothServiceEnabled());
         JSONArray caps = new JSONArray();
         if (bleHardware()) { caps.put("ble_scan"); caps.put("glasses_link"); }
+        caps.put("bt_audio");
+        caps.put("audio_sink");
         caps.put("remote_controls");
         caps.put("command_submit");
         if (NotifListener.accessGranted(ctx)) caps.put("notifications");
@@ -1172,9 +1296,15 @@ final class RelayServer {
         ui.scan(true);
     }
 
-    private byte[] key() {
+    byte[] key() {
         String k = prefs.getString("key", null);
-        if (k != null) return unhex(k);
+        if (k == null) return null;
+        if (k.startsWith(KeyVault.PREFIX)) return KeyVault.open(k);
+        if (k.matches("[0-9a-fA-F]{64}")) {
+            byte[] raw = unhex(k);
+            try { prefs.edit().putString("key", KeyVault.seal(raw)).apply(); } catch (Exception ignored) { }
+            return raw;
+        }
         return null;
     }
 
@@ -1214,7 +1344,10 @@ final class RelayServer {
         // A1: a fresh pairing must never inherit a stale full_control grant (process death / key loss / re-pair
         // without unpair would otherwise restore full control with no fresh consent). The owner re-allows it
         // explicitly in the app (toggleFullControl dialog); unpair() already clears the same pref.
-        prefs.edit().putString("key", hex(k)).putBoolean("owner_enabled", true).putBoolean("require_aead", false).putBoolean("full_control", false).apply(); pendingCode = null; pendingPakeScalar = null; pendingPakeShare = null; failedPairing = 0; ui.code(null);
+        // CPace pairings (Companion 0.13+) always support aead1, so enforce aead1 immediately after pairing.
+        boolean enforceAead = pendingPakeScalar != null;
+        String storedKey = KeyVault.seal(k);
+        prefs.edit().putString("key", storedKey).putBoolean("owner_enabled", true).putBoolean("require_aead", enforceAead).putBoolean("full_control", false).apply(); pendingCode = null; pendingPakeScalar = null; pendingPakeShare = null; failedPairing = 0; ui.code(null);
         if (pendingQr) { pendingQr = false; ui.scan(false); }
         synchronized (seen) { seen.clear(); replies.clear(); }   // fresh pairing = fresh message space
         ui.status("Paired with OpenBridge. Bluetooth scans are available while this app is open.");
@@ -1263,9 +1396,13 @@ final class RelayServer {
         scanning = true;
         ui.status("Scanning Bluetooth LE for " + seconds + " s at OpenBridge's request…");
         s.startScan(null, new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), cb);
-        long end = System.currentTimeMillis() + seconds * 1000L;
-        while (scanning && System.currentTimeMillis() < end) Thread.sleep(100);
-        s.stopScan(cb); scanning = false;
+        try {
+            long end = System.currentTimeMillis() + seconds * 1000L;
+            while (scanning && System.currentTimeMillis() < end) Thread.sleep(100);
+        } finally {
+            try { s.stopScan(cb); } catch (Exception ignored) { }
+            scanning = false;
+        }
         ui.status("Scan finished. " + found.size() + " advertiser(s) reported to OpenBridge.");
         JSONArray out = new JSONArray(); synchronized (found) { for (JSONObject o : found.values()) out.put(o); }
         return out;

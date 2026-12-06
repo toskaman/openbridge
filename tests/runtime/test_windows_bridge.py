@@ -215,6 +215,16 @@ class Bridge(unittest.TestCase):
         self.assertIn('IDENTITY_CHANGED', ex.execute('read_facts', key, {})['errors'][0])
         a2.close()
 
+    def test_silent_unauthenticated_socket_does_not_dos_legit_agent(self):
+        silent = socket.create_connection(('127.0.0.1', self.port))
+        try:
+            a = FakeAgent(self.port)
+            self.assertTrue(wait(self.b.connected))
+            self.assertEqual(self.b.hello['agent_id'], 'TESTPC')
+            a.close()
+        finally:
+            silent.close()
+
 
 if __name__ == '__main__':
     unittest.main()
@@ -223,21 +233,30 @@ if __name__ == '__main__':
 class PcJobPrimitive(unittest.TestCase):
     def test_consent_identity_and_receipt(self):
         import base64
+        import tempfile
+        from pathlib import Path
         from types import SimpleNamespace
+        from src.fabric import pc_consent as PC
         from src.fabric.contracts import Identifier
         from src.fabric.registry import Registry
         from src.runtime.primitives import Executor
         reg = Registry()
-        key = reg.upsert([Identifier('windows_machine_guid', 'id-pc2', True)], category='computer', label='PC 2')
+        key = reg.upsert([Identifier('windows_machine_guid', 'aa01bb02', True)], category='computer', label='PC 2')
         class B:
             def connected(self): return True
             def identity(self, salt): return self.ident
             def run_job(self, c, sh, t): return {'exit_code': 0, 'timed_out': False, 'stdout_b64': base64.b64encode(b'ok').decode(), 'stderr_b64': ''}
-        b = B(); b.ident = 'id-pc2'
-        ex = Executor(SimpleNamespace(fabric_registry=reg, fabric_salt=b's', fabric_adapters=lambda p=None: {'windows': b}))
-        self.assertEqual(ex.execute('pc_job', key, {'command': 'hostname'})['state'], 'BLOCKED')
-        r = ex.execute('pc_job', key, {'command': 'hostname'}, consent=True)
-        self.assertEqual((r['state'], r['result']['stdout']), ('VERIFIED', 'ok'))
-        self.assertEqual(len(r['result']['command_sha256']), 64)
-        b.ident = 'other'
-        self.assertEqual(ex.execute('pc_job', key, {'command': 'hostname'}, consent=True)['state'], 'BLOCKED')
+        b = B(); b.ident = 'aa01bb02'
+        with tempfile.TemporaryDirectory() as tmp:
+            consent = PC.PcConsentStore(Path(tmp) / 'pcfc.json')
+            ex = Executor(SimpleNamespace(fabric_registry=reg, fabric_salt=b's', fabric_adapters=lambda p=None: {'windows': b}, pc_consent=consent))
+            blocked = ex.execute('pc_job', key, {'command': 'hostname'}, consent=True)
+            self.assertEqual(blocked['state'], 'BLOCKED')
+            self.assertIn('FULL_CONTROL_OFF', blocked['errors'][0])
+            consent.set('aa01bb02', True, confirm=True)
+            self.assertEqual(ex.execute('pc_job', key, {'command': 'hostname'})['state'], 'BLOCKED')
+            r = ex.execute('pc_job', key, {'command': 'hostname'}, consent=True)
+            self.assertEqual((r['state'], r['result']['stdout']), ('VERIFIED', 'ok'))
+            self.assertEqual(len(r['result']['command_sha256']), 64)
+            b.ident = 'other'
+            self.assertEqual(ex.execute('pc_job', key, {'command': 'hostname'}, consent=True)['state'], 'BLOCKED')

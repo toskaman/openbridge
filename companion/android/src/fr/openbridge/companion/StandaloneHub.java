@@ -23,6 +23,10 @@ final class StandaloneHub {
     private static StandaloneHub instance;
     static synchronized StandaloneHub get(Context c) { if (instance == null) instance = new StandaloneHub(c.getApplicationContext()); return instance; }
 
+    static synchronized void stopIfCreated() {
+        if (instance != null) instance.stop();
+    }
+
     static boolean enabled(Context c) { return c.getSharedPreferences("standalone", Context.MODE_PRIVATE).getBoolean("enabled", false); }
     static void setEnabled(Context c, boolean on) {
         c.getSharedPreferences("standalone", Context.MODE_PRIVATE).edit().putBoolean("enabled", on).apply();

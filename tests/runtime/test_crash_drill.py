@@ -20,6 +20,13 @@ class CrashDrill(unittest.TestCase):
         self.assertIn('"passed": 5', r.stdout)
         self.assertNotIn('NO_CRASH', r.stdout)
 
+    def test_state_store_crash_preserves_prior_state(self):
+        r = subprocess.run([sys.executable, '-m', 'dev.crash_drill', '--target', 'state'],
+                           capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stdout[-800:] + r.stderr[-400:])
+        self.assertIn('"passed": 1', r.stdout)
+        self.assertNotIn('NO_CRASH', r.stdout)
+
 
 if __name__ == '__main__':
     unittest.main()

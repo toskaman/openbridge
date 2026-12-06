@@ -1,5 +1,7 @@
 # Elecrow × OpenBridge
 
+![Verified by OpenBridge — elecrow-crowpanel43-01](../assets/badges/verified-elecrow-crowpanel43-01.svg)
+
 **[Elecrow](https://www.elecrow.com)** is an OpenBridge hardware partner. Elecrow designs and manufactures
 open hardware for makers and product teams, including the CrowPanel range of ESP32 touch displays.
 
@@ -13,7 +15,7 @@ open hardware for makers and product teams, including the CrowPanel range of ESP
 | Step | Status |
 |---|---|
 | Partnership agreed | Done, 24 Nov 2026 |
-| CrowPanel Advance 4.3 integration | Native IDF v5 sealed firmware + OpenBridge adapter (ob-crowpanel-0.2) verified on real board (5 Dec): tiles, taps, status, devices list, Approve/Reject confirm dialog, mic audio, fast reconnects ([evidence](../evidence/crowpanel-43-05dec.md), [features](../evidence/crowpanel-43-features-05dec.md), [setup guide](../tutorials/06-crowpanel-control-panel.md)); earlier 4 Dec Hub/Bridge ESPHome template + CrowPanelBridge Web UI panel + offline French STT also verified ([Day-1 evidence](../evidence/elecrow-crowpanel-43-04dec.md), [template](elecrow/crowpanel-43.yaml), [secrets example](elecrow/secrets.yaml.example)). |
+| CrowPanel Advance 4.3 integration | Native IDF v5 sealed firmware + OpenBridge adapter (`ob-crowpanel-0.2`) verified on real board across USB (`COM7`) and Wi-Fi STA TCP (`p50 4.46 ms`) on 5–6 Dec (`Verified by OpenBridge`, 3 real-hardware runs / 2 distinct UTC days): tiles, taps, status, devices list, Approve/Reject confirm dialog, mic audio, NVS Wi-Fi `panel.set_wifi`, fast reconnects ([Day-1 USB](../evidence/crowpanel-43-05dec.md), [features](../evidence/crowpanel-43-features-05dec.md), [Wi-Fi dual transport](../evidence/crowpanel-43-wifi-06dec.md), [setup guide](../tutorials/06-crowpanel-control-panel.md)); earlier 4 Dec Hub/Bridge ESPHome template + `CrowPanelBridge` Web UI panel + offline French STT also verified ([Hub evidence](../evidence/elecrow-crowpanel-43-04dec.md), [template](elecrow/crowpanel-43.yaml), [secrets example](elecrow/secrets.yaml.example)). |
 | ESP32-H2 Matter / Thread testing | In progress. The module runs Espressif's ot_rcp; tests are blocked because on our CrowPanel the function switch needed for the module turns the board off. [ESP32-H2 notes](elecrow/ESP32-H2_MATTER_THREAD.md), [technical feedback](elecrow/TECHNICAL_FEEDBACK.md) |
 | Entry in the [hardware compatibility report](../HARDWARE_TEST_MATRIX.md) | Listed as partner with elecrow-crowpanel43-01 (5 Dec native runs) and crowpanel-advance-43-01 (4 Dec Hub/Bridge runs) |
 
@@ -24,8 +26,7 @@ any, are labelled as emulator results.
 
 The CrowPanel runs the OpenBridge ESP32 agent with a touch screen of up to 8 tiles, a list of up to 12 devices and
 an Approve / Reject dialog, over an encrypted link to the PC ([firmware](https://github.com/toskaman/BridgeWindows-v4/tree/main/agents/esp32-ob/crowpanel),
-[setup guide](../tutorials/06-crowpanel-control-panel.md)). It connects over its USB
-cable; `serial_gateway.py` relays it to OpenBridge on the PC. In OpenBridge, `src/adapters/crowpanel.py` sends the tiles
+[setup guide](../tutorials/06-crowpanel-control-panel.md)). It supports dual transport: plug via USB (`serial_gateway.py`) or provision NVS Wi-Fi once via `panel.set_wifi` so the panel connects directly to OpenBridge over LAN TCP when unplugged on a USB charger. In OpenBridge, `src/adapters/crowpanel.py` sends the tiles
 and reads the taps, and `PanelLoop` binds each tile to a Python callable, so a tap on the panel can drive any device
 OpenBridge controls. The panel can only show tiles and report taps: commands, files and the other agent methods are
 refused by both the adapter and the firmware. `src/adapters/crowpanel_emulator.py` speaks the same protocol for tests

@@ -195,6 +195,12 @@ public class SettingsActivity extends Activity {
         Look.add(dc, diag, Look.HUD ? 8 : 0);
         Button ai = Look.add(dc, Look.button(this, L.t("AI on this phone"), Look.VIOLET, false), 8);
         ai.setOnClickListener(v -> startActivity(new Intent(this, AiActivity.class)));
+        Button quit = Look.add(dc, Look.button(this, L.t("Quit app"), Look.ERR, true), 12);
+        quit.setFocusable(true);
+        quit.setFocusableInTouchMode(false);
+        quit.setContentDescription(L.t("Quit app"));
+        quit.setOnClickListener(v -> CompanionExit.confirmAndQuit(this));
+        Look.add(dc, Look.text(this, L.t("Stops the relay, glasses remote, sensors, audio bridge and wake word."), 12, false, Look.MUTED), 8);
         cards.add(dc);
         if (Look.wide(this)) {
             // Tablet: two card columns (appearance+modules+profiles | messages+standalone+station+more).

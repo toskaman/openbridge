@@ -112,6 +112,16 @@ panel.mic_level(ms=1000)         # {'rms': ..., 'peak': ..., 'dbfs': ...}
 pcm = panel.record(ms=3000)      # 16 kHz mono 16-bit PCM bytes, for speech-to-text on the PC
 ```
 
+### Wi-Fi mode (unplugged from PC USB)
+
+Firmware `ob-crowpanel-0.2` supports dual transport (USB UART0 + Wi-Fi STA TCP). Provision Wi-Fi credentials in NVS once over the v5-sealed USB link (`password` is stored in NVS only and never echoed back):
+
+```python
+panel.set_wifi('YourSSID', 'YourWiFiPassword', host='<pc-lan-ip>', port=9876)
+```
+
+Then unplug USB from the PC (power the panel from any USB-C charger) and start `CrowPanel(psk, bind_ip='<pc-lan-ip>', port=9876, require_sealed=True)` directly on the PC's LAN IP (no `serial_gateway.py` needed). When USB serial is silent at boot or reconnect, the panel automatically connects to `<host>:<port>` over Wi-Fi using the same v5 X25519 + XChaCha20-Poly1305 channel.
+
 ## Troubleshooting
 
 | What you see | What to do |

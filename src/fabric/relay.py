@@ -22,7 +22,8 @@ OPERATIONS = ('discover_capabilities', 'start_discovery', 'stop_discovery', 'rep
               'get_permissions', 'revoke_access', 'set_controls', 'get_requests', 'report_result',
               'get_commands', 'report_command', 'update_status', 'get_notifications',
               'glasses_connect', 'glasses_write', 'glasses_events', 'glasses_info', 'glasses_disconnect', 'set_modules',
-              'set_cards', 'get_sensors', 'get_sessions', 'set_palette')
+              'set_cards', 'get_sensors', 'get_sessions', 'set_palette',
+              'bt_audio_status', 'bt_audio_scan', 'bt_audio_connect', 'audio_stream_start', 'audio_stream_stop')
 # Optional Companion modules (0.15: all six; 0.14 knows only the Oracle and refuses the others).
 COMPANION_MODULES = ('oracle', 'messages', 'sport', 'tv', 'vacuum', 'sensors')
 MAX_CARDS, CARD_FIELD = 16, 80
@@ -173,6 +174,8 @@ def command(key, relay_id, op, params=None, now=None, extra=None):
             raise RelayError('Malformed command report')
     if op.startswith('glasses_'):
         _check_glasses(op, params)
+    if op in ('bt_audio_status', 'bt_audio_scan', 'bt_audio_connect', 'audio_stream_start', 'audio_stream_stop'):
+        _check_audio(op, params)
     if op == 'set_modules' and (not params or set(params) - set(COMPANION_MODULES)
                                 or not all(isinstance(v, bool) for v in params.values())):
         raise RelayError('set_modules takes {module: true|false} for known modules')
@@ -291,6 +294,37 @@ def _check_glasses(op, params):
             raise RelayError('glasses_info takes no parameters')
     elif params:
         raise RelayError('glasses_disconnect takes no parameters')
+
+
+def _check_audio(op, params):
+    if op in ('bt_audio_status', 'audio_stream_stop'):
+        if params:
+            raise RelayError('%s takes no parameters' % op)
+        return
+    if op == 'bt_audio_scan':
+        sec = params.get('seconds', 8)
+        if set(params) - {'seconds'} or isinstance(sec, bool) or not isinstance(sec, int) or not 1 <= sec <= MAX_SCAN_SECONDS:
+            raise RelayError('bt_audio_scan takes seconds 1-%d' % MAX_SCAN_SECONDS)
+        return
+    if op == 'bt_audio_connect':
+        if set(params) - {'address', 'name_hint', 'open_settings', 'use_cdm'}:
+            raise RelayError('bt_audio_connect takes address, name_hint, open_settings, use_cdm')
+        if 'address' in params and not BT_ADDRESS.match(str(params['address']).upper()):
+            raise RelayError('bt_audio_connect address must be AA:BB:CC:DD:EE:FF')
+        if 'name_hint' in params and not NAME_HINT.match(str(params['name_hint'])):
+            raise RelayError('bt_audio_connect name_hint must be 1-20 safe characters')
+        for flag in ('open_settings', 'use_cdm'):
+            if flag in params and not isinstance(params[flag], bool):
+                raise RelayError('bt_audio_connect %s must be boolean' % flag)
+        return
+    if op == 'audio_stream_start':
+        if set(params) - {'rate', 'channels', 'require_bt'}:
+            raise RelayError('audio_stream_start takes rate, channels, require_bt')
+        rate = params.get('rate', 48000)
+        ch = params.get('channels', 2)
+        req_bt = params.get('require_bt', True)
+        if rate not in (44100, 48000) or ch not in (1, 2) or not isinstance(req_bt, bool):
+            raise RelayError('audio_stream_start takes rate in {44100, 48000}, channels in {1, 2}, require_bt bool')
 
 
 MAX_NONCES = 512   # mirrors the Companion nonce-cache prune; bounds long-lived relay replay windows
@@ -453,6 +487,8 @@ CAPABILITY_PERMISSIONS = {
     'ble_scan': ('BLUETOOTH_SCAN',),
     'remote_controls': (),
     'command_submit': (),
+    'bt_audio': ('BLUETOOTH_CONNECT',),
+    'audio_sink': (),
 }
 
 
@@ -473,7 +509,7 @@ class RelayManager:
             raise RelayError('Enroll refused: declared pairing data must be an object')
         raw_caps = declared.get('capabilities', [])
         if isinstance(raw_caps, (list, tuple, set, frozenset)):
-            caps = {c for c in raw_caps if c in ('ble_scan', 'remote_controls', 'command_submit', CONTROLS_V3)}
+            caps = {c for c in raw_caps if c in ('ble_scan', 'remote_controls', 'command_submit', CONTROLS_V3, 'bt_audio', 'audio_sink')}
         elif isinstance(raw_caps, (str, dict)):
             caps = set()   # malformed shape: grant nothing (junk keys can never enable a capability)
         else:

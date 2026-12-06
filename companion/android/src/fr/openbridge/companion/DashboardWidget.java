@@ -39,6 +39,33 @@ public class DashboardWidget extends AppWidgetProvider {
 
 private static void update(Context c, AppWidgetManager m, int[] ids) {
     L.init(c);
+    if (BgPrefs.get(c, BgPrefs.KEY_USER_QUIT, false)) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), id(c, "widget_dashboard", "layout"));
+        v.setTextViewText(id(c, "d_dot", "id"), "\u25CB");
+        v.setTextColor(id(c, "d_dot", "id"), 0xFF64748B);
+        v.setTextViewText(id(c, "d_pc", "id"), L.t("PC offline"));
+        v.setTextColor(id(c, "d_pc", "id"), 0xFF8A94B6);
+        v.setTextViewText(id(c, "d_sub", "id"), L.t("Stopped"));
+        v.setTextColor(id(c, "d_sub", "id"), 0xFF8A94B6);
+        String[] rowNames = {"d_1", "d_2", "d_3", "d_4"};
+        v.setViewVisibility(id(c, rowNames[0], "id"), View.VISIBLE);
+        v.setTextViewText(id(c, rowNames[0], "id"), formatCardRow(L.t("OpenBridge"), L.t("Stopped"), 0xFF526080));
+        for (int i = 1; i < rowNames.length; i++) {
+            v.setViewVisibility(id(c, rowNames[i], "id"), View.GONE);
+        }
+        v.setTextViewText(id(c, "d_voice", "id"), L.t("Voice"));
+        v.setTextViewText(id(c, "d_glasses", "id"), L.t("Glasses"));
+        v.setTextColor(id(c, "d_glasses", "id"), 0xFFECF0FF);
+        v.setTextViewText(id(c, "d_devices", "id"), L.t("Devices"));
+        v.setOnClickPendingIntent(id(c, "d_voice", "id"), go(c, 21, MainActivity.class));
+        v.setOnClickPendingIntent(id(c, "d_glasses", "id"), go(c, 22, GlassesActivity.class));
+        v.setOnClickPendingIntent(id(c, "d_devices", "id"), go(c, 23, DevicesActivity.class));
+        v.setOnClickPendingIntent(id(c, "d_root", "id"), go(c, 24, DevicesActivity.class));
+        for (int i : ids) {
+            try { m.updateAppWidget(i, v); } catch (Exception ignored) { }
+        }
+        return;
+    }
     RelayServer r;
     try { r = RelayServer.get(c, null); } catch (Exception e) { return; }
     boolean paired;

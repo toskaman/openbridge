@@ -52,6 +52,23 @@ class FoldRepair(unittest.TestCase):
         fixed, repairs = VN.repair('active le bloutouth sur la tele')
         self.assertIn('bloutouth->bluetooth', repairs)
 
+    def test_prod_stt_repairs_dec2026(self):
+        # Observed on facebook/mms-1b-all via dev/stt_wer_bench.py (corpus_audio_fr).
+        for heard, label in (('les appareils bloutous via la tele', 'bloutous->bluetooth'),
+                             ('pourquoi la tele se deuconnecte', 'deuconnecte->deconnecte'),
+                             ('lance le scand', 'scand->scan')):
+            with self.subTest(heard=heard):
+                self.assertIn(label, VN.repair(heard)[1])
+        # Two-pass rule: matches needing a repaired token clarify with a
+        # targeted question ("did you mean ...?"), never a generic guidance.
+        from src.ai.voice_intent import compile_intent
+        heard = compile_intent('pourquoi la tele ce deuconnecte', lang_hint='fr')
+        self.assertEqual(heard['outcome'], 'needs_clarification')
+        self.assertIn('se d', heard['clarifying_question'])  # "... pourquoi ça se déconnecte ?"
+        heard = compile_intent('bloutous via la tele', lang_hint='fr')
+        self.assertEqual(heard['outcome'], 'needs_clarification')
+        self.assertIn('Bluetooth', heard['clarifying_question'])
+
     def test_telle_repaired_only_in_device_position(self):
         fixed, repairs = VN.repair('bluetooth via la telle')
         self.assertEqual(repairs, ['telle->tele'])

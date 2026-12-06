@@ -14,12 +14,25 @@ public class OracleTile extends TileService {
         if (t == null) return;
         L.init(this);
         t.setLabel(L.t("Oracle"));
+        if (BgPrefs.get(this, BgPrefs.KEY_USER_QUIT, false)) {
+            t.setState(Tile.STATE_INACTIVE);
+            t.updateTile();
+            return;
+        }
         t.setState(RelayServer.get(this, null).moduleOracle() ? Tile.STATE_INACTIVE : Tile.STATE_UNAVAILABLE);
         t.updateTile();
     }
 
     @Override public void onClick() {
-        if (!RelayServer.get(this, null).moduleOracle()) return;
+        CompanionExit.onUserLaunch(this);
+        if (!RelayServer.get(this, null).moduleOracle()) {
+            Tile t = getQsTile();
+            if (t != null) {
+                t.setState(Tile.STATE_UNAVAILABLE);
+                t.updateTile();
+            }
+            return;
+        }
         Intent i = new Intent(this, OracleVoiceActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         if (Build.VERSION.SDK_INT >= 34) startActivityAndCollapse(PendingIntent.getActivity(this, 7, i, PendingIntent.FLAG_IMMUTABLE));
         else startActivityAndCollapseCompat(i);

@@ -14,7 +14,7 @@ import android.graphics.drawable.Drawable;
  */
 public class PillIcon extends Drawable {
     public static final int SPARK = 0, BLUETOOTH = 1, PIN = 2, SHIELD = 3, PAUSE = 4, PLAY = 5, BOLT = 6, UNLINK = 7,
-            FLOWS = 8, HOLD = 9, SWITCH = 10, GLASSES = 11, GRID = 12, GEAR = 13;
+            FLOWS = 8, HOLD = 9, SWITCH = 10, GLASSES = 11, GRID = 12, GEAR = 13, POWER = 14;
 
     private final int kind, sizePx, wPx;
     private final float dp;
@@ -132,6 +132,11 @@ public class PillIcon extends Drawable {
                     float ux = (float) Math.cos(a), uy = (float) Math.sin(a);
                     c.drawLine(cx + ux * 4.4f * s, cy + uy * 4.4f * s, cx + ux * 8.4f * s, cy + uy * 8.4f * s, p);
                 }
+                break;
+            case POWER:                                         /* power arc with top gap + top-center stem */
+                r.set(cx - 6.8f * s, cy - 6.0f * s, cx + 6.8f * s, cy + 7.6f * s);
+                c.drawArc(r, -52f, 284f, false, p);
+                c.drawLine(cx, cy - 7.6f * s, cx, cy - 0.2f * s, p);
                 break;
             default: break;
         }

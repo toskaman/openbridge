@@ -138,3 +138,14 @@ class TransactionTests(unittest.TestCase):
             except TransactionBlocked: return False
         with ThreadPoolExecutor(max_workers=4) as pool:
             self.assertEqual(sum(pool.map(prepare,range(4))),1)
+
+    def test_snapshot_hash_binds_adapter_field(self):
+        class PkgAdapter(Setting):
+            field='package_enabled_state'
+        pkg=PkgAdapter()
+        eng=TransactionEngine(self.path,pkg)
+        tx=eng.prepare('tx-field',60,consent=True)
+        self.assertEqual(tx['field'],'package_enabled_state')
+        eng_other=TransactionEngine(self.path,Setting())
+        with self.assertRaises(TransactionBlocked):
+            eng_other.get('tx-field')

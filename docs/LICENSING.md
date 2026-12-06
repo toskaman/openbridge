@@ -28,7 +28,7 @@ can get a commercial licence instead. Versions published before that date keep t
 - **The core they import is AGPL-3.0.** A product that ships your integration together with the OpenBridge core is a
   combined work: either it follows the AGPL, or it is covered by the [commercial licence](partners/PARTNER_LICENSE.md).
 - **Contributing back:** an integration you send to this repository is accepted under Apache 2.0 for the generated
-  parts and the licence you state for your additions; no copyright assignment is asked.
+  parts and requires the [OpenBridge CLA](CLA.md) (`Signed-off-by` + commercial relicensing grant, while you retain copyright) for core contributions so both AGPL-3.0 and commercial licences remain legally clean.
 
 ## Other terms and third parties
 

@@ -65,6 +65,10 @@ final class PhoneSensors {
     private static PhoneSensors instance;
     static synchronized PhoneSensors get(Context c) { if (instance == null) instance = new PhoneSensors(c.getApplicationContext()); return instance; }
 
+    static synchronized void stopIfCreated() {
+        if (instance != null) instance.stop();
+    }
+
     private final Context ctx;
     private final SharedPreferences prefs;
     private HandlerThread thread;

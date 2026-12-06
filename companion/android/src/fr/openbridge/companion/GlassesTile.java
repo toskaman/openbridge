@@ -9,6 +9,10 @@ public class GlassesTile extends TileService {
     @Override public void onStartListening() { refresh(); }
 
     @Override public void onClick() {
+        if (BgPrefs.get(this, BgPrefs.KEY_USER_QUIT, false)) {
+            refresh();
+            return;
+        }
         GlassesLink g = RelayServer.get(this, null).glasses();
         if ("READY".equals(g.state())) g.button("next");
         refresh();
@@ -18,8 +22,13 @@ public class GlassesTile extends TileService {
         Tile t = getQsTile();
         if (t == null) return;
         L.init(this);
-        boolean ready = "READY".equals(RelayServer.get(this, null).glasses().state());
         t.setLabel(L.t("Glasses: next"));
+        if (BgPrefs.get(this, BgPrefs.KEY_USER_QUIT, false)) {
+            t.setState(Tile.STATE_UNAVAILABLE);
+            t.updateTile();
+            return;
+        }
+        boolean ready = "READY".equals(RelayServer.get(this, null).glasses().state());
         t.setState(ready ? Tile.STATE_ACTIVE : Tile.STATE_UNAVAILABLE);
         t.updateTile();
     }

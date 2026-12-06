@@ -83,8 +83,37 @@ def _is_valid_lan_target(target: str, allow_loopback: bool = False) -> bool:
         return bool(_LOCAL_HOST_RE.match(host))
 
 
+ALLOWED_CROWPANEL_PRIMITIVES = frozenset(
+    {
+        "esphome_light_setting",
+        "esphome_light_command",
+        "esphome_light_undo",
+        "ha_set",
+        "ha_command",
+        "ha_undo",
+        "home_set",
+        "home_command",
+        "home_undo",
+        "tv_wake",
+        "tv_sleep",
+        "wake_on_lan",
+        "fan_speed",
+        "read_facts",
+    }
+)
+
+
 def _read_vault_token(server: Any, entry: str = "crowpanel-bridge-token") -> str | None:
     """Best-effort lookup of a vault secret without coupling to a single vault module."""
+    try:
+        from src.fabric.credential_vault import Vault
+
+        val = Vault().get(entry)
+        if isinstance(val, str) and val.strip():
+            return val.strip()
+    except Exception:
+        pass
+
     vault_obj = getattr(server, "vault", None)
     for method in ("get", "read", "get_secret"):
         fn = getattr(vault_obj, method, None)
@@ -355,6 +384,18 @@ _FAMILY_ALIASES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("router", "Reseau", ("freebox", "routeur", "router", "box")),
 )
 _FAMILY_LABELS = {fam: lbl for fam, lbl, _ in _FAMILY_ALIASES}
+_FAMILY_LABELS_EN = {
+    "vacuum": "Vacuum",
+    "tv": "TV",
+    "pc": "PC",
+    "phone": "Phone",
+    "light": "Lights",
+    "plug": "Plugs",
+    "thermostat": "Thermostat",
+    "fan": "Fan",
+    "cover": "Covers",
+    "router": "Router",
+}
 
 
 def _fold_ascii(text: str) -> str:
@@ -623,12 +664,21 @@ class CrowPanelBridge:
     def _get_devices(self) -> list[dict[str, Any]]:
         lock = getattr(self.server, "fabric_lock", None)
         if lock is not None:
-            acquired = lock.acquire(blocking=False)
-            try:
+            from contextlib import contextmanager
+
+            @contextmanager
+            def _locked():
+                acquired = lock.acquire(blocking=True, timeout=2.0)
+                try:
+                    yield acquired
+                finally:
+                    if acquired:
+                        lock.release()
+
+            with _locked() as acquired:
+                if not acquired:
+                    return []
                 snap = self._read_snapshot_unlocked()
-            finally:
-                if acquired:
-                    lock.release()
         else:
             snap = self._read_snapshot_unlocked()
         return _normalize_devices(snap)
@@ -829,12 +879,18 @@ class CrowPanelBridge:
         if target_ip and _is_valid_lan_target(target_ip):
             self.crowpanel_ip = target_ip
 
+        lang = str(body.get("lang") or body.get("language") or "fr").strip().lower()[:2]
+        if lang not in ("fr", "en"):
+            lang = "fr"
+
         is_ui, families, reset_all = _extract_requested_families(transcript)
         if is_ui:
             with self._state_lock:
                 self._pinned_families = None if (reset_all and not families) else (families or None)
             hub = self.hub_summary()
-            names = ", ".join(_FAMILY_LABELS.get(f, f) for f in families) if families else "Tous"
+            labels = _FAMILY_LABELS_EN if lang == "en" else _FAMILY_LABELS
+            all_label = "All" if lang == "en" else "Tous"
+            names = ", ".join(labels.get(f, f) for f in families) if families else all_label
             reply = f"UI: {names} ({len(hub['devices'])}/{hub['device_count']})"
             if sync_ui:
                 self.push_reply(reply, sync_hub=True)
@@ -857,7 +913,8 @@ class CrowPanelBridge:
             r"\b(?:qui est|quel(?:le)? est|combien|capitale|meteo|heure|ou est)\b", folded
         ):
             ans = Oracle.oracle_answer(transcript)
-            reply = _truncate(str(ans.get("answer") or "Pas de reponse"), 96)
+            no_answer = "No answer available" if lang == "en" else "Pas de reponse"
+            reply = _truncate(str(ans.get("answer") or no_answer), 96)
             if sync_ui:
                 self.push_reply(reply, sync_hub=False)
             return {
@@ -871,9 +928,6 @@ class CrowPanelBridge:
 
         from src.ai import voice_intent
 
-        lang = str(body.get("lang") or body.get("language") or "fr")[:2]
-        if lang not in ("fr", "en"):
-            lang = "fr"
         all_devs = self._get_devices()
         intent_res = voice_intent.compile_intent(
             transcript,
@@ -885,7 +939,8 @@ class CrowPanelBridge:
             prim = intent_res.get("primitive_id")
             if prim == "bounded_discovery":
                 hub = self.handle_scan()
-                reply = f"Scan OK: {hub['device_count']} appareils"
+                count = hub["device_count"]
+                reply = f"Scan OK: {count} devices" if lang == "en" else f"Scan OK: {count} appareils"
                 if sync_ui:
                     self.push_reply(reply, sync_hub=True)
                 return {
@@ -923,10 +978,11 @@ class CrowPanelBridge:
                 "intent": intent_res,
             }
 
+        not_understood = "Command not understood" if lang == "en" else "Commande non comprise"
         reply = _truncate(
             intent_res.get("clarifying_question")
             or intent_res.get("reason")
-            or "Commande non comprise",
+            or not_understood,
             96,
         )
         if sync_ui:
@@ -977,6 +1033,44 @@ class CrowPanelBridge:
             try:
                 from src.fabric import discovery
 
+                providers = ("esphome_light", "mdns", "ssdp")
+                adapters_fn = getattr(self.server, "fabric_adapters", None)
+                salt = getattr(self.server, "fabric_salt", None)
+                if salt is None:
+                    salt = getattr(self.server, "host_salt", b"")
+                if callable(adapters_fn):
+                    res = discovery.run(adapters_fn(providers), salt, providers=providers)
+                    reg = getattr(self.server, "fabric_registry", None)
+                    if reg is not None and res is not None:
+                        ingest = getattr(reg, "ingest", None) or getattr(reg, "update", None)
+                        if callable(ingest):
+                            lock = getattr(self.server, "fabric_lock", None)
+                            try:
+                                if lock is not None:
+                                    if lock.acquire(blocking=True, timeout=2.0):
+                                        try:
+                                            ingest(res)
+                                            if hasattr(self.server, "fabric_snapshot") and callable(getattr(reg, "snapshot", None)):
+                                                self.server.fabric_snapshot = reg.snapshot()
+                                        finally:
+                                            lock.release()
+                                else:
+                                    ingest(res)
+                                    if hasattr(self.server, "fabric_snapshot") and callable(getattr(reg, "snapshot", None)):
+                                        self.server.fabric_snapshot = reg.snapshot()
+                            except Exception:
+                                pass
+                    msg = "Scan ok"
+                else:
+                    msg = "Scan skipped: fabric_adapters unavailable"
+            except Exception as exc:
+                msg = f"Scan err: {_truncate(exc, 48)}"
+            scanned = True
+
+        if not scanned:
+            try:
+                from src.fabric import discovery
+
                 run_fn = getattr(discovery, "run", None)
                 if callable(run_fn):
                     try:
@@ -1014,6 +1108,17 @@ class CrowPanelBridge:
                 "tx": "",
             }
 
+        if primitive_id not in ALLOWED_CROWPANEL_PRIMITIVES:
+            err = f"Primitive '{primitive_id}' is not allowed from CrowPanel"
+            self._set_last_result(err)
+            return {
+                "ok": False,
+                "state": "BLOCKED",
+                "error": err,
+                "message": err,
+                "tx": "",
+            }
+
         try:
             ex = self._get_executor()
             raw = ex.execute(primitive_id, device_key, params, consent=True)
@@ -1025,6 +1130,45 @@ class CrowPanelBridge:
         self._set_last_result(res["message"] or summary)
         self._push_async(summary)
         return res
+
+    @staticmethod
+    def _pack_action_for_device(
+        pack: dict[str, Any], dev_key: str, dev: dict[str, Any]
+    ) -> tuple[str, dict[str, Any]] | None:
+        pack_text = _fold_ascii(
+            f"{pack.get('id', '')} {pack.get('name', '')} {pack.get('title', '')} {pack.get('description', '')}"
+        )
+        desired = "off" if any(
+            kw in f" {pack_text} " for kw in (" off ", " night ", " nuit ", " sleep ", " veille ", " etein", " eco ")
+        ) else "on"
+
+        steps = pack.get("actions") or pack.get("steps") or []
+        if isinstance(steps, list):
+            for step in steps:
+                if not isinstance(step, dict):
+                    continue
+                prim = str(step.get("primitive_id") or step.get("primitive") or "").strip()
+                if prim in ALLOWED_CROWPANEL_PRIMITIVES and prim != "read_facts":
+                    params = step.get("params") if isinstance(step.get("params"), dict) else {}
+                    return prim, dict(params)
+
+        explicit_prim = str(pack.get("primitive_id") or pack.get("primitive") or "").strip()
+        if explicit_prim in ALLOWED_CROWPANEL_PRIMITIVES and explicit_prim != "read_facts":
+            params = pack.get("params") if isinstance(pack.get("params"), dict) else {}
+            return explicit_prim, dict(params)
+
+        cat = str(dev.get("category") or "").lower()
+        prov = str(dev.get("provider") or "").lower()
+        key_l = dev_key.lower()
+        if "esphome" in prov or "esphome" in key_l or (cat in ("lamp", "light") and "crowpanel" in key_l):
+            return "esphome_light_setting", {"setting": "power", "value": desired}
+        if cat in ("lamp", "light", "switch", "plug"):
+            return "ha_set", {"state": desired}
+        if cat in ("tv", "media_player"):
+            return ("tv_sleep" if desired == "off" else "tv_wake"), {}
+        if cat == "fan":
+            return "fan_speed", {"speed": "off" if desired == "off" else "medium"}
+        return None
 
     def _execute_pack(self, pack_id: str) -> dict[str, Any]:
         try:
@@ -1048,7 +1192,18 @@ class CrowPanelBridge:
             ok_count = 0
             last_tx = ""
             for dev_key in targets[:MAX_DEVICES]:
-                r = _normalize_exec_result(ex.execute("read_facts", dev_key, {}, consent=True))
+                dev = devices_map.get(dev_key) or {}
+                r = {"ok": False, "state": "failed", "message": "", "tx": ""}
+                action = self._pack_action_for_device(pack, dev_key, dev)
+                if action is not None:
+                    act_prim, act_params = action
+                    if act_prim in ALLOWED_CROWPANEL_PRIMITIVES:
+                        try:
+                            r = _normalize_exec_result(ex.execute(act_prim, dev_key, act_params, consent=True))
+                        except Exception:
+                            r = {"ok": False, "state": "error", "message": "", "tx": ""}
+                if not r["ok"]:
+                    r = _normalize_exec_result(ex.execute("read_facts", dev_key, {}, consent=True))
                 if r["ok"]:
                     ok_count += 1
                 if r["tx"]:

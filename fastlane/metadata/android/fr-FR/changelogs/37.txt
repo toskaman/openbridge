@@ -1,0 +1,1 @@
+Stockage des clés d'appairage sécurisé par Android Keystore (AES-GCM) et chiffrement authentifié activé dès le CPace. Ajout du scan, de la connexion Bluetooth et du streaming audio PCM depuis votre PC OpenBridge.

@@ -21,8 +21,15 @@ MAX_BYTES = 16 * 1024 * 1024
 INVOCATION_DONE_TTL_S = 600          # mirrors InvocationLedger.ttl_s: finished ids stay refused that long
 INVOCATION_EXECUTING_TTL_S = 86400   # a leftover EXECUTING row refuses re-execution for a day (ids are single-use)
 MAX_INVOCATIONS = 4096               # mirrors the in-memory caps; beyond this new claims fail closed
+STATE_FAILPOINTS = ('after_temp_write_before_replace',)
 _LOCKS = {}
 _LOCKS_GUARD = threading.Lock()
+
+
+def state_failpoint(name):
+    """Crash-test hook for StateStore persistence. Inactive unless OPENBRIDGE_STATE_FAILPOINT matches."""
+    if os.environ.get('OPENBRIDGE_STATE_FAILPOINT') == name:
+        os._exit(97)
 
 class StateError(OSError):
     def __init__(self, code, detail):
@@ -164,6 +171,7 @@ class StateStore:
         try:
             with tempfile.NamedTemporaryFile(dir=self.path.parent, prefix=self.path.name+'.', suffix='.tmp', delete=False) as handle:
                 name = handle.name; handle.write(raw); handle.flush(); os.fsync(handle.fileno())
+            state_failpoint('after_temp_write_before_replace')
             os.replace(name, self.path)
             if os.name != 'nt':
                 fd = os.open(self.path.parent, os.O_RDONLY)

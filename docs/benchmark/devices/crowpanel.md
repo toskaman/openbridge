@@ -4,9 +4,9 @@
 
 | Operation | Attempted | OK / Verified | p50 (ms) | p95 (ms) | max (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| set_state round trip | 50 | 50/50 | 0.160 | 0.201 | 0.242 |
-| poll round trip | 50 | 50/50 | 0.143 | 0.179 | 0.196 |
-| tap delivery (exact once) | 50 | 50/50 | 0.133 | 0.162 | 0.219 |
+| set_state round trip | 50 | 50/50 | 0.156 | 0.216 | 0.260 |
+| poll round trip | 50 | 50/50 | 0.154 | 0.219 | 0.396 |
+| tap delivery (exact once) | 50 | 50/50 | 0.172 | 0.238 | 0.259 |
 
 | Summary | Value |
 | --- | --- |
@@ -15,7 +15,7 @@
 | Refusals | 5/5 correct |
 | Honesty | `n/a` (CrowPanel uses RPC round trips without drop_writes simulation) |
 
-Provenance: local run | commit `623e0fa` | 2026-12-06T11:20:28Z
+Provenance: local run | commit `ad7afa5` | 2026-12-06T14:25:43Z
 
 ## Real hardware
 
@@ -64,3 +64,21 @@ Provenance: local run | commit `623e0fa` | 2026-12-06T11:20:28Z
 - **forbidden_method_refused**: True
 - **evidence**: [docs/evidence/crowpanel-43-features-05dec.md](../../evidence/crowpanel-43-features-05dec.md)
 - **not_covered**: 24 h soak, rotation after 24 h or 1 GiB
+
+### 2026-12-06 (REAL_HARDWARE)
+
+- **channel**: sealed (require_sealed=True over Wi-Fi TCP and USB)
+- **wifi_ping_ms.n**: 20
+- **wifi_ping_ms.p50**: 4.46
+- **wifi_ping_ms.p95**: 6.32
+- **wifi_ping_ms.max**: 26.76
+- **usb_ping_ms.n**: 5
+- **usb_ping_ms.p50**: 19.5
+- **usb_ping_ms.max**: 20.0
+- **wifi_reconnect_s**: 1.41
+- **wifi_record_500ms_bytes**: 16000
+- **refusals.total**: 3
+- **refusals.correct**: 3
+- **refusals.cases**: exec.run, proc.list, reg.read
+- **evidence**: [docs/evidence/crowpanel-43-wifi-06dec.md](../../evidence/crowpanel-43-wifi-06dec.md)
+- **not_covered**: speaker sound (no speaker connected), 24 h soak

@@ -290,6 +290,37 @@ class TestCrowPanel(unittest.TestCase):
         self.assertEqual(panel.poll(), [])
         self.assertFalse(panel.last_dropped)
 
+    def test_panel_set_wifi_config_and_validation(self):
+        panel, emu = self._start_pair()
+        res = panel.set_wifi('HomeNet', 'super-secret-pass', host='192.168.1.23', port=9876)
+        self.assertEqual(res['ok'], True)
+        self.assertEqual(res['ssid'], 'HomeNet')
+        self.assertEqual(res['host'], '192.168.1.23')
+        self.assertEqual(res['port'], 9876)
+        self.assertNotIn('password', res)
+
+        res2 = panel.set_wifi('HomeNet', host='192.168.1.24')
+        self.assertEqual(res2['host'], '192.168.1.24')
+        self.assertEqual(emu._wifi['password'], 'super-secret-pass')
+
+        info = panel.info()
+        self.assertIn('wifi', info['features'])
+        self.assertEqual(info['wifi_ssid'], 'HomeNet')
+        self.assertEqual(info['wifi_host'], '192.168.1.24')
+        self.assertNotIn('password', info)
+
+        with mock.patch.object(panel, '_send', wraps=panel._send) as spy_send:
+            for bad_ssid in ('', 's' * 33, 'bad\nssid'):
+                with self.assertRaises(BridgeUnavailable):
+                    panel.set_wifi(bad_ssid, host='192.168.1.23')
+            for bad_port in (0, 65536, True, '9876'):
+                with self.assertRaises(BridgeUnavailable):
+                    panel.set_wifi('HomeNet', host='192.168.1.23', port=bad_port)
+            for bad_host in ('', 'bad host', 'h' * 65):
+                with self.assertRaises(BridgeUnavailable):
+                    panel.set_wifi('HomeNet', host=bad_host)
+            self.assertEqual(spy_send.call_count, 0)
+
 
 if __name__ == '__main__':
     unittest.main()

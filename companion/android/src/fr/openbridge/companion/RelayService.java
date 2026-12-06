@@ -21,11 +21,13 @@ public class RelayService extends Service {
     static final String ACTION_TALK = "fr.openbridge.companion.RELAY_TALK";
     static final String ACTION_SCANS = "fr.openbridge.companion.RELAY_SCANS";
     static final String ACTION_DEVICES = "fr.openbridge.companion.RELAY_DEVICES";
+    static final String ACTION_QUIT = "fr.openbridge.companion.RELAY_QUIT";
     static final String CHANNEL = "openbridge-relay";
     static final int NOTIF_ID = 41;
     private static long lastNotifAt;
 
     static void start(Context ctx) {
+        BgPrefs.setSync(ctx, BgPrefs.KEY_USER_QUIT, false);
         BgPrefs.set(ctx, BgPrefs.KEY_RELAY, true);
         Intent i = new Intent(ctx, RelayService.class).setAction(ACTION_START);
         ctx.startForegroundService(i);
@@ -33,7 +35,7 @@ public class RelayService extends Service {
 
     static void stop(Context ctx) {
         BgPrefs.set(ctx, BgPrefs.KEY_RELAY, false);
-        ctx.startService(new Intent(ctx, RelayService.class).setAction(ACTION_STOP));
+        ctx.stopService(new Intent(ctx, RelayService.class));
     }
 
     static boolean running(Context ctx) {
@@ -53,7 +55,15 @@ public class RelayService extends Service {
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent == null && BgPrefs.get(this, BgPrefs.KEY_USER_QUIT, false)) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         String action = intent == null ? "" : intent.getAction();
+        if (ACTION_QUIT.equals(action)) {
+            CompanionExit.quitAll(this);
+            return START_NOT_STICKY;
+        }
         if (ACTION_STOP.equals(action)) {
             BgPrefs.set(this, BgPrefs.KEY_RELAY, false);
             RelayServer.get(this, null).stop();
@@ -133,7 +143,7 @@ public class RelayService extends Service {
                 .addAction(new Notification.Action.Builder(null, L.t("Talk"), act(ctx, 2, ACTION_TALK)).build())
                 .addAction(new Notification.Action.Builder(null, L.t(scans ? "Pause scans" : "Resume scans"),
                         act(ctx, 3, ACTION_SCANS)).build())
-                .addAction(new Notification.Action.Builder(null, L.t("Devices"), act(ctx, 4, ACTION_DEVICES)).build())
+                .addAction(new Notification.Action.Builder(null, L.t("Quit"), act(ctx, 5, ACTION_QUIT)).build())
                 .build();
     }
 

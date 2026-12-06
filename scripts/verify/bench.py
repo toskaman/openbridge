@@ -22,15 +22,17 @@ sys.path.insert(0, str(ROOT))
 BASELINE = ROOT / 'bench-baseline.json'
 
 # name -> (repeats, ceiling seconds for the whole batch)
-PLAN = {'skill_validate': (200, 5.0),
-        'pack_validate_all': (20, 10.0),
-        'cpace_handshake': (1, 10.0),
-        'x25519_op': (3, 10.0),
-        'skill_match': (200, 5.0),
-        'library_run': (20, 10.0),
-        'tlv_roundtrip': (200, 5.0),
-        'mqtt_codec': (200, 5.0),
-        'sealed_frame': (50, 10.0)}
+# Tightened from 5-10s multi-second placeholders to realistic sub-second regression ceilings (~15-40x typical laptop).
+PLAN = {'skill_validate': (200, 0.5),
+        'pack_validate_all': (20, 0.5),
+        'cpace_handshake': (1, 0.25),
+        'x25519_op': (3, 0.15),
+        'skill_match': (200, 0.25),
+        'library_run': (20, 0.25),
+        'tlv_roundtrip': (200, 0.25),
+        'mqtt_codec': (200, 0.25),
+        'sealed_frame': (50, 0.5),
+        'state_claim': (50, 1.5)}
 
 
 def bench_skill_validate(n):
@@ -133,11 +135,21 @@ def bench_sealed_frame(n):
         assert B.open(A.seal(b'frame-%d' % i)) == b'frame-%d' % i
 
 
+def bench_state_claim(n):
+    import tempfile
+    from src.runtime.state_store import StateStore
+    with tempfile.TemporaryDirectory() as d:
+        store = StateStore(Path(d) / 'runtime-state.json')
+        for i in range(n):
+            claimed, _ = store.claim_invocation('bench', f'inv-{i}', 1000.0 + i)
+            assert claimed
+
+
 BENCHES = {'skill_validate': bench_skill_validate, 'pack_validate_all': bench_pack_validate_all,
            'cpace_handshake': bench_cpace_handshake, 'x25519_op': bench_x25519_op,
            'skill_match': bench_skill_match, 'library_run': bench_library_run,
            'tlv_roundtrip': bench_tlv_roundtrip, 'mqtt_codec': bench_mqtt_codec,
-           'sealed_frame': bench_sealed_frame}
+           'sealed_frame': bench_sealed_frame, 'state_claim': bench_state_claim}
 
 
 def run():

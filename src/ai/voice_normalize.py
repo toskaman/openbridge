@@ -99,9 +99,14 @@ def lang_or_hint(text, hint=None):
 # Observed on Watch7 audio (voice-watch-direct-01nov.md): 'tellée'.
 # 'bluetouth/bloutouth/blutooth' and the splits below are synthetic but
 # principled (STT word-segmentation errors); each maps to exactly one reading.
+# 'bloutous/deuconnecte/scand' observed on production STT (facebook/mms-1b-all,
+# dev/stt_wer_bench.py --backend mms on tests/voice/corpus_audio_fr, Dec 2026):
+# none is a French word, each has a single reading. They turn unsupported /
+# generic-guidance outcomes into targeted two-pass clarifications.
 _TOKEN_REPAIRS = {
     'tellee': 'tele', 'telee': 'tele',
     'bluetouth': 'bluetooth', 'bloutouth': 'bluetooth', 'blutooth': 'bluetooth',
+    'bloutous': 'bluetooth', 'deuconnecte': 'deconnecte', 'scand': 'scan',
 }
 _COMPOUND_REPAIRS = (
     (re.compile(r'\bblue\s+tooth\b'), 'bluetooth', 'blue tooth->bluetooth'),

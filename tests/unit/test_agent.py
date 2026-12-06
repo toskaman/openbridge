@@ -141,3 +141,20 @@ class AgentRecoveryTests(unittest.TestCase):
     def test_new_plan_blocked_while_recovery_pending(self):
         first=self.agent();p=first.plan('h');first.execute(p['plan_id'],consent=True)
         with self.assertRaises(AgentBlocked):self.agent().plan('h')
+
+    def test_prepare_failure_raises_agent_blocked_not_unknown_transaction(self):
+        a=self.agent();p=a.plan('h')
+        FakePackage.states[RULER]=0  # invalid original code -> prepare fails before SQLite insert
+        with self.assertRaises(AgentBlocked):
+            a.execute(p['plan_id'],consent=True)
+
+    def test_concurrent_execute_allows_only_one_winner(self):
+        from concurrent.futures import ThreadPoolExecutor
+        a=self.agent();p=a.plan('h')
+        def run_once(_):
+            try:
+                return a.execute(p['plan_id'],consent=True)['verified']
+            except AgentBlocked:
+                return False
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            self.assertEqual(sum(pool.map(run_once,range(4))),1)

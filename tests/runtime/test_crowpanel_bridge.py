@@ -441,5 +441,120 @@ class TestCrowPanelBridge(unittest.TestCase):
             thread.join(timeout=2)
 
 
+class TestCrowPanelBridgeHardening(unittest.TestCase):
+    def test_read_vault_token_queries_credential_vault_first(self):
+        import sys
+        import types
+        from unittest.mock import MagicMock, patch
+        from src.runtime.crowpanel_bridge import _read_vault_token
+
+        fake_vault_inst = MagicMock()
+        fake_vault_inst.get.return_value = "  vault-secret-token  "
+        fake_vault_cls = MagicMock(return_value=fake_vault_inst)
+        fake_mod = types.ModuleType("src.fabric.credential_vault")
+        fake_mod.Vault = fake_vault_cls
+
+        fallback_vault = MagicMock()
+        fallback_vault.get.return_value = "fallback-token"
+        dummy_srv = types.SimpleNamespace(vault=fallback_vault)
+
+        with patch.dict(sys.modules, {"src.fabric.credential_vault": fake_mod}):
+            tok = _read_vault_token(dummy_srv, "crowpanel-bridge-token")
+
+        self.assertEqual(tok, "vault-secret-token")
+        fake_vault_inst.get.assert_called_once_with("crowpanel-bridge-token")
+        fallback_vault.get.assert_not_called()
+
+    def test_handle_execute_blocks_pc_job(self):
+        import threading
+        import types
+        from unittest.mock import MagicMock, patch
+        from src.runtime.crowpanel_bridge import CrowPanelBridge
+
+        dummy_srv = types.SimpleNamespace(fabric_lock=threading.RLock(), fabric_snapshot=[])
+        bridge = CrowPanelBridge(dummy_srv)
+        mock_ex = MagicMock()
+
+        with patch.object(bridge, "_get_executor", return_value=mock_ex):
+            res = bridge.handle_execute(
+                {"device_key": "pc", "primitive_id": "pc_job", "params": {"cmd": "calc"}}
+            )
+
+        self.assertFalse(res.get("ok"))
+        self.assertEqual(res.get("state"), "BLOCKED")
+        self.assertIn("pc_job", str(res.get("error", "")))
+        mock_ex.execute.assert_not_called()
+
+    def test_handle_ask_lang_en_replies(self):
+        import threading
+        import types
+        from unittest.mock import patch
+        from src.runtime.crowpanel_bridge import CrowPanelBridge
+
+        dummy_srv = types.SimpleNamespace(
+            fabric_lock=threading.RLock(),
+            fabric_snapshot=[
+                {"key": "vac1", "name": "Roborock", "category": "vacuum"},
+                {"key": "light1", "name": "Desk Lamp", "category": "light"},
+            ],
+        )
+        bridge = CrowPanelBridge(dummy_srv)
+
+        res_ui = bridge.handle_ask(
+            {"text": "show buttons for vacuum and lights", "lang": "en", "push_to_screen": False}
+        )
+        self.assertTrue(res_ui.get("ok"))
+        self.assertEqual(res_ui.get("mode"), "ui_controls")
+        self.assertIn("Vacuum", res_ui.get("reply", ""))
+        self.assertIn("Lights", res_ui.get("reply", ""))
+
+        with patch("src.ai.oracle.oracle_answer", return_value={"answer": ""}):
+            res_oracle = bridge.handle_ask(
+                {"text": "What is the status?", "lang": "en", "push_to_screen": False}
+            )
+        self.assertEqual(res_oracle.get("reply"), "No answer available")
+
+        with (
+            patch("src.ai.oracle.classify", return_value="GENERAL"),
+            patch(
+                "src.ai.voice_intent.compile_intent",
+                return_value={"outcome": "proposal", "primitive_id": "bounded_discovery"},
+            ),
+            patch.object(bridge, "handle_scan", return_value={"device_count": 3, "devices": []}),
+        ):
+            res_scan = bridge.handle_ask({"text": "scan network", "lang": "en", "push_to_screen": False})
+        self.assertEqual(res_scan.get("reply"), "Scan OK: 3 devices")
+
+        with (
+            patch("src.ai.oracle.classify", return_value="GENERAL"),
+            patch("src.ai.voice_intent.compile_intent", return_value={"outcome": "unsupported"}),
+        ):
+            res_unknown = bridge.handle_ask(
+                {"text": "unrecognized order", "lang": "en", "push_to_screen": False}
+            )
+        self.assertEqual(res_unknown.get("reply"), "Command not understood")
+
+    def test_local_server_close_stops_crowpanel_bridge(self):
+        from unittest.mock import MagicMock
+        import src.server as ob_server
+
+        srv = ob_server.create_server(0)
+        fake_bridge = MagicMock()
+        srv.crowpanel_bridge = fake_bridge
+        srv.server_close()
+
+        fake_bridge.stop.assert_called_once()
+        self.assertIsNone(srv.crowpanel_bridge)
+
+        srv2 = ob_server.create_server(0)
+        failing_bridge = MagicMock()
+        failing_bridge.stop.side_effect = RuntimeError("stop failure")
+        srv2.crowpanel_bridge = failing_bridge
+        srv2.server_close()
+
+        failing_bridge.stop.assert_called_once()
+        self.assertIsNone(srv2.crowpanel_bridge)
+
+
 if __name__ == "__main__":
     unittest.main()

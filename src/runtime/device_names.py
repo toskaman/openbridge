@@ -31,7 +31,9 @@ VERBS = [
             'mets en marche', 'met en marche', 'reveille', 'reveiller', 'turn on', 'switch on', 'power on', 'start',
             'wake up', 'wake', 'enable', 'boot')),
     ('off', ('eteins', 'eteindre', 'eteint', 'coupe', 'couper', 'desactive', 'desactiver', 'arrete', 'arreter',
-             'stoppe', 'turn off', 'switch off', 'power off', 'shut down', 'shutdown', 'stop', 'disable')),
+             'stoppe', 'turn off', 'switch off', 'power off', 'shut down', 'shutdown', 'stop', 'disable',
+             # 'etein': observed STT truncation of eteins/eteint (whisper-tiny-fr3, 02.wav); not a French word.
+             'etein')),
     ('open', ('ouvre', 'ouvrir', 'open')),
     ('close', ('ferme', 'fermer', 'close')),
 ]

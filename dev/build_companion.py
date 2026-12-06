@@ -37,8 +37,12 @@ def main(argv=None):
         manifest.write_text(text.replace('<application ', '<application android:hardwareAccelerated="false" ', 1), encoding='utf-8')
     sources = sorted(str(p) for p in (SRC / 'src').rglob('*.java'))
     run('javac', '-encoding', 'UTF-8', '--release', '11', '-Xlint:-options', '-classpath', JAR, '-d', OUT / 'classes', *sources)
-    classes = sorted(str(p) for p in (OUT / 'classes').rglob('*.class'))
-    run(BT / ('d8' + BAT), '--release', '--min-api', '26', '--lib', JAR, '--output', OUT, *classes)
+    classes = sorted((OUT / 'classes').rglob('*.class'))
+    classes_jar = OUT / 'classes.jar'
+    with zipfile.ZipFile(classes_jar, 'w', compression=zipfile.ZIP_STORED) as z:
+        for cls_file in classes:
+            z.write(cls_file, cls_file.relative_to(OUT / 'classes').as_posix())
+    run(BT / ('d8' + BAT), '--release', '--min-api', '26', '--lib', JAR, '--output', OUT, classes_jar)
     res = SRC / 'res'
     link_args = ['link', '--manifest', manifest, '-I', JAR, '-o', OUT / 'base.apk']
     if res.is_dir():
@@ -50,27 +54,34 @@ def main(argv=None):
         z.write(OUT / 'classes.dex', 'classes.dex')
         # AI on the phone (optional): libobai.so from `python -m dev.build_companion_ai`; without it the AI page says
         # the engine is not in this build and everything else works the same.
-        from dev.build_companion_ai import lib_path
-        if lib_path().exists():
-            z.write(lib_path(), 'lib/arm64-v8a/libobai.so')
-            print('AI engine included:', lib_path(), lib_path().stat().st_size, 'bytes')
+        try:
+            from dev.build_companion_ai import lib_path
+            ai_lib = lib_path()
+        except ImportError:
+            ai_lib = None
+        if ai_lib is not None and ai_lib.exists():
+            z.write(ai_lib, 'lib/arm64-v8a/libobai.so')
+            print('AI engine included:', ai_lib, ai_lib.stat().st_size, 'bytes')
     run(BT / ('zipalign' + EXE), '-f', '-p', '4', OUT / 'base.apk', OUT / 'aligned.apk')
     keydir = Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'OpenBridge' / 'companion-signing'
     keystore = keydir / 'companion.jks'
+    ks_pass_arg = None
     if os.environ.get('OPENBRIDGE_KEYSTORE'):        # release builds (CI): the owner's key, so releases update installs
         keystore = Path(os.environ['OPENBRIDGE_KEYSTORE'])
         keydir = keystore.parent
         if not keystore.exists() or not os.environ.get('OPENBRIDGE_KEYSTORE_PASS'):
             sys.exit('FAILED: OPENBRIDGE_KEYSTORE must exist and OPENBRIDGE_KEYSTORE_PASS must be set')
-        (keydir / 'pass.txt').write_text(os.environ['OPENBRIDGE_KEYSTORE_PASS'], encoding='utf-8')
-    if not keystore.exists():
-        keydir.mkdir(parents=True, exist_ok=True)
-        pw = os.urandom(18).hex(); (keydir / 'pass.txt').write_text(pw, encoding='utf-8')
-        run('keytool', '-genkeypair', '-keystore', keystore, '-storepass', pw, '-keypass', pw, '-alias', 'openbridge',
-            '-keyalg', 'RSA', '-keysize', '3072', '-validity', '3650', '-dname', 'CN=OpenBridge Companion (participant build)')
-    pw = (keydir / 'pass.txt').read_text(encoding='utf-8').strip()
+        ks_pass_arg = 'env:OPENBRIDGE_KEYSTORE_PASS'
+    else:
+        if not keystore.exists():
+            keydir.mkdir(parents=True, exist_ok=True)
+            pw = os.urandom(18).hex(); (keydir / 'pass.txt').write_text(pw, encoding='utf-8')
+            run('keytool', '-genkeypair', '-keystore', keystore, '-storepass', pw, '-keypass', pw, '-alias', 'openbridge',
+                '-keyalg', 'RSA', '-keysize', '3072', '-validity', '3650', '-dname', 'CN=OpenBridge Companion (participant build)')
+        pw = (keydir / 'pass.txt').read_text(encoding='utf-8').strip()
+        ks_pass_arg = 'pass:' + pw
     apk = OUT / ('openbridge-companion-software-rendering.apk' if software else 'openbridge-companion.apk')
-    run(BT / ('apksigner' + BAT), 'sign', '--ks', keystore, '--ks-pass', 'pass:' + pw, '--out', apk, OUT / 'aligned.apk')
+    run(BT / ('apksigner' + BAT), 'sign', '--ks', keystore, '--ks-pass', ks_pass_arg, '--out', apk, OUT / 'aligned.apk')
     print(run(BT / ('apksigner' + BAT), 'verify', '--print-certs', apk).splitlines()[0])
     digest = hashlib.sha256(apk.read_bytes()).hexdigest()
     print('APK', apk, apk.stat().st_size, 'bytes sha256', digest)

@@ -23,6 +23,10 @@ public class SensorService extends Service {
     static void stop(Context c) { c.stopService(new Intent(c, SensorService.class)); }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent == null && BgPrefs.get(this, BgPrefs.KEY_USER_QUIT, false)) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         L.init(this);
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (nm != null) nm.createNotificationChannel(new NotificationChannel(CHANNEL, L.t("Phone sensors"), NotificationManager.IMPORTANCE_LOW));

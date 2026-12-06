@@ -80,6 +80,20 @@ final class Aead {
         return out;
     }
 
+    /** Binary audio frame decrypt with pre-derived subkeys: nonce(16) | tag(32) | ciphertext. */
+    static byte[] openBinary(byte[] kenc, byte[] kmac, String aad, byte[] blob) throws Exception {
+        if (blob == null || blob.length < NONCE + 32) throw new SecurityException("short binary frame");
+        byte[] nonce = new byte[NONCE];
+        byte[] tg = new byte[32];
+        byte[] ct = new byte[blob.length - NONCE - 32];
+        System.arraycopy(blob, 0, nonce, 0, NONCE);
+        System.arraycopy(blob, NONCE, tg, 0, 32);
+        System.arraycopy(blob, NONCE + 32, ct, 0, ct.length);
+        byte[] expected = tag(kmac, aad, nonce, ct);
+        if (!MessageDigest.isEqual(expected, tg)) throw new SecurityException("audio auth failed");
+        return stream(kenc, nonce, ct);
+    }
+
     static String aad(String relayId, String direction) { return VERSION + "|" + relayId + "|" + direction; }
 
     static String hex(byte[] b) { StringBuilder s = new StringBuilder(); for (byte x : b) s.append(String.format("%02x", x)); return s.toString(); }
