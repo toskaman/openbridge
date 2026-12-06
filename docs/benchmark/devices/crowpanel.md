@@ -4,9 +4,9 @@
 
 | Operation | Attempted | OK / Verified | p50 (ms) | p95 (ms) | max (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| set_state round trip | 50 | 50/50 | 0.224 | 0.291 | 0.343 |
-| poll round trip | 50 | 50/50 | 0.232 | 0.318 | 0.728 |
-| tap delivery (exact once) | 50 | 50/50 | 0.251 | 0.327 | 0.709 |
+| set_state round trip | 50 | 50/50 | 0.160 | 0.201 | 0.242 |
+| poll round trip | 50 | 50/50 | 0.143 | 0.179 | 0.196 |
+| tap delivery (exact once) | 50 | 50/50 | 0.133 | 0.162 | 0.219 |
 
 | Summary | Value |
 | --- | --- |
@@ -15,7 +15,7 @@
 | Refusals | 5/5 correct |
 | Honesty | `n/a` (CrowPanel uses RPC round trips without drop_writes simulation) |
 
-Provenance: local run | commit `c17b7a3` | 2026-12-05T22:51:29Z
+Provenance: local run | commit `623e0fa` | 2026-12-06T11:20:28Z
 
 ## Real hardware
 
@@ -47,4 +47,20 @@ Provenance: local run | commit `c17b7a3` | 2026-12-05T22:51:29Z
 - **tile_taps_no_crash**: 34
 - **mic_record_3s_transfer_s**: 20.2
 - **evidence**: [docs/evidence/crowpanel-43-features-05dec.md](../../evidence/crowpanel-43-features-05dec.md)
-- **not_covered**: speaker sound (no speaker connected), v5 sealed channel on the ESP32, ESP32-H2 module
+- **not_covered**: speaker sound (no speaker connected), ESP32-H2 module
+
+### 2026-12-06 (REAL_HARDWARE)
+
+- **channel**: sealed (also with a master that requires it)
+- **ping_ms.n**: 20
+- **ping_ms.p50**: 19.5
+- **ping_ms.p95**: 20.0
+- **ping_ms.max**: 20.6
+- **reconnect_s.n_per_case**: 5
+- **reconnect_s.board_reset_median**: 1.13
+- **reconnect_s.gateway_restart_median**: 2.33
+- **reconnect_s.master_restart_median**: 3.74
+- **reconnect_s.recovered**: 15/15
+- **forbidden_method_refused**: True
+- **evidence**: [docs/evidence/crowpanel-43-features-05dec.md](../../evidence/crowpanel-43-features-05dec.md)
+- **not_covered**: 24 h soak, rotation after 24 h or 1 GiB

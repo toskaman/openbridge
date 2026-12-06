@@ -27,7 +27,21 @@
     "tile_taps_no_crash": 34,
     "mic_record_3s_transfer_s": 20.2
    },
-   "not_covered": "speaker sound (no speaker connected), v5 sealed channel on the ESP32, ESP32-H2 module"
+   "not_covered": "speaker sound (no speaker connected), ESP32-H2 module"
+  },
+  {
+   "device": "crowpanel",
+   "title": "Elecrow CrowPanel Advance 4.3: v5 sealed channel on the panel",
+   "date": "2026-12-06",
+   "label": "REAL_HARDWARE",
+   "evidence": "docs/evidence/crowpanel-43-features-05dec.md",
+   "metrics": {
+    "channel": "sealed (also with a master that requires it)",
+    "ping_ms": {"n": 20, "p50": 19.5, "p95": 20.0, "max": 20.6},
+    "reconnect_s": {"n_per_case": 5, "board_reset_median": 1.13, "gateway_restart_median": 2.33, "master_restart_median": 3.74, "recovered": "15/15"},
+    "forbidden_method_refused": true
+   },
+   "not_covered": "24 h soak, rotation after 24 h or 1 GiB"
   },
   {
    "device": "windows-agent-v5",
