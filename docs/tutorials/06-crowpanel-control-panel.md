@@ -129,6 +129,7 @@ Then unplug USB from the PC (power the panel from any USB-C charger) and start `
 | Top bar says **PSK not set** | The firmware was built without `OB_PSK`. Build again with it set. |
 | **waiting for bridge** never changes | Check the gateway is running on the right port: the COM number can change when you use another USB socket. |
 | **Link lost** | The gateway or OpenBridge stopped. With `--forever`, the gateway picks the panel up again by itself. |
+| ESPHome version of the panel: it stopped reaching OpenBridge (port 18799), and the console says `No LAN listener: no token configured` | Since 6 Dec 2026 the PC needs the same token as the panel: put the value of `ob_hub_token` in `OPENBRIDGE_CROWPANEL_TOKEN` or the vault entry `crowpanel-bridge-token`, then restart OpenBridge ([how](../partners/ELECROW.md#esphome-panel-set-the-token-on-the-pc-required-since-6-dec-2026)). |
 | Screen and LEDs stay dark | Put the function switch back to `0 0`. On our test unit any other position kept the board off ([details](../partners/elecrow/TECHNICAL_FEEDBACK.md)). |
 
 What was checked on the real board is in the [evidence](../evidence/crowpanel-43-05dec.md). Thanks to
