@@ -33,6 +33,22 @@ jobs:
         with:
           python-version: '3.14.4'
       - run: python -m dev.check_whats_new --base origin/${{ github.base_ref }}
+  cla:
+    # docs/CLA.md: an external pull request needs Signed-off-by on every commit and the CLA sentence in its description.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14.4'
+      - env:
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          REPO_OWNER: ${{ github.repository_owner }}
+        run: python -m dev.check_cla --base origin/${{ github.base_ref }}
   bench:
     # Micro-benchmarks with absolute ceilings (dependency-free); fails on gross regressions only.
     runs-on: ubuntu-24.04

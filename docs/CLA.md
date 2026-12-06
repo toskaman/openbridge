@@ -38,6 +38,6 @@ Unless required by applicable law or agreed to in writing, You provide Your Cont
 
 ## 6. How to Sign
 
-Add your `Signed-off-by: Full Name <email>` trailer to each commit (`git commit -s`) and state `"I agree to the OpenBridge CLA (docs/CLA.md)"` in your first pull request (or sign via the repository CLA check).
+Add your `Signed-off-by: Full Name <email>` trailer to each commit (`git commit -s`, with the same email as the commit author) and write `I agree to the OpenBridge CLA (docs/CLA.md)` in the description of each pull request. The `cla` CI job ([dev/check_cla.py](../dev/check_cla.py)) checks both; pull requests from the maintainer and from bots are exempt.
 
 *This text is a standard open-core CLA draft for engineering and governance readiness; have qualified legal counsel validate entity details before commercial closing.*

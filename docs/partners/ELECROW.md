@@ -32,6 +32,13 @@ OpenBridge controls. The panel can only show tiles and report taps: commands, fi
 refused by both the adapter and the firmware. `src/adapters/crowpanel_emulator.py` speaks the same protocol for tests
 without the board.
 
+The ESPHome version of the panel (the [template](elecrow/crowpanel-43.yaml)) reaches OpenBridge through the
+`CrowPanelBridge` on port 18799 instead. ESPHome cannot use the encrypted link, so that bridge speaks plain HTTP with a
+shared token: since 6 Dec 2026 its network port opens only when the PC knows the same token as the panel
+(`OPENBRIDGE_CROWPANEL_TOKEN`, or the vault entry `crowpanel-bridge-token`, equal to `ob_hub_token` in the panel's
+`secrets.yaml`), the token is read from the `X-OpenBridge-Token` header only, and `OPENBRIDGE_CROWPANEL_IP` refuses
+every other address. Prefer the native firmware above when the panel's network is shared.
+
 ## What OpenBridge committed to
 
 These commitments are tracked in [partners.json](partners.json) and checked in CI

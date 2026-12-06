@@ -223,9 +223,12 @@ class TestWindowsBridgeSealed(unittest.TestCase):
 
     def test_plain_v4_still_works_when_not_required(self):
         bridge, port = self._make_bridge(require_sealed=False)
-        agent = FakeAgent(port, offer_sealed=False).start()
-        self.addCleanup(agent.stop)
-        self.assertTrue(_wait_until(bridge.connected))
+        with self.assertLogs('openbridge.windows_bridge', level='WARNING') as logs:
+            agent = FakeAgent(port, offer_sealed=False).start()
+            self.addCleanup(agent.stop)
+            self.assertTrue(_wait_until(bridge.connected))
+            self.assertTrue(_wait_until(lambda: bridge.plain_links == 1))
+        self.assertTrue(any('NOT encrypted' in line for line in logs.output), logs.output)
         self.assertEqual(bridge.channel, 'plain')
         self.assertEqual(bridge.hello['channel'], 'plain')
         self.assertIsNone(bridge._sealed)
@@ -244,6 +247,17 @@ class TestWindowsBridgeSealed(unittest.TestCase):
             agent.error_frame,
             {'jsonrpc': '2.0', 'error': {'code': -32001, 'message': 'sealed channel required'}},
         )
+        self.assertTrue(_wait_until(lambda: bridge.last_error is not None))
+        self.assertIn('OPENBRIDGE_ALLOW_PLAIN=1', bridge.last_error)
+        self.assertEqual(bridge.plain_links, 0)
+
+    def test_sealed_agent_logs_no_plaintext_warning(self):
+        bridge, port = self._make_bridge(require_sealed=True)
+        agent = FakeAgent(port, offer_sealed=True).start()
+        self.addCleanup(agent.stop)
+        self.assertTrue(_wait_until(bridge.connected), _sealed_diag(bridge, agent))
+        self.assertEqual(bridge.channel, 'sealed')
+        self.assertEqual(bridge.plain_links, 0)
 
     def test_wrong_psk_fails(self):
         bridge, port = self._make_bridge()

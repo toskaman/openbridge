@@ -2,6 +2,15 @@
 
 Exposes a compact, ESP32-friendly JSON API without weakening the 127.0.0.1 Host
 restriction of src/server.py.
+
+The LAN listener opens only when a token is configured (--crowpanel-token,
+OPENBRIDGE_CROWPANEL_TOKEN or the vault entry crowpanel-bridge-token), the same
+value as `ob_hub_token` in the panel's ESPHome secrets. Without one, the bridge
+still serves the local Web UI (/api/v2/crowpanel/*) but opens no LAN port.
+The token travels in the X-OpenBridge-Token header only (never in a URL), over
+plain HTTP: ESPHome's http_request cannot do the v5 sealed channel, so anyone on
+the LAN can read it. Setting OPENBRIDGE_CROWPANEL_IP also refuses every other
+client address.
 """
 
 from __future__ import annotations
@@ -20,6 +29,8 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
+from src.runtime.http_guard import GuardedHandlerMixin, GuardedServerMixin, read_body
+
 MAX_HUB_BYTES = 3500
 MAX_DEVICES = 8
 MAX_PACKS = 6
@@ -27,6 +38,7 @@ MAX_NAME_LEN = 22
 MAX_LAST_RESULT_LEN = 64
 MAX_BODY_BYTES = 16384
 MAX_ASK_BODY_BYTES = 700_000
+BODY_TIMEOUT_S = 30          # total patience for one request body (a 700 kB ask over slow Wi-Fi)
 
 _LOCAL_HOST_RE = re.compile(
     r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
@@ -518,17 +530,20 @@ def _normalize_exec_result(res: Any) -> dict[str, Any]:
     return {"ok": ok, "state": state, "message": msg, "tx": str(tx)}
 
 
-class _CrowPanelHTTPServer(ThreadingHTTPServer):
+class _CrowPanelHTTPServer(GuardedServerMixin, ThreadingHTTPServer):
     allow_reuse_address = True
     daemon_threads = True
+    max_connections = 16         # one panel needs 2-3; the rest is a flood
+    header_deadline_s = 5.0
 
     def __init__(self, server_address: tuple[str, int], handler_cls: type[BaseHTTPRequestHandler], bridge: "CrowPanelBridge"):
         self.bridge = bridge
         super().__init__(server_address, handler_cls)
 
 
-class _CrowPanelHandler(BaseHTTPRequestHandler):
+class _CrowPanelHandler(GuardedHandlerMixin, BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    timeout = 10                 # per recv/send; also closes idle keep-alive connections
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
         return
@@ -544,10 +559,12 @@ class _CrowPanelHandler(BaseHTTPRequestHandler):
 
     def _authenticate(self, parsed: urllib.parse.ParseResult) -> bool:
         bridge: CrowPanelBridge = self.server.bridge  # type: ignore[attr-defined]
-        header_tok = self.headers.get("X-OpenBridge-Token") or ""
-        query_tok = urllib.parse.parse_qs(parsed.query).get("token", [""])[0]
-        candidate = header_tok or query_tok
-        if not candidate or not hmac.compare_digest(candidate, bridge.token):
+        if bridge.client_ip_locked and self.client_address[0] != bridge.crowpanel_ip:
+            self._send_json(403, {"ok": False, "error": "client_not_allowed"})
+            return False
+        # Header only: a token in the URL ends up in proxy logs and browser history.
+        candidate = self.headers.get("X-OpenBridge-Token") or ""
+        if not candidate or not hmac.compare_digest(candidate.encode("utf-8"), bridge.token.encode("utf-8")):
             self._send_json(401, {"ok": False, "error": "unauthorized"})
             return False
         bridge.note_client_ip(self.client_address[0])
@@ -565,7 +582,15 @@ class _CrowPanelHandler(BaseHTTPRequestHandler):
             return None
         if length == 0:
             return {}
-        raw = self.rfile.read(length)
+        try:
+            raw = read_body(self.rfile, length, BODY_TIMEOUT_S)
+        except (TimeoutError, ValueError, OSError):
+            self.close_connection = True
+            try:
+                self._send_json(408, {"ok": False, "error": "body_timeout"})
+            except OSError:
+                pass
+            return None
         try:
             data = json.loads(raw.decode("utf-8"))
         except Exception:
@@ -637,14 +662,17 @@ class CrowPanelBridge:
         self.host = host
         self._requested_port = int(port)
         self.port = int(port)
-        self.token = (
-            (token or "").strip()
-            or (os.environ.get("OPENBRIDGE_CROWPANEL_TOKEN") or "").strip()
-            or _read_vault_token(server, "crowpanel-bridge-token")
-            or secrets.token_urlsafe(18)
+        sources = (
+            ("argument", (token or "").strip()),
+            ("environment", (os.environ.get("OPENBRIDGE_CROWPANEL_TOKEN") or "").strip()),
+            ("vault", _read_vault_token(server, "crowpanel-bridge-token") or ""),
         )
+        self.token_source, self.token = next(((src, tok) for src, tok in sources if tok), ("none", ""))
+        if not self.token:
+            self.token = secrets.token_urlsafe(18)   # never shown; no LAN listener is opened without a configured token
         env_ip = (os.environ.get("OPENBRIDGE_CROWPANEL_IP") or "").strip()
         self.crowpanel_ip: str | None = env_ip if _is_valid_lan_target(env_ip) else None
+        self.client_ip_locked = self.crowpanel_ip is not None
         self._last_result = "Ready"
         self._pinned_families: list[str] | None = None
         self._state_lock = threading.Lock()
@@ -1255,9 +1283,15 @@ class CrowPanelBridge:
                 deduped.append(k)
         return deduped
 
+    @property
+    def listening(self) -> bool:
+        return self._httpd is not None
+
     def start(self) -> "CrowPanelBridge":
         if self._httpd is not None:
             return self
+        if self.token_source == "none":
+            return self          # local Web UI only: no LAN port without a token the panel can know
         self._httpd = _CrowPanelHTTPServer((self.host, self._requested_port), _CrowPanelHandler, self)
         self.port = int(self._httpd.server_port)
         self._thread = threading.Thread(
@@ -1295,9 +1329,18 @@ def start_crowpanel_bridge(
 ) -> CrowPanelBridge:
     """Create, start, and return a CrowPanelBridge attached to the OpenBridge server."""
     bridge = CrowPanelBridge(server, host=host, port=port, token=token).start()
-    print(
-        f"[CrowPanelBridge] Listening on {bridge.host}:{bridge.port} "
-        f"(token={'set' if bridge.token else 'missing'}, crowpanel_ip={bridge.crowpanel_ip or 'auto'})",
-        flush=True,
-    )
+    if bridge.listening:
+        print(
+            f"[CrowPanelBridge] Listening on {bridge.host}:{bridge.port} "
+            f"(token from {bridge.token_source}, crowpanel_ip={bridge.crowpanel_ip or 'auto'}"
+            f"{', other clients refused' if bridge.client_ip_locked else ''}). Plain HTTP: the token is "
+            f"readable on the LAN.",
+            flush=True,
+        )
+    else:
+        print(
+            "[CrowPanelBridge] No LAN listener: no token configured. Set OPENBRIDGE_CROWPANEL_TOKEN (or the vault "
+            "entry crowpanel-bridge-token) to the panel's ob_hub_token to let the panel connect.",
+            flush=True,
+        )
     return bridge

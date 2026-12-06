@@ -1,0 +1,200 @@
+"""Slow-client limits shared by OpenBridge's stdlib HTTP servers (no dependency).
+
+`ThreadingHTTPServer` starts one thread per connection and only offers a per-recv socket
+timeout, so a client that drips one header byte just under that timeout holds a thread for
+ever, and enough of them exhaust the process. Two bounds close that:
+
+- a total deadline for the request line + headers (`HeaderDeadline`): one reaper thread per
+  server shuts down connections whose headers are not complete in time; the handler then
+  refuses the truncated request instead of acting on it;
+- a cap on concurrent connections (`GuardedServerMixin.max_connections`). When it is reached,
+  the connection that has waited longest for its headers is cut to make room (a real client
+  sends its headers in milliseconds, so the cut one is a slow client); only when every held
+  connection is past its headers is the new one closed, before any thread is started.
+
+Bodies keep their own total deadline (`read_body`), as `src/server.py` already does.
+"""
+from __future__ import annotations
+
+import socket
+import threading
+import time
+
+
+class HeaderDeadline:
+    """Shuts down sockets whose request headers are not complete `seconds` after arming."""
+
+    POLL_S = 0.25
+
+    def __init__(self, seconds: float, clock=time.monotonic):
+        self.seconds = float(seconds)
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._armed: dict = {}
+        self._fired: set = set()
+        self._thread: threading.Thread | None = None
+        self.expired = 0                 # connections cut by the deadline since start
+        self.evicted = 0                 # connections cut to make room under the connection cap
+
+    def arm(self, sock) -> None:
+        with self._lock:
+            self._fired.discard(sock)
+            self._armed[sock] = self._clock() + self.seconds
+            if self._thread is None:     # the reaper only runs while something is armed
+                self._thread = threading.Thread(target=self._run, name='http-header-deadline', daemon=True)
+                self._thread.start()
+
+    def disarm(self, sock) -> bool:
+        """Stop watching `sock`. False when the deadline already fired for it."""
+        with self._lock:
+            self._armed.pop(sock, None)
+            if sock in self._fired:
+                self._fired.discard(sock)
+                return False
+            return True
+
+    def fired(self, sock) -> bool:
+        with self._lock:
+            return sock in self._fired
+
+    def forget(self, sock) -> None:
+        with self._lock:
+            self._armed.pop(sock, None)
+            self._fired.discard(sock)
+
+    def evict_oldest(self) -> bool:
+        """Cut the armed socket that has waited longest. False when nothing is waiting for headers."""
+        with self._lock:
+            if not self._armed:
+                return False
+            sock = min(self._armed, key=self._armed.get)
+            del self._armed[sock]
+            self._fired.add(sock)
+            self.evicted += 1
+        try:
+            sock.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+        return True
+
+    def _run(self) -> None:
+        while True:
+            time.sleep(self.POLL_S)
+            now = self._clock()
+            late = []
+            with self._lock:
+                if not self._armed:
+                    self._thread = None
+                    return
+                for sock, deadline in list(self._armed.items()):
+                    if now >= deadline:
+                        late.append(sock)
+                        del self._armed[sock]
+                        self._fired.add(sock)
+                self.expired += len(late)
+            for sock in late:
+                try:
+                    sock.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
+
+
+class GuardedServerMixin:
+    """Put before ThreadingHTTPServer in the bases. Pair with GuardedHandlerMixin."""
+
+    max_connections = 128
+    header_deadline_s = 10.0
+    request_queue_size = 128     # listen backlog (stdlib default 5): a burst of connects is not dropped
+
+    def _guard(self):
+        guard = self.__dict__.get('_http_guard')
+        if guard is None:
+            guard = (threading.BoundedSemaphore(self.max_connections), HeaderDeadline(self.header_deadline_s))
+            self.__dict__.setdefault('_http_guard', guard)
+            guard = self.__dict__['_http_guard']
+        return guard
+
+    @property
+    def connections_refused(self) -> int:
+        return self.__dict__.get('_connections_refused', 0)
+
+    @property
+    def headers_expired(self) -> int:
+        return self._guard()[1].expired
+
+    @property
+    def slow_clients_evicted(self) -> int:
+        return self._guard()[1].evicted
+
+    def process_request(self, request, client_address):
+        sem, deadline = self._guard()
+        if not sem.acquire(blocking=False):
+            # Full: cut the slowest header sender and wait (briefly) for its thread to free the slot.
+            if not (deadline.evict_oldest() and sem.acquire(timeout=1.0)):
+                self.__dict__['_connections_refused'] = self.connections_refused + 1
+                self.shutdown_request(request)
+                return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            sem.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        sem, deadline = self._guard()
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            deadline.forget(request)
+            sem.release()
+
+    def guard_arm(self, sock) -> None:
+        self._guard()[1].arm(sock)
+
+    def guard_disarm(self, sock) -> bool:
+        return self._guard()[1].disarm(sock)
+
+    def guard_fired(self, sock) -> bool:
+        return self._guard()[1].fired(sock)
+
+
+class GuardedHandlerMixin:
+    """Put before BaseHTTPRequestHandler in the bases: arms the header deadline for every request
+    on the connection (keep-alive included) and refuses a request whose headers were cut short."""
+
+    def handle_one_request(self):
+        arm = getattr(self.server, 'guard_arm', None)
+        if arm is not None:
+            arm(self.connection)
+        try:
+            return super().handle_one_request()
+        except OSError:
+            fired = getattr(self.server, 'guard_fired', None)
+            if fired is None or not fired(self.connection):
+                raise
+            self.close_connection = True   # we cut it (Windows may raise instead of returning EOF): stay quiet
+
+    def parse_request(self):
+        ok = super().parse_request()
+        disarm = getattr(self.server, 'guard_disarm', None)
+        if disarm is not None and not disarm(self.connection):
+            self.close_connection = True
+            return False
+        return ok
+
+
+def read_body(rfile, length: int, total_s: float) -> bytes:
+    """Read exactly `length` bytes within `total_s` seconds in total (TimeoutError), or ValueError on EOF."""
+    deadline = time.monotonic() + total_s
+    chunks = []
+    remaining = length
+    read1 = getattr(rfile, 'read1', None)
+    while remaining > 0:
+        if time.monotonic() >= deadline:
+            raise TimeoutError('Request body too slow')
+        chunk = read1(min(remaining, 65536)) if read1 is not None else rfile.read(min(remaining, 4096))
+        if not chunk:
+            raise ValueError('client closed mid-body')
+        chunks.append(chunk)
+        remaining -= len(chunk)
+    return b''.join(chunks)
