@@ -147,7 +147,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(415, {'error': 'JSON required'})
         try:
             lengths = _header_all(self.headers, 'Content-Length')
-            cap = (MAX_BODY_TRANSCRIBE_BYTES if self.path in ('/api/v2/voice/transcribe', '/api/v2/voice/oracle')
+            cap = (MAX_BODY_TRANSCRIBE_BYTES if self.path in ('/api/v2/voice/transcribe', '/api/v2/voice/oracle', '/api/v2/crowpanel/ask')
                    else MAX_BODY_MANIFEST_BYTES if self.path.startswith(('/api/v2/manifests/', '/api/v2/workflows/'))
                    else MAX_BODY_BYTES)
             if len(lengths) != 1 or _header_one(self.headers, 'Transfer-Encoding'):
@@ -967,6 +967,10 @@ def main():
     parser.add_argument('--glimmer',action='store_true',help='With --local-meta: use pinned Meta Muse Glimmer (open weights, local GPU/CPU) instead of Llama 3.2 3B')
     parser.add_argument('--agent',action='store_true',help='Enable the consent-gated physical agent (requires --local-meta)')
     parser.add_argument('--windows-bridge',action='store_true',help='Accept one BridgeWindows agent on the LAN interface (read-only allowlist). Key: vault entry windows-bridge-psk or OPENBRIDGE_WINDOWS_PSK')
+    parser.add_argument('--crowpanel-bridge',action='store_true',default=True,help='Expose the authenticated LAN bridge for Elecrow CrowPanel Advance 4.3" (default: enabled; use --no-crowpanel-bridge to disable)')
+    parser.add_argument('--no-crowpanel-bridge',dest='crowpanel_bridge',action='store_false',help='Disable the Elecrow CrowPanel LAN bridge')
+    parser.add_argument('--crowpanel-port',type=int,default=18799,help='Port for --crowpanel-bridge (default: 18799)')
+    parser.add_argument('--crowpanel-token',default=None,help='Shared token for --crowpanel-bridge (fallback: OPENBRIDGE_CROWPANEL_TOKEN, vault crowpanel-bridge-token, or random)')
     parser.add_argument('--local-meta',action='store_true',help='Use the pinned private CPU-local Meta model; never falls back to cloud')
     args = parser.parse_args()
     broker = None
@@ -977,7 +981,26 @@ def main():
         print(f'Listening on {args.host}:{args.port}. Only requests addressed to 127.0.0.1:{args.port} are answered; '
               'publish the port on the host loopback only (docker run -p 127.0.0.1:18765:18765).', flush=True)
     host = '127.0.0.1' if args.host == 'localhost' else args.host
-    with owner_server(args.port, broker=broker, agent=args.agent, host=host) as server:
+    from contextlib import contextmanager
+
+    @contextmanager
+    def _crowpanel_lifecycle(srv):
+        bridge = None
+        enabled = args.crowpanel_bridge and os.environ.get('OPENBRIDGE_CROWPANEL_BRIDGE', '1') != '0'
+        if enabled:
+            try:
+                from src.runtime.crowpanel_bridge import start_crowpanel_bridge
+                bridge = start_crowpanel_bridge(srv, port=args.crowpanel_port, token=args.crowpanel_token)
+                srv.crowpanel_bridge = bridge
+            except OSError as exc:
+                print(f'[CrowPanelBridge] Disabled (port {args.crowpanel_port} unavailable: {exc})', flush=True)
+        try:
+            yield bridge
+        finally:
+            if bridge is not None:
+                bridge.stop()
+
+    with owner_server(args.port, broker=broker, agent=args.agent, host=host) as server, _crowpanel_lifecycle(server):
         if args.windows_bridge:
             server.windows_bridge=start_windows_bridge()
         from src.runtime import command_drain

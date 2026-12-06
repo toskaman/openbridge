@@ -89,6 +89,7 @@
   const C = {
     loading: false, error: '', demo: false, screens: [], devices: [], skills: {}, data: { max_buttons: 12 }, sdata: new Map(),
     screen: '', profile: '', saving: 0, savedAt: 0, dragFrom: null, look: LOOK_DEFAULT, previewPage: null,
+    crowpanel: null, crowpanelPrompt: '', crowpanelReply: '', crowpanelBusy: false, crowpanelListening: false,
   };
   let root, ctx = {};
 
@@ -134,6 +135,7 @@
       C.modules = await get('/api/v2/companion_modules').catch(() => null);
       C.engoWatch = await get('/api/v2/engo_watch_controls').catch(() => null);
       C.updates = await get('/api/v2/companion/updates').catch(() => null);
+      C.crowpanel = await get('/api/v2/crowpanel/status').catch(() => null);
     } catch (e) { C.error = 'Could not load your controls: ' + e.message; }
     C.loading = false; pickDefaults(); paint();
   }
@@ -889,6 +891,78 @@
         h('input', { type: 'checkbox', checked: !!s.modules[name] || null, onchange: e => setModule(name, e.target.checked) }),
         h('span', { text: defs[name] }))) : null);
   }
+  // ---------- Elecrow CrowPanel 4.3" Hub ----------
+  async function askCrowPanel(text) {
+    const q = String(text || '').trim();
+    if (!q || C.crowpanelBusy) return;
+    C.crowpanelBusy = true; C.crowpanelPrompt = q; paint();
+    try {
+      const r = await post('/api/v2/crowpanel/ask', { text: q });
+      C.crowpanelReply = r.reply || (r.ok ? 'Done' : 'Error');
+      C.crowpanel = await get('/api/v2/crowpanel/status').catch(() => C.crowpanel);
+    } catch (e) { C.crowpanelReply = e.message; }
+    C.crowpanelBusy = false; paint();
+  }
+  async function execCrowPanel(deviceKey, primitiveId, params) {
+    if (C.crowpanelBusy) return;
+    C.crowpanelBusy = true; paint();
+    try {
+      const r = await post('/api/v2/crowpanel/execute', { device_key: deviceKey, primitive_id: primitiveId, params: params || {} });
+      C.crowpanelReply = r.message || r.state || 'Executed';
+      C.crowpanel = await get('/api/v2/crowpanel/status').catch(() => C.crowpanel);
+    } catch (e) { C.crowpanelReply = e.message; }
+    C.crowpanelBusy = false; paint();
+  }
+  function dictateCrowPanel() {
+    const SR = global.SpeechRecognition || global.webkitSpeechRecognition;
+    if (!SR) { C.crowpanelReply = 'Browser speech recognition unavailable here'; paint(); return; }
+    try {
+      const rec = new SR();
+      rec.lang = (navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr-FR' : 'en-US';
+      rec.interimResults = false; rec.maxAlternatives = 1;
+      C.crowpanelListening = true; paint();
+      rec.onresult = (ev) => {
+        const txt = ((ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript) || '').trim();
+        C.crowpanelListening = false;
+        if (txt) C.crowpanelPrompt = txt;
+        paint();
+      };
+      rec.onerror = (ev) => { C.crowpanelListening = false; C.crowpanelReply = String(ev.error || 'Voice error'); paint(); };
+      rec.onend = () => { if (C.crowpanelListening) { C.crowpanelListening = false; paint(); } };
+      rec.start();
+    } catch (e) { C.crowpanelListening = false; C.crowpanelReply = e.message; paint(); }
+  }
+  function crowpanelHubPanel() {
+    if (C.demo || !C.crowpanel || !C.crowpanel.enabled) return null;
+    const hub = C.crowpanel.hub || { devices: [], device_count: 0 };
+    const devs = (hub.devices || []).slice(0, 6);
+    const meta = C.crowpanel.crowpanel_ip ? `CrowPanel ${C.crowpanel.crowpanel_ip} · Port ${C.crowpanel.port} · ${hub.device_count || 0} devices`
+      : `Bridge port ${C.crowpanel.port} · ${hub.device_count || 0} devices`;
+    return h('section', { class: 'panel cx-crowpanel', 'data-crowpanel-hub': '1' },
+      h('div', { class: 'cx-preview-head' },
+        h('div', {}, h('h2', { text: 'Elecrow CrowPanel 4.3" Hub' }), h('p', { class: 'muted small', text: 'Push custom buttons or answers directly to your CrowPanel touchscreen.' })),
+        h('span', { class: 'cx-chip', text: meta })),
+      h('div', { class: 'row wrap' },
+        h('input', { id: 'cx-crow-input', type: 'text', value: C.crowpanelPrompt, placeholder: 'Ask or request CrowPanel buttons',
+          oninput: e => { C.crowpanelPrompt = e.target.value; },
+          onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); askCrowPanel(C.crowpanelPrompt); } } }),
+        h('button', { type: 'button', class: 'ghost small', disabled: C.crowpanelBusy || null, onclick: dictateCrowPanel }, C.crowpanelListening ? 'Listening…' : 'Dictate'),
+        h('button', { type: 'button', class: 'primary small', disabled: C.crowpanelBusy || null, onclick: () => askCrowPanel(C.crowpanelPrompt) }, 'Send to CrowPanel')),
+      h('div', { class: 'row wrap' },
+        h('button', { type: 'button', class: 'ghost small', disabled: C.crowpanelBusy || null,
+          onclick: () => askCrowPanel("met moi tout les boutons pour controler l'aspirateur, la TV, le PC, mon telephone, des lumieres") }, 'Vacuum + TV + PC + Phone + Lights'),
+        h('button', { type: 'button', class: 'ghost small', disabled: C.crowpanelBusy || null, onclick: () => askCrowPanel('remets tout') }, 'Show all devices'),
+        h('button', { type: 'button', class: 'ghost small', disabled: C.crowpanelBusy || null, onclick: () => askCrowPanel('scan') }, 'Scan LAN'),
+        h('button', { type: 'button', class: 'ghost small', disabled: C.crowpanelBusy || null, onclick: () => load() }, 'Refresh Hub')),
+      C.crowpanelReply ? h('p', { class: 'muted small', role: 'status', text: C.crowpanelReply }) : null,
+      devs.length ? h('div', { class: 'cx-crow-grid' },
+        devs.map(d => h('div', { class: 'cx-crow-dev' },
+          h('strong', { text: `${d.name} (${d.category || 'device'})` }),
+          h('div', { class: 'row wrap' }, (d.actions || []).slice(0, 4).map(a =>
+            h('button', { type: 'button', class: 'ghost small', disabled: C.crowpanelBusy || null,
+              onclick: () => execCrowPanel(d.key, a.primitive_id, a.params) }, a.label)))))) : null);
+  }
+
   function emptyState() {
     return h('section', { class: 'cx-empty panel cx-noscreen' },
       h('span', { class: 'cx-big-ico' }, icon('watch')),
@@ -905,9 +979,10 @@
     statusEl = null;
     const banner = C.demo ? h('p', { class: 'mode-banner sim', role: 'status' }, h('strong', { text: 'SIMULATED DEMO' }), ' A demo watch and TV. Nothing is saved or sent to a real device.') : null;
     const error = C.error ? h('p', { class: 'mode-banner bad', role: 'alert' }, C.error, ' ', h('button', { type: 'button', class: 'link-btn', onclick: () => { C.error = ''; paint(); } }, 'Dismiss')) : null;
+    const crow = crowpanelHubPanel();
     if (C.loading && !C.screens.length) { root.replaceChildren(h('p', { class: 'muted', text: 'Loading your screens…' })); return; }
-    if (!C.screens.length) { root.replaceChildren(...[banner, error, emptyState()].filter(Boolean)); return; }
-    root.replaceChildren(...[banner, error,
+    if (!C.screens.length) { root.replaceChildren(...[banner, error, crow, emptyState()].filter(Boolean)); return; }
+    root.replaceChildren(...[banner, error, crow,
       h('div', { class: 'cx-layout' }, screenList(),
         h('div', { class: 'cx-main' }, profileBar(), h('div', { class: 'cx-work' }, editor(), preview())))].filter(Boolean));
     if (focusId) { const f = document.getElementById(focusId); if (f) f.focus({ preventScroll: true }); }

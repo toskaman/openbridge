@@ -1483,5 +1483,60 @@
   "status": "VERIFIED",
   "test_id": "crowpanel-43-features-05dec",
   "test_utc": "2026-12-05T22:49:10Z"
+ },
+ {
+  "commit_sha": "b627ba3c6a0d481f600d58d542ea05dbd0d165f1",
+  "device_alias": "Elecrow CrowPanel Advance 4.3-inch HMI (ESP32-S3)",
+  "environment": "REAL_HARDWARE",
+  "evidence": [
+   "docs/evidence/elecrow-crowpanel-43-04dec.md",
+   "docs/partners/ELECROW.md",
+   "docs/partners/elecrow/crowpanel-43.yaml"
+  ],
+  "independent_oracle": "ESPHome UART serial logs (content-length 2024 JSON) + independent CrowPanel REST read-back (/light/Backlight 115->255, /text/OpenBridge Message)",
+  "integration": "HOST_APP_ADAPTER",
+  "limitations": [
+   "Day 1 verification only (1 day); >= 2 days required for Verified-Device badge",
+   "ESP32-H2 wireless module deferred (Matter/Thread Planned)"
+  ],
+  "operations": [
+   "ESPHome 2026.11.2 IDF 5.5.6 flash + SNTP sync + 4-tab LVGL OpenBridge Hub UI",
+   "esphome_light bounded_discovery discovered crowpanel-43 among 22 LAN devices",
+   "CrowPanel -> OpenBridge POST /crowpanel/scan (2024B) + non-blocking GET /crowpanel/hub (2001B)",
+   "OpenBridge -> CrowPanel esphome_light_setting brightness 45->100 VERIFIED + push_message read-back OK"
+  ],
+  "platform": "ESP32-S3 + ESPHome 2026.11.2 LVGL + OpenBridge CrowPanelBridge",
+  "public_device_id": "crowpanel-advance-43-01",
+  "status": "VERIFIED",
+  "test_id": "crowpanel-43-bidirectional-hub-day1",
+  "test_utc": "2026-12-04T21:38:36Z"
+ },
+ {
+  "commit_sha": "b627ba3c6a0d481f600d58d542ea05dbd0d165f1",
+  "device_alias": "Elecrow CrowPanel Advance 4.3-inch HMI (ESP32-S3)",
+  "environment": "REAL_HARDWARE",
+  "evidence": [
+   "docs/evidence/elecrow-crowpanel-43-04dec.md",
+   "docs/partners/ELECROW.md",
+   "docs/partners/elecrow/crowpanel-43.yaml"
+  ],
+  "independent_oracle": "CrowPanel REST read-back (/light/Backlight brightness=64 at 25%, /text/OpenBridge Message = VERIFIED) + ESPHome heap/PSRAM telemetry (Free Heap 209424B, Free PSRAM 7168256B)",
+  "integration": "HOST_APP_ADAPTER",
+  "limitations": [
+   "2 real-hardware runs recorded on same UTC day (2026-12-04); >= 1 run on a 2nd distinct UTC day required for Verified-Device badge",
+   "ESP32-H2 wireless module deferred (Matter/Thread Planned)"
+  ],
+  "operations": [
+   "Stable LVGL firmware persistence verification (16MHz pclk, 100kHz I2C GT911, 25% brightness persisted across reboot)",
+   "OpenBridge autostart CrowPanelBridge + /api/v2/crowpanel/{status,ask,execute} Web UI verification",
+   "LAN mDNS/SSDP discovery (3 devices in 7.91s) + filtered UI composer prompt + Oracle math push",
+   "Local offline STT (facebook/mms-1b-all) French TTS audio -> /api/v2/crowpanel/ask transcription",
+   "/api/v2/crowpanel/execute brightness 50% -> 25% restore verified via CrowPanel REST read-back"
+  ],
+  "platform": "ESP32-S3 + ESPHome 2026.11.2 LVGL + OpenBridge WebUI v2 + CrowPanelBridge + stt_local",
+  "public_device_id": "crowpanel-advance-43-01",
+  "status": "VERIFIED",
+  "test_id": "crowpanel-43-persistence-webui-voice-run2",
+  "test_utc": "2026-12-04T23:16:38Z"
  }
 ]

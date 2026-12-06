@@ -14,6 +14,7 @@ def main():
     parser.add_argument('--local-meta', action='store_true', help='Enable the pinned main-app local Glimmer broker; no cloud fallback')
     parser.add_argument('--agent', action='store_true', help='Enable existing consent-gated agent; requires --local-meta')
     parser.add_argument('--glimmer-cpu-v2', action='store_true', help='Configure Forge proposals on the existing isolated CPU Meta service; no automatic inference')
+    parser.add_argument('--no-crowpanel-bridge', action='store_true', help='Disable the Elecrow CrowPanel Advance 4.3 LAN bridge')
     args = parser.parse_args()
     if args.agent and not args.local_meta:
         parser.error('--agent requires --local-meta')
@@ -32,10 +33,20 @@ def main():
     engine = TransactionEngine(private / 'simulated-transactions.sqlite', SimulatedSetting(private / 'simulated-setting.sqlite'))
     with create_server(18765, model_broker=broker, demo_engine=engine,
                        agent_dir=private/'agent' if args.agent else None) as runtime:
+        crowpanel = None
+        if not args.no_crowpanel_bridge and os.environ.get('OPENBRIDGE_CROWPANEL_BRIDGE', '1') != '0':
+            try:
+                from src.runtime.crowpanel_bridge import start_crowpanel_bridge
+                crowpanel = start_crowpanel_bridge(runtime)
+                runtime.crowpanel_bridge = crowpanel
+            except OSError as exc:
+                print(f'[CrowPanelBridge] Disabled (port 18799 unavailable: {exc})', flush=True)
         manager = WorkspaceManager(reader(runtime), planner)
         try:
             workspace = create_workspace_server(18767, manager)
         except Exception:
+            if crowpanel is not None:
+                crowpanel.stop()
             manager.close()
             raise
         with workspace:
@@ -48,6 +59,8 @@ def main():
             except KeyboardInterrupt:
                 pass
             finally:
+                if crowpanel is not None:
+                    crowpanel.stop()
                 workspace.shutdown()
                 worker.join(timeout=2)
 

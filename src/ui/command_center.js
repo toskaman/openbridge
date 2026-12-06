@@ -61,7 +61,7 @@
     'Start my vacuum',
     'Set living room TV volume to 10',
   ];
-  let tiers = null, quality = 'auto', cloudConsent = false, running = false;
+  let tiers = null, quality = 'auto', cloudConsent = false, running = false, crowpanelInfo = null;
 
   function el(tag, text, cls) {
     const n = document.createElement(tag);
@@ -172,7 +172,15 @@
     mic.title = t(canMic ? 'micReady' : 'micDenied');
     mic.setAttribute('aria-label', mic.title);
     mic.onclick = () => toggleMic(input, mic);
-    form.append(input, mic, ask);
+    const askCrow = crowpanelInfo && crowpanelInfo.enabled ? el('button', 'CrowPanel', 'ghost') : null;
+    if (askCrow) {
+      askCrow.type = 'button';
+      askCrow.title = 'Send directly to Elecrow CrowPanel 4.3';
+      askCrow.onclick = () => runCrowPanel(input.value);
+      form.append(input, mic, ask, askCrow);
+    } else {
+      form.append(input, mic, ask);
+    }
     root.append(form);
 
     const sug = el('div', undefined, 'ask-suggest');
@@ -248,6 +256,9 @@
       const dev = el('a', 'Check my devices', 'button ghost small'); dev.href = '#/devices';
       row.append(dev);
       if (CREATE_RX.test(text)) { const st = el('a', 'Build it in the Studio', 'button primary small'); st.href = studioLink(text); row.append(st); }
+      if (crowpanelInfo && crowpanelInfo.enabled) {
+        const cp = el('button', 'Send to CrowPanel', 'button ghost small'); cp.type = 'button'; cp.onclick = () => runCrowPanel(text); row.append(cp);
+      }
       card.append(row);
     } else {
       card.className = 'ask-card bad';
@@ -399,6 +410,29 @@
     } catch { /* silent: speech is a courtesy, never load-bearing */ }
   }
 
+  async function runCrowPanel(text) {
+    const clean = String(text || '').trim();
+    if (!clean) return;
+    stages().replaceChildren();
+    const box = resultBox();
+    const card = el('div', undefined, 'ask-card');
+    card.append(el('h3', 'CrowPanel 4.3"'), el('p', 'Sending to Elecrow CrowPanel…', 'muted'));
+    box.append(card);
+    try {
+      const res = await post('/api/v2/crowpanel/ask', { text: clean });
+      card.replaceChildren(el('h3', 'CrowPanel 4.3"'));
+      kv(card, 'outcome', res.reply || (res.ok ? 'Sent' : 'Failed'));
+      if (res.mode) kv(card, 'skill', `crowpanel:${res.mode}`);
+      if (res.hub && Array.isArray(res.hub.devices)) {
+        kv(card, 'devices', res.hub.devices.slice(0, 6).map(d => d.name).join(', ') || 'none');
+      }
+      if (res.ok) pushRecent(clean, 'crowpanel', res.mode || 'sent');
+    } catch (e) {
+      card.className = 'ask-card bad';
+      card.replaceChildren(el('h3', t('error')), el('p', e.message));
+    }
+  }
+
   async function run(text, force) {
     if (running || !text.trim()) return;
     if (!force && CREATE_RX.test(text)) {
@@ -409,8 +443,12 @@
         el('p', 'You are asking for controls of one device on another screen. The Capability Studio finds the devices, previews the controls and installs nothing until you approve.'));
       const row = el('div', undefined, 'ask-actions');
       const go = el('a', 'Open in the Studio', 'button primary small'); go.href = studioLink(text);
+      const cpBtn = crowpanelInfo && crowpanelInfo.enabled ? el('button', 'Send to CrowPanel', 'ghost small') : null;
+      if (cpBtn) { cpBtn.type = 'button'; cpBtn.onclick = () => runCrowPanel(text); }
       const anyway = el('button', 'Ask the model anyway', 'ghost small'); anyway.type = 'button'; anyway.onclick = () => run(text, true);
-      row.append(go, anyway); card.append(row, el('small', 'Recognised by OpenBridge wording rules, not by a model.', 'muted'));
+      if (cpBtn) row.append(go, cpBtn, anyway);
+      else row.append(go, anyway);
+      card.append(row, el('small', 'Recognised by OpenBridge wording rules, not by a model.', 'muted'));
       box.append(card);
       return;
     }
@@ -496,6 +534,7 @@
   async function boot() {
     render();
     try { tiers = await req('/api/v2/command/tiers'); } catch { tiers = null; }
+    try { crowpanelInfo = await req('/api/v2/crowpanel/status'); } catch { crowpanelInfo = null; }
     render();
     const nav = document.getElementById('ask-nav');
     if (nav) nav.onclick = () => {

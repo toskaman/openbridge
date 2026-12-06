@@ -1,0 +1,3832 @@
+esphome:
+  name: crowpanel-43
+  friendly_name: "CrowPanel Advance 4.3"
+  on_boot:
+    - priority: 850
+      then:
+        - lambda: |-
+            vTaskDelay(pdMS_TO_TICKS(100));
+            uint8_t wake_cmd = 250;
+            id(bus_a)->write(0x30, &wake_cmd, 1);
+            vTaskDelay(pdMS_TO_TICKS(100));
+    - priority: -100
+      then:
+        - delay: 300ms
+        - script.execute: sync_display_visibility
+        - script.execute: sync_openbridge_msg
+        - script.execute: sync_telemetry
+        - script.execute: sync_clock
+        - script.execute: apply_accent_theme
+        - script.execute: sync_settings_ui
+
+esp32:
+  board: esp32-s3-devkitc-1
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+  hardware_uart: UART0
+  level: INFO
+
+api:
+  reboot_timeout: 0s
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  reboot_timeout: 0s
+  ap:
+    ssid: "CrowPanel-43-Fallback"
+  on_connect:
+    - script.execute: update_wifi_badge
+    - delay: 600ms
+    - if:
+        condition:
+          lambda: 'return id(ob_hub_json).empty();'
+        then:
+          - script.execute: ob_hub_refresh
+  on_disconnect:
+    - script.execute: update_wifi_badge
+
+web_server:
+  port: 80
+  version: 3
+
+i2c:
+  id: bus_a
+  sda: GPIO15
+  scl: GPIO16
+  scan: true
+  frequency: 100kHz
+
+safe_mode:
+
+http_request:
+  id: http_req
+  timeout: 12s
+  verify_ssl: false
+
+debug:
+  update_interval: 30s
+
+time:
+  - platform: sntp
+    id: sntp_time
+    timezone: "CET-1CEST,M3.5.0,M10.5.0/3"
+
+globals:
+  - id: is_asleep
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+  - id: saved_brightness
+    type: float
+    restore_value: false
+    initial_value: '1.0'
+  - id: ob_hub_json
+    type: std::string
+    restore_value: false
+    initial_value: '""'
+  - id: ob_exec_body
+    type: std::string
+    restore_value: false
+    initial_value: '""'
+  - id: ob_sel_dev
+    type: int
+    restore_value: false
+    initial_value: '0'
+  - id: ob_exec_busy
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+
+interval:
+  - interval: 5s
+    then:
+      - if:
+          condition:
+            lambda: |-
+              if (id(is_asleep) || !id(backlight).current_values.is_on()) return false;
+              if (!id(screen_timeout).has_state()) return false;
+              const auto opt = id(screen_timeout).current_option();
+              uint32_t timeout_ms = 0;
+              if (opt == std::string("30s")) timeout_ms = 30000;
+              else if (opt == std::string("1m")) timeout_ms = 60000;
+              else if (opt == std::string("5m")) timeout_ms = 300000;
+              else if (opt == std::string("10m")) timeout_ms = 600000;
+              else return false;
+              return lv_disp_get_inactive_time(nullptr) >= timeout_ms;
+          then:
+            - lambda: |-
+                id(saved_brightness) = id(backlight).current_values.get_brightness();
+                id(is_asleep) = true;
+                float idle_lvl = id(idle_brightness).has_state() ? (id(idle_brightness).state / 100.0f) : 0.05f;
+                uint8_t val = (idle_lvl <= 0.005f) ? 245 : (uint8_t) roundf((1.0f - idle_lvl) * 240.0f);
+                id(bus_a)->write(0x30, &val, 1);
+            - lvgl.widget.show: wake_overlay
+  - interval: 15s
+    then:
+      - script.execute: sync_clock
+      - script.execute: sync_telemetry
+
+script:
+  - id: update_wifi_badge
+    mode: restart
+    then:
+      - if:
+          condition:
+            wifi.connected:
+          then:
+            - lvgl.widget.update:
+                id: wifi_pill
+                bg_color: 0x0B2922
+                border_color: 0x10B981
+            - lvgl.widget.update:
+                id: wifi_dot
+                bg_color: 0x10B981
+            - lvgl.label.update:
+                id: lbl_wifi
+                text_color: 0x10B981
+                text: !lambda |-
+                  char buf[64];
+                  std::string ip = id(wifi_ip).has_state() ? id(wifi_ip).state : "Connected";
+                  if (id(wifi_rssi).has_state() && !std::isnan(id(wifi_rssi).state)) {
+                    snprintf(buf, sizeof(buf), "%s • %.0f dBm", ip.c_str(), id(wifi_rssi).state);
+                  } else {
+                    snprintf(buf, sizeof(buf), "%s • -- dBm", ip.c_str());
+                  }
+                  return std::string(buf);
+          else:
+            - lvgl.widget.update:
+                id: wifi_pill
+                bg_color: 0x162235
+                border_color: 0x334155
+            - lvgl.widget.update:
+                id: wifi_dot
+                bg_color: 0xF59E0B
+            - lvgl.label.update:
+                id: lbl_wifi
+                text_color: 0x94A3B8
+                text: "WiFi: connecting..."
+
+  - id: identify_pulse
+    mode: restart
+    then:
+      - logger.log: "OpenBridge Identify Pulse triggered"
+      - lvgl.label.update:
+          id: lbl_identify
+          text: "PULSING..."
+          text_color: 0x070B14
+      - lvgl.widget.update:
+          id: btn_identify
+          bg_color: 0x00E5FF
+          border_color: 0x38BDF8
+      - repeat:
+          count: 3
+          then:
+            - lvgl.widget.update:
+                id: header_bar
+                border_color: 0x00E5FF
+            - lvgl.widget.update:
+                id: card_backlight
+                border_color: 0x00E5FF
+            - lvgl.widget.update:
+                id: card_controls
+                border_color: 0x00E5FF
+            - lvgl.widget.update:
+                id: orb_outer
+                bg_opa: 45%
+                border_opa: 100%
+            - delay: 220ms
+            - lvgl.widget.update:
+                id: header_bar
+                border_color: 0x1E293B
+            - lvgl.widget.update:
+                id: card_backlight
+                border_color: 0x1E293B
+            - lvgl.widget.update:
+                id: card_controls
+                border_color: 0x1E293B
+            - lvgl.widget.update:
+                id: orb_outer
+                bg_opa: 15%
+                border_opa: 50%
+            - delay: 180ms
+      - lvgl.widget.update:
+          id: btn_identify
+          bg_color: 0x162235
+          border_color: 0x38BDF8
+      - lvgl.label.update:
+          id: lbl_identify
+          text: "Identify Pulse"
+          text_color: 0x38BDF8
+
+  - id: sync_clock
+    then:
+      - lvgl.label.update:
+          id: lbl_clock
+          text: !lambda |-
+            auto now = id(sntp_time).now();
+            if (now.is_valid()) {
+              return now.strftime("%H:%M");
+            }
+            return std::string("--:--");
+
+  - id: sync_openbridge_msg
+    then:
+      - lvgl.label.update:
+          id: lbl_ob_msg
+          text: !lambda |-
+            if (id(openbridge_msg).has_state() && !id(openbridge_msg).state.empty()) {
+              return id(openbridge_msg).state;
+            }
+            return std::string("OpenBridge Ready");
+      - lvgl.label.update:
+          id: lbl_ob_endpoint
+          text: !lambda |-
+            std::string host = "crowpanel-43.local";
+            if (id(wifi_ip).has_state() && !id(wifi_ip).state.empty() && id(wifi_ip).state != "0.0.0.0") {
+              host = id(wifi_ip).state;
+            }
+            return host + " • :80 / :6053";
+
+  - id: sync_telemetry
+    mode: single
+    then:
+      - lvgl.label.update:
+          id: lbl_tel_net
+          text: !lambda |-
+            std::string ssid = (id(wifi_ssid_info).has_state() && !id(wifi_ssid_info).state.empty()) ? id(wifi_ssid_info).state : "--";
+            std::string ip = (id(wifi_ip).has_state() && !id(wifi_ip).state.empty()) ? id(wifi_ip).state : "--";
+            return ssid + " • " + ip;
+      - lvgl.label.update:
+          id: lbl_tel_mac
+          text: !lambda |-
+            if (id(wifi_mac_info).has_state() && !id(wifi_mac_info).state.empty()) {
+              return id(wifi_mac_info).state;
+            }
+            return std::string("--");
+      - lvgl.label.update:
+          id: lbl_tel_mem
+          text: !lambda |-
+            char buf[32];
+            std::string heap_str = "--";
+            std::string psram_str = "--";
+            if (id(sys_free_heap).has_state() && !std::isnan(id(sys_free_heap).state)) {
+              snprintf(buf, sizeof(buf), "%dKB", (int)(id(sys_free_heap).state / 1024.0f));
+              heap_str = buf;
+            }
+            if (id(sys_free_psram).has_state() && !std::isnan(id(sys_free_psram).state)) {
+              snprintf(buf, sizeof(buf), "%dKB", (int)(id(sys_free_psram).state / 1024.0f));
+              psram_str = buf;
+            }
+            return "Heap " + heap_str + " • PSRAM " + psram_str;
+      - lvgl.label.update:
+          id: lbl_tel_cpu
+          text: !lambda |-
+            char tbuf[16];
+            std::string temp_str = "--.-";
+            if (id(sys_cpu_temp).has_state() && !std::isnan(id(sys_cpu_temp).state)) {
+              snprintf(tbuf, sizeof(tbuf), "%.1f", id(sys_cpu_temp).state);
+              temp_str = tbuf;
+            }
+            std::string ver = (id(esphome_ver_info).has_state() && !id(esphome_ver_info).state.empty()) ? id(esphome_ver_info).state : "2026.11.2";
+            return temp_str + " °C • " + ver;
+
+  - id: sync_display_visibility
+    then:
+      - if:
+          condition:
+            switch.is_on: show_card_backlight
+          then:
+            - lvgl.widget.show: card_backlight
+            - lvgl.widget.update:
+                id: sw_ui_backlight
+                state:
+                  checked: true
+          else:
+            - lvgl.widget.hide: card_backlight
+            - lvgl.widget.update:
+                id: sw_ui_backlight
+                state:
+                  checked: false
+      - if:
+          condition:
+            switch.is_on: show_card_controls
+          then:
+            - lvgl.widget.show: card_controls
+            - lvgl.widget.update:
+                id: sw_ui_controls
+                state:
+                  checked: true
+          else:
+            - lvgl.widget.hide: card_controls
+            - lvgl.widget.update:
+                id: sw_ui_controls
+                state:
+                  checked: false
+      - if:
+          condition:
+            switch.is_on: show_card_openbridge
+          then:
+            - lvgl.widget.show: card_openbridge
+            - lvgl.widget.update:
+                id: sw_ui_openbridge
+                state:
+                  checked: true
+          else:
+            - lvgl.widget.hide: card_openbridge
+            - lvgl.widget.update:
+                id: sw_ui_openbridge
+                state:
+                  checked: false
+      - if:
+          condition:
+            switch.is_on: show_card_telemetry
+          then:
+            - lvgl.widget.show: card_telemetry
+            - lvgl.widget.update:
+                id: sw_ui_telemetry
+                state:
+                  checked: true
+          else:
+            - lvgl.widget.hide: card_telemetry
+            - lvgl.widget.update:
+                id: sw_ui_telemetry
+                state:
+                  checked: false
+      - if:
+          condition:
+            switch.is_on: show_header_clock
+          then:
+            - lvgl.widget.show: clock_pill
+            - lvgl.widget.update:
+                id: sw_ui_clock
+                state:
+                  checked: true
+          else:
+            - lvgl.widget.hide: clock_pill
+            - lvgl.widget.update:
+                id: sw_ui_clock
+                state:
+                  checked: false
+      - if:
+          condition:
+            switch.is_on: show_header_orb
+          then:
+            - lvgl.widget.show: orb_group
+            - lvgl.widget.update:
+                id: sw_ui_orb
+                state:
+                  checked: true
+          else:
+            - lvgl.widget.hide: orb_group
+            - lvgl.widget.update:
+                id: sw_ui_orb
+                state:
+                  checked: false
+
+  - id: wake_screen
+    then:
+      - if:
+          condition:
+            lambda: 'return id(is_asleep);'
+          then:
+            - lambda: |-
+                float b = id(backlight).current_values.is_on() ? id(backlight).current_values.get_brightness() : id(saved_brightness);
+                uint8_t val = (b <= 0.005f) ? 245 : (uint8_t) roundf((1.0f - b) * 240.0f);
+                id(bus_a)->write(0x30, &val, 1);
+                id(is_asleep) = false;
+                lv_disp_trig_activity(nullptr);
+            - lvgl.widget.hide: wake_overlay
+
+  - id: select_nav_tab
+    parameters:
+      tab_idx: int
+    then:
+      - lvgl.widget.update:
+          id: btn_nav_home
+          bg_color: 0x0B1220
+          text_color: 0x94A3B8
+      - lvgl.widget.update:
+          id: btn_nav_ob
+          bg_color: 0x0B1220
+          text_color: 0x94A3B8
+      - lvgl.widget.update:
+          id: btn_nav_display
+          bg_color: 0x0B1220
+          text_color: 0x94A3B8
+      - lvgl.widget.update:
+          id: btn_nav_settings
+          bg_color: 0x0B1220
+          text_color: 0x94A3B8
+      - if:
+          condition:
+            lambda: 'return tab_idx == 0;'
+          then:
+            - lvgl.widget.update:
+                id: btn_nav_home
+                bg_color: 0x1E293B
+                text_color: 0x38BDF8
+      - if:
+          condition:
+            lambda: 'return tab_idx == 1;'
+          then:
+            - lvgl.widget.update:
+                id: btn_nav_display
+                bg_color: 0x1E293B
+                text_color: 0x38BDF8
+      - if:
+          condition:
+            lambda: 'return tab_idx == 2;'
+          then:
+            - lvgl.widget.update:
+                id: btn_nav_settings
+                bg_color: 0x1E293B
+                text_color: 0x38BDF8
+      - if:
+          condition:
+            lambda: 'return tab_idx == 3;'
+          then:
+            - lvgl.widget.update:
+                id: btn_nav_ob
+                bg_color: 0x1E293B
+                text_color: 0x00E5FF
+
+  - id: ob_render_hub
+    then:
+      - lambda: |-
+          JsonDocument doc;
+          if (id(ob_hub_json).empty() || deserializeJson(doc, id(ob_hub_json))) {
+            return;
+          }
+          JsonArray devs = doc["devices"].as<JsonArray>();
+          JsonArray packs = doc["packs"].as<JsonArray>();
+          int dev_count = doc["device_count"] | (int)devs.size();
+          const char *last_res = doc["last_result"] | "Synced";
+
+          char hdr_buf[48];
+          snprintf(hdr_buf, sizeof(hdr_buf), "HARDWARE (%d)", dev_count);
+          lv_label_set_text(id(lbl_ob_dev_hdr), hdr_buf);
+
+          char hub_buf[80];
+          snprintf(hub_buf, sizeof(hub_buf), "Live • %d devices • %d packs", dev_count, (int)packs.size());
+          lv_label_set_text(id(lbl_ob_hub_status), hub_buf);
+          lv_obj_set_style_text_color(id(lbl_ob_hub_status), lv_color_hex(0x10B981), LV_PART_MAIN);
+          lv_label_set_text(id(lbl_ob_exec_res), last_res);
+
+          int shown_devs = (int)devs.size();
+          if (shown_devs > 6) shown_devs = 6;
+          if (id(ob_sel_dev) >= shown_devs) id(ob_sel_dev) = 0;
+
+          lv_obj_t *dev_btns[6] = {id(btn_ob_dev_0), id(btn_ob_dev_1), id(btn_ob_dev_2), id(btn_ob_dev_3), id(btn_ob_dev_4), id(btn_ob_dev_5)};
+          lv_obj_t *dev_lbls[6] = {id(lbl_ob_dev_0), id(lbl_ob_dev_1), id(lbl_ob_dev_2), id(lbl_ob_dev_3), id(lbl_ob_dev_4), id(lbl_ob_dev_5)};
+          lv_obj_t *dev_subs[6] = {id(lbl_ob_dev_sub_0), id(lbl_ob_dev_sub_1), id(lbl_ob_dev_sub_2), id(lbl_ob_dev_sub_3), id(lbl_ob_dev_sub_4), id(lbl_ob_dev_sub_5)};
+
+          for (int i = 0; i < 6; i++) {
+            if (i < shown_devs) {
+              JsonObject d = devs[i];
+              lv_obj_set_hidden(dev_btns[i], false);
+              lv_label_set_text(dev_lbls[i], d["name"] | (d["key"] | "device"));
+              lv_label_set_text(dev_subs[i], d["status"] | "ready");
+              bool sel = (i == id(ob_sel_dev));
+              lv_obj_set_style_bg_color(dev_btns[i], lv_color_hex(sel ? 0x162235 : 0x0F172A), LV_PART_MAIN);
+              lv_obj_set_style_border_color(dev_btns[i], lv_color_hex(sel ? 0x00E5FF : 0x1E293B), LV_PART_MAIN);
+            } else {
+              lv_obj_set_hidden(dev_btns[i], true);
+            }
+          }
+
+          lv_obj_t *act_btns[4] = {id(btn_ob_act_0), id(btn_ob_act_1), id(btn_ob_act_2), id(btn_ob_act_3)};
+          lv_obj_t *act_lbls[4] = {id(lbl_ob_act_0), id(lbl_ob_act_1), id(lbl_ob_act_2), id(lbl_ob_act_3)};
+
+          if (shown_devs > 0) {
+            JsonObject sd = devs[id(ob_sel_dev)];
+            const char *sname = sd["name"] | "Device";
+            const char *skey = sd["key"] | "";
+            const char *scat = sd["category"] | "device";
+            const char *sstat = sd["status"] | "ready";
+            lv_label_set_text(id(lbl_ob_sel_name), sname);
+            char meta_buf[96];
+            snprintf(meta_buf, sizeof(meta_buf), "%s • %s • %s", skey, scat, sstat);
+            lv_label_set_text(id(lbl_ob_sel_meta), meta_buf);
+
+            JsonArray acts = sd["actions"].as<JsonArray>();
+            int acnt = (int)acts.size();
+            if (acnt > 4) acnt = 4;
+            for (int a = 0; a < 4; a++) {
+              if (a < acnt) {
+                lv_obj_set_hidden(act_btns[a], false);
+                lv_label_set_text(act_lbls[a], acts[a]["label"] | "Run");
+              } else {
+                lv_obj_set_hidden(act_btns[a], true);
+              }
+            }
+          } else {
+            lv_label_set_text(id(lbl_ob_sel_name), "No device discovered");
+            lv_label_set_text(id(lbl_ob_sel_meta), "Tap Scan to discover LAN hardware");
+            for (int a = 0; a < 4; a++) {
+              lv_obj_set_hidden(act_btns[a], true);
+            }
+          }
+
+          lv_obj_t *pack_btns[4] = {id(btn_ob_pack_0), id(btn_ob_pack_1), id(btn_ob_pack_2), id(btn_ob_pack_3)};
+          lv_obj_t *pack_lbls[4] = {id(lbl_ob_pack_0), id(lbl_ob_pack_1), id(lbl_ob_pack_2), id(lbl_ob_pack_3)};
+          int pcnt = (int)packs.size();
+          if (pcnt > 4) pcnt = 4;
+          for (int p = 0; p < 4; p++) {
+            if (p < pcnt) {
+              lv_obj_set_hidden(pack_btns[p], false);
+              lv_label_set_text(pack_lbls[p], packs[p]["label"] | (packs[p]["id"] | "Pack"));
+            } else {
+              lv_obj_set_hidden(pack_btns[p], true);
+            }
+          }
+
+  - id: ob_select_device
+    parameters:
+      dev_idx: int
+    then:
+      - lambda: 'id(ob_sel_dev) = dev_idx;'
+      - script.execute: ob_render_hub
+
+  - id: ob_hub_refresh
+    mode: single
+    then:
+      - lvgl.label.update:
+          id: lbl_ob_hub_status
+          text: "Syncing OpenBridge Hub..."
+          text_color: 0x38BDF8
+      - http_request.get:
+          id: http_req
+          url: !lambda |-
+            std::string u = id(ob_hub_url).state;
+            while (!u.empty() && u.back() == '/') u.pop_back();
+            return u + "/crowpanel/hub";
+          request_headers:
+            X-OpenBridge-Token: !lambda 'return id(ob_hub_token).state.c_str();'
+          capture_response: true
+          max_response_buffer_size: 4kB
+          on_response:
+            then:
+              - if:
+                  condition:
+                    lambda: 'return response->status_code == 200;'
+                  then:
+                    - lambda: 'id(ob_hub_json) = body;'
+                    - script.execute: ob_render_hub
+                  else:
+                    - lvgl.label.update:
+                        id: lbl_ob_hub_status
+                        text: !lambda |-
+                          char b[40];
+                          snprintf(b, sizeof(b), "Hub HTTP %d", response->status_code);
+                          return std::string(b);
+                        text_color: 0xF59E0B
+          on_error:
+            then:
+              - lvgl.label.update:
+                  id: lbl_ob_hub_status
+                  text: "Hub offline • Check PC IP/Bridge"
+                  text_color: 0xF43F5E
+
+  - id: ob_hub_scan
+    mode: single
+    then:
+      - lvgl.label.update:
+          id: lbl_ob_hub_status
+          text: "Scanning OpenBridge LAN hardware..."
+          text_color: 0x00E5FF
+      - http_request.post:
+          id: http_req
+          timeout: 25s
+          url: !lambda |-
+            std::string u = id(ob_hub_url).state;
+            while (!u.empty() && u.back() == '/') u.pop_back();
+            return u + "/crowpanel/scan";
+          request_headers:
+            X-OpenBridge-Token: !lambda 'return id(ob_hub_token).state.c_str();'
+            Content-Type: "application/json"
+          body: "{}"
+          capture_response: true
+          max_response_buffer_size: 4kB
+          on_response:
+            then:
+              - if:
+                  condition:
+                    lambda: 'return response->status_code == 200;'
+                  then:
+                    - lambda: 'id(ob_hub_json) = body;'
+                    - script.execute: ob_render_hub
+                  else:
+                    - lvgl.label.update:
+                        id: lbl_ob_hub_status
+                        text: !lambda |-
+                          char b[40];
+                          snprintf(b, sizeof(b), "Scan HTTP %d", response->status_code);
+                          return std::string(b);
+                        text_color: 0xF59E0B
+          on_error:
+            then:
+              - lvgl.label.update:
+                  id: lbl_ob_hub_status
+                  text: "Scan failed • Bridge unreachable"
+                  text_color: 0xF43F5E
+
+  - id: ob_post_execute
+    mode: single
+    then:
+      - http_request.post:
+          id: http_req
+          url: !lambda |-
+            std::string u = id(ob_hub_url).state;
+            while (!u.empty() && u.back() == '/') u.pop_back();
+            return u + "/crowpanel/execute";
+          request_headers:
+            X-OpenBridge-Token: !lambda 'return id(ob_hub_token).state.c_str();'
+            Content-Type: "application/json"
+          body: !lambda 'return id(ob_exec_body);'
+          capture_response: true
+          max_response_buffer_size: 2kB
+          on_response:
+            then:
+              - lambda: |-
+                  id(ob_exec_busy) = false;
+                  JsonDocument r;
+                  if (deserializeJson(r, body)) {
+                    lv_label_set_text(id(lbl_ob_exec_res), "Bad JSON reply");
+                    lv_obj_set_style_text_color(id(lbl_ob_exec_res), lv_color_hex(0xF59E0B), LV_PART_MAIN);
+                    return;
+                  }
+                  bool ok = r["ok"] | false;
+                  const char *st = r["state"] | (ok ? "VERIFIED" : "ERROR");
+                  const char *msg = r["message"] | "";
+                  char out[128];
+                  if (msg[0] != '\0') snprintf(out, sizeof(out), "%s • %s", st, msg);
+                  else snprintf(out, sizeof(out), "%s", st);
+                  lv_label_set_text(id(lbl_ob_exec_res), out);
+                  lv_obj_set_style_text_color(id(lbl_ob_exec_res), lv_color_hex(ok ? 0x10B981 : 0xF43F5E), LV_PART_MAIN);
+          on_error:
+            then:
+              - lambda: 'id(ob_exec_busy) = false;'
+              - lvgl.label.update:
+                  id: lbl_ob_exec_res
+                  text: "Execute failed • Bridge unreachable"
+                  text_color: 0xF43F5E
+
+  - id: ob_run_device_action
+    parameters:
+      act_idx: int
+    then:
+      - if:
+          condition:
+            lambda: |-
+              if (id(ob_exec_busy) || id(ob_hub_json).empty()) return false;
+              JsonDocument doc;
+              if (deserializeJson(doc, id(ob_hub_json))) return false;
+              JsonArray devs = doc["devices"].as<JsonArray>();
+              if (id(ob_sel_dev) < 0 || id(ob_sel_dev) >= (int)devs.size()) return false;
+              JsonObject dev = devs[id(ob_sel_dev)];
+              JsonArray acts = dev["actions"].as<JsonArray>();
+              if (act_idx < 0 || act_idx >= (int)acts.size()) return false;
+              JsonObject act = acts[act_idx];
+              JsonDocument req;
+              req["device_key"] = dev["key"] | "";
+              req["primitive_id"] = act["primitive_id"] | "";
+              req["params"] = act["params"];
+              std::string out;
+              serializeJson(req, out);
+              id(ob_exec_body) = out;
+              id(ob_exec_busy) = true;
+              return true;
+          then:
+            - lvgl.label.update:
+                id: lbl_ob_exec_res
+                text: "Executing action..."
+                text_color: 0x38BDF8
+            - script.execute: ob_post_execute
+
+  - id: ob_run_pack
+    parameters:
+      pack_idx: int
+    then:
+      - if:
+          condition:
+            lambda: |-
+              if (id(ob_exec_busy) || id(ob_hub_json).empty()) return false;
+              JsonDocument doc;
+              if (deserializeJson(doc, id(ob_hub_json))) return false;
+              JsonArray packs = doc["packs"].as<JsonArray>();
+              if (pack_idx < 0 || pack_idx >= (int)packs.size()) return false;
+              JsonDocument req;
+              req["pack_id"] = packs[pack_idx]["id"] | "";
+              std::string out;
+              serializeJson(req, out);
+              id(ob_exec_body) = out;
+              id(ob_exec_busy) = true;
+              return true;
+          then:
+            - lvgl.label.update:
+                id: lbl_ob_exec_res
+                text: "Running Skill Pack..."
+                text_color: 0x8B5CF6
+            - script.execute: ob_post_execute
+
+  - id: apply_accent_theme
+    then:
+      - lvgl.widget.update:
+          id: btn_th_cyan
+          bg_color: 0x162235
+          border_color: 0x334155
+          border_width: 1
+          text_color: 0xCBD5E1
+      - lvgl.widget.update:
+          id: btn_th_emerald
+          bg_color: 0x162235
+          border_color: 0x334155
+          border_width: 1
+          text_color: 0xCBD5E1
+      - lvgl.widget.update:
+          id: btn_th_amber
+          bg_color: 0x162235
+          border_color: 0x334155
+          border_width: 1
+          text_color: 0xCBD5E1
+      - lvgl.widget.update:
+          id: btn_th_violet
+          bg_color: 0x162235
+          border_color: 0x334155
+          border_width: 1
+          text_color: 0xCBD5E1
+      - if:
+          condition:
+            lambda: 'return id(accent_theme).has_state() && id(accent_theme).current_option() == std::string("Emerald");'
+          then:
+            - lvgl.widget.update:
+                id: accent_bar_bl
+                bg_color: 0x10B981
+            - lvgl.widget.update:
+                id: accent_bar_ob
+                bg_color: 0x10B981
+            - lvgl.widget.update:
+                id: lbl_backlight
+                text_color: 0x10B981
+            - lvgl.widget.update:
+                id: orb_outer
+                bg_color: 0x0A2620
+                border_color: 0x10B981
+            - lvgl.widget.update:
+                id: btn_th_emerald
+                bg_color: 0x0A2620
+                border_color: 0x10B981
+                border_width: 2
+                text_color: 0xF8FAFC
+          else:
+            - if:
+                condition:
+                  lambda: 'return id(accent_theme).has_state() && id(accent_theme).current_option() == std::string("Amber");'
+                then:
+                  - lvgl.widget.update:
+                      id: accent_bar_bl
+                      bg_color: 0xF59E0B
+                  - lvgl.widget.update:
+                      id: accent_bar_ob
+                      bg_color: 0xF59E0B
+                  - lvgl.widget.update:
+                      id: lbl_backlight
+                      text_color: 0xF59E0B
+                  - lvgl.widget.update:
+                      id: orb_outer
+                      bg_color: 0x291E0B
+                      border_color: 0xF59E0B
+                  - lvgl.widget.update:
+                      id: btn_th_amber
+                      bg_color: 0x291E0B
+                      border_color: 0xF59E0B
+                      border_width: 2
+                      text_color: 0xF8FAFC
+                else:
+                  - if:
+                      condition:
+                        lambda: 'return id(accent_theme).has_state() && id(accent_theme).current_option() == std::string("Violet");'
+                      then:
+                        - lvgl.widget.update:
+                            id: accent_bar_bl
+                            bg_color: 0x8B5CF6
+                        - lvgl.widget.update:
+                            id: accent_bar_ob
+                            bg_color: 0x8B5CF6
+                        - lvgl.widget.update:
+                            id: lbl_backlight
+                            text_color: 0x8B5CF6
+                        - lvgl.widget.update:
+                            id: orb_outer
+                            bg_color: 0x1E1535
+                            border_color: 0x8B5CF6
+                        - lvgl.widget.update:
+                            id: btn_th_violet
+                            bg_color: 0x1E1535
+                            border_color: 0x8B5CF6
+                            border_width: 2
+                            text_color: 0xF8FAFC
+                      else:
+                        - lvgl.widget.update:
+                            id: accent_bar_bl
+                            bg_color: 0x00E5FF
+                        - lvgl.widget.update:
+                            id: accent_bar_ob
+                            bg_color: 0x00E5FF
+                        - lvgl.widget.update:
+                            id: lbl_backlight
+                            text_color: 0x00E5FF
+                        - lvgl.widget.update:
+                            id: orb_outer
+                            bg_color: 0x0E2239
+                            border_color: 0x00E5FF
+                        - lvgl.widget.update:
+                            id: btn_th_cyan
+                            bg_color: 0x0E2239
+                            border_color: 0x00E5FF
+                            border_width: 2
+                            text_color: 0xF8FAFC
+
+  - id: sync_settings_ui
+    then:
+      - lvgl.widget.update:
+          id: btn_to_never
+          bg_color: 0x162235
+          border_color: 0x334155
+          text_color: 0xCBD5E1
+      - lvgl.widget.update:
+          id: btn_to_30s
+          bg_color: 0x162235
+          border_color: 0x334155
+          text_color: 0xCBD5E1
+      - lvgl.widget.update:
+          id: btn_to_1m
+          bg_color: 0x162235
+          border_color: 0x334155
+          text_color: 0xCBD5E1
+      - lvgl.widget.update:
+          id: btn_to_5m
+          bg_color: 0x162235
+          border_color: 0x334155
+          text_color: 0xCBD5E1
+      - lvgl.widget.update:
+          id: btn_to_10m
+          bg_color: 0x162235
+          border_color: 0x334155
+          text_color: 0xCBD5E1
+      - if:
+          condition:
+            lambda: 'return id(screen_timeout).has_state() && id(screen_timeout).current_option() == std::string("Never");'
+          then:
+            - lvgl.widget.update:
+                id: btn_to_never
+                bg_color: 0x1E293B
+                border_color: 0x38BDF8
+                text_color: 0x38BDF8
+      - if:
+          condition:
+            lambda: 'return id(screen_timeout).has_state() && id(screen_timeout).current_option() == std::string("30s");'
+          then:
+            - lvgl.widget.update:
+                id: btn_to_30s
+                bg_color: 0x1E293B
+                border_color: 0x38BDF8
+                text_color: 0x38BDF8
+      - if:
+          condition:
+            lambda: 'return id(screen_timeout).has_state() && id(screen_timeout).current_option() == std::string("1m");'
+          then:
+            - lvgl.widget.update:
+                id: btn_to_1m
+                bg_color: 0x1E293B
+                border_color: 0x38BDF8
+                text_color: 0x38BDF8
+      - if:
+          condition:
+            lambda: 'return id(screen_timeout).has_state() && id(screen_timeout).current_option() == std::string("5m");'
+          then:
+            - lvgl.widget.update:
+                id: btn_to_5m
+                bg_color: 0x1E293B
+                border_color: 0x38BDF8
+                text_color: 0x38BDF8
+      - if:
+          condition:
+            lambda: 'return id(screen_timeout).has_state() && id(screen_timeout).current_option() == std::string("10m");'
+          then:
+            - lvgl.widget.update:
+                id: btn_to_10m
+                bg_color: 0x1E293B
+                border_color: 0x38BDF8
+                text_color: 0x38BDF8
+      - lvgl.label.update:
+          id: lbl_idle_bright
+          text: !lambda |-
+            int val = id(idle_brightness).has_state() ? (int)roundf(id(idle_brightness).state) : 5;
+            char buf[16];
+            snprintf(buf, sizeof(buf), "%d%%", val);
+            return std::string(buf);
+      - if:
+          condition:
+            switch.is_on: arm_reboot
+          then:
+            - lvgl.widget.update:
+                id: sw_ui_arm_reboot
+                state:
+                  checked: true
+            - lvgl.widget.update:
+                id: btn_ui_reboot
+                bg_color: 0x991B1B
+                border_color: 0xEF4444
+                text_color: 0xF8FAFC
+          else:
+            - lvgl.widget.update:
+                id: sw_ui_arm_reboot
+                state:
+                  checked: false
+            - lvgl.widget.update:
+                id: btn_ui_reboot
+                bg_color: 0x1E293B
+                border_color: 0x334155
+                text_color: 0x64748B
+      - lvgl.label.update:
+          id: lbl_set_fw
+          text: !lambda |-
+            std::string ver = (id(esphome_ver_info).has_state() && !id(esphome_ver_info).state.empty()) ? id(esphome_ver_info).state : "2026.11.2";
+            std::string ip = (id(wifi_ip).has_state() && !id(wifi_ip).state.empty()) ? id(wifi_ip).state : "--";
+            std::string mac = (id(wifi_mac_info).has_state() && !id(wifi_mac_info).state.empty()) ? id(wifi_mac_info).state : "--";
+            return "FW " + ver + " • " + ip + "\nMAC " + mac;
+
+output:
+  - platform: template
+    id: backlight_out
+    type: float
+    write_action:
+      - lambda: |-
+          uint8_t val = (state <= 0.005f) ? 245 : (uint8_t) roundf((1.0f - state) * 240.0f);
+          id(bus_a)->write(0x30, &val, 1);
+
+light:
+  - platform: monochromatic
+    id: backlight
+    name: "Backlight"
+    output: backlight_out
+    gamma_correct: 1.0
+    default_transition_length: 0s
+    restore_mode: RESTORE_DEFAULT_ON
+    on_state:
+      - if:
+          condition:
+            lambda: 'return id(is_asleep);'
+          then:
+            - lambda: |-
+                id(is_asleep) = false;
+                lv_disp_trig_activity(nullptr);
+            - lvgl.widget.hide: wake_overlay
+      - lvgl.label.update:
+          id: lbl_backlight
+          text: !lambda |-
+            if (!id(backlight).current_values.is_on()) {
+              return std::string("OFF");
+            }
+            char buf[16];
+            snprintf(buf, sizeof(buf), "%.0f%%", id(backlight).current_values.get_brightness() * 100.0f);
+            return std::string(buf);
+      - lvgl.slider.update:
+          id: sld_backlight
+          value: !lambda |-
+            return id(backlight).current_values.is_on() ? roundf(id(backlight).current_values.get_brightness() * 100.0f) : 0;
+      - if:
+          condition:
+            lambda: "return id(backlight).current_values.is_on();"
+          then:
+            - lvgl.label.update:
+                id: lbl_backlight
+                text_color: 0x00E5FF
+            - lvgl.label.update:
+                id: lbl_backlight_state
+                text: "ACTIVE • STC8H1K28 0x30"
+                text_color: 0x38BDF8
+          else:
+            - lvgl.label.update:
+                id: lbl_backlight
+                text_color: 0x64748B
+            - lvgl.label.update:
+                id: lbl_backlight_state
+                text: "STANDBY • BACKLIGHT OFF"
+                text_color: 0xF43F5E
+      - if:
+          condition:
+            lambda: |-
+              int p = roundf(id(backlight).current_values.get_brightness() * 100.0f);
+              return id(backlight).current_values.is_on() && p >= 22 && p <= 28;
+          then:
+            - lvgl.widget.update:
+                id: btn_preset_25
+                state:
+                  checked: true
+          else:
+            - lvgl.widget.update:
+                id: btn_preset_25
+                state:
+                  checked: false
+      - if:
+          condition:
+            lambda: |-
+              int p = roundf(id(backlight).current_values.get_brightness() * 100.0f);
+              return id(backlight).current_values.is_on() && p >= 47 && p <= 53;
+          then:
+            - lvgl.widget.update:
+                id: btn_preset_50
+                state:
+                  checked: true
+          else:
+            - lvgl.widget.update:
+                id: btn_preset_50
+                state:
+                  checked: false
+      - if:
+          condition:
+            lambda: |-
+              int p = roundf(id(backlight).current_values.get_brightness() * 100.0f);
+              return id(backlight).current_values.is_on() && p >= 97;
+          then:
+            - lvgl.widget.update:
+                id: btn_preset_100
+                state:
+                  checked: true
+          else:
+            - lvgl.widget.update:
+                id: btn_preset_100
+                state:
+                  checked: false
+      - if:
+          condition:
+            lambda: "return !id(backlight).current_values.is_on();"
+          then:
+            - lvgl.widget.update:
+                id: btn_preset_off
+                state:
+                  checked: true
+          else:
+            - lvgl.widget.update:
+                id: btn_preset_off
+                state:
+                  checked: false
+
+switch:
+  - platform: template
+    id: demo_switch
+    name: "Demo Switch"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - lvgl.widget.update:
+          id: chip_switch
+          bg_color: 0x0B2922
+          border_color: 0x10B981
+      - lvgl.label.update:
+          id: lbl_switch
+          text: "ON"
+          text_color: 0x10B981
+      - lvgl.widget.update:
+          id: btn_switch
+          state:
+            checked: true
+      - lvgl.label.update:
+          id: lbl_btn_switch
+          text: "SWITCH • ON"
+          text_color: 0x070B14
+    on_turn_off:
+      - lvgl.widget.update:
+          id: chip_switch
+          bg_color: 0x1E293B
+          border_color: 0x334155
+      - lvgl.label.update:
+          id: lbl_switch
+          text: "OFF"
+          text_color: 0x94A3B8
+      - lvgl.widget.update:
+          id: btn_switch
+          state:
+            checked: false
+      - lvgl.label.update:
+          id: lbl_btn_switch
+          text: "SWITCH • OFF"
+          text_color: 0xF8FAFC
+  - platform: template
+    id: show_card_backlight
+    name: "Show Backlight Card"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+    on_turn_on:
+      - script.execute: sync_display_visibility
+    on_turn_off:
+      - script.execute: sync_display_visibility
+  - platform: template
+    id: show_card_controls
+    name: "Show Controls Card"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+    on_turn_on:
+      - script.execute: sync_display_visibility
+    on_turn_off:
+      - script.execute: sync_display_visibility
+  - platform: template
+    id: show_card_openbridge
+    name: "Show OpenBridge Card"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+    on_turn_on:
+      - script.execute: sync_display_visibility
+    on_turn_off:
+      - script.execute: sync_display_visibility
+  - platform: template
+    id: show_card_telemetry
+    name: "Show Telemetry Card"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+    on_turn_on:
+      - script.execute: sync_display_visibility
+    on_turn_off:
+      - script.execute: sync_display_visibility
+  - platform: template
+    id: show_header_clock
+    name: "Show Header Clock"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+    on_turn_on:
+      - script.execute: sync_display_visibility
+    on_turn_off:
+      - script.execute: sync_display_visibility
+  - platform: template
+    id: show_header_orb
+    name: "Show Header Orb"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+    on_turn_on:
+      - script.execute: sync_display_visibility
+    on_turn_off:
+      - script.execute: sync_display_visibility
+  - platform: template
+    id: arm_reboot
+    name: "Arm Reboot"
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    entity_category: config
+    on_turn_on:
+      - script.execute: sync_settings_ui
+    on_turn_off:
+      - script.execute: sync_settings_ui
+
+sensor:
+  - platform: wifi_signal
+    id: wifi_rssi
+    name: "WiFi Signal"
+    update_interval: 15s
+    on_value:
+      - script.execute: update_wifi_badge
+  - platform: uptime
+    id: node_uptime
+    name: "Uptime"
+    update_interval: 15s
+    on_value:
+      - lvgl.label.update:
+          id: lbl_uptime
+          text: !lambda |-
+            uint32_t s = (uint32_t) x;
+            uint32_t d = s / 86400;
+            uint32_t h = (s % 86400) / 3600;
+            uint32_t m = (s % 3600) / 60;
+            uint32_t sec = s % 60;
+            char buf[24];
+            if (d > 0) {
+              snprintf(buf, sizeof(buf), "UP %ud %02uh", d, h);
+            } else if (h > 0) {
+              snprintf(buf, sizeof(buf), "UP %uh %02um", h, m);
+            } else {
+              snprintf(buf, sizeof(buf), "UP %um %02us", m, sec);
+            }
+            return std::string(buf);
+  - platform: debug
+    free:
+      id: sys_free_heap
+      name: "Free Heap"
+      on_value:
+        - script.execute: sync_telemetry
+    psram:
+      id: sys_free_psram
+      name: "Free PSRAM"
+      on_value:
+        - script.execute: sync_telemetry
+  - platform: internal_temperature
+    id: sys_cpu_temp
+    name: "CPU Temperature"
+    update_interval: 30s
+    on_value:
+      - script.execute: sync_telemetry
+
+text_sensor:
+  - platform: debug
+    reset_reason:
+      id: sys_reset_reason
+      name: "Reset Reason"
+  - platform: wifi_info
+    ip_address:
+      id: wifi_ip
+      name: "IP Address"
+      on_value:
+        - script.execute: update_wifi_badge
+        - script.execute: sync_telemetry
+        - script.execute: sync_openbridge_msg
+    ssid:
+      id: wifi_ssid_info
+      name: "WiFi SSID"
+      on_value:
+        - script.execute: sync_telemetry
+    mac_address:
+      id: wifi_mac_info
+      name: "MAC Address"
+      on_value:
+        - script.execute: sync_telemetry
+  - platform: version
+    id: esphome_ver_info
+    name: "ESPHome Version"
+    hide_timestamp: true
+    on_value:
+      - script.execute: sync_telemetry
+
+text:
+  - platform: template
+    id: openbridge_msg
+    name: "OpenBridge Message"
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: "OpenBridge Ready"
+    on_value:
+      - script.execute: sync_openbridge_msg
+  - platform: template
+    id: ob_hub_url
+    name: "OpenBridge Hub URL"
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: !secret ob_hub_url
+  - platform: template
+    id: ob_hub_token
+    name: "OpenBridge Hub Token"
+    mode: password
+    optimistic: true
+    restore_value: true
+    initial_value: !secret ob_hub_token
+
+select:
+  - platform: template
+    id: display_preset
+    name: "Display Preset"
+    optimistic: true
+    restore_value: true
+    options:
+      - "Full Dashboard"
+      - "Focus Controls"
+      - "Ambient Clock"
+      - "Minimal Status"
+    initial_option: "Full Dashboard"
+    set_action:
+      - lambda: |-
+          if (x == "Full Dashboard") {
+            id(show_card_backlight).turn_on();
+            id(show_card_controls).turn_on();
+            id(show_card_openbridge).turn_on();
+            id(show_card_telemetry).turn_on();
+            id(show_header_clock).turn_on();
+            id(show_header_orb).turn_on();
+          } else if (x == "Focus Controls") {
+            id(show_card_backlight).turn_on();
+            id(show_card_controls).turn_on();
+            id(show_card_openbridge).turn_off();
+            id(show_card_telemetry).turn_off();
+            id(show_header_clock).turn_off();
+            id(show_header_orb).turn_on();
+          } else if (x == "Ambient Clock") {
+            id(show_card_backlight).turn_off();
+            id(show_card_controls).turn_off();
+            id(show_card_openbridge).turn_on();
+            id(show_card_telemetry).turn_off();
+            id(show_header_clock).turn_on();
+            id(show_header_orb).turn_on();
+          } else if (x == "Minimal Status") {
+            id(show_card_backlight).turn_off();
+            id(show_card_controls).turn_off();
+            id(show_card_openbridge).turn_on();
+            id(show_card_telemetry).turn_on();
+            id(show_header_clock).turn_on();
+            id(show_header_orb).turn_off();
+          }
+  - platform: template
+    id: screen_timeout
+    name: "Screen Timeout"
+    optimistic: true
+    restore_value: true
+    options:
+      - "Never"
+      - "30s"
+      - "1m"
+      - "5m"
+      - "10m"
+    initial_option: "5m"
+    on_value:
+      - script.execute: sync_settings_ui
+  - platform: template
+    id: accent_theme
+    name: "Accent Theme"
+    optimistic: true
+    restore_value: true
+    options:
+      - "Cyan"
+      - "Emerald"
+      - "Amber"
+      - "Violet"
+    initial_option: "Cyan"
+    on_value:
+      - script.execute: apply_accent_theme
+
+number:
+  - platform: template
+    id: idle_brightness
+    name: "Idle Brightness"
+    min_value: 0
+    max_value: 50
+    step: 5
+    initial_value: 5
+    optimistic: true
+    restore_value: true
+    unit_of_measurement: "%"
+    on_value:
+      - script.execute: sync_settings_ui
+
+button:
+  - platform: template
+    id: btn_reset_ui
+    name: "Reset UI Defaults"
+    on_press:
+      - select.set:
+          id: display_preset
+          option: "Full Dashboard"
+      - select.set:
+          id: accent_theme
+          option: "Cyan"
+      - select.set:
+          id: screen_timeout
+          option: "5m"
+      - number.set:
+          id: idle_brightness
+          value: 5
+      - light.turn_on:
+          id: backlight
+          brightness: 100%
+  - platform: safe_mode
+    id: btn_safe_mode
+    name: "Safe Mode"
+  - platform: restart
+    id: btn_reboot
+    name: "Restart CrowPanel"
+  - platform: template
+    id: btn_ob_sync
+    name: "Sync OpenBridge Hub"
+    on_press:
+      - script.execute: ob_hub_refresh
+  - platform: template
+    id: btn_ob_scan
+    name: "Scan OpenBridge Devices"
+    on_press:
+      - script.execute: ob_hub_scan
+
+display:
+  - platform: mipi_rgb
+    id: main_lcd
+    model: CROWPANEL-ADVANCE-7
+    pclk_frequency: 16MHz
+    update_interval: never
+    auto_clear_enabled: false
+
+touchscreen:
+  - platform: gt911
+    id: main_touch
+    i2c_id: bus_a
+    address: 0x5D
+    display: main_lcd
+
+lvgl:
+  displays:
+    - main_lcd
+  touchscreens:
+    - main_touch
+  buffer_size: 50%
+  full_refresh: false
+  bg_color: 0x070B14
+  top_layer:
+    widgets:
+      - obj:
+          id: nav_bar
+          x: 0
+          y: 432
+          width: 800
+          height: 48
+          bg_color: 0x0B1220
+          bg_opa: COVER
+          border_color: 0x1E293B
+          border_width: 1
+          border_side: TOP
+          radius: 0
+          pad_all: 4
+          scrollable: false
+          layout:
+            type: FLEX
+            flex_flow: ROW
+            flex_align_main: SPACE_EVENLY
+            flex_align_cross: CENTER
+            flex_align_track: CENTER
+          widgets:
+            - button:
+                id: btn_nav_home
+                width: 186
+                height: 36
+                bg_color: 0x1E293B
+                bg_opa: COVER
+                text_color: 0x38BDF8
+                border_width: 0
+                shadow_width: 0
+                radius: 8
+                on_click:
+                  - lvgl.page.show: main_page
+                  - script.execute:
+                      id: select_nav_tab
+                      tab_idx: 0
+                widgets:
+                  - label:
+                      align: CENTER
+                      text: "Dashboard"
+                      text_font: montserrat_14
+            - button:
+                id: btn_nav_ob
+                width: 186
+                height: 36
+                bg_color: 0x0B1220
+                bg_opa: COVER
+                text_color: 0x94A3B8
+                border_width: 0
+                shadow_width: 0
+                radius: 8
+                on_click:
+                  - lvgl.page.show: page_openbridge
+                  - script.execute:
+                      id: select_nav_tab
+                      tab_idx: 3
+                  - if:
+                      condition:
+                        lambda: 'return id(ob_hub_json).empty();'
+                      then:
+                        - script.execute: ob_hub_refresh
+                widgets:
+                  - label:
+                      align: CENTER
+                      text: "OpenBridge"
+                      text_font: montserrat_14
+            - button:
+                id: btn_nav_display
+                width: 186
+                height: 36
+                bg_color: 0x0B1220
+                bg_opa: COVER
+                text_color: 0x94A3B8
+                border_width: 0
+                shadow_width: 0
+                radius: 8
+                on_click:
+                  - lvgl.page.show: page_display
+                  - script.execute:
+                      id: select_nav_tab
+                      tab_idx: 1
+                widgets:
+                  - label:
+                      align: CENTER
+                      text: "Affichage"
+                      text_font: montserrat_14
+            - button:
+                id: btn_nav_settings
+                width: 186
+                height: 36
+                bg_color: 0x0B1220
+                bg_opa: COVER
+                text_color: 0x94A3B8
+                border_width: 0
+                shadow_width: 0
+                radius: 8
+                on_click:
+                  - lvgl.page.show: page_settings
+                  - script.execute:
+                      id: select_nav_tab
+                      tab_idx: 2
+                widgets:
+                  - label:
+                      align: CENTER
+                      text: "Settings"
+                      text_font: montserrat_14
+      - obj:
+          id: wake_overlay
+          x: 0
+          y: 0
+          width: 800
+          height: 480
+          bg_opa: TRANSP
+          border_width: 0
+          radius: 0
+          scrollable: false
+          clickable: true
+          hidden: true
+          on_press:
+            - script.execute: wake_screen
+  pages:
+    - id: main_page
+      bg_color: 0x070B14
+      bg_opa: COVER
+      scrollable: false
+      pad_all: 0
+      widgets:
+        - obj:
+            id: header_bar
+            x: 16
+            y: 10
+            width: 768
+            height: 64
+            radius: 14
+            bg_color: 0x0F172A
+            bg_opa: COVER
+            border_color: 0x1E293B
+            border_width: 1
+            pad_all: 0
+            scrollable: false
+            widgets:
+              - obj:
+                  id: orb_group
+                  x: 12
+                  y: 10
+                  width: 44
+                  height: 44
+                  bg_opa: TRANSP
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  widgets:
+                    - obj:
+                        id: orb_outer
+                        x: 0
+                        y: 0
+                        width: 44
+                        height: 44
+                        radius: 22
+                        bg_color: 0x0E2239
+                        bg_opa: COVER
+                        border_color: 0x00E5FF
+                        border_width: 1
+                        border_opa: 50%
+                        pad_all: 0
+                        scrollable: false
+                    - arc:
+                        id: orb_arc
+                        x: 3
+                        y: 3
+                        width: 38
+                        height: 38
+                        start_angle: 0
+                        end_angle: 360
+                        rotation: 270
+                        min_value: 0
+                        max_value: 100
+                        value: 75
+                        adjustable: false
+                        arc_width: 3
+                        arc_color: 0x1E293B
+                        indicator:
+                          arc_width: 3
+                          arc_color: 0x00E5FF
+                        knob:
+                          bg_opa: TRANSP
+                    - obj:
+                        align: CENTER
+                        width: 18
+                        height: 18
+                        radius: 9
+                        bg_color: 0x0EA5E9
+                        bg_opa: 35%
+                        border_width: 0
+                        scrollable: false
+                    - obj:
+                        align: CENTER
+                        width: 10
+                        height: 10
+                        radius: 5
+                        bg_color: 0x00E5FF
+                        bg_opa: COVER
+                        border_width: 0
+                        scrollable: false
+              - label:
+                  x: 64
+                  y: 11
+                  text: "OPENBRIDGE"
+                  text_color: 0xF8FAFC
+                  text_font: montserrat_20
+              - label:
+                  x: 64
+                  y: 35
+                  text: "CrowPanel 4.3 • ESP32-S3"
+                  text_color: 0x94A3B8
+                  text_font: montserrat_14
+              - obj:
+                  id: clock_pill
+                  x: 316
+                  y: 15
+                  width: 92
+                  height: 34
+                  radius: 17
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x334155
+                  border_width: 1
+                  pad_all: 0
+                  scrollable: false
+                  widgets:
+                    - label:
+                        id: lbl_clock
+                        align: CENTER
+                        text: "--:--"
+                        text_color: 0xF8FAFC
+                        text_font: montserrat_16
+              - obj:
+                  id: wifi_pill
+                  x: 416
+                  y: 15
+                  width: 214
+                  height: 34
+                  radius: 17
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x334155
+                  border_width: 1
+                  pad_all: 0
+                  scrollable: false
+                  widgets:
+                    - obj:
+                        id: wifi_dot
+                        align: LEFT_MID
+                        x: 12
+                        width: 10
+                        height: 10
+                        radius: 5
+                        bg_color: 0xF59E0B
+                        bg_opa: COVER
+                        border_width: 0
+                        scrollable: false
+                    - label:
+                        id: lbl_wifi
+                        align: LEFT_MID
+                        x: 28
+                        width: 178
+                        text: "WiFi: connecting..."
+                        text_color: 0xCBD5E1
+                        text_font: montserrat_14
+                        long_mode: DOT
+              - obj:
+                  id: uptime_pill
+                  x: 638
+                  y: 15
+                  width: 118
+                  height: 34
+                  radius: 17
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x334155
+                  border_width: 1
+                  pad_all: 0
+                  scrollable: false
+                  widgets:
+                    - label:
+                        id: lbl_uptime
+                        align: CENTER
+                        text: "UP 0m 00s"
+                        text_color: 0x94A3B8
+                        text_font: montserrat_14
+
+        - obj:
+            id: dash_grid
+            x: 16
+            y: 82
+            width: 768
+            height: 342
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            scrollable: true
+            layout:
+              type: FLEX
+              flex_flow: ROW_WRAP
+              flex_align_main: START
+              flex_align_cross: START
+              pad_row: 12
+              pad_column: 12
+            widgets:
+              - obj:
+                  id: card_backlight
+                  width: 378
+                  height: 164
+                  bg_color: 0x0F172A
+                  bg_opa: COVER
+                  border_color: 0x1E293B
+                  border_width: 1
+                  radius: 14
+                  pad_all: 0
+                  scrollable: false
+                  widgets:
+                    - obj:
+                        id: accent_bar_bl
+                        x: 16
+                        y: 0
+                        width: 52
+                        height: 3
+                        bg_color: 0x00E5FF
+                        bg_opa: COVER
+                        border_width: 0
+                        radius: 2
+                        scrollable: false
+                    - label:
+                        x: 16
+                        y: 14
+                        text: "BACKLIGHT"
+                        text_color: 0x94A3B8
+                        text_font: montserrat_14
+                    - label:
+                        id: lbl_backlight_state
+                        x: 16
+                        y: 34
+                        text: "ACTIVE"
+                        text_color: 0x00E5FF
+                        text_font: montserrat_14
+                    - label:
+                        id: lbl_backlight
+                        align: TOP_RIGHT
+                        x: -16
+                        y: 10
+                        text: "100%"
+                        text_color: 0xF8FAFC
+                        text_font: montserrat_28
+                    - slider:
+                        id: sld_backlight
+                        x: 18
+                        y: 62
+                        width: 342
+                        height: 28
+                        min_value: 0
+                        max_value: 100
+                        value: 100
+                        bg_color: 0x1E293B
+                        bg_opa: COVER
+                        radius: 14
+                        indicator:
+                          bg_color: 0x00E5FF
+                          bg_opa: COVER
+                          radius: 14
+                        knob:
+                          bg_color: 0xF8FAFC
+                          bg_opa: COVER
+                          radius: 14
+                          pad_all: 0
+                        on_release:
+                          - if:
+                              condition:
+                                lambda: 'return x <= 2;'
+                              then:
+                                - light.turn_off: backlight
+                              else:
+                                - light.turn_on:
+                                    id: backlight
+                                    brightness: !lambda 'return x / 100.0f;'
+                    - button:
+                        id: btn_preset_25
+                        x: 16
+                        y: 108
+                        width: 78
+                        height: 40
+                        radius: 10
+                        bg_color: 0x162235
+                        bg_opa: COVER
+                        border_color: 0x334155
+                        border_width: 1
+                        shadow_width: 0
+                        checked:
+                          bg_color: 0x0E2239
+                          border_color: 0x00E5FF
+                          border_width: 2
+                        pressed:
+                          bg_color: 0x1E293B
+                        on_click:
+                          - light.turn_on:
+                              id: backlight
+                              brightness: 25%
+                        widgets:
+                          - label:
+                              align: CENTER
+                              text: "25%"
+                              text_color: 0xE2E8F0
+                              text_font: montserrat_14
+                    - button:
+                        id: btn_preset_50
+                        x: 104
+                        y: 108
+                        width: 78
+                        height: 40
+                        radius: 10
+                        bg_color: 0x162235
+                        bg_opa: COVER
+                        border_color: 0x334155
+                        border_width: 1
+                        shadow_width: 0
+                        checked:
+                          bg_color: 0x0E2239
+                          border_color: 0x00E5FF
+                          border_width: 2
+                        pressed:
+                          bg_color: 0x1E293B
+                        on_click:
+                          - light.turn_on:
+                              id: backlight
+                              brightness: 50%
+                        widgets:
+                          - label:
+                              align: CENTER
+                              text: "50%"
+                              text_color: 0xE2E8F0
+                              text_font: montserrat_14
+                    - button:
+                        id: btn_preset_100
+                        x: 192
+                        y: 108
+                        width: 78
+                        height: 40
+                        radius: 10
+                        bg_color: 0x162235
+                        bg_opa: COVER
+                        border_color: 0x334155
+                        border_width: 1
+                        shadow_width: 0
+                        checked:
+                          bg_color: 0x0E2239
+                          border_color: 0x00E5FF
+                          border_width: 2
+                        pressed:
+                          bg_color: 0x1E293B
+                        on_click:
+                          - light.turn_on:
+                              id: backlight
+                              brightness: 100%
+                        widgets:
+                          - label:
+                              align: CENTER
+                              text: "100%"
+                              text_color: 0xE2E8F0
+                              text_font: montserrat_14
+                    - button:
+                        id: btn_preset_off
+                        x: 280
+                        y: 108
+                        width: 78
+                        height: 40
+                        radius: 10
+                        bg_color: 0x1E1B2E
+                        bg_opa: COVER
+                        border_color: 0x475569
+                        border_width: 1
+                        shadow_width: 0
+                        checked:
+                          bg_color: 0x3F1D2B
+                          border_color: 0xF43F5E
+                          border_width: 2
+                        pressed:
+                          bg_color: 0x2E1F33
+                        on_click:
+                          - light.turn_off: backlight
+                        widgets:
+                          - label:
+                              align: CENTER
+                              text: "OFF"
+                              text_color: 0xF87171
+                              text_font: montserrat_14
+
+              - obj:
+                  id: card_controls
+                  width: 378
+                  height: 164
+                  bg_color: 0x0F172A
+                  bg_opa: COVER
+                  border_color: 0x1E293B
+                  border_width: 1
+                  radius: 14
+                  pad_all: 0
+                  scrollable: false
+                  widgets:
+                    - label:
+                        x: 16
+                        y: 14
+                        text: "CONTROLS & SCENES"
+                        text_color: 0x94A3B8
+                        text_font: montserrat_14
+                    - obj:
+                        id: chip_switch
+                        align: TOP_RIGHT
+                        x: -16
+                        y: 10
+                        width: 64
+                        height: 24
+                        radius: 12
+                        bg_color: 0x1E293B
+                        bg_opa: COVER
+                        border_color: 0x334155
+                        border_width: 1
+                        pad_all: 0
+                        scrollable: false
+                        widgets:
+                          - label:
+                              id: lbl_switch
+                              align: CENTER
+                              text: "OFF"
+                              text_color: 0x94A3B8
+                              text_font: montserrat_14
+                    - button:
+                        id: btn_switch
+                        checkable: true
+                        x: 16
+                        y: 46
+                        width: 168
+                        height: 48
+                        radius: 10
+                        bg_color: 0x162235
+                        bg_opa: COVER
+                        border_color: 0x334155
+                        border_width: 1
+                        shadow_width: 0
+                        checked:
+                          bg_color: 0x0E7490
+                          border_color: 0x00E5FF
+                        on_click:
+                          - switch.toggle: demo_switch
+                        widgets:
+                          - label:
+                              id: lbl_btn_switch
+                              align: CENTER
+                              text: "SWITCH • OFF"
+                              text_color: 0xF8FAFC
+                              text_font: montserrat_14
+                    - button:
+                        id: btn_toggle_bl
+                        x: 194
+                        y: 46
+                        width: 168
+                        height: 48
+                        radius: 10
+                        bg_color: 0x162235
+                        bg_opa: COVER
+                        border_color: 0x334155
+                        border_width: 1
+                        shadow_width: 0
+                        on_click:
+                          - light.toggle: backlight
+                        widgets:
+                          - label:
+                              align: CENTER
+                              text: "Toggle BL"
+                              text_color: 0xF8FAFC
+                              text_font: montserrat_14
+                    - button:
+                        id: btn_identify
+                        x: 16
+                        y: 106
+                        width: 168
+                        height: 42
+                        radius: 10
+                        bg_color: 0x0C2438
+                        bg_opa: COVER
+                        border_color: 0x38BDF8
+                        border_width: 1
+                        shadow_width: 0
+                        on_click:
+                          - script.execute: identify_pulse
+                        widgets:
+                          - label:
+                              id: lbl_identify
+                              align: CENTER
+                              text: "Identify Pulse"
+                              text_color: 0x38BDF8
+                              text_font: montserrat_16
+                    - button:
+                        x: 194
+                        y: 106
+                        width: 80
+                        height: 42
+                        radius: 10
+                        bg_color: 0x162235
+                        bg_opa: COVER
+                        border_color: 0x334155
+                        border_width: 1
+                        shadow_width: 0
+                        on_click:
+                          - select.set:
+                              id: display_preset
+                              option: "Focus Controls"
+                        widgets:
+                          - label:
+                              align: CENTER
+                              text: "Focus"
+                              text_color: 0xCBD5E1
+                              text_font: montserrat_14
+                    - button:
+                        x: 282
+                        y: 106
+                        width: 80
+                        height: 42
+                        radius: 10
+                        bg_color: 0x162235
+                        bg_opa: COVER
+                        border_color: 0x334155
+                        border_width: 1
+                        shadow_width: 0
+                        on_click:
+                          - select.set:
+                              id: display_preset
+                              option: "Full Dashboard"
+                        widgets:
+                          - label:
+                              align: CENTER
+                              text: "Full"
+                              text_color: 0xCBD5E1
+                              text_font: montserrat_14
+
+              - obj:
+                  id: card_openbridge
+                  width: 378
+                  height: 164
+                  bg_color: 0x0F172A
+                  bg_opa: COVER
+                  border_color: 0x1E293B
+                  border_width: 1
+                  radius: 14
+                  pad_all: 0
+                  scrollable: false
+                  widgets:
+                    - obj:
+                        id: accent_bar_ob
+                        x: 16
+                        y: 0
+                        width: 52
+                        height: 3
+                        bg_color: 0x00E5FF
+                        bg_opa: COVER
+                        border_width: 0
+                        radius: 2
+                        scrollable: false
+                    - label:
+                        x: 16
+                        y: 14
+                        text: "OPENBRIDGE LIVE"
+                        text_color: 0x94A3B8
+                        text_font: montserrat_14
+                    - label:
+                        id: lbl_ob_msg
+                        x: 16
+                        y: 40
+                        width: 346
+                        text: "OpenBridge Ready"
+                        text_color: 0xF8FAFC
+                        text_font: montserrat_18
+                        long_mode: DOT
+                    - label:
+                        id: lbl_ob_endpoint
+                        x: 16
+                        y: 78
+                        width: 346
+                        text: "crowpanel-43.local • :80 / :6053"
+                        text_color: 0x38BDF8
+                        text_font: montserrat_14
+                        long_mode: DOT
+                    - label:
+                        x: 16
+                        y: 104
+                        width: 346
+                        text: "Adapter: esphome_light • mDNS Active"
+                        text_color: 0x10B981
+                        text_font: montserrat_14
+                        long_mode: DOT
+                    - button:
+                        align: BOTTOM_RIGHT
+                        x: -16
+                        y: -10
+                        width: 156
+                        height: 28
+                        radius: 8
+                        bg_color: 0x162235
+                        bg_opa: COVER
+                        border_color: 0x334155
+                        border_width: 1
+                        shadow_width: 0
+                        on_click:
+                          - lvgl.page.show: page_display
+                          - script.execute:
+                              id: select_nav_tab
+                              tab_idx: 1
+                        widgets:
+                          - label:
+                              align: CENTER
+                              text: "Aller à Affichage"
+                              text_color: 0x38BDF8
+                              text_font: montserrat_14
+
+              - obj:
+                  id: card_telemetry
+                  width: 378
+                  height: 164
+                  bg_color: 0x0F172A
+                  bg_opa: COVER
+                  border_color: 0x1E293B
+                  border_width: 1
+                  radius: 14
+                  pad_all: 0
+                  scrollable: false
+                  widgets:
+                    - label:
+                        x: 16
+                        y: 14
+                        text: "SYSTEM TELEMETRY"
+                        text_color: 0x94A3B8
+                        text_font: montserrat_14
+                    - label:
+                        x: 16
+                        y: 44
+                        text: "Wi-Fi"
+                        text_color: 0x64748B
+                        text_font: montserrat_14
+                    - label:
+                        id: lbl_tel_net
+                        align: TOP_RIGHT
+                        x: -16
+                        y: 44
+                        text: "MS • --"
+                        text_color: 0xF1F5F9
+                        text_font: montserrat_14
+                    - label:
+                        x: 16
+                        y: 72
+                        text: "MAC"
+                        text_color: 0x64748B
+                        text_font: montserrat_14
+                    - label:
+                        id: lbl_tel_mac
+                        align: TOP_RIGHT
+                        x: -16
+                        y: 72
+                        text: "--:--:--:--:--:--"
+                        text_color: 0xF1F5F9
+                        text_font: montserrat_14
+                    - label:
+                        x: 16
+                        y: 100
+                        text: "Memory"
+                        text_color: 0x64748B
+                        text_font: montserrat_14
+                    - label:
+                        id: lbl_tel_mem
+                        align: TOP_RIGHT
+                        x: -16
+                        y: 100
+                        text: "Heap -- • PSRAM --"
+                        text_color: 0xF1F5F9
+                        text_font: montserrat_14
+                    - label:
+                        x: 16
+                        y: 128
+                        text: "Chip / FW"
+                        text_color: 0x64748B
+                        text_font: montserrat_14
+                    - label:
+                        id: lbl_tel_cpu
+                        align: TOP_RIGHT
+                        x: -16
+                        y: 128
+                        text: "--.- °C • 2026.11.2"
+                        text_color: 0xF1F5F9
+                        text_font: montserrat_14
+
+    - id: page_display
+      bg_color: 0x070B14
+      bg_opa: COVER
+      scrollable: false
+      pad_all: 0
+      widgets:
+        - label:
+            x: 20
+            y: 12
+            text: "CHOISIR L'AFFICHAGE"
+            text_color: 0xF8FAFC
+            text_font: montserrat_18
+        - label:
+            x: 20
+            y: 38
+            text: "Personnalisez les widgets visibles sur le Dashboard (persiste en flash)"
+            text_color: 0x94A3B8
+            text_font: montserrat_14
+
+        - obj:
+            x: 20
+            y: 66
+            width: 760
+            height: 44
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            layout:
+              type: FLEX
+              flex_flow: ROW
+              flex_align_main: SPACE_BETWEEN
+              flex_align_cross: CENTER
+            widgets:
+              - button:
+                  id: btn_dp_full
+                  width: 180
+                  height: 44
+                  radius: 10
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x334155
+                  border_width: 1
+                  shadow_width: 0
+                  on_click:
+                    - select.set:
+                        id: display_preset
+                        option: "Full Dashboard"
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text: "Full Dashboard"
+                        text_color: 0xF8FAFC
+                        text_font: montserrat_14
+              - button:
+                  id: btn_dp_focus
+                  width: 180
+                  height: 44
+                  radius: 10
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x334155
+                  border_width: 1
+                  shadow_width: 0
+                  on_click:
+                    - select.set:
+                        id: display_preset
+                        option: "Focus Controls"
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text: "Focus Controls"
+                        text_color: 0xF8FAFC
+                        text_font: montserrat_14
+              - button:
+                  id: btn_dp_clock
+                  width: 180
+                  height: 44
+                  radius: 10
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x334155
+                  border_width: 1
+                  shadow_width: 0
+                  on_click:
+                    - select.set:
+                        id: display_preset
+                        option: "Ambient Clock"
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text: "Ambient Clock"
+                        text_color: 0xF8FAFC
+                        text_font: montserrat_14
+              - button:
+                  id: btn_dp_min
+                  width: 180
+                  height: 44
+                  radius: 10
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x334155
+                  border_width: 1
+                  shadow_width: 0
+                  on_click:
+                    - select.set:
+                        id: display_preset
+                        option: "Minimal Status"
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text: "Minimal Status"
+                        text_color: 0xF8FAFC
+                        text_font: montserrat_14
+
+        - obj:
+            x: 20
+            y: 124
+            width: 760
+            height: 296
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            layout:
+              type: FLEX
+              flex_flow: ROW_WRAP
+              flex_align_main: START
+              flex_align_cross: START
+              pad_row: 12
+              pad_column: 12
+            widgets:
+              - obj:
+                  width: 374
+                  height: 90
+                  bg_color: 0x0F172A
+                  bg_opa: COVER
+                  border_color: 0x1E293B
+                  border_width: 1
+                  radius: 12
+                  pad_all: 0
+                  scrollable: false
+                  widgets:
+                    - label:
+                        x: 16
+                        y: 18
+                        text: "Carte Backlight"
+                        text_color: 0xF8FAFC
+                        text_font: montserrat_16
+                    - label:
+                        x: 16
+                        y: 48
+                        width: 274
+                        text: "Slider & presets luminosite"
+                        text_color: 0x94A3B8
+                        text_font: montserrat_14
+                        long_mode: DOT
+                    - switch:
+                        id: sw_ui_backlight
+                        align: RIGHT_MID
+                        x: -16
+                        width: 56
+                        height: 30
+                        state:
+                          checked: true
+                        bg_color: 0x1E293B
+                        bg_opa: COVER
+                        indicator:
+                          checked:
+                            bg_color: 0x00E5FF
+                            bg_opa: COVER
+                        knob:
+                          bg_color: 0xF8FAFC
+                          bg_opa: COVER
+                        on_change:
+                          - if:
+                              condition:
+                                lambda: 'return x;'
+                              then:
+                                - switch.turn_on: show_card_backlight
+                              else:
+                                - switch.turn_off: show_card_backlight
+
+              - obj:
+                  width: 374
+                  height: 90
+                  bg_color: 0x0F172A
+                  bg_opa: COVER
+                  border_color: 0x1E293B
+                  border_width: 1
+                  radius: 12
+                  pad_all: 0
+                  scrollable: false
+                  widgets:
+                    - label:
+                        x: 16
+                        y: 18
+                        text: "Carte Controls"
+                        text_color: 0xF8FAFC
+                        text_font: montserrat_16
+                    - label:
+                        x: 16
+                        y: 48
+                        width: 274
+                        text: "Demo Switch & actions rapides"
+                        text_color: 0x94A3B8
+                        text_font: montserrat_14
+                        long_mode: DOT
+                    - switch:
+                        id: sw_ui_controls
+                        align: RIGHT_MID
+                        x: -16
+                        width: 56
+                        height: 30
+                        state:
+                          checked: true
+                        bg_color: 0x1E293B
+                        bg_opa: COVER
+                        indicator:
+                          checked:
+                            bg_color: 0x00E5FF
+                            bg_opa: COVER
+                        knob:
+                          bg_color: 0xF8FAFC
+                          bg_opa: COVER
+                        on_change:
+                          - if:
+                              condition:
+                                lambda: 'return x;'
+                              then:
+                                - switch.turn_on: show_card_controls
+                              else:
+                                - switch.turn_off: show_card_controls
+
+              - obj:
+                  width: 374
+                  height: 90
+                  bg_color: 0x0F172A
+                  bg_opa: COVER
+                  border_color: 0x1E293B
+                  border_width: 1
+                  radius: 12
+                  pad_all: 0
+                  scrollable: false
+                  widgets:
+                    - label:
+                        x: 16
+                        y: 18
+                        text: "OpenBridge Live"
+                        text_color: 0xF8FAFC
+                        text_font: montserrat_16
+                    - label:
+                        x: 16
+                        y: 48
+                        width: 274
+                        text: "Message dynamique & endpoints"
+                        text_color: 0x94A3B8
+                        text_font: montserrat_14
+                        long_mode: DOT
+                    - switch:
+                        id: sw_ui_openbridge
+                        align: RIGHT_MID
+                        x: -16
+                        width: 56
+                        height: 30
+                        state:
+                          checked: true
+                        bg_color: 0x1E293B
+                        bg_opa: COVER
+                        indicator:
+                          checked:
+                            bg_color: 0x00E5FF
+                            bg_opa: COVER
+                        knob:
+                          bg_color: 0xF8FAFC
+                          bg_opa: COVER
+                        on_change:
+                          - if:
+                              condition:
+                                lambda: 'return x;'
+                              then:
+                                - switch.turn_on: show_card_openbridge
+                              else:
+                                - switch.turn_off: show_card_openbridge
+
+              - obj:
+                  width: 374
+                  height: 90
+                  bg_color: 0x0F172A
+                  bg_opa: COVER
+                  border_color: 0x1E293B
+                  border_width: 1
+                  radius: 12
+                  pad_all: 0
+                  scrollable: false
+                  widgets:
+                    - label:
+                        x: 16
+                        y: 18
+                        text: "System Telemetry"
+                        text_color: 0xF8FAFC
+                        text_font: montserrat_16
+                    - label:
+                        x: 16
+                        y: 48
+                        width: 274
+                        text: "Wi-Fi, MAC, Heap/PSRAM, CPU"
+                        text_color: 0x94A3B8
+                        text_font: montserrat_14
+                        long_mode: DOT
+                    - switch:
+                        id: sw_ui_telemetry
+                        align: RIGHT_MID
+                        x: -16
+                        width: 56
+                        height: 30
+                        state:
+                          checked: true
+                        bg_color: 0x1E293B
+                        bg_opa: COVER
+                        indicator:
+                          checked:
+                            bg_color: 0x00E5FF
+                            bg_opa: COVER
+                        knob:
+                          bg_color: 0xF8FAFC
+                          bg_opa: COVER
+                        on_change:
+                          - if:
+                              condition:
+                                lambda: 'return x;'
+                              then:
+                                - switch.turn_on: show_card_telemetry
+                              else:
+                                - switch.turn_off: show_card_telemetry
+
+              - obj:
+                  width: 374
+                  height: 90
+                  bg_color: 0x0F172A
+                  bg_opa: COVER
+                  border_color: 0x1E293B
+                  border_width: 1
+                  radius: 12
+                  pad_all: 0
+                  scrollable: false
+                  widgets:
+                    - label:
+                        x: 16
+                        y: 18
+                        text: "Horloge Header"
+                        text_color: 0xF8FAFC
+                        text_font: montserrat_16
+                    - label:
+                        x: 16
+                        y: 48
+                        width: 274
+                        text: "Heure SNTP HH:MM en haut"
+                        text_color: 0x94A3B8
+                        text_font: montserrat_14
+                        long_mode: DOT
+                    - switch:
+                        id: sw_ui_clock
+                        align: RIGHT_MID
+                        x: -16
+                        width: 56
+                        height: 30
+                        state:
+                          checked: true
+                        bg_color: 0x1E293B
+                        bg_opa: COVER
+                        indicator:
+                          checked:
+                            bg_color: 0x00E5FF
+                            bg_opa: COVER
+                        knob:
+                          bg_color: 0xF8FAFC
+                          bg_opa: COVER
+                        on_change:
+                          - if:
+                              condition:
+                                lambda: 'return x;'
+                              then:
+                                - switch.turn_on: show_header_clock
+                              else:
+                                - switch.turn_off: show_header_clock
+
+              - obj:
+                  width: 374
+                  height: 90
+                  bg_color: 0x0F172A
+                  bg_opa: COVER
+                  border_color: 0x1E293B
+                  border_width: 1
+                  radius: 12
+                  pad_all: 0
+                  scrollable: false
+                  widgets:
+                    - label:
+                        x: 16
+                        y: 18
+                        text: "Orbe OpenBridge"
+                        text_color: 0xF8FAFC
+                        text_font: montserrat_16
+                    - label:
+                        x: 16
+                        y: 48
+                        width: 274
+                        text: "Anneau anime du header"
+                        text_color: 0x94A3B8
+                        text_font: montserrat_14
+                        long_mode: DOT
+                    - switch:
+                        id: sw_ui_orb
+                        align: RIGHT_MID
+                        x: -16
+                        width: 56
+                        height: 30
+                        state:
+                          checked: true
+                        bg_color: 0x1E293B
+                        bg_opa: COVER
+                        indicator:
+                          checked:
+                            bg_color: 0x00E5FF
+                            bg_opa: COVER
+                        knob:
+                          bg_color: 0xF8FAFC
+                          bg_opa: COVER
+                        on_change:
+                          - if:
+                              condition:
+                                lambda: 'return x;'
+                              then:
+                                - switch.turn_on: show_header_orb
+                              else:
+                                - switch.turn_off: show_header_orb
+
+    - id: page_settings
+      bg_color: 0x070B14
+      bg_opa: COVER
+      scrollable: false
+      pad_all: 0
+      widgets:
+        - label:
+            x: 20
+            y: 12
+            text: "SETTINGS & SYSTEM"
+            text_color: 0xF8FAFC
+            text_font: montserrat_18
+        - label:
+            x: 20
+            y: 38
+            text: "Veille, thème couleur, diagnostic et maintenance"
+            text_color: 0x94A3B8
+            text_font: montserrat_14
+
+        - obj:
+            x: 20
+            y: 66
+            width: 372
+            height: 350
+            bg_color: 0x0F172A
+            bg_opa: COVER
+            border_color: 0x1E293B
+            border_width: 1
+            radius: 14
+            pad_all: 0
+            scrollable: false
+            widgets:
+              - label:
+                  x: 16
+                  y: 14
+                  text: "ECRAN & THEME"
+                  text_color: 0x94A3B8
+                  text_font: montserrat_14
+              - label:
+                  x: 16
+                  y: 44
+                  text: "Screen Timeout"
+                  text_color: 0xF8FAFC
+                  text_font: montserrat_16
+              - button:
+                  id: btn_to_never
+                  x: 16
+                  y: 72
+                  width: 60
+                  height: 40
+                  radius: 8
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x334155
+                  border_width: 1
+                  text_color: 0xCBD5E1
+                  shadow_width: 0
+                  on_click:
+                    - select.set:
+                        id: screen_timeout
+                        option: "Never"
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text: "Off"
+                        text_font: montserrat_14
+              - button:
+                  id: btn_to_30s
+                  x: 86
+                  y: 72
+                  width: 60
+                  height: 40
+                  radius: 8
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x334155
+                  border_width: 1
+                  text_color: 0xCBD5E1
+                  shadow_width: 0
+                  on_click:
+                    - select.set:
+                        id: screen_timeout
+                        option: "30s"
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text: "30s"
+                        text_font: montserrat_14
+              - button:
+                  id: btn_to_1m
+                  x: 156
+                  y: 72
+                  width: 60
+                  height: 40
+                  radius: 8
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x334155
+                  border_width: 1
+                  text_color: 0xCBD5E1
+                  shadow_width: 0
+                  on_click:
+                    - select.set:
+                        id: screen_timeout
+                        option: "1m"
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text: "1m"
+                        text_font: montserrat_14
+              - button:
+                  id: btn_to_5m
+                  x: 226
+                  y: 72
+                  width: 60
+                  height: 40
+                  radius: 8
+                  bg_color: 0x1E293B
+                  bg_opa: COVER
+                  border_color: 0x38BDF8
+                  border_width: 1
+                  text_color: 0x38BDF8
+                  shadow_width: 0
+                  on_click:
+                    - select.set:
+                        id: screen_timeout
+                        option: "5m"
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text: "5m"
+                        text_font: montserrat_14
+              - button:
+                  id: btn_to_10m
+                  x: 296
+                  y: 72
+                  width: 60
+                  height: 40
+                  radius: 8
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x334155
+                  border_width: 1
+                  text_color: 0xCBD5E1
+                  shadow_width: 0
+                  on_click:
+                    - select.set:
+                        id: screen_timeout
+                        option: "10m"
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text: "10m"
+                        text_font: montserrat_14
+
+              - label:
+                  x: 16
+                  y: 132
+                  text: "Accent Theme"
+                  text_color: 0xF8FAFC
+                  text_font: montserrat_16
+              - button:
+                  id: btn_th_cyan
+                  x: 16
+                  y: 160
+                  width: 164
+                  height: 42
+                  radius: 10
+                  bg_color: 0x0E2239
+                  bg_opa: COVER
+                  border_color: 0x00E5FF
+                  border_width: 2
+                  text_color: 0xF8FAFC
+                  shadow_width: 0
+                  on_click:
+                    - select.set:
+                        id: accent_theme
+                        option: "Cyan"
+                  widgets:
+                    - obj:
+                        align: LEFT_MID
+                        x: 14
+                        width: 12
+                        height: 12
+                        radius: 6
+                        bg_color: 0x00E5FF
+                        bg_opa: COVER
+                        border_width: 0
+                        scrollable: false
+                    - label:
+                        align: LEFT_MID
+                        x: 36
+                        text: "Cyan"
+                        text_font: montserrat_14
+              - button:
+                  id: btn_th_emerald
+                  x: 192
+                  y: 160
+                  width: 164
+                  height: 42
+                  radius: 10
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x334155
+                  border_width: 1
+                  text_color: 0xCBD5E1
+                  shadow_width: 0
+                  on_click:
+                    - select.set:
+                        id: accent_theme
+                        option: "Emerald"
+                  widgets:
+                    - obj:
+                        align: LEFT_MID
+                        x: 14
+                        width: 12
+                        height: 12
+                        radius: 6
+                        bg_color: 0x10B981
+                        bg_opa: COVER
+                        border_width: 0
+                        scrollable: false
+                    - label:
+                        align: LEFT_MID
+                        x: 36
+                        text: "Emerald"
+                        text_font: montserrat_14
+              - button:
+                  id: btn_th_amber
+                  x: 16
+                  y: 210
+                  width: 164
+                  height: 42
+                  radius: 10
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x334155
+                  border_width: 1
+                  text_color: 0xCBD5E1
+                  shadow_width: 0
+                  on_click:
+                    - select.set:
+                        id: accent_theme
+                        option: "Amber"
+                  widgets:
+                    - obj:
+                        align: LEFT_MID
+                        x: 14
+                        width: 12
+                        height: 12
+                        radius: 6
+                        bg_color: 0xF59E0B
+                        bg_opa: COVER
+                        border_width: 0
+                        scrollable: false
+                    - label:
+                        align: LEFT_MID
+                        x: 36
+                        text: "Amber"
+                        text_font: montserrat_14
+              - button:
+                  id: btn_th_violet
+                  x: 192
+                  y: 210
+                  width: 164
+                  height: 42
+                  radius: 10
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x334155
+                  border_width: 1
+                  text_color: 0xCBD5E1
+                  shadow_width: 0
+                  on_click:
+                    - select.set:
+                        id: accent_theme
+                        option: "Violet"
+                  widgets:
+                    - obj:
+                        align: LEFT_MID
+                        x: 14
+                        width: 12
+                        height: 12
+                        radius: 6
+                        bg_color: 0x8B5CF6
+                        bg_opa: COVER
+                        border_width: 0
+                        scrollable: false
+                    - label:
+                        align: LEFT_MID
+                        x: 36
+                        text: "Violet"
+                        text_font: montserrat_14
+
+              - label:
+                  x: 16
+                  y: 268
+                  text: "Idle Brightness"
+                  text_color: 0xF8FAFC
+                  text_font: montserrat_16
+              - button:
+                  x: 16
+                  y: 296
+                  width: 84
+                  height: 40
+                  radius: 10
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x334155
+                  border_width: 1
+                  shadow_width: 0
+                  on_click:
+                    - number.set:
+                        id: idle_brightness
+                        value: !lambda |-
+                          float cur = id(idle_brightness).has_state() ? id(idle_brightness).state : 5.0f;
+                          float nxt = cur - 5.0f;
+                          return nxt < 0.0f ? 0.0f : nxt;
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text: "-"
+                        text_color: 0xF8FAFC
+                        text_font: montserrat_18
+              - obj:
+                  x: 112
+                  y: 296
+                  width: 148
+                  height: 40
+                  radius: 10
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x334155
+                  border_width: 1
+                  pad_all: 0
+                  scrollable: false
+                  widgets:
+                    - label:
+                        id: lbl_idle_bright
+                        align: CENTER
+                        text: "5%"
+                        text_color: 0xF8FAFC
+                        text_font: montserrat_16
+              - button:
+                  x: 272
+                  y: 296
+                  width: 84
+                  height: 40
+                  radius: 10
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x334155
+                  border_width: 1
+                  shadow_width: 0
+                  on_click:
+                    - number.set:
+                        id: idle_brightness
+                        value: !lambda |-
+                          float cur = id(idle_brightness).has_state() ? id(idle_brightness).state : 5.0f;
+                          float nxt = cur + 5.0f;
+                          return nxt > 50.0f ? 50.0f : nxt;
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text: "+"
+                        text_color: 0xF8FAFC
+                        text_font: montserrat_18
+
+        - obj:
+            x: 408
+            y: 66
+            width: 372
+            height: 350
+            bg_color: 0x0F172A
+            bg_opa: COVER
+            border_color: 0x1E293B
+            border_width: 1
+            radius: 14
+            pad_all: 0
+            scrollable: false
+            widgets:
+              - label:
+                  x: 16
+                  y: 14
+                  text: "SYSTEM & MAINTENANCE"
+                  text_color: 0x94A3B8
+                  text_font: montserrat_14
+              - obj:
+                  x: 16
+                  y: 40
+                  width: 340
+                  height: 70
+                  radius: 10
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x334155
+                  border_width: 1
+                  pad_all: 0
+                  scrollable: false
+                  widgets:
+                    - label:
+                        id: lbl_set_sysinfo
+                        x: 12
+                        y: 8
+                        width: 316
+                        text: 'CrowPanel Advance 4.3" • ESP32-S3'
+                        text_color: 0xF8FAFC
+                        text_font: montserrat_14
+                        long_mode: DOT
+                    - label:
+                        id: lbl_set_fw
+                        x: 12
+                        y: 28
+                        width: 316
+                        text: "FW 2026.11.2 • --\nMAC --"
+                        text_color: 0x94A3B8
+                        text_font: montserrat_14
+                        long_mode: DOT
+              - button:
+                  x: 16
+                  y: 120
+                  width: 340
+                  height: 40
+                  radius: 10
+                  bg_color: 0x0C2438
+                  bg_opa: COVER
+                  border_color: 0x38BDF8
+                  border_width: 1
+                  shadow_width: 0
+                  on_click:
+                    - script.execute: identify_pulse
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text: "Identify Pulse"
+                        text_color: 0x38BDF8
+                        text_font: montserrat_14
+              - button:
+                  x: 16
+                  y: 170
+                  width: 340
+                  height: 40
+                  radius: 10
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x334155
+                  border_width: 1
+                  shadow_width: 0
+                  on_click:
+                    - button.press: btn_reset_ui
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text: "Reset UI Defaults"
+                        text_color: 0xF8FAFC
+                        text_font: montserrat_14
+              - button:
+                  x: 16
+                  y: 220
+                  width: 340
+                  height: 40
+                  radius: 10
+                  bg_color: 0x2A1F0D
+                  bg_opa: COVER
+                  border_color: 0xF59E0B
+                  border_width: 1
+                  shadow_width: 0
+                  on_click:
+                    - button.press: btn_safe_mode
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text: "Safe Mode (OTA)"
+                        text_color: 0xF59E0B
+                        text_font: montserrat_14
+              - obj:
+                  x: 16
+                  y: 274
+                  width: 340
+                  height: 62
+                  radius: 10
+                  bg_color: 0x16111A
+                  bg_opa: COVER
+                  border_color: 0x3F222E
+                  border_width: 1
+                  pad_all: 0
+                  scrollable: false
+                  widgets:
+                    - label:
+                        align: LEFT_MID
+                        x: 12
+                        text: "Armer Reboot"
+                        text_color: 0xE2E8F0
+                        text_font: montserrat_14
+                    - switch:
+                        id: sw_ui_arm_reboot
+                        align: LEFT_MID
+                        x: 128
+                        width: 52
+                        height: 28
+                        state:
+                          checked: false
+                        bg_color: 0x1E293B
+                        bg_opa: COVER
+                        indicator:
+                          checked:
+                            bg_color: 0xEF4444
+                            bg_opa: COVER
+                        knob:
+                          bg_color: 0xF8FAFC
+                          bg_opa: COVER
+                        on_change:
+                          - if:
+                              condition:
+                                lambda: 'return x;'
+                              then:
+                                - switch.turn_on: arm_reboot
+                              else:
+                                - switch.turn_off: arm_reboot
+                    - button:
+                        id: btn_ui_reboot
+                        align: RIGHT_MID
+                        x: -12
+                        width: 132
+                        height: 40
+                        radius: 8
+                        bg_color: 0x1E293B
+                        bg_opa: COVER
+                        border_color: 0x334155
+                        border_width: 1
+                        text_color: 0x64748B
+                        shadow_width: 0
+                        on_click:
+                          - if:
+                              condition:
+                                switch.is_on: arm_reboot
+                              then:
+                                - button.press: btn_reboot
+                        widgets:
+                          - label:
+                              align: CENTER
+                              text: "Reboot"
+                              text_font: montserrat_14
+
+    - id: page_openbridge
+      bg_color: 0x070B14
+      bg_opa: COVER
+      scrollable: false
+      pad_all: 0
+      widgets:
+        - obj:
+            x: 16
+            y: 10
+            width: 768
+            height: 50
+            bg_color: 0x0F172A
+            bg_opa: COVER
+            border_color: 0x1E293B
+            border_width: 1
+            radius: 12
+            pad_all: 0
+            scrollable: false
+            widgets:
+              - label:
+                  x: 14
+                  y: 6
+                  text: "OPENBRIDGE HUB"
+                  text_color: 0xF8FAFC
+                  text_font: montserrat_18
+              - label:
+                  id: lbl_ob_hub_status
+                  x: 14
+                  y: 28
+                  width: 470
+                  long_mode: DOT
+                  text: "Tap Sync or Scan to connect"
+                  text_color: 0x38BDF8
+                  text_font: montserrat_14
+              - button:
+                  id: btn_ob_ui_refresh
+                  align: RIGHT_MID
+                  x: -116
+                  width: 96
+                  height: 34
+                  radius: 8
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x38BDF8
+                  border_width: 1
+                  shadow_width: 0
+                  on_click:
+                    - script.execute: ob_hub_refresh
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text: "Sync"
+                        text_color: 0x38BDF8
+                        text_font: montserrat_14
+              - button:
+                  id: btn_ob_ui_scan
+                  align: RIGHT_MID
+                  x: -12
+                  width: 96
+                  height: 34
+                  radius: 8
+                  bg_color: 0x0E2239
+                  bg_opa: COVER
+                  border_color: 0x00E5FF
+                  border_width: 1
+                  shadow_width: 0
+                  on_click:
+                    - script.execute: ob_hub_scan
+                  widgets:
+                    - label:
+                        align: CENTER
+                        text: "Scan"
+                        text_color: 0x00E5FF
+                        text_font: montserrat_14
+
+        - obj:
+            x: 16
+            y: 68
+            width: 320
+            height: 286
+            bg_color: 0x0B1220
+            bg_opa: COVER
+            border_color: 0x1E293B
+            border_width: 1
+            radius: 12
+            pad_all: 8
+            scrollable: false
+            layout:
+              type: FLEX
+              flex_flow: COLUMN
+              pad_row: 5
+            widgets:
+              - label:
+                  id: lbl_ob_dev_hdr
+                  text: "HARDWARE (0)"
+                  text_color: 0x64748B
+                  text_font: montserrat_14
+                  height: 18
+              - button:
+                  id: btn_ob_dev_0
+                  width: 302
+                  height: 36
+                  radius: 8
+                  bg_color: 0x0F172A
+                  bg_opa: COVER
+                  border_color: 0x1E293B
+                  border_width: 1
+                  pad_all: 0
+                  shadow_width: 0
+                  hidden: true
+                  on_click:
+                    - script.execute:
+                        id: ob_select_device
+                        dev_idx: 0
+                  widgets:
+                    - label:
+                        id: lbl_ob_dev_0
+                        align: LEFT_MID
+                        x: 10
+                        width: 186
+                        long_mode: DOT
+                        text: "Device 1"
+                        text_color: 0xF8FAFC
+                        text_font: montserrat_14
+                    - label:
+                        id: lbl_ob_dev_sub_0
+                        align: RIGHT_MID
+                        x: -10
+                        width: 90
+                        text_align: RIGHT
+                        long_mode: DOT
+                        text: "ready"
+                        text_color: 0x38BDF8
+                        text_font: montserrat_14
+              - button:
+                  id: btn_ob_dev_1
+                  width: 302
+                  height: 36
+                  radius: 8
+                  bg_color: 0x0F172A
+                  bg_opa: COVER
+                  border_color: 0x1E293B
+                  border_width: 1
+                  pad_all: 0
+                  shadow_width: 0
+                  hidden: true
+                  on_click:
+                    - script.execute:
+                        id: ob_select_device
+                        dev_idx: 1
+                  widgets:
+                    - label:
+                        id: lbl_ob_dev_1
+                        align: LEFT_MID
+                        x: 10
+                        width: 186
+                        long_mode: DOT
+                        text: "Device 2"
+                        text_color: 0xF8FAFC
+                        text_font: montserrat_14
+                    - label:
+                        id: lbl_ob_dev_sub_1
+                        align: RIGHT_MID
+                        x: -10
+                        width: 90
+                        text_align: RIGHT
+                        long_mode: DOT
+                        text: "ready"
+                        text_color: 0x38BDF8
+                        text_font: montserrat_14
+              - button:
+                  id: btn_ob_dev_2
+                  width: 302
+                  height: 36
+                  radius: 8
+                  bg_color: 0x0F172A
+                  bg_opa: COVER
+                  border_color: 0x1E293B
+                  border_width: 1
+                  pad_all: 0
+                  shadow_width: 0
+                  hidden: true
+                  on_click:
+                    - script.execute:
+                        id: ob_select_device
+                        dev_idx: 2
+                  widgets:
+                    - label:
+                        id: lbl_ob_dev_2
+                        align: LEFT_MID
+                        x: 10
+                        width: 186
+                        long_mode: DOT
+                        text: "Device 3"
+                        text_color: 0xF8FAFC
+                        text_font: montserrat_14
+                    - label:
+                        id: lbl_ob_dev_sub_2
+                        align: RIGHT_MID
+                        x: -10
+                        width: 90
+                        text_align: RIGHT
+                        long_mode: DOT
+                        text: "ready"
+                        text_color: 0x38BDF8
+                        text_font: montserrat_14
+              - button:
+                  id: btn_ob_dev_3
+                  width: 302
+                  height: 36
+                  radius: 8
+                  bg_color: 0x0F172A
+                  bg_opa: COVER
+                  border_color: 0x1E293B
+                  border_width: 1
+                  pad_all: 0
+                  shadow_width: 0
+                  hidden: true
+                  on_click:
+                    - script.execute:
+                        id: ob_select_device
+                        dev_idx: 3
+                  widgets:
+                    - label:
+                        id: lbl_ob_dev_3
+                        align: LEFT_MID
+                        x: 10
+                        width: 186
+                        long_mode: DOT
+                        text: "Device 4"
+                        text_color: 0xF8FAFC
+                        text_font: montserrat_14
+                    - label:
+                        id: lbl_ob_dev_sub_3
+                        align: RIGHT_MID
+                        x: -10
+                        width: 90
+                        text_align: RIGHT
+                        long_mode: DOT
+                        text: "ready"
+                        text_color: 0x38BDF8
+                        text_font: montserrat_14
+              - button:
+                  id: btn_ob_dev_4
+                  width: 302
+                  height: 36
+                  radius: 8
+                  bg_color: 0x0F172A
+                  bg_opa: COVER
+                  border_color: 0x1E293B
+                  border_width: 1
+                  pad_all: 0
+                  shadow_width: 0
+                  hidden: true
+                  on_click:
+                    - script.execute:
+                        id: ob_select_device
+                        dev_idx: 4
+                  widgets:
+                    - label:
+                        id: lbl_ob_dev_4
+                        align: LEFT_MID
+                        x: 10
+                        width: 186
+                        long_mode: DOT
+                        text: "Device 5"
+                        text_color: 0xF8FAFC
+                        text_font: montserrat_14
+                    - label:
+                        id: lbl_ob_dev_sub_4
+                        align: RIGHT_MID
+                        x: -10
+                        width: 90
+                        text_align: RIGHT
+                        long_mode: DOT
+                        text: "ready"
+                        text_color: 0x38BDF8
+                        text_font: montserrat_14
+              - button:
+                  id: btn_ob_dev_5
+                  width: 302
+                  height: 36
+                  radius: 8
+                  bg_color: 0x0F172A
+                  bg_opa: COVER
+                  border_color: 0x1E293B
+                  border_width: 1
+                  pad_all: 0
+                  shadow_width: 0
+                  hidden: true
+                  on_click:
+                    - script.execute:
+                        id: ob_select_device
+                        dev_idx: 5
+                  widgets:
+                    - label:
+                        id: lbl_ob_dev_5
+                        align: LEFT_MID
+                        x: 10
+                        width: 186
+                        long_mode: DOT
+                        text: "Device 6"
+                        text_color: 0xF8FAFC
+                        text_font: montserrat_14
+                    - label:
+                        id: lbl_ob_dev_sub_5
+                        align: RIGHT_MID
+                        x: -10
+                        width: 90
+                        text_align: RIGHT
+                        long_mode: DOT
+                        text: "ready"
+                        text_color: 0x38BDF8
+                        text_font: montserrat_14
+
+        - obj:
+            x: 346
+            y: 68
+            width: 438
+            height: 286
+            bg_color: 0x0F172A
+            bg_opa: COVER
+            border_color: 0x1E293B
+            border_width: 1
+            radius: 12
+            pad_all: 0
+            scrollable: false
+            widgets:
+              - label:
+                  id: lbl_ob_sel_name
+                  x: 16
+                  y: 12
+                  width: 406
+                  long_mode: DOT
+                  text: "No device selected"
+                  text_color: 0xF8FAFC
+                  text_font: montserrat_20
+              - label:
+                  id: lbl_ob_sel_meta
+                  x: 16
+                  y: 38
+                  width: 406
+                  long_mode: DOT
+                  text: "Sync to list OpenBridge hardware"
+                  text_color: 0x94A3B8
+                  text_font: montserrat_14
+              - obj:
+                  x: 16
+                  y: 68
+                  width: 406
+                  height: 142
+                  bg_opa: TRANSP
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  layout:
+                    type: FLEX
+                    flex_flow: ROW_WRAP
+                    pad_row: 8
+                    pad_column: 8
+                  widgets:
+                    - button:
+                        id: btn_ob_act_0
+                        width: 199
+                        height: 64
+                        radius: 10
+                        bg_color: 0x162235
+                        bg_opa: COVER
+                        border_color: 0x334155
+                        border_width: 1
+                        shadow_width: 0
+                        hidden: true
+                        on_click:
+                          - script.execute:
+                              id: ob_run_device_action
+                              act_idx: 0
+                        widgets:
+                          - label:
+                              id: lbl_ob_act_0
+                              align: CENTER
+                              width: 184
+                              long_mode: DOT
+                              text_align: CENTER
+                              text: "Action 1"
+                              text_color: 0xF8FAFC
+                              text_font: montserrat_14
+                    - button:
+                        id: btn_ob_act_1
+                        width: 199
+                        height: 64
+                        radius: 10
+                        bg_color: 0x162235
+                        bg_opa: COVER
+                        border_color: 0x334155
+                        border_width: 1
+                        shadow_width: 0
+                        hidden: true
+                        on_click:
+                          - script.execute:
+                              id: ob_run_device_action
+                              act_idx: 1
+                        widgets:
+                          - label:
+                              id: lbl_ob_act_1
+                              align: CENTER
+                              width: 184
+                              long_mode: DOT
+                              text_align: CENTER
+                              text: "Action 2"
+                              text_color: 0xF8FAFC
+                              text_font: montserrat_14
+                    - button:
+                        id: btn_ob_act_2
+                        width: 199
+                        height: 64
+                        radius: 10
+                        bg_color: 0x162235
+                        bg_opa: COVER
+                        border_color: 0x334155
+                        border_width: 1
+                        shadow_width: 0
+                        hidden: true
+                        on_click:
+                          - script.execute:
+                              id: ob_run_device_action
+                              act_idx: 2
+                        widgets:
+                          - label:
+                              id: lbl_ob_act_2
+                              align: CENTER
+                              width: 184
+                              long_mode: DOT
+                              text_align: CENTER
+                              text: "Action 3"
+                              text_color: 0xF8FAFC
+                              text_font: montserrat_14
+                    - button:
+                        id: btn_ob_act_3
+                        width: 199
+                        height: 64
+                        radius: 10
+                        bg_color: 0x162235
+                        bg_opa: COVER
+                        border_color: 0x334155
+                        border_width: 1
+                        shadow_width: 0
+                        hidden: true
+                        on_click:
+                          - script.execute:
+                              id: ob_run_device_action
+                              act_idx: 3
+                        widgets:
+                          - label:
+                              id: lbl_ob_act_3
+                              align: CENTER
+                              width: 184
+                              long_mode: DOT
+                              text_align: CENTER
+                              text: "Action 4"
+                              text_color: 0xF8FAFC
+                              text_font: montserrat_14
+              - obj:
+                  x: 16
+                  y: 220
+                  width: 406
+                  height: 54
+                  radius: 8
+                  bg_color: 0x070B14
+                  bg_opa: COVER
+                  border_color: 0x1E293B
+                  border_width: 1
+                  pad_all: 8
+                  scrollable: false
+                  widgets:
+                    - label:
+                        id: lbl_ob_exec_res
+                        width: 388
+                        height: 38
+                        long_mode: WRAP
+                        text: "OpenBridge Bridge ready"
+                        text_color: 0x10B981
+                        text_font: montserrat_14
+
+        - obj:
+            x: 16
+            y: 362
+            width: 768
+            height: 60
+            bg_color: 0x0B1220
+            bg_opa: COVER
+            border_color: 0x1E293B
+            border_width: 1
+            radius: 12
+            pad_all: 8
+            scrollable: false
+            layout:
+              type: FLEX
+              flex_flow: ROW
+              flex_align_cross: CENTER
+              pad_column: 8
+            widgets:
+              - label:
+                  text: "PACKS"
+                  width: 56
+                  text_color: 0x64748B
+                  text_font: montserrat_14
+              - button:
+                  id: btn_ob_pack_0
+                  width: 165
+                  height: 42
+                  radius: 8
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x8B5CF6
+                  border_width: 1
+                  shadow_width: 0
+                  hidden: true
+                  on_click:
+                    - script.execute:
+                        id: ob_run_pack
+                        pack_idx: 0
+                  widgets:
+                    - label:
+                        id: lbl_ob_pack_0
+                        align: CENTER
+                        width: 150
+                        long_mode: DOT
+                        text_align: CENTER
+                        text: "Pack 1"
+                        text_color: 0xE2E8F0
+                        text_font: montserrat_14
+              - button:
+                  id: btn_ob_pack_1
+                  width: 165
+                  height: 42
+                  radius: 8
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x8B5CF6
+                  border_width: 1
+                  shadow_width: 0
+                  hidden: true
+                  on_click:
+                    - script.execute:
+                        id: ob_run_pack
+                        pack_idx: 1
+                  widgets:
+                    - label:
+                        id: lbl_ob_pack_1
+                        align: CENTER
+                        width: 150
+                        long_mode: DOT
+                        text_align: CENTER
+                        text: "Pack 2"
+                        text_color: 0xE2E8F0
+                        text_font: montserrat_14
+              - button:
+                  id: btn_ob_pack_2
+                  width: 165
+                  height: 42
+                  radius: 8
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x8B5CF6
+                  border_width: 1
+                  shadow_width: 0
+                  hidden: true
+                  on_click:
+                    - script.execute:
+                        id: ob_run_pack
+                        pack_idx: 2
+                  widgets:
+                    - label:
+                        id: lbl_ob_pack_2
+                        align: CENTER
+                        width: 150
+                        long_mode: DOT
+                        text_align: CENTER
+                        text: "Pack 3"
+                        text_color: 0xE2E8F0
+                        text_font: montserrat_14
+              - button:
+                  id: btn_ob_pack_3
+                  width: 165
+                  height: 42
+                  radius: 8
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x8B5CF6
+                  border_width: 1
+                  shadow_width: 0
+                  hidden: true
+                  on_click:
+                    - script.execute:
+                        id: ob_run_pack
+                        pack_idx: 3
+                  widgets:
+                    - label:
+                        id: lbl_ob_pack_3
+                        align: CENTER
+                        width: 150
+                        long_mode: DOT
+                        text_align: CENTER
+                        text: "Pack 4"
+                        text_color: 0xE2E8F0
+                        text_font: montserrat_14

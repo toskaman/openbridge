@@ -77,7 +77,7 @@ PRIMITIVES = {p.primitive_id: p for p in (
                      ('none: read-only',), 'each finding names its source; INFERRED findings state their basis', '',
                      R.NONE.value, ('DEVICE_UNAVAILABLE', 'IDENTITY_CHANGED', 'NOT_READABLE'), 60, 'single-per-device', False),
     ActionDescriptor('bounded_discovery', 'Run one bounded local discovery',
-                     {'type': 'object', 'properties': {'providers': _s('array', items=_s('string', enum=['mdns', 'ssdp', 'android', 'freebox', 'ble', 'windows', 'tuya', 'home_assistant']), maxItems=8)},
+                     {'type': 'object', 'properties': {'providers': _s('array', items=_s('string', enum=['mdns', 'ssdp', 'android', 'freebox', 'ble', 'windows', 'tuya', 'home_assistant', 'esphome_light']), maxItems=9)},
                       'additionalProperties': False},
                      (), ('no discovery already running',), ('graph replaced by a fresh snapshot',), 'snapshot returned with per-provider status', '',
                      R.NONE.value, ('BUSY',), 60, 'single-global', False),
@@ -165,6 +165,18 @@ PRIMITIVES = {p.primitive_id: p for p in (
                      ('computer present in the graph', 'Wake-on-LAN enabled in its firmware'),
                      ('computer powers on',), 'packet sent on the local broadcast; the computer answering on the network later is the read-back',
                      '', R.NONE.value, ('NOT_CONFIGURED', 'BLOCKED'), 10, 'single-per-device', True),
+    ActionDescriptor('esphome_light_setting', 'Change one ESPHome light setting (power or brightness) with read-back and exact Undo',
+                     {'type': 'object', 'properties': {'setting': _s('string', enum=['power', 'brightness']), 'value': _s('string', maxLength=16)},
+                      'required': ['setting', 'value'], 'additionalProperties': False},
+                     ('esphome_light_setting',), ('ESPHome light adapter or _esphomelib._tcp endpoint linked',),
+                     ('light setting equals the requested value',), 'independent state read through the ESPHome local HTTP API', 'esphome_light_undo', R.EXACT.value,
+                     ('NOT_LINKED', 'BLOCKED', 'READBACK_MISMATCH'), 15, 'single-per-device', True),
+    ActionDescriptor('esphome_light_undo', 'Restore the ESPHome light setting recorded before the change',
+                     {'type': 'object', 'properties': {'setting': _s('string', enum=['power', 'brightness'])},
+                      'required': ['setting'], 'additionalProperties': False},
+                     ('esphome_light_setting',), ('a prior esphome_light_setting recorded a before value',),
+                     ('light setting equals the recorded before value',), 'independent state read through the ESPHome local HTTP API', '', R.EXACT.value,
+                     ('NOT_LINKED', 'NOTHING_TO_UNDO', 'RESTORE_NOT_EXACT'), 15, 'single-per-device', True),
     ActionDescriptor('ha_set', 'Change one Home Assistant device (on/off, brightness, colour temperature, colour, volume, mute, target temperature, mode, fan speed) with read-back and exact Undo',
                      {'type': 'object', 'properties': {'action': _s('string', enum=['turn_on', 'turn_off', 'set_brightness', 'set_color_temp', 'set_color', 'set_volume', 'set_mute', 'set_temperature', 'set_mode', 'set_speed']),
                                                        'value': _s('number'), 'mode': _s('string', maxLength=16)}, 'required': ['action'], 'additionalProperties': False},
@@ -488,6 +500,11 @@ class Executor:
             facts = diagnostics.freebox(session)
         elif dev.get('ha_entity'):
             facts = [diagnostics.finding(f['name'], f['value'], f['unit'], 'Home Assistant API') for f in self._ha().facts(dev['ha_entity'])]
+        elif dev.get('category') == 'lamp' or any(
+            (c[0] if isinstance(c, (tuple, list)) else str(c)).startswith('esphome_light')
+            for c in (dev.get('capabilities') or ())
+        ):
+            facts = [diagnostics.finding(f['name'], f['value'], f['unit'], 'ESPHome local HTTP') for f in self._esphome_light(key).facts()]
         elif dev['category'] == 'vacuum':
             facts = [diagnostics.finding(f['name'], f['value'], f['unit'], 'Tuya local protocol') for f in self._tuya().facts()]
         elif any(n == 'windows_diagnostics' for n, _ in dev['capabilities']):
@@ -840,6 +857,62 @@ class Executor:
         with self._guard:
             if stacks.get(mkey):
                 stacks[mkey].pop()
+        return 'REVERTED', None, r['restored'], True, r
+
+    def _esphome_light(self, key):
+        adapter = (self.ctx.fabric_adapters(('esphome_light',)) or {}).get('esphome_light')
+        if adapter is not None:
+            return adapter
+        reg = getattr(self.ctx, 'fabric_registry', None)
+        reg_dev = (getattr(reg, 'devices', None) or {}).get(key) if reg is not None else None
+        ep = ((reg_dev or {}).get('endpoints') or {}).get('_esphomelib._tcp')
+        if not ep:
+            snap = self.ctx.fabric_snapshot() if callable(getattr(self.ctx, 'fabric_snapshot', None)) else getattr(self.ctx, 'fabric_snapshot', None)
+            devices = (snap or {}).get('devices', ()) if isinstance(snap, dict) else ()
+            dev = next((d for d in devices if isinstance(d, dict) and d.get('key') == key), None)
+            ep = ((dev or {}).get('endpoints') or {}).get('_esphomelib._tcp')
+        if ep:
+            if isinstance(ep, (list, tuple)) and ep:
+                ip = str(ep[0]).strip()
+            elif isinstance(ep, dict):
+                ip = str(ep.get('ip') or ep.get('host') or '').strip()
+            else:
+                ip = str(ep).split(':', 1)[0].strip()
+            if ip:
+                from src.adapters.esphome_light import EsphomeLight, EsphomeLightTransport
+                return EsphomeLight(EsphomeLightTransport(ip, 'Backlight'))
+        raise PrimitiveError('NOT_LINKED', f'no ESPHome light adapter or _esphomelib._tcp endpoint for {key!r}')
+
+    def _esphome_light_setting(self, key, params):
+        setting = params['setting']
+        val = params['value']
+        if setting == 'brightness':
+            try:
+                val = int(val)
+            except (TypeError, ValueError):
+                raise PrimitiveError('BLOCKED', f'brightness must be an integer 0..100, got {val!r}') from None
+            if not 0 <= val <= 100:
+                raise PrimitiveError('BLOCKED', f'brightness out of range 0..100: {val}')
+        try:
+            r = self._esphome_light(key).set_reversible(setting, val)
+        except PrimitiveError:
+            raise
+        except Exception as e:
+            raise PrimitiveError('BLOCKED', str(e)) from None
+        if not r.get('verified', r.get('exact', True)):
+            raise PrimitiveError('READBACK_MISMATCH', 'read back %r, expected %r' % (r.get('after'), val))
+        return 'VERIFIED', r.get('before'), r.get('after'), True, r
+
+    def _esphome_light_undo(self, key, params):
+        setting = params['setting']
+        try:
+            r = self._esphome_light(key).undo(setting)
+        except PrimitiveError:
+            raise
+        except Exception as e:
+            raise PrimitiveError('NOTHING_TO_UNDO', str(e)) from None
+        if not r['exact']:
+            raise PrimitiveError('RESTORE_NOT_EXACT', 'restored %r, expected the recorded before value' % (r['restored'],))
         return 'REVERTED', None, r['restored'], True, r
 
     def _wake_on_lan(self, key, params):
@@ -1286,7 +1359,7 @@ class Executor:
             raise ValueError(f'HASH_MISMATCH: device has {digest[:16]}.., expected {want[:16]}..')
         return 'EXECUTED', None, remote, True, {'remote': remote, 'sha256': want, 'bytes': len(data)}
 
-    RUNNERS = {'wake_on_lan': _wake_on_lan, 'ha_set': _ha_act, 'ha_command': _ha_act, 'ha_undo': _ha_undo, 'mqtt_set': _mqtt_act, 'mqtt_command': _mqtt_act, 'mqtt_undo': _mqtt_undo, 'device_capabilities': _device_capabilities, 'device_action': _device_action, 'device_macro': _device_macro, 'tuya_command': _tuya_command, 'pc_job': _pc_job, 'pc_open_url': _pc_open_url, 'pc_place_file': _pc_place_file, 'pc_wallpaper': _pc_wallpaper, 'tuya_setting': _tuya_setting, 'tuya_undo': _tuya_undo, 'visual_readback': _visual, 'diagnostic_probe': _probe, 'diagnostic_report': _report, 'watch_start': _watch_start, 'watch_stop': _watch_stop,'read_facts': _read_facts, 'bounded_discovery': _bounded_discovery, 'relay_ble_scan': _relay_ble_scan,
+    RUNNERS = {'wake_on_lan': _wake_on_lan, 'esphome_light_setting': _esphome_light_setting, 'esphome_light_undo': _esphome_light_undo, 'ha_set': _ha_act, 'ha_command': _ha_act, 'ha_undo': _ha_undo, 'mqtt_set': _mqtt_act, 'mqtt_command': _mqtt_act, 'mqtt_undo': _mqtt_undo, 'device_capabilities': _device_capabilities, 'device_action': _device_action, 'device_macro': _device_macro, 'tuya_command': _tuya_command, 'pc_job': _pc_job, 'pc_open_url': _pc_open_url, 'pc_place_file': _pc_place_file, 'pc_wallpaper': _pc_wallpaper, 'tuya_setting': _tuya_setting, 'tuya_undo': _tuya_undo, 'visual_readback': _visual, 'diagnostic_probe': _probe, 'diagnostic_report': _report, 'watch_start': _watch_start, 'watch_stop': _watch_stop,'read_facts': _read_facts, 'bounded_discovery': _bounded_discovery, 'relay_ble_scan': _relay_ble_scan,
                'relay_revoke': _relay_revoke, 'android_optional_app_state': _app_state, 'undo_transaction': _undo,
                'session_cleanup': _session_cleanup, 'screen_capture': _screen_capture, 'capture_send': _capture_send,
                'capture_montage': _capture_montage, 'file_pull': _file_pull, 'file_push': _file_push,

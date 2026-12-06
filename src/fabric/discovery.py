@@ -8,7 +8,7 @@ from src.fabric.contracts import DeviceObservation, Identifier, Capability, Link
 from src.fabric.registry import Registry
 from src.fabric import mdns
 
-MDNS_LABEL_KEYS = ('fn', 'md', 'box_model_name', 'manufacturer', 'model', 'name')
+MDNS_LABEL_KEYS = ('fn', 'friendly_name', 'md', 'box_model_name', 'manufacturer', 'model', 'name')
 COMPANION_SERVICE = '_openbridge-relay._tcp'
 # Store-compatible relay ids (relay_store.RID): 6-32 hex. Companions emit
 # exactly 12 today, but ingest must not drop store-valid ids.
@@ -80,7 +80,7 @@ def ingest_mdns(registry, result, salt):
         cap = {'_fbx-api._tcp': ('freebox_api', 'read', 'REAL_HARDWARE_VERIFIED'),
                '_androidtvremote2._tcp': ('tv_remote_protocol', 'observe', 'NOT_SUPPORTED'),
                '_adb-tls-connect._tcp': ('wireless_adb', 'observe', 'IMPLEMENTED_UNVERIFIED'),
-               '_esphomelib._tcp': ('esphome_api', 'observe', 'NOT_SUPPORTED'),
+               '_esphomelib._tcp': ('esphome_api', 'observe', 'IMPLEMENTED_UNVERIFIED'),
                '_home-assistant._tcp': ('home_assistant_api', 'observe', 'NOT_SUPPORTED'),
                COMPANION_SERVICE: ('companion_relay', 'observe', 'IMPLEMENTED_UNVERIFIED')}.get(inst['service'])
         if cap:
@@ -167,6 +167,48 @@ def run(adapters, salt, providers=('mdns', 'ssdp', 'android', 'freebox'), mdns_t
     if 'freebox' in providers and adapters.get('freebox'):
         from src.fabric.freebox_ingest import ingest_freebox
         report['freebox'] = ingest_freebox(registry, adapters['freebox'], salt)
+    if 'esphome_light' in providers and adapters.get('esphome_light'):
+        from src.fabric.esphome_light_ingest import ingest_esphome_light
+        esp = adapters['esphome_light']
+        serial = adapters.get('esphome_serial') or getattr(esp, 'serial', 'esphome-01')
+        report['esphome_light'] = ingest_esphome_light(
+            registry, esp, salt, serial, emulated=bool(adapters.get('esphome_emulated', False))
+        )
+    if 'mdns' in providers and (adapters.get('esphome_probe') or ('esphome_light' in providers and not adapters.get('esphome_light'))):
+        probe = adapters.get('esphome_probe', True)
+        probed = {'checked': 0, 'verified': 0, 'errors': []}
+        for key, dev in list(registry.devices.items()):
+            ep = (dev.get('endpoints') or {}).get('_esphomelib._tcp')
+            if not ep:
+                continue
+            if isinstance(ep, (list, tuple)) and ep:
+                ip = str(ep[0]).strip()
+            elif isinstance(ep, dict):
+                ip = str(ep.get('ip') or ep.get('host') or '').strip()
+            else:
+                ip = str(ep).split(':', 1)[0].strip()
+            if not ip:
+                continue
+            probed['checked'] += 1
+            try:
+                if callable(probe):
+                    client = probe(ip)
+                else:
+                    from src.adapters.esphome_light import EsphomeLight, EsphomeLightTransport
+                    client = EsphomeLight(EsphomeLightTransport(ip, 'Backlight', port=80))
+                facts = client.facts()
+                if facts:
+                    registry.capability(key, Capability('esphome_light_status', 'read', 'REAL_HARDWARE_VERIFIED', 'ESPHOME_HTTP', f'http://{ip}:80'))
+                    registry.capability(key, Capability('esphome_light_setting', 'write', 'REAL_HARDWARE_VERIFIED', 'ESPHOME_HTTP', f'http://{ip}:80'))
+                    for f in facts:
+                        name = f['name'] if isinstance(f, dict) else getattr(f, 'name', '')
+                        val = f['value'] if isinstance(f, dict) else getattr(f, 'value', '')
+                        if name:
+                            registry.observe(key, DeviceObservation(name, val, 'ESPHOME_HTTP', 'LAN', now(), True))
+                    probed['verified'] += 1
+            except Exception as e:
+                probed['errors'].append({'key': key, 'error': str(e)})
+        report['esphome_probe'] = probed
     snap = registry.snapshot()
     snap['providers'] = report
     snap['elapsed_ms'] = round((time.monotonic() - started) * 1000)

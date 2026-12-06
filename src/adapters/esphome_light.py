@@ -21,7 +21,9 @@ fake success.
 """
 import base64
 import json
+import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 READ = {'power': '', 'brightness': '%', 'firmware': '', 'switch': '', 'cover': '%',
@@ -35,6 +37,8 @@ POLICY = {('firmware', '*'): 'Firmware is never changed by OpenBridge.',
 
 TIMEOUT_S = 5
 MAX_BODY = 65536
+SETTLE_S = 0.8
+POLL_INTERVAL_S = 0.05
 
 
 class EsphomeLightBlocked(PermissionError):
@@ -89,6 +93,8 @@ class EsphomeLightTransport:
     sensors ({fact name: entity id}) are optional extras, each read best-effort so one missing
     entity never hides the light."""
 
+    settle_s = SETTLE_S
+
     def __init__(self, host, light_id, port=80, username=None, password=None, timeout=TIMEOUT_S,
                  switch_id=None, cover_id=None, climate_id=None, sensors=None):
         if not _host_allowed(host):
@@ -109,10 +115,13 @@ class EsphomeLightTransport:
             raw = ('%s:%s' % (username or '', password or '')).encode()
             self.auth = 'Basic ' + base64.b64encode(raw).decode('ascii')
 
-    def _request(self, method, path, body=None):
-        if path != '/device-info' and (not path.startswith('/') or path.split('/')[1] not in
-                                       ('light', 'switch', 'cover', 'climate', 'sensor')):
+    def _request(self, method, path, body=None, params=None):
+        if (path != '/device-info' and (not path.startswith('/') or path.split('/')[1] not in
+                                        ('light', 'switch', 'cover', 'climate', 'sensor'))) or '?' in path or '#' in path:
             raise EsphomeLightBlocked('refusing unexpected ESPHome path %r' % (path,))
+        url = self.base + path
+        if params:
+            url += '?' + urllib.parse.urlencode(params)
         data = None
         headers = {}
         if body is not None:
@@ -120,7 +129,7 @@ class EsphomeLightTransport:
             headers['Content-Type'] = 'application/json'
         if self.auth:
             headers['Authorization'] = self.auth
-        req = urllib.request.Request(self.base + path, data=data, headers=headers, method=method)
+        req = urllib.request.Request(url, data=data, headers=headers, method=method)
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 raw = resp.read(MAX_BODY + 1)
@@ -212,7 +221,7 @@ class EsphomeLightTransport:
             self._request('POST', self._entity_path('light', self.light_id, 'turn_on' if value == 'on' else 'turn_off'))
         elif name == 'brightness':
             self._request('POST', self._entity_path('light', self.light_id, 'turn_on'),
-                          {'brightness': max(0, min(255, int(round(value * 255 / 100))))})
+                          params={'brightness': max(0, min(255, int(round(value * 255 / 100))))})
         elif name == 'switch':
             if self.switch_id is None:
                 raise EsphomeLightBlocked('no switch configured on this ESPHome node')
@@ -244,9 +253,27 @@ def _refusal(name, value):
 
 
 class EsphomeLight:
-    def __init__(self, transport):
+    def __init__(self, transport, settle_s=None, poll_interval=POLL_INTERVAL_S):
         self.transport = transport
+        self.settle_s = max(0.0, float(getattr(transport, 'settle_s', 0.0) if settle_s is None else settle_s))
+        self.poll_interval = max(0.0, float(poll_interval))
         self._before = {}
+
+    def _read_settled(self, name, target):
+        val = self.transport.read().get(name)
+        if val == target or self.settle_s <= 0:
+            return val
+        deadline = time.monotonic() + self.settle_s
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return val
+            sleep_s = min(self.poll_interval, remaining)
+            if sleep_s > 0:
+                time.sleep(sleep_s)
+            val = self.transport.read().get(name)
+            if val == target:
+                return val
 
     def facts(self):
         state = self.transport.read()
@@ -267,7 +294,7 @@ class EsphomeLight:
         if name not in before:
             raise EsphomeLightBlocked('the device does not report %s' % name)
         self.transport.write(name, value)
-        after = self.transport.read().get(name)
+        after = self._read_settled(name, value)
         verified = after == value
         if verified:
             self._before[name] = before[name]
@@ -278,7 +305,7 @@ class EsphomeLight:
             raise EsphomeLightBlocked('nothing to undo for %s' % name)
         target = self._before[name]
         self.transport.write(name, target)
-        now = self.transport.read().get(name)
+        now = self._read_settled(name, target)
         if now == target:
             self._before.pop(name)
         return {'setting': name, 'restored': now, 'exact': now == target}

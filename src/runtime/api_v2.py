@@ -49,13 +49,14 @@ GET_ROUTES = ('/api/v2/ai/providers', '/api/v2/hardware/facts', '/api/v2/permiss
               '/api/v2/library',
               '/api/v2/voice/oracle/status',
               '/api/v2/companion_modules',
-              '/api/v2/engo_watch_controls')
+              '/api/v2/engo_watch_controls',
+              '/api/v2/crowpanel/status')
 POST_ROUTES = ('/api/v2/ai/providers', '/api/v2/ai/providers/test', '/api/v2/ai/providers/remove', '/api/v2/ai/providers/activate', '/api/v2/hardware/rank', '/api/v2/hardware/bench', '/api/v2/permissions/open', '/api/v2/permissions/recheck', '/api/v2/workflows/grant', '/api/v2/workflows/run', '/api/v2/workflows/revoke', '/api/v2/manifests/ui_install', '/api/v2/manifests/compile', '/api/v2/manifests/grant', '/api/v2/manifests/revoke', '/api/v2/manifests/invoke', '/api/v2/remote_controls', '/api/v2/remote_controls/invoke',
               '/api/v2/remote_controls/full_control', '/api/v2/skill_policy', '/api/v2/skill_arm', '/api/v2/skill_invoke', '/api/v2/onboarding/apk-portal', '/api/v2/onboarding/install-portal', '/api/v2/execute', '/api/v2/recovery/acknowledge', '/api/v2/voice/intent', '/api/v2/voice/transcribe', '/api/v2/command/parse', '/api/v2/command/approve', '/api/v2/command/execute', '/api/v2/capabilities/layouts', '/api/v2/capabilities/followup', '/api/v2/orchestration/run', '/api/v2/orchestration/approve', '/api/v2/orchestration/cancel', '/api/v2/dashboards/create', '/api/v2/control_profiles/save', '/api/v2/control_profiles/delete', '/api/v2/control_profiles/apply', '/api/v2/control_profiles/capture', '/api/v2/control_profiles/clear', '/api/v2/control_profiles/generate', '/api/v2/control_profiles/live', '/api/v2/control_profiles/device_edit', '/api/v2/custom_ui/validate', '/api/v2/custom_ui/import', '/api/v2/custom_ui/export', '/api/v2/companion/update', '/api/v2/device_names', '/api/v2/dashboards/patch', '/api/v2/dashboards/save', '/api/v2/dashboards/load', '/api/v2/dashboards/delete', '/api/v2/dashboards/restore', '/api/v2/migrate/propose', '/api/v2/migrate/apply', '/api/v2/migrate/rollback', '/api/v2/composer/compose', '/api/v2/route_intel/dispatch', '/api/v2/route_intel/failover', '/api/v2/route_intel/simulate_loss', '/api/v2/diagnose', '/api/v2/transplant/run', '/api/v2/transplant/revoke', '/api/v2/transplant/report', '/api/v2/transplant/get',
  '/api/v2/pc/full-control',
  '/api/v2/library/approve', '/api/v2/library/run', '/api/v2/library/enable', '/api/v2/library/remove',
  '/api/v2/remote_controls/skills',
- '/api/v2/voice/oracle', '/api/v2/companion_modules', '/api/v2/engo_watch_controls')
+ '/api/v2/voice/oracle', '/api/v2/companion_modules', '/api/v2/engo_watch_controls', '/api/v2/crowpanel/ask', '/api/v2/crowpanel/execute')
 
 
 import threading
@@ -406,6 +407,17 @@ def get(server, path, query):
             or getattr(server, 'activelook', None)
         )
         return 200, st
+    if path == '/api/v2/crowpanel/status':
+        bridge = getattr(server, 'crowpanel_bridge', None)
+        if bridge is None:
+            return 200, {'enabled': False, 'port': None, 'crowpanel_ip': None, 'hub': None}
+        hub = bridge.hub_summary()
+        return 200, {
+            'enabled': True,
+            'port': bridge.port,
+            'crowpanel_ip': bridge.crowpanel_ip,
+            'hub': hub,
+        }
     if isinstance(query, dict):
         # In-process callers (CLI) pass already-parsed params; normalize scalars to parse_qs shape.
         q = {k: (v if isinstance(v, list) else [v]) for k, v in query.items()}
@@ -770,6 +782,12 @@ def voice(server, path, body):
         answer_data['hud_pushed'] = Oracle.push_oracle_to_hud(
             server, answer_data, mic_source=mic_source, partial=False
         )
+        bridge = getattr(server, 'crowpanel_bridge', None)
+        if bridge is not None and answer_data.get('answer'):
+            try:
+                bridge.push_reply(answer_data['answer'], sync_hub=False)
+            except Exception:
+                pass
         return 200, answer_data
 
     if path == '/api/v2/voice/intent':
@@ -1484,6 +1502,19 @@ def post(server, path, body):
         layout = dict(layout, layout_id=lid)
         store.update_layouts(lambda m: m.__setitem__(lid, layout))
         return 200, layout
+    if path == '/api/v2/crowpanel/ask' and isinstance(body, dict):
+        bridge = getattr(server, 'crowpanel_bridge', None)
+        if bridge is None:
+            return 503, {'error': 'CrowPanel bridge not enabled (--crowpanel-bridge)'}
+        res = bridge.handle_ask(body)
+        status = int(res.pop('_http_status', 200 if res.get('ok') else 400))
+        return status, res
+    if path == '/api/v2/crowpanel/execute' and isinstance(body, dict):
+        bridge = getattr(server, 'crowpanel_bridge', None)
+        if bridge is None:
+            return 503, {'error': 'CrowPanel bridge not enabled (--crowpanel-bridge)'}
+        res = bridge.handle_execute(body)
+        return (200 if res.get('ok') else 400), res
     if path == '/api/v2/onboarding/apk-portal' and isinstance(body, dict):
         return apk_portal(server, body)
     if path == '/api/v2/onboarding/install-portal' and isinstance(body, dict):

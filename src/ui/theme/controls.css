@@ -210,3 +210,7 @@ button.danger{background:#e2545e;color:#fff;box-shadow:none}
 .cx-file-list small{display:block}
 .target-device.phone .cx-grid .cx-btn{font-size:11.5px;padding:4px 6px;white-space:nowrap}
 .target-device.phone .cx-grid .cx-btn .cx-glyph{margin-right:1px}
+.cx-crowpanel{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.cx-crowpanel #cx-crow-input{flex:1 1 280px;min-width:200px}
+.cx-crow-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.cx-crow-dev{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:10px;background:rgba(255,255,255,.02)}

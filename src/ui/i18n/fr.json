@@ -1027,7 +1027,15 @@
 "Install page on your network": "Page d’installation sur votre réseau",
 "(QR code at the top of this list)": "(QR code en haut de cette liste)",
 "Address:": "Adresse :",
-"Open one address on the new computer, phone or tablet: OpenBridge recognises it from its browser and offers the right agent or Companion. Nothing installs without you: a computer connects only after you approve it here.": "Ouvrez une seule adresse sur le nouvel ordinateur, téléphone ou tablette : OpenBridge le reconnaît grâce à son navigateur et propose le bon agent ou le Companion. Rien ne s’installe sans vous : un ordinateur ne se connecte qu’après votre accord ici."
+"Open one address on the new computer, phone or tablet: OpenBridge recognises it from its browser and offers the right agent or Companion. Nothing installs without you: a computer connects only after you approve it here.": "Ouvrez une seule adresse sur le nouvel ordinateur, téléphone ou tablette : OpenBridge le reconnaît grâce à son navigateur et propose le bon agent ou le Companion. Rien ne s’installe sans vous : un ordinateur ne se connecte qu’après votre accord ici.",
+"Elecrow CrowPanel 4.3\" Hub": "Hub Elecrow CrowPanel 4.3\"",
+"Push custom buttons or answers directly to your CrowPanel touchscreen.": "Envoyez des boutons ou des réponses directement sur l’écran tactile CrowPanel.",
+"Ask or request CrowPanel buttons": "Posez une question ou demandez des boutons CrowPanel",
+"Send to CrowPanel": "Envoyer sur CrowPanel",
+"Vacuum + TV + PC + Phone + Lights": "Aspirateur + TV + PC + Tel + Lumières",
+"Show all devices": "Afficher tous les appareils",
+"Scan LAN": "Scanner le LAN",
+"Refresh Hub": "Actualiser le Hub"
 },
 "patterns": [
 [

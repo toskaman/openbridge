@@ -15,16 +15,31 @@ class EsphomeLightEmulator:
         self.state.update(state)
         self.history = []          # every write and command, for tests and demos
         self.drop_writes = False   # simulate a device that acknowledges but does not change
+        self.defer_reads = 0       # simulate ESPHome DEFER_ACTION (stale reads before write applies)
+        self._pending = []
+
+    def _apply_write(self, name, value):
+        self.state[name] = value
+        if name == 'brightness' and value:
+            self.state['power'] = 'on'     # like the real API: setting brightness lights up
 
     def read(self):
+        still = []
+        for remaining, name, value in self._pending:
+            if remaining <= 0:
+                self._apply_write(name, value)
+            else:
+                still.append((remaining - 1, name, value))
+        self._pending = still
         return copy.deepcopy(self.state)
 
     def write(self, name, value):
         self.history.append(('write', name, value))
         if not self.drop_writes:
-            self.state[name] = value
-            if name == 'brightness' and value:
-                self.state['power'] = 'on'     # like the real API: setting brightness lights up
+            if self.defer_reads > 0:
+                self._pending.append((self.defer_reads, name, value))
+            else:
+                self._apply_write(name, value)
 
     def command(self, name, value=None):
         self.history.append(('command', name, value))
