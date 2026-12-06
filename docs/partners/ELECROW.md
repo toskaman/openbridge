@@ -23,7 +23,7 @@ any, are labelled as emulator results.
 ## How the panel works
 
 The CrowPanel runs the OpenBridge ESP32 agent with a touch screen of up to 8 tiles, a list of up to 12 devices and
-an Approve / Reject dialog ([firmware](https://github.com/toskaman/BridgeWindows-v4/tree/main/agents/esp32-ob/crowpanel),
+an Approve / Reject dialog, over an encrypted link to the PC ([firmware](https://github.com/toskaman/BridgeWindows-v4/tree/main/agents/esp32-ob/crowpanel),
 [setup guide](../tutorials/06-crowpanel-control-panel.md)). It connects over its USB
 cable; `serial_gateway.py` relays it to OpenBridge on the PC. In OpenBridge, `src/adapters/crowpanel.py` sends the tiles
 and reads the taps, and `PanelLoop` binds each tile to a Python callable, so a tap on the panel can drive any device

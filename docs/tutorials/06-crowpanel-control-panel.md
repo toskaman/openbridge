@@ -62,8 +62,10 @@ from src.adapters.crowpanel import CrowPanel, PanelLoop
 panel = CrowPanel('<your PSK>', '127.0.0.1', port=9876).start()
 ```
 
-The top bar turns green (**connected**). Every message is authenticated with the PSK, and encrypted (v5) when the
-panel firmware offers it; pass `require_sealed=True` to refuse a panel that does not.
+The top bar turns green (**connected**). The link is encrypted (v5 sealed channel, keyed from the PSK) since
+firmware built after 6 Dec 2026; `panel.channel` says `sealed`. Pass `require_sealed=True` to refuse an older panel
+that only offers the authenticated v4 link. Building the firmware with `OB_REQUIRE_SEALED=1` makes the panel refuse a
+master that does not take v5.
 
 ### Tiles
 

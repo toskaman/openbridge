@@ -37,11 +37,26 @@ stood at the panel and followed instructions shown in its status line. Times are
 - **One unexplained link drop** in the first run (23:26), just before the first dialog: the master saw the agent
   disconnect while the panel kept its tiles (no reboot). It did not happen again in the following runs.
 
+## Addendum, 6 Dec: v5 sealed channel on the panel
+
+Firmware with the v5 sealed channel (BridgeWindows-v4 PR #11), same board and PC:
+
+| Check | Result |
+|---|---|
+| Sealed self-test at boot | `v5_selftest: 0` in `panel.info` |
+| Channel with a master that allows plain v4 | `sealed` |
+| Channel with a master that requires v5 (`require_sealed=True`) | `sealed`, link up in 2.3 s |
+| `sys.ping` over the sealed channel, n=20 | p50 19.5 ms, p95 20.0 ms, max 20.6 ms (v4 on 5 Dec: p50 93 ms) |
+| `exec.run` | refused (`method not allowed`) |
+| Panel RPCs (tiles, state, status, 1 s microphone recording) | pass |
+| Reconnection, 5 cycles each, all on the sealed channel | OpenBridge restart 3.74 s, gateway restart 2.33 s, board reset 1.13 s; 15/15 recovered |
+
+A first build of this firmware never started: its extra 16 KB buffer left too little internal RAM for the display
+and the tasks. The released version shares the v4 and v5 buffers and uses less RAM than firmware 0.2.
+
 ## Not covered
 
 - Speaker sound (no speaker connected).
-- v5 sealed channel on the ESP32: the panel link is still v4 (authenticated, not encrypted). The OpenBridge adapter
-  already uses v5 when a panel offers it (tested with the emulator).
 - ESP32-H2 module: blocked, see [ESP32-H2 notes](../partners/elecrow/ESP32-H2_MATTER_THREAD.md).
 
 Raw logs, kept on the test PC (`crowpanel_test/`): `features_20261205-232736.json`, `mic_20261205-233011.json`,
