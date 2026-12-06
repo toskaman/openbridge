@@ -82,10 +82,10 @@ Details and commitments: [ChinaPC partner page](CHINAPC.md).
 ## SSK Technology
 
 <p align="center">
-  <a href="https://www.ssk.cn/"><img src="../assets/readme/partner-ssk.svg" width="100%" alt="Official hardware partner: SSK Technology, NVMe/SATA docking station for the OpenBridge test bench"></a>
+  <a href="https://www.ssk.cn/"><img src="../assets/readme/partner-ssk.svg" width="100%" alt="Official hardware partner: SSK Technology, SSK DK204 Dual-Bay M.2 NVMe / SATA Cloner Docking Station for the OpenBridge test bench"></a>
 </p>
 
-**[SSK Technology](https://www.ssk.cn/)** has specialised in storage for over 24 years. SSK is sending OpenBridge an **NVMe/SATA docking station**, to keep on the test bench: swapping the drives that hold the local AI models, datasets and test images used by CI and the benchmarks. It is not a connected device, so it stays behind the scenes.
+**[SSK Technology](https://www.ssk.cn/)** has specialised in storage for over 24 years. SSK provided OpenBridge with an **SSK DK204 Dual-Bay M.2 NVMe / SATA Cloner Docking Station** (received 6 Dec 2026, no SSDs included), kept on the test bench for swapping the drives that hold the local AI models, datasets and test images used by CI and the benchmarks. Real-hardware benchmarks (Windows & Linux), transfer speeds, thermal telemetry and offline-clone runs are planned and have not been run yet. It is not a connected device, so it stays behind the scenes.
 
 Details and commitments: [SSK Technology partner page](SSK.md).
 
@@ -158,7 +158,7 @@ If you build or sell connected devices (smart-home products, robot vacuums, TVs 
 
 **[ChinaPC](https://szboxking.com)** a rejoint le projet comme **partenaire matériel** : ChinaPC nous envoie un **mini-PC W6** (Intel Celeron N3450), qui restera sur le banc de test, avec une clé Sonoff ZBDongle-E, un capteur d'ouverture et une prise connectée Zigbee. Au programme : Home Assistant avec ZHA puis Zigbee2MQTT, comparés, une coupure de courant pour vérifier que tout redémarre seul, puis OpenBridge par-dessus. Bilans à J14 et J30, aucun résultat annoncé avant l'arrivée du matériel ([page partenaire](CHINAPC.md), [plan](https://github.com/toskaman/openbridge/issues/243)).
 
-**[SSK Technology](https://www.ssk.cn/)** a rejoint le projet comme **partenaire matériel** : SSK, spécialiste du stockage depuis plus de 24 ans, nous envoie une **station d'accueil NVMe/SATA**, qui restera sur le banc de test pour les disques des modèles d'IA locaux, des jeux de données et des images de test ([page partenaire](SSK.md)).
+**[SSK Technology](https://www.ssk.cn/)** a rejoint le projet comme **partenaire matériel** : SSK, spécialiste du stockage depuis plus de 24 ans, a fourni une **station d'accueil et cloneur double baie M.2 NVMe / SATA SSK DK204** (reçue le 6 décembre 2026, sans SSD inclus), conservée sur le banc de test pour les disques des modèles d'IA locaux, des jeux de données et des images de test. Les benchmarks sur matériel réel (Windows et Linux), débits, relevés thermiques et tests de clonage hors ligne sont prévus et n'ont pas encore été exécutés ([page partenaire](SSK.md)).
 
 **[Sawatell](https://sawatell.shop/)** (Poitiers) a rejoint le projet comme **partenaire matériel** : Sawatell, spécialiste de la domotique, de la sécurité connectée et de l'IoT, nous envoie un **Shelly H&T Gen3** (température et humidité en Wi-Fi, écran e-paper), un **SONOFF SNZB-02LD** (sonde de température Zigbee étanche avec écran LCD) et un **SONOFF SNZB-06P** (capteur de présence humaine Zigbee, radar 5,8 GHz) pour le banc de test. Aucun résultat annoncé avant l'arrivée du matériel ([page partenaire](SAWATELL.md)).
 

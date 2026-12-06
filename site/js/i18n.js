@@ -97,7 +97,7 @@
     'home.pa.elecrow': 'Elecrow CrowPanel Advance 4.3 pouces (ESP32-S3) avec module ESP32-H2 : intégration en cours',
     'home.pa.airgradient': 'AirGradient ONE Indoor Monitor I-9PSL : la qualité de l’air pour les alertes et les automatisations, intégration en cours',
     'home.pa.chinapc': 'Mini-PC ChinaPC W6 avec clé Sonoff ZBDongle-E : évaluation Home Assistant et Zigbee, matériel en route',
-    'home.pa.ssk': 'Station d’accueil NVMe/SATA SSK Technology : le stockage du banc de test (modèles, jeux de données, images de test), matériel en route',
+    'home.pa.ssk': 'Station d’accueil cloner double baie SSK DK204 NVMe/SATA : le stockage du banc de test (modèles, jeux de données, images de test), reçu sur le banc le 6 déc. 2026',
     'home.pa.sawatell': 'Sawatell : capteurs Shelly H&T Gen3, SONOFF SNZB-02LD et SNZB-06P (température, humidité, présence) pour le banc de test, matériel en route',
     'home.pa.kalea': 'Kalea Informatique : un hub USB 7 ports avec un interrupteur par port, pour alimenter et redémarrer un par un les appareils USB du banc de test, matériel en route',
     'home.pa.lattepanda': 'LattePanda by DFRobot : une LattePanda 3 Delta (x86, Bluetooth 5.2, coprocesseur Arduino) pour le banc de test, le lien ENGO et la passerelle industrielle, matériel en route',
