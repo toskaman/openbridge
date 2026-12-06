@@ -39,6 +39,22 @@ shared token: since 6 Dec 2026 its network port opens only when the PC knows the
 `secrets.yaml`), the token is read from the `X-OpenBridge-Token` header only, and `OPENBRIDGE_CROWPANEL_IP` refuses
 every other address. Prefer the native firmware above when the panel's network is shared.
 
+### ESPHome panel: set the token on the PC (required since 6 Dec 2026)
+
+If you use the ESPHome version of the panel, give OpenBridge the same value as `ob_hub_token` in the panel's
+`secrets.yaml`. Otherwise OpenBridge opens no port 18799 and the panel can no longer connect.
+
+```powershell
+# Windows, recommended, from the OpenBridge folder: kept encrypted in the vault (asks for the value, nothing in the shell history)
+python -c "import getpass; from src.fabric.credential_vault import Vault; Vault().put('crowpanel-bridge-token', getpass.getpass('ob_hub_token: '))"
+# or, any system: an environment variable (PowerShell shown; Linux and macOS: export OPENBRIDGE_CROWPANEL_TOKEN=...)
+setx OPENBRIDGE_CROWPANEL_TOKEN "<same value as ob_hub_token>"
+```
+
+Then restart OpenBridge. Its console says `[CrowPanelBridge] Listening on 0.0.0.0:18799 (token from vault, ...)`
+(or `from environment`) when it worked, and `[CrowPanelBridge] No LAN listener: no token configured` when it did not.
+Optional: `OPENBRIDGE_CROWPANEL_IP=<panel address>` refuses every other machine.
+
 ## What OpenBridge committed to
 
 These commitments are tracked in [partners.json](partners.json) and checked in CI
