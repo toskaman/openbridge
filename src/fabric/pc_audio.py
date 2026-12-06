@@ -67,7 +67,7 @@ class AudioBridgeError(RuntimeError):
 
 class _GUID(ctypes.Structure):
     _fields_ = [
-        ('Data1', wintypes.DWORD),
+        ('Data1', ctypes.c_uint32),          # DWORD: c_ulong is 8 bytes off Windows
         ('Data2', wintypes.WORD),
         ('Data3', wintypes.WORD),
         ('Data4', ctypes.c_ubyte * 8),
@@ -94,7 +94,7 @@ class _GUID(ctypes.Structure):
 
 
 class _PROPERTYKEY(ctypes.Structure):
-    _fields_ = [('fmtid', _GUID), ('pid', wintypes.DWORD)]
+    _fields_ = [('fmtid', _GUID), ('pid', ctypes.c_uint32)]
 
 
 class _PROPVARIANT(ctypes.Structure):
@@ -113,8 +113,8 @@ class _WAVEFORMATEX(ctypes.Structure):
     _fields_ = [
         ('wFormatTag', wintypes.WORD),
         ('nChannels', wintypes.WORD),
-        ('nSamplesPerSec', wintypes.DWORD),
-        ('nAvgBytesPerSec', wintypes.DWORD),
+        ('nSamplesPerSec', ctypes.c_uint32),   # fixed-width: same layout on every OS
+        ('nAvgBytesPerSec', ctypes.c_uint32),
         ('nBlockAlign', wintypes.WORD),
         ('wBitsPerSample', wintypes.WORD),
         ('cbSize', wintypes.WORD),
@@ -126,7 +126,7 @@ class _WAVEFORMATEXTENSIBLE(ctypes.Structure):
     _fields_ = [
         ('Format', _WAVEFORMATEX),
         ('Samples', wintypes.WORD),
-        ('dwChannelMask', wintypes.DWORD),
+        ('dwChannelMask', ctypes.c_uint32),
         ('SubFormat', _GUID),
     ]
 

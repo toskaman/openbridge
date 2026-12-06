@@ -27,6 +27,7 @@ from src.ai import registry
 from src.fabric import discovery as fabric_discovery
 from src.fabric import relay as fabric_relay
 from src.fabric import pairing_qr as relay_pairing_qr
+from src.runtime.http_guard import GuardedHandlerMixin, GuardedServerMixin
 
 UI = Path(__file__).parent / 'ui'
 ASSETS = {'/': ('index.html', 'text/html; charset=utf-8'), '/style.css': ('style.css', 'text/css'), '/app.js': ('app.js', 'text/javascript'), '/shell.js': ('shell.js', 'text/javascript'), '/command_center.js': ('command_center.js', 'text/javascript'), '/explorer.js': ('explorer.js', 'text/javascript'), '/replay.js': ('replay.js', 'text/javascript'),
@@ -44,6 +45,8 @@ MAX_BODY_MANIFEST_BYTES = 65_536      # manifests/workflows carry signed plans
 MAX_BODY_TRANSCRIBE_BYTES = 700_000   # voice/transcribe carries base64 audio
 HEADER_TIMEOUT_S = 5            # slow-client patience for request line + headers
 BODY_TIMEOUT_S = 15             # total body patience: socket timeout is per-recv, so a 1-byte drip would otherwise hold a handler thread forever
+HEADER_DEADLINE_S = 10         # total patience for request line + headers (HEADER_TIMEOUT_S is per recv)
+MAX_CONNECTIONS = 128          # concurrent connections; more are closed before a thread starts
 
 
 def _header_all(headers, name):
@@ -97,7 +100,10 @@ def _read_body(rfile, length):
     return b''.join(chunks)
 
 
-class LocalServer(ThreadingHTTPServer):
+class LocalServer(GuardedServerMixin, ThreadingHTTPServer):
+    max_connections = MAX_CONNECTIONS
+    header_deadline_s = HEADER_DEADLINE_S
+
     def server_close(self):
         ab=getattr(self,'audio_bridge',None)
         if ab is not None:
@@ -150,7 +156,7 @@ def _crowpanel_lifecycle(srv, *, enabled=None, port=None, token=None):
                 srv.crowpanel_bridge = None
 
 
-class Handler(BaseHTTPRequestHandler):
+class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.0'
 
     def setup(self):
@@ -955,7 +961,9 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
 
 
 def start_windows_bridge(port=9876):
-    from src.adapters.windows_bridge import WindowsBridge
+    """Start the BridgeWindows master. v5 sealed (encrypted) links are required by default; set
+    OPENBRIDGE_ALLOW_PLAIN=1 to also accept protocol v4 agents (authenticated, not encrypted)."""
+    from src.adapters.windows_bridge import WindowsBridge, BridgeUnavailable
     from src.fabric.credential_vault import Vault
     from src.fabric.mdns import lan_interface_ip, default_scope
     psk=None
@@ -964,14 +972,19 @@ def start_windows_bridge(port=9876):
     except Exception:
         pass
     psk=psk or os.environ.get('OPENBRIDGE_WINDOWS_PSK')
-    require_sealed = os.environ.get('OPENBRIDGE_REQUIRE_SEALED') == '1'
+    allow_plain = os.environ.get('OPENBRIDGE_ALLOW_PLAIN') == '1'
+    if allow_plain and os.environ.get('OPENBRIDGE_REQUIRE_SEALED') == '1':
+        raise BridgeUnavailable('OPENBRIDGE_ALLOW_PLAIN=1 and OPENBRIDGE_REQUIRE_SEALED=1 contradict each other; '
+                                'unset one of them')
+    require_sealed = not allow_plain     # OPENBRIDGE_REQUIRE_SEALED=1 is still accepted: it is now the default
     bridge = WindowsBridge(psk, lan_interface_ip(default_scope()), port, require_sealed=require_sealed)
     if require_sealed:
-        print('Windows bridge: v5 sealed channel required (encrypted); agents that cannot seal are refused.', flush=True)
+        print('Windows bridge: v5 sealed channel required (encrypted); agents that cannot seal are refused. '
+              'Set OPENBRIDGE_ALLOW_PLAIN=1 to accept older protocol v4 agents (not encrypted).', flush=True)
     else:
-        print('Windows bridge: agents that offer v5 get an encrypted sealed channel; older agents fall back to '
-              'protocol v4 (HMAC-authenticated, NOT encrypted, anyone on the LAN can read it). Set '
-              'OPENBRIDGE_REQUIRE_SEALED=1 to refuse them. A strong pre-shared key is required.', flush=True)
+        print('Windows bridge: OPENBRIDGE_ALLOW_PLAIN=1: agents that offer v5 get an encrypted sealed channel; older '
+              'agents fall back to protocol v4 (HMAC-authenticated, NOT encrypted, anyone on the LAN can read it), '
+              'with a warning at each such connection. A strong pre-shared key is required.', flush=True)
     return bridge.start()
 
 

@@ -1,0 +1,10 @@
+# One canonical identity per person (git shortlog, git log --use-mailmap, blame).
+# The maintainer committed under several local names; AI agents keep their own,
+# explicitly labelled identity so provenance stays visible (see dev/provenance_report.py).
+toskaman <toskaman5962@gmail.com> MSDOS10 <toskaman5962@gmail.com>
+toskaman <toskaman5962@gmail.com> unknown <toskaman5962@gmail.com>
+toskaman <toskaman5962@gmail.com> toskaman <toskaman@users.noreply.github.com>
+Claude (AI agent) <noreply@anthropic.com> Claude <noreply@anthropic.com>
+Muse Code (AI agent) <muse@example.com> Muse Code <muse@example.com>
+Muse E1 (AI agent) <e1-fixux@local> Muse E1 <e1-fixux@local>
+e2-uiaudit (AI agent) <e2-uiaudit@local> e2-uiaudit <e2-uiaudit@local>

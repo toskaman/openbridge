@@ -13,7 +13,7 @@
 
 - 🗣️ **De nouvelles commandes en une phrase.** « Mets les boutons de l'aspirateur sur la TV », « fais de ma montre une télécommande » : OpenBridge le construit avec vos appareils.
 - 🏠 **Tourne chez vous.** Un petit modèle d'IA tourne sur un PC chez vous. Pas besoin de compte cloud.
-- ✅ **Vous gardez la main.** Il attend votre accord, vérifie sur l'appareil que c'est fait, et peut l'annuler exactement.
+- ✅ **Vous gardez la main.** Il attend votre accord, vérifie sur l'appareil que c'est fait, et annule exactement les changements de réglage. Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annule pas.
 - 🔒 **Des limites dures.** Des règles fixes dans le code refusent serrures et alarmes, quoi que dise l'IA.
 - 🔌 **Marche avec ce que vous avez.** Téléphones, TV et montres Android, Home Assistant, MQTT, routeurs, lunettes ENGO, PC.
 - 📦 **Installation en une commande.** Windows, Linux, macOS ou Docker. Open source (AGPL-3.0).
@@ -30,7 +30,7 @@ Je le développe seul et je le teste sur mes propres appareils : [voir ce qui ma
 Home Assistant lance les automatisations que vous configurez. OpenBridge peut utiliser ses appareils ([guide, en anglais](docs/HOME_ASSISTANT.md)) et ajoute ce qu'il n'a pas :
 
 - de nouvelles commandes créées à partir d'une phrase, sur l'écran de votre choix (TV, montre, téléphone, lunettes), sans tableau de bord à construire ;
-- une vérification sur l'appareil après chaque action, et une annulation exacte. Home Assistant n'a pas d'annulation intégrée.
+- une vérification sur l'appareil après chaque action, et une annulation exacte des changements de réglage (lumières, Home Assistant, MQTT, Tuya, réglages Android). Home Assistant n'a pas d'annulation intégrée.
 
 ## Essayer en 2 minutes (sans matériel)
 
@@ -100,6 +100,7 @@ Documentation (en anglais) : [démarrage rapide](docs/QUICKSTART.md), [tutoriels
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-06 21:30` **Suites de l'audit de sécurité : pont chiffré par défaut, pont Wi-Fi CrowPanel plus sûr.** OpenBridge refuse désormais les agents PC qui ne chiffrent pas leur liaison (`OPENBRIDGE_ALLOW_PLAIN=1` laisse entrer les anciens, avec un avertissement à chaque fois) ; le pont Wi-Fi de l'écran Elecrow CrowPanel n'ouvre son port réseau qu'une fois son jeton configuré, ne lit le jeton que dans un en-tête et peut être réservé à l'adresse de l'écran ; des clients lents ou bloqués ne peuvent plus accaparer le serveur local (avec 200 à la fois, une requête normale répond en moins d'1 s) ; les contributions externes demandent un CLA signé ; le module audio PC passe maintenant ses tests sous Linux et macOS. [Modèle de menaces (en anglais)](docs/THREAT_MODEL.md) · [Changelog](CHANGELOG.md)
 - `2026-12-06 16:16` **SSK DK204 reçue sur le banc de test.** La station d'accueil cloner double baie M.2 NVMe / SATA SSK DK204 de [SSK Technology](https://www.ssk.cn/) est arrivée sur le banc de test (expédiée depuis la France) pour les modèles d'IA locaux, jeux de données et images de test ; benchmarks sur matériel réel à venir. [Page partenaire](docs/partners/SSK.md)
 - `2026-12-06 15:25` **Elecrow CrowPanel fonctionne désormais en Wi-Fi (`Verified by OpenBridge`).** Le firmware de la CrowPanel Advance 4.3 prend en charge l'USB et le TCP Wi-Fi direct sur le canal chiffré `v5 sealed` (`panel.set_wifi` stocke la configuration en NVS sans renvoyer le mot de passe, `4,46 ms` médiane en Wi-Fi, reconnexion `1,41 s`). Les tests réels des 5 et 6 déc. valident le badge `elecrow-crowpanel43-01`. [Preuve](docs/evidence/crowpanel-43-wifi-06dec.md) · [Guide](docs/tutorials/06-crowpanel-control-panel.md)
 - `2026-12-06 13:30` **Hub tactile Elecrow CrowPanel 4,3" & relais audio Bluetooth PC :** démarrage automatique de `CrowPanelBridge`, prompts Web UI, STT vocal local, modèle LVGL 4 onglets assaini et API `/api/v2/crowpanel/*` durcie ; streaming audio WASAPI du PC vers Companion `0.37.0` (`AudioActivity`, `BtAudioManager`, coffre Keystore) avec schémas OpenAPI `/api/v2/audio/*` validés. [Notes Elecrow](docs/partners/ELECROW.md)
@@ -219,7 +220,7 @@ Documentation (en anglais) : [démarrage rapide](docs/QUICKSTART.md), [tutoriels
 1. OpenBridge cherche les appareils de votre réseau, et ceux en Bluetooth à travers un téléphone ou une TV, et note ce que chacun accepte.
 2. Vous demandez quelque chose, à l'écrit ou à la voix, depuis le PC, un téléphone, la TV ou une montre.
 3. Il propose le changement ou les nouveaux boutons, et attend votre accord.
-4. Il envoie la commande, relit l'appareil pour vérifier le résultat, et garde de quoi l'annuler.
+4. Il envoie la commande, relit l'appareil pour vérifier le résultat et, pour un changement de réglage, garde de quoi l'annuler.
 
 Plus de détails (en anglais) : [pourquoi OpenBridge, et ce qui existe déjà](docs/WHY_OPENBRIDGE.md).
 

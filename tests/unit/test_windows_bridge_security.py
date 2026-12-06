@@ -33,7 +33,46 @@ class PskStrengthTests(unittest.TestCase):
 
 
 class PlaintextWarningTests(unittest.TestCase):
-    def test_start_warns_v4_is_plaintext(self):
+    def _start(self, env, drop=()):
+        import src.server as server
+        made = {}
+
+        class FakeBridge:
+            def __init__(self, psk, bind_ip, port, require_sealed=False):
+                made['require_sealed'] = require_sealed
+
+            def start(self):
+                return self
+
+        class NoVault:
+            def get(self, name):
+                return None
+
+        with mock.patch.object(windows_bridge, 'WindowsBridge', FakeBridge), \
+                mock.patch('src.fabric.mdns.lan_interface_ip', return_value='192.168.1.10'), \
+                mock.patch('src.fabric.mdns.default_scope', return_value='lan'), \
+                mock.patch('src.fabric.credential_vault.Vault', NoVault), \
+                mock.patch.dict(os.environ, dict(env, OPENBRIDGE_WINDOWS_PSK='env_psk_0123456789abcdef')):
+            for k in drop:
+                os.environ.pop(k, None)
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                server.start_windows_bridge(9999)
+        return made, buf.getvalue()
+
+    def test_default_requires_sealed(self):
+        """ADR-001: with no flag, a v4 (unencrypted) agent is refused."""
+        made, out = self._start({}, drop=('OPENBRIDGE_ALLOW_PLAIN', 'OPENBRIDGE_REQUIRE_SEALED'))
+        self.assertTrue(made['require_sealed'])
+        self.assertIn('sealed channel required', out)
+        self.assertIn('OPENBRIDGE_ALLOW_PLAIN=1', out)
+
+    def test_allow_plain_and_require_sealed_together_refuse_to_start(self):
+        with self.assertRaises(BridgeUnavailable) as ctx:
+            self._start({'OPENBRIDGE_ALLOW_PLAIN': '1', 'OPENBRIDGE_REQUIRE_SEALED': '1'})
+        self.assertIn('contradict', str(ctx.exception))
+
+    def test_allow_plain_warns_v4_is_plaintext(self):
         import src.server as server
         made = {}
 
@@ -52,7 +91,9 @@ class PlaintextWarningTests(unittest.TestCase):
                 mock.patch('src.fabric.mdns.lan_interface_ip', return_value='192.168.1.10'), \
                 mock.patch('src.fabric.mdns.default_scope', return_value='lan'), \
                 mock.patch('src.fabric.credential_vault.Vault', NoVault), \
-                mock.patch.dict(os.environ, {'OPENBRIDGE_WINDOWS_PSK': 'env_psk_0123456789abcdef'}):
+                mock.patch.dict(os.environ, {'OPENBRIDGE_WINDOWS_PSK': 'env_psk_0123456789abcdef',
+                                             'OPENBRIDGE_ALLOW_PLAIN': '1'}):
+            os.environ.pop('OPENBRIDGE_REQUIRE_SEALED', None)
             buf = io.StringIO()
             with redirect_stdout(buf):
                 out = server.start_windows_bridge(9999)
@@ -84,6 +125,7 @@ class PlaintextWarningTests(unittest.TestCase):
                 mock.patch('src.fabric.credential_vault.Vault', NoVault), \
                 mock.patch.dict(os.environ, {'OPENBRIDGE_WINDOWS_PSK': 'env_psk_0123456789abcdef',
                                              'OPENBRIDGE_REQUIRE_SEALED': '1'}):
+            os.environ.pop('OPENBRIDGE_ALLOW_PLAIN', None)
             buf = io.StringIO()
             with redirect_stdout(buf):
                 server.start_windows_bridge(9999)

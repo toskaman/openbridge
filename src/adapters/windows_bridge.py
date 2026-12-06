@@ -11,11 +11,14 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import secrets
 import socket
 import struct
 import threading
 import time
+
+_log = logging.getLogger('openbridge.windows_bridge')
 
 try:
     from ..fabric import sealed
@@ -93,6 +96,7 @@ class WindowsBridge:
         self._listener = None
         self._stop = threading.Event()
         self.last_error = None          # why the last agent link ended (never contains secrets)
+        self.plain_links = 0            # v4 (unencrypted) links accepted since start; only with require_sealed off
 
     # ---------- lifecycle ----------
     def start(self):
@@ -152,6 +156,11 @@ class WindowsBridge:
                 self._sealed_bytes = 0
                 self.channel = channel
                 claimed = True
+            if channel == 'plain':
+                self.plain_links += 1
+                _log.warning('Windows bridge: agent %s (%s) is connected over protocol v4: authenticated '
+                             'but NOT encrypted, anyone on the LAN can read this link. Update the agent to v5.',
+                             hello.get('agent_id'), peer_ip)
         except (OSError, ValueError, ConnectionError, struct.error) as e:
             self.last_error = f'{type(e).__name__}: {str(e)[:80]}'
             try:
@@ -233,7 +242,7 @@ class WindowsBridge:
             if self.require_sealed and not offered_sealed:
                 conn.sendall(frame({'jsonrpc': '2.0',
                                     'error': {'code': -32001, 'message': 'sealed channel required'}}))
-                raise ValueError('sealed channel required')
+                raise ValueError('sealed channel required; update this v4 agent or set OPENBRIDGE_ALLOW_PLAIN=1')
             if enc_required and not offered_sealed:
                 raise ValueError('sealed channel required')
             channel = 'sealed' if offered_sealed else 'plain'

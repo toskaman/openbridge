@@ -10,6 +10,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import patch
 
 from src.adapters.esphome_light import EsphomeLight
 from src.adapters.esphome_light_emulator import EsphomeLightEmulator
@@ -154,8 +155,40 @@ class TestCrowPanelBridge(unittest.TestCase):
         )
         self.assertEqual(status_header, 200)
 
+        # Header only: a token in the URL would land in proxy logs and browser history.
         status_query, _, _ = self._request("GET", f"/crowpanel/hub?token={self.TOKEN}")
-        self.assertEqual(status_query, 200)
+        self.assertEqual(status_query, 401)
+
+    def test_client_ip_lock_refuses_other_addresses(self) -> None:
+        self.bridge.crowpanel_ip = "192.168.1.50"
+        self.bridge.client_ip_locked = True
+        status, _, payload = self._request("GET", "/crowpanel/hub", headers={"X-OpenBridge-Token": self.TOKEN})
+        self.assertEqual(status, 403)
+        self.assertEqual(payload.get("error"), "client_not_allowed")
+
+    def test_slow_headers_are_cut_and_not_executed(self) -> None:
+        import socket
+        import time
+
+        self.bridge._httpd.header_deadline_s = 0.5
+        self.bridge._httpd.__dict__.pop("_http_guard", None)
+        sock = socket.create_connection(("127.0.0.1", self.bridge.port), timeout=5)
+        try:
+            sock.sendall(b"POST /crowpanel/scan HTTP/1.1\r\nHost: x\r\nX-OpenBridge-Token: " + self.TOKEN.encode())
+            t0 = time.monotonic()
+            sock.settimeout(5)
+            try:
+                data = sock.recv(4096)      # the deadline ends the connection: EOF (or a reset on Windows), no answer
+            except ConnectionError:
+                data = b""
+            self.assertEqual(data, b"")
+            self.assertLess(time.monotonic() - t0, 3.0)
+        finally:
+            sock.close()
+        self.assertEqual(self.bridge._httpd.headers_expired, 1)
+        # A normal request still works afterwards.
+        status, _, _ = self._request("GET", "/crowpanel/hub", headers={"X-OpenBridge-Token": self.TOKEN})
+        self.assertEqual(status, 200)
 
     def test_hub_payload_size_devices_and_packs(self) -> None:
         status, raw, payload = self._request(
@@ -442,6 +475,44 @@ class TestCrowPanelBridge(unittest.TestCase):
 
 
 class TestCrowPanelBridgeHardening(unittest.TestCase):
+    def test_no_configured_token_opens_no_lan_port(self):
+        from types import SimpleNamespace as NS
+        env = {k: v for k, v in os.environ.items() if k != "OPENBRIDGE_CROWPANEL_TOKEN"}
+        with patch.dict(os.environ, env, clear=True), \
+                patch("src.runtime.crowpanel_bridge._read_vault_token", return_value=None):
+            bridge = crowpanel_bridge.start_crowpanel_bridge(NS(), host="127.0.0.1", port=0)
+        try:
+            self.assertEqual(bridge.token_source, "none")
+            self.assertFalse(bridge.listening)
+            from src.runtime import api_v2
+            st, payload = api_v2.get(NS(crowpanel_bridge=bridge), "/api/v2/crowpanel/status", {})
+            self.assertEqual(st, 200)
+            self.assertTrue(payload["enabled"])
+            self.assertFalse(payload["lan_listener"])
+            self.assertIsNone(payload["port"])
+        finally:
+            bridge.stop()
+
+    def test_env_token_opens_the_lan_port(self):
+        from types import SimpleNamespace as NS
+        with patch.dict(os.environ, {"OPENBRIDGE_CROWPANEL_TOKEN": "panel-token-0123456789"}), \
+                patch("src.runtime.crowpanel_bridge._read_vault_token", return_value=None):
+            bridge = crowpanel_bridge.start_crowpanel_bridge(NS(), host="127.0.0.1", port=0)
+        try:
+            self.assertEqual(bridge.token_source, "environment")
+            self.assertTrue(bridge.listening)
+        finally:
+            bridge.stop()
+
+    def test_configured_ip_locks_clients(self):
+        from types import SimpleNamespace as NS
+        with patch.dict(os.environ, {"OPENBRIDGE_CROWPANEL_IP": "192.168.1.50"}):
+            bridge = crowpanel_bridge.CrowPanelBridge(NS(), host="127.0.0.1", port=0, token="t" * 20)
+        self.assertTrue(bridge.client_ip_locked)
+        with patch.dict(os.environ, {"OPENBRIDGE_CROWPANEL_IP": ""}):
+            bridge2 = crowpanel_bridge.CrowPanelBridge(NS(), host="127.0.0.1", port=0, token="t" * 20)
+        self.assertFalse(bridge2.client_ip_locked)
+
     def test_read_vault_token_queries_credential_vault_first(self):
         import sys
         import types

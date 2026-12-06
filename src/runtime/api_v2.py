@@ -428,9 +428,11 @@ def get(server, path, query):
         if bridge is None:
             return 200, {'enabled': False, 'port': None, 'crowpanel_ip': None, 'hub': None}
         hub = bridge.hub_summary()
+        listening = getattr(bridge, 'listening', True)
         return 200, {
             'enabled': True,
-            'port': bridge.port,
+            'lan_listener': bool(listening),
+            'port': bridge.port if listening else None,
             'crowpanel_ip': bridge.crowpanel_ip,
             'hub': hub,
         }
