@@ -10,6 +10,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from src.runtime.http_guard import GuardedHandlerMixin, GuardedServerMixin, HeaderDeadline, read_body
 
 
+def _ended(sock, timeout=3.0):
+    """True when the peer ended the connection: EOF, or a reset/abort (Windows), or the socket is closed (ours)."""
+    try:
+        sock.settimeout(timeout)
+        return sock.recv(100) == b''
+    except (ConnectionError, OSError) as e:
+        return not isinstance(e, TimeoutError)
+
+
 def _wait(pred, timeout=5.0):
     end = time.monotonic() + timeout
     while time.monotonic() < end:
@@ -39,10 +48,13 @@ class _CountingHandler(GuardedHandlerMixin, BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
-        self.send_response(200)
-        self.send_header('Content-Length', '2')
-        self.end_headers()
-        self.wfile.write(b'ok')
+        try:
+            self.send_response(200)
+            self.send_header('Content-Length', '2')
+            self.end_headers()
+            self.wfile.write(b'ok')
+        except OSError:
+            pass                                # the test already dropped this client
 
 
 class HeaderDeadlineTests(unittest.TestCase):
@@ -62,8 +74,7 @@ class HeaderDeadlineTests(unittest.TestCase):
         a, b = socket.socketpair()
         try:
             d.arm(a)
-            a.settimeout(3)
-            self.assertEqual(a.recv(10), b'')       # shutdown unblocks the read with EOF
+            self.assertTrue(_ended(a))              # the deadline ends the blocked read
             self.assertFalse(d.disarm(a))
             self.assertEqual(d.expired, 1)
             self.assertTrue(_wait(lambda: d._thread is None))   # reaper exits when idle
@@ -106,7 +117,7 @@ class GuardedServerTests(unittest.TestCase):
 
     def test_truncated_request_is_cut_and_never_dispatched(self):
         s = self._open(b'POST /act HTTP/1.0\r\nContent-Length: 0\r\n')   # headers never finish
-        self.assertEqual(s.recv(100), b'')
+        self.assertTrue(_ended(s))
         self.assertEqual(self.srv.headers_expired, 1)
         time.sleep(0.2)
         self.assertEqual(_CountingHandler.calls, [])
@@ -118,8 +129,7 @@ class GuardedServerTests(unittest.TestCase):
         self.assertIn(b'200', ok.recv(100))
         self.assertEqual(self.srv.slow_clients_evicted, 1)
         self.assertEqual(self.srv.connections_refused, 0)
-        held[0].settimeout(2)
-        self.assertEqual(held[0].recv(10), b'')            # the oldest slow client was the one cut
+        self.assertTrue(_ended(held[0]))                    # the oldest slow client was the one cut
 
     def test_full_server_of_finished_requests_refuses_new_ones(self):
         gate = threading.Event()
@@ -133,8 +143,7 @@ class GuardedServerTests(unittest.TestCase):
         held = [self._open(b'GET / HTTP/1.0\r\n\r\n') for _ in range(_CountingServer.max_connections)]
         self.assertTrue(_wait(lambda: self.srv._guard()[0]._value == 0, 2))
         extra = self._open()
-        extra.settimeout(3)
-        self.assertEqual(extra.recv(10), b'')
+        self.assertTrue(_ended(extra))
         self.assertEqual(self.srv.connections_refused, 1)
         gate.set()
         for s in held:

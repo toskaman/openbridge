@@ -16,9 +16,29 @@ Bodies keep their own total deadline (`read_body`), as `src/server.py` already d
 """
 from __future__ import annotations
 
+import os
 import socket
 import threading
 import time
+
+
+def _cut(sock) -> None:
+    """End a connection whose handler thread may be blocked in recv() on it.
+
+    shutdown() wakes that recv on Linux and macOS. On Windows it does not, but closing the socket does
+    (the blocked call fails), so the socket is closed there too; elsewhere closing from another thread
+    could let a reused descriptor reach the blocked call, so it is not."""
+    try:
+        sock.shutdown(socket.SHUT_RDWR)
+    except OSError:
+        pass
+    if os.name == 'nt':
+        # socket.close() only marks the socket closed while the handler's rfile/wfile hold it (_io_refs);
+        # the real close is what cancels the blocked recv.
+        try:
+            getattr(sock, '_real_close', sock.close)()
+        except OSError:
+            pass
 
 
 class HeaderDeadline:
@@ -71,10 +91,7 @@ class HeaderDeadline:
             del self._armed[sock]
             self._fired.add(sock)
             self.evicted += 1
-        try:
-            sock.shutdown(socket.SHUT_RDWR)
-        except OSError:
-            pass
+        _cut(sock)
         return True
 
     def _run(self) -> None:
@@ -93,10 +110,7 @@ class HeaderDeadline:
                         self._fired.add(sock)
                 self.expired += len(late)
             for sock in late:
-                try:
-                    sock.shutdown(socket.SHUT_RDWR)
-                except OSError:
-                    pass
+                _cut(sock)
 
 
 class GuardedServerMixin:

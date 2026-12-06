@@ -176,7 +176,11 @@ class TestCrowPanelBridge(unittest.TestCase):
         try:
             sock.sendall(b"POST /crowpanel/scan HTTP/1.1\r\nHost: x\r\nX-OpenBridge-Token: " + self.TOKEN.encode())
             t0 = time.monotonic()
-            data = sock.recv(4096)          # the deadline shuts the connection: EOF, no answer
+            sock.settimeout(5)
+            try:
+                data = sock.recv(4096)      # the deadline ends the connection: EOF (or a reset on Windows), no answer
+            except ConnectionError:
+                data = b""
             self.assertEqual(data, b"")
             self.assertLess(time.monotonic() - t0, 3.0)
         finally:
