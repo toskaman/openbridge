@@ -20,9 +20,17 @@ It is not a connected device, so it does not appear in the device demos; it supp
 |---|---|
 | Partnership confirmed by SSK | Done, 2 Dec 2026 (shipped from France) |
 | Docking station received | Done, 6 Dec 2026 (SSK DK204) |
-| Real-hardware benchmarks (Windows & Linux) | Planned / next step (benchmarks not run yet) |
+| Dual-bay USB identity check (Windows & Linux) | Done, 6 Dec 2026 (Windows `SerialNumber=012345678976` / `UniqueId=32031301C8934F14` collision + `disk 158`; Linux `/dev/disk/by-id` `-0:0`/`-0:1` vs identical `scsi_id` `ID_WWN=0x32031301c8934f14` & `ID_SCSI_SERIAL=012345678976` — see [technical feedback](ssk/TECHNICAL_FEEDBACK.md)) |
+| Windows UASP benchmarks & thermal telemetry | Done, 6 Dec 2026 (`413.87 / 402.02 MiB/s` single read, `446.79 MiB/s` dual-bay read, `35 °C / 41 °C` peak, `0` errors in 120s stress — [evidence](../evidence/ssk-dk204-06dec.md)) |
+| Linux identity & USB-BOT benchmarks | Done, 6 Dec 2026 (via `usbipd` / `vhci_hcd` BOT fallback at `5 Gbps`: `134.21 / 133.47 MiB/s` raw read, `smartctl -d sntrealtek` `33 °C / 40 °C` peak, `0` errors — [evidence](../evidence/ssk-dk204-06dec.md); bare-metal Linux xHCI `uas` pending) |
+| Offline-clone, 10 Gbps Gen 2 & SATA runs | Planned / next step (not executed yet) |
 
-Transfer speeds, thermal telemetry, and offline-clone runs have not been executed yet; no measurements will be published until run on the real DK204.
+Windows UASP and Linux (`usbip` BOT) transfer speeds, thermal telemetry, and dual-bay USB identity checks have been measured on the real DK204 (see [evidence](../evidence/ssk-dk204-06dec.md)). Offline-clone runs, bare-metal Linux xHCI `uas`, `10 Gbps` Gen 2, and M.2 SATA checks have not been executed yet and are not claimed.
+
+## Pending actions for SSK
+
+- **Message to send to SSK Technology:** send the Windows & Linux dual-bay USB `SerialNumber` / `UniqueId` / `scsi_id` collision feedback and controller pass-through findings in [ssk/TECHNICAL_FEEDBACK.md](ssk/TECHNICAL_FEEDBACK.md) (`VID_0BDA&PID_9210`, firmware `1.01`) and record SSK engineering's answer.
+- **Planned real-hardware deliverables (not executed yet):** offline-clone runs with clean drives, bare-metal Linux xHCI `uas` benchmarks, `10 Gbps` USB 3.2 Gen 2 link verification, and M.2 SATA checks, while keeping SSK credits and [ssk.cn](https://www.ssk.cn/) links active.
 
 ## What OpenBridge committed to
 
