@@ -20,17 +20,26 @@ It is not a connected device, so it does not appear in the device demos; it supp
 |---|---|
 | Partnership confirmed by SSK | Done, 2 Dec 2026 (shipped from France) |
 | Docking station received | Done, 6 Dec 2026 (SSK DK204) |
-| Dual-bay USB identity check (Windows & Linux) | Done, 6 Dec 2026 (Windows `SerialNumber=012345678976` / `UniqueId=32031301C8934F14` collision + `disk 158`; Linux `/dev/disk/by-id` `-0:0`/`-0:1` vs identical `scsi_id` `ID_WWN=0x32031301c8934f14` & `ID_SCSI_SERIAL=012345678976` — see [technical feedback](ssk/TECHNICAL_FEEDBACK.md)) |
-| Windows UASP benchmarks & thermal telemetry | Done, 6 Dec 2026 (`413.87 / 402.02 MiB/s` single read, `446.79 MiB/s` dual-bay read, `35 °C / 41 °C` peak, `0` errors in 120s stress — [evidence](../evidence/ssk-dk204-06dec.md)) |
-| Linux identity & USB-BOT benchmarks | Done, 6 Dec 2026 (via `usbipd` / `vhci_hcd` BOT fallback at `5 Gbps`: `134.21 / 133.47 MiB/s` raw read, `smartctl -d sntrealtek` `33 °C / 40 °C` peak, `0` errors — [evidence](../evidence/ssk-dk204-06dec.md); bare-metal Linux xHCI `uas` pending) |
-| Offline-clone, 10 Gbps Gen 2 & SATA runs | Planned / next step (not executed yet) |
+| Dual-bay SCSI VPD & USB identity forensics (Windows & Linux) | Done, 6–7 Dec 2026 (Windows `StorageDeviceUniqueIdProperty` & Linux `sg_vpd` VPD `0x80`/`0x83` collision on `012345678976` / NAA `0x32031301c8934f14`, `disk 158`, `Ntfs 140`, `VPD 0xB2 LBPU=1`, BOS `SuperSpeedPlus 10Gbps` — see [technical feedback](ssk/TECHNICAL_FEEDBACK.md)) |
+| Windows UASP Pro benchmarks, SHA-256 endurance & thermal telemetry | Done, 6–7 Dec 2026 (`446.42 / 446.37 MiB/s` single Q8 read, `444.62 MiB/s` dual read, `27,091.3` single / `53,085.6` dual 4K QD32 IOPS, `45.25 GiB` SHA-256 + 4K sector-tag verified across `300s` stress, `39–41 °C` peak, `0` errors & `0` SMART media errors — [evidence](../evidence/ssk-dk204-06dec.md)) |
+| Linux `sg_vpd`, BOS, `raw_fio` BOT & hardware SMART audit | Done, 6–7 Dec 2026 (via `usbipd` / `usb-storage` BOT at `5 Gbps`: `130.68 / 129.56 MiB/s` raw Q8 read, `1,636.66 / 1,513.62` 4K Q32 IOPS, `lsblk -D` `disc-gran=0B` vs `VPD 0xB2 LBPU=1`, `smartctl -d sntrealtek` `30–40 °C` & `Data Units` hardware audit, `0` `dmesg`/SMART errors — [evidence](../evidence/ssk-dk204-06dec.md)) |
+| Bare-metal Linux xHCI `uas`, verified `10 Gbps` Gen 2, M.2 SATA & offline clone | Planned / next step (not executed yet) |
 
-Windows UASP and Linux (`usbip` BOT) transfer speeds, thermal telemetry, and dual-bay USB identity checks have been measured on the real DK204 (see [evidence](../evidence/ssk-dk204-06dec.md)). Offline-clone runs, bare-metal Linux xHCI `uas`, `10 Gbps` Gen 2, and M.2 SATA checks have not been executed yet and are not claimed.
+Windows UASP Pro and Linux (`usbip` BOT) transfer speeds, `45.25 GiB` cryptographic SHA-256 endurance, hardware SMART
+`Data Units` audits, thermal telemetry, BOS descriptors, and byte-level dual-bay SCSI VPD `0x80`/`0x83`/`0xB2` identity
+forensics have been measured on the real DK204 (see [evidence](../evidence/ssk-dk204-06dec.md)). Bare-metal Linux xHCI
+`uas`, verified `10 Gbps` USB 3.2 Gen 2 port/cable runs, M.2 SATA checks, and offline-clone runs have not been executed
+yet and are not claimed.
 
 ## Pending actions for SSK
 
-- **Message to send to SSK Technology:** send the Windows & Linux dual-bay USB `SerialNumber` / `UniqueId` / `scsi_id` collision feedback and controller pass-through findings in [ssk/TECHNICAL_FEEDBACK.md](ssk/TECHNICAL_FEEDBACK.md) (`VID_0BDA&PID_9210`, firmware `1.01`) and record SSK engineering's answer.
-- **Planned real-hardware deliverables (not executed yet):** offline-clone runs with clean drives, bare-metal Linux xHCI `uas` benchmarks, `10 Gbps` USB 3.2 Gen 2 link verification, and M.2 SATA checks, while keeping SSK credits and [ssk.cn](https://www.ssk.cn/) links active.
+- **Message to send to SSK Technology:** send the byte-level Windows & Linux SCSI VPD `0x80`/`0x83` dual-bay identity
+  collision (`P0`), Windows `Get-StorageReliabilityCounter = 0 °C` thermal gap (`P1`), Linux BOT `disc-gran=0B` vs
+  `VPD 0xB2 LBPU=1` finding (`P2`), and RTL9210 (`VID_0BDA&PID_9210&REV_22C8`, firmware `1.01`) pass-through proof in
+  [ssk/TECHNICAL_FEEDBACK.md](ssk/TECHNICAL_FEEDBACK.md), and record SSK engineering's answer.
+- **Planned real-hardware deliverables (not executed yet):** bare-metal Linux xHCI `uas` benchmarks, verified `10 Gbps`
+  USB 3.2 Gen 2 port/cable run, M.2 SATA drive checks, and offline-clone runs with clean drives, while keeping SSK
+  credits and [ssk.cn](https://www.ssk.cn/) links active.
 
 ## What OpenBridge committed to
 

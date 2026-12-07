@@ -1,67 +1,114 @@
 # Technical feedback for SSK Technology: DK204 Dual-Bay M.2 NVMe / SATA Cloner Docking Station
 
-> Written for the [SSK Technology](https://www.ssk.cn/) engineering team, from the OpenBridge
-> integration work in December 2026 (see [SSK.md](../SSK.md) and the full
-> [evidence report](../../evidence/ssk-dk204-06dec.md)). Everything below was observed on one
-> SSK DK204 Dual-Bay M.2 NVMe / SATA Cloner Docking Station unit across Windows 10 Pro
-> (`DESKTOP-38SCKI9`) and Linux (`6.18.58.1-microsoft-standard-WSL2` via `usbipd-win 5.3.0`) on
-> 6 Dec 2026; nothing is generalised to other units or revisions unless stated. Offline-clone runs
-> and bare-metal Linux xHCI `uas` benchmarks remain unmeasured / pending and are not claimed here.
+> Written for the [SSK Technology](https://www.ssk.cn/) engineering team from OpenBridge hardware
+> integration work on 6–7 Dec 2026 (see [SSK.md](../SSK.md) and full evidence in
+> [ssk-dk204-06dec.md](../../evidence/ssk-dk204-06dec.md)). All metrics below were measured on one
+> SSK DK204 unit (`USB\VID_0BDA&PID_9210&REV_22C8`, Realtek RTL9210 bridge, fw `1.01`) across
+> Windows 10 Pro (`DESKTOP-38SCKI9`, native `UASPStor` at `5 Gbps`) and Linux
+> (`6.18.58.1-microsoft-standard-WSL2` via `usbipd-win 5.3.0`, `usb-storage` BOT fallback at
+> `5 Gbps`). Bare-metal Linux xHCI `uas`, verified `10 Gbps` Gen 2 port/cable runs, M.2 SATA, and
+> offline clone remain unmeasured and are not claimed here.
 
-## The hardware we tested
+## 1. Executive engineering summary
 
-- **Dock:** SSK DK204 Dual-Bay M.2 NVMe / SATA Cloner Docking Station (received 6 Dec 2026).
-- **Hosts:** Windows 10 Pro (`DESKTOP-38SCKI9`) and Linux (`6.18.58.1-microsoft-standard-WSL2` via `usbipd-win 5.3.0`, `eudev 3.2.14`), observed on 6 Dec 2026.
-- **USB descriptors & link speed (`lsusb -v`):** `0bda:9210` (`bcdDevice 22.c8`, `iManufacturer=SSK`, `iProduct=SSK Storage`, `iSerial=012345678976`) negotiated `SuperSpeed (5Gbps)` (`5000M`, `bcdUSB 3.20`; altsetting 0 BOT, altsetting 1 UASP `MaxStreams 32`).
-- **USB controller / bridge:** `USB\VID_0BDA&PID_9210&REV_22C8` (Realtek bridge, firmware `1.01`, bound to Windows `UASPStor` driver `uaspstor.inf` `10.0.19041.4474`, instance `USB\VID_0BDA&PID_9210\MSFT30012345678976`).
-- **Historical PnP entry also seen:** `USBSTOR\DISK&VEN_SSK&PROD_SSK_STORAGE&REV_1.01\012345678976&0`.
-- **Both bays populated simultaneously under the same UASP parent** (`Location: Integrated : Bus 0 : Device 0 : Function 3 : Adapter 2 : Port 0`):
-  - **Bay / LUN 0** (`SCSI\DISK&VEN_WDC_PC_S&PROD_N530_SDBPNPZ-512\7&ECE3E81&0&000000`) -> Windows `Disk 3`, drive `G:`, `WDC PC S N530 SDBPNPZ-512` (512 GB, GPT).
-  - **Bay / LUN 1** (`SCSI\DISK&VEN_PNY_CS10&PROD_30_250GB_SSD\7&ECE3E81&0&000001`) -> Windows `Disk 4`, drive `F:`, `PNY CS10 30 250GB SSD` (250 GB, GPT).
+Hardware stability, UASP throughput, random IOPS scaling, thermal control, and `10 Gbps` USB BOS
+signaling are strong; three firmware/stack gaps remain open (`P0`–`P2`).
 
-## Observed problem: identical `SerialNumber` and `UniqueId` across both bays
+| Category | Verified Result / Finding | Scope & Reference |
+|---|---|---|
+| **Strength — Sequential UASP** | `446.42 MiB/s` single-bay Q8 read (`G:`; `446.37 MiB/s` `F:`), `444.62 MiB/s` simultaneous dual-bay read (`413.75 MiB/s` dual write) | Saturates `5 Gbps` USB link on Windows UASP |
+| **Strength — Random 4K IOPS** | `27,091.3` single (`F:`; `25,136.2` `G:`) and `53,085.6` dual-bay 4K QD32 read IOPS (`45,032.4` dual write; p50 `1.08–1.10 ms`) | `16.5x–17.9x` single-bay (`32.7x` dual-bay) over Linux BOT (`1,513.6–1,636.7` IOPS) |
+| **Strength — Data Integrity** | `45.25 GiB` cryptographic SHA-256 + 4K sector-tag verified (`2.00 GiB` standalone + `43.25 GiB` / `173` passes in `300s` dual stress) | `0` mismatches, `0` stress errors, `0` Windows Event Log entries, `0` SMART media errors |
+| **Strength — Thermals & BOS** | Controlled `39–41 °C` peak NVMe temperatures (`39 °C` Bay 0, `41 °C` Bay 1) cooling to `33 / 40 °C`; valid `SuperSpeedPlus 10Gbps` BOS | `CrystalDiskInfo NVMeRealtek=1`, `smartctl -d sntrealtek`, `lsusb -v`, Windows `EX_V2` |
+| **Open Gap (`P0`) — VPD Collision** | Identical SCSI VPD `0x80` (`012345678976`) and `0x83` (`SSK SSK Storage 1.01012345678976` + NAA `0x32031301c8934f14`) on both LUNs | Triggers Windows `disk` Event ID `158`, `Ntfs` `140`, and Linux `scsi_id` WWN collision |
+| **Open Gap (`P1`) — Win Thermal API** | Windows inbox `Get-StorageReliabilityCounter` reports `0 °C` for both bays | True NVMe temps (`29–41 °C`) are readable only via vendor Realtek pass-through |
+| **Open Gap (`P2`) — Linux Discard** | Linux `usb-storage` BOT `lsblk -D` reports `disc-gran=0B` / `disc-max=0B` despite `VPD 0xB2 LBPU=1` | Windows reports `TrimEnabled=1`; Linux BOT leaves UNMAP disabled without quirk/UASP |
 
-- Windows `Get-Disk` and `Get-PhysicalDisk` report `SerialNumber = 012345678976` and `UniqueId = 32031301C8934F14` identically for both `Disk 3` (`G:`) and `Disk 4` (`F:`).
-- Windows System Event Log on `2026-12-06`:
-  - `disk` Event ID `158` (Warning) at `15:57:22`, `16:01:27`, and `19:50:09` reporting identical disk identifiers on `Disk 4` versus another disk (Microsoft KB2983588).
-  - `Microsoft-Windows-Ntfs` Event ID `140` (Warning, x2) at `16:01:18` on `G:` (`\Device\HarddiskVolume17`) and `\Device\HarddiskVolume18` (`\\?\Volume{1d545bb2-a69c-4e0e-a7d3-f34ef9bc720a}`): transaction log flush failure ("A device which does not exist was specified", referencing `WDC PC S` / `N530 SDBPNPZ-512` / version `1.01` / serial `012345678976` / `USB`).
-- Historical PnP records also retain `Unknown` swapped-LUN entries (`7&ECE3E81&0&000001` for WDC and `7&ECE3E81&0&000000` for PNY).
-- **Impact:** Storage tooling, audit/inventory scripts, Storage Spaces, and backup/imaging software cannot distinguish the two drives by `SerialNumber` or `UniqueId`, and diagnose the collision as two conflicting USB enclosures requiring one drive to be physically unplugged — breaking simultaneous dual-bay USB usage.
-
-## Linux `/dev/disk/by-id`, `udevadm`, & `scsi_id` findings (`eudev 3.2.14`)
-
-- `/dev/disk/by-id/` avoids filename collision on a single dock only via the `-0:0` / `-0:1` LUN suffix and model prefix:
-  - `usb-WDC_PC_S_N530_SDBPNPZ-512_012345678976-0:0`
-  - `usb-PNY_CS10_30_250GB_SSD_012345678976-0:1`
-- Underneath, `lsblk` `SERIAL` is blank on both drives, `udevadm` `ID_SERIAL_SHORT` is `012345678976` on both, and `scsi_id` exposes **identical** `ID_WWN=0x32031301c8934f14`, `ID_SERIAL=332031301c8934f14`, and `ID_SCSI_SERIAL=012345678976` for both bays.
-- Standard SCSI Inquiry splits the NVMe model strings across the 8+16 character Vendor/Product fields (`"WDC PC S"` + `"N530 SDBPNPZ-512"`, `"PNY CS10"` + `"30 250GB SSD"`).
-
-## Controller pass-through proof & Windows telemetry gap
-
-- Both `CrystalDiskInfo 9.9.1` (`NVMeRealtek=1`) on Windows and Linux `smartctl -d sntrealtek` (auto-detected) successfully read each SSD's true NVMe identity and thermal telemetry directly through the Realtek bridge:
-  - **Bay / LUN 0 (WDC):** NVMe serial `210535801800`, IEEE EUI-64 `001b44 8b481365a7`.
-  - **Bay / LUN 1 (PNY):** NVMe serial `PNF43243035030300088`, IEEE EUI-64 `0c82d5 5030300088`.
-  - **NVMe temperatures:** `29–41 °C` on Windows, `31–40 °C` on Linux.
-- By contrast, Windows `Get-StorageReliabilityCounter` reports `0 °C` for both bays, and standard SCSI VPD `0x80` / `0x83` continues to expose the dock's static bridge IDs — demonstrating that the bridge already has access to each drive's real NVMe identity and SMART data internally.
-
-## Measured throughput & thermal stability summary
-
-Full run data and commands are recorded in [ssk-dk204-06dec.md](../../evidence/ssk-dk204-06dec.md) (harness: [dev/ssk_bench.py](../../../dev/ssk_bench.py)):
-
-- **Windows 10 Pro (UASP, 5 Gbps):** single-bay sequential read up to `413.87 MiB/s` (`G:`) and `402.02 MiB/s` (`F:`); simultaneous dual-bay peak `433.90 MiB/s` write / `446.79 MiB/s` read; 120s sustained stress completed with `0` I/O errors and `0` Windows Event Log errors (`35 °C` / `41 °C` peak NVMe temperatures).
-- **Linux (`6.18.58.1-microsoft-standard-WSL2`, `usbip` BOT fallback at 5 Gbps):** raw sequential read `134.21 MiB/s` (`sde`) and `133.47 MiB/s` (`sdf`), `0` `dmesg` errors (`33 °C` / `40 °C` peak via `smartctl -d sntrealtek`).
-
-## Questions and suggestions for SSK engineering
-
-| # | What we saw | Impact | Question / Suggestion |
+| Workload (7 Dec 2026 Pro Suite) | Windows UASP (`G:` / `F:`) | Windows UASP Dual-Bay | Linux `usb-storage` BOT (`sde` / `sdf`) |
 |---|---|---|---|
-| 1 | Firmware `1.01` on `USB\VID_0BDA&PID_9210&REV_22C8` exposes the same `SerialNumber` (`012345678976`) and `UniqueId` (`32031301C8934F14`) on both LUN 0 (`Disk 3`, `G:`) and LUN 1 (`Disk 4`, `F:`), producing Windows `disk` Event ID `158` (KB2983588) and `Microsoft-Windows-Ntfs` Event ID `140` warnings. | Storage tooling, audit/inventory scripts, Storage Spaces, and backup/imaging software cannot tell the two bays apart and flag a conflicting-enclosure error requiring one drive to be unplugged, breaking simultaneous dual-bay USB usage. | Confirm whether firmware `1.01` (`VID_0BDA&PID_9210&REV_22C8`) exposes the dock's static USB serial / `UniqueId` on both LUNs by design, or whether an updated firmware exists. SSK's answer will be recorded here. |
-| 2 | Both populated SSDs (`WDC PC S N530 SDBPNPZ-512` and `PNY CS10 30 250GB SSD`) inherit the dock's shared identifiers rather than distinct per-drive or per-bay identifiers; historical PnP records also retain `Unknown` swapped-LUN entries (`7&ECE3E81&0&000001` for WDC and `7&ECE3E81&0&000000` for PNY). | Host OS enumeration and storage software cannot reliably bind persistent identity to each installed drive or bay. | Pass through each installed SSD's own NVMe/SATA serial number and EUI-64 via SCSI VPD Page `0x80` (Unit Serial Number) and Page `0x83` (Device Identification / `UniqueId`), or synthesize distinct per-LUN / per-bay identifiers (`-0` / `-1` or distinct NAA/EUI values per bay). |
-| 3 | Linux `/dev/disk/by-id`, `udevadm`, `scsi_id`, `smartctl -d sntrealtek`, and `usb-storage` BOT checks are now verified via `usbipd-win 5.3.0`: `/dev/disk/by-id` avoids collision only via `-0:0`/`-0:1` + model prefix while `scsi_id` still returns identical `ID_WWN=0x32031301c8934f14` and `ID_SCSI_SERIAL=012345678976` across both bays. | Any Linux tool or multipath/udev rule keying on `ID_WWN` / `ID_SCSI_SERIAL` sees the same collision as Windows; `usbip` also falls back to BOT instead of UASP. | Confirm whether an updated firmware fixes SCSI VPD `0x80`/`0x83` per-bay identity on both Windows and Linux; bare-metal Linux xHCI `uas` and `10 Gbps` USB 3.2 Gen 2 link verification remain next. |
+| Seq 1M Q8 Read (`MiB/s`) | `446.42` / `446.37` | `444.62` (`222.31` + `222.31`) | `130.68` / `129.56` (`126.82` dual) |
+| Seq 1M Q8 Write (`MiB/s`) | `371.73` / `364.65` | `413.75` (`206.88` + `207.92`) | `53.04` / `54.92` (`ntfs-3g` SHA-256 write) |
+| Seq 128K Q32 Read / Write (`MiB/s`) | `432.69–435.27` R / `200.61–212.30` W | — | `121.91` / `126.89` (Seq 1M Q32 Read) |
+| Rand 4K Q32 Read (`IOPS`) | `25,136.2` / `27,091.3` | `53,085.6` (`207.37 MiB/s`) | `1,636.66` / `1,513.62` (`1,622.28` dual) |
+| Rand 4K Q1 / Mixed 70R-30W Q8 (`IOPS`) | `6,089–7,081` R / `21,718–23,364` Mix | `45,032.4` (4K Q32 Write) | `1,497.01` / `1,417.77` (4K Q1 Read) |
 
-## Pending OpenBridge actions and deliverables
+## 2. Primary finding (`P0`): byte-level SCSI VPD `0x80` / `0x83` identity collision
 
-- Send this feedback to SSK Technology and record their engineering response in this document.
-- Run bare-metal Linux xHCI `uas` benchmarks, `10 Gbps` USB 3.2 Gen 2 link verification, and M.2 SATA drive checks.
-- Run offline-clone tests with clean drives.
-- Keep SSK Technology partner credit and links to [ssk.cn](https://www.ssk.cn/) active per [SSK.md](../SSK.md) and [COMMITMENTS.md](../COMMITMENTS.md).
+Standard SCSI INQUIRY correctly differentiates the two populated NVMe SSDs across Vendor/Product
+fields, whereas SCSI VPD `0x80` and `0x83` emit byte-identical dock bridge identifiers on both
+LUNs inside Windows `StorageDeviceUniqueIdProperty` (offset `0x14`) and Linux `scsi_id` / `udev`.
+
+| SCSI / OS Field | Bay 0 / LUN 0 (`G:`, `Disk 3`, `/dev/sde`) | Bay 1 / LUN 1 (`F:`, `Disk 4`, `/dev/sdf`) | Result |
+|---|---|---|---|
+| Standard INQUIRY Vendor / Product / Rev | `WDC PC S` / `N530 SDBPNPZ-512` / `1.01` | `PNY CS10` / `30 250GB SSD` / `1.01` | Distinct |
+| SCSI VPD `0x80` (raw hex, `sg_vpd`) | `00 80 00 0c 30 31 32 33 34 35 36 37 38 39 37 36` | `00 80 00 0c 30 31 32 33 34 35 36 37 38 39 37 36` | **Identical** (`012345678976`) |
+| SCSI VPD `0x83` Desig. 1 (`codeset=2, type=1, assoc=0`) | `00 83 00 38 02 01 00 28` + `"SSK     SSK Storage     1.01012345678976"` | `00 83 00 38 02 01 00 28` + `"SSK     SSK Storage     1.01012345678976"` | **Identical** (`"SSK SSK Storage 1.01012345678976"`) |
+| SCSI VPD `0x83` Desig. 2 (`codeset=1, type=3, assoc=0`) | `01 03 00 08 32 03 13 01 c8 93 4f 14` | `01 03 00 08 32 03 13 01 c8 93 4f 14` | **Identical** (NAA `0x32031301c8934f14`) |
+| Windows `Get-Disk` & `StorageDeviceUniqueIdProperty` | `SerialNumber=012345678976`, `UniqueId=32031301C8934F14` | `SerialNumber=012345678976`, `UniqueId=32031301C8934F14` | **Collision** (`collision_detected=true`) |
+| Linux `scsi_id` / `udevadm` (`eudev 3.2.14`) | `ID_WWN=0x32031301c8934f14`, `ID_SCSI_SERIAL=012345678976` | `ID_WWN=0x32031301c8934f14`, `ID_SCSI_SERIAL=012345678976` | **Collision** (`lsblk SERIAL` blank) |
+
+- **Windows Event Log impact (6 Dec 2026):** `disk` Event ID `158` (KB2983588, Warning) logged at
+  `15:57:22`, `16:01:27`, and `19:50:09` flagging duplicate disk identifiers on `Disk 4`;
+  `Microsoft-Windows-Ntfs` Event ID `140` (x2) logged at `16:01:18` on `G:`
+  (`\Device\HarddiskVolume17`) and `\Device\HarddiskVolume18`
+  (`\\?\Volume{1d545bb2-a69c-4e0e-a7d3-f34ef9bc720a}`).
+- **Historical PnP state:** Windows also retains `Unknown` swapped-LUN records
+  (`7&ECE3E81&0&000001` for WDC, `7&ECE3E81&0&000000` for PNY) alongside legacy
+  `USBSTOR\DISK&VEN_SSK&PROD_SSK_STORAGE&REV_1.01\012345678976&0`.
+- **Linux `/dev/disk/by-id` single-dock workaround:** Symlinks avoid collision on one dock only via
+  model prefix + LUN suffix (`usb-WDC_PC_S_N530_SDBPNPZ-512_012345678976-0:0` and
+  `usb-PNY_CS10_30_250GB_SSD_012345678976-0:1`); any Storage Spaces, multipath, imaging, or `udev`
+  rule keying on `UniqueId`, `ID_WWN`, or `ID_SCSI_SERIAL` breaks under simultaneous dual-bay use.
+
+## 3. Pass-through capability, TRIM/UNMAP & USB 3.2 Gen 2 telemetry
+
+### NVMe pass-through proof & Windows thermal telemetry gap (`P1`)
+
+The RTL9210 bridge (`VID_0BDA&PID_9210&REV_22C8`, fw `1.01`) **already reads each SSD's true NVMe
+serial, IEEE EUI-64, temperatures, and hardware SMART counters** via `CrystalDiskInfo 9.9.1`
+(`NVMeRealtek=1`) and Linux `smartctl -d sntrealtek`, while Windows inbox
+`Get-StorageReliabilityCounter` reports `0 °C` for both bays.
+
+| Bay / LUN | True NVMe Model & FW | True NVMe Serial | IEEE EUI-64 | Pass-Through Temp (Win / Lin) | Win Inbox API | SMART Audit Delta (Win / Lin) |
+|---|---|---|---|---|---|---|
+| Bay 0 (`G:` / `sde`) | `WDC PC SN530 SDBPNPZ-512G-1114` (`21113000`) | `210535801800` | `001b44 8b481365a7` | `36–39 °C` (`33 °C` cool) / `30–35 °C` | `0 °C` | `+124,734 R / +55,550 W` / `+5,345 R / +9,322 W` (`0` errors) |
+| Bay 1 (`F:` / `sdf`) | `PNY CS1030 250GB SSD` (`H240226a`) | `PNF43243035030300088` | `0c82d5 5030300088` | `40–41 °C` (`s2: 29–35 °C`) / `39–40 °C` | `0 °C` | `+54,720 R / +57,130 W` / `+5,326 R / +9,405 W` (`0` errors) |
+
+> Because the bridge already inspects each SSD's NVMe Identify and SMART Health log internally,
+> populating distinct per-LUN VPD `0x80`/`0x83` descriptors and standard SCSI temperature log pages
+> is a firmware-only change requiring no hardware revision.
+
+### TRIM / UNMAP capability (`P2`) & USB 3.2 Gen 2 (`10 Gbps`) link telemetry
+
+- **SCSI UNMAP descriptors (`sg_vpd`):** `VPD 0xB2` advertises `LBPU=1` (`LBPWS=0`, `LBPWS10=0`,
+  `LBPRZ=0x0`, `ANC_SUP=0`); `VPD 0xB0` advertises `Maximum unmap LBA count = 0x1400000`,
+  `Maximum unmap block descriptor count = 0x1`, `Optimal unmap granularity = 0x1`, and
+  `Maximum transfer length = 0xffff`.
+- **OS TRIM behavior:** Windows reports `TrimEnabled=1` on both bays (`fsutil` `NTFS` and `ReFS`
+  `DisableDeleteNotify = 0`), whereas Linux under `usb-storage` BOT reports `lsblk -D`
+  `disc-gran=0B`, `disc-max=0B`, `disc-aln=0`, `disc-zero=false` (`P2`).
+- **USB `10 Gbps` BOS & host port:** `lsusb -v` confirms `bcdUSB 3.20`, `bcdDevice 22.c8`,
+  `MaxPower 896mA`, `SuperSpeedPlus 10Gbps` (`bmSublinkSpeedAttr[0]=0x000a4030` 10Gb/s RX,
+  `bmSublinkSpeedAttr[1]=0x000a40b0` 10Gb/s TX), altsetting `0` BOT (`protocol=80`), and
+  altsetting `1` UAS (`protocol=98`, `MaxStreams 32`). Windows `EX_V2` (`flags=0xb`,
+  `superspeedplus_capable=true`, `superspeedplus_operating=false`) ran at `SuperSpeed (5 Gbps)` on
+  AMD xHCI `PCI\VEN_1022&DEV_43EE&SUBSYS_11421B21&REV_00` (`USB\ROOT_HUB30\5&201a262c&0&0`,
+  `Port_#0003.Hub_#0001`).
+
+## 4. Actionable engineering questions & pending OpenBridge deliverables
+
+| # | Priority | Observation | Question / Recommendation for SSK Engineering |
+|---|---|---|---|
+| 1 | `P0` | Firmware `1.01` (`VID_0BDA&PID_9210&REV_22C8`) returns identical VPD `0x80` (`012345678976`) and VPD `0x83` (`SSK SSK Storage 1.01012345678976`, NAA `0x32031301c8934f14`) on both LUNs. | Is this static bridge-ID behavior intentional in fw `1.01`, or is an updated RTL9210 firmware available that fixes dual-LUN identity collision? |
+| 2 | `P0` | RTL9210 already reads per-drive NVMe serials and IEEE EUI-64s via pass-through while Standard INQUIRY differentiates Bay 0 and Bay 1 models. | Forward each SSD's native serial & EUI-64 into SCSI VPD `0x80`/`0x83`, or derive unique per-LUN VPD `0x80` (`-0`/`-1`) and distinct NAA values per bay. |
+| 3 | `P1` | `Get-StorageReliabilityCounter` returns `0 °C` on Windows while `CrystalDiskInfo` (`NVMeRealtek=1`) and `smartctl -d sntrealtek` read `29–41 °C`. | Can firmware expose standard SCSI Informational Exceptions / Temperature log pages (`0x0D`) so Windows inbox telemetry reads real SSD temperatures? |
+| 4 | `P2` | `VPD 0xB2` sets `LBPU=1` (`0xB0` max unmap `0x1400000`) and BOS advertises `SuperSpeedPlus 10Gbps`, while Linux BOT reports `disc-gran=0B`. | Confirm recommended Linux UASP/UNMAP configuration and any firmware notes for `10 Gbps` Gen 2 dual-bay operation. |
+
+**Pending OpenBridge deliverables & references:**
+- Send this feedback to SSK Technology and log SSK engineering's official response here.
+- Execute planned real-hardware tests: bare-metal Linux xHCI `uas` (`unmap` + IOPS), verified
+  `10 Gbps` USB 3.2 Gen 2 host port/cable run, M.2 SATA checks, and offline-clone verification.
+- Evidence report: [ssk-dk204-06dec.md](../../evidence/ssk-dk204-06dec.md) | Benchmark suites:
+  [dev/ssk_bench.py](../../../dev/ssk_bench.py), [dev/ssk_bench_pro.py](../../../dev/ssk_bench_pro.py),
+  [dev/ssk_bench_runner.py](../../../dev/ssk_bench_runner.py), [dev/ssk_linux_pro.py](../../../dev/ssk_linux_pro.py) |
+  Partner commitments: [SSK.md](../SSK.md) & [COMMITMENTS.md](../COMMITMENTS.md).
