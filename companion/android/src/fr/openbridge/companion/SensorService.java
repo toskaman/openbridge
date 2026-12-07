@@ -83,7 +83,7 @@ public class SensorService extends Service {
     @Override public void onDestroy() {
         releaseWakeLock();
         running = false;
-        PhoneSensors.get(this).stop();
+        PhoneSensors.stopIfCreated();
         super.onDestroy();
     }
 }

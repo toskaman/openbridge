@@ -55,7 +55,13 @@ public class NotifListener extends NotificationListenerService {
     /** True once the owner has allowed notification access for this app in Android settings. */
     static boolean accessGranted(Context ctx) {
         String flat = Settings.Secure.getString(ctx.getContentResolver(), "enabled_notification_listeners");
-        return flat != null && flat.contains(new ComponentName(ctx, NotifListener.class).flattenToString());
+        if (flat == null || flat.isEmpty()) return false;
+        ComponentName cn = new ComponentName(ctx, NotifListener.class);
+        for (String entry : flat.split(":")) {
+            ComponentName parsed = ComponentName.unflattenFromString(entry.trim());
+            if (cn.equals(parsed)) return true;
+        }
+        return false;
     }
 
     private static volatile boolean connected;
@@ -63,6 +69,7 @@ public class NotifListener extends NotificationListenerService {
     private static volatile NotifListener activeInstance;
 
     static void requestUnbindForQuit() {
+        lastRebindMs = 0L;
         NotifListener inst = activeInstance;
         if (inst != null) {
             try {
@@ -72,16 +79,18 @@ public class NotifListener extends NotificationListenerService {
     }
 
     static void requestRebindIfEnabled(Context c) {
+        requestRebindIfEnabled(c, false);
+    }
+
+    static void requestRebindIfEnabled(Context c, boolean force) {
         if (BgPrefs.get(c, BgPrefs.KEY_USER_QUIT, false)) return;
         long now = android.os.SystemClock.elapsedRealtime();
-        if (now - lastRebindMs < 15_000L) return;
-        String flat = android.provider.Settings.Secure.getString(
-                c.getContentResolver(), "enabled_notification_listeners");
-        android.content.ComponentName cn = new android.content.ComponentName(c, NotifListener.class);
-        if (flat != null && flat.contains(cn.flattenToString())) {
+        if (!force && lastRebindMs > 0L && now - lastRebindMs < 15_000L) return;
+        if (accessGranted(c)) {
+            ComponentName cn = new ComponentName(c, NotifListener.class);
             lastRebindMs = now;
             try {
-                android.service.notification.NotificationListenerService.requestRebind(cn);
+                NotificationListenerService.requestRebind(cn);
             } catch (RuntimeException ignored) {}
         }
     }
@@ -169,6 +178,7 @@ public class NotifListener extends NotificationListenerService {
                 new Thread(() -> {
                     try { String sum = LocalAi.summarise(this, full); if (sum != null && !sum.trim().isEmpty()) o.put("text", sum.trim()).put("summary", true); }
                     catch (Exception ignored) { }
+                    if (BgPrefs.get(this, BgPrefs.KEY_USER_QUIT, false)) return;
                     offer(o);
                     if (StandaloneHub.enabled(this)) StandaloneHub.get(this).message(o);
                 }, "notif-summary").start();

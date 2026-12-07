@@ -83,13 +83,14 @@ public class WakeService extends Service {
         String pending = null;          // wake word heard, waiting for the command
         long wokeAt = 0;
         try {
+            if (!loop) return;
             int min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
             rec = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, frame * 8));
             synchronized (recLock) {
+                if (!loop) return;
                 activeRec = rec;
+                rec.startRecording();
             }
-            if (!loop) return;
-            rec.startRecording();
             short[] buf = new short[frame];
             java.util.ArrayDeque<byte[]> pre = new java.util.ArrayDeque<>();
             ByteArrayOutputStream utt = null;
@@ -115,6 +116,7 @@ public class WakeService extends Service {
                     byte[] clip = utt.toByteArray(); utt = null; loud = 0;
                     if (clip.length < 12800) continue;                 // under 0.4 s
                     String heard = LocalAi.transcribe(this, clip, "fr".equals(L.lang) ? "fr" : "en");
+                    if (!loop) break;
                     if (heard == null) continue;
                     if (pending != null) { pending = null; handle(heard); continue; }
                     String rest = afterWake(heard);
@@ -127,14 +129,12 @@ public class WakeService extends Service {
         } catch (Exception e) {
             Diag.log("wake word: " + e.getMessage());
         } finally {
-            AudioRecord toRelease;
             synchronized (recLock) {
-                toRelease = (activeRec == rec) ? rec : null;
                 if (activeRec == rec) activeRec = null;
             }
-            if (toRelease != null) {
-                try { toRelease.stop(); } catch (Exception ignored) { }
-                try { toRelease.release(); } catch (Exception ignored) { }
+            if (rec != null) {
+                try { rec.stop(); } catch (Exception ignored) { }
+                try { rec.release(); } catch (Exception ignored) { }
             }
         }
     }
@@ -188,14 +188,10 @@ public class WakeService extends Service {
         releaseWakeLock();
         loop = false;
         running = false;
-        AudioRecord rec;
         synchronized (recLock) {
-            rec = activeRec;
-            activeRec = null;
-        }
-        if (rec != null) {
-            try { rec.stop(); } catch (Exception ignored) { }
-            try { rec.release(); } catch (Exception ignored) { }
+            if (activeRec != null) {
+                try { activeRec.stop(); } catch (Exception ignored) { }
+            }
         }
         if (thread != null) thread.interrupt();
         Diag.log("wake word off");

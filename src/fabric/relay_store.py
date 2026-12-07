@@ -79,30 +79,55 @@ class RelayStore:
                     else:
                         fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 
-    def _read(self):
+    def _read_doc(self):
         if not self.path.exists():
-            return {}
+            return {}, {}
         try:
             doc = json.loads(self.path.read_text(encoding='utf-8'))
             if not isinstance(doc, dict) or doc.get('version') != VERSION or not isinstance(doc.get('relays'), dict):
                 raise ValueError('unexpected layout')
-            out = {}
+            relays = {}
             for rid, r in doc['relays'].items():
                 if not RID.match(rid) or not isinstance(r, dict) or not SERIAL.match(str(r.get('serial', ''))):
                     raise ValueError('bad entry %r' % rid)
-                out[rid] = r
+                relays[rid] = r
+            raw_history = doc.get('history')
+            history = {}
+            if raw_history is not None:
+                if not isinstance(raw_history, dict):
+                    raise ValueError('bad history')
+                for rid, h in raw_history.items():
+                    if not RID.match(rid) or not isinstance(h, dict) or not SERIAL.match(str(h.get('serial', ''))):
+                        raise ValueError('bad history entry %r' % rid)
+                    first_ts = h.get('first_paired_at')
+                    last_ts = h.get('last_paired_at')
+                    if (not isinstance(first_ts, int) or isinstance(first_ts, bool)
+                            or not isinstance(last_ts, int) or isinstance(last_ts, bool)):
+                        raise ValueError('bad history timestamps %r' % rid)
+                    history[rid] = {'serial': h['serial'], 'first_paired_at': first_ts, 'last_paired_at': last_ts}
+            for rid, r in relays.items():
+                if rid not in history:
+                    ts = r.get('paired_at')
+                    ts = ts if isinstance(ts, int) and not isinstance(ts, bool) else 0
+                    history[rid] = {'serial': r['serial'], 'first_paired_at': ts, 'last_paired_at': ts}
             self.error = None
-            return out
+            return relays, history
         except (OSError, ValueError) as e:
             self.error = 'relay store unreadable (%s); nothing restored, re-pair devices' % type(e).__name__
             raise
 
-    def _write(self, relays):
+    def _read(self):
+        return self._read_doc()[0]
+
+    def _write(self, relays, history=None):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         fd, tmp = tempfile.mkstemp(prefix='.relays-', dir=str(self.path.parent))
+        payload = {'version': VERSION, 'relays': relays}
+        if history is not None:
+            payload['history'] = history
         try:
             with os.fdopen(fd, 'w', encoding='utf-8') as f:
-                json.dump({'version': VERSION, 'relays': relays}, f, indent=1, sort_keys=True)
+                json.dump(payload, f, indent=1, sort_keys=True)
             os.replace(tmp, self.path)
         except BaseException:
             try:
@@ -117,18 +142,22 @@ class RelayStore:
         try:
             with self._locked():
                 try:
-                    relays = self._read()
+                    relays, history = self._read_doc()
                 except (OSError, ValueError):
                     return False                                  # never overwrite a file we could not parse
                 for other, r in list(relays.items()):            # one pairing per device: a re-pair replaces the old one
                     if r.get('serial') == serial and other != relay_id:
                         relays.pop(other)
                         self.vault.delete('relay-key-' + other[6:])
+                now = int(time.time())
                 self.vault.put('relay-key-' + relay_id[6:], key.hex())
-                relays[relay_id] = {'serial': serial, 'aead': aead, 'paired_at': int(time.time()),
+                relays[relay_id] = {'serial': serial, 'aead': aead, 'paired_at': now,
                                     'declared': {'capabilities': sorted(str(c) for c in (declared.get('capabilities') or [])),
                                                  'battery_powered': bool(declared.get('battery_powered'))}}
-                self._write(relays)
+                prev = history.get(relay_id)
+                first_ts = prev['first_paired_at'] if prev is not None else now
+                history[relay_id] = {'serial': serial, 'first_paired_at': first_ts, 'last_paired_at': now}
+                self._write(relays, history)
                 return True
         except RelayStoreError as e:
             self.error = 'relay store busy (%s); pairing not saved' % e.code
@@ -140,14 +169,53 @@ class RelayStore:
         try:
             with self._locked():
                 try:
-                    relays = self._read()
+                    relays, history = self._read_doc()
                 except (OSError, ValueError):
                     return
                 if relays.pop(relay_id, None) is not None:
-                    self._write(relays)
+                    self._write(relays, history)
                 self.vault.delete('relay-key-' + str(relay_id)[6:])
         except RelayStoreError as e:
             self.error = 'relay store busy (%s); removal not applied' % e.code
+
+    def ever_paired(self, relay_id=None, serial=None):
+        """True if currently paired or present in ever-paired history (by relay_id, serial, or any device)."""
+        if not self.enabled:
+            return False
+        try:
+            with self._locked():
+                try:
+                    relays, history = self._read_doc()
+                except (OSError, ValueError):
+                    return False
+        except RelayStoreError as e:
+            self.error = 'relay store busy (%s); history unavailable' % e.code
+            return False
+        if relay_id is None and serial is None:
+            return bool(history or relays)
+        if relay_id is not None and (relay_id in relays or relay_id in history):
+            return True
+        if serial is not None and (
+            any(r.get('serial') == serial for r in relays.values())
+            or any(h.get('serial') == serial for h in history.values())
+        ):
+            return True
+        return False
+
+    def known_history(self):
+        """Shallow copy of ever-paired metadata {relay_id: {serial, first_paired_at, last_paired_at}}; never exposes keys."""
+        if not self.enabled:
+            return {}
+        try:
+            with self._locked():
+                try:
+                    _relays, history = self._read_doc()
+                except (OSError, ValueError):
+                    return {}
+        except RelayStoreError as e:
+            self.error = 'relay store busy (%s); history unavailable' % e.code
+            return {}
+        return {rid: dict(meta) for rid, meta in history.items()}
 
     def load(self):
         """[(relay_id, serial, key bytes, declared, aead)]; entries whose key is missing are skipped."""

@@ -774,7 +774,7 @@ body.ui-v2 .view{animation:v2fade .16s ease}
     linear-gradient(135deg,rgba(56,219,205,.55),rgba(40,54,78,.6) 40%,rgba(183,163,255,.55)) border-box;
   box-shadow:0 24px 60px rgba(0,0,0,.35)}
 .ask-hero-main{min-width:0}
-.ask-hero h1{font-size:clamp(28px,2.6vw,38px);line-height:1.08;letter-spacing:-.025em;margin:0 0 8px}
+.ask-hero h1{font-size:clamp(28px,2.6vw,38px);line-height:1.08;letter-spacing:-.025em;margin:0 0 8px;text-wrap:balance}
 .ask-hero .lede{margin:0 0 18px;font-size:15.5px;color:var(--v2-fg-2);max-width:62ch}
 .ask-hero .eyebrow{background:linear-gradient(90deg,var(--v2-cta),var(--v2-meta));-webkit-background-clip:text;background-clip:text;color:transparent}
 .ask-orb{background:none;border:0;padding:0;gap:6px}

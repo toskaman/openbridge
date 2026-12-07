@@ -35,7 +35,7 @@ def _outcome_text(doc):
     if status == 'resolved':
         return doc.get('outcome') or 'Understood.'
     if status == 'needs_clarification':
-        return doc.get('clarifying_question') or 'Need clarification.'
+        return doc.get('clarifying_question') or (amb[0] if amb else 'Need clarification.')
     if status == 'unsupported':
         return amb[0] if amb else 'No registered skill matches.'
     if status == 'escalation_required':
@@ -46,7 +46,13 @@ def _outcome_text(doc):
 def _parse_local(server, parse_fn, text, cmd):
     # Fast local tier only: the drain reports outcomes, it never spends medium/cloud
     # inference (medium OOMs small hosts and would stall the poll loop for minutes).
-    body = {'text': text, 'lang': cmd['lang'], 'quality': 'low', 'cloud_consent': False}
+    body = {
+        'text': text,
+        'lang': cmd['lang'],
+        'quality': 'low',
+        'cloud_consent': False,
+        'session_id': cmd.get('session_id') or 'default',
+    }
     return parse_fn(server, body)['intent']
 
 
@@ -111,19 +117,23 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
         # Campaign Two §4.6: deterministic fail-closed screens for STT
         # transcripts (refusals, conflicts, presses, moves, locate). Typed
         # text is certain input and always reaches the model tier.
+        from src.ai import voice_intent as _VI
         from src.ai import voice_normalize as _VN
         _screen = _VN.screen_voice_transcript(text, lang_hint=cmd.get('lang'))
-        if _screen is not None:
+        if _screen is not None and not _VI.is_safe_device_control(text, lang_hint=cmd.get('lang')):
             return (_screen['status'], prefix + _screen['text'])
     try:
         doc = _parse_local(server, parse_fn, text, cmd)
     except CMD.CommandError as e:
         return 'escalation_required', prefix + 'Could not parse that (%s).' % e
-    from src.runtime import device_names as _DN
-    ran = _DN.run_if_allowed(server, doc, cmd.get('lang') or 'en')     # owner allowed voice orders for that device
-    if ran is not None:
-        return ran[0], prefix + ran[1]
     status = doc.get('status')
+    if status == 'needs_clarification':
+        return 'needs_clarification', prefix + _outcome_text(doc)
+    if status == 'resolved':
+        from src.runtime import device_names as _DN
+        ran = _DN.run_if_allowed(server, doc, cmd.get('lang') or 'en')     # owner allowed voice orders for that device
+        if ran is not None:
+            return ran[0], prefix + ran[1]
     if status not in ('resolved', 'needs_clarification', 'unsupported', 'escalation_required'):
         status = 'escalation_required'
     return status, prefix + _outcome_text(doc)

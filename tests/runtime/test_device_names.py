@@ -50,6 +50,12 @@ class Names(unittest.TestCase):
         self.assertIsNone(DN.verb_of('quelle heure est-il'))
         self.assertEqual(DN.match_score(DN.tokens('Port USB 1'), DN.tokens('allume le port usb 2'))[0], 0)   # never another number
         self.assertEqual(DN.match_score(DN.tokens('Port USB lampe'), DN.tokens('allume le port usb lamp'))[0], 1)
+        self.assertEqual(DN.match_score(DN.tokens('the entrance TV'), DN.tokens('open the entrance blind'))[0], 0)  # a room word is not a substring slip
+        self.assertEqual(DN.match_score(DN.tokens('the living room TV'), DN.tokens('turn on the living room PC'))[0], 0)  # two letters are another device
+        self.assertEqual(DN.match_score(DN.tokens('the bedroom fan'), DN.tokens('turn on the bedroom van'))[0], 0)  # a three-letter word is not a slip
+        self.assertEqual(DN.match_score(DN.tokens('the living room lamp'), DN.tokens('turn on the living room lamb'))[0], 0)  # nor a four-letter word
+        self.assertEqual(DN.match_score(DN.tokens('the bedroom lock'), DN.tokens('turn on the bedroom look'))[0], 0)
+        self.assertEqual(DN.match_score(DN.tokens('the bedroom fan'), DN.tokens('turn on the bedroom fans'))[0], 1)  # a plural is a real slip
 
     # ---------- store ----------
     def test_rename_shows_everywhere_and_keeps_the_original(self):

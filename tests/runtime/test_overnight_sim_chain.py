@@ -128,10 +128,11 @@ class SimChain(unittest.TestCase):
         self.rc.set_controls({'relay_id': 'r-tv-sim', 'controls': [], 'consent': True})
         self.assertFalse(self.rc.grants.get('r-tv-sim'))   # revoke clears the grant
         self.companion.press(cid)
-        self.companion.queue.append({'request_id': 'r' * 32, 'control_id': cid,
+        self.companion.queue.append({'request_id': 'a' * 32, 'control_id': cid,
                                      'pressed_at': int(self.clock() * 1000)})
-        self.assertEqual(self.rc.poll_once(), 0)
+        self.assertEqual(self.rc.poll_once(), 2)             # both stale presses are explicitly refused
         self.assertEqual(self.calls, [])
+        self.assertEqual([h['state'] for h in self.rc.state()['history']], ['REVOKED', 'REVOKED'])
         with self.assertRaisesRegex(RemoteControlError, 'no longer authorized'):
             self.rc.invoke_now('r-tv-sim', cid)
 

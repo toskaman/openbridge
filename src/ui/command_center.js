@@ -9,7 +9,7 @@
      REQUEST text only (request-language selector below, neutral EN/FR codes). */
   const STRINGS = {
     title: 'Ask OpenBridge', tagline: 'Tell your devices what you want. Meta AI will find or learn a way.',
-    ask: 'Ask', placeholder: 'What should your devices do? e.g. Start my vacuum',
+    ask: 'Ask', placeholder: 'Try: Start my vacuum',
     quality: 'AI quality',
     requestLang: 'Request', local: 'local', cloud: 'cloud', ready: 'ready', notReady: 'not ready',
     notConfigured: 'no AI connected', disabled: 'connected AI disabled',
@@ -31,6 +31,7 @@
     modelSettings: 'Model settings', modelReady: 'Local · model ready', modelOff: 'Meta model unavailable',
     modelChecking: 'Checking model…', modelHint: 'Devices stay usable without a model; start OpenBridge with --local-meta to enable requests.',
     cloudNeeded: 'This request may send the request text to the AI you connected, outside this PC. A hosted provider bills you directly.',
+    contextLabel: 'Active device', resetContext: 'Reset context', chooseDevice: 'Choose a device',
   };
   const motion = (type, extra) => document.dispatchEvent(new CustomEvent('ob:motion', { detail: Object.assign({ type }, extra || {}) }));
   let reqLang = (navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en';
@@ -61,6 +62,16 @@
     'Start my vacuum',
     'Set living room TV volume to 10',
   ];
+  const SESSION_KEY = 'openbridge.command.sessionId';
+  function loadSessionId() {
+    try {
+      const saved = (localStorage.getItem(SESSION_KEY) || '').trim();
+      if (saved) return saved;
+      localStorage.setItem(SESSION_KEY, 'default');
+    } catch { /* private mode: fall back to default session */ }
+    return 'default';
+  }
+  let sessionId = loadSessionId(), activeContext = null;
   let tiers = null, quality = 'auto', cloudConsent = false, running = false, crowpanelInfo = null;
 
   function el(tag, text, cls) {
@@ -132,7 +143,71 @@
     return box;
   }
   // Persistent nodes: re-rendering the controls never loses the typed text, the progress or the result.
-  const keep = { input: null, stages: null, result: null, devList: null };
+  const keep = { input: null, context: null, stages: null, result: null, devList: null };
+  function contextDeviceLabel(ctx) {
+    if (!ctx || typeof ctx !== 'object') return '';
+    return String(
+      ctx.device_label || ctx.label || ctx.active_device_label || ctx.device_name ||
+      (ctx.device && (ctx.device.label || ctx.device.name)) ||
+      ctx.device_key || ctx.active_device_key || ''
+    ).trim();
+  }
+  function contextDeviceRoom(ctx) {
+    if (!ctx || typeof ctx !== 'object') return '';
+    return String(
+      ctx.room || ctx.device_room || ctx.active_room ||
+      (ctx.device && ctx.device.room) || ''
+    ).trim();
+  }
+  function clearClarificationChips() {
+    if (!keep.result) return;
+    for (const node of keep.result.querySelectorAll('.ask-clarify-chips')) node.remove();
+  }
+  function renderContext() {
+    if (!keep.context) return;
+    keep.context.replaceChildren();
+    if (!(activeContext && activeContext.active)) {
+      keep.context.hidden = true;
+      return;
+    }
+    const label = contextDeviceLabel(activeContext);
+    const room = contextDeviceRoom(activeContext);
+    keep.context.hidden = false;
+    const summary = `${t('contextLabel')}: ${label || '?'}${room ? ` (${room})` : ''}`;
+    keep.context.append(el('span', summary, 'tag ask-context-pill'));
+    const resetBtn = el('button', t('resetContext'), 'chip-btn ask-context-reset');
+    resetBtn.type = 'button';
+    resetBtn.onclick = () => resetContext(resetBtn);
+    keep.context.append(resetBtn);
+  }
+  function setActiveContext(raw) {
+    if (raw && typeof raw === 'object' && Object.prototype.hasOwnProperty.call(raw, 'context')) {
+      activeContext = raw.context && typeof raw.context === 'object' ? raw.context : null;
+    } else {
+      activeContext = raw && typeof raw === 'object' ? raw : null;
+    }
+    renderContext();
+  }
+  async function refreshContext() {
+    try {
+      const data = await req(`/api/v2/command/context?session_id=${encodeURIComponent(sessionId)}`);
+      setActiveContext(data);
+    } catch {
+      /* best-effort context hydration */
+    }
+  }
+  async function resetContext(btn) {
+    if (btn) btn.disabled = true;
+    try {
+      await post('/api/v2/command/context/reset', { session_id: sessionId });
+      activeContext = null;
+      clearClarificationChips();
+      renderContext();
+    } catch (e) {
+      if (btn) btn.disabled = false;
+      resultBox().append(el('p', `${t('error')}: ${e.message}`, 'ask-error'));
+    }
+  }
   function render() {
     const typed = keep.input ? keep.input.value : '';
     root.replaceChildren();
@@ -182,6 +257,10 @@
       form.append(input, mic, ask);
     }
     root.append(form);
+
+    keep.context = keep.context || el('div', undefined, 'ask-context ask-suggest');
+    renderContext();
+    root.append(keep.context);
 
     const sug = el('div', undefined, 'ask-suggest');
     sug.append(el('span', t('suggestions'), 'ask-label'));
@@ -433,19 +512,22 @@
     }
   }
 
-  async function run(text, force) {
-    if (running || !text.trim()) return;
-    if (!force && CREATE_RX.test(text)) {
+  async function run(text, opts) {
+    const force = opts === true || !!(opts && opts.force);
+    const selectedDeviceKey = (opts && typeof opts === 'object' && opts.selectedDeviceKey) ? opts.selectedDeviceKey : null;
+    const cleanText = String(text || '').trim();
+    if (running || !cleanText) return;
+    if (!force && CREATE_RX.test(cleanText)) {
       stages().replaceChildren();
       const box = resultBox();
       const card = el('div', undefined, 'ask-card studio');
       card.append(el('h3', 'This is a new capability'),
         el('p', 'You are asking for controls of one device on another screen. The Capability Studio finds the devices, previews the controls and installs nothing until you approve.'));
       const row = el('div', undefined, 'ask-actions');
-      const go = el('a', 'Open in the Studio', 'button primary small'); go.href = studioLink(text);
+      const go = el('a', 'Open in the Studio', 'button primary small'); go.href = studioLink(cleanText);
       const cpBtn = crowpanelInfo && crowpanelInfo.enabled ? el('button', 'Send to CrowPanel', 'ghost small') : null;
-      if (cpBtn) { cpBtn.type = 'button'; cpBtn.onclick = () => runCrowPanel(text); }
-      const anyway = el('button', 'Ask the model anyway', 'ghost small'); anyway.type = 'button'; anyway.onclick = () => run(text, true);
+      if (cpBtn) { cpBtn.type = 'button'; cpBtn.onclick = () => runCrowPanel(cleanText); }
+      const anyway = el('button', 'Ask the model anyway', 'ghost small'); anyway.type = 'button'; anyway.onclick = () => run(cleanText, true);
       if (cpBtn) row.append(go, cpBtn, anyway);
       else row.append(go, anyway);
       card.append(row, el('small', 'Recognised by OpenBridge wording rules, not by a model.', 'muted'));
@@ -453,20 +535,51 @@
       return;
     }
     running = true;
-    const byVoice = document.getElementById('ask-input').dataset.voice === '1';
-    document.getElementById('ask-input').dataset.voice = '';
+    const inputEl = keep.input || document.getElementById('ask-input');
+    const byVoice = !!(inputEl && inputEl.dataset.voice === '1');
+    if (inputEl) inputEl.dataset.voice = '';
     stages().replaceChildren(); resultBox();
     const t0 = performance.now();
     try {
       stage('stUnderstand');
-      const parsed = await post('/api/v2/command/parse', {
-        text: text.trim(), lang: reqLang, quality, cloud_consent: cloudConsent });
+      const parseBody = {
+        text: cleanText,
+        lang: reqLang,
+        quality,
+        cloud_consent: cloudConsent,
+        session_id: sessionId,
+      };
+      if (selectedDeviceKey) parseBody.selected_device_key = selectedDeviceKey;
+      const parsed = await post('/api/v2/command/parse', parseBody);
+      if (parsed && Object.prototype.hasOwnProperty.call(parsed, 'context')) {
+        setActiveContext(parsed.context);
+      }
       const d = parsed.intent;
       if (d.status === 'needs_clarification') {
         const box = resultBox();
         box.append(el('h3', t('clarification')));
         box.append(el('p', d.clarifying_question || ''));
-        pushRecent(text.trim(), null, d.status);
+        if (Array.isArray(parsed.candidates) && parsed.candidates.length > 0) {
+          const chips = el('div', undefined, 'ask-clarify-chips ask-suggest');
+          chips.append(el('span', t('chooseDevice'), 'ask-label'));
+          for (const cand of parsed.candidates) {
+            if (!cand || typeof cand !== 'object') continue;
+            const label = String(cand.label || cand.device_key || '').trim();
+            if (!label) continue;
+            const room = cand.room ? String(cand.room).trim() : '';
+            const chipText = room ? `${label} (${room})` : label;
+            const chip = el('button', chipText, 'chip-btn ask-candidate-chip');
+            chip.type = 'button';
+            chip.onclick = () => {
+              if (running) return;
+              clearClarificationChips();
+              run(label, { force: true, selectedDeviceKey: cand.device_key });
+            };
+            chips.append(chip);
+          }
+          box.append(chips);
+        }
+        pushRecent(cleanText, null, d.status);
         if (byVoice) speak(d.clarifying_question || t('clarification'));
         return;
       }
@@ -474,7 +587,7 @@
         const box = resultBox();
         box.append(el('h3', t(d.status === 'unsupported' ? 'unsupported' : 'escalation')));
         box.append(el('p', `${t('reasons')}: ${(d.ambiguities || []).join(' · ')}`));
-        pushRecent(text.trim(), null, d.status);
+        pushRecent(cleanText, null, d.status);
         if (byVoice) speak(`${t(d.status === 'unsupported' ? 'unsupported' : 'escalation')}. ${(d.ambiguities || []).join('. ')}`);
         return;
       }
@@ -483,7 +596,12 @@
         return;
       }
       stage('stDevices'); stage('stSkills');
-      const prev = await post('/api/v2/command/approve', { intent: d });
+      const prev = await post('/api/v2/command/approve', { intent: d, session_id: sessionId });
+      if (prev && Object.prototype.hasOwnProperty.call(prev, 'context')) {
+        setActiveContext(prev.context);
+      } else {
+        await refreshContext();
+      }
       stage('stPreview');
       const box = resultBox();
       kv(box, 'outcome', d.outcome || '');
@@ -504,14 +622,20 @@
         btn.disabled = true; btn.textContent = t('executing');
         try {
           stage('stExecute');
-          const rc = await post('/api/v2/command/execute', { intent: d, consent: true, preview: prev });
+          const rc = await post('/api/v2/command/execute', {
+            intent: d, consent: true, preview: prev, session_id: sessionId });
+          if (rc && Object.prototype.hasOwnProperty.call(rc, 'context')) {
+            setActiveContext(rc.context);
+          } else {
+            await refreshContext();
+          }
           stage('stVerified');
           kv(box, 'state', rc.state || '?');
           kv(box, 'evidence', rc.transaction_id || '?');
           kv(box, 'timeTaken', `${Math.round(performance.now() - t0)} ms`);
           btn.textContent = t('approved');
           settleStages(false);
-          pushRecent(text.trim(), d.skill_id, rc.state);
+          pushRecent(cleanText, d.skill_id, rc.state);
           if (byVoice) speak(`${t('approved')}. ${rc.state || ''}`);
         } catch (e) {
           settleStages(true);
@@ -520,11 +644,11 @@
         }
       };
       box.append(btn);
-      pushRecent(text.trim(), d.skill_id, 'preview');
+      pushRecent(cleanText, d.skill_id, 'preview');
       if (byVoice) speak(`${d.outcome || d.skill_id}. ${t('stApproval')}`);
     } catch (e) {
       settleStages(true);
-      friendly(resultBox(), e.message, text);
+      friendly(resultBox(), e.message, cleanText);
     } finally {
       settleStages(false);
       running = false;
@@ -535,6 +659,7 @@
     render();
     try { tiers = await req('/api/v2/command/tiers'); } catch { tiers = null; }
     try { crowpanelInfo = await req('/api/v2/crowpanel/status'); } catch { crowpanelInfo = null; }
+    await refreshContext();
     render();
     const nav = document.getElementById('ask-nav');
     if (nav) nav.onclick = () => {

@@ -94,12 +94,13 @@ public class MainActivity extends Activity implements RelayServer.Ui {
     private TextView commandResult;
     // Pairing
     private LinearLayout codeCard, scanRow, pairGuide;
-    private TextView pairWifi;
+    private TextView pairWifi, pairDirectHint;
     private TextView code, codeHint;
     private static final int QR_SCAN = 41;
     // Controls
     private LinearLayout controlsCard, controlsBox;
     private TextView resultText;
+    private String renderedControls = "";
     // Live info
     private TextView linkValue, linkDot, btValue, btDot, scanValue, scanDot, ctrlValue, ctrlDot, deviceLine;
     private LinearLayout feed;
@@ -108,7 +109,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
     private LinearLayout systemBody, checklist;
     private TextView systemToggle, statusLine;
     private boolean systemOpen, systemTouched;
-    private Button setup, bluetooth, location, permission, enable, unpair, fullctl, background, messages, language, engoWatchBtn, quitApp;
+    private Button setup, bluetooth, location, permission, enable, unpair, fullctl, background, directSync, messages, language, engoWatchBtn, quitApp;
     private boolean setupRunning;
     private long backgroundLastTap;
     private ScrollView scroll;
@@ -154,7 +155,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         int tick;
         @Override public void run() {
             if (!started || isFinishing() || isDestroyed()) return;
-            if (++tick % 5 == 0) { String s = relay.expirePending(); if (s != null) { resultText.setText(s); log(s); orb.pulse(); } renderBusy(); refreshDevRows(false); if (tick % 30 == 0) refreshRibbon(); }
+            if (++tick % 5 == 0) { String s = relay.expirePending(); if (s != null) { showResult(s, null, true); log(s); orb.pulse(); } renderBusy(); refreshDevRows(false); if (tick % 30 == 0) refreshRibbon(); }
             updateOrb();
             if (inAmbient) updateAmbient();
             else if (StationMode.on(MainActivity.this) && lastTouch > 0
@@ -219,6 +220,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         gearBtn.setPadding(gp, dp(8), gp, dp(8));
         gearBtn.setCompoundDrawablePadding(0);
         gearBtn.setMinHeight(dp(48)); gearBtn.setMinimumHeight(dp(48));
+        gearBtn.setMinWidth(dp(48)); gearBtn.setMinimumWidth(dp(48));
         gearBtn.setFocusable(true);
         gearBtn.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
         Button quitBtn = button("", PillIcon.POWER, ERR, STYLE_DANGER);
@@ -227,6 +229,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         quitBtn.setPadding(gp, dp(8), gp, dp(8));
         quitBtn.setCompoundDrawablePadding(0);
         quitBtn.setMinHeight(dp(48)); quitBtn.setMinimumHeight(dp(48));
+        quitBtn.setMinWidth(dp(48)); quitBtn.setMinimumWidth(dp(48));
         quitBtn.setFocusable(true);
         quitBtn.setOnClickListener(v -> CompanionExit.confirmAndQuit(this));
         if (watch) {
@@ -456,15 +459,22 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         LinearLayout.LayoutParams pbl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         pbl.topMargin = dp(12);
         pairGuide.addView(pairBtns, pbl);
+        pairDirectHint = text(L.t("Direct sync enabled: click Sync without code in OpenBridge on your PC."), 12, false, CYAN);
+        LinearLayout.LayoutParams pdhl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pdhl.topMargin = dp(10);
+        pairDirectHint.setVisibility(View.GONE);
+        pairGuide.addView(pairDirectHint, pdhl);
         pairGuide.setVisibility(View.GONE);
 
         // ---- controls --------------------------------------------------------------------------------
         controlsCard = card(); controlsCard.setVisibility(View.GONE);
+        resultText = text("", 13, false, OK); resultText.setPadding(dp(12), dp(8), dp(12), dp(8));
+        if (HUD) resultText.setTypeface(Typeface.MONOSPACE);
+        resultText.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        resultText.setVisibility(View.GONE);
+        controlsCard.addView(resultText);
         controlsCard.addView(sectionTitle(L.t("QUICK CONTROLS"), L.t("hold to send")));
         controlsBox = new LinearLayout(this); controlsBox.setOrientation(LinearLayout.VERTICAL); controlsCard.addView(controlsBox);
-        resultText = text("", 13, false, OK); resultText.setPadding(dp(2), dp(4), 0, 0);
-        if (HUD) resultText.setTypeface(Typeface.MONOSPACE);
-        controlsCard.addView(resultText);
 
         // ---- live info -------------------------------------------------------------------------------
         LinearLayout live = card();
@@ -527,6 +537,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         unpair = button(L.t("Remove pairing"), PillIcon.UNLINK, ERR, STYLE_DANGER);
         fullctl = button(L.t("Full control"), PillIcon.FLOWS, WARN, STYLE_TOGGLE);
         background = button(L.t("Background relay"), PillIcon.BOLT, CYAN, STYLE_TOGGLE);
+        directSync = button(L.t("Direct sync without code"), PillIcon.BOLT, CYAN, STYLE_TOGGLE);
         messages = button(L.t("Messages on my glasses"), PillIcon.SPARK, CYAN, STYLE_NORMAL);
         messages.setOnClickListener(v -> {
             // Android asks the owner directly; OpenBridge cannot grant this to itself.
@@ -535,7 +546,12 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         });
         language = button(L.label(this), PillIcon.SPARK, CYAN, STYLE_NORMAL);
         language.setOnClickListener(v -> { L.cycle(this); recreate(); });     // applied at once, no restart
-        for (Button x : new Button[]{language, setup, bluetooth, location, permission, enable, fullctl, background, messages}) { systemBody.addView(x); systemBody.addView(spacer(8)); }
+        for (Button x : new Button[]{language, setup, bluetooth, location, permission, enable, fullctl, background}) { systemBody.addView(x); systemBody.addView(spacer(8)); }
+        LinearLayout.LayoutParams dslp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dslp.bottomMargin = dp(8);
+        directSync.setVisibility(View.GONE);
+        systemBody.addView(directSync, dslp);
+        systemBody.addView(messages); systemBody.addView(spacer(8));
         if (watch) {
             engoWatchBtn = button(L.t("ENGO 3 Controls"), PillIcon.GLASSES, MAGENTA, STYLE_PRIMARY);
             engoWatchBtn.setOnClickListener(v -> {
@@ -656,6 +672,26 @@ public class MainActivity extends Activity implements RelayServer.Ui {
             setToggle(background, willRun);
             background.setContentDescription("Background relay, " + (willRun ? "on" : "off"));
             h.postDelayed(this::refresh, 600);            // re-render once the service state has converged
+        });
+        directSync.setOnClickListener(v -> {
+            if (!relay.everPaired()) {
+                refresh();
+                return;
+            }
+            if (relay.directSyncEnabled()) {
+                relay.setDirectSync(false);
+                refresh();
+                return;
+            }
+            Look.dialog(this)
+                    .setTitle(L.t("Allow direct sync without code?"))
+                    .setMessage(L.t("Any OpenBridge PC on your local network will be able to pair without typing a code while the app is open on screen. Full PC control still stays off by default."))
+                    .setPositiveButton(L.t("Enable"), (d, w) -> {
+                        relay.setDirectSync(true);
+                        refresh();
+                    })
+                    .setNegativeButton(L.t("Cancel"), null)
+                    .show();
         });
 
         relay.start();
@@ -1098,6 +1134,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
             String pssid = Profiles.ssid(this);
             pairWifi.setText("2.  " + L.t("Put both on the same Wi-Fi") + " (" + L.t("this tablet") + ": "
                     + (pssid.isEmpty() ? L.t("Unknown") : pssid) + ")");
+            pairDirectHint.setVisibility(!paired && !codeShown && relay.everPaired() && relay.directSyncEnabled() ? View.VISIBLE : View.GONE);
 
             // Live tiles
             setTile(linkValue, linkDot, paired ? L.t("Paired") : codeShown ? L.t("Pairing…") : relayFailed ? L.t("Offline") : L.t("Not paired"),
@@ -1132,6 +1169,10 @@ public class MainActivity extends Activity implements RelayServer.Ui {
             boolean bg = RelayService.running(this);
             background.setText(L.t("Background relay")); setToggle(background, bg);
             background.setContentDescription("Background relay, " + (bg ? "on" : "off"));
+            boolean ds = relay.everPaired() && relay.directSyncEnabled();
+            directSync.setText(L.t("Direct sync without code")); setToggle(directSync, ds);
+            directSync.setContentDescription(L.t("Direct sync without code") + ", " + (ds ? "on" : "off"));
+            directSync.setVisibility(relay.everPaired() ? View.VISIBLE : View.GONE);
             unpair.setVisibility((ready || paired) ? View.VISIBLE : View.GONE);
             unpair.setEnabled(paired);
             if (!systemTouched) systemOpen = !ready || !paired;
@@ -1239,7 +1280,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
                 String s = relay.press(id, gesture, touch, value);
                 customBusy = busySignature(relay.controls());       // the control now shows "Sending…"; the answer redraws it
                 if (s != null) {
-                    resultText.setText(s);
+                    showResult(s, null);
                     if (RelayServer.isSent(s)) { log("Pressed " + label + (value == null ? "" : " (" + value + ")")); thinkingUntil = System.currentTimeMillis() + 20_000; orb.pulse(); updateOrb(); }
                 }
                 return s;
@@ -1247,9 +1288,9 @@ public class MainActivity extends Activity implements RelayServer.Ui {
             @Override public boolean busy(String id) { return relay.busy(id); }
             @Override public void edit(org.json.JSONObject op) {
                 String s = relay.submitEdit(op);
-                if (s != null) { resultText.setText(s); log("Layout edit: " + op.optString("op") + " — " + s); }
+                if (s != null) { showResult(s, null); log("Layout edit: " + op.optString("op") + " — " + s); }
             }
-            @Override public void message(String text) { resultText.setText(text); }
+            @Override public void message(String text) { showResult(text, null); }
         });
         return custom;
     }
@@ -1259,12 +1300,14 @@ public class MainActivity extends Activity implements RelayServer.Ui {
 
     @Override public void controls(org.json.JSONArray c) {
         runOnUiThread(() -> {
+            String signature = controlsSignature(c);
+            if (!signature.equals(renderedControls)) { renderedControls = signature; showResult(null, null); }
             org.json.JSONObject v3 = relay.layout();
             if (v3 != null) {                                       // layout v3: pages, sections, grid, look, switches, sliders
                 custom().render(controlsBox, c, v3, relay.palette(), relay.editable());
                 if (c.length() > 0) maybeShowHoldTip();
                 customBusy = busySignature(c);
-                controlsCard.setVisibility(c.length() > 0 || relay.editable() ? View.VISIBLE : View.GONE);
+                controlsCard.setVisibility(controlsVisible(c.length(), relay.editable()) ? View.VISIBLE : View.GONE);
                 relay.markRendered(relay.layoutRevision());
                 refresh();
                 return;
@@ -1300,7 +1343,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
                     }
                     return false;                                   // keep the normal click / long-click handling
                 });
-                b.setOnClickListener(v -> resultText.setText(confirm ? L.t("Hold, then confirm") : L.t("Hold the button to send")));
+                b.setOnClickListener(v -> showResult(confirm ? L.t("Hold, then confirm") : L.t("Hold the button to send"), null));
                 b.setOnLongClickListener(v -> {
                     org.json.JSONObject touch = down[0];
                     try { if (touch != null) { touch.put("down_ms", android.os.SystemClock.uptimeMillis() - touch.getLong("t")); touch.remove("t"); } } catch (Exception ignored) { }
@@ -1309,7 +1352,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
                         Look.dialog(this)
                                 .setTitle(L.t("Confirm"))
                                 .setMessage(String.format(L.t("Run \"%s\" now?"), label))
-                                .setNegativeButton(L.t("Cancel"), (d, w) -> resultText.setText(L.t("Cancelled")))
+                                .setNegativeButton(L.t("Cancel"), (d, w) -> showResult(L.t("Cancelled"), null))
                                 .setPositiveButton(L.t("Run"), (d, w) -> sendPress(id, label, "confirm", touch))
                                 .show();
                         return true;
@@ -1320,7 +1363,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
                 controlsBox.addView(b); controlsBox.addView(spacer(8));
             }
             if (actions > 0) maybeShowHoldTip();
-            controlsCard.setVisibility(c.length() > 0 ? View.VISIBLE : View.GONE);
+            controlsCard.setVisibility(controlsVisible(c.length(), false) ? View.VISIBLE : View.GONE);
             if (before != controlsBox.getChildCount() && actions > 0) { log(actions + " " + L.t(actions == 1 ? "control" : "controls") + " " + L.t("authorized by your PC")); orb.pulse(); }
             relay.markRendered(relay.layoutRevision());             // ACK: this revision is on screen
             renderBusy();
@@ -1342,17 +1385,59 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         tap();
         String s = relay.press(id, gesture, touch);
         if (s != null) {
-            resultText.setText(s);
+            showResult(s, null);
             if (RelayServer.isSent(s)) { log("Pressed " + label); thinkingUntil = System.currentTimeMillis() + 20_000; orb.pulse(); updateOrb(); }
         }
         renderBusy();                                               // feedback on the button itself: L.t("Sending…"), disabled
     }
 
+    /** Neutral result line (layout edits, hints): no green/red claim. */
     @Override public void result(String text) {
+        runOnUiThread(() -> showResult(text, null));
+    }
+
+    /** Signed press outcome: green check for a confirmed action, red warning for a refusal, amber while a timeout is still unconfirmed. */
+    @Override public void result(String text, boolean ok) {
         runOnUiThread(() -> {
-            resultText.setText(text); renderBusy();
+            showResult(text, ok); renderBusy();
             thinkingUntil = 0; setCaption(text); log(text); orb.pulse(); updateOrb();
         });
+    }
+
+    /** Keep the card up for an editable v3 layout or a result that must remain readable with zero controls. */
+    private boolean controlsVisible(int count, boolean editable) {
+        return count > 0 || editable || resultText.getVisibility() == View.VISIBLE;
+    }
+
+    /** A new profile/layout must not inherit the previous profile's green confirmation. */
+    private static String controlsSignature(org.json.JSONArray c) {
+        StringBuilder b = new StringBuilder();
+        if (c != null) for (int i = 0; i < c.length(); i++) {
+            org.json.JSONObject o = c.optJSONObject(i);
+            if (o != null) b.append(o.optString("control_id")).append('|').append(o.optString("label")).append('\n');
+        }
+        return b.toString();
+    }
+
+    private void showResult(String text, Boolean ok) { showResult(text, ok, false); }
+
+    private void showResult(String text, Boolean ok, boolean waiting) {
+        if (resultText == null) return;
+        if (text == null || text.isEmpty()) {
+            resultText.setText("");
+            resultText.setVisibility(View.GONE);
+            return;
+        }
+        String prefix = waiting ? "… " : ok == null ? "" : ok ? "✓ " : "! ";
+        int tone = waiting ? WARN : ok == null ? MUTED : ok ? OK : ERR;
+        int fill = waiting ? alphaColor(WARN, LIGHT ? 26 : 22) : ok == null ? GLASS : alphaColor(ok ? OK : ERR, LIGHT ? 26 : 22);
+        int edge = waiting ? alphaColor(WARN, 132) : ok == null ? GLASS_LINE : alphaColor(ok ? OK : ERR, 132);
+        resultText.setText(prefix + text);
+        resultText.setTextColor(tone);
+        resultText.setBackground(round(fill, edge, 10));
+        resultText.setPadding(dp(12), dp(8), dp(12), dp(8));
+        resultText.setVisibility(View.VISIBLE);
+        if (controlsCard != null) controlsCard.setVisibility(View.VISIBLE);
     }
 
     @Override public void commandResult(String text) { commandResult(text, false); }

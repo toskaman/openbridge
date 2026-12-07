@@ -4,9 +4,9 @@
 
 | Operation | Attempted | OK / Verified | p50 (ms) | p95 (ms) | max (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| set_state round trip | 50 | 50/50 | 0.156 | 0.216 | 0.260 |
-| poll round trip | 50 | 50/50 | 0.154 | 0.219 | 0.396 |
-| tap delivery (exact once) | 50 | 50/50 | 0.172 | 0.238 | 0.259 |
+| set_state round trip | 50 | 50/50 | 0.173 | 0.247 | 0.281 |
+| poll round trip | 50 | 50/50 | 0.170 | 0.229 | 0.333 |
+| tap delivery (exact once) | 50 | 50/50 | 0.163 | 0.275 | 0.519 |
 
 | Summary | Value |
 | --- | --- |
@@ -15,7 +15,7 @@
 | Refusals | 5/5 correct |
 | Honesty | `n/a` (CrowPanel uses RPC round trips without drop_writes simulation) |
 
-Provenance: local run | commit `ad7afa5` | 2026-12-06T14:25:43Z
+Provenance: local run | commit `52120dd` | 2026-12-06T14:26:43Z
 
 ## Real hardware
 

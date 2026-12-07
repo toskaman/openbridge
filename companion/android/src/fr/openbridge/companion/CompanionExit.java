@@ -12,16 +12,19 @@ import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.MessageQueue;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -29,6 +32,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /** Coordinates clean full shutdown and re-launch reset for OpenBridge Companion. */
 public final class CompanionExit {
     private static final AtomicBoolean QUITTING = new AtomicBoolean(false);
+    private static final Object KILL_LOCK = new Object();
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final long KILL_DELAY_MS = 850L;
+    private static final long KILL_IDLE_FALLBACK_MS = 350L;
+
+    private static Runnable pendingKill;
+    private static MessageQueue.IdleHandler pendingIdle;
+    private static volatile WeakReference<AlertDialog> activeDialog = new WeakReference<>(null);
 
     private CompanionExit() { }
 
@@ -36,15 +47,27 @@ public final class CompanionExit {
     public static void onUserLaunch(Context ctx) {
         if (ctx == null) return;
         QUITTING.set(false);
+        cancelPendingKill();
         Context app = ctx.getApplicationContext();
         if (app == null) app = ctx;
-        BgPrefs.setSync(app, BgPrefs.KEY_USER_QUIT, false);
-        NotifListener.requestRebindIfEnabled(app);
+        try {
+            BgPrefs.setSync(app, BgPrefs.KEY_USER_QUIT, false);
+        } catch (Throwable ignored) { }
+        try {
+            NotifListener.requestRebindIfEnabled(app, true);
+        } catch (Throwable ignored) { }
     }
 
     /** Shows a themed confirmation dialog (Phone, Tablet, TV D-pad, Wear OS 240dp) before full quit. */
     public static void confirmAndQuit(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        if (activity == null || activity.isFinishing() || activity.isDestroyed() || QUITTING.get()) return;
+        AlertDialog prev = activeDialog.get();
+        if (prev != null) {
+            Window pw = prev.getWindow();
+            View decor = pw != null ? pw.getDecorView() : null;
+            if (prev.isShowing() && decor != null && decor.isAttachedToWindow()) return;
+            activeDialog = new WeakReference<>(null);
+        }
         Look.apply(activity);
         L.init(activity);
 
@@ -53,15 +76,22 @@ public final class CompanionExit {
         boolean isWatch = uiModeType == Configuration.UI_MODE_TYPE_WATCH || cfg.screenWidthDp <= 260;
         boolean isRound = cfg.isScreenRound();
         boolean compact = isWatch || cfg.screenWidthDp < 280;
+        int screenW = activity.getResources().getDisplayMetrics().widthPixels;
 
         ScrollView scroll = new ScrollView(activity);
-        scroll.setFillViewport(true);
+        scroll.setFillViewport(!isRound);
         scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        if (isRound) {
+            int vPad = Math.round(screenW * 0.16f);
+            int hPad = Math.round(screenW * 0.15f);
+            scroll.setClipToPadding(false);
+            scroll.setPadding(hPad, vPad, hPad, vPad);
+        }
 
         LinearLayout card = Look.card(activity);
         if (compact) {
-            int side = Look.dp(activity, isRound ? 14 : 12);
-            int vert = Look.dp(activity, isRound ? 18 : 12);
+            int side = Look.dp(activity, 12);
+            int vert = Look.dp(activity, 12);
             card.setPadding(side, vert, side, vert);
         }
 
@@ -130,33 +160,67 @@ public final class CompanionExit {
 
         cancelBtn.setOnClickListener(v -> dialog.dismiss());
         quitBtn.setOnClickListener(v -> {
-            dialog.dismiss();
+            try {
+                if (dialog.isShowing()) dialog.dismiss();
+            } catch (Throwable ignored) { }
+            if (activeDialog.get() == dialog) {
+                activeDialog = new WeakReference<>(null);
+            }
             quitAll(activity);
         });
         dialog.setOnShowListener(d -> cancelBtn.requestFocus());
+        dialog.setOnDismissListener(d -> {
+            if (activeDialog.get() == dialog) {
+                activeDialog = new WeakReference<>(null);
+            }
+        });
 
         dialog.show();
+        activeDialog = new WeakReference<>(dialog);
 
         Window w = dialog.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            int screenW = activity.getResources().getDisplayMetrics().widthPixels;
-            int margin = Look.dp(activity, compact ? 12 : 24);
-            int maxW = Look.dp(activity, compact ? 240 : 420);
-            int targetW = Math.max(Look.dp(activity, 180), Math.min(screenW - margin * 2, maxW));
-            w.setLayout(targetW, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (isRound) {
+                w.setLayout(WindowManager.LayoutParams.MATCH_PARENT,
+                        WindowManager.LayoutParams.MATCH_PARENT);
+            } else {
+                int margin = Look.dp(activity, compact ? 12 : 24);
+                int maxW = Look.dp(activity, compact ? 240 : 420);
+                int targetW = Math.max(Look.dp(activity, 180), Math.min(screenW - margin * 2, maxW));
+                targetW = Math.min(Math.max(1, screenW - Look.dp(activity, 8)), targetW);
+                w.setLayout(targetW, ViewGroup.LayoutParams.WRAP_CONTENT);
+            }
         }
     }
 
     /** Persists user-quit flag, stops all subsystems and services, clears notifications/tasks, and exits cleanly. */
     public static void quitAll(Context ctx) {
         if (ctx == null) return;
+        Context resolvedApp = ctx.getApplicationContext();
+        final Context appCtx = resolvedApp != null ? resolvedApp : ctx;
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            MAIN.post(() -> quitAll(appCtx));
+            return;
+        }
         if (!QUITTING.compareAndSet(false, true)) return;
 
-        Context app = ctx.getApplicationContext();
-        if (app == null) app = ctx;
+        AlertDialog dlg = activeDialog.get();
+        if (dlg != null) {
+            activeDialog = new WeakReference<>(null);
+            try {
+                if (dlg.isShowing()) dlg.dismiss();
+            } catch (Throwable ignored) { }
+        }
 
-        BgPrefs.setSync(app, BgPrefs.KEY_USER_QUIT, true);
+        Context app = appCtx;
+
+        try {
+            BgPrefs.setSync(app, BgPrefs.KEY_USER_QUIT, true);
+        } catch (Throwable ignored) { }
+
+        try { DashboardWidget.refreshAll(app); } catch (Throwable ignored) {}
+        try { GlassesWidget.refreshAll(app); } catch (Throwable ignored) {}
 
         try { NotifListener.requestUnbindForQuit(); } catch (Throwable ignored) { }
         try { StandaloneHub.stopIfCreated(); } catch (Throwable ignored) { }
@@ -199,12 +263,68 @@ public final class CompanionExit {
             } catch (Throwable ignored) { }
         }
 
-        new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            if (QUITTING.get()) {
-                android.os.Process.killProcess(android.os.Process.myPid());
-                System.exit(0);
+        cancelPendingKill();
+
+        final Runnable[] stage1Ref = new Runnable[1];
+        final Runnable[] killTaskRef = new Runnable[1];
+        final Runnable killTask = () -> {
+            boolean shouldKill;
+            synchronized (KILL_LOCK) {
+                shouldKill = QUITTING.get() && pendingKill == killTaskRef[0];
+                if (shouldKill) {
+                    MAIN.removeCallbacks(killTaskRef[0]);
+                    pendingKill = null;
+                    if (pendingIdle != null) {
+                        try {
+                            Looper.getMainLooper().getQueue().removeIdleHandler(pendingIdle);
+                        } catch (Throwable ignored) { }
+                        pendingIdle = null;
+                    }
+                }
             }
-        }, 400L);
+            if (shouldKill) {
+                android.os.Process.killProcess(android.os.Process.myPid());
+            }
+        };
+        killTaskRef[0] = killTask;
+
+        final Runnable stage1 = () -> {
+            final MessageQueue.IdleHandler idle = () -> {
+                killTask.run();
+                return false;
+            };
+            synchronized (KILL_LOCK) {
+                if (!QUITTING.get() || pendingKill != stage1Ref[0]) return;
+                pendingKill = killTask;
+                pendingIdle = idle;
+                MAIN.postDelayed(killTask, KILL_IDLE_FALLBACK_MS);
+                try {
+                    Looper.getMainLooper().getQueue().addIdleHandler(idle);
+                } catch (Throwable ignored) { }
+            }
+        };
+        stage1Ref[0] = stage1;
+
+        synchronized (KILL_LOCK) {
+            if (!QUITTING.get()) return;
+            pendingKill = stage1;
+            MAIN.postDelayed(stage1, KILL_DELAY_MS);
+        }
+    }
+
+    private static void cancelPendingKill() {
+        synchronized (KILL_LOCK) {
+            if (pendingKill != null) {
+                MAIN.removeCallbacks(pendingKill);
+                pendingKill = null;
+            }
+            if (pendingIdle != null) {
+                try {
+                    Looper.getMainLooper().getQueue().removeIdleHandler(pendingIdle);
+                } catch (Throwable ignored) { }
+                pendingIdle = null;
+            }
+        }
     }
 
     private static void stopServiceQuietly(Context app, Class<?> svcClass) {

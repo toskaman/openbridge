@@ -507,6 +507,10 @@ class Executor:
             facts = [diagnostics.finding(f['name'], f['value'], f['unit'], 'ESPHome local HTTP') for f in self._esphome_light(key).facts()]
         elif dev['category'] == 'vacuum':
             facts = [diagnostics.finding(f['name'], f['value'], f['unit'], 'Tuya local protocol') for f in self._tuya().facts()]
+        elif dev.get('mqtt'):
+            # A live broker read: a cached registry observation must not become a
+            # VERIFIED receipt while the transport is offline.
+            facts = [diagnostics.finding(f['name'], f['value'], f['unit'], 'MQTT') for f in self._mqtt_dev(key).facts()]
         elif any(n == 'windows_diagnostics' for n, _ in dev['capabilities']):
             bridge = (self.ctx.fabric_adapters(('windows',)) or {}).get('windows')
             if bridge is None or not bridge.connected():

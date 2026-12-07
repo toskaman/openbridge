@@ -68,6 +68,7 @@ CONTROL_ID = re.compile(r'^[a-z0-9-]{4,40}$')
 # at pair time, instead of raising an uncaught ValueError when the pairing is later revoked.
 RELAY_ID = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_-]{0,59}$')
 REQUEST_ID = re.compile(r'^[0-9a-f]{32}$')
+DIRECT_TOKEN = re.compile(r'^[0-9a-fA-F]{32}$')
 CLIP_ID = re.compile(r'^[a-z0-9-]{1,32}$')
 SHA256 = re.compile(r'^[0-9a-f]{64}$')
 VOICE_MAX_BYTES = 512 * 1024   # 15 s of 16 kHz PCM16 mono is 480 000 bytes; margin, hard cap
@@ -108,8 +109,11 @@ def pake_offered(hello):
 def pake_key(pairing_code, relay_id, relay_nonce, pc_nonce, relay_share):
     """CPace initiator side: (32-byte relay key, our share in hex). The code never leaves this PC."""
     from src.fabric import cpace
-    # 6 digits typed from the Companion screen, or 8-12 digits chosen by this PC for a QR pairing (pairing_qr.py)
-    if not (isinstance(pairing_code, str) and pairing_code.isdigit() and (len(pairing_code) == 6 or 8 <= len(pairing_code) <= 12)):
+    # 6 digits typed from the Companion screen, 8-12 digits chosen by this PC for a QR pairing (pairing_qr.py),
+    # or a 32-hex direct pairing token (pair_direct)
+    if not (isinstance(pairing_code, str) and (
+            (pairing_code.isdigit() and (len(pairing_code) == 6 or 8 <= len(pairing_code) <= 12))
+            or DIRECT_TOKEN.fullmatch(pairing_code))):
         raise RelayError('Pairing code must be the 6 digits shown on the relay')
     sid = (relay_nonce + pc_nonce).encode('ascii')
     g = cpace.generator(pairing_code.encode('ascii'), relay_id.encode('ascii'), sid)
@@ -398,16 +402,28 @@ def reported_full_control(report):
     return v if isinstance(v, bool) else False
 
 
-def validate_requests(report, known_controls):
+def validate_requests(report, known_controls, rejected=None):
     """Requests from a relay are untrusted: only an id and the id of a control the owner authorized. The relay never
-    supplies a skill, target or parameter; the PC takes those from the owner's grant."""
+    supplies a skill, target or parameter; the PC takes those from the owner's grant.
+
+    Unknown or revoked controls are never executed. When ``rejected`` is a list, they are also returned there (id and
+    control only) so the caller can send an explicit refusal instead of draining the press without an answer."""
     reqs = report.get('requests')
     if not isinstance(reqs, list) or len(reqs) > MAX_REQUESTS:
         raise RelayError('Malformed request list')
     out = []
     for r in reqs:
-        if not isinstance(r, dict) or not REQUEST_ID.match(str(r.get('request_id', ''))) or r.get('control_id') not in known_controls:
-            continue                                # unknown or revoked control: dropped, never executed
+        if not isinstance(r, dict) or not REQUEST_ID.match(str(r.get('request_id', ''))):
+            continue                                # malformed: dropped, nothing safe to acknowledge
+        if r.get('control_id') not in known_controls:
+            if rejected is not None and isinstance(r.get('control_id'), str) and 0 < len(r['control_id']) <= 128:
+                rej = {'request_id': r['request_id'], 'control_id': r['control_id']}
+                if isinstance(r.get('pressed_at'), int) and not isinstance(r.get('pressed_at'), bool) and 0 < r['pressed_at'] < 10 ** 14:
+                    rej['pressed_at'] = r['pressed_at']
+                if isinstance(r.get('seq'), int) and not isinstance(r.get('seq'), bool) and 0 <= r['seq'] < 2 ** 53:
+                    rej['seq'] = r['seq']
+                rejected.append(rej)
+            continue                                # unknown or revoked control: never executed
         clean = {'request_id': r['request_id'], 'control_id': r['control_id']}
         if isinstance(r.get('pressed_at'), int) and not isinstance(r.get('pressed_at'), bool) and 0 < r['pressed_at'] < 10 ** 14:
             clean['pressed_at'] = r['pressed_at']                    # device time, milliseconds
@@ -787,6 +803,32 @@ def fetch_voice_urls(urls, key, clip_id, expected_bytes, expected_sha256, timeou
     raise last
 
 
+def _validate_pair_hello(hello):
+    if not isinstance(hello, dict):
+        raise RelayError('Not an OpenBridge relay (pairing hello is not an object)')
+    if hello.get('protocol') != PROTOCOL or not isinstance(hello.get('relay_nonce'), str):
+        raise RelayError('Not an OpenBridge relay')
+    rid = hello.get('relay_id')
+    if not isinstance(rid, str) or not RELAY_ID.match(rid):
+        raise RelayError('Relay omitted a valid relay id')
+    return rid
+
+
+def _finish_pair(send, hello, rid, pc_nonce, secret, *, allow_legacy=True):
+    share = pake_offered(hello)
+    if share is None and (not allow_legacy or require_pake()):
+        raise RelayError('This Companion is too old for secure pairing; update it, then pair again')
+    if share is not None:
+        key, mine = pake_key(secret, rid, hello['relay_nonce'], pc_nonce, share)
+        first = command(key, rid, 'discover_capabilities', extra={'pake_share': mine})
+    else:
+        key = derive_key(secret, hello['relay_nonce'], pc_nonce)
+        first = command(key, rid, 'discover_capabilities')
+    reply = send(None, first)
+    declared = verify(key, reply, None).get('params', {})
+    return rid, key, declared
+
+
 def pair(send, code_reader):
     """Pairing: ask the relay to show a code, obtain it from the owner (code_reader), derive the key and prove it.
 
@@ -796,22 +838,25 @@ def pair(send, code_reader):
     enrolls the returned (relay_id, key, declared) triple, and enroll is atomic (see RelayManager.enroll)."""
     pc_nonce = secrets.token_hex(16)
     hello = send(None, {'op': 'pair_request', 'pc_nonce': pc_nonce, 'pake': [PAKE]})
-    if not isinstance(hello, dict):
-        raise RelayError('Not an OpenBridge relay (pairing hello is not an object)')
-    if hello.get('protocol') != PROTOCOL or not isinstance(hello.get('relay_nonce'), str):
-        raise RelayError('Not an OpenBridge relay')
-    rid = hello.get('relay_id')
-    if not isinstance(rid, str) or not RELAY_ID.match(rid):
-        raise RelayError('Relay omitted a valid relay id')
-    share = pake_offered(hello)
-    if share is None and require_pake():
+    rid = _validate_pair_hello(hello)
+    if pake_offered(hello) is None and require_pake():
         raise RelayError('This Companion is too old for secure pairing; update it, then pair again')
-    if share is not None:
-        key, mine = pake_key(code_reader(), rid, hello['relay_nonce'], pc_nonce, share)
-        first = command(key, rid, 'discover_capabilities', extra={'pake_share': mine})
-    else:
-        key = derive_key(code_reader(), hello['relay_nonce'], pc_nonce)
-        first = command(key, rid, 'discover_capabilities')
-    reply = send(None, first)
-    declared = verify(key, reply, None).get('params', {})
-    return rid, key, declared
+    return _finish_pair(send, hello, rid, pc_nonce, code_reader(), allow_legacy=True)
+
+
+def pair_direct(send):
+    """Direct pairing: request a one-shot CPace token from a Companion with Direct Sync enabled.
+
+    Requires CPace (never falls back to legacy-v1 PBKDF2), direct_sync=True, and a 32-hex direct_token.
+    Returns the same (relay_id, key, declared) triple as pair()."""
+    pc_nonce = secrets.token_hex(16)
+    hello = send(None, {'op': 'pair_request', 'pc_nonce': pc_nonce, 'pake': [PAKE], 'direct': True})
+    rid = _validate_pair_hello(hello)
+    if pake_offered(hello) is None:
+        raise RelayError('Direct pairing requires CPace; update the Companion and pair again')
+    if hello.get('direct_sync') is not True:
+        raise RelayError('Companion does not offer Direct Sync; pair with a code or QR instead')
+    token = hello.get('direct_token')
+    if not isinstance(token, str) or not DIRECT_TOKEN.fullmatch(token):
+        raise RelayError('Companion omitted a valid direct pairing token')
+    return _finish_pair(send, hello, rid, pc_nonce, token, allow_legacy=False)

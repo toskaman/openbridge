@@ -188,6 +188,15 @@ class WebhookFeed:
                 if self.path.partition('?')[0] != '/hud':
                     return self._send(404, {'error': 'not found'})
                 if not self._authorised():
+                    # Consume a small request body before closing on 401: an unread
+                    # body can make Windows reset the connection instead of
+                    # delivering the error response.
+                    try:
+                        n = int(self.headers.get('Content-Length') or 0)
+                    except ValueError:
+                        n = 0
+                    if 0 < n <= MAX_MESSAGE_BYTES:
+                        self.rfile.read(n)
                     return self._send(401, {'error': 'unauthorised'})
                 try:
                     n = int(self.headers.get('Content-Length') or 0)

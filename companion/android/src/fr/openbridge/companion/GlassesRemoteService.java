@@ -33,6 +33,10 @@ public class GlassesRemoteService extends Service {
         L.init(this);
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (nm != null) nm.createNotificationChannel(new NotificationChannel(CHANNEL, L.t("Glasses remote"), NotificationManager.IMPORTANCE_LOW));
+    }
+
+    private boolean ensureSession() {
+        if (session != null) return false;
         session = new MediaSession(this, "openbridge-glasses");
         session.setPlaybackToRemote(new VolumeProvider(VolumeProvider.VOLUME_CONTROL_RELATIVE, 100, 50) {
             @Override public void onAdjustVolume(int direction) {
@@ -50,6 +54,7 @@ public class GlassesRemoteService extends Service {
         });
         session.setActive(true);
         running = true;
+        return true;
     }
 
     private void press(String ev) { RelayServer.get(this, null).glasses().button(ev); }
@@ -60,19 +65,12 @@ public class GlassesRemoteService extends Service {
         return new Notification.Action.Builder(Icon.createWithResource(this, icon), label, pi).build();
     }
 
-    @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent == null && BgPrefs.get(this, BgPrefs.KEY_USER_QUIT, false)) {
-            stopSelf();
-            return START_NOT_STICKY;
-        }
-        String a = intent == null ? null : intent.getAction();
-        if (a != null && a.startsWith(PREFIX)) {
-            press(a.substring(PREFIX.length()).toLowerCase(java.util.Locale.ROOT));
-            return START_STICKY;
-        }
+    private Notification buildNotification() {
         PendingIntent open = PendingIntent.getActivity(this, 1, new Intent(this, GlassesActivity.class), PendingIntent.FLAG_IMMUTABLE);
         int small = getResources().getIdentifier("ic_glasses", "drawable", getPackageName());
-        Notification n = new Notification.Builder(this, CHANNEL)
+        Notification.MediaStyle style = new Notification.MediaStyle().setShowActionsInCompactView(0, 1, 2);
+        if (session != null) style.setMediaSession(session.getSessionToken());
+        return new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(small != 0 ? small : android.R.drawable.ic_menu_view)
                 .setContentTitle(L.t("Glasses remote"))
                 .setContentText(L.t("Volume up = next, volume down = back"))
@@ -83,17 +81,41 @@ public class GlassesRemoteService extends Service {
                 .addAction(action("ok", L.t("Open"), android.R.drawable.ic_media_play))
                 .addAction(action("next", L.t("Next"), android.R.drawable.ic_media_next))
                 .addAction(action("home", L.t("Home"), android.R.drawable.ic_menu_revert))
-                .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0, 1, 2))
+                .setStyle(style)
                 .build();
-        if (!ServiceCompat.startForegroundSafe(this, NOTIF_ID, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)) return START_NOT_STICKY;
+    }
+
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent == null && BgPrefs.get(this, BgPrefs.KEY_USER_QUIT, false)) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        String a = intent == null ? null : intent.getAction();
+        if (a != null && a.startsWith(PREFIX)) {
+            if (BgPrefs.get(this, BgPrefs.KEY_USER_QUIT, false)) {
+                stopSelf();
+                return START_NOT_STICKY;
+            }
+            press(a.substring(PREFIX.length()).toLowerCase(java.util.Locale.ROOT));
+            return START_STICKY;
+        }
+        if (!ServiceCompat.startForegroundSafe(this, NOTIF_ID, buildNotification(), android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)) return START_NOT_STICKY;
+        if (ensureSession()) {
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            if (nm != null) nm.notify(NOTIF_ID, buildNotification());
+        }
         return START_STICKY;
     }
 
     @Override public IBinder onBind(Intent i) { return null; }
 
     @Override public void onDestroy() {
-        running = false;
-        if (session != null) { session.setActive(false); session.release(); }
+        if (session != null) {
+            running = false;
+            try { session.setActive(false); } catch (Exception ignored) { }
+            try { session.release(); } catch (Exception ignored) { }
+            session = null;
+        }
         super.onDestroy();
     }
 }

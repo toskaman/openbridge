@@ -91,13 +91,42 @@ class CompanionCommands:
             pass
 
     def _report_text(self, doc):
-        st = doc['status']
+        st = doc.get('status')
         if st == 'resolved':
-            return f"{doc['skill_id']} ready — review on this PC"
+            if doc.get('skill_id'):
+                return f"{doc['skill_id']} ready — review on this PC"
+            return str(doc.get('outcome') or 'Understood.')
         if st == 'needs_clarification':
-            return str(doc.get('clarifying_question') or 'Clarification needed')
+            amb = doc.get('ambiguities') or []
+            return str(doc.get('clarifying_question') or (amb[0] if amb else 'Clarification needed'))
         amb = (doc.get('ambiguities') or ['no detail'])
         return f"{'Unsupported' if st == 'unsupported' else 'Escalation needed'}: {amb[0]}"
+
+    def _parse_via_command(self, C, text, lang, quality, session_id='default'):
+        body = {
+            'text': text,
+            'lang': lang,
+            'quality': quality,
+            'cloud_consent': False,
+            'session_id': session_id,
+        }
+        saved = {}
+        for attr, override in (('command_low', self._low), ('command_medium', self._medium)):
+            if override is not None:
+                saved[attr] = (hasattr(self.server, attr), getattr(self.server, attr, None))
+                setattr(self.server, attr, override)
+        try:
+            res = C.parse_request(self.server, body)
+        finally:
+            for attr, (existed, prev) in saved.items():
+                if existed:
+                    setattr(self.server, attr, prev)
+                else:
+                    try:
+                        delattr(self.server, attr)
+                    except AttributeError:
+                        pass
+        return res['intent']
 
     NAV_WORDS = {'suivant': 'next', 'next': 'next', 'ouvre': 'ok', 'ouvrir': 'ok', 'open': 'ok', 'ok': 'ok',
                  'valide': 'ok', 'retour': 'back', 'back': 'back', 'reviens': 'back', 'accueil': 'home',
@@ -160,9 +189,6 @@ class CompanionCommands:
 
     def poll_once(self):
         from src.runtime import command as C
-        from src.runtime import nl_router as N
-        low = self._low or C._low(self.server)
-        medium = self._medium or C._medium(self.server)
         relays = getattr(getattr(self.server, 'relays', None), 'relays', None) or {}
         new = 0
         for rid, r in relays.items():
@@ -210,7 +236,7 @@ class CompanionCommands:
                     if text is None:
                         continue
                     c = dict(c, kind='oracle', text=text, mic_source='phone_mic_pc_stt')
-                if c.get('kind') == 'oracle':
+                if c.get('kind') == 'oracle' or c.get('mode') == 'oracle':
                     from src.ai import oracle as Oracle
                     ans = Oracle.oracle_answer(text)
                     Oracle.push_oracle_to_hud(self.server, ans, mic_source=c.get('mic_source') or rid)
@@ -242,8 +268,17 @@ class CompanionCommands:
                     if text is None:
                         continue
                 quality = c['quality'] if c['quality'] in ('low', 'medium') else 'auto'
-                doc = N.parse(text, c['lang'], quality, low, None, medium,
-                              cloud_allowed=False)
+                try:
+                    doc = self._parse_via_command(
+                        C, text, c['lang'], quality,
+                        session_id=c.get('session_id') or 'default',
+                    )
+                except C.CommandError as e:
+                    doc = {'status': 'escalation_required', 'ambiguities': [str(e)]}
+                ran = None
+                if doc.get('status') == 'resolved':
+                    from src.runtime import device_names as DN
+                    ran = DN.run_if_allowed(self.server, doc, c.get('lang') or 'en')
                 with self._lock:
                     self.pending[c['request_id']] = {'relay_id': rid, 'text': text,
                                                      'lang': c['lang'], 'intent': doc}
@@ -256,10 +291,12 @@ class CompanionCommands:
                         fn(rid, text, doc)
                     except Exception:  # noqa: BLE001 - a listener never breaks the command path
                         pass
+                report_status = ran[0] if ran is not None else doc.get('status', 'escalation_required')
+                report_text = ran[1] if ran is not None else self._report_text(doc)
                 try:
                     self._send(rid, 'report_command',
-                               {'request_id': c['request_id'], 'status': doc['status'],
-                                'text': self._report_text(doc)[:fabric_relay.MAX_COMMAND_REPORT]})
+                               {'request_id': c['request_id'], 'status': report_status,
+                                'text': report_text[:fabric_relay.MAX_COMMAND_REPORT]})
                 except fabric_relay.RelayError:
                     pass
         return new

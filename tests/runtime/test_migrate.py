@@ -222,8 +222,10 @@ class Apply(Base):
         for i, cid in enumerate(old_ids):
             self.watch_comp.queue.append({'request_id': '%032x' % (500 + i), 'control_id': cid,
                                           'pressed_at': int(self.clock.t * 1000)})
-        self.assertEqual(self.rc.poll_once(), 0)
+        self.assertEqual(self.rc.poll_once(), len(old_ids))   # each stale press is refused with an ack
         self.assertEqual(self.calls, [])
+        self.assertEqual([r['state'] for r in self.watch_comp.results[-len(old_ids):]],
+                         ['REVOKED'] * len(old_ids))
         # Even a drained request that reaches dispatch after the grant died answers REVOKED.
         self.watch_comp.pending['b' * 32] = True  # drained by get_requests before the re-grant landed
         entry = self.rc.process('r-watch', {'request_id': 'b' * 32, 'control_id': old_ids[0],

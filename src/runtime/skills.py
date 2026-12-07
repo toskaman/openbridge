@@ -59,10 +59,10 @@ def _home(skill_id, display_name, description, primitive_id, action, targets, pa
 _HOME = (
     _home('home.turn_on', 'Switch a device on', 'Switch on a light, plug, fan, speaker or appliance', 'ha_set', 'turn_on',
           ['light', 'plug', 'fan', 'media_player', 'appliance'], (), 'low',
-          ('turn on', 'switch on', 'allume', 'light', 'lamp', 'plug', 'lumiere', 'lampe', 'prise')),
+          ('turn on', 'switch on', 'allume', 'allumer', 'light', 'lamp', 'plug', 'lumiere', 'lampe', 'prise')),
     _home('home.turn_off', 'Switch a device off', 'Switch off a light, plug, fan, speaker or appliance', 'ha_set', 'turn_off',
           ['light', 'plug', 'fan', 'media_player', 'appliance'], (), 'low',
-          ('turn off', 'switch off', 'eteins', 'coupe', 'light', 'lamp', 'plug', 'lumiere', 'lampe', 'prise')),
+          ('turn off', 'switch off', 'off', 'eteins', 'eteindre', 'coupe', 'couper', 'light', 'lamp', 'plug', 'lumiere', 'lampe', 'prise')),
     _home('home.set_brightness', 'Set light brightness', 'Set a light to a brightness percentage (value 1-100)', 'ha_set',
           'set_brightness', ['light'], ('value',), 'low', ('brightness', 'dim', 'luminosite', 'tamise', 'percent')),
     _home('home.set_temperature', 'Set heating temperature', 'Set a thermostat, heater or AC target temperature in C (value 7-30)',

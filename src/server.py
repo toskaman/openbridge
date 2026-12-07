@@ -285,6 +285,56 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
                 return self.reply(503, {'error': str(error)})
         if path == '/api/companion-install':
             return self.reply(200, dict(self.server.companion_install))
+        if path == '/api/relay-direct-sync':
+            store = getattr(self.server, 'relay_store', None)
+            known = store.known_history() if store is not None else {}
+            enrolled = getattr(getattr(self.server, 'relays', None), 'relays', None) or {}
+            android = getattr(self.server, 'android', None)
+            all_rids = sorted(set(known.keys()) | set(enrolled.keys()))
+            devices = []
+            serials = set()
+            for rid in all_rids:
+                meta = known.get(rid) or {}
+                relay = enrolled.get(rid)
+                serial = meta.get('serial')
+                if not serial and isinstance(relay, dict):
+                    serial = relay.get('serial')
+                    if not serial:
+                        dev = relay.get('device') or relay.get('handle')
+                        if isinstance(dev, str) and dev:
+                            if android is not None and hasattr(android, 'serial_for'):
+                                try:
+                                    serial = android.serial_for(dev) or dev
+                                except Exception:
+                                    serial = dev
+                            else:
+                                serial = dev
+                if isinstance(serial, str) and serial:
+                    serials.add(serial)
+                else:
+                    serial = None
+                direct_sync = None
+                if isinstance(relay, dict):
+                    if isinstance(relay.get('direct_sync'), bool):
+                        direct_sync = relay['direct_sync']
+                    else:
+                        decl = relay.get('declared')
+                        if isinstance(decl, dict) and isinstance(decl.get('direct_sync'), bool):
+                            direct_sync = decl['direct_sync']
+                devices.append({
+                    'relay_id': rid,
+                    'serial': serial,
+                    'first_paired_at': meta.get('first_paired_at'),
+                    'last_paired_at': meta.get('last_paired_at'),
+                    'paired': rid in enrolled,
+                    'direct_sync': direct_sync,
+                })
+            return self.reply(200, {
+                'any_ever_paired': bool(known or enrolled),
+                'known_devices': devices,
+                'known_serials': sorted(serials),
+                'known_relay_ids': all_rids,
+            })
         if path == '/api/freebox-authorization':
             return self.reply(200, dict(self.server.freebox_auth))
         if path == '/api/fabric':
@@ -692,6 +742,8 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
                 try:
                     status = fabric_relay.verify(relay['key'], relay['send'](relay, fabric_relay.command(relay['key'], rid, 'get_status')), relay['seen']).get('params', {})
                     relay['permissions'] = dict(status.get('permissions', {}))
+                    if isinstance(status.get('direct_sync'), bool):
+                        relay['direct_sync'] = status['direct_sync']
                     refresh_capabilities(relay, status)
                     relay['online'] = True
                     out.append((rid, 'REFRESHED'))
@@ -723,6 +775,8 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
                     relay['send'] = send
                 status = fabric_relay.verify(key, relay['send'](relay, fabric_relay.command(key, rid, 'get_status')), relay['seen']).get('params', {})
                 relay['permissions'] = dict(status.get('permissions', {}))
+                if isinstance(status.get('direct_sync'), bool):
+                    relay['direct_sync'] = status['direct_sync']
                 refresh_capabilities(relay, status)
                 relay['online'] = True
                 server.relay_ledger.proved(rid)
@@ -742,6 +796,8 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
                 key, mine = fabric_relay.pake_key(code, rid, pending['hello']['relay_nonce'], pending['pc_nonce'], share)
                 first = fabric_relay.command(key, rid, 'discover_capabilities', extra={'pake_share': mine})
             else:
+                if pending.get('direct'):
+                    raise fabric_relay.RelayError('Direct sync requires secure CPace pairing; update the Companion first')
                 key = fabric_relay.derive_key(code, pending['hello']['relay_nonce'], pending['pc_nonce'])
                 first = fabric_relay.command(key, rid, 'discover_capabilities')
             reply = pending['send'](None, first)
@@ -755,6 +811,11 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
             raise
         server.relays.enroll(rid, key, pending['handle'], declared)
         server.relays.relays[rid]['send'] = pending['send']
+        direct_sync = declared.get('direct_sync')
+        if not isinstance(direct_sync, bool):
+            hello_ds = pending['hello'].get('direct_sync')
+            direct_sync = hello_ds if isinstance(hello_ds, bool) else bool(pending.get('direct'))
+        server.relays.relays[rid]['direct_sync'] = direct_sync
         if 'aead1' in (declared.get('capabilities') or []):
             from src.fabric import aead
             # From here on every message to this relay is sealed and every reply must be sealed.
@@ -778,23 +839,30 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
                                     server.relays.relays[rid].get('aead'))
         with server.relay_pending_lock:
             server.relay_pending.pop(handle, None)
+        pairing_mode = 'cpace-direct' if pending.get('direct') else ('cpace' if fabric_relay.pake_offered(pending['hello']) else 'legacy-v1')
         return {'state': 'PAIRED', 'relay_id': rid, 'declared': declared, 'eligible_for_ble': rid in server.relays.eligible('ble_scan'),
-                'pairing': 'cpace' if fabric_relay.pake_offered(pending['hello']) else 'legacy-v1'}
+                'pairing': pairing_mode, 'direct_sync': direct_sync}
 
     def relay_action(path, body, transport_factory=fabric_relay.http_transport):
+        import re
         import time
         if path == '/api/relay-pair-start':
             handle = body.get('device_id')
             if not isinstance(handle, str) or not handle:
                 raise fabric_relay.RelayError('Unknown device handle')
+            want_qr = body.get('qr') is True
+            want_direct = body.get('direct') is True
+            if want_direct and want_qr:
+                raise fabric_relay.RelayError('Cannot combine QR and direct sync')
             urls = server.android.relay_urls(handle)
             url = urls[0]
             send = fabric_relay.failover_transport(urls) if transport_factory is fabric_relay.http_transport else transport_factory(url)
             pc_nonce = secrets.token_hex(16)
-            want_qr = body.get('qr') is True
             ask = {'op': 'pair_request', 'pc_nonce': pc_nonce, 'pake': [fabric_relay.PAKE]}
             if want_qr:
                 ask['code_from'] = 'pc'      # a Companion older than 0.17 ignores it and shows its own code
+            elif want_direct:
+                ask['direct'] = True
             hello = send(None, ask)
             if not isinstance(hello, dict):  # mirrors R.pair: every malformed hello is RelayError, never KeyError/AttributeError
                 raise fabric_relay.RelayError('Not an OpenBridge Companion (pairing hello is not an object)')
@@ -803,8 +871,28 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
             rid = hello.get('relay_id')
             if not isinstance(rid, str) or not fabric_relay.RELAY_ID.match(rid):
                 raise fabric_relay.RelayError('Relay omitted a valid relay id')
-            scan = want_qr and hello.get('awaiting') == 'scan' and hello.get('pake') == fabric_relay.PAKE
             pake = fabric_relay.pake_offered(hello)
+            if want_direct:
+                if pake is None:
+                    raise fabric_relay.RelayError('Direct sync requires secure CPace pairing; update the Companion first')
+                if hello.get('direct_sync') is not True:
+                    raise fabric_relay.RelayError('Direct sync is disabled or unsupported on this Companion; pair with a code or QR instead')
+                raw_token = hello.get('direct_token')
+                direct_token = raw_token if isinstance(raw_token, str) else ''
+                if not re.fullmatch(r'[0-9a-fA-F]{32}', direct_token):
+                    raise fabric_relay.RelayError('Companion omitted a valid direct sync token')
+                pending = {
+                    'send': send,
+                    'url': url,
+                    'urls': urls,
+                    'handle': handle,
+                    'rid': rid,
+                    'pc_nonce': pc_nonce,
+                    'hello': hello,
+                    'direct': True,
+                }
+                return finish_pairing(handle, pending, direct_token)
+            scan = want_qr and hello.get('awaiting') == 'scan' and hello.get('pake') == fabric_relay.PAKE
             if pake is None and not scan and fabric_relay.require_pake():
                 raise fabric_relay.RelayError('This Companion is too old for secure pairing; update it, then pair again')
             with server.relay_pending_lock:
@@ -815,10 +903,11 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
                 if scan:
                     code = relay_pairing_qr.new_code()
                     server.relay_pending[handle].update(qr=True, code=code)
+            direct_sync = bool(hello.get('direct_sync'))
             if scan:
-                return relay_pairing_qr.start_reply(rid, pc_nonce, code, hello.get('declared', {}), PAIRING_TTL)
+                return relay_pairing_qr.start_reply(rid, pc_nonce, code, hello.get('declared', {}), PAIRING_TTL, direct_sync=direct_sync)
             out = {'state': 'CODE_SHOWN_ON_DEVICE', 'relay_id': rid, 'declared': hello.get('declared', {}),
-                   'pairing': 'cpace' if pake else 'legacy-v1'}
+                   'pairing': 'cpace' if pake else 'legacy-v1', 'direct_sync': direct_sync}
             if not pake:
                 out['warning'] = 'This Companion uses the old pairing; update it so the pairing cannot be attacked offline.'
             return out

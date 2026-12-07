@@ -43,7 +43,7 @@ final class RelayServer {
     static final int MAX_OBSERVATIONS = 200;
     private static final int MAX_BODY = 16384;
 
-    interface Ui { void status(String text); void code(String code); default void controls(JSONArray c) { } default void result(String text) { } default void nsd(boolean ok, int err) { } default void commandResult(String text) { } default void scan(boolean waiting) { } default void commandResult(String text, boolean voice) { commandResult(text); }
+    interface Ui { void status(String text); void code(String code); default void controls(JSONArray c) { } default void result(String text) { } default void result(String text, boolean ok) { result(text); } default void nsd(boolean ok, int err) { } default void commandResult(String text) { } default void scan(boolean waiting) { } default void commandResult(String text, boolean voice) { commandResult(text); }
         /** Live data flow for the UI: out = this device -> PC. label = operation, bytes = payload size. */
         default void flow(boolean out, String label, int bytes) { }
         /** Owner switched an optional module (Oracle...) on or off from the PC. */
@@ -117,8 +117,12 @@ final class RelayServer {
     /** request_id -> switch / slider position sent with that press, kept until the PC answers. */
     private final java.util.Map<String, Integer> pendingValues = new java.util.HashMap<>();
     static final long PENDING_TIMEOUT_MS = 20_000;
+    /** A result that arrives after the UI timeout is still shown once: the PC may have executed slowly. */
+    static final long LATE_RESULT_MS = 60_000;
     /** request_id -> time the PC fetched it. Cleared by the PC's signed result; never re-sent (at-most-once). */
     private final java.util.Map<String, Long> pending = new java.util.HashMap<>();
+    /** request_id -> expiry for results accepted after the UI timeout, so a late success clears "Not confirmed". */
+    private final java.util.Map<String, Long> late = new java.util.HashMap<>();
     /** request_id -> control_id for requests fetched by the PC and not yet answered. */
     private final java.util.Map<String, String> pendingControls = new java.util.HashMap<>();
     boolean busy(String controlId) {
@@ -133,9 +137,21 @@ final class RelayServer {
         long now = System.currentTimeMillis(); int n = 0;
         synchronized (requests) {
             java.util.Iterator<java.util.Map.Entry<String, Long>> it = pending.entrySet().iterator();
-            while (it.hasNext()) { java.util.Map.Entry<String, Long> e = it.next(); if (now - e.getValue() > PENDING_TIMEOUT_MS) { pendingControls.remove(e.getKey()); pendingValues.remove(e.getKey()); it.remove(); n++; } }
+            while (it.hasNext()) {
+                java.util.Map.Entry<String, Long> e = it.next();
+                if (now - e.getValue() > PENDING_TIMEOUT_MS) {
+                    pendingControls.remove(e.getKey());
+                    if (late.size() < 64) late.put(e.getKey(), now + LATE_RESULT_MS);
+                    it.remove(); n++;
+                }
+            }
+            java.util.Iterator<java.util.Map.Entry<String, Long>> lt = late.entrySet().iterator();
+            while (lt.hasNext()) {
+                java.util.Map.Entry<String, Long> e = lt.next();
+                if (now > e.getValue()) { pendingValues.remove(e.getKey()); lt.remove(); }
+            }
         }
-        return n == 0 ? null : "Not confirmed by your PC. Check the device before pressing again.";
+        return n == 0 ? null : L.t("Not confirmed by your PC. Check the device before pressing again.");
     }
 
     private final Context ctx;
@@ -206,6 +222,8 @@ final class RelayServer {
     private String pendingCode, pendingRelayNonce, pendingPcNonce;
     /** QR pairing: the PC chose the code and shows it as a QR code; this device learns it by a scan (or typing). */
     private boolean pendingQr;
+    /** Direct sync: one-click CPace pairing using a short-lived single-use token (only after prior pairing + explicit opt-in). */
+    private boolean pendingDirect;
     /** CPace state of the pending pairing (null: the PC asked for legacy PBKDF2 pairing). */
     private byte[] pendingPakeScalar, pendingPakeShare;
     private long pendingUntil;   // monotonic ms (elapsedRealtime): immune to wall-clock jumps
@@ -213,6 +231,8 @@ final class RelayServer {
     private long lastPairRequest;
     /** Minimum gap between two pair_request answers: a remote PC may not churn the on-screen code. */
     private static final long PAIR_REQUEST_MIN_INTERVAL_MS = 5_000;
+    /** Short validity window for a direct-sync single-use token. */
+    private static final long DIRECT_PAIR_TTL_MS = 15_000;
     private volatile boolean scanning;
     /** Bluetooth link to ActiveLook / ENGO glasses held for the paired PC (ops glasses_*). */
     private GlassesLink glasses;
@@ -242,11 +262,21 @@ final class RelayServer {
         this.ctx = ctx; this.ui = ui;
         this.prefs = ctx.getSharedPreferences("relay", Context.MODE_PRIVATE);
         this.seqPrefs = ctx.getSharedPreferences("relay_seq", Context.MODE_PRIVATE);
+        if (!BgPrefs.get(this.ctx, BgPrefs.KEY_EVER_PAIRED, false) && key() != null) {
+            BgPrefs.set(this.ctx, BgPrefs.KEY_EVER_PAIRED, true);
+        }
         Profiles.startAuto(ctx);
         if (StandaloneHub.enabled(ctx)) StandaloneHub.get(ctx).start();
     }
 
     boolean paired() { return prefs.contains("key"); }
+    boolean everPaired() { return BgPrefs.get(ctx, BgPrefs.KEY_EVER_PAIRED, false) || key() != null; }
+    boolean directSyncEnabled() { return everPaired() && BgPrefs.get(ctx, BgPrefs.KEY_DIRECT_SYNC, false); }
+    synchronized void setDirectSync(boolean on) {
+        if (on && !everPaired()) return;
+        BgPrefs.set(ctx, BgPrefs.KEY_DIRECT_SYNC, on);
+        Diag.log("direct_sync " + (on ? "on" : "off"));
+    }
     /** Optional module: the Oracle screen. On unless the owner switched it off (PC customisation, CLI or voice). */
     boolean moduleOracle() { return module("oracle"); }
     /** Optional modules, each switched on the phone (Settings), from the PC (Controls > Modules, CLI) or by voice. */
@@ -304,6 +334,12 @@ final class RelayServer {
     static final String SENT_VOICE_KEY = "Sent voice to your PC…";
     static final String SENT_ORACLE_KEY = "Oracle queued…";
     static final String SENT_PHOTO_KEY = "Sent — the answer will show on your glasses";
+
+    /** States that mean the PC accepted the action; DUPLICATE/REVERTED are benign replays/restores, not failures. */
+    static boolean resultOk(String state) {
+        return "VERIFIED".equals(state) || "EXECUTED".equals(state)
+            || "REVERTED".equals(state) || "DUPLICATE".equals(state);
+    }
 
     /** True when a press()/submit*() reply means "queued". Locale-proof: the success text is localized. */
     static boolean isSent(String s) {
@@ -500,6 +536,11 @@ final class RelayServer {
         synchronized (jsonCacheLock) { layoutLoaded = false; paletteLoaded = false; cardsLoaded = false; }
         synchronized (commands) { commands.clear(); pendingCommands.clear(); clips.clear(); clipRequest.clear(); voiceRequests.clear(); commands.notifyAll(); }
         synchronized (seen) { seen.clear(); replies.clear(); }
+        synchronized (this) {
+            if (pendingDirect) { pendingCode = null; pendingPakeScalar = null; pendingPakeShare = null; }
+            pendingDirect = false;
+        }
+        // BgPrefs.KEY_EVER_PAIRED and BgPrefs.KEY_DIRECT_SYNC are intentionally preserved across unpair().
         prefs.edit().remove("controls").remove("key").remove("require_aead")
                 .remove("layout_v3").remove("palette").remove("palette_editable")
                 .remove("cards").remove("cards_at").remove("layout_revision")
@@ -960,10 +1001,13 @@ final class RelayServer {
                 String rqid = p.optString("request_id"), state = p.optString("state", "");
                 String cid; Integer val; boolean changed = false; String controlsJson = null; JSONArray snapshot = null;
                 synchronized (requests) {
-                    cid = pendingControls.remove(rqid); val = pendingValues.remove(rqid);
-                    if (pending.remove(rqid) == null) break;                       // unknown or late: ignored
+                    cid = pendingControls.remove(rqid);
+                    val = pendingValues.remove(rqid);
+                    Long lateUntil = late.remove(rqid);
+                    boolean live = pending.remove(rqid) != null;
+                    if (!live && (lateUntil == null || System.currentTimeMillis() > lateUntil)) break;  // unknown: ignored
                     JSONArray cs = controlsLocked();
-                    if (val != null && cid != null && ("VERIFIED".equals(state) || "EXECUTED".equals(state))) {
+                    if (live && val != null && cid != null && ("VERIFIED".equals(state) || "EXECUTED".equals(state))) {
                         for (int i = 0; i < cs.length(); i++) {
                             JSONObject c = cs.optJSONObject(i);
                             if (c == null || !cid.equals(c.optString("control_id"))) continue;
@@ -976,7 +1020,7 @@ final class RelayServer {
                     if (val != null) snapshot = new JSONArray(controlsJson != null ? controlsJson : cs.toString());
                 }
                 if (changed) prefs.edit().putString("controls", controlsJson).apply();
-                ui.result(text.length() > 80 ? text.substring(0, 80) : text);
+                ui.result(text.length() > 80 ? text.substring(0, 80) : text, resultOk(state));
                 if (val != null) ui.controls(snapshot);                                 // the switch / slider shows the confirmed position
                 break;
             }
@@ -1209,7 +1253,8 @@ final class RelayServer {
                 .put("sdk", Build.VERSION.SDK_INT).put("television", tv).put("watch", watch)
                 .put("form_factor", watch ? "watch" : (tv ? "tv" : "phone")).put("full_control", fullControl())
                 .put("language", L.resolved(ctx)).put("modules", modules()).put("profile", Profiles.current(ctx))
-                .put("standalone", StandaloneHub.enabled(ctx)).put("app_version", appVersion()).put("version_code", versionCode());
+                .put("standalone", StandaloneHub.enabled(ctx)).put("app_version", appVersion()).put("version_code", versionCode())
+                .put("ever_paired", everPaired()).put("direct_sync", directSyncEnabled());
     }
 
     /** What this Companion is, so the PC can say "update available" and offer to install the new APK over adb. */
@@ -1230,20 +1275,41 @@ final class RelayServer {
         // (same consent signal as scans). A backgrounded relay never shows a pairing code.
         if (!foreground) throw new SecurityException("open the OpenBridge Companion app on the device to allow pairing");
         long now = android.os.SystemClock.elapsedRealtime();
+        boolean wantDirect = msg.optBoolean("direct", false);
         // Switching a waiting QR pairing to the on-screen code ("Show a code on the device instead") is not churn.
-        boolean toTyped = pendingQr && now <= pendingUntil && !"pc".equals(msg.optString("code_from"));
+        boolean toTyped = !wantDirect && pendingQr && now <= pendingUntil && !"pc".equals(msg.optString("code_from"));
         if (!toTyped && lastPairRequest > 0 && now - lastPairRequest < PAIR_REQUEST_MIN_INTERVAL_MS) throw new SecurityException("pairing requested too often; wait a moment");
-        lastPairRequest = now;
         String pcNonce = msg.optString("pc_nonce");
         if (!pcNonce.matches("[0-9a-f]{16,64}")) throw new SecurityException("bad nonce");
         JSONArray offered = msg.optJSONArray("pake");
         boolean cpace = false;
         for (int i = 0; offered != null && i < offered.length(); i++) cpace |= PAKE.equals(offered.optString(i));
+        if (wantDirect) {
+            if (!cpace) throw new SecurityException("direct sync requires CPace");
+            if (!directSyncEnabled()) throw new SecurityException("direct sync is not enabled on this device");
+            lastPairRequest = now;
+            pendingQr = false;
+            pendingDirect = true;
+            pendingCode = hex(bytes(16));
+            pendingRelayNonce = hex(bytes(16)); pendingPcNonce = pcNonce; pendingUntil = now + DIRECT_PAIR_TTL_MS;
+            pendingPakeScalar = null; pendingPakeShare = null;
+            JSONObject hello = new JSONObject().put("protocol", PROTOCOL).put("relay_id", relayId()).put("relay_nonce", pendingRelayNonce).put("declared", status())
+                    .put("ever_paired", everPaired()).put("direct_sync", directSyncEnabled());
+            byte[] g = Cpace.generator(pendingCode.getBytes(StandardCharsets.US_ASCII), relayId().getBytes(StandardCharsets.US_ASCII), pakeSid());
+            pendingPakeScalar = Cpace.randomScalar();
+            pendingPakeShare = Cpace.x25519(pendingPakeScalar, g);
+            ui.code(null); ui.scan(false);
+            ui.status(L.t("Direct sync requested by OpenBridge…"));
+            return hello.put("pake", PAKE).put("pake_share", hex(pendingPakeShare)).put("direct_token", pendingCode);
+        }
+        lastPairRequest = now;
         // QR pairing (CPace only): the code comes from the PC screen, so nothing is shown here and no share is sent yet.
+        pendingDirect = false;
         pendingQr = cpace && "pc".equals(msg.optString("code_from"));
         pendingCode = pendingQr ? null : String.format("%06d", random.nextInt(1_000_000));
         pendingRelayNonce = hex(bytes(16)); pendingPcNonce = pcNonce; pendingUntil = android.os.SystemClock.elapsedRealtime() + 120_000;
-        JSONObject hello = new JSONObject().put("protocol", PROTOCOL).put("relay_id", relayId()).put("relay_nonce", pendingRelayNonce).put("declared", status());
+        JSONObject hello = new JSONObject().put("protocol", PROTOCOL).put("relay_id", relayId()).put("relay_nonce", pendingRelayNonce).put("declared", status())
+                .put("ever_paired", everPaired()).put("direct_sync", directSyncEnabled());
         pendingPakeScalar = null; pendingPakeShare = null;
         if (pendingQr) {
             ui.code(null); ui.scan(true);
@@ -1296,6 +1362,12 @@ final class RelayServer {
         ui.scan(true);
     }
 
+    /** Direct-sync tokens are single-use: invalidate immediately on any failed proof so no retries are possible. */
+    private void invalidateDirect() {
+        if (!pendingDirect) return;
+        pendingCode = null; pendingPakeScalar = null; pendingPakeShare = null; pendingDirect = false;
+    }
+
     byte[] key() {
         String k = prefs.getString("key", null);
         if (k == null) return null;
@@ -1326,20 +1398,27 @@ final class RelayServer {
 
     /** First signed command after pair_request proves the PC knows the code shown on this screen. */
     private synchronized JSONObject confirmPairing(JSONObject msg) throws Exception {
-        if (pendingCode == null || android.os.SystemClock.elapsedRealtime() > pendingUntil) return null;
+        if (pendingCode == null || android.os.SystemClock.elapsedRealtime() > pendingUntil) {
+            invalidateDirect();
+            return null;
+        }
+        boolean wasDirect = pendingDirect;
         byte[] k;
         if (pendingPakeScalar != null) {
             // The PC asked for CPace: a legacy (PBKDF2) proof is refused for this pairing (no downgrade).
             String theirs = msg.optString("pake_share");
-            if (!theirs.matches("[0-9a-f]{64}")) { failedPairing++; retryQr(); return null; }
+            if (!theirs.matches("[0-9a-f]{64}")) { invalidateDirect(); failedPairing++; retryQr(); return null; }
             byte[] ya = unhex(theirs);
             try { k = java.util.Arrays.copyOf(Cpace.isk(pendingPakeScalar, ya, pakeSid(), ya, pendingPakeShare), 32); }
-            catch (SecurityException e) { failedPairing++; retryQr(); return null; }
+            catch (SecurityException e) { invalidateDirect(); failedPairing++; retryQr(); return null; }
+            catch (Exception e) { invalidateDirect(); throw e; }
         } else {
             k = derive(pendingCode, pendingRelayNonce, pendingPcNonce);
         }
         JSONObject body;
-        try { body = verify(k, msg); } catch (SecurityException e) { failedPairing++; retryQr(); return null; }
+        try { body = verify(k, msg); }
+        catch (SecurityException e) { invalidateDirect(); failedPairing++; retryQr(); return null; }
+        catch (Exception e) { invalidateDirect(); throw e; }
         // Pairing with the on-screen code is the owner's consent: scans are enabled right away (pausable in the app).
         // A1: a fresh pairing must never inherit a stale full_control grant (process death / key loss / re-pair
         // without unpair would otherwise restore full control with no fresh consent). The owner re-allows it
@@ -1347,10 +1426,12 @@ final class RelayServer {
         // CPace pairings (Companion 0.13+) always support aead1, so enforce aead1 immediately after pairing.
         boolean enforceAead = pendingPakeScalar != null;
         String storedKey = KeyVault.seal(k);
-        prefs.edit().putString("key", storedKey).putBoolean("owner_enabled", true).putBoolean("require_aead", enforceAead).putBoolean("full_control", false).apply(); pendingCode = null; pendingPakeScalar = null; pendingPakeShare = null; failedPairing = 0; ui.code(null);
+        prefs.edit().putString("key", storedKey).putBoolean("owner_enabled", true).putBoolean("require_aead", enforceAead).putBoolean("full_control", false).apply();
+        BgPrefs.set(ctx, BgPrefs.KEY_EVER_PAIRED, true);
+        pendingCode = null; pendingPakeScalar = null; pendingPakeShare = null; pendingDirect = false; failedPairing = 0; ui.code(null);
         if (pendingQr) { pendingQr = false; ui.scan(false); }
         synchronized (seen) { seen.clear(); replies.clear(); }   // fresh pairing = fresh message space
-        ui.status("Paired with OpenBridge. Bluetooth scans are available while this app is open.");
+        ui.status(L.t(wasDirect ? "Direct sync completed with OpenBridge." : "Paired with OpenBridge. Bluetooth scans are available while this app is open."));
         return body;
     }
 

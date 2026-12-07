@@ -18,9 +18,19 @@ class FakeCompanion:
     def __init__(self, key=KEY):
         self.key, self.seen, self.controls, self.queue, self.results, self.ops = key, {}, [], [], [], []
         self.clock = time.time
-        self.pending = {}
+        self.pending = {}                       # request_id -> fetched_at
+        self.late = {}                          # request_id -> expiry, mirrored from RelayServer.java
         self.revision, self.status = 0, {}       # layout v2: applied revision (ACK) and status values
         self.full_control = False                # explicit on-device "Allow full control" toggle
+        self.fail_reports = 0                    # inject transient report_result transport failures
+
+    def expire(self):
+        """Mirror RelayServer.expirePending(): the UI deadline passes, but a late answer is still shown."""
+        now = self.clock()
+        for rqid, fetched_at in list(self.pending.items()):
+            if now - fetched_at > 20:
+                self.pending.pop(rqid, None)
+                self.late[rqid] = now + 60
 
     def press(self, control_id, request_id=None, **extra):
         rid = request_id or ('%032x' % (len(self.ops) * 7919 + int(time.time() * 1000) % 100000 + len(self.queue)))
@@ -39,10 +49,19 @@ class FakeCompanion:
             self.status.update({k: v for k, v in msg['params']['values'].items() if k in self.status})   # queue untouched
         elif msg['op'] == 'get_requests':
             params, self.queue = {'requests': self.queue, 'applied_revision': self.revision, 'full_control': self.full_control}, []
-            self.pending.update({r['request_id']: True for r in params['requests']})
+            self.pending.update({r['request_id']: self.clock() for r in params['requests']})
         elif msg['op'] == 'report_result':
-            if self.pending.pop(msg['params']['request_id'], None):     # unknown or late results are ignored, like the Java
+            if self.fail_reports:
+                self.fail_reports -= 1
+                raise OSError('temporary report failure')
+            rqid = msg['params']['request_id']
+            accepted = self.pending.pop(rqid, None) is not None
+            if not accepted:
+                until = self.late.pop(rqid, None)
+                accepted = until is not None and self.clock() <= until
+            if accepted:
                 self.results.append(msg['params'])
+        # The Java UI timer calls expirePending() after 20 s; late results stay accepted for 60 s.
         elif msg['op'] in ('get_status', 'discover_capabilities'):
             params = {'capabilities': ['remote_controls'], 'permissions': {}, 'full_control': self.full_control}
         t = int(time.time())
@@ -103,13 +122,17 @@ class RemoteControls(unittest.TestCase):
     def test_unknown_control_and_revocation(self):
         cid = self.vol_up()
         self.companion.press('ctl-000000000000')
-        self.assertEqual(self.rc.poll_once(), 0)
+        self.assertEqual(self.rc.poll_once(), 1)                 # fetched and explicitly refused, never silent
+        self.assertEqual(self.companion.results[-1]['state'], 'REVOKED')
         self.grant([])                                                                                  # owner removes the controls
         self.assertEqual(self.companion.controls, [])
+        self.assertEqual(self.rc.poll_once(), 0)                 # nothing queued, but the relay stays watched briefly
+        cid2 = self.vol_up()                                     # a new grant replaces the watch
         self.companion.press(cid)
-        self.assertEqual(self.rc.poll_once(), 0)
+        self.assertEqual(self.rc.poll_once(), 1)                 # old grant id: refuse, do not drop
+        self.assertEqual(self.companion.results[-1]['state'], 'REVOKED')
         self.assertEqual(self.calls, [])
-        cid = self.vol_up()
+        cid = cid2
         self.server.relays.revoke('r-watch')                                                            # relay revoked: controls die
         self.assertEqual(self.rc.poll_once(), 0)
         self.assertEqual(self.rc.state()['controls'], [])
@@ -394,6 +417,123 @@ class PendingAck(unittest.TestCase):
         self.rc.poll_once()
         self.assertEqual(self.calls, [])
         self.assertIn('%032x' % 3, self.companion.pending)   # device shows "Not confirmed" after 20 s; never re-sent
+
+
+class PressConfirmationRegression(unittest.TestCase):
+    """Five presses at the relay boundary: each success line reaches the phone and each outcome is in PC history."""
+    setUp = RemoteControls.setUp
+    grant = RemoteControls.grant
+    vol_up = RemoteControls.vol_up
+
+    def test_five_presses_confirm_on_device_and_in_pc_history(self):
+        cid = self.vol_up()
+        rids = ['%032x' % (0x500 + i) for i in range(5)]
+        for i, rid in enumerate(rids):
+            self.clock.t += 11                    # one press per burst window, well inside REQUEST_TTL_S
+            if i == 2:
+                self.companion.fail_reports = 1   # the third answer is lost on the wire and must be retried
+            self.companion.press(cid, request_id=rid)
+            self.assertEqual(self.rc.poll_once(), 1)
+
+        history = self.rc.state()['history']
+        self.assertEqual([h['state'] for h in history], ['EXECUTED'] * 5)
+        self.assertEqual({h['request_id'] for h in history}, set(rids))
+        self.assertEqual(len(self.companion.results), 5)          # five success lines on the phone
+        self.assertEqual(len(self.calls), 5)                      # and exactly five executions
+        self.assertEqual({r['request_id'] for r in self.companion.results}, set(rids))
+        for result in self.companion.results:
+            self.assertEqual(result['state'], 'EXECUTED')
+            self.assertIn('done', result['text'])
+
+    def test_stale_press_on_fresh_server_after_empty_grant_is_refused(self):
+        # No previous local grant: a server restart still must watch a screen that may hold old buttons.
+        self.grant([])
+        rid = '%032x' % 0x77c
+        self.companion.press('ctl-000000000000', request_id=rid)
+        self.assertEqual(self.rc.poll_once(), 1)
+        self.assertEqual(self.calls, [])
+        self.assertEqual(self.rc.state()['history'][-1]['state'], 'REVOKED')
+        self.assertEqual(self.companion.results[-1]['state'], 'REVOKED')
+
+    def test_stale_press_after_all_controls_revoked_is_refused_and_recorded(self):
+        cid = self.vol_up()
+        rid = '%032x' % 0x779
+        self.grant([])                                           # every control is revoked
+        self.companion.press(cid, request_id=rid)                # stale on-device button from the old layout
+        self.assertEqual(self.rc.poll_once(), 1)                 # still fetched, not silently lost
+        self.assertEqual(self.calls, [])                         # never dispatched
+        self.assertEqual(self.rc.state()['history'][-1]['state'], 'REVOKED')
+        self.assertEqual(self.companion.results[-1]['request_id'], rid)
+        self.assertEqual(self.companion.results[-1]['state'], 'REVOKED')
+
+    def test_failed_revoke_push_keeps_watch_for_stale_presses(self):
+        cid = self.vol_up()
+        real = self.server.relays.relays['r-watch']['send']
+        def fail_once(relay, message):
+            self.server.relays.relays['r-watch']['send'] = real
+            raise OSError('link down during revoke')
+        self.server.relays.relays['r-watch']['send'] = fail_once
+        with self.assertRaises(R.RelayError):
+            self.grant([])                                       # the empty push never lands
+        self.clock.t += 6                                         # reconnect probe
+        rid = '%032x' % 0x77d
+        self.companion.press(cid, request_id=rid)
+        self.assertEqual(self.rc.poll_once(), 1)                  # still fetched and refused
+        self.assertEqual(self.calls, [])
+        self.assertEqual(self.rc.state()['history'][-1]['state'], 'REVOKED')
+        self.assertEqual(self.companion.results[-1]['state'], 'REVOKED')
+
+    def test_queued_result_still_drains_after_all_controls_are_revoked(self):
+        cid = self.vol_up()
+        rid = '%032x' % 0x77a
+        self.companion.fail_reports = 1                           # the first answer is lost
+        self.companion.press(cid, request_id=rid)
+        self.assertEqual(self.rc.poll_once(), 1)
+        self.assertEqual(self.rc.state()['history'][-1]['state'], 'EXECUTED')
+        self.grant([])                                           # and then the owner revokes everything
+        self.clock.t += 6                                         # past the reconnect probe after the failed report
+        self.assertEqual(self.rc.poll_once(), 0)                  # no new press, but the outbox is flushed
+        self.assertEqual(self.companion.results[-1]['request_id'], rid)
+        self.assertEqual(self.companion.results[-1]['state'], 'EXECUTED')
+        self.assertEqual(len(self.companion.results), 1)
+
+    def test_late_success_after_phone_timeout_is_still_shown(self):
+        cid = self.vol_up()
+        rid = '%032x' % 0x77b
+        self.companion.fail_reports = 1
+        self.companion.press(cid, request_id=rid)
+        self.assertEqual(self.rc.poll_once(), 1)
+        self.assertEqual(self.companion.results, [])              # the first answer was lost
+        self.clock.t += 25                                        # the phone's 20 s deadline passes
+        self.companion.expire()
+        self.clock.t += 6                                         # reconnect probe, then the outbox retry
+        self.assertEqual(self.rc.poll_once(), 0)                  # no new press, but the answer is flushed
+        self.assertEqual(self.companion.results[-1]['request_id'], rid)
+        self.assertEqual(self.companion.results[-1]['state'], 'EXECUTED')
+
+    def test_success_is_sent_before_optional_status_side_effects(self):
+        cid = self.vol_up()
+        rid = '%032x' % 0x778
+        seen = []
+        def status(*args, **kwargs):
+            seen.append(any(r['request_id'] == rid for r in self.companion.results))
+        self.rc._update_status = status
+        self.companion.press(cid, request_id=rid)
+        self.assertEqual(self.rc.poll_once(), 1)
+        self.assertEqual(seen, [True])          # the phone already has the success line
+
+    def test_unexpected_dispatch_error_still_acks_and_records(self):
+        cid = self.vol_up()
+        rid = '%032x' % 0x777
+        def boom(*args, **kwargs):
+            raise RuntimeError('simulated dispatch bug')
+        self.rc._dispatch = boom
+        self.companion.press(cid, request_id=rid)
+        self.assertEqual(self.rc.poll_once(), 1)
+        self.assertEqual(self.rc.state()['history'][-1]['state'], 'FAILED')
+        self.assertEqual(self.companion.results[-1]['request_id'], rid)
+        self.assertEqual(self.companion.results[-1]['state'], 'FAILED')
+        self.assertIn('nothing was confirmed', self.companion.results[-1]['text'])
 
 
 def _test_offline_relay_is_reprobed_and_queued_press_runs(self):

@@ -25,6 +25,74 @@ class MatchEntities(unittest.TestCase):
     def test_default_device_of_a_kind(self):
         self.assertEqual(self.m('tv', ('media_player',)), ['media_player.living_room'])
         self.assertEqual(self.m('thermostat', ('climate',)), ['climate.ecobee'])
+        self.assertEqual(self.m('unrelated thing', ('media_player',)), [])
+
+    def test_default_device_is_scoped_to_the_requested_kind(self):
+        mixed = [
+            {'entity_id': 'light.living_room', 'attributes': {'friendly_name': 'Living Room Light'}},
+            {'entity_id': 'media_player.bedroom', 'attributes': {'friendly_name': 'Bedroom TV'}},
+        ]
+        self.assertEqual(
+            cli._match_entities(mixed, {'kind': 'device', 'ref': 'tv'},
+                                ('light', 'switch', 'media_player')),
+            ['media_player.bedroom'],
+            'a known kind must pick its own domain, not a light named living room',
+        )
+        self.assertEqual(
+            cli._match_entities([mixed[0]], {'kind': 'device', 'ref': 'tv'},
+                                ('light', 'switch', 'media_player')),
+            [],
+            'no media player means no TV fallback, never a light',
+        )
+        player = [{'entity_id': 'media_player.bedroom', 'attributes': {'friendly_name': 'Bedroom TV'}}]
+        for ref in ('light', 'lamp', 'plug', 'fan', 'cover', 'lock', 'air conditioning'):
+            with self.subTest(ref=ref):
+                self.assertEqual(
+                    cli._match_entities(player, {'kind': 'device', 'ref': ref},
+                                        ('light', 'switch', 'fan', 'media_player', 'cover', 'lock', 'climate')),
+                    [],
+                    f'{ref} must never fall back to a media player',
+                )
+        light = [{'entity_id': 'light.kitchen', 'attributes': {'friendly_name': 'Kitchen Light'}}]
+        self.assertEqual(
+            cli._match_entities(light, {'kind': 'device', 'ref': 'light'},
+                                ('light', 'switch', 'fan', 'media_player')),
+            ['light.kitchen'],
+            'a light request still picks a light',
+        )
+        self.assertEqual(
+            cli._match_entities(player, {'kind': 'device', 'ref': 'the tv'},
+                                ('light', 'switch', 'media_player')),
+            ['media_player.bedroom'],
+            'a leading article must not bypass kind scoping',
+        )
+        for ref in ('socket', 'robot', 'bulb', 'ceiling light', 'AC', 'porte', 'door'):
+            with self.subTest(ref=ref):
+                self.assertEqual(
+                    cli._match_entities(player, {'kind': 'device', 'ref': ref},
+                                        ('light', 'switch', 'fan', 'media_player', 'cover', 'lock',
+                                         'climate', 'vacuum')),
+                    [],
+                    f'{ref} must not match a media player by name across domains',
+                )
+        vacuum = [{'entity_id': 'vacuum.roborock', 'attributes': {'friendly_name': 'Roborock S7'}}]
+        self.assertEqual(
+            cli._match_entities(vacuum, {'kind': 'device', 'ref': 'robot'}, ('vacuum',)),
+            ['vacuum.roborock'],
+        )
+        lock = [{'entity_id': 'lock.front_door', 'attributes': {'friendly_name': 'Front Door'}}]
+        self.assertEqual(
+            cli._match_entities(lock, {'kind': 'device', 'ref': 'porte'}, ('lock',)),
+            ['lock.front_door'],
+        )
+        self.assertEqual(
+            cli._match_entities(light, {'kind': 'device', 'ref': 'bulb'}, ('light',)),
+            ['light.kitchen'],
+        )
+        self.assertEqual(
+            cli._match_entities(light, {'kind': 'device', 'ref': 'ceiling light'}, ('light',)),
+            ['light.kitchen'],
+        )
 
     def test_category_and_domain_limits(self):
         self.assertEqual(len(self.m('light', ('light',), 'category')), 3)

@@ -1122,26 +1122,123 @@ SAY_DOMAINS = {'home.turn_on': ('light', 'switch', 'fan', 'media_player'), 'home
                'home.lock': ('lock',), 'home.vacuum_start': ('vacuum',), 'home.vacuum_dock': ('vacuum',),
                'home.vacuum_pause': ('vacuum',),
                'home.undo': ('light', 'switch', 'fan', 'media_player', 'climate')}
-GENERIC = {'light', 'lights', 'lamp', 'the', 'smart', 'device', 'speaker', 'thermostat', 'heating', 'plug', 'blinds',
-           'shutters', 'curtains', 'door', 'player', 'media'}
-REF_DOMAIN = {'tv': ('media_player',), 'speaker': ('media_player',), 'sonos': ('media_player',), 'vacuum': ('vacuum',),
-              'front door': ('lock',), 'back door': ('lock',), 'heating': ('climate',), 'thermostat': ('climate',),
-              'blinds': ('cover',), 'shutters': ('cover',), 'curtains': ('cover',)}
+GENERIC = {'light', 'lights', 'lamp', 'lamps', 'the', 'smart', 'device', 'speaker', 'thermostat', 'heating', 'plug',
+           'blinds', 'shutters', 'curtains', 'door', 'player', 'media', 'lumiere', 'lumieres', 'lampe', 'lampes',
+           'volet', 'volets', 'store', 'stores', 'rideau', 'rideaux', 'prise', 'prises', 'chauffage', 'porte',
+           'enceinte', 'ventilateur', 'le', 'la', 'les', 'de', 'du', 'des'}
+REF_DOMAIN = {
+    'tv': ('media_player',), 'tele': ('media_player',), 'television': ('media_player',),
+    'speaker': ('media_player',), 'speakers': ('media_player',), 'enceinte': ('media_player',),
+    'enceintes': ('media_player',), 'sonos': ('media_player',),
+    'vacuum': ('vacuum',), 'vacuum cleaner': ('vacuum',), 'aspirateur': ('vacuum',),
+    'aspirateurs': ('vacuum',), 'robot': ('vacuum',), 'robots': ('vacuum',),
+    'robot vacuum': ('vacuum',),
+    'front door': ('lock',), 'back door': ('lock',), 'lock': ('lock',), 'locks': ('lock',),
+    'door': ('lock',), 'doors': ('lock',), 'serrure': ('lock',), 'serrures': ('lock',),
+    'porte': ('lock',), 'portes': ('lock',),
+    'heating': ('climate',), 'chauffage': ('climate',), 'thermostat': ('climate',),
+    'thermostats': ('climate',), 'radiateur': ('climate',), 'radiateurs': ('climate',),
+    'heater': ('climate',), 'heaters': ('climate',),
+    'air conditioning': ('climate',), 'air conditioner': ('climate',), 'air con': ('climate',),
+    'ac': ('climate',), 'clim': ('climate',), 'climatisation': ('climate',),
+    'blinds': ('cover',), 'blind': ('cover',), 'shutters': ('cover',), 'shutter': ('cover',),
+    'curtains': ('cover',), 'curtain': ('cover',), 'cover': ('cover',), 'covers': ('cover',),
+    'volet': ('cover',), 'volets': ('cover',), 'store': ('cover',), 'stores': ('cover',),
+    'rideau': ('cover',), 'rideaux': ('cover',),
+    'lumiere': ('light',), 'lumieres': ('light',), 'light': ('light',), 'lights': ('light',),
+    'lampe': ('light',), 'lampes': ('light',), 'lamp': ('light',), 'lamps': ('light',),
+    'ampoule': ('light',), 'ampoules': ('light',), 'bulb': ('light',), 'bulbs': ('light',),
+    'ceiling light': ('light',), 'ceiling lights': ('light',),
+    'plafonnier': ('light',), 'eclairage': ('light',),
+    'ventilateur': ('fan',), 'ventilateurs': ('fan',), 'ventilo': ('fan',), 'fan': ('fan',),
+    'fans': ('fan',), 'prise': ('switch',), 'prises': ('switch',), 'multiprise': ('switch',),
+    'plug': ('switch',), 'plugs': ('switch',), 'socket': ('switch',), 'sockets': ('switch',),
+    'switch': ('switch',), 'switches': ('switch',),
+}
+
+_REF_ARTICLES = frozenset({'the', 'a', 'an', 'le', 'la', 'les', 'l', 'du', 'de', 'des'})
+
+
+def _ref_key(ref):
+    words = _fold_text(ref or '').split()
+    while words and words[0] in _REF_ARTICLES:
+        words.pop(0)
+    return ' '.join(words)
+
+HA_SAY_CONTEXT_TTL_S = 15 * 60
+_HA_POWER_DOMAINS = ('light', 'switch', 'fan', 'media_player')
+_HA_COVER_NOUNS = {'volet', 'volets', 'store', 'stores', 'rideau', 'rideaux', 'blind', 'blinds', 'shutter', 'shutters', 'curtain', 'curtains'}
+_HA_PLURAL_COVER_NOUNS = {'volets', 'stores', 'rideaux', 'blinds', 'shutters', 'curtains'}
+_HA_LIGHT_NOUNS = {'lumiere', 'lumieres', 'lampe', 'lampes', 'light', 'lights', 'lamp', 'lamps'}
+_HA_ALL_WORDS = {'all', 'every', 'tous', 'toutes'}
+_HA_FERME_WORDS = {'ferme', 'fermer', 'fermes'}
+_HA_OUVRE_WORDS = {'ouvre', 'ouvrir', 'ouvres'}
+_HA_ETEINS_WORDS = {'eteins', 'eteindre', 'eteint', 'coupe', 'couper'}
+_HA_ALLUME_WORDS = {'allume', 'allumer', 'allumes'}
+_HA_FR_HINTS = {'le', 'la', 'les', 'de', 'du', 'des', 'allume', 'eteins', 'eteindre', 'mets', 'ferme', 'fermer',
+                'ouvre', 'ouvrir', 'quand', 'stp', 'baisse', 'monte', 'coupe', 'propose', 'appareils', 'lumiere',
+                'lumieres', 'lampe', 'volet', 'volets', 'store', 'stores', 'rideau', 'rideaux', 'porte', 'chauffage',
+                'verrouille', 'premier', 'premiere', 'deuxieme', 'seconde', 'troisieme', 'celle', 'celui', 'tous', 'toutes'}
+_HA_CLARIF_STOP = {'le', 'la', 'les', 'l', 'du', 'de', 'des', 'un', 'une', 'celle', 'celui', 'numero', 'num', 'n',
+                   'the', 'one', 'number', 'option', 'please', 'stp', 'svp', 'plait'}
+_HA_NEW_CMD_VERBS = {'allume', 'allumer', 'eteins', 'eteindre', 'ferme', 'fermer', 'ouvre', 'ouvrir',
+                     'mets', 'mettre', 'baisse', 'baisser', 'monte', 'monter', 'coupe', 'couper',
+                     'turn', 'switch', 'set', 'dim', 'open', 'close', 'lock', 'play', 'pause', 'stop', 'start'}
+_HA_ORDINALS = {
+    '1': 0, '1st': 0, '1er': 0, '1ere': 0, 'first': 0, 'premier': 0, 'premiere': 0,
+    '2': 1, '2nd': 1, '2e': 1, '2eme': 1, 'second': 1, 'seconde': 1, 'deuxieme': 1,
+    '3': 2, '3rd': 2, '3e': 2, '3eme': 2, 'third': 2, 'troisieme': 2,
+    '4': 3, '4th': 3, '4e': 3, '4eme': 3, 'fourth': 3, 'quatrieme': 3,
+    '5': 4, '5th': 4, '5e': 4, '5eme': 4, 'fifth': 4, 'cinquieme': 4,
+    'last': -1, 'dernier': -1, 'derniere': -1,
+}
+_FR_PRONOUN_RE = re.compile(
+    r'\b(?:ferme|fermer|ouvre|ouvrir|eteins|eteindre|allume|allumer|coupe|couper|'
+    r'mets|mettre|baisse|baisser|monte|monter|arrete|arreter|stoppe|stopper|'
+    r'pause|reprends|regle|regler)[-\s]+(?:la|le|les|l)\b'
+    r'(?!\s+(?:lumiere|lumieres|lampe|lampes|volet|volets|store|stores|rideau|rideaux|'
+    r'tv|tele|television|chauffage|thermostat|ventilateur|prise|prises|porte|'
+    r'musique|son|volume|enceinte|aspirateur|salon|cuisine|chambre|bureau|salle|couloir|entree|garage|jardin))'
+)
+_EN_PRONOUN_RE = re.compile(
+    r'\b(?:turn|switch|shut|close|open|dim|set|mute|unmute|pause|play|stop|lock|start)\s+'
+    r'(?:it|them|that|this)\b|\b(?:that one|the same one)\b'
+)
+
+
+def _fold_text(text):
+    import unicodedata
+    norm = unicodedata.normalize('NFKD', text or '')
+    return ''.join(c for c in norm if unicodedata.category(c) != 'Mn').lower()
 
 
 def _words_of(text):
-    return set(''.join(c if c.isalnum() else ' ' for c in (text or '').lower()).split())
+    return set(''.join(c if c.isalnum() else ' ' for c in _fold_text(text)).split())
 
 
 def _match_entities(states, target, domains):
-    """HA entities for one router target: a category ("all the lights") or the best name match within the allowed domains."""
+    """HA entities for one router target: a category ("all the lights") or all best name matches within the allowed domains."""
     pool = [s for s in states if s['entity_id'].split('.', 1)[0] in domains]
     if target.get('kind') == 'category':
-        cat = {'light': 'light', 'plug': 'switch', 'fan': 'fan'}.get(target.get('ref'))
-        return [s['entity_id'] for s in pool if s['entity_id'].startswith((cat or '-') + '.')][:16]
-    want = _words_of(target.get('ref'))
+        cat = {'light': 'light', 'lights': 'light', 'lumiere': 'light', 'lumieres': 'light',
+               'plug': 'switch', 'switch': 'switch', 'prise': 'switch', 'prises': 'switch',
+               'fan': 'fan', 'ventilateur': 'fan',
+               'cover': 'cover', 'blinds': 'cover', 'shutters': 'cover', 'curtains': 'cover',
+               'volet': 'cover', 'volets': 'cover', 'store': 'cover', 'stores': 'cover',
+               'rideau': 'cover', 'rideaux': 'cover'}.get(_fold_text(target.get('ref')).strip())
+        if cat:
+            return [s['entity_id'] for s in pool if s['entity_id'].startswith(cat + '.')][:16]
+        return []
+    ref_raw = (target.get('ref') or '').strip()
+    want = _words_of(ref_raw)
+    if not want:
+        return []
+    ref_domains = REF_DOMAIN.get(_ref_key(ref_raw))
+    match_pool = [s for s in pool if s['entity_id'].split('.', 1)[0] in ref_domains] if ref_domains else pool
+    if any(s['entity_id'] == ref_raw for s in match_pool):
+        return [ref_raw]
     best, score = [], 0
-    for s in pool:
+    for s in match_pool:
         name = _words_of((s.get('attributes') or {}).get('friendly_name')) | _words_of(s['entity_id'].split('.', 1)[1].replace('_', ' '))
         near = lambda w: any(w == n or (min(len(w), len(n)) >= 3 and (w.startswith(n) or n.startswith(w))) for n in name)
         hit = sum(2 for w in want - GENERIC if near(w)) + sum(1 for w in want & GENERIC if near(w))
@@ -1149,10 +1246,247 @@ def _match_entities(states, target, domains):
             best, score = [s['entity_id']], hit
         elif hit == score and hit:
             best.append(s['entity_id'])
-    if score == 0 and pool and (not want or want <= GENERIC | {'tv', 'vacuum', 'air', 'conditioning', 'smart', 'front', 'back'}):
+    if score == 0 and match_pool and ref_domains:
         # "the TV", "the heating": the household's default device of that kind (first by id), never a random one.
-        return sorted((s['entity_id'] for s in pool), key=lambda e: ('living' not in e and 'tv' not in e, e))[:1]
-    return best[:1] if score else []
+        # A known kind (REF_DOMAIN) never falls back to another domain, so "TV" cannot pick a light.
+        return sorted((s['entity_id'] for s in match_pool), key=lambda e: ('living' not in e and 'tv' not in e, e))[:1]
+    return sorted(best) if score else []
+
+
+def _ha_say_context_path(args=None):
+    env_path = os.environ.get('OPENBRIDGE_HA_SAY_CONTEXT')
+    if env_path:
+        return Path(env_path)
+    try:
+        from src.adapters import home_assistant as HA
+        base = Path(HA.config_path()).parent
+    except Exception:
+        base = private_root()
+    session = getattr(args, 'session', None)
+    if session and session != 'default':
+        safe = re.sub(r'[^a-zA-Z0-9_.-]+', '_', str(session))[:48]
+        return base / ('ha_say_context_%s.json' % safe)
+    return base / 'ha_say_context.json'
+
+
+def _ha_say_context_load(args=None):
+    path = _ha_say_context_path(args)
+    try:
+        doc = json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(doc, dict):
+        return {}
+    try:
+        updated = float(doc.get('updated_at', 0))
+    except (TypeError, ValueError):
+        return {}
+    if time.time() - updated > HA_SAY_CONTEXT_TTL_S:
+        return {}
+    return doc
+
+
+def _ha_say_context_save(doc, args=None):
+    if getattr(args, 'no_context', False):
+        return
+    path = _ha_say_context_path(args)
+    payload = dict(doc)
+    payload['updated_at'] = time.time()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(payload, indent=1), encoding='utf-8')
+    except OSError:
+        pass
+
+
+def _ha_say_context_clear(args=None):
+    path = _ha_say_context_path(args)
+    try:
+        path.unlink()
+    except OSError:
+        pass
+
+
+def _ha_candidate_rows(states, entity_ids=None):
+    by_id = {s['entity_id']: s for s in states}
+    ids = entity_ids if entity_ids is not None else sorted(by_id)
+    rows = []
+    for eid in ids:
+        s = by_id.get(eid)
+        if s is None:
+            continue
+        fname = (s.get('attributes') or {}).get('friendly_name') or eid
+        rows.append({'entity_id': eid, 'domain': eid.split('.', 1)[0], 'friendly_name': fname})
+    return rows
+
+
+def _ha_clarification_question(candidates, lang):
+    if not candidates:
+        if lang == 'fr':
+            return 'Quel appareil voulez-vous contrôler ? (Aucun appareil compatible trouvé.)'
+        return 'Which device do you want to control? (No compatible device found.)'
+    parts = []
+    for idx, c in enumerate(candidates[:8], 1):
+        if c['friendly_name'] and c['friendly_name'] != c['entity_id']:
+            parts.append('%d. %s (%s)' % (idx, c['friendly_name'], c['entity_id']))
+        else:
+            parts.append('%d. %s' % (idx, c['entity_id']))
+    if lang == 'fr':
+        return 'Quel appareil voulez-vous ? %s' % ', '.join(parts)
+    return 'Which device do you mean? %s' % ', '.join(parts)
+
+
+def _resolve_clarification_reply(text, pending):
+    candidates = (pending or {}).get('candidates') or []
+    if not candidates:
+        return []
+    raw = (text or '').strip()
+    folded = _fold_text(raw).strip()
+    words = _words_of(raw)
+    for c in candidates:
+        if c['entity_id'].lower() == raw.lower() or c['entity_id'].lower() in raw.lower().split():
+            return [c['entity_id']]
+    m = re.match(r'^#?(\d+)$', folded)
+    if m:
+        idx = int(m.group(1)) - 1
+        return [candidates[idx]['entity_id']] if 0 <= idx < len(candidates) else []
+    if words & _HA_NEW_CMD_VERBS:
+        return []
+    if (words & (_HA_ALL_WORDS | {'both'})) or 'les deux' in folded:
+        return [c['entity_id'] for c in candidates]
+    for w in words:
+        if w in _HA_ORDINALS:
+            idx = _HA_ORDINALS[w]
+            if -len(candidates) <= idx < len(candidates):
+                return [candidates[idx]['entity_id']]
+    meaningful = words - _HA_CLARIF_STOP
+    if not meaningful:
+        return []
+    best, score = [], 0
+    for c in candidates:
+        cname = _words_of(c.get('friendly_name')) | _words_of(c['entity_id'].split('.', 1)[-1].replace('_', ' '))
+        near = lambda w: any(w == n or (min(len(w), len(n)) >= 3 and (w.startswith(n) or n.startswith(w))) for n in cname)
+        hit = sum(1 for w in meaningful if near(w))
+        if hit > score:
+            best, score = [c['entity_id']], hit
+        elif hit == score and hit:
+            best.append(c['entity_id'])
+    return best if (score and len(best) == 1) else []
+
+
+def _call_detect_reference(nf, text, lang):
+    fn = getattr(nf, 'detect_reference', None)
+    if not callable(fn):
+        return None
+    try:
+        import inspect
+        params = list(inspect.signature(fn).parameters.values())
+        if len(params) >= 2:
+            return fn(text, lang)
+        return fn(text)
+    except Exception:
+        try:
+            return fn(text)
+        except Exception:
+            return None
+
+
+def _ref_detected(res):
+    if res is None:
+        return False
+    if isinstance(res, bool):
+        return res
+    if isinstance(res, (tuple, list)):
+        return bool(res[0]) if res else False
+    if isinstance(res, dict):
+        for key in ('detected', 'is_followup', 'is_reference', 'has_reference', 'matched'):
+            if key in res:
+                return bool(res[key])
+        return bool(res)
+    return bool(res)
+
+
+def _call_resolve_followup(nf, text, lang, last_intent, active_device, ctx):
+    fn = getattr(nf, 'resolve_followup', None)
+    if not callable(fn):
+        return None
+    try:
+        import inspect
+        sig = inspect.signature(fn)
+        mapping = {
+            'text': text, 'utterance': text, 'query': text, 'prompt': text,
+            'lang': lang, 'language': lang,
+            'prior': last_intent, 'prior_intent': last_intent, 'last_intent': last_intent,
+            'previous': last_intent, 'prev_intent': last_intent,
+            'active_device': active_device, 'device': active_device, 'active_entity': active_device,
+            'context': ctx, 'ctx': ctx, 'session': ctx, 'state': ctx,
+        }
+        kwargs = {}
+        ok = True
+        for name, param in sig.parameters.items():
+            if param.kind in (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD):
+                continue
+            if name in mapping:
+                kwargs[name] = mapping[name]
+            elif param.default is inspect.Parameter.empty:
+                ok = False
+                break
+        if ok and kwargs:
+            return fn(**kwargs)
+        return fn(text, last_intent)
+    except Exception:
+        return None
+
+
+def _map_colloquial_skill(words, domain=None, current_skill=None):
+    """Map colloquial French 'ferme'/'ouvre' to domain-appropriate HA skills."""
+    has_ferme = bool(words & _HA_FERME_WORDS)
+    has_ouvre = bool(words & _HA_OUVRE_WORDS)
+    has_eteins = bool(words & _HA_ETEINS_WORDS)
+    has_allume = bool(words & _HA_ALLUME_WORDS)
+    has_cover_noun = bool(words & _HA_COVER_NOUNS)
+    has_light_noun = bool(words & _HA_LIGHT_NOUNS)
+    if has_ferme:
+        if has_cover_noun or domain == 'cover':
+            return 'home.cover_close'
+        if has_light_noun or domain in _HA_POWER_DOMAINS:
+            return 'home.turn_off'
+        return current_skill or 'home.turn_off'
+    if has_ouvre:
+        if has_cover_noun or domain == 'cover':
+            return 'home.cover_open'
+        if has_light_noun or domain in _HA_POWER_DOMAINS:
+            return 'home.turn_on'
+        return current_skill or 'home.turn_on'
+    if has_eteins:
+        return 'home.turn_off'
+    if has_allume:
+        return 'home.turn_on'
+    return current_skill
+
+
+def _infer_simple_followup_skill(text, folded_words, active_domain=None):
+    """Infer parameterless HA skill for colloquial French/English follow-ups; returns (skill_id, verb_tag)."""
+    if re.search(r'\d', text or ''):
+        return None, None
+    if folded_words & _HA_FERME_WORDS:
+        return _map_colloquial_skill(folded_words, active_domain), 'ferme'
+    if folded_words & _HA_OUVRE_WORDS:
+        return _map_colloquial_skill(folded_words, active_domain), 'ouvre'
+    if folded_words & _HA_ETEINS_WORDS:
+        return 'home.turn_off', None
+    if folded_words & _HA_ALLUME_WORDS:
+        return 'home.turn_on', None
+    folded = _fold_text(text)
+    if re.search(r'\b(?:turn|switch|shut)\b.*\boff\b', folded):
+        return 'home.turn_off', None
+    if re.search(r'\b(?:turn|switch)\b.*\bon\b', folded):
+        return 'home.turn_on', None
+    if re.search(r'\bclose\b', folded):
+        return ('home.turn_off' if active_domain in _HA_POWER_DOMAINS else 'home.cover_close'), 'ferme'
+    if re.search(r'\bopen\b', folded):
+        return ('home.turn_on' if active_domain in _HA_POWER_DOMAINS else 'home.cover_open'), 'ouvre'
+    return None, None
 
 
 def _ollama_intent(model, prompt, endpoint, timeout=120):
@@ -1173,22 +1507,111 @@ def cmd_ha_say(args):
     from src.runtime import intent as I
     from src.runtime import nl_router as NR
     from src.runtime import skills as S
-    text, lang = args.text, getattr(args, 'lang', None) or 'auto'
-    if lang == 'auto':
-        fr = _words_of(text) & {'le', 'la', 'les', 'de', 'du', 'des', 'allume', 'eteins', 'mets', 'ferme', 'ouvre', 'quand', 'stp',
-                                'baisse', 'monte', 'coupe', 'propose', 'appareils', 'lumiere', 'porte', 'chauffage', 'verrouille'}
-        lang = 'fr' if fr else 'en'
-    t0 = _t.perf_counter()
     try:
-        reply = _ollama_intent(args.intent_model, NR.build_prompt(text, lang), args.endpoint)
-    except Exception as e:
-        raise CliError('inference', 'MODEL_UNAVAILABLE', '%s: %s' % (type(e).__name__, str(e)[:160]))
-    doc = NR._interpret(I.new_intent(text, lang), reply, 'local', args.intent_model)
+        from src.runtime import nl_followup as NF
+    except Exception:
+        NF = None
+
+    text, lang = args.text, getattr(args, 'lang', None) or 'auto'
+    folded = _fold_text(text)
+    folded_words = _words_of(text)
+    if lang == 'auto':
+        lang = 'fr' if (folded_words & _HA_FR_HINTS) else 'en'
+    t0 = _t.perf_counter()
+
+    no_ctx = bool(getattr(args, 'no_context', False))
+    reset_ctx = bool(getattr(args, 'reset_context', False))
+    if reset_ctx and not no_ctx:
+        _ha_say_context_clear(args)
+    ctx = {} if (no_ctx or reset_ctx) else _ha_say_context_load(args)
+    last_intent = ctx.get('last_intent') if isinstance(ctx.get('last_intent'), dict) else None
+    active_device = ctx.get('active_device') if isinstance(ctx.get('active_device'), dict) else None
+    pending_clarif = ctx.get('pending_clarification') if isinstance(ctx.get('pending_clarification'), dict) else None
+
+    doc = None
+    explicit_followup = False
+    followup_verb = None
+    from_clarification = False
+
+    # 1. Reply to a saved pending clarification (ordinal or distinguishing name)
+    if pending_clarif:
+        chosen = _resolve_clarification_reply(text, pending_clarif)
+        if chosen:
+            chosen_sid = pending_clarif.get('skill_id')
+            pverb = pending_clarif.get('verb')
+            if pverb in ('ferme', 'ouvre') and len(chosen) == 1:
+                cdom = chosen[0].split('.', 1)[0]
+                if pverb == 'ferme':
+                    chosen_sid = 'home.cover_close' if cdom == 'cover' else 'home.turn_off'
+                else:
+                    chosen_sid = 'home.cover_open' if cdom == 'cover' else 'home.turn_on'
+            doc = {'status': 'resolved', 'skill_id': chosen_sid,
+                   'targets': [{'kind': 'device', 'ref': e} for e in chosen],
+                   'params': dict(pending_clarif.get('params') or {}),
+                   'clarifying_question': None, 'ambiguities': []}
+            from_clarification = True
+
+    # 2. Follow-up & colloquial French resolution via nl_followup + saved context
+    if doc is None:
+        nf_ref = _call_detect_reference(NF, text, lang) if NF is not None else None
+        is_pronoun = bool(_FR_PRONOUN_RE.search(folded) or _EN_PRONOUN_RE.search(folded))
+        has_cover_noun = bool(folded_words & _HA_COVER_NOUNS)
+        has_light_noun = bool(folded_words & _HA_LIGHT_NOUNS)
+        non_generic = folded_words - GENERIC - _HA_NEW_CMD_VERBS - {'on', 'off', 'to', 'a', 'au', 'aux', 'en', 'it', 'them', 'that', 'this'}
+        is_bare_light = has_light_noun and not non_generic
+        # Explicit cover noun ("ferme les volets") targets covers rather than a remembered non-cover device.
+        if has_cover_noun and (not active_device or active_device.get('domain') != 'cover'):
+            explicit_followup = False
+        else:
+            explicit_followup = is_pronoun or _ref_detected(nf_ref)
+
+        if explicit_followup or (is_bare_light and active_device and active_device.get('domain') == 'light'):
+            nf_raw = _call_resolve_followup(NF, text, lang, last_intent, active_device, ctx) if (NF is not None and (last_intent or active_device)) else None
+            nf_doc = nf_raw.get('intent', nf_raw) if isinstance(nf_raw, dict) else None
+            active_dom = (active_device or {}).get('domain')
+            inferred_sid, followup_verb = _infer_simple_followup_skill(text, folded_words, active_dom)
+            if isinstance(nf_doc, dict) and nf_doc.get('skill_id'):
+                sid_cand = _map_colloquial_skill(folded_words, active_dom, nf_doc.get('skill_id'))
+                doc = {'status': 'resolved', 'skill_id': sid_cand,
+                       'targets': list(nf_doc.get('targets') or []),
+                       'params': dict(nf_doc.get('params') or {}),
+                       'clarifying_question': nf_doc.get('clarifying_question'),
+                       'ambiguities': list(nf_doc.get('ambiguities') or [])}
+                if active_device and active_dom in SAY_DOMAINS.get(sid_cand, ()):
+                    doc['targets'] = [{'kind': 'device', 'ref': active_device['entity_id']}]
+            elif inferred_sid:
+                targets = [{'kind': 'device', 'ref': active_device['entity_id']}] if active_device else []
+                doc = {'status': 'resolved', 'skill_id': inferred_sid, 'targets': targets,
+                       'params': {}, 'clarifying_question': None, 'ambiguities': []}
+
+    # 3. Standard NLU via Ollama intent model
+    if doc is None:
+        try:
+            reply = _ollama_intent(args.intent_model, NR.build_prompt(text, lang), args.endpoint)
+        except Exception as e:
+            raise CliError('inference', 'MODEL_UNAVAILABLE', '%s: %s' % (type(e).__name__, str(e)[:160]))
+        doc = NR._interpret(I.new_intent(text, lang), reply, 'local', args.intent_model)
+        # Reconcile colloquial French verbs ("ferme"/"ouvre") and plural cover phrases ("les volets")
+        if doc.get('skill_id'):
+            active_dom = (active_device or {}).get('domain') if explicit_followup else None
+            fixed_sid = _map_colloquial_skill(folded_words, active_dom, doc['skill_id'])
+            if fixed_sid in SAY_DOMAINS:
+                doc['skill_id'] = fixed_sid
+        if (folded_words & _HA_PLURAL_COVER_NOUNS) and doc.get('skill_id') in ('home.cover_close', 'home.cover_open', 'home.cover_stop'):
+            non_generic = folded_words - GENERIC - _HA_NEW_CMD_VERBS - {'on', 'off', 'to', 'a', 'au', 'aux'}
+            if not non_generic:
+                doc['targets'] = [{'kind': 'category', 'ref': 'cover'}]
+                doc['status'] = 'resolved'
+
     out = {'text': text, 'lang': lang, 'understood_in_s': round(_t.perf_counter() - t0, 2),
            'intent': {k: doc.get(k) for k in ('status', 'skill_id', 'targets', 'params', 'clarifying_question', 'ambiguities')}}
-    if doc['status'] != 'resolved':
-        out['done'] = False
-        return out
+    if doc.get('status') != 'resolved':
+        if explicit_followup and doc.get('skill_id') in SAY_DOMAINS:
+            doc['status'] = 'resolved'
+            out['intent']['status'] = 'resolved'
+        else:
+            out['done'] = False
+            return out
     sid = doc['skill_id']
     if sid == 'learn.report':
         from src.runtime.device_learning import Learner
@@ -1206,20 +1629,27 @@ def cmd_ha_say(args):
         out.update(done=True, result=[{'title': i['title'], 'when': inv.get(i['when']['device']), 'then': inv.get(i['then']['device'])}
                                       for i in ideas])
         return out
-    states = ha.states()
+    all_states = ha.states()
     if sid == 'links.create':
         tg = doc['targets']
         p = doc['params']
         if len(tg) != 2 or not p.get('when_state') or not p.get('then_action'):
             out.update(done=False, note='a link needs a trigger device, a state, a target device and an action')
             return out
-        trig = _match_entities(states, tg[0], REF_DOMAIN.get(tg[0]['ref'], ('media_player', 'light', 'switch', 'lock', 'vacuum', 'cover', 'climate', 'fan')))
+        trig = _match_entities(all_states, tg[0], REF_DOMAIN.get(_ref_key(tg[0].get('ref')), ('media_player', 'light', 'switch', 'lock', 'vacuum', 'cover', 'climate', 'fan')))
         action = p['then_action']
         tdom = {'set_brightness': ('light',), 'pause': ('media_player',), 'play': ('media_player',),
                 'open': ('cover',), 'close': ('cover',)}.get(action, ('light', 'switch', 'fan', 'media_player'))
-        tgt = _match_entities(states, tg[1], tdom)
+        tgt = _match_entities(all_states, tg[1], tdom)
         if not trig or not tgt:
             out.update(done=False, note='no Home Assistant device matches %r / %r' % (tg[0]['ref'], tg[1]['ref']))
+            return out
+        if len(trig) > 1 or len(tgt) > 1:
+            amb = trig if len(trig) > 1 else tgt
+            cands = _ha_candidate_rows(all_states, amb)
+            q = _ha_clarification_question(cands, lang)
+            out['intent'].update(status='needs_clarification', clarifying_question=q)
+            out.update(done=False, status='needs_clarification', clarifying_question=q, candidates=cands)
             return out
         from src.runtime.device_links import Links, LinkError
         params = {'action': action}
@@ -1236,17 +1666,66 @@ def cmd_ha_say(args):
         out.update(done=True, result={'link': link['id'], 'when': trig[0], 'state': p['when_state'], 'then': tgt[0], 'params': params,
                                       'approved': False, 'next': 'openbridge links approve %s --consent ALLOW' % link['id']})
         return out
+
     from src.adapters import home_assistant as HA
     action = S.get(sid)['params'].get('action')
-    if action:   # only devices that really support this action (e.g. a single target temperature, not a range)
-        states = [s for s in states if action in HA.actions_for(s)]
-    ents = []
-    for t in doc['targets'] or [{'kind': 'device', 'ref': ''}]:
-        ents += [e for e in _match_entities(states, t, SAY_DOMAINS[sid]) if e not in ents]
-    if not ents:
-        out.update(done=False, note='no Home Assistant device matches %s' % [t.get('ref') for t in doc['targets']])
+    compat_states = [s for s in all_states
+                     if s['entity_id'].split('.', 1)[0] in SAY_DOMAINS[sid]
+                     and (not action or action in HA.actions_for(s))]
+
+    def _needs_clarification(cands, verb_tag=None):
+        q = _ha_clarification_question(cands, lang)
+        pending_doc = {'skill_id': sid, 'params': dict(doc.get('params') or {}),
+                       'lang': lang, 'text': text, 'candidates': cands}
+        if verb_tag:
+            pending_doc['verb'] = verb_tag
+        _ha_say_context_save({'last_intent': last_intent, 'active_device': active_device,
+                              'pending_clarification': pending_doc}, args)
+        out['intent'].update(status='needs_clarification', clarifying_question=q)
+        out.update(done=False, status='needs_clarification', clarifying_question=q, candidates=cands)
         return out
-    plan = S.resolve(sid, doc['params'])
+
+    def _compat_for_followup():
+        if followup_verb == 'ferme':
+            return [s for s in all_states
+                    if (s['entity_id'].split('.', 1)[0] in _HA_POWER_DOMAINS and 'turn_off' in HA.actions_for(s))
+                    or (s['entity_id'].split('.', 1)[0] == 'cover' and 'close' in HA.actions_for(s))]
+        if followup_verb == 'ouvre':
+            return [s for s in all_states
+                    if (s['entity_id'].split('.', 1)[0] in _HA_POWER_DOMAINS and 'turn_on' in HA.actions_for(s))
+                    or (s['entity_id'].split('.', 1)[0] == 'cover' and 'open' in HA.actions_for(s))]
+        return compat_states
+
+    ents = []
+    if explicit_followup and not from_clarification:
+        compat_ids = {s['entity_id'] for s in compat_states}
+        if active_device and active_device.get('entity_id') in compat_ids:
+            ents = [active_device['entity_id']]
+        else:
+            return _needs_clarification(_ha_candidate_rows(_compat_for_followup()), verb_tag=followup_verb)
+    else:
+        targets = doc.get('targets') or []
+        allow_multi = bool(folded_words & _HA_ALL_WORDS)
+        ambiguous_ids = []
+        for t in targets:
+            matched = _match_entities(compat_states, t, SAY_DOMAINS[sid])
+            if t.get('kind') != 'category' and len(matched) > 1 and not allow_multi:
+                ambiguous_ids += [e for e in matched if e not in ambiguous_ids]
+            else:
+                ents += [e for e in matched if e not in ents]
+        if ambiguous_ids:
+            return _needs_clarification(_ha_candidate_rows(compat_states, ambiguous_ids))
+        if not ents:
+            generic_only = (not targets) or all(not (_words_of(t.get('ref')) - GENERIC) for t in targets)
+            if generic_only and active_device and active_device.get('entity_id') in {s['entity_id'] for s in compat_states}:
+                ents = [active_device['entity_id']]
+            elif generic_only and compat_states:
+                return _needs_clarification(_ha_candidate_rows(compat_states))
+            else:
+                out.update(done=False, note='no Home Assistant device matches %s' % [t.get('ref') for t in targets])
+                return out
+
+    plan = S.resolve(sid, doc.get('params') or {})
     out['plan'] = {'primitive': plan['primitive_id'], 'params': plan['params'], 'entities': ents}
     if getattr(args, 'consent', None) != 'ALLOW':
         out.update(done=False, note='understood; add --consent ALLOW to act')
@@ -1257,7 +1736,29 @@ def cmd_ha_say(args):
         _learned(learner, reg, r, keys[e], '%s:%s' % (plan['primitive_id'], plan['params'].get('action', 'undo')))
         receipts.append({'entity': e, 'state': r['state'], 'verified': r['verified'], 'before': r['before'], 'after': r['after'],
                          'errors': r['errors'][:1]})
-    out.update(done=all(r['verified'] or r['state'] == 'REVERTED' for r in receipts), receipts=receipts)
+    done = all(r['verified'] or r['state'] == 'REVERTED' for r in receipts)
+    out.update(done=done, receipts=receipts)
+    if done:
+        saved_active = None
+        if len(ents) == 1:
+            e0 = ents[0]
+            st0 = next((s for s in all_states if s['entity_id'] == e0), {})
+            saved_active = {
+                'entity_id': e0,
+                'domain': e0.split('.', 1)[0],
+                'friendly_name': (st0.get('attributes') or {}).get('friendly_name') or e0,
+                'skill_id': sid,
+            }
+        saved_intent = {
+            'status': 'resolved',
+            'skill_id': sid,
+            'targets': [{'kind': 'device', 'ref': e} for e in ents],
+            'params': dict(doc.get('params') or {}),
+            'lang': lang,
+            'text': text,
+        }
+        _ha_say_context_save({'last_intent': saved_intent, 'active_device': saved_active,
+                              'pending_clarification': None}, args)
     return out
 
 
@@ -1492,10 +1993,18 @@ def cmd_ask(args):
     prior_file = getattr(args, 'prior', None)
     if prior_file:
         prior = _read_json_file(prior_file, 'prior intent')
+    req_body = {'text': text, 'lang': 'en', 'prior': prior}
+    if getattr(args, 'no_context', False):
+        req_body['session_id'] = '__cli_no_context__'
+        req_body['reset_context'] = True
+    elif not prior_file:
+        req_body['session_id'] = getattr(args, 'session', None) or 'default'
+        if getattr(args, 'reset_context', False):
+            req_body['reset_context'] = True
     with Core() as server:
         ensure_discovery(server, default_providers(args))
         try:
-            parsed = cmdmod.parse_request(server, {'text': text, 'lang': 'en', 'prior': prior})
+            parsed = cmdmod.parse_request(server, req_body)
         except cmdmod.CommandError as e:
             raise CliError('args', 'PARSE_FAILED', str(e))
         intent = parsed.get('intent', parsed) if isinstance(parsed, dict) else parsed
@@ -2971,14 +3480,20 @@ def cmd_audio_pair(args):
     from src.fabric import pc_audio as PA
     from src.fabric import relay as fabric_relay
     try:
+        direct = getattr(args, 'direct', False)
         code = getattr(args, 'code', None)
+        start_only = getattr(args, 'start_only', False)
+        if direct:
+            if code or start_only:
+                raise PA.AudioBridgeError('Cannot combine --direct with --code or --start-only')
+            return PA.pair_lan_direct(host=getattr(args, 'host', None))
         if code:
             pending = PA.load_pending_pair(clear=True)
             if pending is None:
                 raise PA.AudioBridgeError('No pending LAN pairing found or code expired; run without --code first.')
             return PA.pair_lan_finish(pending, code)
         pending = PA.pair_lan_start(host=getattr(args, 'host', None))
-        if getattr(args, 'start_only', False):
+        if start_only:
             PA.save_pending_pair(pending)
             decl = pending['hello'].get('declared') or {}
             return {
@@ -2987,7 +3502,10 @@ def cmd_audio_pair(args):
                 'relay_url': pending['url'],
                 'app_version': decl.get('app_version'),
                 'capabilities': decl.get('capabilities', []),
+                'direct_sync': bool(pending.get('direct_sync')),
             }
+        if pending.get('direct_sync'):
+            sys.stderr.write('Direct Sync enabled on device (next time you can use --direct).\n')
         sys.stderr.write('Code affiche sur OpenBridge Companion (%s) : ' % pending['url'])
         sys.stderr.flush()
         entered = sys.stdin.readline().strip()
@@ -3085,6 +3603,7 @@ def build_parser():
         if sub_name == 'pair':
             p.add_argument('--code', default=None, help='6-digit pairing code shown on phone after --start-only')
             p.add_argument('--start-only', action='store_true', help='show code on phone and save pending pairing for 120 s')
+            p.add_argument('--direct', action='store_true', help='Pair directly without typing a code (requires prior pairing + direct sync enabled on device)')
         elif sub_name == 'bt-scan':
             p.add_argument('--seconds', type=int, default=8, help='scan duration 1-15 s')
         elif sub_name == 'bt-connect':
@@ -3195,6 +3714,10 @@ def build_parser():
     ha_say.add_argument('--intent-model', dest='intent_model', default='openbridge-intent:latest',
                         help="Ollama model that understands OpenBridge commands (default: OpenBridge's own model)")
     ha_say.add_argument('--endpoint', default='http://127.0.0.1:11434')
+    ha_say.add_argument('--no-context', action='store_true',
+                        help='ignore saved HA conversation context for this turn')
+    ha_say.add_argument('--reset-context', action='store_true',
+                        help='clear saved HA conversation context before understanding')
     ha_soak = leaf(ha_subs, 'soak', cmd_ha_soak, 'ha soak')
     ha_soak.add_argument('--cycles', type=int, default=3)
     ha_soak.add_argument('--seed', type=int, default=7)
@@ -3272,6 +3795,13 @@ def build_parser():
     ask_parser.add_argument('text')
     ask_parser.add_argument('--prior', default=None,
                             help='follow-up turn: prior resolved intent JSON file')
+    for _act in ask_parser._actions:
+        if '--session' in _act.option_strings:
+            _act.help = "conversation session id for follow-up context (default: 'default')"
+    ask_parser.add_argument('--no-context', action='store_true',
+                            help='ignore saved conversation context for this turn')
+    ask_parser.add_argument('--reset-context', action='store_true',
+                            help='clear saved conversation context before parsing')
 
     caps = subs.add_parser('capabilities')
     cap_subs = caps.add_subparsers(dest='capabilities_command')

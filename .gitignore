@@ -3,6 +3,12 @@ __pycache__/
 .venv/
 .env
 .env.*
+.neon_artifacts/
+
+# Local voice recordings and scratch phrase lists (developer benchmarks/training only)
+tests/voice/corpus_audio_fr/
+tests/voice/corpus_finetune/
+dev/ft_phrases.json
 artifacts/
 dist/
 *.log

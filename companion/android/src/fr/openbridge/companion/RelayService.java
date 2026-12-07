@@ -55,13 +55,15 @@ public class RelayService extends Service {
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent == null && BgPrefs.get(this, BgPrefs.KEY_USER_QUIT, false)) {
-            stopSelf();
-            return START_NOT_STICKY;
-        }
         String action = intent == null ? "" : intent.getAction();
         if (ACTION_QUIT.equals(action)) {
             CompanionExit.quitAll(this);
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        if (!ACTION_START.equals(action) && BgPrefs.get(this, BgPrefs.KEY_USER_QUIT, false)) {
+            stopSelf();
             return START_NOT_STICKY;
         }
         if (ACTION_STOP.equals(action)) {
@@ -194,7 +196,7 @@ public class RelayService extends Service {
 
     @Override public void onDestroy() {
         releaseRelayLocks();
-        try { RelayServer.get(this, null).stop(); } catch (Exception ignored) { }
+        try { RelayServer.stopIfCreated(); } catch (Exception ignored) { }
         super.onDestroy();
     }
 }

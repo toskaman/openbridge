@@ -27,16 +27,42 @@ STOP = {'le', 'la', 'les', 'l', 'du', 'de', 'des', 'd', 'the', 'a', 'an', 'mon',
 
 # (verb words) -> order. Longest phrases first so "turn on" wins over "turn".
 VERBS = [
-    ('on', ('allume', 'allumer', 'allumes', 'active', 'activer', 'demarre', 'demarrer', 'demarres', 'lance', 'lancer',
-            'mets en marche', 'met en marche', 'reveille', 'reveiller', 'turn on', 'switch on', 'power on', 'start',
-            'wake up', 'wake', 'enable', 'boot')),
-    ('off', ('eteins', 'eteindre', 'eteint', 'coupe', 'couper', 'desactive', 'desactiver', 'arrete', 'arreter',
-             'stoppe', 'turn off', 'switch off', 'power off', 'shut down', 'shutdown', 'stop', 'disable',
+    ('on', ('allume', 'allumer', 'allumes', 'allumez', 'active', 'activer', 'demarre', 'demarrer', 'demarres', 'lance',
+            'lancer', 'mets en marche', 'met en marche', 'reveille', 'reveiller', 'turn on', 'switch on', 'power on',
+            'start', 'wake up', 'wake', 'enable', 'boot')),
+    ('off', ('eteins', 'eteindre', 'eteint', 'eteignez', 'coupe', 'couper', 'coupes', 'coupez', 'desactive',
+             'desactiver', 'arrete', 'arreter', 'stoppe', 'stopper', 'turn off', 'switch off', 'power off',
+             'shut down', 'shutdown', 'stop', 'disable',
              # 'etein': observed STT truncation of eteins/eteint (whisper-tiny-fr3, 02.wav); not a French word.
              'etein')),
-    ('open', ('ouvre', 'ouvrir', 'open')),
-    ('close', ('ferme', 'fermer', 'close')),
+    ('open', ('ouvre', 'ouvrir', 'ouvres', 'ouvrez', 'open')),
+    ('close', ('ferme', 'fermer', 'fermes', 'fermez', 'close')),
 ]
+
+CATEGORY_NOUNS = {
+    'lumiere': 'light', 'lumieres': 'light', 'lampe': 'light', 'lampes': 'light',
+    'ampoule': 'light', 'ampoules': 'light', 'eclairage': 'light', 'plafonnier': 'light',
+    'light': 'light', 'lights': 'light', 'lamp': 'light', 'lamps': 'light',
+    'volet': 'cover', 'volets': 'cover', 'store': 'cover', 'stores': 'cover',
+    'rideau': 'cover', 'rideaux': 'cover', 'blind': 'cover', 'blinds': 'cover',
+    'shutter': 'cover', 'shutters': 'cover', 'curtain': 'cover', 'curtains': 'cover',
+    'prise': 'plug', 'prises': 'plug', 'multiprise': 'plug', 'plug': 'plug', 'plugs': 'plug',
+    'tele': 'tv', 'television': 'tv', 'tv': 'tv',
+    'ventilateur': 'fan', 'ventilateurs': 'fan', 'ventilo': 'fan', 'fan': 'fan', 'fans': 'fan',
+    'aspirateur': 'vacuum', 'robot': 'vacuum', 'vacuum': 'vacuum',
+    'chauffage': 'thermostat', 'radiateur': 'thermostat', 'radiateurs': 'thermostat',
+    'thermostat': 'thermostat', 'clim': 'thermostat', 'climatisation': 'thermostat',
+    'heating': 'thermostat', 'heater': 'thermostat',
+    'serrure': 'lock', 'porte': 'lock', 'lock': 'lock',
+    'enceinte': 'media_player', 'speaker': 'media_player',
+}
+ALL_QUANTIFIERS = {'tous', 'toutes', 'tout', 'all', 'every'}
+_CANDIDATE_FILLERS = {'dans', 'in', 'en', 'sur', 'at', 'of', 'for', 'pour', 'il', 'te', 'plait', 'vous',
+                      'my', 'your', 'mon', 'ma', 'mes', 'ton', 'ta', 'tes', 'son', 'sa', 'ses',
+                      'le', 'la', 'les', 'l', 'du', 'de', 'des', 'the', 'a', 'an', 'un', 'une'}
+_CANDIDATE_DIRECT_CATEGORIES = frozenset({'light', 'cover', 'plug', 'lock', 'fan', 'appliance'})
+_SWITCHABLE_DOMAINS = ('light', 'switch', 'plug', 'fan', 'media_player', 'appliance',
+                       'input_boolean', 'humidifier', 'climate')
 
 
 class NameError_(ValueError):
@@ -118,8 +144,15 @@ def match_score(alias_tokens, text_tokens):
             if joined == compact and best[0] < 2:
                 best = (2, (i, i + size))
             elif best[0] < 1 and len(compact) >= 5 and not compact.isdigit() and \
+                    abs(len(joined) - len(compact)) <= 1 and \
                     re.findall(r'\d+', joined) == re.findall(r'\d+', compact) and \
-                    _lev(joined, compact) <= (1 if len(compact) < 10 else 2):        # a letter slip, never another number
+                    _lev(joined, compact) <= 1 and not (
+                        len(window) == n and any(
+                            a != w and len(a) == len(w) and len(a) <= 4 and _lev(a, w) <= 1
+                            for a, w in zip(alias_tokens, window))):
+                # One letter slip in a name, never another number and never a different
+                # short word ("van" is not "fan", "lamb" is not "lamp"); a plural or an
+                # inserted letter ("fans"/"fan", "lampe"/"lamp") remains a slip.
                 best = (1, (i, i + size))
     return best
 
@@ -293,15 +326,144 @@ def _ha_domain(d):
     return eid.split('.', 1)[0] if '.' in eid else None
 
 
+def _devices_map(server_or_devices, devices=None):
+    src = devices if devices is not None else server_or_devices
+    if isinstance(src, dict):
+        return src
+    if isinstance(src, (list, tuple)):
+        return {d.get('key') or str(i): d for i, d in enumerate(src) if isinstance(d, dict)}
+    return _registry(src)
+
+
+def _device_category(d):
+    dom = _ha_domain(d)
+    cat = (d.get('category') or '').lower() or None
+    if dom == 'switch' and cat in ('plug', 'light', 'fan', 'appliance'):
+        return cat
+    if dom == 'climate':
+        return 'thermostat'
+    if dom == 'switch':
+        return 'plug'
+    if dom in ('light', 'cover', 'fan', 'media_player', 'lock', 'vacuum'):
+        return dom
+    if cat == 'robot':
+        return 'vacuum'
+    return cat
+
+
+def _strip_verb(tok):
+    verb_phrases = sorted((p.split() for _, ws in VERBS for p in ws), key=len, reverse=True)
+    out = list(tok)
+    for vp in verb_phrases:
+        n = len(vp)
+        for i in range(len(out) - n + 1):
+            if out[i:i + n] == vp:
+                del out[i:i + n]
+                return out
+    return out
+
+
+def _room_token_in(qt, ct):
+    if qt == ct:
+        return True
+    if len(qt) >= 5 and len(ct) >= 5 and not qt.isdigit():
+        return re.findall(r'\d+', qt) == re.findall(r'\d+', ct) and _lev(qt, ct, 1) <= 1
+    return False
+
+
+def _room_phrase_in(phrase, cand_tokens):
+    """The requested room appears as a whole contiguous phrase, not as one of its words.
+
+    "le salon" must not match the "salon tv" room, and "la cuisine" must not match
+    "cuisine arriere": those are different rooms. A one-letter slip is still tolerated
+    per word ("salom" for "salon")."""
+    n = len(phrase)
+    if not n:
+        return False
+    for i in range(len(cand_tokens) - n + 1):
+        if all(_room_token_in(q, c) for q, c in zip(phrase, cand_tokens[i:i + n])):
+            return True
+    return False
+
+
+def _hit_covers_room(span, toks, room):
+    """True when the matched name itself contains the room phrase (so it is not a shorter alias)."""
+    rt = tokens(room)
+    if not span or not rt:
+        return False
+    start, end = span
+    segment = toks[start:end]
+    return any(segment[i:i + len(rt)] == rt for i in range(max(0, len(segment) - len(rt) + 1)))
+
+
+def _has_all_quantifier(text):
+    return bool(set(tokens(text)) & ALL_QUANTIFIERS)
+
+
+def find_candidates(server_or_devices, text, devices=None):
+    """Room + category device candidates for text: [{'device_key', 'label', 'category', 'room', 'score'}], best first."""
+    devs = _devices_map(server_or_devices, devices)
+    if not devs:
+        return []
+    words = [w for w in _strip_verb(tokens(text)) if w not in _CANDIDATE_FILLERS and w not in ALL_QUANTIFIERS]
+    if not words:
+        return []
+    target_cats = {CATEGORY_NOUNS[w] for w in words if w in CATEGORY_NOUNS}
+    if len(target_cats) > 1:
+        return []
+    target_cat = next(iter(target_cats), None)
+    room_tokens = [w for w in words if w not in CATEGORY_NOUNS]
+    if target_cat is None and not room_tokens:
+        return []
+    hits = []
+    for key, d in devs.items():
+        if not isinstance(d, dict):
+            continue
+        dev_cat = _device_category(d)
+        if target_cat is not None and dev_cat != target_cat:
+            continue
+        room_toks = [t for f in (d.get('room'), d.get('area')) if f for t in tokens(f)]
+        label_toks = [t for n in names_of(d) for t in tokens(n)]
+        if room_tokens:
+            if room_toks and _room_phrase_in(room_tokens, room_toks):
+                score = 2
+            elif target_cat is not None and label_toks and _room_phrase_in(room_tokens, label_toks):
+                score = 1
+            else:
+                continue
+        else:
+            score = 1
+        hits.append({
+            'device_key': key,
+            'label': d.get('label') or key,
+            'category': dev_cat,
+            'room': d.get('room') or d.get('area'),
+            'score': score,
+        })
+    hits.sort(key=lambda h: (-h['score'], (h['label'] or '').casefold(), h['device_key']))
+    return hits
+
+
 def action_for(d, order):
     """(skill_id, params) for an order on this device, or (None, why)."""
     dom, cat = _ha_domain(d), d.get('category')
-    if dom in ('light', 'switch', 'fan', 'media_player', 'input_boolean', 'humidifier', 'climate') and order in ('on', 'off'):
-        return ('home.turn_on' if order == 'on' else 'home.turn_off'), {}
-    if dom == 'cover' and order in ('open', 'close', 'off'):
-        return {'open': 'home.cover_open', 'close': 'home.cover_close', 'off': 'home.cover_stop'}[order], {}
-    if cat == 'tv' and order in ('on', 'off'):
-        return ('tv_wake' if order == 'on' else 'tv_sleep'), {}
+    kind = dom or cat
+    if kind == 'cover':
+        if order in ('open', 'close', 'off', 'stop'):
+            return {'open': 'home.cover_open', 'close': 'home.cover_close',
+                    'off': 'home.cover_stop', 'stop': 'home.cover_stop'}[order], {}
+        return None, 'no on/off action for this device'
+    if kind == 'lock':
+        if order == 'close':
+            return 'home.lock', {}
+        return None, 'unlocking is not allowed'
+    if dom in _SWITCHABLE_DOMAINS or (dom is None and cat in ('light', 'plug', 'fan', 'media_player', 'appliance')):
+        if order in ('on', 'open'):
+            return 'home.turn_on', {}
+        if order in ('off', 'close'):
+            return 'home.turn_off', {}
+    if cat == 'tv' and order in ('on', 'open', 'off', 'close'):
+        return ('tv_wake' if order in ('on', 'open') else 'tv_sleep'), {}
     if cat == 'computer' and order == 'on':
         return 'pc.wake', {}
     if cat == 'computer' and order == 'off':
@@ -309,49 +471,131 @@ def action_for(d, order):
     return None, 'no on/off action for this device'
 
 
-def quick_intent(server, text, lang):
-    """Deterministic intent for '<verb> <device name>' orders, or None (other parsers take over)."""
+def _outcome_phrase(order, skill, label, lang):
+    verb = {'on': ('allumer', 'turn on'), 'off': ('éteindre', 'turn off'),
+            'open': ('ouvrir', 'open'), 'close': ('fermer', 'close'),
+            'stop': ('arrêter', 'stop')}.get(order, ('exécuter', 'run'))
+    if skill == 'pc.wake':
+        verb = ('démarrer', 'start')
+    elif skill == 'home.turn_on':
+        verb = ('allumer', 'turn on')
+    elif skill == 'home.turn_off':
+        verb = ('éteindre', 'turn off')
+    elif skill == 'home.cover_stop':
+        verb = ('arrêter', 'stop')
+    elif skill == 'home.lock':
+        verb = ('verrouiller', 'lock')
+    phrase = f"{verb[0] if lang == 'fr' else verb[1]} {label}"
+    return phrase[:1].upper() + phrase[1:]                 # "Démarrer PC1": the name keeps its case
+
+
+def _candidate_rows(devs, keys, order):
+    rows = []
+    for k in keys:
+        d = devs[k]
+        skill, params = action_for(d, order)
+        rows.append({'device_key': k, 'label': d.get('label') or k, 'category': _device_category(d),
+                     'room': d.get('room') or d.get('area'), 'skill_id': skill, 'params': params if skill else {}})
+    return rows
+
+
+def quick_intent(server, text, lang, *, include_candidates=False):
+    """Deterministic intent for '<verb> <device name>' or '<verb> <category> <room>' orders, or None."""
     from src.runtime import intent as I
+    from src.runtime import skills as S
     order = verb_of(text)
     if order is None:
         return None
-    hits = find(server, text)
-    if not hits:
-        return None
     devs = _registry(server)
+    hits = find(server, text)
+    cands = find_candidates(devs, text)
+    if hits and len(cands) == 1 and cands[0].get('score', 0) >= 2:
+        cand = cands[0]
+        _score, hit_key, span = hits[0]
+        if hit_key != cand['device_key']:
+            tt = tokens(text)
+            toks = tt if span and span[1] <= len(tt) else spelled(tt)
+            if not _hit_covers_room(span, toks, cand.get('room')):
+                # "la prise de la chambre d'amis" must not stop at the shorter
+                # "prise de la chambre" alias: the explicit room wins.
+                hits = []
+    if hits:
+        doc = I.new_intent(text, lang)
+        doc['provenance'] = {'parser': 'rules', 'model_id': None}
+        if len(hits) > 1:
+            keys = [k for _, k, _ in hits]
+            labels = sorted(devs[k].get('label') or k for k in keys)[:4]
+            doc['status'] = 'needs_clarification'
+            doc['confidence'] = 0.5
+            doc['clarifying_question'] = ('Lequel : ' if lang == 'fr' else 'Which one: ') + ', '.join(labels) + ' ?'
+            doc['ambiguities'] = ['several devices match that name']
+            if include_candidates:
+                doc['candidates'] = _candidate_rows(devs, keys, order)
+            return doc
+        score, key, span = hits[0]
+        tt = tokens(text)
+        alt = spelled(tt)
+        words = alt if span and span[1] <= len(alt) and len(alt) != len(tt) else tt
+        verbs = {w for _, ws in VERBS for p in ws for w in p.split()}
+        rest = [w for i, w in enumerate(words) if not (span and span[0] <= i < span[1]) and w not in verbs]
+        if len(rest) > 2:
+            return None                    # more than "<verb> <name>": a sentence for the full parser, not a quick order
+        d = devs[key]
+        skill, params = action_for(d, order)
+        label = d.get('label') or key
+        if skill is None:
+            doc['status'] = 'unsupported'
+            doc['ambiguities'] = [f'{label}: {params}']
+            return doc
+        doc.update(status='resolved', skill_id=skill, params=params, confidence=0.97 if score >= 2 else 0.85,
+                   targets=[{'kind': 'device', 'ref': key}],
+                   risk_level=(S.get(skill) or {}).get('risk_level', 'medium'),
+                   outcome=_outcome_phrase(order, skill, label, lang))
+        return doc
+    if not cands:
+        return None
+    # Restrict generic category/room fallback to home switch/cover/lock families with supported actions,
+    # so utterances like "Start my vacuum" keep routing through nl_router/cloud consent cleanly.
+    cands = [
+        c for c in cands
+        if c.get('category') in _CANDIDATE_DIRECT_CATEGORIES
+        and action_for(devs[c['device_key']], order)[0] is not None
+    ]
+    if not cands:
+        return None
     doc = I.new_intent(text, lang)
     doc['provenance'] = {'parser': 'rules', 'model_id': None}
-    if len(hits) > 1:
-        labels = sorted(devs[k].get('label') or k for _, k, _ in hits)[:4]
+    keys = [c['device_key'] for c in cands]
+    if len(keys) > 1:
+        if _has_all_quantifier(text):
+            actions = [action_for(devs[k], order) for k in keys]
+            skills_set = {(s, tuple(sorted(p.items()))) for s, p in actions if s}
+            if all(s for s, _ in actions) and len(skills_set) == 1:
+                skill, params = actions[0]
+                labels = sorted(devs[k].get('label') or k for k in keys)
+                doc.update(status='resolved', skill_id=skill, params=params, confidence=0.9,
+                           targets=[{'kind': 'device', 'ref': k} for k in keys],
+                           risk_level=(S.get(skill) or {}).get('risk_level', 'medium'),
+                           outcome=_outcome_phrase(order, skill, ', '.join(labels[:4]), lang))
+                return doc
+        labels = sorted(devs[k].get('label') or k for k in keys)[:4]
         doc['status'] = 'needs_clarification'
         doc['confidence'] = 0.5
         doc['clarifying_question'] = ('Lequel : ' if lang == 'fr' else 'Which one: ') + ', '.join(labels) + ' ?'
-        doc['ambiguities'] = ['several devices match that name']
+        doc['ambiguities'] = ['several devices match that description']
+        if include_candidates:
+            doc['candidates'] = _candidate_rows(devs, keys, order)
         return doc
-    score, key, span = hits[0]
-    tt = tokens(text)
-    alt = spelled(tt)
-    words = alt if span and span[1] <= len(alt) and len(alt) != len(tt) else tt
-    verbs = {w for _, ws in VERBS for p in ws for w in p.split()}
-    rest = [w for i, w in enumerate(words) if not (span and span[0] <= i < span[1]) and w not in verbs]
-    if len(rest) > 2:
-        return None                    # more than "<verb> <name>": a sentence for the full parser, not a quick order
+    key = keys[0]
     d = devs[key]
     skill, params = action_for(d, order)
     label = d.get('label') or key
     if skill is None:
-        doc['status'] = 'unsupported'
-        doc['ambiguities'] = [f'{label}: {params}']
-        return doc
-    doc.update(status='resolved', skill_id=skill, params=params, confidence=0.97 if score >= 2 else 0.85,
-               targets=[{'kind': 'device', 'ref': key}])
-    from src.runtime import skills as S
-    doc['risk_level'] = (S.get(skill) or {}).get('risk_level', 'medium')
-    verb = {'on': ('allumer', 'turn on'), 'off': ('éteindre', 'turn off'), 'open': ('ouvrir', 'open'), 'close': ('fermer', 'close')}[order]
-    if skill == 'pc.wake':
-        verb = ('démarrer', 'start')
-    phrase = f"{verb[0] if lang == 'fr' else verb[1]} {label}"
-    doc['outcome'] = phrase[:1].upper() + phrase[1:]                 # "Démarrer PC1": the name keeps its case
+        return None
+    doc.update(status='resolved', skill_id=skill, params=params, confidence=0.9,
+               targets=[{'kind': 'device', 'ref': key}],
+               risk_level=(S.get(skill) or {}).get('risk_level', 'medium'),
+               outcome=_outcome_phrase(order, skill, label, lang))
     return doc
 
 

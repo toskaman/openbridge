@@ -426,6 +426,7 @@ FR.put("Uses more battery; keeps the relay reachable with the screen off.", "Con
         FR.put("No BLE", "Pas de BLE");
         FR.put("No Bluetooth adapter on this device.", "Pas d'adaptateur Bluetooth sur cet appareil.");
         FR.put("No answer from the PC — timed out.", "Pas de réponse du PC — délai dépassé.");
+        FR.put("Not confirmed by your PC. Check the device before pressing again.", "Pas encore confirmé par le PC. Vérifiez l'appareil avant de réessayer.");
         FR.put("None", "Aucune");
         FR.put("Not granted yet", "Pas encore accordée");
         FR.put("Not paired", "Non appairé");
@@ -573,5 +574,17 @@ FR.put("Uses more battery; keeps the relay reachable with the screen off.", "Con
 
     private static SharedPreferences prefs(Context c) {
         return c.getApplicationContext().getSharedPreferences("openbridge-ui", Context.MODE_PRIVATE);
+    }
+
+    static {
+        FR.put("Pairing", "Synchronisation");
+        FR.put("Direct sync without code", "Synchronisation directe sans code");
+        FR.put("Sync with OpenBridge in one click without typing a 6-digit code (available after pairing this device at least once).", "Synchroniser avec OpenBridge en un clic sans taper de code à 6 chiffres (disponible après un premier appairage).");
+        FR.put("Allow direct sync without code?", "Autoriser la synchronisation sans code ?");
+        FR.put("Any OpenBridge PC on your local network will be able to pair without typing a code while the app is open on screen. Full PC control still stays off by default.", "Tout PC OpenBridge sur votre réseau local pourra se synchroniser sans code tant que l'app est ouverte à l'écran. Le contrôle complet reste désactivé par défaut.");
+        FR.put("Enable", "Activer");
+        FR.put("Direct sync requested by OpenBridge…", "Synchronisation directe demandée par OpenBridge…");
+        FR.put("Direct sync completed with OpenBridge.", "Synchronisation directe terminée avec OpenBridge.");
+        FR.put("Direct sync enabled: click Sync without code in OpenBridge on your PC.", "Synchro sans code activée : cliquez sur Synchroniser sans code dans OpenBridge sur votre PC.");
     }
 }

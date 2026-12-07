@@ -13,11 +13,46 @@ text off the PC. (The parser label stays "cloud" in intents for compatibility: i
 "the owner's connected provider".)
 """
 import re
+import unicodedata
 
 from src.runtime import intent as I
 from src.runtime import skills as S
 
 _WORD_RX_CACHE = {}
+
+
+def _strip_accents(text):
+    """NFKD-strip Unicode combining marks on letters only.
+
+    Preserves punctuation, path separators, shell metacharacters, and control
+    characters verbatim so intent validation still rejects injection attempts.
+    """
+    out = []
+    for ch in text:
+        if ch.isalpha():
+            out.append(''.join(c for c in unicodedata.normalize('NFKD', ch)
+                               if not unicodedata.combining(c)))
+        elif not unicodedata.combining(ch):
+            out.append(ch)
+    return ''.join(out)
+
+
+def _fold(text):
+    return _strip_accents(text or '').lower()
+
+
+def _fold_targets(targets):
+    if not isinstance(targets, list):
+        return targets
+    out = []
+    for t in targets:
+        if isinstance(t, dict) and isinstance(t.get('ref'), str):
+            nt = dict(t)
+            nt['ref'] = _strip_accents(t['ref'])
+            out.append(nt)
+        else:
+            out.append(t)
+    return out
 
 
 def _word_hit(keyword, hay):
@@ -175,7 +210,47 @@ class PreferredTransport:
         return out
 
 
-def build_prompt(text, lang):
+def _format_devices_hint(devices_hint):
+    if isinstance(devices_hint, str):
+        return devices_hint.strip()
+    if isinstance(devices_hint, dict):
+        items = list(devices_hint.values()) if all(isinstance(v, dict) for v in devices_hint.values()) else [devices_hint]
+    elif isinstance(devices_hint, (list, tuple)):
+        items = list(devices_hint)
+    else:
+        return ''
+    parts = []
+    for d in items[:32]:
+        if isinstance(d, str) and d.strip():
+            parts.append(d.strip())
+        elif isinstance(d, dict):
+            label = (d.get('label') or d.get('name') or d.get('display_name')
+                     or d.get('friendly_name') or d.get('id') or d.get('device_id'))
+            cat = d.get('category') or d.get('device_category') or d.get('type') or d.get('kind')
+            aliases = d.get('aliases') or []
+            if isinstance(aliases, str):
+                aliases = [aliases]
+            if label:
+                desc = str(label)
+                if cat:
+                    desc += f' ({cat})'
+                if aliases:
+                    desc += f' [aliases: {", ".join(str(a) for a in aliases[:4])}]'
+                parts.append(desc)
+    return '; '.join(parts)
+
+
+def _format_context_hint(context_hint):
+    if isinstance(context_hint, str):
+        return context_hint.strip()
+    if isinstance(context_hint, dict):
+        parts = [f'{k}={v}' for k, v in context_hint.items()
+                 if v is not None and v != '' and v != [] and v != {}]
+        return ', '.join(parts)
+    return str(context_hint).strip() if context_hint else ''
+
+
+def build_prompt(text, lang, context_hint=None, devices_hint=None):
     lines = ['You map a user request to ONE registered OpenBridge skill.',
              'Reply with ONLY a JSON object with exactly these keys: outcome (string),',
              'skill_id (string or null), targets (array of {kind, ref}), params (object),',
@@ -211,6 +286,18 @@ def build_prompt(text, lang):
     lines.append('Example: "Book me a flight to Paris" -> {"outcome": "no registered skill books flights", '
                  '"skill_id": null, "targets": [], "params": {}, "confidence": 0.0, '
                  '"ambiguities": [], "clarifying_question": null})')
+    if devices_hint:
+        dev_text = _format_devices_hint(devices_hint)
+        if dev_text:
+            lines.append(f'Available devices: {dev_text}')
+    if context_hint:
+        ctx_text = _format_context_hint(context_hint)
+        if ctx_text:
+            lines.append(
+                f'Conversation context (active device): {ctx_text}. '
+                'Do NOT switch to another device unless the user explicitly names it; '
+                'if the target device is unclear, return skill_id null and ask a clarifying_question.'
+            )
     lines.append(f'User language: {lang}. User request: {text}')
     return '\n'.join(lines)
 
@@ -222,15 +309,15 @@ def _keyword_fallback(text, outcome):
     resolves only on a unique best score, else None (no guessing). Callers must
     label the resolution as deterministic in the ambiguities.
     """
-    hay = f'{text} {outcome or ""}'.lower()
-    scored = sorted(((sum(1 for k in c['keywords'] if _word_hit(k, hay)), c['skill_id'])
+    hay = _fold(f'{text} {outcome or ""}')
+    scored = sorted(((sum(1 for k in c['keywords'] if _word_hit(_fold(k), hay)), c['skill_id'])
                      for c in S.all_skills()), reverse=True)
     if len(scored) > 1 and scored[0][0] > scored[1][0] and scored[0][0] > 0:
         return scored[0][1]
     return None
 
 
-def _fallback_candidate(text, reply, out):
+def _fallback_candidate(text, reply, out, devices=None):
     """Build the deterministic resolution after a model abstention, or None.
 
     Fabric-scoped skills get the virtual target injected when the model supplied
@@ -248,14 +335,14 @@ def _fallback_candidate(text, reply, out):
     try:
         cand = dict(out, status='resolved', skill_id=fb,
                     outcome=str(reply.get('outcome') or text)[:300],
-                    targets=targets,
+                    targets=_fold_targets(targets),
                     params=reply['params'] if isinstance(reply.get('params'), dict) else {},
                     confidence=0.6,
                     ambiguities=['deterministic catalog match after model abstention'])
         S.resolve(fb, cand['params'])
         if I.validate_intent(cand):
             return None
-        return cand
+        return _hesitation_guard(cand, devices=devices)
     except (S.SkillError, ValueError, TypeError, AttributeError):
         return None
 
@@ -271,23 +358,116 @@ _DEVICE_WORDS = {
     'tv': ('tv', 'tele', 'teles', 'television', 'televiseur', 'telly', 'ecran', 'screen', 'volume', 'son', 'sound',
            'youtube', 'netflix', 'prime', 'disney', 'spotify', 'twitch', 'plex', 'vlc', 'kodi', 'canal', 'mycanal', 'app',
            'appli', 'application', 'louder', 'plus', 'moins', 'fort'),
+    'light': ('light', 'lights', 'lamp', 'lamps', 'bulb', 'lumiere', 'lumieres', 'lampe', 'lampes', 'ampoule',
+              'ampoules', 'plafonnier', 'eclairage'),
+    'plug': ('plug', 'plugs', 'socket', 'prise', 'prises', 'multiprise'),
+    'fan': ('fan', 'fans', 'ventilateur', 'ventilo'),
+    'media_player': ('speaker', 'speakers', 'sonos', 'enceinte', 'enceintes', 'player', 'lecteur',
+                     'music', 'musique', 'song', 'songs', 'chanson', 'chansons', 'track', 'tracks',
+                     'piste', 'audio', 'podcast', 'radio', 'media'),
+    'thermostat': ('thermostat', 'heating', 'heater', 'climate', 'ac', 'chauffage', 'radiateur', 'clim', 'climatisation'),
+    'cover': ('cover', 'blind', 'blinds', 'shutter', 'shutters', 'curtain', 'curtains', 'volet', 'volets', 'store',
+              'stores', 'rideau', 'rideaux'),
+    'lock': ('lock', 'door', 'serrure', 'porte', 'verrou'),
+    'computer': ('pc', 'computer', 'laptop', 'desktop', 'ordinateur', 'ordi'),
+    'appliance': ('appliance', 'device', 'appareil'),
 }
-_DEVICE_NAMES = {'vacuum': ('le robot aspirateur', 'the robot vacuum'), 'tv': ('la télé', 'the TV')}
+_DEVICE_NAMES = {
+    'vacuum': ('le robot aspirateur', 'the robot vacuum'),
+    'tv': ('la télé', 'the TV'),
+    'light': ('la lumière', 'the light'),
+    'plug': ('la prise', 'the smart plug'),
+    'fan': ('le ventilateur', 'the fan'),
+    'media_player': ("l'enceinte", 'the speaker'),
+    'thermostat': ('le thermostat', 'the thermostat'),
+    'cover': ('les volets', 'the blinds'),
+    'lock': ('la serrure', 'the lock'),
+    'computer': ("l'ordinateur", 'the computer'),
+    'appliance': ("l'appareil", 'the appliance'),
+}
+_FAMILY_ALIASES = {
+    'vacuum': 'vacuum',
+    'tv': 'tv',
+    'app': 'tv',
+    'light': 'light',
+    'lights': 'light',
+    'lamp': 'light',
+    'plug': 'plug',
+    'plugs': 'plug',
+    'switch': 'plug',
+    'fan': 'fan',
+    'media_player': 'media_player',
+    'speaker': 'media_player',
+    'media': 'media_player',
+    'thermostat': 'thermostat',
+    'climate': 'thermostat',
+    'heater': 'thermostat',
+    'cover': 'cover',
+    'blind': 'cover',
+    'shutter': 'cover',
+    'curtain': 'cover',
+    'lock': 'lock',
+    'computer': 'computer',
+    'pc': 'computer',
+    'appliance': 'appliance',
+}
+_LIVE_STOPWORDS = frozenset({
+    'a', 'an', 'the', 'it', 'its', 'this', 'that', 'these', 'those', 'them', 'they',
+    'me', 'my', 'mine', 'you', 'your', 'he', 'she', 'we', 'our', 'all', 'one', 'some',
+    'to', 'of', 'in', 'on', 'off', 'up', 'down', 'at', 'by', 'for', 'from', 'with',
+    'is', 'are', 'be', 'do', 'does', 'can', 'please', 'now', 'here', 'there',
+    'turn', 'switch', 'set', 'start', 'stop', 'open', 'close', 'pause', 'resume',
+    'le', 'la', 'les', 'un', 'une', 'des', 'du', 'de', 'd', 'l', 'au', 'aux',
+    'ce', 'cet', 'cette', 'ces', 'ca', 'cela', 'mon', 'ma', 'mes', 'ton', 'ta', 'tes',
+    'son', 'sa', 'ses', 'notre', 'nos', 'votre', 'vos', 'leur', 'leurs',
+    'il', 'elle', 'ils', 'elles', 'on', 'je', 'tu', 'nous', 'vous', 'moi', 'toi', 'lui',
+    'en', 'y', 'et', 'ou', 'dans', 'sur', 'sous', 'pour', 'par', 'avec', 'sans',
+    'tout', 'tous', 'toute', 'toutes', 'est', 'sont', 'svp', 'stp', 'merci',
+    'allume', 'eteins', 'ouvre', 'ferme', 'lance', 'arrete', 'mets', 'coupe',
+})
+
+
+def _skill_families(sid):
+    if not isinstance(sid, str) or not sid:
+        return ()
+    fams = []
+    s_low = sid.lower()
+    if s_low.startswith(('media_player.', 'media_player_')):
+        fams.append('media_player')
+    else:
+        head = re.split(r'[._]', s_low, maxsplit=1)[0]
+        if head in _FAMILY_ALIASES:
+            fams.append(_FAMILY_ALIASES[head])
+    skill = S.get(sid)
+    if isinstance(skill, dict):
+        for t in skill.get('targets') or ():
+            if isinstance(t, str):
+                fam = _FAMILY_ALIASES.get(t.lower())
+                if fam and fam not in fams:
+                    fams.append(fam)
+    return tuple(fams)
 
 
 def _skill_family(sid):
-    if sid.startswith('vacuum.'):
-        return 'vacuum'
-    if sid.startswith(('tv_', 'app_')):
-        return 'tv'
-    return None
+    fams = _skill_families(sid)
+    if not fams:
+        return None
+    if len(fams) == 1:
+        return fams[0]
+    s_low = sid.lower()
+    if s_low.startswith(('media_player.', 'media_player_')):
+        return 'media_player'
+    head = re.split(r'[._]', s_low, maxsplit=1)[0]
+    if head in _FAMILY_ALIASES:
+        return _FAMILY_ALIASES[head]
+    return 'appliance'
 
 
 def mentions_device(family, text):
     import difflib
     from src.ai.voice_normalize import fold
     toks = fold(text).split()
-    words = _DEVICE_WORDS[family]
+    words = _DEVICE_WORDS.get(family, ())
     for t in toks + [a + b for a, b in zip(toks, toks[1:])]:
         for w in words:
             if t == w or (len(w) >= 4 and len(t) >= 4 and difflib.SequenceMatcher(None, t, w).ratio() >= 0.8):
@@ -295,15 +475,113 @@ def mentions_device(family, text):
     return False
 
 
-def _hesitation_guard(resolved):
+def _iter_devices(devices):
+    if not devices:
+        return ()
+    if isinstance(devices, dict):
+        if any(k in devices for k in ('label', 'name', 'display_name', 'friendly_name', 'aliases', 'alias')):
+            return (devices,)
+        return tuple(v for v in devices.values() if isinstance(v, dict))
+    if isinstance(devices, (list, tuple, set)):
+        return tuple(d for d in devices if isinstance(d, dict))
+    return ()
+
+
+def _device_categories(dev):
+    cats = set()
+    for k in ('category', 'device_category', 'type', 'device_type', 'kind', 'domain', 'family', 'role'):
+        v = dev.get(k)
+        if isinstance(v, str) and v.strip():
+            c = _fold(v).strip()
+            cats.add(c)
+            if c in _FAMILY_ALIASES:
+                cats.add(_FAMILY_ALIASES[c])
+    for k in ('categories', 'targets', 'tags'):
+        vs = dev.get(k)
+        if isinstance(vs, (list, tuple, set)):
+            for v in vs:
+                if isinstance(v, str) and v.strip():
+                    c = _fold(v).strip()
+                    cats.add(c)
+                    if c in _FAMILY_ALIASES:
+                        cats.add(_FAMILY_ALIASES[c])
+    return cats
+
+
+def _device_labels(dev):
+    names = []
+    for k in ('label', 'name', 'display_name', 'friendly_name'):
+        v = dev.get(k)
+        if isinstance(v, str) and v.strip():
+            names.append(v)
+    for k in ('aliases', 'alias'):
+        v = dev.get(k)
+        if isinstance(v, str) and v.strip():
+            names.append(v)
+        elif isinstance(v, (list, tuple, set)):
+            for item in v:
+                if isinstance(item, str) and item.strip():
+                    names.append(item)
+    return names
+
+
+def _skill_target_categories(sid, fams):
+    cats = set(fams)
+    skill = S.get(sid)
+    if isinstance(skill, dict):
+        for t in skill.get('targets') or ():
+            if isinstance(t, str) and t.strip():
+                c = _fold(t).strip()
+                cats.add(c)
+                if c in _FAMILY_ALIASES:
+                    cats.add(_FAMILY_ALIASES[c])
+    return cats
+
+
+def _mentions_live_device(sid, fams, text, devices):
+    utt_toks = re.findall(r'[a-z0-9]+', _fold(text))
+    if not utt_toks:
+        return False
+    utt_norm = ' ' + ' '.join(utt_toks) + ' '
+    skill_cats = _skill_target_categories(sid, fams)
+    if not skill_cats:
+        return False
+    for dev in _iter_devices(devices):
+        if not (_device_categories(dev) & skill_cats):
+            continue
+        for raw_name in _device_labels(dev):
+            toks = re.findall(r'[a-z0-9]+', _fold(raw_name))
+            while toks and toks[0] in _LIVE_STOPWORDS:
+                toks = toks[1:]
+            while toks and toks[-1] in _LIVE_STOPWORDS:
+                toks = toks[:-1]
+            if not toks:
+                continue
+            if len(toks) == 1 and (len(toks[0]) < 2 or toks[0] in _LIVE_STOPWORDS):
+                continue
+            if all(t in _LIVE_STOPWORDS or len(t) < 2 for t in toks):
+                continue
+            if (' ' + ' '.join(toks) + ' ') in utt_norm:
+                return True
+    return False
+
+
+def _hesitation_guard(resolved, devices=None):
     """A resolved fixed-device skill whose request never names the device becomes a question, never an action.
 
     Fresh requests only: a follow-up ("pause it") takes its device from the conversation (nl_followup)."""
     if resolved.get('status') != 'resolved':
         return resolved
-    fam = _skill_family(resolved.get('skill_id') or '')
-    if fam is None or mentions_device(fam, resolved.get('raw_text') or ''):
+    sid = resolved.get('skill_id') or ''
+    fams = _skill_families(sid)
+    if not fams:
         return resolved
+    raw_text = resolved.get('raw_text') or ''
+    if any(mentions_device(f, raw_text) for f in fams):
+        return resolved
+    if devices and _mentions_live_device(sid, fams, raw_text, devices):
+        return resolved
+    fam = _skill_family(sid) or fams[0]
     fr = resolved.get('lang') == 'fr'
     name = _DEVICE_NAMES[fam][0 if fr else 1]
     q = ('Vous parlez de %s ? Votre demande ne le mentionne pas : dites-le pour que je continue.' % name) if fr \
@@ -312,7 +590,7 @@ def _hesitation_guard(resolved):
                 ambiguities=['device not mentioned: %s (model proposed %s)' % (fam, resolved['skill_id'])])
 
 
-def _interpret(doc, reply, parser, model_id):
+def _interpret(doc, reply, parser, model_id, devices=None):
     doc = dict(doc, provenance={'parser': parser, 'model_id': model_id})
     if (not isinstance(reply, dict) or set(reply) !=
             {'outcome', 'skill_id', 'targets', 'params', 'confidence',
@@ -339,9 +617,10 @@ def _interpret(doc, reply, parser, model_id):
     if not isinstance(tg, list) or len(tg) > 8 or not isinstance(amb, list):
         return dict(doc, status='escalation_required',
                     ambiguities=['model reply shape invalid'])
+    folded_tg = _fold_targets(tg)
     try:
         resolved = dict(doc, status='resolved', outcome=str(reply['outcome'])[:300],
-                        skill_id=sid, targets=reply['targets'], params=reply['params'],
+                        skill_id=sid, targets=folded_tg, params=reply['params'],
                         confidence=float(conf),
                         ambiguities=[str(a)[:200] for a in reply['ambiguities']][:8])
         S.resolve(sid, reply['params'] if isinstance(reply['params'], dict) else {'!': 1})
@@ -391,11 +670,15 @@ class CustomIntentTransport:
 
 
 def parse(text, lang, quality, local_transport, cloud_transport=None,
-          medium_transport=None, cloud_allowed=False, before_cloud=None):
+          medium_transport=None, cloud_allowed=False, before_cloud=None,
+          devices=None, context_hint=None):
     doc = I.new_intent(text, lang)
     if quality not in ('low', 'medium', 'high', 'auto'):
         raise ValueError('quality must be low|medium|high|auto')
-    prompt = build_prompt(text, lang)
+    if context_hint is not None or devices:
+        prompt = build_prompt(text, lang, context_hint=context_hint, devices_hint=devices)
+    else:
+        prompt = build_prompt(text, lang)
     plan = {'low': [('low', local_transport, 'local')],
             'medium': [('medium', medium_transport, 'local')],
             'high': [('high', cloud_transport, 'cloud')],
@@ -427,10 +710,14 @@ def parse(text, lang, quality, local_transport, cloud_transport=None,
             return dict(doc, status='escalation_required', ambiguities=[str(e)])
         if reply is skip:
             continue
-        out = _hesitation_guard(_interpret(doc, reply, parser, getattr(transport, 'answered_by', None)
-                                           or (TIERS[tier][0] if tier in TIERS else getattr(transport, 'model_id', None))))
+        out = _hesitation_guard(
+            _interpret(doc, reply, parser,
+                       getattr(transport, 'answered_by', None)
+                       or (TIERS[tier][0] if tier in TIERS else getattr(transport, 'model_id', None)),
+                       devices=devices),
+            devices=devices)
         if out['status'] == 'unsupported' and 'no registered skill matches' in out['ambiguities']:
-            cand = _fallback_candidate(text, reply, out)
+            cand = _fallback_candidate(text, reply, out, devices=devices)
             if cand is not None:
                 return cand
         if out['status'] in ('resolved', 'unsupported', 'needs_clarification'):
@@ -452,9 +739,12 @@ def parse(text, lang, quality, local_transport, cloud_transport=None,
             except TransportError:
                 pass
             else:
-                out = _hesitation_guard(_interpret(doc, reply, 'cloud', getattr(cloud_transport, 'model_id', None)))
+                out = _hesitation_guard(
+                    _interpret(doc, reply, 'cloud', getattr(cloud_transport, 'model_id', None),
+                               devices=devices),
+                    devices=devices)
                 if out['status'] == 'unsupported' and 'no registered skill matches' in out['ambiguities']:
-                    cand = _fallback_candidate(text, reply, out)
+                    cand = _fallback_candidate(text, reply, out, devices=devices)
                     if cand is not None:
                         return cand
                 if out['status'] in ('resolved', 'unsupported', 'needs_clarification'):

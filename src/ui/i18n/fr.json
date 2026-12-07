@@ -505,7 +505,7 @@
 "English": "English",
 "Français": "Français",
 "Tell your devices what you want. Meta AI will find or learn a way.": "Dites à vos appareils ce que vous voulez. Meta AI trouvera ou apprendra comment faire.",
-"What should your devices do? e.g. Start my vacuum": "Que doivent faire vos appareils ? ex. Lance l'aspirateur",
+"Try: Start my vacuum": "Essayez : lance l'aspirateur",
 "I allow my connected AI for this request (kill switch on; OpenBridge bills nothing).": "J'autorise mon IA connectée pour cette demande (coupure possible ; OpenBridge ne facture rien).",
 "Your connected AI runs outside this PC: consent is required for Pro.": "Votre IA connectée tourne hors de ce PC : un accord est requis pour Pro.",
 "Understanding request": "Compréhension de la demande",
@@ -1273,6 +1273,74 @@
 [
 "Install page blocked: (.+)",
 "Page d’installation bloquée : $1"
+],
+[
+"Direct sync \\(no code\\)",
+"Synchronisation directe (sans code)"
+],
+[
+"Direct syncing with the Companion…",
+"Synchronisation directe avec le Companion…"
+],
+[
+"Direct sync is off on the device\\. Enable \"Direct sync without code\" in the Companion app, or use a code / QR\\.",
+"La synchronisation directe est désactivée sur l’appareil. Activez « Synchronisation directe sans code » dans l’application Companion, ou utilisez un code / QR."
+],
+[
+"Companion direct sync",
+"Synchronisation directe du Companion"
+],
+[
+"This option appears only after you sync a Companion device for the first time\\. Enable \"Direct sync without code\" in the Companion app to re-sync without typing a 6-digit code\\.",
+"Cette option n’apparaît qu’après la première synchronisation d’un appareil Companion. Activez « Synchronisation directe sans code » dans l’application Companion pour resynchroniser sans saisir de code à 6 chiffres."
+],
+[
+"Prefer direct sync without code",
+"Préférer la synchronisation directe sans code"
+],
+[
+"Once enabled in the Companion app, re-syncing skips typing a 6-digit code\\.",
+"Une fois activée dans l’application Companion, la resynchronisation évite de saisir un code à 6 chiffres."
+],
+[
+"Direct sync will be used by default when available on the device\\.",
+"La synchronisation directe sera utilisée par défaut lorsqu’elle est disponible sur l’appareil."
+],
+[
+"Standard QR / 6-digit code pairing will be used by default\\.",
+"L’appairage standard par QR code ou code à 6 chiffres sera utilisé par défaut."
+],
+[
+"Companion device",
+"Appareil Companion"
+],
+[
+"Companion paired",
+"Companion appairé"
+],
+[
+"Companion unpaired",
+"Companion non appairé"
+],
+[
+"Direct sync on",
+"Synchro directe activée"
+],
+[
+"Direct sync off",
+"Synchro directe désactivée"
+],
+[
+"Direct sync status unknown",
+"État de la synchro directe inconnu"
+],
+[
+"Direct sync failed \\((.+)\\)\\. Use a code or QR instead\\.",
+"Échec de la synchronisation directe ($1). Utilisez plutôt un code ou un QR code."
+],
+[
+"Direct sync failed\\. Use a code or QR instead\\.",
+"Échec de la synchronisation directe. Utilisez plutôt un code ou un QR code."
 ]
 ]
 }

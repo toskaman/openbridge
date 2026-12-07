@@ -104,7 +104,9 @@ final class PhoneSensors {
         set.removeIf(x -> x.startsWith(address + "|"));
         set.add(address + "|" + kind + "|" + name.replace("|", " "));
         prefs.edit().putStringSet("devices", set).apply();
-        if (running) handler.post(() -> connect(address, kind, name));
+        synchronized (this) {
+            if (running && handler != null) handler.post(() -> connect(address, kind, name));
+        }
     }
     void forget(String address) {
         Set<String> set = new HashSet<>(prefs.getStringSet("devices", new HashSet<>()));
@@ -130,21 +132,31 @@ final class PhoneSensors {
         if (running) return;
         running = true;
         final boolean gpsOk = allowGps;
-        thread = new HandlerThread("phone-sensors");
-        thread.start();
-        handler = new Handler(thread.getLooper());
-        handler.post(() -> {
-            if (gpsOk && locationPermission()) {
-                LocationManager lm = (LocationManager) ctx.getSystemService(Context.LOCATION_SERVICE);
-                try { if (lm != null) lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, gps, thread.getLooper()); } catch (Exception e) { Diag.log("GPS: " + e.getMessage()); }
+        final HandlerThread t = new HandlerThread("phone-sensors");
+        t.start();
+        final Handler h = new Handler(t.getLooper());
+        thread = t;
+        handler = h;
+        h.post(() -> {
+            if (!running) return;
+            synchronized (PhoneSensors.this) {
+                if (!running || thread != t) return;
+                if (gpsOk && locationPermission()) {
+                    LocationManager lm = (LocationManager) ctx.getSystemService(Context.LOCATION_SERVICE);
+                    try { if (lm != null) lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, gps, t.getLooper()); } catch (Exception e) { Diag.log("GPS: " + e.getMessage()); }
+                }
+                SensorManager sm = (SensorManager) ctx.getSystemService(Context.SENSOR_SERVICE);
+                if (sm != null) {
+                    Sensor rv = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR), acc = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+                    if (rv != null) sm.registerListener(motion, rv, SensorManager.SENSOR_DELAY_UI, h);
+                    if (acc != null) sm.registerListener(motion, acc, SensorManager.SENSOR_DELAY_GAME, h);
+                }
             }
-            SensorManager sm = (SensorManager) ctx.getSystemService(Context.SENSOR_SERVICE);
-            if (sm != null) {
-                Sensor rv = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR), acc = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
-                if (rv != null) sm.registerListener(motion, rv, SensorManager.SENSOR_DELAY_UI, handler);
-                if (acc != null) sm.registerListener(motion, acc, SensorManager.SENSOR_DELAY_GAME, handler);
+            for (Map.Entry<String, String> e : saved().entrySet()) {
+                if (!running) return;
+                String[] kn = e.getValue().split("\\|", 2);
+                connect(e.getKey(), kn[0], kn[1]);
             }
-            for (Map.Entry<String, String> e : saved().entrySet()) { String[] kn = e.getValue().split("\\|", 2); connect(e.getKey(), kn[0], kn[1]); }
         });
         Diag.log("phone sensors started");
     }
@@ -158,7 +170,14 @@ final class PhoneSensors {
         SensorManager sm = (SensorManager) ctx.getSystemService(Context.SENSOR_SERVICE);
         if (sm != null) sm.unregisterListener(motion);
         synchronized (gatts) { for (BluetoothGatt g : gatts.values()) closeGatt(g); gatts.clear(); }
-        thread.quitSafely();
+        if (handler != null) {
+            handler.removeCallbacksAndMessages(null);
+            handler = null;
+        }
+        if (thread != null) {
+            thread.quitSafely();
+            thread = null;
+        }
         Diag.log("phone sensors stopped");
     }
 
@@ -221,11 +240,11 @@ final class PhoneSensors {
 
     @SuppressLint("MissingPermission")
     private void connect(String address, String kind, String name) {
-        if (!blePermission() || !KINDS.containsKey(kind)) return;
+        if (!running || !blePermission() || !KINDS.containsKey(kind)) return;
         BluetoothManager m = (BluetoothManager) ctx.getSystemService(Context.BLUETOOTH_SERVICE);
         BluetoothAdapter a = m == null ? null : m.getAdapter();
         if (a == null || !a.isEnabled() || !BluetoothAdapter.checkBluetoothAddress(address)) return;
-        synchronized (gatts) { if (gatts.containsKey(address)) return; }
+        synchronized (gatts) { if (!running || gatts.containsKey(address)) return; }
         BluetoothDevice d = a.getRemoteDevice(address);
         final UUID[] k = KINDS.get(kind);
         BluetoothGatt g = d.connectGatt(ctx, true, new BluetoothGattCallback() {
@@ -250,7 +269,11 @@ final class PhoneSensors {
             @Override public void onCharacteristicChanged(BluetoothGatt gt, BluetoothGattCharacteristic c) { reading(kind, name, c.getValue()); }
             @Override public void onCharacteristicChanged(BluetoothGatt gt, BluetoothGattCharacteristic c, byte[] v) { reading(kind, name, v); }
         }, BluetoothDevice.TRANSPORT_LE);
-        synchronized (gatts) { gatts.put(address, g); }
+        if (g == null) return;
+        synchronized (gatts) {
+            if (!running) { closeGatt(g); return; }
+            gatts.put(address, g);
+        }
     }
 
     @SuppressLint("MissingPermission")

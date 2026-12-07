@@ -357,7 +357,8 @@ class DelayedAckTests(unittest.TestCase):
         companion.press(cid, request_id=rid)  # device retries the unacked press
         rc.poll_once()
         self.assertEqual(len(calls), 1)  # never dispatched twice
-        self.assertIn('already done', companion.results[-1]['text'])
+        self.assertTrue(any(r['request_id'] == rid and r['state'] == 'EXECUTED'
+                            for r in companion.results))  # the original success is retried
         self.assertEqual(rc.state()['history'][-1]['state'], 'DUPLICATE')
 
     def test_transient_poll_failure_retains_device_queue(self):
@@ -537,14 +538,16 @@ class InvalidRevokedGrantTests(unittest.TestCase):
         cid1 = _grant_vol(keys, rc)
         rc.set_controls({'relay_id': 'r-watch', 'controls': [], 'consent': True})  # owner revokes
         companion.press(cid1, request_id=_rid(2501))  # stale on-device button
-        self.assertEqual(rc.poll_once(), 0)
+        self.assertEqual(rc.poll_once(), 1)  # the watch fetches it and explicitly refuses it
         self.assertEqual(calls, [])
+        self.assertEqual([h['state'] for h in rc.state()['history']], ['REVOKED'])
         cid2 = _grant_vol(keys, rc)  # re-grant mints a new generation id
         self.assertNotEqual(cid1, cid2)
         companion.press(cid1, request_id=_rid(2502))  # replay of the revoked id
-        self.assertEqual(rc.poll_once(), 0)
+        self.assertEqual(rc.poll_once(), 1)  # the stale press is explicitly refused, not dropped
         self.assertEqual(calls, [])
-        self.assertEqual(rc.state()['history'], [])  # dropped before dispatch, never recorded
+        self.assertEqual([h['state'] for h in rc.state()['history']], ['REVOKED', 'REVOKED'])
+        self.assertEqual([r['state'] for r in companion.results], ['REVOKED', 'REVOKED'])
         clock.t += 1
         companion.press(cid2, request_id=_rid(2503))
         self.assertEqual(rc.poll_once(), 1)

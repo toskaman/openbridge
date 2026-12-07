@@ -4,9 +4,9 @@
 
 | Operation | Attempted | OK / Verified | p50 (ms) | p95 (ms) | max (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| reads (`facts`) | 50 | 50/50 | 0.003 | 0.004 | 0.019 |
-| writes (`set_reversible`) | 50 | 50/50 verified | 0.004 | 0.008 | - |
-| undo (`undo`) | 50 | 50/50 exact | 0.002 | 0.004 | - |
+| reads (`facts`) | 50 | 50/50 | 0.006 | 0.014 | 0.030 |
+| writes (`set_reversible`) | 50 | 50/50 verified | 0.006 | 0.010 | - |
+| undo (`undo`) | 50 | 50/50 exact | 0.003 | 0.005 | - |
 | commands (executed, not verified) | 5 | 5/5 | - | - | - |
 
 | Summary | Value |
@@ -16,7 +16,7 @@
 | Refusals | 9/9 correct |
 | Honesty | `pass` (a device that ignores a write is never reported done) |
 
-Provenance: local run | commit `ad7afa5` | 2026-12-06T14:25:43Z
+Provenance: local run | commit `52120dd` | 2026-12-06T14:26:43Z
 
 ## Real hardware
 

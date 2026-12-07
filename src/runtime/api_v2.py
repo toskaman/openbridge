@@ -29,6 +29,7 @@ GET_ROUTES = ('/api/v2/ai/providers', '/api/v2/hardware/facts', '/api/v2/permiss
               '/api/v2/onboarding',
               '/api/v2/onboarding/install-portal',
               '/api/v2/command/tiers',
+              '/api/v2/command/context',
               '/api/v2/companion/commands',
               '/api/v2/capabilities/explore',
               '/api/v2/capabilities/layouts',
@@ -58,7 +59,8 @@ POST_ROUTES = ('/api/v2/ai/providers', '/api/v2/ai/providers/test', '/api/v2/ai/
  '/api/v2/library/approve', '/api/v2/library/run', '/api/v2/library/enable', '/api/v2/library/remove',
  '/api/v2/remote_controls/skills',
  '/api/v2/voice/oracle', '/api/v2/companion_modules', '/api/v2/engo_watch_controls', '/api/v2/crowpanel/ask', '/api/v2/crowpanel/execute',
- '/api/v2/audio/bt-scan', '/api/v2/audio/bt-connect', '/api/v2/audio/stream/start', '/api/v2/audio/stream/stop')
+ '/api/v2/audio/bt-scan', '/api/v2/audio/bt-connect', '/api/v2/audio/stream/start', '/api/v2/audio/stream/stop',
+ '/api/v2/command/context/reset')
 
 
 import threading
@@ -508,6 +510,10 @@ def get(server, path, query):
     if path == '/api/v2/command/tiers':
         from src.runtime import command as cmd
         return 200, cmd.tiers(server)
+    if path == '/api/v2/command/context':
+        from src.runtime import command as cmd
+        sid = (q.get('session_id') or ['default'])[0] or 'default'
+        return 200, cmd.get_context(server, session_id=sid)
     if path == '/api/v2/companion/commands':
         from src.runtime.companion_commands import companion_commands
         cc = companion_commands(server)
@@ -837,13 +843,45 @@ def voice(server, path, body):
         return 200, answer_data
 
     if path == '/api/v2/voice/intent':
-        if set(body) - {'text', 'lang'} or 'text' not in body:
-            return 400, {'error': 'text plus optional lang'}
+        if set(body) - {'text', 'lang', 'session_id', 'reset_context'} or 'text' not in body:
+            return 400, {'error': 'text plus optional lang, session_id, reset_context'}
+        from src.runtime import conversation_context as CC
         hint = body.get('lang')
         hint = hint if hint in ('fr', 'en') else None
         snap = server.fabric_snapshot or {'devices': []}
-        return 200, voice_intent.compile_intent(body['text'], [{'key': d['key'], 'category': d['category']} for d in snap['devices']],
-                                                lang_hint=hint)
+        raw_devs = snap.get('devices')
+        snap_devs = list(raw_devs.values()) if isinstance(raw_devs, dict) else list(raw_devs or ())
+        store = CC.for_server(server)
+        sid = body.get('session_id') or CC.DEFAULT_SESSION_ID
+        if body.get('reset_context'):
+            store.clear(sid)
+        active = (store.summary(sid) or {}).get('active')
+        prior_device = (
+            {'key': active['device_key'], 'category': active.get('category'), 'label': active.get('label')}
+            if isinstance(active, dict) and active.get('device_key')
+            else None
+        )
+        res = voice_intent.compile_intent(
+            body['text'],
+            [{'key': d['key'], 'category': d['category'], 'label': d.get('label'), 'room': d.get('room')}
+             for d in snap_devs if isinstance(d, dict) and d.get('key')],
+            lang_hint=hint,
+            prior_device=prior_device,
+        )
+        if isinstance(res, dict):
+            if res.get('outcome') == 'resolved' and res.get('device_key'):
+                dev = next((d for d in snap_devs if isinstance(d, dict) and d.get('key') == res['device_key']), None)
+                if dev is not None:
+                    try:
+                        store.record_resolved(
+                            sid,
+                            None,
+                            [CC.extract_device_record(dev, skill_id=res.get('primitive_id') or '')],
+                        )
+                    except Exception:
+                        pass
+            res.setdefault('session_id', sid)
+        return 200, res
     if set(body) - {'audio_b64', 'language'} or not isinstance(body.get('audio_b64'), str):
         return 400, {'error': 'audio_b64 required'}
     import base64, binascii
@@ -1427,13 +1465,35 @@ def post(server, path, body):
                 return 200, s.invoke(body.get('manifest'), body.get('grant'), body.get('facts') or [], body.get('request') or {})
         except SubstrateError as e:
             return e.status, dict({'error': str(e), 'code': e.code}, **e.extra)
+    if path == '/api/v2/command/context/reset':
+        if not isinstance(body, dict):
+            return 400, {'error': 'body must be an object'}
+        if set(body) - {'session_id'}:
+            return 400, {'error': 'unexpected fields: %s' % ', '.join(sorted(set(body) - {'session_id'}))}
+        sid = body.get('session_id')
+        if sid is not None and not isinstance(sid, str):
+            return 400, {'error': 'session_id must be a string'}
+        from src.runtime import command as cmd
+        try:
+            return 200, cmd.reset_context(server, session_id=sid or 'default')
+        except cmd.CommandError as e:
+            return e.status, {'error': str(e)}
     if path in ('/api/v2/command/parse', '/api/v2/command/approve', '/api/v2/command/execute') and isinstance(body, dict):
+        import inspect
         from src.runtime import command as cmd
         try:
             if path == '/api/v2/command/parse':
                 return 200, cmd.parse_request(server, body)
+            sid = body.get('session_id') or 'default'
             if path == '/api/v2/command/approve':
+                params = inspect.signature(cmd.approve).parameters
+                if 'session_id' in params or any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
+                    return 200, cmd.approve(server, body.get('intent'), session_id=sid)
                 return 200, cmd.approve(server, body.get('intent'))
+            params = inspect.signature(cmd.execute).parameters
+            if 'session_id' in params or any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
+                return 200, cmd.execute(server, body.get('intent'), body.get('consent', False),
+                                        body.get('preview'), session_id=sid)
             return 200, cmd.execute(server, body.get('intent'), body.get('consent', False),
                                     body.get('preview'))
         except cmd.CommandError as e:

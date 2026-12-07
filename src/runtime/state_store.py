@@ -145,6 +145,8 @@ class StateStore:
             fa = r.get('finished_at')
             if fa is not None and (not isinstance(fa, (int, float)) or isinstance(fa, bool)):
                 raise ValueError('invalid invocation time')
+        if 'conversation_context' in d and not isinstance(d['conversation_context'], dict):
+            raise ValueError('invalid conversation_context')
         return d
 
     def _read(self):

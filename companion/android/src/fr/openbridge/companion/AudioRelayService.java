@@ -69,6 +69,7 @@ public class AudioRelayService extends Service {
     private ServerSocket serverSocket;
     private Thread acceptThread;
     private volatile boolean serviceRunning;
+    private volatile Socket activeClient;
     private volatile AudioTrack currentTrack;
     private volatile AudioDeviceInfo btOutput;
     private AudioManager audioManager;
@@ -279,6 +280,7 @@ public class AudioRelayService extends Service {
     }
 
     private void handleClient(Socket c) {
+        activeClient = c;
         AudioTrack track = null;
         try (Socket sock = c) {
             sock.setTcpNoDelay(true);
@@ -365,6 +367,7 @@ public class AudioRelayService extends Service {
         } catch (Exception e) {
             if (serviceRunning) lastError = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
         } finally {
+            if (activeClient == c) activeClient = null;
             clientConnected = false;
             currentTrack = null;
             if (track != null) {
@@ -389,15 +392,25 @@ public class AudioRelayService extends Service {
         serviceRunning = false;
         streaming = false;
         clientConnected = false;
+        Socket c = activeClient;
+        activeClient = null;
+        if (c != null) {
+            try { c.close(); } catch (Exception ignored) { }
+        }
         if (serverSocket != null) {
             try { serverSocket.close(); } catch (Exception ignored) { }
             serverSocket = null;
         }
+        if (acceptThread != null) {
+            acceptThread.interrupt();
+            acceptThread = null;
+        }
         AudioTrack t = currentTrack;
         currentTrack = null;
         if (t != null) {
+            try { t.pause(); } catch (Exception ignored) { }
+            try { t.flush(); } catch (Exception ignored) { }
             try { t.stop(); } catch (Exception ignored) { }
-            try { t.release(); } catch (Exception ignored) { }
         }
         releaseLocks();
     }

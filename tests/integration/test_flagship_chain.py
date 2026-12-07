@@ -93,8 +93,10 @@ class FlagshipChainTest(unittest.TestCase):
         rc.set_controls({'relay_id': 'r-watch', 'controls': [],
                          'consent': True})
         companion.press(cid)
-        self.assertEqual(rc.poll_once(), 0)
+        self.assertEqual(rc.poll_once(), 1)              # explicit refusal, not silence
         self.assertEqual(len(calls), 1)
+        self.assertEqual(companion.results[-1]['state'], 'REVOKED')
+        self.assertEqual(rc.state()['history'][-1]['state'], 'REVOKED')
 
 
 if __name__ == '__main__':

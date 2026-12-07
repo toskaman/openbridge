@@ -82,8 +82,10 @@ class BulkRevoke(unittest.TestCase):
         # reconnect: the stale on-device button still cannot dispatch
         self.server.relays.relays['r-watch']['send'] = self.companion
         self.companion.press(cid)
-        self.assertEqual(self.rc.poll_once(), 0)
+        self.assertEqual(self.rc.poll_once(), 1)          # the failed revoke still left a watch
         self.assertEqual(self.calls, [])
+        self.assertEqual(self.rc.state()['history'][-1]['state'], 'REVOKED')
+        self.assertEqual(self.companion.results[-1]['state'], 'REVOKED')
 
     def test_repeat_revoke_is_idempotent(self):
         self._grant([VOL])

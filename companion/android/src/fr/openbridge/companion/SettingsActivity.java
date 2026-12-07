@@ -43,8 +43,8 @@ public class SettingsActivity extends Activity {
     private static volatile AppsCache appsCache;
 
     private RelayServer relay;
-    private LinearLayout profilesBox, appsBox;
-    private Button autoBtn, accessBtn;
+    private LinearLayout profilesBox, appsBox, pairingCard;
+    private Button autoBtn, accessBtn, directSyncBtn;
     private final Map<String, Button> moduleBtns = new HashMap<>();
     private int appsRenderGen;
 
@@ -187,6 +187,35 @@ public class SettingsActivity extends Activity {
         Look.add(stc, Look.text(this, L.t("Uses more battery; keeps the relay reachable with the screen off."), 12, false, Look.FAINT), 8);
         cards.add(stc);
 
+        // ---- pairing ----
+        pairingCard = Look.card(this);
+        pairingCard.addView(Look.section(this, L.t("Pairing")));
+        directSyncBtn = Look.toggle(this, L.t("Direct sync without code"), relay.everPaired() && relay.directSyncEnabled());
+        directSyncBtn.setOnClickListener(v -> {
+            if (!relay.everPaired()) {
+                pairingCard.setVisibility(View.GONE);
+                return;
+            }
+            if (relay.directSyncEnabled()) {
+                relay.setDirectSync(false);
+                Look.setToggle(directSyncBtn, L.t("Direct sync without code"), false);
+                return;
+            }
+            Look.dialog(this)
+                    .setTitle(L.t("Allow direct sync without code?"))
+                    .setMessage(L.t("Any OpenBridge PC on your local network will be able to pair without typing a code while the app is open on screen. Full PC control still stays off by default."))
+                    .setPositiveButton(L.t("Enable"), (d, w) -> {
+                        relay.setDirectSync(true);
+                        Look.setToggle(directSyncBtn, L.t("Direct sync without code"), true);
+                    })
+                    .setNegativeButton(L.t("Cancel"), null)
+                    .show();
+        });
+        Look.add(pairingCard, directSyncBtn, Look.HUD ? 8 : 0);
+        Look.add(pairingCard, Look.text(this, L.t("Sync with OpenBridge in one click without typing a 6-digit code (available after pairing this device at least once)."), 12, false, Look.MUTED), 8);
+        pairingCard.setVisibility(relay.everPaired() ? View.VISIBLE : View.GONE);
+        cards.add(pairingCard);
+
         // ---- more ----
         LinearLayout dc = Look.card(this);
         dc.addView(Look.section(this, L.t("More")));
@@ -203,7 +232,7 @@ public class SettingsActivity extends Activity {
         Look.add(dc, Look.text(this, L.t("Stops the relay, glasses remote, sensors, audio bridge and wake word."), 12, false, Look.MUTED), 8);
         cards.add(dc);
         if (Look.wide(this)) {
-            // Tablet: two card columns (appearance+modules+profiles | messages+standalone+station+more).
+            // Tablet: two card columns (appearance+modules+profiles | messages+standalone+station+pairing+more).
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             LinearLayout left = new LinearLayout(this);
@@ -235,6 +264,12 @@ public class SettingsActivity extends Activity {
             for (Map.Entry<String, Button> e : moduleBtns.entrySet()) {
                 String m = e.getKey();
                 Look.setToggle(e.getValue(), moduleLabel(m), relay.module(m));
+            }
+            if (pairingCard != null) {
+                pairingCard.setVisibility(relay.everPaired() ? View.VISIBLE : View.GONE);
+            }
+            if (directSyncBtn != null) {
+                Look.setToggle(directSyncBtn, L.t("Direct sync without code"), relay.everPaired() && relay.directSyncEnabled());
             }
         }
         if (autoBtn != null) {

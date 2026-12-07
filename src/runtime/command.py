@@ -6,16 +6,166 @@ consent, re-resolves targets (a revocation between approve and execute blocks),
 and dispatches exactly once through the existing Router/Executor. P0 handles
 one device per command; groups arrive later.
 """
+import inspect
+import re
 import threading
+import unicodedata
 
+from src.runtime import conversation_context as CC
 from src.runtime import intent as I
 from src.runtime import skills as S
 
+_TARGET_FAMILY = {
+    'light': 'light', 'plug': 'plug', 'switch': 'plug', 'fan': 'fan',
+    'media_player': 'media_player', 'appliance': 'appliance',
+    'thermostat': 'thermostat', 'climate': 'thermostat',
+    'cover': 'cover', 'lock': 'lock',
+    'robot': 'vacuum', 'vacuum': 'vacuum',
+    'computer': 'computer', 'pc': 'computer',
+    'tv': 'tv', 'relay': 'relay',
+    'any': 'any', 'fabric': 'fabric',
+}
+
+_ACTION_HINT_FAMILIES = {
+    'turn_on': {'light', 'plug', 'fan', 'media_player', 'appliance', 'tv', 'relay', 'computer'},
+    'turn_off': {'light', 'plug', 'fan', 'media_player', 'appliance', 'tv', 'relay', 'computer'},
+    'power_on': {'light', 'plug', 'fan', 'media_player', 'appliance', 'tv', 'relay', 'computer'},
+    'power_off': {'light', 'plug', 'fan', 'media_player', 'appliance', 'tv', 'relay', 'computer'},
+    'on': {'light', 'plug', 'fan', 'media_player', 'appliance', 'tv', 'relay', 'computer'},
+    'off': {'light', 'plug', 'fan', 'media_player', 'appliance', 'tv', 'relay', 'computer'},
+    'toggle': {'light', 'plug', 'fan', 'media_player', 'appliance', 'tv', 'relay'},
+    'open': {'cover', 'lock', 'light', 'plug', 'fan', 'media_player', 'appliance', 'tv'},
+    'close': {'cover', 'lock', 'light', 'plug', 'fan', 'media_player', 'appliance', 'tv'},
+    'stop': {'cover', 'vacuum', 'media_player', 'tv'},
+    'pause': {'media_player', 'tv', 'vacuum'},
+    'play': {'media_player', 'tv'},
+    'resume': {'media_player', 'tv', 'vacuum'},
+    'volume': {'media_player', 'tv'},
+    'volume_up': {'media_player', 'tv'},
+    'volume_down': {'media_player', 'tv'},
+    'volume_set': {'media_player', 'tv'},
+    'mute': {'media_player', 'tv'},
+    'brightness': {'light'},
+    'dim': {'light'},
+    'color': {'light'},
+    'temperature': {'thermostat'},
+    'heat': {'thermostat'},
+    'cool': {'thermostat'},
+    'speed': {'fan'},
+    'clean': {'vacuum'},
+    'dock': {'vacuum'},
+    'empty': {'vacuum'},
+    'find': {'vacuum'},
+    'charge': {'vacuum'},
+    'lock': {'lock'},
+    'unlock': {'lock'},
+    'wake': {'tv', 'computer'},
+    'sleep': {'tv', 'computer'},
+}
+
 
 class CommandError(Exception):
-    def __init__(self, status, message):
+    def __init__(self, status, message, candidates=None):
         super().__init__(message)
         self.status = status
+        if candidates is not None:
+            self.candidates = list(candidates)
+
+
+def _fold_text(text):
+    nfkd = unicodedata.normalize('NFKD', (text or '').strip().lower())
+    return ''.join(c for c in nfkd if not unicodedata.combining(c))
+
+
+def _device_family(d):
+    if not isinstance(d, dict):
+        return None
+    ha = (d.get('ha_entity') or d.get('entity_id') or '').strip().lower()
+    ha_dom = ha.split('.', 1)[0] if '.' in ha else ''
+    cat = (d.get('category') or '').strip().lower()
+    dom_fam = _TARGET_FAMILY.get(ha_dom)
+    cat_fam = _TARGET_FAMILY.get(cat)
+    if dom_fam and cat_fam:
+        if ha_dom == 'media_player' and cat_fam == 'tv':
+            return 'tv'
+        if ha_dom == 'switch' and cat_fam in ('plug', 'appliance', 'light', 'fan'):
+            return cat_fam
+        return dom_fam
+    return dom_fam or cat_fam
+
+
+def _device_matches_targets(d, allowed_targets):
+    if not allowed_targets or 'any' in allowed_targets or 'fabric' in allowed_targets:
+        return True
+    allowed_norm = {str(t).strip().lower() for t in allowed_targets if t}
+    allowed_fams = {_TARGET_FAMILY.get(t, t) for t in allowed_norm}
+    fam = _device_family(d)
+    if fam and fam in allowed_fams:
+        return True
+    cat = (d.get('category') or '').strip().lower()
+    if cat and cat in allowed_norm:
+        return True
+    ha = (d.get('ha_entity') or d.get('entity_id') or '').strip().lower()
+    ha_dom = ha.split('.', 1)[0] if '.' in ha else ''
+    if ha_dom and ha_dom in allowed_norm and fam is None:
+        return True
+    return False
+
+
+def _room_matches_device(room_ref, d):
+    ref_f = _fold_text(room_ref)
+    if not ref_f or not isinstance(d, dict):
+        return False
+    pat = re.compile(r'(?<!\w)%s(?!\w)' % re.escape(ref_f))
+    for field in ('room', 'area'):
+        val = d.get(field)
+        if isinstance(val, str) and val.strip():
+            vf = _fold_text(val)
+            if vf == ref_f or pat.search(vf):
+                return True
+    rooms = d.get('rooms')
+    if isinstance(rooms, str) and rooms.strip():
+        vf = _fold_text(rooms)
+        if vf == ref_f or pat.search(vf):
+            return True
+    elif isinstance(rooms, (list, tuple, set)):
+        for val in rooms:
+            if isinstance(val, str) and val.strip():
+                vf = _fold_text(val)
+                if vf == ref_f or pat.search(vf):
+                    return True
+    for field in ('label', 'name'):
+        val = d.get(field)
+        if isinstance(val, str) and val.strip() and pat.search(_fold_text(val)):
+            return True
+    return False
+
+
+def _device_record(key, dev, skill_id=''):
+    d = dev if isinstance(dev, dict) else {}
+    if key and not (d.get('device_key') or d.get('key')):
+        d = dict(d, key=key)
+    rec = CC.extract_device_record(d, skill_id=skill_id or '')
+    if isinstance(rec, dict) and key and not rec.get('device_key'):
+        rec = dict(rec, device_key=key)
+    return rec
+
+
+def _norm_session_id(session_id):
+    if isinstance(session_id, str) and session_id.strip():
+        return session_id.strip()
+    return CC.DEFAULT_SESSION_ID
+
+
+def get_context(server, session_id=CC.DEFAULT_SESSION_ID):
+    return CC.for_server(server).summary(_norm_session_id(session_id))
+
+
+def reset_context(server, session_id=CC.DEFAULT_SESSION_ID):
+    sid = _norm_session_id(session_id)
+    store = CC.for_server(server)
+    store.clear(sid)
+    return store.summary(sid)
 
 
 def _actionable(d):
@@ -37,28 +187,56 @@ def _id_kinds(d):
     return sorted(k for k in kinds if k)
 
 
-def resolve_targets_ex(targets, devices):
+def resolve_targets_ex(targets, devices, skill_id=None):
     """Resolve like resolve_targets but also explain duplicate views.
 
     Returns (keys, trace); trace records every candidate row, which rule
     selected the winner, and why (mega §5: duplicate device cards must
     have a traceable identity explanation)."""
+    if isinstance(devices, (list, tuple)):
+        devices = {
+            str(d.get('key') or d.get('device_key') or d.get('id') or i): d
+            for i, d in enumerate(devices) if isinstance(d, dict)
+        }
+    elif not isinstance(devices, dict):
+        devices = {}
+    skill = S.get(skill_id) if skill_id else None
+    allowed_targets = [x for x in (skill.get('targets') or ()) if x] if isinstance(skill, dict) else []
+    filter_by_skill = bool(allowed_targets) and ('fabric' not in allowed_targets) and ('any' not in allowed_targets)
+
     keys, trace = [], []
     for t in targets or []:
-        ref = (t.get('ref') or '').strip().lower()
+        raw_ref = t.get('ref') or ''
+        ref = raw_ref.strip().lower()
+        kind = (t.get('kind') or '').strip().lower()
         if not ref:
             raise CommandError(400, 'empty target ref')
         hits = set()
-        for k, d in devices.items():
-            if ref == k.lower() or ref == (d.get('label') or '').strip().lower():
-                hits.add(k)
-            elif ref == (d.get('category') or '').strip().lower():
-                hits.add(k)
+        if kind == 'room':
+            hits = {k for k, d in devices.items() if _room_matches_device(raw_ref, d)}
+        else:
+            for k, d in devices.items():
+                if not isinstance(d, dict):
+                    continue
+                if ref == k.lower() or ref == (d.get('label') or '').strip().lower():
+                    hits.add(k)
+                elif ref == (d.get('category') or '').strip().lower():
+                    hits.add(k)
         if not hits:                                  # the owner's names and aliases ("PC1", "port USB lampe")
             from src.runtime import device_names as _DN
-            hits = {k for k, d in devices.items() if _DN.ref_matches(t.get('ref') or '', d)}
+            hits = {k for k, d in devices.items() if isinstance(d, dict) and _DN.ref_matches(raw_ref, d)}
         if not hits:
             raise CommandError(404, f'no authorized device matches {t.get("ref")!r}')
+        if filter_by_skill:
+            compat = {k for k in hits if _device_matches_targets(devices[k], allowed_targets)}
+            if compat:
+                hits = compat
+            elif kind == 'room':
+                untyped = {k for k in hits if _device_family(devices[k]) is None}
+                if untyped:
+                    hits = untyped
+                else:
+                    raise CommandError(404, f'no authorized device matches {t.get("ref")!r}')
         rule = 'unique'
         seen = set(hits)
         if len(hits) > 1:
@@ -67,7 +245,9 @@ def resolve_targets_ex(targets, devices):
                 hits = action  # duplicate protocol views; only one can dispatch
                 rule = 'actionable-tiebreak'
             else:
-                raise CommandError(409, f'ambiguous target {t.get("ref")!r}: {len(hits)} devices match')
+                err = CommandError(409, f'ambiguous target {t.get("ref")!r}: {len(hits)} devices match')
+                err.candidates = [_device_record(k, devices[k], skill_id=skill_id or '') for k in sorted(hits)]
+                raise err
         keys.append(next(iter(hits)))
         trace.append({'ref': t.get('ref'), 'rule': rule, 'winner': keys[-1],
                       'candidates': [{'key': k, 'label': devices[k].get('label'),
@@ -79,8 +259,8 @@ def resolve_targets_ex(targets, devices):
     return keys, trace
 
 
-def resolve_targets(targets, devices):
-    keys, _ = resolve_targets_ex(targets, devices)
+def resolve_targets(targets, devices, skill_id=None):
+    keys, _ = resolve_targets_ex(targets, devices, skill_id=skill_id)
     return keys
 
 
@@ -191,13 +371,179 @@ def tiers(server):
     return out
 
 
+def _live_devices(server):
+    reg = getattr(server, 'fabric_registry', None)
+    devs = getattr(reg, 'devices', None)
+    if isinstance(devs, dict) and devs:
+        return devs
+    snap = getattr(server, 'fabric_snapshot', None)
+    if isinstance(snap, dict):
+        sdevs = snap.get('devices')
+        if isinstance(sdevs, dict) and sdevs:
+            return sdevs
+        if isinstance(sdevs, (list, tuple)) and sdevs:
+            out = {}
+            for i, d in enumerate(sdevs):
+                if isinstance(d, dict):
+                    k = d.get('key') or d.get('device_key') or d.get('id') or str(i)
+                    out[str(k)] = d
+            return out
+    return devs if isinstance(devs, dict) else {}
+
+
+def _active_records_for_intent(doc, devs):
+    if not isinstance(doc, dict) or not devs:
+        return []
+    skill_id = doc.get('skill_id') or ''
+    skill = S.get(skill_id) if skill_id else None
+    if isinstance(skill, dict) and skill.get('targets') == ['fabric']:
+        return []
+    targets = doc.get('targets') or []
+    if not targets:
+        return []
+    try:
+        keys, _ = resolve_targets_ex(targets, devs, skill_id=skill_id or None)
+        return [_device_record(k, devs[k], skill_id=skill_id) for k in keys if k in devs]
+    except CommandError:
+        records = []
+        seen = set()
+        for t in targets:
+            ref = (t.get('ref') or '').strip().lower()
+            if not ref:
+                continue
+            for k, d in devs.items():
+                if k in seen or not isinstance(d, dict):
+                    continue
+                if ref == k.lower() or ref == (d.get('label') or '').strip().lower():
+                    seen.add(k)
+                    records.append(_device_record(k, d, skill_id=skill_id))
+        return records
+
+
+def _compatible_candidates_for_hint(devs, action_hint):
+    if not isinstance(devs, dict) or not devs:
+        return []
+    hint = (action_hint or '').strip().lower() if isinstance(action_hint, str) else ''
+    skill = S.get(action_hint) if isinstance(action_hint, str) and action_hint else None
+    allowed_targets = None
+    allowed_fams = None
+    skill_id = ''
+    if isinstance(skill, dict) and skill.get('targets'):
+        skill_id = skill.get('skill_id') or action_hint
+        allowed_targets = [x for x in skill['targets'] if x]
+    elif hint in _ACTION_HINT_FAMILIES:
+        allowed_fams = _ACTION_HINT_FAMILIES[hint]
+
+    matched, untyped = [], []
+    for k, d in devs.items():
+        if not isinstance(d, dict):
+            continue
+        if allowed_targets is not None:
+            if _device_matches_targets(d, allowed_targets):
+                matched.append(k)
+            elif _device_family(d) is None:
+                untyped.append(k)
+        elif allowed_fams is not None:
+            fam = _device_family(d)
+            if fam in allowed_fams:
+                matched.append(k)
+            elif fam is None:
+                untyped.append(k)
+        else:
+            matched.append(k)
+
+    chosen = matched if matched else (untyped if (allowed_targets is None and allowed_fams is None) else untyped)
+    chosen.sort(key=lambda k: (0 if _actionable(devs[k]) else 1, (devs[k].get('label') or k).lower(), k))
+    return [_device_record(k, devs[k], skill_id=skill_id) for k in chosen[:12]]
+
+
+def _clarification_intent(text, lang, candidates, skill_id=None, params=None, provenance=None):
+    doc = I.new_intent(text, lang)
+    labels = []
+    for c in candidates or ():
+        if isinstance(c, dict):
+            lbl = (c.get('label') or c.get('device_key') or '').strip()
+            if lbl and lbl not in labels:
+                labels.append(lbl)
+    if lang == 'fr':
+        msg = (f"Quel appareil souhaitez-vous contrôler ? ({', '.join(labels[:6])})"
+               if labels else "Quel appareil souhaitez-vous contrôler ? Précisez le nom ou la pièce.")
+    else:
+        msg = (f"Which device do you mean? ({', '.join(labels[:6])})"
+               if labels else "Which device do you mean? Please specify the device name or room.")
+    doc['status'] = 'needs_clarification'
+    doc['clarifying_question'] = msg[:300]
+    doc['outcome'] = msg[:300]
+    doc['ambiguities'] = [msg[:300]]
+    doc['targets'] = []
+    if isinstance(provenance, dict):
+        doc['provenance'] = dict(provenance)
+    if skill_id and S.get(skill_id) is not None:
+        doc['skill_id'] = skill_id
+        if isinstance(params, dict):
+            doc['params'] = dict(params)
+        if I.validate_intent(doc):
+            doc['skill_id'] = None
+            doc['params'] = {}
+    return doc
+
+
+def _is_short_elliptical(text):
+    words = re.findall(r'[a-z0-9]+', _fold_text(text))
+    return 1 <= len(words) <= 4
+
+
+def _call_nl_parse(N, text, lang, quality, low, cloud, medium, allowed, before_cloud, devs, context_hint):
+    kwargs = {'cloud_allowed': allowed, 'before_cloud': before_cloud}
+    try:
+        params = inspect.signature(N.parse).parameters
+        has_var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values())
+        if has_var_kw or 'devices' in params:
+            kwargs['devices'] = devs
+        if has_var_kw or 'context_hint' in params:
+            kwargs['context_hint'] = context_hint
+    except (TypeError, ValueError):
+        kwargs['devices'] = devs
+        kwargs['context_hint'] = context_hint
+    return N.parse(text, lang, quality, low, cloud, medium, **kwargs)
+
+
+def _build_parse_response(doc, cloud, session_id, store, candidates=None):
+    used = (doc.get('provenance') or {}).get('parser') == 'cloud'
+    out = {'intent': doc, 'cloud_used': used,
+           'provider': (getattr(cloud, 'entry', None) or {}).get('name') if used else None,
+           'estimate_usd': None if used else 0.0,
+           'session_id': session_id,
+           'context': store.summary(session_id),
+           'candidates': list(candidates or [])}
+    if used and getattr(cloud, 'last_usage', None):
+        out['usage'] = cloud.last_usage
+    return out
+
+
 def parse_request(server, body):
+    from src.runtime import nl_followup as F
     from src.runtime import nl_router as N
     if not isinstance(body, dict):
         raise CommandError(400, 'request body must be an object')
+    raw_sid = body.get('session_id')
+    if raw_sid is not None and not isinstance(raw_sid, str):
+        raise CommandError(400, 'session_id must be a string')
+    session_id = _norm_session_id(raw_sid)
+    reset_ctx = bool(body.get('reset_context'))
+    raw_sel = body.get('selected_device_key')
+    if raw_sel is not None and not isinstance(raw_sel, str):
+        raise CommandError(400, 'selected_device_key must be a string')
+    selected_device_key = raw_sel.strip() if isinstance(raw_sel, str) and raw_sel.strip() else None
+
     text = body.get('text')
-    if not isinstance(text, str) or not text.strip() or len(text) > 2000:
-        raise CommandError(400, 'text must be 1..2000 characters')
+    if selected_device_key is not None and (text is None or (isinstance(text, str) and not text.strip())):
+        text_clean = ''
+    else:
+        if not isinstance(text, str) or not text.strip() or len(text) > 2000:
+            raise CommandError(400, 'text must be 1..2000 characters')
+        text_clean = text.strip()
+
     lang = body.get('lang', 'en')
     quality = body.get('quality', 'auto')
     consent = body.get('cloud_consent', False)
@@ -218,21 +564,76 @@ def parse_request(server, body):
         except CommandError as e:
             raise ValueError(str(e)) from None
 
+    store = CC.for_server(server)
+    if reset_ctx:
+        store.clear(session_id)
+
     prior = body.get('prior')
-    quick = None
-    if prior is None:
+    if prior is not None:
+        if not isinstance(prior, dict) or I.validate_intent(prior) \
+                or prior.get('status') not in ('resolved', 'approved', 'executed'):
+            raise CommandError(400, 'prior must be a valid resolved intent')
+        eff_prior = prior
+    else:
+        eff_prior = store.effective_prior(session_id)
+
+    devs = _live_devices(server)
+
+    # 1. Clarification reply (explicit chip selection or pending clarification turn)
+    pending = (store.get(session_id) or {}).get('pending_clarification')
+    if selected_device_key is not None or (prior is None and pending):
+        clar_doc = store.resolve_clarification_reply(
+            session_id, text_clean, lang, devs,
+            selected_device_key=selected_device_key,
+        )
+        if clar_doc is not None:
+            if clar_doc.get('status') == 'resolved':
+                recs = _active_records_for_intent(clar_doc, devs)
+                if recs or (store.get(session_id) or {}).get('pending_clarification'):
+                    store.record_resolved(session_id, clar_doc, recs)
+            return _build_parse_response(clar_doc, cloud, session_id, store, candidates=[])
+        if selected_device_key is not None:
+            raise CommandError(404, 'unknown device')
+
+    is_ref = F.detect_reference(text_clean, lang, devs)
+
+    # 2. Fast paths (watch controls + owner device names), active even when eff_prior exists
+    if not is_ref:
         from src.runtime import device_names as _DN
+        quick = None
         try:
-            quick = _DN.quick_intent(server, text.strip(), lang)     # "démarre le PC1", "allume le port USB lampe"
+            quick = _DN.quick_intent(server, text_clean, lang, include_candidates=True)
+        except TypeError:
+            try:
+                quick = _DN.quick_intent(server, text_clean, lang)
+            except Exception:  # noqa: BLE001 - names never block the other parsers
+                quick = None
         except Exception:  # noqa: BLE001 - names never block the other parsers
             quick = None
-    if quick is not None:
-        doc = quick
-    elif prior is None:
+        if quick is not None:
+            quick = dict(quick)
+            raw_cands = quick.pop('candidates', None)
+            cands = list(raw_cands) if isinstance(raw_cands, (list, tuple)) else []
+            if quick.get('status') == 'needs_clarification':
+                store.record_clarification(
+                    session_id, quick,
+                    skill_id=quick.get('skill_id'),
+                    params=quick.get('params') or {},
+                    raw_text=text_clean,
+                    lang=lang,
+                    action_hint=CC.infer_action_hint(text_clean),
+                    candidates=cands,
+                    reason='ambiguous_target',
+                )
+                return _build_parse_response(quick, cloud, session_id, store, candidates=cands)
+            if quick.get('status') == 'resolved':
+                store.record_resolved(session_id, quick, _active_records_for_intent(quick, devs))
+            return _build_parse_response(quick, cloud, session_id, store, candidates=cands)
+
         from src.glasses import watch_controls as _WC
-        _engo = _WC.match_engo_watch_command(text.strip(), lang_hint=lang)
+        _engo = _WC.match_engo_watch_command(text_clean, lang_hint=lang)
         if _engo is not None:
-            doc = I.new_intent(text.strip(), lang)
+            doc = I.new_intent(text_clean, lang)
             doc['targets'] = [{'kind': 'category', 'ref': 'fabric'}]
             doc['skill_id'] = 'engo_control'
             doc['confidence'] = 0.98
@@ -254,34 +655,111 @@ def parse_request(server, body):
                 doc['status'] = 'resolved'
                 doc['params'] = p_dir
                 doc['outcome'] = f"ENGO 3: {_engo['op']}" + (f" ({p_dir['value']})" if 'value' in p_dir else '')
+            if doc.get('status') == 'resolved':
+                store.record_resolved(session_id, doc, [])
+            return _build_parse_response(doc, cloud, session_id, store, candidates=[])
+
+    # 3. Follow-up path with active prior
+    if eff_prior is not None and (is_ref or (not F.has_explicit_target(text_clean, devs) and _is_short_elliptical(text_clean))):
+        hit = F.resolve_followup(text_clean, lang, eff_prior, devs if devs else None)
+        if hit is not None:
+            store.record_resolved(session_id, hit, _active_records_for_intent(hit, devs))
+            return _build_parse_response(hit, cloud, session_id, store, candidates=[])
+        if is_ref:
+            hint = CC.infer_action_hint(text_clean)
+            cands = _compatible_candidates_for_hint(devs, hint)
+            doc = _clarification_intent(text_clean, lang, cands)
+            store.record_clarification(
+                session_id, doc,
+                skill_id=doc.get('skill_id'),
+                params=doc.get('params') or {},
+                raw_text=text_clean,
+                lang=lang,
+                action_hint=hint,
+                candidates=cands,
+                reason='ambiguous_followup',
+            )
+            return _build_parse_response(doc, cloud, session_id, store, candidates=cands)
+
+    # 4. Anaphoric/underspecified command with NO prior: fail closed to needs_clarification (never resolve/guess)
+    if eff_prior is None and is_ref:
+        hint = CC.infer_action_hint(text_clean)
+        cands = _compatible_candidates_for_hint(devs, hint)
+        doc = None
+        if _low(server) is not None or _medium(server) is not None or (cloud is not None and bool(body.get('cloud_consent'))):
+            try:
+                cand_doc = _call_nl_parse(
+                    N, text_clean, lang, quality, _low(server), cloud, _medium(server),
+                    allowed, gate if quality in ('high', 'auto') else None,
+                    devs, None,
+                )
+                if (
+                    cand_doc.get('status') == 'needs_clarification'
+                    and cand_doc.get('skill_id') is None
+                    and cand_doc.get('clarifying_question')
+                ):
+                    doc = cand_doc
+            except Exception:
+                doc = None
+        if doc is None:
+            doc = _clarification_intent(text_clean, lang, cands)
+        store.record_clarification(
+            session_id, doc,
+            skill_id=doc.get('skill_id'),
+            params=doc.get('params') or {},
+            raw_text=text_clean,
+            lang=lang,
+            action_hint=hint,
+            candidates=cands,
+            reason='missing_prior',
+        )
+        return _build_parse_response(doc, cloud, session_id, store, candidates=cands)
+
+    # 5. Router fallback with live devices + active context hint
+    context_hint = (store.summary(session_id) or {}).get('active')
+    doc = _call_nl_parse(
+        N, text_clean, lang, quality, _low(server), cloud, _medium(server),
+        allowed, gate if quality in ('high', 'auto') else None,
+        devs, context_hint,
+    )
+    cands = []
+    if doc.get('status') == 'resolved':
+        skill_id = doc.get('skill_id')
+        skill = S.get(skill_id) if skill_id else None
+        skill_targets = [x for x in (skill.get('targets') or ()) if x] if isinstance(skill, dict) else []
+        non_fabric_non_any = bool(skill_targets) and ('fabric' not in skill_targets) and ('any' not in skill_targets)
+        if devs and non_fabric_non_any and doc.get('targets'):
+            try:
+                keys, _ = resolve_targets_ex(doc['targets'], devs, skill_id=skill_id)
+            except CommandError as e:
+                if e.status == 409 and getattr(e, 'candidates', None):
+                    cands = list(e.candidates)
+                    orig_params = doc.get('params') or {}
+                    doc = _clarification_intent(
+                        text_clean, lang, cands,
+                        skill_id=skill_id,
+                        params=orig_params,
+                        provenance=doc.get('provenance'),
+                    )
+                    store.record_clarification(
+                        session_id, doc,
+                        skill_id=skill_id,
+                        params=orig_params,
+                        raw_text=text_clean,
+                        lang=lang,
+                        action_hint=CC.infer_action_hint(text_clean),
+                        candidates=cands,
+                        reason='ambiguous_target',
+                    )
+                else:
+                    store.record_resolved(session_id, doc, [])
+            else:
+                active_recs = [_device_record(k, devs[k], skill_id=skill_id or '') for k in keys if k in devs]
+                store.record_resolved(session_id, doc, active_recs)
         else:
-            doc = N.parse(text.strip(), lang, quality, _low(server), cloud, _medium(server),
-                          cloud_allowed=allowed,
-                          before_cloud=gate if quality in ('high', 'auto') else None)
-    else:
-        # Follow-up turn: deterministic context resolution first, existing router
-        # untouched on miss (parse_with_context delegates with identical args).
-        if not isinstance(prior, dict) or I.validate_intent(prior) \
-                or prior.get('status') not in ('resolved', 'approved', 'executed'):
-            raise CommandError(400, 'prior must be a valid resolved intent')
-        from src.runtime import nl_followup as F
-        try:
-            devices = _devices(server)
-        except CommandError:
-            devices = None
-        doc = F.parse_with_context(text.strip(), lang, quality, _low(server), prior,
-                                   cloud_transport=cloud,
-                                   medium_transport=_medium(server),
-                                   cloud_allowed=allowed,
-                                   before_cloud=gate if quality in ('high', 'auto') else None,
-                                   devices=devices)
-    used = doc['provenance']['parser'] == 'cloud'
-    out = {'intent': doc, 'cloud_used': used,
-           'provider': (getattr(cloud, 'entry', None) or {}).get('name') if used else None,
-           'estimate_usd': None if used else 0.0}
-    if used and getattr(cloud, 'last_usage', None):
-        out['usage'] = cloud.last_usage
-    return out
+            active_recs = _active_records_for_intent(doc, devs) if (devs and 'fabric' not in skill_targets) else []
+            store.record_resolved(session_id, doc, active_recs)
+    return _build_parse_response(doc, cloud, session_id, store, candidates=cands)
 
 
 def _fingerprint(skill_id, primitive_id, params, approved_targets, route_id):
@@ -307,7 +785,7 @@ def _b2_invocation_id(intent_id, fingerprint):
     return 'inv-' + hashlib.sha256(('command-b2-v1\x1f%s\x1f%s' % (intent_id, fingerprint)).encode()).hexdigest()[:32]
 
 
-def approve(server, doc):
+def approve(server, doc, session_id=CC.DEFAULT_SESSION_ID):
     from src.runtime.api_v2 import router
     if I.validate_intent(doc) or doc.get('status') != 'resolved':
         raise CommandError(400, 'only a valid resolved intent can be approved')
@@ -320,7 +798,7 @@ def approve(server, doc):
     if S.get(doc['skill_id'])['targets'] == ['fabric']:
         keys = []   # fabric-scoped reads address the registry itself, not a device
     else:
-        keys, target_trace = resolve_targets_ex(doc.get('targets'), devs)
+        keys, target_trace = resolve_targets_ex(doc.get('targets'), devs, skill_id=doc['skill_id'])
         if len(keys) != 1:
             raise CommandError(409, 'P0 executes one device per command')
     approved_targets = [{'key': k, 'label': devs[k].get('label'),
@@ -350,6 +828,8 @@ def approve(server, doc):
         prev['skill_id'], prev['primitive_id'], prev['params'],
         prev['approved_targets'],
         (prev.get('route') or {}).get('selected_route_id'))
+    active_recs = [_device_record(k, devs[k], skill_id=doc['skill_id']) for k in keys if k in devs]
+    CC.for_server(server).record_resolved(_norm_session_id(session_id), dict(doc, status='approved'), active_recs)
     return prev
 
 
@@ -374,7 +854,17 @@ def _store(server, key, rc):
         cache.pop(order.pop(0), None)
 
 
-def execute(server, doc, consent=False, preview=None):
+def _record_executed(server, doc, prev, session_id):
+    if not isinstance(doc, dict) or I.validate_intent(doc):
+        return
+    devs = _live_devices(server)
+    keys = (prev or {}).get('device_keys') or []
+    skill_id = doc.get('skill_id') or ''
+    active_recs = [_device_record(k, devs[k], skill_id=skill_id) for k in keys if k in devs]
+    CC.for_server(server).record_resolved(_norm_session_id(session_id), dict(doc, status='executed'), active_recs)
+
+
+def execute(server, doc, consent=False, preview=None, session_id=CC.DEFAULT_SESSION_ID):
     if consent is not True:
         raise CommandError(400, 'fresh consent is required to execute')
     if not isinstance(preview, dict) or preview.get('skill_id') != (doc or {}).get('skill_id') \
@@ -389,6 +879,7 @@ def execute(server, doc, consent=False, preview=None):
     while True:
         with lock:
             if key in cache:
+                _record_executed(server, doc, preview, session_id)
                 return cache[key]   # idempotent retry: same receipt, no second dispatch
             ev = inflight.get(key)
             if ev is None:
@@ -397,13 +888,14 @@ def execute(server, doc, consent=False, preview=None):
         ev.wait(timeout=660)
         with lock:
             if key in cache:
+                _record_executed(server, doc, preview, session_id)
                 return cache[key]
             if inflight.get(key) is ev:
                 raise CommandError(409, 'the same intent is still executing; retry later')
         # the owner failed before dispatching: loop and try to claim it ourselves
     dispatched = [False]
     try:
-        rc = _execute_claimed(server, doc, preview, dispatched)
+        rc = _execute_claimed(server, doc, preview, dispatched, session_id=session_id)
         with lock:
             _store(server, key, rc)
         return rc
@@ -425,16 +917,18 @@ def execute(server, doc, consent=False, preview=None):
         ev.set()
 
 
-def _execute_claimed(server, doc, preview, dispatched):
+def _execute_claimed(server, doc, preview, dispatched, session_id=CC.DEFAULT_SESSION_ID):
     from src.runtime.api_v2 import router, executor
-    prev = approve(server, doc)   # re-resolves everything; revocations block here
+    prev = approve(server, doc, session_id=session_id)   # re-resolves everything; revocations block here
     if prev['fingerprint'] != preview['fingerprint']:
         raise CommandError(409, 'target, params or route changed since approval; review again')
     if prev['primitive_id'] == 'fabric_status':
         from src.runtime.fabric_status import summarize
         relays = getattr(getattr(server, 'relays', None), 'relays', None) or {}
-        return {'state': 'READ', 'transaction_id': None,
-                'summary': summarize(_devices(server), relays)}
+        rc = {'state': 'READ', 'transaction_id': None,
+              'summary': summarize(_devices(server), relays)}
+        _record_executed(server, doc, prev, session_id)
+        return rc
     if prev['primitive_id'].startswith('b2:'):
         from src.runtime.routing import RouteError, SKILLS
         r = router(server)
@@ -451,7 +945,9 @@ def _execute_claimed(server, doc, preview, dispatched):
             if target is not None:
                 body['target'] = target
             dispatched[0] = True
-            return r.invoke(body)
+            rc = r.invoke(body)
+            _record_executed(server, doc, prev, session_id)
+            return rc
         except RouteError as e:
             dispatched[0] = False   # RouteError is a refusal before dispatch
             raise CommandError(e.status, str(e)) from None
@@ -486,4 +982,5 @@ def _execute_claimed(server, doc, preview, dispatched):
             store.finish_invocation('intent', iid, preview['fingerprint'], _t.time())
         except StateError:
             pass
+    _record_executed(server, doc, prev, session_id)
     return rc

@@ -173,9 +173,54 @@
         h('button', { class: 'ghost small', type: 'button', onclick: () => M && M.signal('oracle_success', { origin: 'test', text: 'harness pulse' }) }, 'Verified pulse')),
       h('p', { class: 'muted small', 'data-flow-counts': '' }));
     const watchWrap = h('div', { id: 'set-engo-watch-wrap', hidden: true });
-    root.replaceChildren(h('div', { class: 'settings-grid' }, aiSection(), watchWrap, motion, layout, harness));
+    const directSyncWrap = h('div', { id: 'set-direct-sync-wrap', hidden: true });
+    root.replaceChildren(h('div', { class: 'settings-grid' }, aiSection(), watchWrap, directSyncWrap, motion, layout, harness));
     refreshWatchOptions(watchWrap);
+    refreshDirectSyncOptions(directSyncWrap);
     if (M) M.mount(document.getElementById('settings-orb'), { sector: [-Math.PI, Math.PI] });
+  }
+  const directSyncPref = {
+    get() { try { return localStorage.getItem('openbridge.directSyncPrefer') === '1'; } catch { return false; } },
+    set(on) { try { if (on) localStorage.setItem('openbridge.directSyncPrefer', '1'); else localStorage.removeItem('openbridge.directSyncPrefer'); } catch { /* not persisted */ } },
+  };
+  async function refreshDirectSyncOptions(wrap) {
+    try {
+      const d = await call('/api/relay-direct-sync');
+      if (!d || !d.any_ever_paired) { wrap.hidden = true; wrap.replaceChildren(); return; }
+      const devices = Array.isArray(d.known_devices) ? d.known_devices : [];
+      const status = h('p', { class: 'muted small', role: 'status', 'aria-live': 'polite' });
+      const list = devices.length
+        ? h('div', { class: 'ai-list' }, ...devices.map(dev => {
+            const title = dev.label || dev.name || dev.relay_id || dev.serial || 'Companion device';
+            const subId = dev.relay_id && dev.relay_id !== title ? dev.relay_id : (dev.serial && dev.serial !== title ? dev.serial : '');
+            const syncClass = dev.direct_sync === true ? 'tag ok' : (dev.direct_sync === false ? 'tag warn' : 'tag');
+            const syncText = dev.direct_sync === true ? 'Direct sync on' : (dev.direct_sync === false ? 'Direct sync off' : 'Direct sync status unknown');
+            return h('div', { class: 'ai-row' },
+              h('div', { class: 'ai-row-main' },
+                h('strong', { text: title }), ' ',
+                h('span', { class: dev.paired ? 'tag ok' : 'tag', text: dev.paired ? 'Companion paired' : 'Companion unpaired' }), ' ',
+                h('span', { class: syncClass, text: syncText }),
+                subId ? h('small', { class: 'muted ai-row-sub', text: subId }) : null));
+          }))
+        : null;
+      wrap.hidden = false;
+      wrap.replaceChildren(h('section', { class: 'panel', 'aria-labelledby': 'set-direct-sync-title', 'data-direct-sync': '1' },
+        h('h2', { id: 'set-direct-sync-title', text: 'Companion direct sync' }),
+        h('p', { class: 'muted', text: 'This option appears only after you sync a Companion device for the first time. Enable "Direct sync without code" in the Companion app to re-sync without typing a 6-digit code.' }),
+        toggle(
+          'set-direct-sync-prefer',
+          'Prefer direct sync without code',
+          'Once enabled in the Companion app, re-syncing skips typing a 6-digit code.',
+          directSyncPref.get(),
+          v => {
+            directSyncPref.set(v);
+            status.textContent = v
+              ? 'Direct sync will be used by default when available on the device.'
+              : 'Standard QR / 6-digit code pairing will be used by default.';
+          }),
+        list,
+        status));
+    } catch { wrap.hidden = true; wrap.replaceChildren(); }
   }
   async function refreshWatchOptions(wrap) {
     try {

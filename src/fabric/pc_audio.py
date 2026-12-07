@@ -920,18 +920,21 @@ def load_pending_pair(clear: bool = False) -> dict | None:
     return data
 
 
+def _resolve_lan_pair_url(host: str | None = None) -> str:
+    if host:
+        return _normalize_host_url(host)
+    found = _discover_lan_relay_urls(47800)
+    if not found:
+        raise AudioBridgeError('No OpenBridge Companion listening on LAN port 47800. Open the app on the phone.')
+    if len(found) > 1:
+        hosts = ', '.join(urlsplit(u).hostname or u for u in found)
+        raise AudioBridgeError(f'Multiple Companions found on LAN ({hosts}); pass --host <IP>.')
+    return found[0]
+
+
 def pair_lan_start(host: str | None = None, transport_factory=None) -> dict:
     """Start Wi-Fi Companion pairing directly over LAN port 47800 (shows 6-digit code on phone)."""
-    if host:
-        url = _normalize_host_url(host)
-    else:
-        found = _discover_lan_relay_urls(47800)
-        if not found:
-            raise AudioBridgeError('No OpenBridge Companion listening on LAN port 47800. Open the app on the phone.')
-        if len(found) > 1:
-            hosts = ', '.join(urlsplit(u).hostname or u for u in found)
-            raise AudioBridgeError(f'Multiple Companions found on LAN ({hosts}); pass --host <IP>.')
-        url = found[0]
+    url = _resolve_lan_pair_url(host)
     make_send = transport_factory or (lambda u: fabric_relay.http_transport(u, timeout=6.0))
     send = make_send(url)
     pc_nonce = secrets.token_hex(16)
@@ -943,30 +946,34 @@ def pair_lan_start(host: str | None = None, transport_factory=None) -> dict:
         raise AudioBridgeError('Companion omitted a valid relay_id')
     if fabric_relay.pake_offered(hello) is None and fabric_relay.require_pake():
         raise AudioBridgeError('This Companion is too old for secure pairing; update it first.')
-    return {'url': url, 'pc_nonce': pc_nonce, 'hello': hello}
+    return {'url': url, 'pc_nonce': pc_nonce, 'hello': hello, 'direct_sync': bool(hello.get('direct_sync'))}
 
 
-def pair_lan_finish(pending: dict, code: str, store=None, transport_factory=None) -> dict:
+def _pair_lan_complete(
+    url: str,
+    pc_nonce: str,
+    hello: dict,
+    secret: str,
+    store=None,
+    transport_factory=None,
+    pairing_kind: str = 'cpace',
+) -> dict:
     """Complete CPace/relay pairing over LAN and persist into OpenBridge's relay store + cache."""
     from src.fabric.relay_store import default_owner_store
-    code_clean = re.sub(r'\s+', '', str(code or '').strip())
-    if not code_clean.isdigit() or len(code_clean) < 4:
-        raise AudioBridgeError('Pairing code must be digits shown on the phone screen')
-    url = pending['url']
-    hello = pending['hello']
-    pc_nonce = pending['pc_nonce']
     rid = hello['relay_id']
     make_send = transport_factory or (lambda u: fabric_relay.http_transport(u, timeout=6.0))
     send = make_send(url)
     share = fabric_relay.pake_offered(hello)
     if share is not None:
-        key, mine = fabric_relay.pake_key(code_clean, rid, hello['relay_nonce'], pc_nonce, share)
+        key, mine = fabric_relay.pake_key(secret, rid, hello['relay_nonce'], pc_nonce, share)
         first = fabric_relay.command(key, rid, 'discover_capabilities', extra={'pake_share': mine})
-        pairing_kind = 'cpace'
+        resolved_kind = pairing_kind
     else:
-        key = fabric_relay.derive_key(code_clean, hello['relay_nonce'], pc_nonce)
+        if pairing_kind == 'cpace-direct' or fabric_relay.require_pake():
+            raise AudioBridgeError('This Companion is too old for secure pairing; update it first.')
+        key = fabric_relay.derive_key(secret, hello['relay_nonce'], pc_nonce)
         first = fabric_relay.command(key, rid, 'discover_capabilities')
-        pairing_kind = 'legacy-v1'
+        resolved_kind = 'legacy-v1'
     reply = send(None, first)
     declared = fabric_relay.verify(key, reply, None).get('params', {})
     caps = declared.get('capabilities') or []
@@ -985,8 +992,54 @@ def pair_lan_finish(pending: dict, code: str, store=None, transport_factory=None
         'app_version': declared.get('app_version'),
         'capabilities': caps,
         'aead': aead_v,
-        'pairing': pairing_kind,
+        'pairing': resolved_kind,
     }
+
+
+def pair_lan_finish(pending: dict, code: str, store=None, transport_factory=None) -> dict:
+    """Complete CPace/relay pairing over LAN and persist into OpenBridge's relay store + cache."""
+    code_clean = re.sub(r'\s+', '', str(code or '').strip())
+    if not code_clean.isdigit() or len(code_clean) < 4:
+        raise AudioBridgeError('Pairing code must be digits shown on the phone screen')
+    return _pair_lan_complete(
+        pending['url'],
+        pending['pc_nonce'],
+        pending['hello'],
+        code_clean,
+        store=store,
+        transport_factory=transport_factory,
+        pairing_kind='cpace',
+    )
+
+
+def pair_lan_direct(host: str | None = None, store=None, transport_factory=None) -> dict:
+    """One-tap direct Wi-Fi Companion pairing over LAN port 47800 (requires CPace + direct_sync)."""
+    url = _resolve_lan_pair_url(host)
+    make_send = transport_factory or (lambda u: fabric_relay.http_transport(u, timeout=6.0))
+    send = make_send(url)
+    pc_nonce = secrets.token_hex(16)
+    hello = send(None, {'op': 'pair_request', 'pc_nonce': pc_nonce, 'pake': [fabric_relay.PAKE], 'direct': True})
+    if not isinstance(hello, dict) or hello.get('protocol') != fabric_relay.PROTOCOL or not isinstance(hello.get('relay_nonce'), str):
+        raise AudioBridgeError('Target is not an OpenBridge Companion')
+    rid = hello.get('relay_id')
+    if not isinstance(rid, str) or not fabric_relay.RELAY_ID.match(rid):
+        raise AudioBridgeError('Companion omitted a valid relay_id')
+    if fabric_relay.pake_offered(hello) is None:
+        raise AudioBridgeError('Direct pairing requires CPace; update the Companion first.')
+    if hello.get('direct_sync') is not True:
+        raise AudioBridgeError('Companion does not offer Direct Sync; pair with a code or QR instead.')
+    token = hello.get('direct_token')
+    if not isinstance(token, str) or not fabric_relay.DIRECT_TOKEN.fullmatch(token):
+        raise AudioBridgeError('Companion omitted a valid direct pairing token')
+    return _pair_lan_complete(
+        url,
+        pc_nonce,
+        hello,
+        token,
+        store=store,
+        transport_factory=lambda _u: send,
+        pairing_kind='cpace-direct',
+    )
 
 
 def relay_call(relay_ctx: dict, op: str, params: dict | None = None, timeout: float = 20.0) -> dict:

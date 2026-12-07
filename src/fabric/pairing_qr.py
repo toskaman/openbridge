@@ -38,11 +38,11 @@ def grouped(code):
     return code[:5] + ' ' + code[5:]
 
 
-def start_reply(relay_id, pc_nonce, code, declared, ttl):
+def start_reply(relay_id, pc_nonce, code, declared, ttl, direct_sync=False):
     url = link(relay_id, pc_nonce, code)
     return {'state': 'SCAN_QR_ON_DEVICE', 'relay_id': relay_id, 'declared': declared, 'pairing': 'cpace',
             'qr_svg': qr.svg(url, scale=5, label='OpenBridge pairing QR code'), 'link': url, 'code': grouped(code),
-            'expires_in': ttl}
+            'expires_in': ttl, 'direct_sync': bool(direct_sync)}
 
 
 def scanned_hello(hello, reply):

@@ -125,6 +125,8 @@ class AssetsServedAndWired(unittest.TestCase):
         self.assertIn('/* workspace_v2.css */', css)
         self.assertIn('--v2-in:#34FFAA', css)
         self.assertIn('--v2-out:#FFB040', css)
+        # no orphan "?" in the home heading at 1280 px, on the intended selector
+        self.assertRegex(css, r'\.ask-hero h1\{[^}]*text-wrap:balance')
 
     def test_five_primary_sections_and_legacy_routes(self):
         index = text(UI / 'index.html')
@@ -137,6 +139,29 @@ class AssetsServedAndWired(unittest.TestCase):
         self.assertIn("ui=classic", shell)
         for view in ('studio', 'settings', 'controls'):
             self.assertIn(f'data-view="{view}"', index)
+
+
+class CompanionConfirmationPill(unittest.TestCase):
+    def test_signed_result_carries_success_and_renders_a_visible_pill(self):
+        relay = text(JAVA / 'RelayServer.java')
+        self.assertIn('default void result(String text, boolean ok)', relay)
+        self.assertIn('static boolean resultOk(String state)', relay)
+        for state in ('VERIFIED', 'EXECUTED', 'REVERTED', 'DUPLICATE'):
+            self.assertIn(f'"{state}".equals(state)', relay)
+        self.assertIn('ui.result(text.length() > 80 ? text.substring(0, 80) : text, resultOk(state));', relay)
+        self.assertIn('L.t("Not confirmed by your PC. Check the device before pressing again.")', relay)
+        self.assertIn("Pas encore confirmé par le PC", text(JAVA / 'L.java'))
+        main = text(JAVA / 'MainActivity.java')
+        self.assertIn('private void showResult(String text, Boolean ok)', main)
+        self.assertIn('String prefix = waiting ? "… " : ok == null ? "" : ok ? "✓ " : "! ";', main)
+        self.assertIn('resultText.setVisibility(View.VISIBLE)', main)
+        self.assertIn('ACCESSIBILITY_LIVE_REGION_POLITE', main)
+        self.assertIn('if (!signature.equals(renderedControls)) { renderedControls = signature; showResult(null, null); }', main)
+        self.assertIn('showResult(s, null, true);', main)          # timeout is amber, not a red refusal
+        self.assertIn('private boolean controlsVisible(int count, boolean editable)', main)
+        self.assertLess(main.index('controlsCard.addView(resultText);'),
+                        main.index('controlsCard.addView(sectionTitle(L.t("QUICK CONTROLS")'),
+                        'the confirmation must sit above the controls, not below the fold')
 
 
 class StudioHonesty(unittest.TestCase):

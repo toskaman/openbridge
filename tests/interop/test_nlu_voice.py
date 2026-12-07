@@ -1,8 +1,8 @@
 """NLU + voice orders over the sim fleet (deterministic, no model needed).
 
 - Text NL: nl_router.parse with an abstaining stub transport exercises the
-  deterministic keyword fallback: every case must resolve to the RIGHT skill
-  or abstain (unsupported) — never misroute.
+  deterministic keyword fallback: every case must resolve to the RIGHT skill,
+  ask for the missing device, or abstain (unsupported) — never misroute.
 - Voice: quick name orders + owner-allowed execution + drain screens +
   full Companion drain (text and transcribed voice) end to end.
 """
@@ -36,6 +36,12 @@ CORPUS = [
     ('hold the robot', 'en', 'home.vacuum_pause'),
     ('undo that', 'en', 'home.undo'),
 ]
+# These requests name a capability but no device: the hesitation guard must ask
+# which light instead of acting on the model's guessed target.
+NEEDS_CLARIFICATION = {
+    'set brightness to 60 percent',
+    'warm white please',
+}
 ADVERSARIAL = [
     'book me a flight to Paris',
     'allume et eteins',
@@ -61,17 +67,25 @@ class TextNLFallback(unittest.TestCase):
                     self.assertEqual(doc['skill_id'], expected, doc)
                     self.assertEqual(doc['targets'],
                                      [{'kind': 'device', 'ref': 'Sim Light 00'}])
+                elif doc['status'] == 'needs_clarification':
+                    self.assertIn(text, NEEDS_CLARIFICATION, doc)
+                    self.assertEqual(doc['skill_id'], expected, doc)
+                    self.assertTrue(doc.get('clarifying_question'), doc)
                 else:
                     self.assertEqual(doc['status'], 'unsupported', doc)
 
-    def test_expected_resolutions(self):
+    def test_expected_outcomes(self):
         from src.runtime import nl_router as N
         missed = []
         for text, lang, expected in CORPUS:
             doc = N.parse(text, lang, 'low', abstaining_transport('Sim Light 00'))
-            if not (doc['status'] == 'resolved' and doc['skill_id'] == expected):
+            if text in NEEDS_CLARIFICATION:
+                ok = doc['status'] == 'needs_clarification' and doc['skill_id'] == expected
+            else:
+                ok = doc['status'] == 'resolved' and doc['skill_id'] == expected
+            if not ok:
                 missed.append((text, doc['status'], doc.get('skill_id')))
-        self.assertEqual(missed, [], 'every crafted case must resolve exactly')
+        self.assertEqual(missed, [], 'every crafted case must resolve or ask for the missing device')
 
     def test_adversarial_abstains(self):
         from src.runtime import nl_router as N

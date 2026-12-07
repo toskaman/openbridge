@@ -10,8 +10,11 @@ Trust model:
 - The standing grant plus one physical press on the paired device stands for consent to exactly one invocation.
 - The verified outcome text is signed back to the device. Revoking a control or the relay stops new dispatch admissions. An already admitted operation may finish.
 
-Delivery is at-most-once: get_requests drains the device queue. A press lost between drain and dispatch (e.g. PC
-crash) is never retried automatically; the owner presses again. Failed or uncertain outcomes are never reissued.
+Delivery is at-most-once for dispatch: get_requests drains the device queue. A press lost between drain and dispatch
+(e.g. PC crash) is never retried automatically; the owner presses again. A fetched press always gets one PC history
+row and one signed answer; an answer that cannot be pushed is retried across polls, so a slow status update or a
+brief relay failure cannot turn a completed action into a false "Not confirmed". Failed or uncertain outcomes are
+never reissued.
 
 Point-of-dispatch revalidation (Codex review of PR #54):
 - Every control id embeds a grant generation, so a re-grant yields new ids and requests for old ids are dropped.
@@ -41,6 +44,10 @@ MIN_INTERVAL_S = 0.5              # per control: one invocation per half second 
 BURST, BURST_WINDOW_S = 3, 10.0   # more presses than this in the window: the control is suspended until re-granted
 REQUEST_TTL_S = 30                # a press older (or further in the future, clock skew) than this is never executed
 SLIDER_BURST = 8                  # sliders send one value per release: a few more adjustments per window are normal
+REPORT_TTL_S = 80                 # a result that could not be pushed is retried across polls, then dropped
+MAX_REPORTS = 100                 # bounded per-relay result outbox
+MAX_REPORTS_PER_POLL = 4          # don't let a backlog stall the control poller
+RETIRED_WATCH_S = 90              # keep polling a relay after its last control is revoked, to ack stale presses
 LOOK_KEYS = ('page', 'section', 'icon', 'color', 'size')
 CONTROL_KEYS = frozenset({'label', 'skill_id', 'target', 'params', 'kind', 'slider', 'off', 'state'} | set(LOOK_KEYS))
 
@@ -75,6 +82,9 @@ class RemoteControls:
         self._stop = threading.Event()
         self._thread = None
         self.closed = False
+        self._reports = {}       # relay_id -> bounded outbox of results that could not be pushed yet
+        self._reports_lock = threading.Lock()
+        self._retired = {}       # relay_id -> watch expiry after its last control was revoked
 
     # ---------- owner side ----------
     def _relay(self, rid):
@@ -93,6 +103,83 @@ class RemoteControls:
         except (OSError, TimeoutError) as error:
             r['online'], r['last_probe'] = False, self.clock()
             raise fabric_relay.RelayError(f'Relay unreachable: {type(error).__name__}') from None
+
+    def _send_report(self, rid, request_id, state, text):
+        """Push one control result to the phone. False means it is safe to retry from the outbox."""
+        if not request_id or rid not in self.server.relays.relays:
+            return False
+        try:
+            self._send(rid, 'report_result', {'request_id': request_id, 'state': state, 'text': str(text)[:80]})
+            return True
+        except Exception:
+            return False          # transport trouble: keep the answer in the outbox, never kill the poller
+
+    def _report_result(self, rid, request_id, state, text):
+        """Never lose a fetched press' answer: retry a failed result on the next successful poll."""
+        if self._send_report(rid, request_id, state, text):
+            return True
+        if self.closed or not request_id:
+            return False
+        item = {'at': self.clock(), 'request_id': request_id, 'state': state, 'text': str(text)[:80]}
+        with self._reports_lock:
+            queue = self._reports.setdefault(rid, [])
+            queue.append(item)
+            del queue[:-MAX_REPORTS]
+        with self._lock:                              # drain even after the last control is revoked
+            if not self.closed:
+                self._retired[rid] = max(self._retired.get(rid, 0), self.clock() + REPORT_TTL_S)
+        self._ensure_thread()
+        return False
+
+    def _flush_reports(self, rid):
+        """Retry the result outbox for a relay whose signed poll just succeeded."""
+        if self.closed:
+            return 0
+        sent = 0
+        for _ in range(MAX_REPORTS_PER_POLL):
+            with self._reports_lock:
+                queue = self._reports.get(rid) or []
+                now = self.clock()
+                while queue and now - queue[0]['at'] > REPORT_TTL_S:
+                    queue.pop(0)
+                if not queue:
+                    self._reports.pop(rid, None)
+                    break
+                item = dict(queue[0])
+            if not self._send_report(rid, item['request_id'], item['state'], item['text']):
+                break
+            with self._reports_lock:
+                queue = self._reports.get(rid) or []
+                if queue and queue[0].get('request_id') == item['request_id']:
+                    queue.pop(0)
+                if not queue:
+                    self._reports.pop(rid, None)
+            sent += 1
+        return sent
+
+    def _failed(self, rid, req):
+        """An unexpected process error still gets one honest history row and one signed answer."""
+        request_id = req.get('request_id')
+        if not isinstance(request_id, str) or not request_id:
+            return None
+        now = self.clock()
+        text = PT.say(PT.lang_of(self.server, rid), 'pc_error')
+        with self._lock:
+            entry = next((h for h in reversed(self.history[-20:]) if h.get('request_id') == request_id), None)
+            if entry is not None and entry.get('state'):
+                return entry      # already recorded and answered; a later exception must not contradict it
+            if entry is None:
+                entry = {'at': now, 'relay_id': rid, 'control_id': req.get('control_id', ''),
+                         'request_id': request_id, 'seq': req.get('seq'), 'pressed_at': req.get('pressed_at'),
+                         'gesture': req.get('gesture'), 'touch': req.get('touch'), 'skill_id': None,
+                         'invocation_id': None, 'transaction_id': None, 'origin': 'press'}
+                self.history.append(entry)
+                del self.history[:-100]
+            entry['state'] = 'FAILED'
+            entry['reason'] = text[:80]
+        if not self.closed:
+            self._report_result(rid, request_id, 'FAILED', text)
+        return entry
 
     def supports_v3(self, rid):
         """True when the Companion reported layout v3 (sections, look, toggles, sliders, 32 entries) at pairing or in
@@ -337,11 +424,21 @@ class RemoteControls:
                 params['revision'] = revision
             if v3_layout is not None:
                 params['layout'] = v3_layout
-            self._send(rid, 'set_controls', params)
+            try:
+                self._send(rid, 'set_controls', params)
+            except Exception:
+                with self._lock:                          # the old layout may still be on screen: ack its presses
+                    if not self.closed and self._grant_versions.get(rid) == gen:
+                        self._retired[rid] = self.clock() + RETIRED_WATCH_S
+                self._ensure_thread()
+                raise
             with self._lock:
                 current_relay = self.server.relays.relays.get(rid)
                 if out and not self.closed and self._grant_versions.get(rid) == gen and current_relay and _key_fp(current_relay['key']) == fp:
                     self.grants[rid] = out
+                    self._retired.pop(rid, None)
+                elif not self.closed and self._grant_versions.get(rid) == gen:
+                    self._retired[rid] = self.clock() + RETIRED_WATCH_S
                 if not self.closed and self._grant_versions.get(rid) == gen:
                     if v3_layout is not None:
                         self.v3[rid] = v3_layout
@@ -510,7 +607,10 @@ class RemoteControls:
             self.grants.clear()
             self.layouts.clear()
             self.v3.clear()
+            self._retired.clear()
         self._stop.set()
+        with self._reports_lock:
+            self._reports.clear()
         t = self._thread
         if t is not None and t is not threading.current_thread():
             t.join(POLL_S * 4)
@@ -522,7 +622,7 @@ class RemoteControls:
 
     def _ensure_thread(self):
         with self._lock:
-            if self.closed or not self.grants or (self._thread is not None and self._thread.is_alive()):
+            if self.closed or not (self.grants or self._retired) or (self._thread is not None and self._thread.is_alive()):
                 return
             self._thread = threading.Thread(target=self._loop, name='openbridge-remote-controls', daemon=True)
             self._thread.start()
@@ -530,7 +630,7 @@ class RemoteControls:
     def _loop(self):
         while not self._stop.is_set():
             with self._lock:
-                if not self.grants:
+                if not (self.grants or self._retired):
                     self._thread = None
                     return
             try:
@@ -554,6 +654,12 @@ class RemoteControls:
             if self.closed:
                 return 0
             relays = {rid: set(cs) for rid, cs in self.grants.items()}
+            now = self.clock()
+            for rid, until in list(self._retired.items()):  # ack presses from a screen whose controls were just revoked
+                if until <= now:
+                    self._retired.pop(rid, None)
+                else:
+                    relays.setdefault(rid, set())
             for rid, l in self.layouts.items():          # display-only layouts are polled until the device acknowledges them
                 if rid not in relays and l['revision'] is not None and l['acked'] != l['revision']:
                     relays[rid] = set()
@@ -577,8 +683,11 @@ class RemoteControls:
             if r is None:                                   # relay revoked: its controls die with it
                 with self._lock:
                     self.grants.pop(rid, None)
+                    self._retired.pop(rid, None)
                     self.full_control.pop(rid, None)
                     self._fc_blocked.discard(rid)
+                with self._reports_lock:
+                    self._reports.pop(rid, None)          # an unpaired relay cannot receive it any more
                 continue
             if r.get('busy'):
                 continue
@@ -591,7 +700,8 @@ class RemoteControls:
                 r['last_probe'] = now
             try:
                 reply = self._send(rid, 'get_requests')
-                reqs = fabric_relay.validate_requests(reply, known)
+                rejected = []
+                reqs = fabric_relay.validate_requests(reply, known, rejected)
             except fabric_relay.RelayError:
                 continue
             with self._lock:
@@ -612,13 +722,17 @@ class RemoteControls:
                             _CP.restore_active(self.server, self, rid)
                 except Exception:
                     pass
+            self._flush_reports(rid)              # the signed poll proves the link; retry lost answers
             ack = fabric_relay.applied_revision(reply)
             if ack is not None:
                 with self._lock:
                     if rid in self.layouts:
                         self.layouts[rid]['acked'] = ack
-            for req in reqs[:MAX_PER_POLL - done]:
-                self.process(rid, req)
+            for req in (reqs + rejected)[:MAX_PER_POLL - done]:
+                try:
+                    self.process(rid, req)
+                except Exception:
+                    self._failed(rid, req)          # a bug must not turn a fetched press into silence
                 done += 1
         return done
 
@@ -676,20 +790,22 @@ class RemoteControls:
                 else:
                     with self._lock:               # claim the interval slot before touching the device
                         self._last[key] = now
-                    outcome, text = self._dispatch(rid, req, grant, actor, entry)
+                    try:
+                        outcome, text = self._dispatch(rid, req, grant, actor, entry)
+                    except Exception:
+                        outcome, text = 'FAILED', PT.labelled(grant['label'], PT.say(lang, 'pc_error'))
         entry['state'] = outcome
         entry['reason'] = text[:80]    # §9: server-composed refusal/success reason, no device free text
         with self._lock:
             self.history.append(entry)
             del self.history[:-100]
+        # Confirm the press before optional status/event side effects: a slow status push must never turn a
+        # completed action into "Not confirmed" on the phone.
+        if origin == 'press' and not self.closed:
+            self._report_result(rid, req['request_id'], outcome, text)
         self._update_status(rid, req['control_id'], outcome, now, status_text=entry.get('engo_status'))
         ev = {k: v for k, v in entry.items() if k not in ('at', 'touch', 'seq')}
         self._ex().emit('remote_request', device_seq=entry['seq'], **ev)
-        if origin == 'press' and not self.closed:
-            try:
-                self._send(rid, 'report_result', {'request_id': req['request_id'], 'state': outcome, 'text': text[:80]})
-            except fabric_relay.RelayError:
-                pass
         return entry
 
     def _update_status(self, rid, cid, outcome, now, status_text=None):
