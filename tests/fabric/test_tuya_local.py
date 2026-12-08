@@ -23,6 +23,19 @@ class FakeDev:
         FakeDev.sets.append((dp, v)); FakeDev.dps[str(dp)] = v
 
 
+class StatusDev:
+    """A device factory returning one canned status, or raising one canned exception."""
+    def __init__(self, status=None, error=None):
+        self._status, self._error, self.sets = status, error, []
+    def set_socketTimeout(self, s): pass
+    def set_socketRetryLimit(self, n): pass
+    def status(self):
+        if self._error is not None:
+            raise self._error
+        return self._status
+    def set_value(self, dp, v): self.sets.append((dp, v))
+
+
 def vac():
     FakeDev.dps = {'5': 'charging', '6': 87, '14': 'strong', '104': 'vol_normal', '7': 90}; FakeDev.sets = []
     v = t.TuyaVacuum(LINK, device_factory=FakeDev); t._sleep = lambda s: None
@@ -41,6 +54,92 @@ class Tuya(unittest.TestCase):
             p.write_text(json.dumps(dict(LINK, local_key='short')), encoding='utf-8'); self.assertIsNone(t.owner_link(p))
         with self.assertRaises(t.TuyaBlocked):
             t.TuyaVacuum(None)
+
+    def _assert_invalid_key_message(self, message):
+        for part in ('dev.tuya_link', '--config', '--no-cloud', 'restart OpenBridge', 'TROUBLESHOOTING'):
+            self.assertIn(part, message)
+        self.assertLessEqual(len(message), 160)   # Executor and discovery cap the detail at 160
+
+    def test_invalid_key_status_codes_raise_actionable_error(self):
+        for code, error in (('904', 'Unexpected Payload from Device'),
+                            ('914', 'Check device key or version')):
+            with self.subTest(code=code):
+                v = t.TuyaVacuum(LINK, device_factory=lambda: StatusDev(
+                    {'Err': code, 'Error': error, 'Payload': 'encrypted-payload'}))
+                with self.assertRaises(t.TuyaInvalidKey) as e:
+                    v.dps()
+                self.assertIsInstance(e.exception, t.TuyaBlocked)
+                self._assert_invalid_key_message(str(e.exception))
+                self.assertNotIn('encrypted-payload', str(e.exception))
+
+    def test_invalid_key_text_without_code_is_detected(self):
+        for error in ('Invalid Key', 'InvalidKey', 'invalid_key', 'invalid-key',
+                      'Check device key or version'):
+            with self.subTest(error=error):
+                v = t.TuyaVacuum(LINK, device_factory=lambda: StatusDev({'Error': error}))
+                with self.assertRaises(t.TuyaInvalidKey) as e:
+                    v.dps()
+                self._assert_invalid_key_message(str(e.exception))
+
+    def test_invalid_key_exception_is_translated(self):
+        class InvalidKey(Exception):
+            pass
+        for error in (InvalidKey('device rejected the key'), RuntimeError('invalid_key'),
+                      RuntimeError('Check device key or version')):
+            with self.subTest(error=type(error).__name__):
+                v = t.TuyaVacuum(LINK, device_factory=lambda: StatusDev(error=error))
+                with self.assertRaises(t.TuyaInvalidKey) as e:
+                    v.dps()
+                self._assert_invalid_key_message(str(e.exception))
+
+    def test_unrelated_status_exception_still_propagates(self):
+        v = t.TuyaVacuum(LINK, device_factory=lambda: StatusDev(error=RuntimeError('offline')))
+        with self.assertRaises(RuntimeError) as e:
+            v.dps()
+        self.assertIs(type(e.exception), RuntimeError)
+
+    def test_generic_no_status_is_not_invalid_key(self):
+        for status in ({'Err': '905', 'Error': 'Network Error: Device Unreachable'},
+                       {'Error': 'Unexpected Payload from Device'}):
+            with self.subTest(status=status):
+                v = t.TuyaVacuum(LINK, device_factory=lambda: StatusDev(status))
+                with self.assertRaises(OSError) as e:
+                    v.dps()
+                self.assertNotIsInstance(e.exception, t.TuyaInvalidKey)
+
+    def test_valid_status_is_unchanged(self):
+        self.assertEqual(t.TuyaVacuum(LINK, device_factory=FakeDev).dps()['6'], 87)
+
+    def test_discovery_reports_invalid_key_remedy(self):
+        reg = Registry()
+        v = t.TuyaVacuum(LINK, device_factory=lambda: StatusDev(
+            {'Err': '904', 'Error': 'Unexpected Payload from Device', 'Payload': 'encrypted-payload'}))
+        r = ingest_tuya(reg, v, b's')
+        self.assertEqual(r['status'], 'UNAVAILABLE')
+        self.assertIn('--no-cloud', r['detail'])
+        self.assertIn('restart OpenBridge', r['detail'])
+        self.assertLessEqual(len(r['detail']), 160)
+        self.assertNotIn('encrypted-payload', r['detail'])
+
+    def test_read_facts_reports_full_remedy(self):
+        v = vac(); reg = Registry()
+        ingest_tuya(reg, v, b's')
+        key = next(iter(reg.devices))
+        v._factory = lambda: StatusDev(
+            {'Err': '904', 'Error': 'Unexpected Payload from Device', 'Payload': 'encrypted-payload'})
+        c = SimpleNamespace(fabric_registry=reg, fabric_snapshot=reg.snapshot(), fabric_adapters=lambda p=None: {'tuya': v})
+        r = Executor(c).execute('read_facts', key, {})
+        self.assertEqual(r['state'], 'FAILED')
+        for part in ('TuyaInvalidKey', '--no-cloud', 'restart OpenBridge'):
+            self.assertIn(part, r['errors'][0])
+
+    def test_undo_checks_key_before_writing(self):
+        dev = StatusDev({'Err': '904', 'Error': 'Unexpected Payload from Device'})
+        v = t.TuyaVacuum(LINK, device_factory=lambda: dev)
+        v._before['suction'] = 'strong'
+        with self.assertRaises(t.TuyaInvalidKey):
+            v.undo('suction')
+        self.assertEqual(dev.sets, [])
 
     def test_facts_and_reversible_setting(self):
         v = vac()

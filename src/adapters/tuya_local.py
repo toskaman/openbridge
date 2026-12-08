@@ -29,6 +29,46 @@ class TuyaBlocked(PermissionError):
     pass
 
 
+class TuyaInvalidKey(TuyaBlocked):
+    """The robot rejected the owner-linked local key (or the protocol version).
+
+    Re-linking with ``dev.tuya_link --no-cloud`` makes no cloud request; the
+    16-character key still comes from the owner's Tuya IoT project.
+    """
+
+
+INVALID_KEY_CODES = frozenset(('904', '914'))          # tinytuya: payload / key-or-version
+INVALID_KEY_MARKERS = ('invalidkey', 'checkdevicekeyorversion')
+INVALID_KEY_MESSAGE = (
+    'Tuya local key/version rejected (Err 904/914). Fix: python -m dev.tuya_link '
+    '--config <config> --no-cloud, restart OpenBridge, rediscover. See TROUBLESHOOTING.'
+)
+
+
+def _normalise_signal(value):
+    """Compare keys/messages regardless of spaces, underscores or hyphens."""
+    return ''.join(str(value).lower().replace('_', ' ').replace('-', ' ').split())
+
+
+def _invalid_key_code(status):
+    """Return the tinytuya code when a status dict says the local key was rejected."""
+    if not isinstance(status, dict):
+        return None
+    code = str(status.get('Err', '') or '').strip()
+    if code in INVALID_KEY_CODES:
+        return code
+    text = _normalise_signal(' '.join(str(status.get(k, '') or '') for k in ('Error', 'Err')))
+    if any(marker in text for marker in INVALID_KEY_MARKERS):
+        return code or 'unknown'
+    return None
+
+
+def _is_invalid_key_exception(error):
+    """tinytuya 1.20 exposes no InvalidKey class; recognise its name or message."""
+    signal = _normalise_signal(f'{type(error).__name__} {error}')
+    return any(marker in signal for marker in INVALID_KEY_MARKERS)
+
+
 def owner_link(path=None):
     p = Path(path or Path(os.environ.get('LOCALAPPDATA', str(Path.home() / '.local/share'))) / 'OpenBridge' / 'tuya.json')
     try:
@@ -60,10 +100,17 @@ class TuyaVacuum:
         return d
 
     def dps(self):
-        r = self._dev().status()
-        if not isinstance(r, dict) or 'dps' not in r:
-            raise OSError('Tuya device did not answer: ' + str((r or {}).get('Error', 'no status'))[:60])
-        return {str(k): v for k, v in r['dps'].items()}
+        try:
+            r = self._dev().status()
+        except Exception as e:
+            if _is_invalid_key_exception(e):
+                raise TuyaInvalidKey(INVALID_KEY_MESSAGE) from None
+            raise
+        if isinstance(r, dict) and 'dps' in r:
+            return {str(k): v for k, v in r['dps'].items()}
+        if _invalid_key_code(r):
+            raise TuyaInvalidKey(INVALID_KEY_MESSAGE)
+        raise OSError('Tuya device did not answer: ' + str((r or {}).get('Error', 'no status'))[:60])
 
     def facts(self):
         d = self.dps()
@@ -94,6 +141,10 @@ class TuyaVacuum:
             raise TuyaBlocked('nothing to undo')
         dp, _ = WRITABLE[setting]
         target = self._before[setting]
+        now = self.dps()                 # checks the local key before any write
+        if now.get(dp) == target:
+            self._before.pop(setting)
+            return {'setting': setting, 'restored': target, 'exact': True}
         self._dev().set_value(int(dp), target)
         _sleep(1.0)
         now = self.dps().get(dp)

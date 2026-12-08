@@ -295,7 +295,9 @@ def ingest_tuya(registry, vacuum, salt):
     try:
         facts = vacuum.facts()
     except Exception as e:
-        return {'status': 'UNAVAILABLE', 'detail': type(e).__name__}
+        from src.adapters.tuya_local import TuyaInvalidKey
+        detail = str(e)[:160] if isinstance(e, TuyaInvalidKey) else type(e).__name__
+        return {'status': 'UNAVAILABLE', 'detail': detail}
     ids = [Identifier('tuya_device_id', opaque('tuya_device_id', vacuum.device_id, salt), True)]
     obs = [DeviceObservation(f['name'], f['value'], 'TUYA_LOCAL', 'LAN', t, True) for f in facts]
     key = registry.upsert(ids, category='vacuum', label='Robot vacuum (Tuya)', observations=obs, weak=[('ip', vacuum.ip)])

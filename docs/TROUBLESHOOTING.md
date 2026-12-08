@@ -115,6 +115,37 @@ and is never bundled in the release zips; see the release's
 - Tuya devices need `tinytuya==1.20.0` plus owner linking first
   (`python -m dev.tuya_link`). Unlinked devices are refused.
 
+## Tuya local key rejected (InvalidKey, Err 904/914)
+
+The robot answered but rejected the owner-linked local key. The update command
+below makes no Tuya Cloud request; the 16-character key still comes from your
+own Tuya IoT project.
+
+1. Find the device's 16-character local key in your own Tuya IoT project.
+   Keep the config file private and out of Git: it will contain the local key.
+2. Update the link without the cloud:
+   - preferred: put `local_key` in the config, then run
+     `python -m dev.tuya_link --config "<config>.json" --no-cloud`;
+   - or pass it directly:
+     `python -m dev.tuya_link --config "<config>.json" --local-key "<16-character key>"`
+     (the key stays in shell history and the process list).
+   Add `--no-verify` only when you cannot run the local handshake now; it writes
+   the file without contacting the robot. If the key is known-good, check
+   `protocol_version` in the config (usually 3.3, 3.4 or 3.5).
+
+   Confirm the command prints `local handshake: OK` before restarting. If you
+   used `--no-verify`, the first discovery performs that handshake. If code 2
+   says `tinytuya` is missing, install `tinytuya==1.20.0`. For any other code 2,
+   check `ip_address` and the local network first. If the robot is reachable, or
+   discovery still reports InvalidKey, the key or protocol version is wrong.
+3. Stop the running OpenBridge server or desktop app (Ctrl+C, or quit it), start
+   it again (`python -m src.server` or `openbridge serve`), then rerun
+   discovery so the adapter rereads the link. The file is
+   `%LOCALAPPDATA%\OpenBridge\tuya.json` on Windows, or
+   `~/.local/share/OpenBridge/tuya.json` elsewhere.
+4. If it still fails, run `python -m src.cli doctor`. Never paste the local key
+   or the full `tuya.json` into logs or issues.
+
 ## Where state lives
 
 Per-user state (journals, reservations) lives under `%LOCALAPPDATA%\OpenBridge`

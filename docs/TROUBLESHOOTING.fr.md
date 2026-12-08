@@ -116,6 +116,41 @@ et n’est jamais inclus dans les archives de version ; voir le fichier
 - Les appareils Tuya nécessitent `tinytuya==1.20.0` ainsi qu’une liaison propriétaire préalable
   (`python -m dev.tuya_link`). Les appareils non liés sont refusés.
 
+## Clé locale Tuya refusée (InvalidKey, Err 904/914)
+
+Le robot a répondu mais a refusé la clé locale liée au propriétaire. La commande
+de mise à jour ci-dessous n’effectue aucune requête vers Tuya Cloud ; la clé de
+16 caractères doit toujours provenir de votre propre projet Tuya IoT.
+
+1. Retrouvez la clé locale de 16 caractères de l’appareil dans votre propre
+   projet Tuya IoT. Gardez le fichier de configuration privé et hors de Git :
+   il contiendra la clé locale.
+2. Mettez le lien à jour sans le cloud :
+   - préférez ajouter `local_key` au fichier de configuration, puis lancez
+     `python -m dev.tuya_link --config "<config>.json" --no-cloud` ;
+   - ou passez-la directement :
+     `python -m dev.tuya_link --config "<config>.json" --local-key "<clé de 16 caractères>"`
+     (la clé reste dans l’historique du shell et la liste des processus).
+   Ajoutez `--no-verify` uniquement si vous ne pouvez pas lancer la vérification
+   locale maintenant ; l’option écrit le fichier sans contacter le robot. Si la
+   clé est correcte, vérifiez `protocol_version` dans la configuration
+   (généralement 3.3, 3.4 ou 3.5).
+
+   Vérifiez que la commande affiche `local handshake: OK` avant de redémarrer.
+   Si vous avez utilisé `--no-verify`, la première découverte effectue cette
+   vérification. Si le code 2 indique que `tinytuya` manque, installez
+   `tinytuya==1.20.0`. Pour tout autre code 2, vérifiez d’abord `ip_address` et
+   le réseau local. Si le robot est joignable, ou si la découverte signale
+   encore InvalidKey, la clé ou la version du protocole est incorrecte.
+3. Arrêtez le serveur ou l’application de bureau OpenBridge en cours (Ctrl+C, ou
+   quittez-la), relancez-le (`python -m src.server` ou `openbridge serve`), puis
+   relancez la découverte pour que l’adaptateur relise le lien. Le fichier est
+   `%LOCALAPPDATA%\OpenBridge\tuya.json` sous Windows, ou
+   `~/.local/share/OpenBridge/tuya.json` ailleurs.
+4. Si l’échec persiste, lancez `python -m src.cli doctor`. Ne collez jamais la
+   clé locale ni le contenu complet de `tuya.json` dans des journaux ou des
+   tickets.
+
 ## Où réside l’état
 
 L’état propre à l’utilisateur (journaux, réservations) réside sous `%LOCALAPPDATA%\OpenBridge`
