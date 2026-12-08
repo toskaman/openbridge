@@ -6,7 +6,7 @@
 <title data-i18n="try.title">Try OpenBridge in your browser (simulation)</title>
 <meta name="description" content="A playable simulation of OpenBridge: ask in plain words, approve the plan, press the buttons it creates, and read the receipts. Guided tour included. Runs entirely in your browser.">
 <meta property="og:title" content="Try OpenBridge in your browser (simulation)">
-<meta property="og:description" content="An AI that builds new controls across your TV, watch, phone, router, robots and PCs. Approved by you, verified on the real device.">
+<meta property="og:description" content="An AI that builds new controls across the supported devices. Approved by you, verified on the device.">
 <meta property="og:image" content="https://toskaman.github.io/openbridge/social-preview.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
@@ -41,7 +41,7 @@
     <div class="tp-hero-copy">
       <p class="tp-eyebrow"><span class="tp-live" aria-hidden="true"></span><span data-i18n="try.eyebrow">Interactive simulation · nothing to install</span></p>
       <h1 data-i18n="try.hero.h">Say it once. Your devices work it out together.</h1>
-      <p class="lede" data-i18n="try.hero.p">OpenBridge is an open-source AI that links the devices you already own (TV, watch, phone, robot vacuum, router, PCs) and builds the controls they never shipped with. It shows you a plan, waits for your OK, acts, then reads the device back to prove it worked. Try the whole loop right here.</p>
+      <p class="lede" data-i18n="try.hero.p">OpenBridge is an open-source AI that links the supported core (Android TV, Galaxy watch, Android phones, the tested Tuya vacuum, ENGO glasses, Windows PCs, a Freebox in read-only mode) and builds the controls they never shipped with. It shows you a plan, waits for your OK, acts, then reads the device back to prove it worked. Try the whole loop right here.</p>
       <div class="tp-actions">
         <button class="btn btn-main" type="button" data-tour><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg><span data-i18n="try.tour">Play the guided tour</span></button>
         <a class="btn btn-ghost" href="#play" data-i18n="try.jump">Try it yourself</a>
@@ -121,12 +121,12 @@
       <article class="tp-card rv">
         <span class="tp-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg></span>
         <h3 data-i18n="try.c1.h">Finds what you own</h3>
-        <p data-i18n="try.c1.p">It discovers the TVs, watches, phones, robots, routers and PCs around you, and learns what each one can safely do.</p>
+        <p data-i18n="try.c1.p">It discovers the supported families around you and learns what each one can safely do.</p>
       </article>
       <article class="tp-card rv">
         <span class="tp-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M7 10h3M14 10h3"/></svg></span>
         <h3 data-i18n="try.c2.h">Builds what's missing</h3>
-        <p data-i18n="try.c2.p">Ask in plain words. It creates new buttons and links across brands: vacuum controls on your TV, a TV remote on your watch.</p>
+        <p data-i18n="try.c2.p">Ask in plain words. It creates new buttons and links across the supported families: vacuum controls on your TV, a TV remote on your watch.</p>
       </article>
       <article class="tp-card rv">
         <span class="tp-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
@@ -256,13 +256,13 @@
   <div class="wrap">
     <div class="tp-head rv">
       <p class="tp-kicker" data-i18n="try.vs.k">This page vs the real thing</p>
-      <h2 data-i18n="try.vs.h">Same flow. Real hardware.</h2>
+      <h2 data-i18n="try.vs.h">Same flow. Checked on the device.</h2>
     </div>
     <div class="tp-vs rv">
       <div class="tp-vsrow tp-vshead"><span></span><b data-i18n="try.vs.here">In this simulation</b><b data-i18n="try.vs.real">In the real OpenBridge</b></div>
       <div class="tp-vsrow"><span data-i18n="try.vs.r1">Who understands you</span><p data-i18n="try.vs.r1a">A few fixed rules</p><p data-i18n="try.vs.r1b">An AI model running on your own PC (a small mini PC at home is enough), with a rules fallback</p></div>
-      <div class="tp-vsrow"><span data-i18n="try.vs.r2">Devices</span><p data-i18n="try.vs.r2a">Three pretend devices</p><p data-i18n="try.vs.r2b">Android TVs, Galaxy watches, Android phones, robot vacuums, smart glasses, Windows PCs, a router (read-only) and everything Home Assistant knows</p></div>
-      <div class="tp-vsrow"><span data-i18n="try.vs.r3">Proof</span><p data-i18n="try.vs.r3a">A simulated read-back</p><p data-i18n="try.vs.r3b">Read back from the actual device, with every verified run <a href="compatibility.html">published</a></p></div>
+      <div class="tp-vsrow"><span data-i18n="try.vs.r2">Devices</span><p data-i18n="try.vs.r2a">Three pretend devices</p><p data-i18n="try.vs.r2b">Android TVs, Galaxy watches, Android phones, the tested Tuya vacuum, ENGO glasses, Windows PCs, a Freebox (read-only) and Home Assistant demo entities</p></div>
+      <div class="tp-vsrow"><span data-i18n="try.vs.r3">Proof</span><p data-i18n="try.vs.r3a">A simulated read-back</p><p data-i18n="try.vs.r3b">Read back from the device, with every verified run <a href="compatibility.html">published</a></p></div>
       <div class="tp-vsrow"><span data-i18n="try.vs.r4">Where it runs</span><p data-i18n="try.vs.r4a">Only in this browser tab</p><p data-i18n="try.vs.r4b">At home, on your local network. No cloud account needed</p></div>
     </div>
   </div>
@@ -278,7 +278,7 @@
     <div class="tp-faq">
       <details class="rv"><summary data-i18n="try.q1">Is this the real OpenBridge?</summary><p data-i18n="try.a1">No. It is a faithful mock-up of the flow, with fixed rules instead of the AI and pretend devices instead of real ones. The real thing is in the 3-minute demo video, filmed on real hardware with no mock-ups.</p></details>
       <details class="rv"><summary data-i18n="try.q2">Does anything I type leave my browser?</summary><p data-i18n="try.a2">No. This page makes no network requests and has no trackers. A small script inside the page handles your requests.</p></details>
-      <details class="rv"><summary data-i18n="try.q3">What can the real OpenBridge control today?</summary><p data-i18n="try.a3">Android TVs, Galaxy watches, Android phones, Tuya robot vacuums, ENGO smart glasses, Windows PCs, a Freebox router (read-only) and the lights, plugs, thermostats and locks Home Assistant knows. The <a href="compatibility.html">compatibility page</a> lists every device with its verified runs.</p></details>
+      <details class="rv"><summary data-i18n="try.q3">What can the real OpenBridge control, and with what proof?</summary><p data-i18n="try.a3">Today, on real hardware: Android TV, Galaxy watches, Android phones, the tested Tuya vacuum, ENGO glasses, Windows PCs and a Freebox (read-only). In test: Home Assistant with demo entities, Windows XP/7 and Linux agents in VMs, and ESP32, Android and PICO emulators. Not yet: Matter, Thread, Zigbee, OpenWrt, FRITZ!Box, and other TV, watch, phone, router and robot brands or models. The <a href="compatibility.html">compatibility page</a> lists every verified entry with its runs and limits.</p></details>
       <details class="rv"><summary data-i18n="try.q4">Do I need the cloud or an account?</summary><p data-i18n="try.a4">No. OpenBridge runs at home, on a Windows PC or a small mini PC. A cloud option and smaller models that run directly on tablets and phones are being worked on: the project is still at an early stage.</p></details>
       <details class="rv"><summary data-i18n="try.q5">How do I install it?</summary><p data-i18n="try.a5">Download the Windows app from the latest release. To add another device, open the install page OpenBridge serves on your home network from that device: it detects it and offers the right companion.</p></details>
       <details class="rv"><summary data-i18n="try.q6">Is it free?</summary><p data-i18n="try.a6">Yes. OpenBridge is open source under the GNU AGPL-3.0, and the integration kit for device makers is under Apache 2.0.</p></details>

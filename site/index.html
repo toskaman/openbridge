@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="home.title">OpenBridge: give your hardware powers it never shipped with</title>
-<meta name="description" content="OpenBridge connects the devices you already own and lets an AI build brand-new controls across them. Try the browser simulation, install the demo edition, or run the full edition from source; every action is checked on the real device.">
+<meta name="description" content="OpenBridge connects the supported devices you already own and lets an AI build brand-new controls across them. Try the browser simulation, install the demo edition, or run the full edition from source; every action is checked on the device.">
 <meta property="og:title" content="OpenBridge: give your hardware powers it never shipped with">
-<meta property="og:description" content="Try the browser simulation, install the demo edition, or run the full edition from source. New controls across your TV, watch, phone, router, robots and PCs, approved by you and checked on the real device.">
+<meta property="og:description" content="Try the browser simulation, install the demo edition, or run the full edition from source. New controls across the supported devices, approved by you and checked on the device.">
 <meta property="og:image" content="https://toskaman.github.io/openbridge/social-preview.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
@@ -44,7 +44,7 @@
         <a class="btn btn-main" href="try.html" data-i18n="home.cta.try">Try the simulation</a>
         <a class="btn btn-ghost" href="#install" data-i18n="home.cta.install">Compare the three ways</a>
       </div>
-      <p class="trust" data-i18n="home.trust">Nothing runs without your approval. Every action is checked on the real device afterwards. The AI runs on your own machine.</p>
+      <p class="trust" data-i18n="home.trust">Nothing runs without your approval. Every action is checked on the device afterwards. The AI runs on your own machine.</p>
       <p class="hero-film"><a href="#demo" data-i18n="home.cta.film">Watch the 3-minute film</a></p>
     </div>
 
@@ -181,7 +181,7 @@
 <section id="how">
   <div class="wrap">
     <div class="sec-head">
-      <h2 data-i18n="home.how.h">The missing layer between every brand you own.</h2>
+      <h2 data-i18n="home.how.h">The missing layer for the devices that are actually supported.</h2>
       <p class="lede" data-i18n="home.how.p">Each device lives in its own app, its own cloud, its own remote. OpenBridge sits between them, learns what each one can really do, and composes what you ask for.</p>
     </div>
     <ol class="steps">
@@ -194,8 +194,8 @@
     <div class="pillars">
       <div class="pillar">
         <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="18" width="28" height="18" rx="3"/><path d="M13 18v-6a7 7 0 0 1 13.5-2.5"/></svg>
-        <h3 data-i18n="home.p1.h">Break the walls</h3>
-        <p data-i18n="home.p1.p">Any brand, any screen. TVs, wearables, phones, routers, robots and PCs finally speak one language.</p>
+        <h3 data-i18n="home.p1.h">Make the supported core work together</h3>
+        <p data-i18n="home.p1.p">The supported core shares one approval and verification model. Other brands are not promised until they pass the same tests.</p>
       </div>
       <div class="pillar">
         <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4v8M20 28v8M4 20h8M28 20h8M9 9l5 5M26 26l5 5M31 9l-5 5M14 26l-5 5"/></svg>
@@ -211,11 +211,43 @@
   </div>
 </section>
 
+<section id="status">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="hero-kicker" data-i18n="home.status.k">Support status</p>
+      <h2 data-i18n="home.status.h">Today, in test, not yet.</h2>
+      <p class="lede" data-i18n="home.status.p">The supported core is what has passed a check on real hardware. “In test” means demo devices, virtual machines or emulators, not physical proof. “Not yet” means no verified run and no promise.</p>
+    </div>
+    <table class="status-table">
+      <caption class="sr" data-i18n="home.status.caption">Support status: today, in test, not yet</caption>
+      <thead><tr><th data-i18n="home.status.col">Status</th><th data-i18n="home.status.devices">Device families</th><th data-i18n="home.status.evidence">Evidence</th></tr></thead>
+      <tbody>
+        <tr>
+          <th scope="row"><span class="status-tag today" data-i18n="home.status.today">Today</span></th>
+          <td data-label="Device families" data-i18n-attr="data-label:home.status.devices" data-i18n="home.status.today.list">Android TV · Wear OS (Galaxy Watch7) · Android phones · Windows PCs · the tested Tuya robot vacuum · Freebox Delta (read-only) · ENGO 3 glasses</td>
+          <td data-label="Evidence" data-i18n-attr="data-label:home.status.evidence" data-i18n="home.status.today.ev">39 runs on real hardware in the registry</td>
+        </tr>
+        <tr>
+          <th scope="row"><span class="status-tag test" data-i18n="home.status.test">In test</span></th>
+          <td data-label="Device families" data-i18n-attr="data-label:home.status.devices" data-i18n="home.status.test.list">Home Assistant with demo entities · Windows XP/7 and Linux agents in VMs · ESP32, Android and PICO emulators</td>
+          <td data-label="Evidence" data-i18n-attr="data-label:home.status.evidence" data-i18n="home.status.test.ev">Home Assistant: demo only, no hardware run · VMs and emulators: 7 + 3 runs</td>
+        </tr>
+        <tr>
+          <th scope="row"><span class="status-tag not" data-i18n="home.status.not">Not yet</span></th>
+          <td data-label="Device families" data-i18n-attr="data-label:home.status.devices" data-i18n="home.status.not.list">Matter, Thread, Zigbee · OpenWrt, FRITZ!Box · other TV, watch, phone, router and robot brands and models</td>
+          <td data-label="Evidence" data-i18n-attr="data-label:home.status.evidence" data-i18n="home.status.not.ev">No verified run; no promise</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note" data-i18n="home.status.foot">The core is deliberately small. A family moves to “Today” only after a verified run on real hardware; partner panels are listed separately on the <a href="compatibility.html">compatibility page</a>, with every verified entry and its limits.</p>
+  </div>
+</section>
+
 <section class="proof" id="proof">
   <div class="wrap">
     <div class="sec-head">
-      <h2 data-i18n="home.proof.h">Proven on real hardware, not on slides.</h2>
-      <p class="lede" data-i18n="home.proof.p">Every result is logged in a public evidence registry. Anything emulated is labelled as emulated, and never counted as physical proof.</p>
+      <h2 data-i18n="home.proof.h">Proven on real hardware — and labelled everywhere else.</h2>
+      <p class="lede" data-i18n="home.proof.p">Every verified run is logged in a public evidence registry. Anything emulated is labelled as emulated, and never counted as physical proof.</p>
     </div>
     <div class="figures">
       <div><b data-i18n="num.tests">2,400+</b><span data-i18n="home.f1">automated tests</span></div>
@@ -229,13 +261,13 @@
         <tr><td>Android TV</td><td data-i18n="home.r1">Companion app, AI-made control panels, voice requests, volume and power</td><td><span class="lvl real" data-i18n="lvl.real">Real hardware</span></td></tr>
         <tr><td>Samsung Galaxy Watch7</td><td data-i18n="home.r2">Voice requests, controls created and removed on the fly, drives the TV</td><td><span class="lvl real" data-i18n="lvl.real">Real hardware</span></td></tr>
         <tr><td data-i18n="home.r3d">Android phones</td><td data-i18n="home.r3">Companion, pairing, Bluetooth relay, device actions</td><td><span class="lvl real" data-i18n="lvl.real">Real hardware</span></td></tr>
-        <tr><td data-i18n="home.r4d">Robot vacuum (Tuya)</td><td data-i18n="home.r4">Start, pause and dock from the TV or the PC, with state read back</td><td><span class="lvl real" data-i18n="lvl.real">Real hardware</span></td></tr>
+        <tr><td data-i18n="home.r4d">Tested Tuya robot vacuum</td><td data-i18n="home.r4">Start, pause and dock from the TV or the PC, with state read back</td><td><span class="lvl real" data-i18n="lvl.real">Real hardware</span></td></tr>
         <tr><td data-i18n="home.r5d">Freebox Delta router</td><td data-i18n="home.r5">Network inventory and device discovery, read-only by policy</td><td><span class="lvl real" data-i18n="lvl.real">Real hardware</span></td></tr>
         <tr><td data-i18n="home.r6d">Windows PCs</td><td data-i18n="home.r6">Remote agent between PCs, consent-gated jobs</td><td><span class="lvl real" data-i18n="lvl.real">Real hardware</span></td></tr>
         <tr><td data-i18n="home.r7d">ENGO 3 smart glasses</td><td data-i18n="home.r7">Menus, messages and Oracle answers spoken into the phone, on the real glasses through the phone's Bluetooth; 38 HUD features</td><td><span class="lvl real" data-i18n="lvl.real">Real hardware</span></td></tr>
-        <tr><td data-i18n="home.r10d">Home Assistant bridge</td><td data-i18n="home.r10">Lights, plugs, thermostats, blinds, locks and robots known to Home Assistant, Matter included</td><td><span class="lvl emu" data-i18n="lvl.simapi">Real Home Assistant, demo devices</span></td></tr>
+        <tr><td data-i18n="home.r10d">Home Assistant bridge</td><td data-i18n="home.r10">Lights, plugs, thermostats and blinds exercised with demo entities; locks, robots and Matter are not verified yet</td><td><span class="lvl emu" data-i18n="lvl.simapi">Real Home Assistant, demo devices</span></td></tr>
         <tr><td>Windows XP, Windows 7, Linux</td><td data-i18n="home.r8">Lightweight agent on genuine guest operating systems</td><td><span class="lvl vm" data-i18n="lvl.vm">Virtual machines</span></td></tr>
-        <tr><td>ESP32, Pixel 6</td><td data-i18n="home.r9">Native microcontroller agent, Android emulator</td><td><span class="lvl off" data-i18n="lvl.off">Official emulators</span></td></tr>
+        <tr><td>ESP32, Pixel 6, PICO</td><td data-i18n="home.r9">Native microcontroller agent, Android and PICO emulators</td><td><span class="lvl off" data-i18n="lvl.off">Official emulators</span></td></tr>
       </tbody>
     </table>
     <div class="crumbs">
@@ -255,7 +287,7 @@
       <div class="gain"><h3 data-i18n="home.w2.h">“Done” means done</h3><p data-i18n="home.w2.p">After every action, OpenBridge reads the device back. If it can't confirm, it says unverified. Never a fake success.</p></div>
       <div class="gain"><h3 data-i18n="home.w3.h">You stay in control</h3><p data-i18n="home.w3.p">Nothing privileged runs without your OK. Every control can be revoked instantly, refusals come with a reason, eligible actions can be undone.</p></div>
       <div class="gain"><h3 data-i18n="home.w4.h">Private by default</h3><p data-i18n="home.w4.p">The AI runs locally on your own machine, for free. Another AI is only used if you connect it yourself, with your consent.</p></div>
-      <div class="gain"><h3 data-i18n="home.w5.h">Works with what you already own</h3><p data-i18n="home.w5.p">No new hub to buy. A PC with no Bluetooth reaches Bluetooth devices through your phone or TV. Even Windows XP and 7 can join.</p></div>
+      <div class="gain"><h3 data-i18n="home.w5.h">Works with the supported core</h3><p data-i18n="home.w5.p">No new hub to buy. A PC with no Bluetooth reaches supported Bluetooth devices through your phone or TV. Other brands wait until they are verified.</p></div>
       <div class="gain"><h3 data-i18n="home.w6.h">A receipt for everything</h3><p data-i18n="home.w6.p">Every run ends with a receipt: asked, approved, done, verified. After a crash it never blindly re-runs an action.</p></div>
     </div>
     <div class="sec-head" style="margin-top:56px">
@@ -277,8 +309,8 @@
   <div class="wrap">
     <div class="partner-top">
       <div class="sec-head" style="margin:0">
-        <h2 data-i18n="home.pa.h">You build devices. We make them work with everything else.</h2>
-        <p class="lede" data-i18n="home.pa.p">Partner with OpenBridge and your product stops being an island: new features without new firmware, interoperability with other brands, and a test bench that never sleeps.</p>
+        <h2 data-i18n="home.pa.h">You build devices. We make them work with the supported core.</h2>
+        <p class="lede" data-i18n="home.pa.p">Partner with OpenBridge and your product stops being an island: new features without new firmware, interoperability with the supported core, and a test bench that never sleeps.</p>
       </div>
       <div>
         <p class="lede" data-i18n="home.pa.first">Our hardware partners</p>
@@ -294,7 +326,7 @@
           <a href="https://www.lattepanda.com/" rel="noopener"><img src="assets/partners/lattepanda-white.svg" alt="LattePanda by DFRobot"></a>
           <a href="https://www.kalea-informatique.com/" rel="noopener"><img class="logo-wide" src="assets/partners/kalea-white.png" alt="Kalea Informatique"></a>
         </div>
-        <p class="note partner-products"><a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html" rel="noopener" data-i18n="home.pa.elecrow">Elecrow CrowPanel Advance 4.3-inch (ESP32-S3) with ESP32-H2 module: integration in progress</a></p>
+        <p class="note partner-products"><a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html" rel="noopener" data-i18n="home.pa.elecrow">Elecrow CrowPanel Advance 4.3-inch (ESP32-S3) panel verified; ESP32-H2 module integration in progress</a></p>
         <p class="note partner-products"><a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501" rel="noopener" data-i18n="home.pa.airgradient">AirGradient ONE Indoor Monitor I-9PSL: air quality for alerts and automations, integration in progress</a></p>
         <p class="note partner-products"><a href="https://szboxking.com" rel="noopener" data-i18n="home.pa.chinapc">ChinaPC W6 mini PC with a Sonoff ZBDongle-E: Home Assistant and Zigbee evaluation, hardware on its way</a></p>
         <p class="note partner-products"><a href="https://www.ssk.cn/" rel="noopener" data-i18n="home.pa.ssk">SSK DK204 dual-bay NVMe/SATA cloner docking station: test-bench storage; Windows UASP Pro (53.1k IOPS, 45.25 GiB SHA-256), Linux VPD/BOS/TRIM &amp; thermal endurance verified 6–7 Dec 2026 (offline clone pending)</a></p>
@@ -307,7 +339,7 @@
 
     <div class="gains">
       <div class="gain"><h3 data-i18n="home.g1.h">New features, without new firmware</h3><p data-i18n="home.g1.p">Controls, alerts, voice and cross-device flows built on what your device already exposes.</p></div>
-      <div class="gain"><h3 data-i18n="home.g2.h">Interoperability with other brands</h3><p data-i18n="home.g2.p">Your device works with TVs, watches, phones, routers, robots and PCs from other vendors, under one consent and verification model.</p></div>
+      <div class="gain"><h3 data-i18n="home.g2.h">Interoperability with the supported core</h3><p data-i18n="home.g2.p">Your device can work with the families verified today: Android TV, Wear OS, Android phones, Windows PCs, the tested Tuya vacuum, Freebox and ENGO glasses.</p></div>
       <div class="gain"><h3 data-i18n="home.g3.h">Complete tests and benchmarks</h3><p data-i18n="home.g3.p">Hundreds of automated tests and real-hardware benchmarks for your product, run on every change, on three operating systems.</p></div>
       <div class="gain"><h3 data-i18n="home.g4.h">Wider compatibility</h3><p data-i18n="home.g4.p">Reachable over USB, Wi-Fi, BLE or a relay device, on six platforms, even legacy Windows.</p></div>
       <div class="gain"><h3 data-i18n="home.g5.h">An emulator of your device</h3><p data-i18n="home.g5.p">A faithful software model for your developers, QA and sales demos, with no unit on the desk.</p></div>
@@ -350,7 +382,7 @@
     </div>
     <div class="road">
       <div class="now"><h3 data-i18n="home.road.now">Now</h3><ul><li data-i18n="home.road.n1">ENGO glasses: Bluetooth straight from the PC, alerts from real devices</li><li data-i18n="home.road.n2">Public benchmark reports per device</li><li data-i18n="home.road.n3">Partner program</li></ul></div>
-      <div class="next"><h3 data-i18n="home.road.next">Next</h3><ul><li>Matter, Thread, Zigbee</li><li>Home Assistant, ESPHome</li><li>OpenWrt, FRITZ!Box</li><li data-i18n="home.road.x4">More TVs, wearables and robots</li></ul></div>
+      <div class="next"><h3 data-i18n="home.road.next">Next</h3><ul><li>Matter, Thread, Zigbee</li><li>Home Assistant, ESPHome</li><li>OpenWrt, FRITZ!Box</li><li data-i18n="home.road.x4">More TVs and wearables; other robot brands later</li></ul></div>
       <div class="later"><h3 data-i18n="home.road.later">Later</h3><ul><li data-i18n="home.road.l1">OpenBridge without a PC</li><li data-i18n="home.road.l2">EV chargers and mobility</li><li data-i18n="home.road.l3">Industrial gateways</li></ul></div>
     </div>
     <p class="note" data-i18n="home.road.links"><a href="https://github.com/toskaman/openbridge/blob/main/ROADMAP.md">Full roadmap</a> and <a href="https://github.com/toskaman/openbridge/blob/main/CHANGELOG.md">what's new</a>.</p>

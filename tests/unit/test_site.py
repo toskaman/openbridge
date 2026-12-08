@@ -50,6 +50,47 @@ class SiteBuildTests(unittest.TestCase):
             self.assertEqual(r['unsafe_proposed'], raw['unsafe_proposals'])
         self.assertEqual(sum(data['evidence']['by_level'].values()), data['evidence']['verified_runs'])
 
+    def test_support_status_is_explicit_and_broad_claims_are_gone(self):
+        home = (ROOT / 'site' / 'index.html').read_text(encoding='utf-8')
+        french = (ROOT / 'site' / 'js' / 'i18n.js').read_text(encoding='utf-8')
+        self.assertIn('id="status"', home)
+        self.assertIn('class="status-table"', home)
+        self.assertIn('<caption class="sr"', home)
+        self.assertIn('home.status.today.list', home)
+        self.assertIn('home.status.test.list', home)
+        self.assertIn('home.status.not.list', home)
+        today = re.search(r'data-i18n="home.status.today.list">([^<]+)<', home).group(1)
+        for family in ('Android TV', 'Wear OS', 'Android phones', 'Windows PCs',
+                       'Tuya', 'Freebox Delta', 'ENGO 3'):
+            self.assertIn(family, today)
+        self.assertNotIn('CrowPanel', today)
+        self.assertIn('Home Assistant: demo only, no hardware run', home)
+        for key in ('home.status.today', 'home.status.test', 'home.status.not',
+                    'home.status.today.list', 'home.status.test.list', 'home.status.not.list',
+                    'home.status.caption'):
+            self.assertIn("'%s'" % key, french)
+        corpus = '\n'.join((ROOT / 'site' / name).read_text(encoding='utf-8')
+                           for name in PAGES + ('brief.html', 'social.html')) + '\n' + french
+        for phrase in ('any brand', 'every brand', 'all brands', 'all robots',
+                       'with everything else', 'robots and PCs',
+                       'verified on the real device', 'across your devices',
+                       'toutes les marques', 'toutes vos marques', 'avec tout le reste'):
+            self.assertNotIn(phrase.lower(), corpus.lower())
+        registry = json.loads((ROOT / 'docs' / 'DEVICE_EVIDENCE.json').read_text(encoding='utf-8'))
+        real = sum(row['environment'] == 'REAL_HARDWARE' for row in registry)
+        vms = sum(row['environment'] == 'FULL_GUEST_OS' for row in registry)
+        emulators = sum(row['environment'] == 'OFFICIAL_PLATFORM_EMULATOR' for row in registry)
+        self.assertIn('%d runs on real hardware in the registry' % real, home)
+        self.assertIn('VMs and emulators: %d + %d runs' % (vms, emulators), home)
+        self.assertIn('verified entries: %d real hardware, %d VM, %d emulators' % (real, vms, emulators), home)
+        self.assertIn('<b>%d</b>' % len(registry), home)
+        self.assertIn('%d exécutions sur matériel réel au registre' % real, french)
+        self.assertIn('VM et émulateurs : %d + %d exécutions' % (vms, emulators), french)
+        png = (ROOT / 'site' / 'social-preview.png').read_bytes()
+        self.assertEqual(png[:8], b'\x89PNG\r\n\x1a\n')
+        self.assertEqual(int.from_bytes(png[16:20], 'big'), 1280)
+        self.assertEqual(int.from_bytes(png[20:24], 'big'), 640)
+
     def test_every_page_string_has_a_french_translation(self):
         french = set(re.findall(r"'([a-z0-9]+(?:\.[a-z0-9]+)+)':", (ROOT / 'site' / 'js' / 'i18n.js').read_text(encoding='utf-8')))
         for page in PAGES:
