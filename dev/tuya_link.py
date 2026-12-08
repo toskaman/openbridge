@@ -19,6 +19,7 @@ local handshake unless `--no-verify` is given. With `--local-key` or `--no-cloud
 import argparse
 import json
 import os
+import tempfile
 from pathlib import Path
 
 
@@ -81,8 +82,26 @@ def main():
 
     out = Path(os.environ.get('LOCALAPPDATA', str(Path.home() / '.local/share'))) / 'OpenBridge' / 'tuya.json'
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({'device_id': c['device_id'], 'ip': c['ip_address'], 'local_key': key,
-                               'version': str(c.get('protocol_version', '3.4')), 'source': source}), encoding='utf-8')
+    fd = tempfile.NamedTemporaryFile('w', encoding='utf-8', dir=str(out.parent),
+                                     prefix=out.name + '.', suffix='.tmp', delete=False)
+    tmp = Path(fd.name)
+    try:
+        with fd:
+            json.dump({'device_id': c['device_id'], 'ip': c['ip_address'], 'local_key': key,
+                       'version': str(c.get('protocol_version', '3.4')), 'source': source}, fd)
+            fd.flush()
+            os.fsync(fd.fileno())
+        try:
+            os.chmod(tmp, 0o600)
+        except OSError:
+            pass
+        os.replace(tmp, out)
+    except Exception:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+        raise
 
     if a.no_verify:
         print(f'Wrote {out}; local handshake skipped (--no-verify).')
@@ -102,7 +121,7 @@ def main():
         print(f'Wrote {out}; local handshake failed: {type(e).__name__}.')
         raise SystemExit(2)
 
-    ok = isinstance(st, dict) and 'dps' in st
+    ok = isinstance(st, dict) and isinstance(st.get('dps'), dict)
     print(f"Linked {c['device_id'][:4]}… source: {source} -> {out}; "
           f"local handshake: {'OK, ' + str(len(st['dps'])) + ' DPs' if ok else st}")
     if not ok:

@@ -35,8 +35,13 @@ class Device:
         pass
 
     def status(self):
-        if os.environ.get('FAKE_TUYA_STATUS') == 'fail':
+        mode = os.environ.get('FAKE_TUYA_STATUS')
+        if mode == 'fail':
             return {'error': 'offline'}
+        if mode == 'raise':
+            raise RuntimeError('offline')
+        if mode == 'none':
+            return {'dps': None}
         return {"dps": {"1": True}}
 '''
 
@@ -95,6 +100,7 @@ class TuyaLinkTests(unittest.TestCase):
         self.assertIn('cloud not used', data['source'])
         self.assertIn('local handshake: OK, 1 DPs', result.stdout)
         self.assertNotIn('0123456789abcdef', result.stdout + result.stderr)
+        self.assertFalse((self.local / 'OpenBridge' / 'tuya.json.tmp').exists())
 
     def test_no_cloud_reads_key_from_config(self):
         config = self.write_config('saved.json', {
@@ -177,6 +183,42 @@ class TuyaLinkTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
         self.assertEqual(self.linked()['local_key'], '1029384756657483')
         self.assertIn('tinytuya unavailable', result.stdout)
+
+    def test_status_exception_exits_2_and_keeps_file(self):
+        config = self.write_config('status-raise.json', {
+            'device_id': 'dev-11', 'ip_address': '127.0.0.11'})
+        result = self.run_link(config, '--local-key', '5647382910564738',
+                               extra_env={'FAKE_TUYA_STATUS': 'raise'})
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertEqual(self.linked()['local_key'], '5647382910564738')
+        self.assertIn('local handshake failed: RuntimeError', result.stdout)
+
+    def test_dps_none_exits_2_without_traceback(self):
+        config = self.write_config('status-none.json', {
+            'device_id': 'dev-12', 'ip_address': '127.0.0.12'})
+        result = self.run_link(config, '--local-key', '9182736455091827',
+                               extra_env={'FAKE_TUYA_STATUS': 'none'})
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertEqual(self.linked()['local_key'], '9182736455091827')
+        self.assertNotIn('Traceback', result.stdout + result.stderr)
+        self.assertIn("'dps': None", result.stdout)
+
+    def test_local_key_and_no_cloud_are_mutually_exclusive(self):
+        config = self.write_config('both-modes.json', {
+            'device_id': 'dev-13', 'ip_address': '127.0.0.13', 'local_key': '1234567890abcdef'})
+        result = self.run_link(config, '--local-key', '1234567890abcdef', '--no-cloud')
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('not allowed with argument', result.stderr)
+        self.assertFalse((self.local / 'OpenBridge' / 'tuya.json').exists())
+
+    def test_no_cloud_no_verify_writes_without_a_dependency(self):
+        config = self.write_config('offline-saved.json', {
+            'device_id': 'dev-14', 'ip_address': '127.0.0.14', 'local_key': 'abcdef1234567890'})
+        result = self.run_link(config, '--no-cloud', '--no-verify',
+                               fake_dir=self.broken_tinytuya())
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.linked()['local_key'], 'abcdef1234567890')
+        self.assertIn('local handshake skipped', result.stdout)
 
 
 if __name__ == '__main__':
