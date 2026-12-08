@@ -16,7 +16,19 @@
 - ✅ **You stay in charge.** It waits for your OK, checks on the device that it worked, and undoes setting changes exactly. One-shot commands (start the vacuum, run a PC command) can't be undone.
 - 🔒 **Hard limits.** Fixed rules in the code refuse door locks and alarms, whatever the AI says.
 - 🔌 **Works with what you have.** Android phones, TVs and watches, Home Assistant, MQTT, routers, ENGO smart glasses, PCs.
-- 📦 **Install in one command.** Windows, Linux, macOS or Docker. Open source (AGPL-3.0).
+- 📦 **Demo edition in one command.** Windows, Linux, macOS or Docker; full edition from source. Open source (AGPL-3.0).
+
+## Three ways to run OpenBridge
+
+Pick a path. The install commands are below.
+
+| Path | Python | OpenBridge trained model |
+|---|---|---|
+| **Simulation** — [open in your browser](https://toskaman.github.io/openbridge/try.html) · no install, no device, no model | — | — |
+| **Demo edition** — [one command](#demo-edition-one-command), Windows zip or Docker | Windows: 3.14 included · Linux/macOS: 3.12+ · Docker: 3.14 | **No** — public models only |
+| **Full edition** — [from source](#full-edition-from-source): `git clone`, then `python -m src.server` | 3.14 · standard library only | **Yes, if installed (not bundled)** |
+
+The full edition uses `openbridge-intent` first when it is installed; otherwise the public Llama 3.2 3B or the deterministic parser. The demo edition never uses it.
 
 <p align="center">
   <a href="https://youtu.be/EU9ymzJjFwE" title="Watch the OpenBridge film on YouTube"><img src="docs/assets/readme/film-poster.jpg" width="100%" alt="Watch the OpenBridge film (3 min) on YouTube"></a>
@@ -36,6 +48,8 @@ Home Assistant runs the automations you set up. OpenBridge can use its devices (
 
 In your browser, with no install: the [simulation](https://toskaman.github.io/openbridge/try.html). There is also a [compatibility list](https://toskaman.github.io/openbridge/compatibility.html) and [benchmarks](https://toskaman.github.io/openbridge/benchmarks.html).
 
+### Demo edition (one command)
+
 Install in one command (demo edition, no administrator rights; each installer checks the result with the offline demo):
 
 ```sh
@@ -53,7 +67,11 @@ Then open http://127.0.0.1:18765. You can also [download the Windows zip](https:
 (about 15 MB, Python included), unzip it and double-click *Start OpenBridge*.
 
 The downloads are the **demo edition**: public AI models only (Llama 3.2 3B if you install it in Ollama, otherwise no
-model at all). The **full edition** runs from source (Python 3.14, no other package needed):
+model at all), never OpenBridge's own trained model.
+
+### Full edition (from source)
+
+The **full edition** runs from source (Python 3.14, no other package needed):
 
 ```sh
 git clone https://github.com/toskaman/openbridge.git
@@ -100,15 +118,16 @@ Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/READ
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-08 18:30` **New homepage: three ways to run OpenBridge, and 49 verified entries.** The homepage now compares the simulation, the one-command demo edition and the full edition from source, with the public proof figure aligned to the registry: **49 verified entries** — **39 real hardware**, **7 VM**, **3 official emulators**. [Website](https://toskaman.github.io/openbridge/) · [Registry](docs/DEVICE_EVIDENCE.json)
 - `2026-12-08 14:35` **Soak cycle integration tests: bounded failures and real tree cleanup.** `run_cycle` is now a module-level function covered by seven integration tests for the timestamp before `Popen`, process exit and non-timeout errors, the 124 timeout path, `Popen` failure, and a real parent/grandchild tree that must stop before the cycle returns; no 9-hour soak is launched. [Runner](scripts/verify/nightly_soak.py) · [Tests](tests/integration/test_nightly_soak_cycle.py)
 - `2026-12-08 14:01` **Read-only CLI execution matrix: 15 strict read-only commands plus 5 first-use initializers, 20 snapshots.** The CLI classifies read-only commands by surface (identity, catalog, local state, history, evidence, devices) and runs 20 against temporary private/evidence roots with explicit seeds, network/subprocess/Core/vault guards and byte-for-byte state checks. Each JSON result is normalized and pinned in [snapshots.json](tests/cli/snapshots.json); no `src/` file was changed. [Matrix](tests/cli/read_only_matrix.py) · [Tests](tests/unit/test_cli_read_only_matrix.py)
 - `2026-12-08 13:17` **E2E smoke manifest and bounded orchestrator.** All 24 browser smokes now have a manifest with `hermetic`, `hardware` and `manual` modes; 20 are hermetic, 19 start their own server and one needs none, while the three real-device/network checks and the external-server check stay opt-in. The orchestrator runs selected scripts sequentially with a per-script timeout, tree cleanup, logs and a JSON summary. [Manifest](tests/e2e/smoke_manifest.py) · [Runner](tests/e2e/run_smokes.py)
 - `2026-12-08 12:54` **Test infrastructure: hermetic read-only CLI checks and a safer nightly runner.** Eight read-only CLI commands now run end to end with temporary private/evidence roots, network and subprocess guards and byte-for-byte state checks; the nightly runner records real timestamps, bounds each cycle, cleans the process tree on timeout or error, and only passes when F90 metrics, duration and graceful shutdown agree. The 20 hermetic browser smokes share one locale policy; 19 start their own HTTP server through the shared helper, and `control_consent` needs none. [Read-only tests](tests/unit/test_cli_read_only.py) · [Runner](scripts/verify/nightly_soak.py)
 
-- `2026-12-07 17:52` **2,733-scenario interoperability matrix.** Deterministic tests now drive the real Home Assistant, MQTT and Tuya adapters through every mapped domain/action, 1,440 value boundaries, exact Undo, policy refusals, 11 transport-fault rows and 920 French/English name or room orders; all 221 unique Home Assistant action pairs also pass through the real Executor consent/receipt path. The matrix exposed and fixed fuzzy name matches that could confuse a room word or a short device word with another device. All transports are simulated and labelled as such. [Matrix](tests/interop/SCENARIO_MATRIX.md)
-
 <details>
 <summary>Older updates</summary>
+
+- `2026-12-07 17:52` **2,733-scenario interoperability matrix.** Deterministic tests now drive the real Home Assistant, MQTT and Tuya adapters through every mapped domain/action, 1,440 value boundaries, exact Undo, policy refusals, 11 transport-fault rows and 920 French/English name or room orders; all 221 unique Home Assistant action pairs also pass through the real Executor consent/receipt path. The matrix exposed and fixed fuzzy name matches that could confuse a room word or a short device word with another device. All transports are simulated and labelled as such. [Matrix](tests/interop/SCENARIO_MATRIX.md)
 
 - `2026-12-07 17:17` **Companion confirmations are visible at a glance.** Press results render above the quick controls as a green ✓ pill when the PC confirmed the action (restores and duplicate replays count as success), a red ! pill for a refusal, or an amber … reminder while a timeout waits for a late result; a late success replaces the reminder, a new profile clears the old pill, and the timeout copy is localized. The web home heading balances its two lines instead of leaving a lone “?”, and the composer placeholder no longer clips. Covered by result-contract and compiled-CSS tests. [Companion relay](companion/android/src/fr/openbridge/companion/RelayServer.java)
 - `2026-12-07 15:40` **Companion presses: no more false "Not confirmed".** A completed press now confirms to the phone before optional status pushes, retries a lost result on the next signed poll, and the Companion accepts a result up to 60 s late, while unknown or revoked controls get an explicit refusal instead of disappearing from PC history; regression covers five presses with one lost result, the phone success line and five PC history rows. [Code](src/runtime/remote_controls.py)
@@ -256,7 +275,7 @@ More detail: [why OpenBridge, and what is already built](docs/WHY_OPENBRIDGE.md)
 | AirGradient ONE (I-9PSL) | Air quality readings for alerts and automations, over its local API | integration in progress |
 | ChinaPC W6 with a Zigbee kit | Home Assistant host with a door sensor and a smart plug | hardware on its way |
 
-Each result has a record in the [evidence registry](docs/DEVICE_EVIDENCE.json). Emulator runs are marked as such and are not counted as hardware proof. Also see the [known limitations](docs/KNOWN_LIMITATIONS.md).
+Each result has a record in the [evidence registry](docs/DEVICE_EVIDENCE.json). The registry currently holds **49 verified entries**: **39 on real hardware**, **7 in full guest-OS virtual machines**, and **3 on official platform emulators**. Emulator runs are marked as such and are not counted as hardware proof. Also see the [known limitations](docs/KNOWN_LIMITATIONS.md).
 
 ## Hardware partners
 

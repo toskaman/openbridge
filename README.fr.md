@@ -16,7 +16,19 @@
 - ✅ **Vous gardez la main.** Il attend votre accord, vérifie sur l'appareil que c'est fait, et annule exactement les changements de réglage. Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annule pas.
 - 🔒 **Des limites dures.** Des règles fixes dans le code refusent serrures et alarmes, quoi que dise l'IA.
 - 🔌 **Marche avec ce que vous avez.** Téléphones, TV et montres Android, Home Assistant, MQTT, routeurs, lunettes ENGO, PC.
-- 📦 **Installation en une commande.** Windows, Linux, macOS ou Docker. Open source (AGPL-3.0).
+- 📦 **Édition démo en une commande.** Windows, Linux, macOS ou Docker ; édition complète depuis les sources. Open source (AGPL-3.0).
+
+## Trois façons de lancer OpenBridge
+
+Choisissez un parcours. Les commandes d’installation sont plus bas.
+
+| Parcours | Python | Modèle entraîné OpenBridge |
+|---|---|---|
+| **Simulation** — [ouvrir dans le navigateur](https://toskaman.github.io/openbridge/try.html) · rien à installer, aucun appareil, aucun modèle | — | — |
+| **Édition démo** — [une commande](#édition-démo-une-commande), zip Windows ou Docker | Windows : 3.14 inclus · Linux/macOS : 3.12+ · Docker : 3.14 | **Non** — modèles publics uniquement |
+| **Édition complète** — [depuis les sources](#édition-complète-depuis-les-sources) : `git clone`, puis `python -m src.server` | 3.14 · bibliothèque standard uniquement | **Oui, si installé (non fourni)** |
+
+L’édition complète utilise `openbridge-intent` en premier lorsqu’il est installé ; sinon le modèle public Llama 3.2 3B ou l’analyseur déterministe. L’édition démo ne l’utilise jamais.
 
 <p align="center">
   <a href="https://youtu.be/EU9ymzJjFwE" title="Voir le film OpenBridge sur YouTube"><img src="docs/assets/readme/film-poster.jpg" width="100%" alt="Voir le film OpenBridge (3 min) sur YouTube"></a>
@@ -36,6 +48,8 @@ Home Assistant lance les automatisations que vous configurez. OpenBridge peut ut
 
 Dans le navigateur, sans rien installer : la [simulation](https://toskaman.github.io/openbridge/try.html). Il y a aussi une [liste de compatibilité](https://toskaman.github.io/openbridge/compatibility.html) et des [mesures de performance](https://toskaman.github.io/openbridge/benchmarks.html).
 
+### Édition démo (une commande)
+
 Installation en une commande (édition démo, sans droits administrateur ; chaque installeur vérifie le résultat avec la démo hors ligne) :
 
 ```sh
@@ -53,7 +67,11 @@ Puis ouvrez http://127.0.0.1:18765. Vous pouvez aussi [télécharger le zip Wind
 (environ 15 Mo, Python inclus), le décompresser et double-cliquer sur *Start OpenBridge*.
 
 Les téléchargements sont l'**édition démo** : modèles d'IA publics uniquement (Llama 3.2 3B si vous l'installez dans
-Ollama, sinon aucun modèle). L'**édition complète** tourne depuis les sources (Python 3.14, aucun autre paquet) :
+Ollama, sinon aucun modèle), jamais le modèle entraîné d'OpenBridge.
+
+### Édition complète (depuis les sources)
+
+L'**édition complète** tourne depuis les sources (Python 3.14, aucun autre paquet) :
 
 ```sh
 git clone https://github.com/toskaman/openbridge.git
@@ -100,15 +118,16 @@ Documentation (en anglais) : [démarrage rapide](docs/QUICKSTART.md), [tutoriels
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-08 18:30` **Nouvelle page d'accueil : trois façons de lancer OpenBridge, et 49 entrées vérifiées.** La page compare désormais la simulation, l'édition démo en une commande et l'édition complète depuis les sources, avec le chiffre public aligné sur le registre : **49 entrées vérifiées** — **39 en matériel réel**, **7 en VM**, **3 en émulateurs officiels**. [Site](https://toskaman.github.io/openbridge/) · [Registre](docs/DEVICE_EVIDENCE.json)
 - `2026-12-08 14:35` **Tests d'intégration du cycle de soak : échecs bornés et nettoyage réel de l'arbre.** `run_cycle` est désormais une fonction de module couverte par sept tests d'intégration pour l'horodatage avant `Popen`, les erreurs de sortie et hors timeout, le chemin de timeout 124, l'échec de `Popen` et un vrai arbre parent/petit-enfant qui doit s'arrêter avant le retour du cycle ; aucun soak de 9 heures n'est lancé. [Runner](scripts/verify/nightly_soak.py) · [Tests](tests/integration/test_nightly_soak_cycle.py)
 - `2026-12-08 14:01` **Matrice d'exécution CLI read-only : 15 commandes strictement read-only plus 5 initialiseurs au premier usage, 20 snapshots seedés.** Le CLI classe désormais les commandes read-only par surface (identité, catalogue, état local, historique, preuves, appareils) et en exécute 20 contre des racines privée/evidence temporaires avec des seeds explicites, des gardes réseau/sous-processus/Core/coffre et des vérifications d'état octet par octet. Chaque résultat JSON est normalisé et épinglé dans [snapshots.json](tests/cli/snapshots.json) ; aucun fichier `src/` n'a été modifié. [Matrice](tests/cli/read_only_matrix.py) · [Tests](tests/unit/test_cli_read_only_matrix.py)
 - `2026-12-08 13:17` **Manifeste des smokes E2E et orchestrateur borné.** Les 24 smokes navigateur ont désormais un manifeste avec les modes `hermetic`, `hardware` et `manual` ; 20 sont hermétiques, 19 démarrent leur propre serveur et un n'en a pas besoin, tandis que les trois vérifications matériel/réseau réel et celle à serveur externe restent opt-in. L'orchestrateur lance les scripts sélectionnés séquentiellement avec un timeout par script, le nettoyage de l'arbre, des logs et un résumé JSON. [Manifeste](tests/e2e/smoke_manifest.py) · [Runner](tests/e2e/run_smokes.py)
 - `2026-12-08 12:54` **Infrastructure de test : contrôles CLI read-only hermétiques et runner nocturne plus sûr.** Huit commandes CLI read-only tournent de bout en bout avec des racines privée/evidence temporaires, des gardes réseau et sous-processus et des vérifications d'état octet par octet ; le runner nocturne enregistre les vrais horodatages, borne chaque cycle, nettoie l'arbre de processus en cas de timeout ou d'erreur et ne passe que si les métriques F90, la durée et l'arrêt propre concordent. Les 20 smokes navigateur hermétiques partagent une politique de locale ; 19 démarrent leur serveur HTTP via le helper commun, et `control_consent` n'en a pas besoin. [Tests read-only](tests/unit/test_cli_read_only.py) · [Runner](scripts/verify/nightly_soak.py)
 
-- `2026-12-07 17:52` **Matrice d'interopérabilité de 2 733 scénarios.** Des tests déterministes pilotent les vrais adaptateurs Home Assistant, MQTT et Tuya sur tous les domaines/actions cartographiés, 1 440 bornes de valeurs, l'Undo exact, les refus de politique, 11 scénarios de panne de transport et 920 ordres FR/EN par nom ou par pièce ; les 221 paires action/appareil uniques passent aussi par le vrai chemin Executor (consentement, reçu, read-back). La matrice a révélé et corrigé des correspondances floues entre un mot de pièce ou un mot court et un autre appareil. Tous les transports sont simulés et étiquetés comme tels. [Matrice](tests/interop/SCENARIO_MATRIX.md)
-
 <details>
 <summary>Mises à jour précédentes</summary>
+
+- `2026-12-07 17:52` **Matrice d'interopérabilité de 2 733 scénarios.** Des tests déterministes pilotent les vrais adaptateurs Home Assistant, MQTT et Tuya sur tous les domaines/actions cartographiés, 1 440 bornes de valeurs, l'Undo exact, les refus de politique, 11 scénarios de panne de transport et 920 ordres FR/EN par nom ou par pièce ; les 221 paires action/appareil uniques passent aussi par le vrai chemin Executor (consentement, reçu, read-back). La matrice a révélé et corrigé des correspondances floues entre un mot de pièce ou un mot court et un autre appareil. Tous les transports sont simulés et étiquetés comme tels. [Matrice](tests/interop/SCENARIO_MATRIX.md)
 
 - `2026-12-07 17:17` **Les confirmations du Companion se lisent d'un coup d'œil.** Les résultats s'affichent au-dessus des commandes rapides dans une pastille verte ✓ quand le PC a confirmé l'action (les restaurations et rejeux déjà faits comptent comme des succès), rouge ! pour un refus, ou ambre … pendant qu'un timeout attend un résultat tardif ; un succès tardif remplace le rappel, un nouveau profil efface l'ancienne pastille et le texte du timeout est localisé. Le titre d'accueil web équilibre ses deux lignes au lieu de laisser un « ? » orphelin, et le texte d'exemple du champ de saisie n'est plus coupé. Couvert par des tests de contrat de résultat et de CSS compilé. [Relais Companion](companion/android/src/fr/openbridge/companion/RelayServer.java)
 - `2026-12-07 15:40` **Presses Companion : fin des faux « Not confirmed ».** Une pression exécutée confirme désormais au téléphone avant les mises à jour de statut facultatives, réessaie un résultat perdu au prochain poll signé, et le Companion accepte un résultat jusqu'à 60 s en retard ; les contrôles inconnus ou révoqués reçoivent un refus explicite au lieu de disparaître de l'historique PC. La régression couvre cinq pressions dont un résultat perdu, la ligne de succès téléphone et cinq lignes d'historique PC. [Code](src/runtime/remote_controls.py)
@@ -256,7 +275,7 @@ Plus de détails (en anglais) : [pourquoi OpenBridge, et ce qui existe déjà](d
 | AirGradient ONE (I-9PSL) | Qualité de l'air pour des alertes et des automatisations, via son API locale | intégration en cours |
 | ChinaPC W6 avec un kit Zigbee | Hôte Home Assistant avec un capteur d'ouverture et une prise connectée | matériel en route |
 
-Chaque résultat a sa fiche dans le [registre des preuves](docs/DEVICE_EVIDENCE.json). Les tests sur émulateur sont signalés comme tels et ne comptent pas comme preuve sur matériel. Voir aussi les [limites connues](docs/KNOWN_LIMITATIONS.md).
+Chaque résultat a sa fiche dans le [registre des preuves](docs/DEVICE_EVIDENCE.json). Le registre contient actuellement **49 entrées vérifiées** : **39 sur du vrai matériel**, **7 dans des machines virtuelles avec OS invité complet** et **3 sur des émulateurs officiels de plateforme**. Les tests sur émulateur sont signalés comme tels et ne comptent pas comme preuve sur matériel. Voir aussi les [limites connues](docs/KNOWN_LIMITATIONS.md).
 
 ## Partenaires matériel
 

@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="home.title">OpenBridge: give your hardware powers it never shipped with</title>
-<meta name="description" content="OpenBridge connects the devices you already own and lets an AI build brand-new controls across them, on demand. Nothing runs without your approval, and every action is checked on the real device.">
+<meta name="description" content="OpenBridge connects the devices you already own and lets an AI build brand-new controls across them. Try the browser simulation, install the demo edition, or run the full edition from source; every action is checked on the real device.">
 <meta property="og:title" content="OpenBridge: give your hardware powers it never shipped with">
-<meta property="og:description" content="An AI that builds new controls across your TV, watch, phone, router, robots and PCs. Approved by you, verified on the real device.">
+<meta property="og:description" content="Try the browser simulation, install the demo edition, or run the full edition from source. New controls across your TV, watch, phone, router, robots and PCs, approved by you and checked on the real device.">
 <meta property="og:image" content="https://toskaman.github.io/openbridge/social-preview.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
@@ -36,14 +36,60 @@
 
 <section class="hero">
   <div class="wrap">
-    <div>
+    <div class="hero-copy">
+      <p class="hero-kicker" data-i18n="home.kicker">Simulation · Demo edition · Full edition</p>
       <h1 data-i18n="home.h1">Give your hardware powers it never shipped with.</h1>
-      <p class="sub" data-i18n="home.sub">Break the walls between your devices. Say what you want, and they work it out together.</p>
+      <p class="sub" data-i18n="home.sub">One project, three ways in: run the simulation in your browser, install the demo edition in one command, or run the full edition from source. Say what you want, and your devices work it out together.</p>
       <div class="actions">
-        <a class="btn btn-main" href="try.html" data-i18n="home.cta.try">Try it in your browser</a>
-        <a class="btn btn-ghost" href="#demo" data-i18n="home.cta.demo">Watch the 3-minute demo</a>
+        <a class="btn btn-main" href="try.html" data-i18n="home.cta.try">Try the simulation</a>
+        <a class="btn btn-ghost" href="#install" data-i18n="home.cta.install">Compare the three ways</a>
       </div>
       <p class="trust" data-i18n="home.trust">Nothing runs without your approval. Every action is checked on the real device afterwards. The AI runs on your own machine.</p>
+      <p class="hero-film"><a href="#demo" data-i18n="home.cta.film">Watch the 3-minute film</a></p>
+    </div>
+
+    <div class="paths" id="install">
+      <div class="paths-head">
+        <p class="paths-kicker" data-i18n="home.paths.k">Three ways to run OpenBridge</p>
+        <h2 data-i18n="home.paths.h">Simulation, demo edition, or full edition.</h2>
+        <p class="paths-lede" data-i18n="home.paths.p">The simulation is a browser walkthrough. The demo edition installs the app with public models only. The full edition runs from source and can use OpenBridge's own trained model.</p>
+      </div>
+      <table class="paths-table" aria-label="Installation options" data-i18n-attr="aria-label:home.paths.caption">
+        <thead>
+          <tr>
+            <th scope="col" data-i18n="home.paths.mode">Path</th>
+            <th scope="col" data-i18n="home.paths.python">Python</th>
+            <th scope="col" data-i18n="home.paths.model">OpenBridge trained model</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">
+              <a class="path-name" href="try.html" data-i18n="home.paths.sim">Simulation →</a>
+              <span class="path-sub" data-i18n="home.paths.simsub">Browser, nothing to install</span>
+            </th>
+            <td data-label="Python" data-i18n-attr="data-label:home.paths.python"><b data-i18n="home.paths.none">None</b></td>
+            <td data-label="OpenBridge trained model" data-i18n-attr="data-label:home.paths.model"><b data-i18n="home.paths.no">No</b></td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <a class="path-name" href="https://github.com/toskaman/openbridge#demo-edition-one-command" data-i18n="home.paths.demo">Demo edition →</a>
+              <span class="path-sub" data-i18n="home.paths.demosub">One command, Windows zip or Docker</span>
+            </th>
+            <td data-label="Python" data-i18n-attr="data-label:home.paths.python"><span data-i18n="home.paths.demo.py">3.12+ (3.14 included on Windows; 3.14 in Docker)</span></td>
+            <td data-label="OpenBridge trained model" data-i18n-attr="data-label:home.paths.model"><span data-i18n="home.paths.demo.model">No — public models only</span></td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <a class="path-name" href="https://github.com/toskaman/openbridge#full-edition-from-source" data-i18n="home.paths.full">Full edition →</a>
+              <span class="path-sub" data-i18n="home.paths.fullsub">From source</span>
+            </th>
+            <td data-label="Python" data-i18n-attr="data-label:home.paths.python"><span data-i18n="home.paths.full.py">3.14 (standard library only)</span></td>
+            <td data-label="OpenBridge trained model" data-i18n-attr="data-label:home.paths.model"><span data-i18n="home.paths.full.model">Yes, if installed (not bundled)</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="paths-foot" data-i18n="home.paths.foot">The full edition tries OpenBridge's own trained command model first when it is installed; the model is not bundled with the repository. Otherwise it falls back to the public Llama 3.2 3B or the deterministic parser. The demo edition never uses the trained model.</p>
     </div>
 
     <svg class="scene" viewBox="0 0 640 480" role="img" data-i18n-attr="aria-label:scene.aria" aria-label="A request to put vacuum controls on the TV: buttons appear on the TV, Start is pressed, the robot vacuum starts, and a receipt confirms it was done and verified.">
@@ -95,6 +141,8 @@
         <text x="382" y="459" fill="#7cf3e1" font-family="Instrument Sans,Segoe UI,sans-serif" font-size="12.5" data-i18n="scene.read">Read back from the robot: cleaning</text>
       </g>
     </svg>
+
+
   </div>
 </section>
 
@@ -106,8 +154,8 @@
     </div>
     <div class="player" id="player">
       <img src="assets/readme/demo-poster.jpg" alt="OpenBridge demo video" data-i18n-attr="alt:home.demo.alt" loading="lazy">
-      <button type="button" aria-label="Play the 3-minute OpenBridge demo (loads YouTube)" data-i18n-attr="aria-label:home.demo.playaria">
-        <span><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 2l12 7-12 7z" fill="currentColor"/></svg><span data-i18n="home.demo.play">Play the demo</span></span>
+      <button type="button" aria-label="Play the 3-minute OpenBridge film (loads YouTube)" data-i18n-attr="aria-label:home.demo.playaria">
+        <span><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 2l12 7-12 7z" fill="currentColor"/></svg><span data-i18n="home.demo.play">Play the film</span></span>
       </button>
     </div>
     <div class="clips">
@@ -171,7 +219,7 @@
     </div>
     <div class="figures">
       <div><b data-i18n="num.tests">2,400+</b><span data-i18n="home.f1">automated tests</span></div>
-      <div><b>30</b><span data-i18n="home.f2">runs on real hardware</span></div>
+      <div><b>49</b><span data-i18n="home.f2">verified entries: 39 real hardware, 7 VM, 3 emulators</span></div>
       <div><b>6</b><span data-i18n="home.f3">platforms, one codebase</span></div>
       <div><b>0</b><span data-i18n="home.f4">runtime dependencies</span></div>
     </div>
