@@ -4,6 +4,7 @@ The pairing code is read from the phone screen via uiautomator (owner-authorized
 import re, subprocess, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from tests.e2e import _browser
 
 def screen_code(serial):
     for _ in range(10):
@@ -18,7 +19,7 @@ def screen_code(serial):
 def main(serial=os.environ.get('OPENBRIDGE_PHONE_SERIAL',''),node='2107113SG',tag='phone'):
     out=Path('artifacts/relay');out.mkdir(parents=True,exist_ok=True)
     with sync_playwright() as p:
-        b=p.chromium.launch(headless=True);page=b.new_page(viewport={'width':1440,'height':1100});errors=[]
+        b=_browser.launch(p);page=b.new_page(viewport={'width':1440,'height':1100});errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.goto('http://127.0.0.1:18799/?redact#/devices',wait_until='networkidle')
         page.get_by_role('button',name='Discover my environment').click()

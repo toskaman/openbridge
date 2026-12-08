@@ -4,8 +4,9 @@ keyboard, Studio rehearsal and Studio live path on fixtures, classic fallback, n
   python -m tests.e2e.ui_v2_smoke
 """
 import os
-import threading
 from playwright.sync_api import sync_playwright, expect
+from tests.e2e import _browser
+from tests.e2e._server import running
 from src.server import create_server
 
 SNAP = {'schema_version': 1, 'status': 'OK', 'providers': {},
@@ -23,13 +24,10 @@ def debug(page):
 
 
 def main():
-    server = create_server(0)
-    worker = threading.Thread(target=server.serve_forever, daemon=True)
-    worker.start()
-    url = f'http://127.0.0.1:{server.server_port}/'
-    try:
+    with running(create_server(0)) as server:
+        url = f'http://127.0.0.1:{server.server_port}/'
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True, channel=os.environ.get('OB_PLAYWRIGHT_CHANNEL') or None)
+            browser = _browser.launch(p, channel=os.environ.get('OB_PLAYWRIGHT_CHANNEL') or None)
 
             # 1. First run at 1280x720: Ask above the fold, one orb, no comet without an event.
             ctx = browser.new_context(viewport={'width': 1280, 'height': 720})
@@ -230,9 +228,6 @@ def main():
                 assert not errors, (w, errors)
                 ctx.close()
             browser.close()
-    finally:
-        server.shutdown()
-        server.server_close()
     print('UI V2 workspace passed: real-event comets (IN/OUT direction + colours), refusal, lifecycle (100 navigations, hidden tab), '
           'motion Full/Reduced/Off + harness, keyboard, Studio rehearsal + live fixtures, classic fallback, 390–3440 px.')
 

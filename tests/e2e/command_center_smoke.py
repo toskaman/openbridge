@@ -1,8 +1,9 @@
 """Ask OpenBridge panel: English chosen under a French locale, tier pills, fixtures-only ask flow, FR/EN switch."""
 import os
 import re
-import threading
 from playwright.sync_api import sync_playwright, expect
+from tests.e2e import _browser
+from tests.e2e._server import running
 from src.server import create_server
 
 TIERS = {'low': {'model': 'llama3.2:3b-instruct-q4_K_M', 'endpoint': 'http://127.0.0.1:11437',
@@ -27,13 +28,10 @@ PREVIEW = {'skill_id': 'ble_scan_room', 'primitive_id': 'b2:ble_scan_room', 'par
 
 
 def main():
-    server = create_server(0)
-    worker = threading.Thread(target=server.serve_forever, daemon=True)
-    worker.start()
-    try:
+    with running(create_server(0)) as server:
         with sync_playwright() as p:
             channel = os.environ.get('OB_PLAYWRIGHT_CHANNEL') or None
-            browser = p.chromium.launch(headless=True, channel=channel)
+            browser = _browser.launch(p, channel=channel)
             for width in (390, 1440):
                 ctx = browser.new_context(viewport={'width': width, 'height': 1000}, locale='fr-FR')
                 ctx.add_init_script("if (!sessionStorage.getItem('smoke.fr')) localStorage.setItem('ob.lang', 'en')")   # owner chose English
@@ -100,8 +98,6 @@ def main():
                 assert not errors, errors
                 ctx.close()
             browser.close()
-    finally:
-        server.shutdown()
     print('Command Center English UI, tiers, fixtures-only ask/approve/execute and FR switch passed at 390/1440.')
 
 

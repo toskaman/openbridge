@@ -1,6 +1,7 @@
 """Optional browser check: install Playwright and Chromium separately."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from tests.e2e import _browser
 import re
 
 
@@ -8,7 +9,7 @@ def main():
     artifacts = Path('artifacts')
     artifacts.mkdir(exist_ok=True)
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = _browser.launch(p)
         for width in (390, 768, 1440, 3440):
             page = browser.new_page(viewport={'width': width, 'height': 1000})
             errors = []

@@ -2,6 +2,7 @@
 Performs ONE consented reversible change and exact Undo through the browser. Not part of CI."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from tests.e2e import _browser
 
 BASE='http://127.0.0.1:18799'
 
@@ -9,7 +10,7 @@ BASE='http://127.0.0.1:18799'
 def main():
     out=Path('artifacts/agent');out.mkdir(parents=True,exist_ok=True)
     with sync_playwright() as p:
-        browser=p.chromium.launch(headless=True)
+        browser=_browser.launch(p)
         for width,act in ((390,False),(1440,True)):
             page=browser.new_page(viewport={'width':width,'height':900})
             errors=[];page.on('pageerror',lambda e:errors.append(str(e)))

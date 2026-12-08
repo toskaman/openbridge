@@ -1,0 +1,43 @@
+{
+ "steps": {
+  "NET-01 server starts": {
+   "ok": true,
+   "detail": ""
+  },
+  "NET-02..06 emulator discovered": {
+   "ok": true,
+   "detail": "st=200"
+  },
+  "APK installed": {
+   "ok": true,
+   "detail": "Performing Streamed Install\nSuccess\n"
+  },
+  "NET-04 pair-start": {
+   "ok": true,
+   "detail": "st=200 {\"state\": \"CODE_SHOWN_ON_DEVICE\", \"relay_id\": \"relay-0bf48a26571d\", \"declared\": {\"capabilities\": [\"ble_scan\", \"glasses_link\", \"bt_audio\", \"audio_sink\", \"remote_controls\", \"command_submit\", \"aead1\", \"m"
+  },
+  "code read from screen": {
+   "ok": true,
+   "detail": "tried=['298714']"
+  },
+  "NET-05..08 PAIRED": {
+   "ok": true,
+   "detail": "st=200 tried=['298714'] {\"state\": \"PAIRED\", \"relay_id\": \"relay-0bf48a26571d\", \"declared\": {\"capabilities\": [\"ble_scan\", \"glasses_link\", \"bt_audio\", \"audio_sink\", \"remote_controls\", \"command_submit\", \"aead1\", \"modules\", \"card"
+  },
+  "NET-09..11 signed round-trip": {
+   "ok": true,
+   "detail": "st=409 advertisers=None {\"error\": \"Relay refused: {\\\"error\\\":\\\"Bluetooth is off on this device\\\"}\", \"guide\": {\"issue\": \"bluetooth_off\", \"vendor\": \"generic\", \"title\": \"Turn Bluetooth on\", \"why\": \"Scanning needs the device rad"
+  },
+  "oracle: service + adb-forward agree": {
+   "ok": true,
+   "detail": "emulator-5556 tcp:9103 tcp:47800"
+  },
+  "NET-12/13 revoked relay denied": {
+   "ok": true,
+   "detail": "st=409"
+  }
+ },
+ "status": "PASS",
+ "relay_id": "relay-0bf48a26571d",
+ "advertisers": null
+}

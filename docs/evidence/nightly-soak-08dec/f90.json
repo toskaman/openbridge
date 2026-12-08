@@ -1,0 +1,75 @@
+{
+ "config": {
+  "cycles": 64800,
+  "issued": 64800,
+  "shed": 0,
+  "rate": 2.0,
+  "workers": 4,
+  "devices": 120,
+  "relays": 8,
+  "seed": 20261208,
+  "wall_s": 32403.8
+ },
+ "ops": {
+  "discover": 64800,
+  "dispatch": 63643,
+  "pair": 3680,
+  "revoke": 3672,
+  "journal": 64800,
+  "flap": 1080
+ },
+ "ops_total": 201675,
+ "capped": 14872,
+ "errors": {
+  "RelayError": 1157
+ },
+ "error_total": 1157,
+ "error_rate": 0.0057,
+ "latency_ms": {
+  "n": 63643,
+  "p50": 32.09,
+  "p95": 34.02,
+  "max": 276.28
+ },
+ "cpu": {
+  "process_time_s": 3313.14,
+  "avg_pct": 10.2
+ },
+ "memory": {
+  "rss_start_mb": 28.4,
+  "rss_end_mb": 38.6,
+  "rss_delta_mb": 9.3,
+  "peak_python_mb": 16.9
+ },
+ "threads": {
+  "start": 1,
+  "peak": 6,
+  "end": 1,
+  "delta": 0
+ },
+ "sockets": {
+  "start": 0,
+  "end": 0,
+  "delta": 0
+ },
+ "queue": {
+  "max_depth": 1,
+  "pending_at_shutdown": 0
+ },
+ "journal": {
+  "bytes": 79458,
+  "open_entries": 2,
+  "tmp_debris": [],
+  "dir_removed": true
+ },
+ "fabric": {
+  "devices": 2000,
+  "links": 2000
+ },
+ "shutdown": {
+  "graceful": true,
+  "drain_s": 1.96,
+  "workers_hung": [],
+  "harness_threads_live": []
+ }
+}

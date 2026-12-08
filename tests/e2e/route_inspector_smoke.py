@@ -1,18 +1,19 @@
 """Read-only route inspector with contract fixtures; no device/model/dispatch calls."""
 import copy
 import json
-import threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from tests.e2e import _browser
+from tests.e2e._server import running
 from src.server import create_server
 
 FIX=Path(__file__).resolve().parents[1]/'contracts/b2'
 
 def main():
- server=create_server(0);worker=threading.Thread(target=server.serve_forever,daemon=True);worker.start()
- try:
+ server=create_server(0)
+ with running(server):
   with sync_playwright() as p:
-   browser=p.chromium.launch(headless=True)
+   browser=_browser.launch(p)
    for width in (390,768,1440,3440):
     page=browser.new_page(viewport={'width':width,'height':1000});errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
@@ -52,6 +53,5 @@ def main():
     assert not errors,errors
     page.close()
    browser.close()
- finally:server.shutdown();server.server_close();worker.join(2)
  print('Route snapshots, invalid/backend-unavailable/empty states and GET-only behavior passed at four widths.')
 if __name__=='__main__':main()

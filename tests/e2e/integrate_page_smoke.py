@@ -7,12 +7,13 @@ import json
 import os
 import sys
 import tempfile
-import threading
 import unittest
 import zipfile
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
+from tests.e2e import _browser
+from tests.e2e._server import running
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts' / 'site'))
@@ -66,11 +67,10 @@ def main():
                 pass
         handler = functools.partial(Quiet, directory=str(site))
         server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        url = 'http://127.0.0.1:%d/integrate.html' % server.server_port
-        try:
+        with running(server):
+            url = 'http://127.0.0.1:%d/integrate.html' % server.server_port
             with sync_playwright() as p:
-                browser = getattr(p, os.environ.get('OB_PLAYWRIGHT_ENGINE', 'chromium')).launch(headless=True)
+                browser = _browser.launch(p, engine=os.environ.get('OB_PLAYWRIGHT_ENGINE', 'chromium'))
                 for width, lang in ((1280, 'en'), (390, 'fr')):
                     page = browser.new_page(viewport={'width': width, 'height': 900}, accept_downloads=True)
                     errors, outside = [], []
@@ -100,9 +100,6 @@ def main():
                     assert not outside, outside
                     page.close()
                 browser.close()
-        finally:
-            server.shutdown()
-            server.server_close()
     print('integrate page: OK')
 
 

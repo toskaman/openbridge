@@ -1,11 +1,12 @@
 """Real-network Device Fabric UI check (not CI): requires a server on 127.0.0.1:18799. Read-only discovery only."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from tests.e2e import _browser
 
 def main():
     out=Path('artifacts/fabric');out.mkdir(parents=True,exist_ok=True)
     with sync_playwright() as p:
-        b=p.chromium.launch(headless=True);first=True
+        b=_browser.launch(p);first=True
         for width in (390,768,1440,3440):
             page=b.new_page(viewport={'width':width,'height':1000});errors=[]
             page.on('pageerror',lambda e:errors.append(str(e)))

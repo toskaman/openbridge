@@ -1,27 +1,26 @@
 """Failed first-read cleanup and explicit recovery, using fixtures and headless DOM automation."""
 import json
 from pathlib import Path
-import threading
 from playwright.sync_api import sync_playwright, expect
+from tests.e2e import _browser
+from tests.e2e._server import running
 from src.forge.demo_host import create_forge_server
 
 
 def main():
-    server=create_forge_server(0)
-    original=server.provider.snapshot
-    failure={'armed':False,'calls':0}
-    def snapshot(capability_id):
-        current=original(capability_id)
-        if failure['armed']:
-            failure['calls']+=1
-            if failure['calls']>=3:current['available']=False
-        return current
-    server.provider.snapshot=snapshot
-    worker=threading.Thread(target=server.serve_forever,daemon=True);worker.start()
-    rows=[]
-    try:
+    with running(create_forge_server(0)) as server:
+        original=server.provider.snapshot
+        failure={'armed':False,'calls':0}
+        def snapshot(capability_id):
+            current=original(capability_id)
+            if failure['armed']:
+                failure['calls']+=1
+                if failure['calls']>=3:current['available']=False
+            return current
+        server.provider.snapshot=snapshot
+        rows=[]
         with sync_playwright() as p:
-            browser=p.chromium.launch(headless=True)
+            browser=_browser.launch(p)
             for width in (390,768,1440,3440):
                 failure.update(armed=False,calls=0)
                 page=browser.new_page(viewport={'width':width,'height':1000});errors=[]
@@ -51,7 +50,6 @@ def main():
                 rows.append({'width':width,'failed_publication_removed':True,'recovery_requires_consent':True,'mode':'SIMULATED'})
                 page.close()
             browser.close()
-    finally:server.shutdown();server.server_close();worker.join()
     output=Path('artifacts/forge-publication');output.mkdir(parents=True,exist_ok=True)
     (output/'failure-recovery.json').write_text(json.dumps(rows,indent=2)+'\n',encoding='utf-8')
     print('Publication failure cleanup and explicit recovery passed at four widths; no model/hardware calls.')

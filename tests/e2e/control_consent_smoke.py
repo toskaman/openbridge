@@ -1,6 +1,7 @@
 """Controlled consent regressions for actual UI panel functions; no server/device/model calls."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from tests.e2e import _browser
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = (ROOT / 'src/ui/app.js').read_text(encoding='utf-8')
@@ -23,7 +24,7 @@ def mount(page, kind):
 
 def main():
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
+        browser = _browser.launch(p)
         for width in (390, 768, 1440, 3440):
             page = browser.new_page(viewport={'width':width,'height':1000})
             mount(page, 'job')

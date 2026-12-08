@@ -1,7 +1,8 @@
 """Real source-selection HTTP and browser lifecycle with controlled runtime facts only."""
 import copy
-import threading
 from playwright.sync_api import sync_playwright, expect
+from tests.e2e import _browser
+from tests.e2e._server import running
 from src.forge.workspace import WorkspaceManager, create_workspace_server
 from tests.forge.test_workspace import runtime_data
 
@@ -9,13 +10,10 @@ from tests.forge.test_workspace import runtime_data
 def main():
     data = runtime_data()
     manager = WorkspaceManager(lambda path: copy.deepcopy(data[path]), allow_simulated=True)
-    server = create_workspace_server(0, manager)
-    worker = threading.Thread(target=server.serve_forever, daemon=True)
-    worker.start()
-    base = f'http://127.0.0.1:{server.server_port}'
-    try:
+    with running(create_workspace_server(0, manager)) as server:
+        base = f'http://127.0.0.1:{server.server_port}'
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = _browser.launch(p)
             for width in (390, 768, 1440, 3440):
                 page = browser.new_page(viewport={'width': width, 'height': 1000})
                 errors = []
@@ -56,10 +54,6 @@ def main():
                 assert not errors, errors
                 page.close()
             browser.close()
-    finally:
-        server.shutdown()
-        server.server_close()
-        worker.join(timeout=2)
     print('Source selection, bound publication/read/removal, offline refusal and cleanup passed at four widths; no model/device calls.')
 
 

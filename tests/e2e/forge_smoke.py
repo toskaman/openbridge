@@ -1,16 +1,18 @@
 """Reproducible four-width Forge walkthrough. Headless browser, fixtures only."""
 import json
 from pathlib import Path
-import threading
 from playwright.sync_api import sync_playwright,expect
+from tests.e2e import _browser
+from tests.e2e._server import running
 from src.forge.demo_host import create_forge_server
 
 def main():
     output=Path('artifacts/forge-browser');output.mkdir(parents=True,exist_ok=True)
-    server=create_forge_server(0);thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start();rows=[]
-    try:
+    server=create_forge_server(0)
+    with running(server):
+        rows=[]
         with sync_playwright() as p:
-            browser=p.chromium.launch(headless=True)
+            browser=_browser.launch(p)
             for width in (390,768,1440,3440):
                 page=browser.new_page(viewport={'width':width,'height':1000});errors=[]
                 page.on('pageerror',lambda e:errors.append(str(e)))
@@ -40,7 +42,6 @@ def main():
                 rows.append({'width':width,'javascript_errors':errors,'lifecycle':'passed','mode':'SIMULATED'})
                 page.close()
             browser.close()
-    finally:server.shutdown();server.server_close();thread.join()
     (output/'verification.json').write_text(json.dumps(rows,indent=2)+'\n',encoding='utf-8')
     print('Forge browser checks passed at four widths. No hardware or model calls.')
 if __name__=='__main__':main()

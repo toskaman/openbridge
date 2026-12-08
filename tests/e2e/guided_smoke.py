@@ -1,7 +1,8 @@
 """Hermetic guided-UX check: waiting -> requires user action -> authorized, at four widths. Zero device or model calls."""
 from pathlib import Path
-import threading
 from playwright.sync_api import sync_playwright, expect
+from tests.e2e import _browser
+from tests.e2e._server import running
 from src.server import create_server
 
 STATES={'waiting':{'status':'WAITING_FOR_DEVICE','devices':[]},
@@ -11,11 +12,11 @@ STATES={'waiting':{'status':'WAITING_FOR_DEVICE','devices':[]},
 
 def main():
     out=Path('artifacts/guided');out.mkdir(parents=True,exist_ok=True)
-    server=create_server(0,fabric_salt=b'e2e',session_journal=__import__('src.fabric.session',fromlist=['x']).SessionJournal(__import__('tempfile').mkdtemp()+'/s.json'));worker=threading.Thread(target=server.serve_forever,daemon=True);worker.start()
+    server=create_server(0,fabric_salt=b'e2e',session_journal=__import__('src.fabric.session',fromlist=['x']).SessionJournal(__import__('tempfile').mkdtemp()+'/s.json'))
     url=f'http://127.0.0.1:{server.server_port}'
-    try:
+    with running(server):
         with sync_playwright() as p:
-            browser=p.chromium.launch(headless=True)
+            browser=_browser.launch(p)
             for width in (390,768,1440,3440):
                 current={'v':'waiting'}
                 page=browser.new_page(viewport={'width':width,'height':900});errors=[]
@@ -39,8 +40,6 @@ def main():
                 assert not errors,errors
                 page.close()
             browser.close()
-    finally:
-        server.shutdown();server.server_close();worker.join(timeout=5)
     print('Guided UX checks passed at 390/768/1440/3440: waiting, requires action, authorized auto-close, non-blocking.')
 
 

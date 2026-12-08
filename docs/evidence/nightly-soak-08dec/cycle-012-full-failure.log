@@ -1,0 +1,97 @@
+C:\Users\TheBox\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\pytest_asyncio\plugin.py:300: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the "fixture" caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.......................................................................................................................... [  3%]
+...................................s................................. [  5%]
+........................................................................ [  7%]
+.............................................................................................................................. [ 11%]
+......................................................... [ 13%]
+....................................................... [ 15%]
+...................................................s [ 16%]
+........................................................................ [ 18%]
+....................................................................................................................... [ 22%]
+................................................................ [ 24%]
+.......................................... [ 25%]
+................................................. [ 27%]
+......................................................... [ 28%]
+............................................................. [ 30%]
+........................................................................ [ 32%]
+.................................................................................................................................. [ 36%]
+..................................................... [ 38%]
+........................................................................ [ 40%]
+........................................................................ [ 42%]
+...........................................s........................................................................................... [ 46%]
+..................................................................... [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+..................................................................... [ 55%]
+..................................................................... [ 57%]
+....................... [ 58%]
+.................................................. [ 59%]
+............................................................. [ 61%]
+................................................................................ [ 64%]
+..................................................... [ 65%]
+............................................................... [ 67%]
+............................................................................................................................. [ 71%]
+.......................................................... [ 73%]
+..................................................[ActiveLookTCPServer] Phone client ('127.0.0.1', 11147) disconnected
+...................... [ 75%]
+....................................................................................... [ 77%]
+........................................................................ [ 80%]
+............................................................................................ [ 82%]
+................. [ 83%]
+.................................................................... [ 85%]
+........................................................................ [ 87%]
+.................................................................F............................................ [ 91%]
+......................................................................................... [ 93%]
+.................................................................. [ 95%]
+........................................................ [ 97%]
+........................................................................ [ 99%]
+..............                                         [100%]
+================================== FAILURES ===================================
+__ GuardedServerTests.test_full_server_of_finished_requests_refuses_new_ones __
+
+self = <tests.unit.test_http_guard.GuardedServerTests testMethod=test_full_server_of_finished_requests_refuses_new_ones>
+
+    def test_full_server_of_finished_requests_refuses_new_ones(self):
+        gate = threading.Event()
+    
+        class Blocking(_CountingHandler):
+            def do_GET(self):
+                gate.wait(5)                                # past its headers: cannot be evicted
+                super().do_GET()
+    
+        self.srv.RequestHandlerClass = Blocking
+        held = [self._open(b'GET / HTTP/1.0\r\n\r\n') for _ in range(_CountingServer.max_connections)]
+        self.assertTrue(_wait(lambda: self.srv._guard()[0]._value == 0, 2))
+        extra = self._open()
+        self.assertTrue(_ended(extra))
+>       self.assertEqual(self.srv.connections_refused, 1)
+E       AssertionError: 0 != 1
+
+tests\unit\test_http_guard.py:147: AssertionError
+============================== warnings summary ===============================
+tests/unit/test_retroarch.py::RetroArchTests::test_action_is_fire_and_forget
+  C:\Users\TheBox\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\_pytest\threadexception.py:54: PytestUnhandledThreadExceptionWarning: Exception in thread Thread-9795 (_loop)
+  
+  Traceback (most recent call last):
+    File "C:\Users\TheBox\AppData\Local\Python\pythoncore-3.14-64\Lib\threading.py", line 1082, in _bootstrap_inner
+      self._context.run(self.run)
+      ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+    File "C:\Users\TheBox\AppData\Local\Python\pythoncore-3.14-64\Lib\threading.py", line 1024, in run
+      self._target(*self._args, **self._kwargs)
+      ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "\\192.168.1.254\Disque 5 1\Hackatons\OpenBridge\OpenBridge\tests\unit\test_retroarch.py", line 27, in _loop
+      data, addr = self.sock.recvfrom(4096)
+                   ~~~~~~~~~~~~~~~~~~^^^^^^
+  ConnectionResetError: [WinError 10054] Une connexion existante a dû être fermée par l’hôte distant
+  
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    warnings.warn(pytest.PytestUnhandledThreadExceptionWarning(msg))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/unit/test_http_guard.py::GuardedServerTests::test_full_server_of_finished_requests_refuses_new_ones
+1 failed, 3298 passed, 3 skipped, 1 warning, 4794 subtests passed in 785.32s (0:13:05)

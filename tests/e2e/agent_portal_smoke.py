@@ -1,12 +1,13 @@
 """Headless onboarding checks against a mocked daemon; no device or model calls."""
 import hashlib
 import sys
-import threading
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from dev import agent_portal
 from playwright.sync_api import expect, sync_playwright
+from tests.e2e import _browser
+from tests.e2e._server import running
 
 
 def main():
@@ -16,12 +17,12 @@ def main():
     payload = b'mocked executable; never run'
     server = agent_portal.Portal(('127.0.0.1', 0), agent_portal.build_handler(
         '192.168.1.2', payload, hashlib.sha256(payload).hexdigest(), len(payload)))
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    try:
+    with running(server):
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = _browser.launch(p)
             for width in (390, 768, 1440, 3440):
                 context = browser.new_context(viewport={'width': width, 'height': 1000},
+                                              locale='fr-FR',
                                               permissions=['clipboard-read', 'clipboard-write'])
                 page = context.new_page()
                 errors = []
@@ -64,9 +65,6 @@ def main():
                 assert not errors, errors
                 context.close()
             browser.close()
-    finally:
-        server.shutdown()
-        server.server_close()
     print('Portal waiting, connected, unavailable and copy checks passed at 390/768/1440/3440.')
 
 

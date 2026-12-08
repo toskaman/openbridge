@@ -1,6 +1,7 @@
 """Hermetic Device Fabric UI check at four widths: controlled discovery response, zero network or device calls."""
-import threading
 from playwright.sync_api import sync_playwright, expect
+from tests.e2e import _browser
+from tests.e2e._server import running
 from src.server import create_server
 
 SNAP={'schema_version':1,'elapsed_ms':12,'providers':{'mdns':{'status':'OK','instances':3,'packets':3},'ble':{'status':'BLE_UNAVAILABLE','devices':0},'freebox':{'status':'PUBLIC_ONLY','authorization':'NOT_AUTHORIZED','lan_hosts':0}},
@@ -18,10 +19,10 @@ SNAP={'schema_version':1,'elapsed_ms':12,'providers':{'mdns':{'status':'OK','ins
 
 
 def main():
-    server=create_server(0,fabric_salt=b'e2e',session_journal=__import__('src.fabric.session',fromlist=['x']).SessionJournal(__import__('tempfile').mkdtemp()+'/s.json'));w=threading.Thread(target=server.serve_forever,daemon=True);w.start()
-    try:
+    server=create_server(0,fabric_salt=b'e2e',session_journal=__import__('src.fabric.session',fromlist=['x']).SessionJournal(__import__('tempfile').mkdtemp()+'/s.json'))
+    with running(server):
         with sync_playwright() as p:
-            b=p.chromium.launch(headless=True)
+            b=_browser.launch(p)
             for width in (390,768,1440,3440):
                 page=b.new_page(viewport={'width':width,'height':1000});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
                 page.route('**/api/fabric-discover',lambda r:r.fulfill(json=SNAP))
@@ -82,8 +83,6 @@ def main():
                 assert not errors,errors
                 page.close()
             b.close()
-    finally:
-        server.shutdown();server.server_close();w.join(5)
     print('Device Fabric UI checks passed at 390/768/1440/3440: topology, indirect relay child, duplicate hint, blocked capability, Freebox authorization entry, relay pair/scan, guided relay error.')
 
 

@@ -1,0 +1,4 @@
+List of devices attached
+127.0.0.1:16384        offline transport_id:21
+127.0.0.1:5555         offline transport_id:22
+emulator-5554          offline transport_id:12

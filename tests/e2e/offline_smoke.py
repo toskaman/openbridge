@@ -2,8 +2,9 @@
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import threading
 from playwright.sync_api import sync_playwright, expect
+from tests.e2e import _browser
+from tests.e2e._server import running
 from src.adapters.simulated_setting import SimulatedSetting
 from src.core.transactions import TransactionEngine
 from src.server import create_server
@@ -14,12 +15,11 @@ def main():
         adapter=SimulatedSetting(Path(directory)/'setting.sqlite')
         engine=TransactionEngine(Path(directory)/'journal.sqlite',adapter)
         server=create_server(0,demo_engine=engine,fabric_salt=b'e2e',session_journal=__import__('src.fabric.session',fromlist=['x']).SessionJournal(__import__('tempfile').mkdtemp()+'/s.json'))
-        worker=threading.Thread(target=server.serve_forever,daemon=True);worker.start()
-        url=f'http://127.0.0.1:{server.server_port}'
-        try:
+        with running(server):
+            url=f'http://127.0.0.1:{server.server_port}'
             with sync_playwright() as p:
                 engine=os.environ.get('OB_PLAYWRIGHT_ENGINE','chromium')
-                browser=getattr(p,engine).launch(headless=True)
+                browser=_browser.launch(p, engine=engine)
                 for width in (390,768,1440,3440):
                     page=browser.new_page(viewport={'width':width,'height':1000})
                     errors=[]
@@ -55,8 +55,6 @@ def main():
                     assert not errors,errors
                     page.close()
                 browser.close()
-        finally:
-            server.shutdown();server.server_close();worker.join(timeout=5)
     print('Offline browser checks passed at 390/768/1440/3440: demo, no paid model, reload/Undo, missing ADB/gateway. Zero physical or model calls.')
 
 

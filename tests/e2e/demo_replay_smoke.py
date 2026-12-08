@@ -5,21 +5,18 @@ replays S5 + S5b with unmissable REPLAY/SIMULATED labels, all 9 stages per
 scenario, verbatim receipt ids, working scenario switch + scripted autoplay —
 and zero POST/model/hardware calls.
 """
-import threading
-
 from playwright.sync_api import sync_playwright, expect
+from tests.e2e import _browser
+from tests.e2e._server import running
 
 from src.server import create_server
 
 
 def main():
-    server = create_server(0)
-    worker = threading.Thread(target=server.serve_forever, daemon=True)
-    worker.start()
-    url = f'http://127.0.0.1:{server.server_port}'
-    try:
+    with running(create_server(0)) as server:
+        url = f'http://127.0.0.1:{server.server_port}'
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
+            browser = _browser.launch(p)
             for width in (390, 1440):
                 page = browser.new_page(viewport={'width': width, 'height': 1000})
                 errors = []
@@ -57,10 +54,6 @@ def main():
                 assert not live_calls, live_calls
                 page.close()
             browser.close()
-    finally:
-        server.shutdown()
-        server.server_close()
-        worker.join(timeout=5)
     print('Demo fallback replay passed at 390/1440: REPLAY+SIMULATED labels, 9 stages × 2 scenarios, '
           'verbatim receipts, scripted autoplay. Zero POST/model/hardware calls.')
 
