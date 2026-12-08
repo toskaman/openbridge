@@ -1,6 +1,8 @@
 esphome:
   name: crowpanel-43
   friendly_name: "CrowPanel Advance 4.3"
+  includes:
+    - disable_usj_phy.h
   on_boot:
     - priority: 850
       then:
@@ -18,12 +20,19 @@ esphome:
         - script.execute: sync_clock
         - script.execute: apply_accent_theme
         - script.execute: sync_settings_ui
+        - delay: 500ms
+        - script.execute: h2_probe_spinel
 
 esp32:
   board: esp32-s3-devkitc-1
   flash_size: 16MB
   framework:
     type: esp-idf
+    sdkconfig_options:
+      # Release GPIO19/GPIO20 (USB-Serial/JTAG secondary console + USJ PHY) for ESP32-H2 UART while keeping logger on UART0
+      CONFIG_ESP_CONSOLE_SECONDARY_NONE: "y"
+      CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG: "n"
+      CONFIG_USJ_ENABLE_USB_SERIAL_JTAG: "n"
 
 psram:
   mode: octal
@@ -66,6 +75,20 @@ i2c:
   scl: GPIO16
   scan: true
   frequency: 100kHz
+
+# Wireless-module header UART (ESP32-H2 ot_rcp @ 460800 baud, DIS01943A v1.1 switch S1=0, S0=1).
+# S1=0, S0=1 routes GPIO19/GPIO20 to the H2 header and disconnects MIC/SPK (keep I2S audio disabled).
+# If a carrier board crosses TX/RX lines, swap tx_pin: GPIO20 and rx_pin: GPIO19.
+uart:
+  - id: uart_h2
+    tx_pin:
+      number: GPIO20
+      ignore_pin_validation_error: true
+    rx_pin:
+      number: GPIO19
+      ignore_pin_validation_error: true
+    baud_rate: 460800
+    rx_buffer_size: 1024
 
 safe_mode:
 
@@ -968,6 +991,160 @@ script:
             std::string mac = (id(wifi_mac_info).has_state() && !id(wifi_mac_info).state.empty()) ? id(wifi_mac_info).state : "--";
             return "FW " + ver + " • " + ip + "\nMAC " + mac;
 
+  - id: h2_probe_spinel
+    mode: single
+    then:
+      - lvgl.widget.update:
+          id: pill_h2_status
+          bg_color: 0x162235
+          border_color: 0xF59E0B
+      - lvgl.widget.update:
+          id: h2_dot
+          bg_color: 0xF59E0B
+      - lvgl.label.update:
+          id: lbl_h2_status
+          text_color: 0xF59E0B
+          text: "H2: probing..."
+      - lambda: |-
+          // Drain stale RX bytes (capped to prevent stalls on a floating line) before Spinel probe
+          uint8_t dummy = 0;
+          size_t drained = 0;
+          while (id(uart_h2)->available() && drained < 1024) {
+            id(uart_h2)->read_byte(&dummy);
+            drained++;
+          }
+          // HDLC-Lite frame: 0x7E [0x81 0x02 0x02] [FCS16=0x805E -> 0x5E 0x80] 0x7E
+          static const uint8_t req[] = {0x7E, 0x81, 0x02, 0x02, 0x5E, 0x80, 0x7E};
+          id(uart_h2)->write_array(req, sizeof(req));
+          id(uart_h2)->flush();
+      - delay: 250ms
+      - lambda: |-
+          uint8_t raw[256];
+          size_t raw_len = 0;
+          while (id(uart_h2)->available() && raw_len < sizeof(raw)) {
+            uint8_t b = 0;
+            if (id(uart_h2)->read_byte(&b)) {
+              raw[raw_len++] = b;
+            }
+          }
+
+          bool found = false;
+          std::string fw_ver;
+          uint8_t frame[200];
+          size_t flen = 0;
+          bool in_frame = false;
+          bool esc = false;
+
+          for (size_t i = 0; i < raw_len && !found; i++) {
+            uint8_t b = raw[i];
+            if (b == 0x7E) {
+              if (in_frame && flen >= 5) {
+                uint16_t fcs = 0xFFFF;
+                for (size_t j = 0; j < flen; j++) {
+                  fcs ^= frame[j];
+                  for (int bit = 0; bit < 8; bit++) {
+                    fcs = (fcs & 1) ? ((fcs >> 1) ^ 0x8408) : (fcs >> 1);
+                  }
+                }
+                if (fcs == 0xF0B8) {
+                  size_t plen = flen - 2;
+                  std::string payload(reinterpret_cast<const char *>(frame), plen);
+                  size_t pos = payload.find("OPENTHREAD/");
+                  if (pos != std::string::npos) {
+                    found = true;
+                    for (size_t k = pos; k < plen; k++) {
+                      uint8_t c = frame[k];
+                      if (c >= 0x20 && c <= 0x7E) {
+                        fw_ver.push_back(static_cast<char>(c));
+                      } else {
+                        break;
+                      }
+                    }
+                  } else if (plen >= 3 && frame[1] == 0x06 && frame[2] == 0x02) {
+                    found = true;
+                    for (size_t k = 3; k < plen; k++) {
+                      uint8_t c = frame[k];
+                      if (c >= 0x20 && c <= 0x7E) {
+                        fw_ver.push_back(static_cast<char>(c));
+                      } else {
+                        break;
+                      }
+                    }
+                    if (fw_ver.empty()) fw_ver = "Spinel NCP OK";
+                  }
+                }
+              }
+              flen = 0;
+              in_frame = true;
+              esc = false;
+            } else if (in_frame) {
+              if (esc) {
+                if (flen < sizeof(frame)) frame[flen++] = b ^ 0x20;
+                esc = false;
+              } else if (b == 0x7D) {
+                esc = true;
+              } else if (flen < sizeof(frame)) {
+                frame[flen++] = b;
+              }
+            }
+          }
+
+          if (found) {
+            ESP_LOGI("h2_probe", "ESP32-H2 online (rx=%u): %s", (unsigned) raw_len, fw_ver.c_str());
+            id(h2_online).publish_state(true);
+            id(h2_fw_version).publish_state(fw_ver);
+          } else {
+            if (raw_len > 0) {
+              std::string hex;
+              for (size_t i = 0; i < raw_len && i < 32; i++) {
+                char b[4];
+                snprintf(b, sizeof(b), "%02X ", raw[i]);
+                hex += b;
+              }
+              ESP_LOGW("h2_probe", "RX raw (%u B): %s", (unsigned) raw_len, hex.c_str());
+            } else {
+              ESP_LOGW("h2_probe", "ESP32-H2 no valid Spinel reply (rx=0 bytes)");
+            }
+            id(h2_online).publish_state(false);
+            id(h2_fw_version).publish_state(raw_len > 0 ? "No Spinel reply" : "Offline");
+          }
+      - if:
+          condition:
+            binary_sensor.is_on: h2_online
+          then:
+            - lvgl.widget.update:
+                id: pill_h2_status
+                bg_color: 0x0B2922
+                border_color: 0x10B981
+            - lvgl.widget.update:
+                id: h2_dot
+                bg_color: 0x10B981
+            - lvgl.label.update:
+                id: lbl_h2_status
+                text_color: 0x10B981
+                text: !lambda |-
+                  std::string v = id(h2_fw_version).has_state() ? id(h2_fw_version).state : "";
+                  if (v.rfind("OPENTHREAD/", 0) == 0 && v.size() > 11) {
+                    return std::string("H2: ") + v.substr(11);
+                  }
+                  return v.empty() ? std::string("H2: online") : (std::string("H2: ") + v);
+          else:
+            - lvgl.widget.update:
+                id: pill_h2_status
+                bg_color: 0x1E293B
+                border_color: 0x334155
+            - lvgl.widget.update:
+                id: h2_dot
+                bg_color: 0x64748B
+            - lvgl.label.update:
+                id: lbl_h2_status
+                text_color: 0x94A3B8
+                text: !lambda |-
+                  if (id(h2_fw_version).has_state() && id(h2_fw_version).state == "No Spinel reply") {
+                    return std::string("H2: no reply");
+                  }
+                  return std::string("H2: offline");
+
 output:
   - platform: template
     id: backlight_out
@@ -1006,7 +1183,7 @@ light:
       - lvgl.slider.update:
           id: sld_backlight
           value: !lambda |-
-            return id(backlight).current_values.is_on() ? roundf(id(backlight).current_values.get_brightness() * 100.0f) : 0;
+            return id(backlight).current_values.is_on() ? fmaxf(5.0f, roundf(id(backlight).current_values.get_brightness() * 100.0f)) : 5.0f;
       - if:
           condition:
             lambda: "return id(backlight).current_values.is_on();"
@@ -1243,6 +1420,13 @@ sensor:
     on_value:
       - script.execute: sync_telemetry
 
+binary_sensor:
+  - platform: template
+    id: h2_online
+    name: "ESP32-H2 Online"
+    device_class: connectivity
+    entity_category: diagnostic
+
 text_sensor:
   - platform: debug
     reset_reason:
@@ -1272,6 +1456,11 @@ text_sensor:
     hide_timestamp: true
     on_value:
       - script.execute: sync_telemetry
+  - platform: template
+    id: h2_fw_version
+    name: "ESP32-H2 Firmware"
+    update_interval: never
+    entity_category: diagnostic
 
 text:
   - platform: template
@@ -1373,7 +1562,7 @@ number:
   - platform: template
     id: idle_brightness
     name: "Idle Brightness"
-    min_value: 0
+    min_value: 5
     max_value: 50
     step: 5
     initial_value: 5
@@ -1419,6 +1608,12 @@ button:
     name: "Scan OpenBridge Devices"
     on_press:
       - script.execute: ob_hub_scan
+  - platform: template
+    id: btn_h2_probe
+    name: "Probe ESP32-H2"
+    entity_category: diagnostic
+    on_press:
+      - script.execute: h2_probe_spinel
 
 display:
   - platform: mipi_rgb
@@ -1804,7 +1999,7 @@ lvgl:
                         y: 62
                         width: 342
                         height: 28
-                        min_value: 0
+                        min_value: 5
                         max_value: 100
                         value: 100
                         bg_color: 0x1E293B
@@ -1820,15 +2015,9 @@ lvgl:
                           radius: 14
                           pad_all: 0
                         on_release:
-                          - if:
-                              condition:
-                                lambda: 'return x <= 2;'
-                              then:
-                                - light.turn_off: backlight
-                              else:
-                                - light.turn_on:
-                                    id: backlight
-                                    brightness: !lambda 'return x / 100.0f;'
+                          - light.turn_on:
+                              id: backlight
+                              brightness: !lambda 'return fmaxf(5.0f, (float)x) / 100.0f;'
                     - button:
                         id: btn_preset_25
                         x: 16
@@ -2185,6 +2374,43 @@ lvgl:
                         text: "SYSTEM TELEMETRY"
                         text_color: 0x94A3B8
                         text_font: montserrat_14
+                    - button:
+                        id: pill_h2_status
+                        align: TOP_RIGHT
+                        x: -16
+                        y: 10
+                        width: 152
+                        height: 24
+                        radius: 12
+                        bg_color: 0x1E293B
+                        bg_opa: COVER
+                        border_color: 0x334155
+                        border_width: 1
+                        pad_all: 0
+                        shadow_width: 0
+                        on_click:
+                          - button.press: btn_h2_probe
+                        widgets:
+                          - obj:
+                              id: h2_dot
+                              align: LEFT_MID
+                              x: 8
+                              width: 8
+                              height: 8
+                              radius: 4
+                              bg_color: 0x64748B
+                              bg_opa: COVER
+                              border_width: 0
+                              scrollable: false
+                          - label:
+                              id: lbl_h2_status
+                              align: LEFT_MID
+                              x: 22
+                              width: 122
+                              text: "H2: --"
+                              text_color: 0x94A3B8
+                              text_font: montserrat_14
+                              long_mode: DOT
                     - label:
                         x: 16
                         y: 44
@@ -2997,7 +3223,7 @@ lvgl:
                         value: !lambda |-
                           float cur = id(idle_brightness).has_state() ? id(idle_brightness).state : 5.0f;
                           float nxt = cur - 5.0f;
-                          return nxt < 0.0f ? 0.0f : nxt;
+                          return nxt < 5.0f ? 5.0f : nxt;
                   widgets:
                     - label:
                         align: CENTER

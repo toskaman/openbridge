@@ -1,6 +1,6 @@
 # ESP32-H2 on the Elecrow CrowPanel: Matter and Thread notes
 
-> **Status: blocked by a board fault. On the test CrowPanel, turning on the function switch needed for the module cuts the board's 3.3 V supply, so the module cannot be reached; nothing is verified yet.**
+> **Status: hardware blocker resolved on `DIS01943A v1.1` (`S1=0, S0=1`); ESPHome Spinel probe (`crowpanel-43.yaml`) ready for Test 1 hardware verification with an off-board flashed `ot_rcp` ESP32-H2 module.**
 > This page is filled in as the tests run on the real module. Promised to [Elecrow](https://www.elecrow.com)
 > (see [ELECROW.md](../ELECROW.md)); tracked in [partners.json](../partners.json).
 
@@ -58,5 +58,24 @@ What was found, in order:
    up to 3.3 V against 10 kOhm pull-downs, so this points to a fault on this board (switch or mux), reported to
    Elecrow, not something firmware can fix.
 
-Next step: Elecrow's answer on the board (repair or replacement). Then re-run the probe with the switch on `01`:
-with `ot_rcp` on the module, a Spinel reply is the pass condition for Test 1.
+### Hardware unblock & ESPHome Spinel probe setup (8 Dec 2026)
+
+- **Board fault resolved (`DIS01943A v1.1`, `S1=0, S0=1`):** The function switch position `S1=0, S0=1` now routes
+  ESP32-S3 `GPIO19`/`GPIO20` to the wireless-module header via the CH486F muxes without dropping the 3.3 V rail.
+  Because `S1=0, S0=1` disconnects the on-board MIC/SPK path, I2S audio remains disabled in firmware.
+- **ESP32-H2 firmware requirement (`ot_rcp` off-board):** The module must be detached from the CrowPanel header and
+  flashed over its own USB-C port with Espressif's `ot_rcp` firmware configured on default `UART0` at `460800` baud
+  (replacing the factory USB-only `esp_ot_cli` image).
+- **CrowPanel ESPHome firmware (`crowpanel-43.yaml`):**
+  - Enabled `CONFIG_ESP_CONSOLE_SECONDARY_NONE: "y"` under `esp32.framework.sdkconfig_options` to release
+    `GPIO19`/`GPIO20` from the ESP32-S3 USB-Serial/JTAG secondary console while keeping `logger` on `UART0`.
+  - Added `uart:` (`id: uart_h2`, `tx_pin: GPIO19`, `rx_pin: GPIO20`, `baud_rate: 460800`, `rx_buffer_size: 1024`)
+    with a small RX buffer to preserve internal DRAM for the 800x480 RGB LVGL framebuffer.
+  - Added the Spinel HDLC-Lite probe (`script: h2_probe_spinel`) sending `PROP_VALUE_GET(PROP_NCP_VERSION)`
+    (`7E 81 02 02 5E 80 7E`), validating the HDLC FCS (`0xF0B8`), and publishing `h2_online`, `h2_fw_version`,
+    `btn_h2_probe`, a post-boot check (`on_boot` priority `-100`), and a compact clickable H2 status pill in the
+    LVGL telemetry card.
+
+Next step: flash `crowpanel-43.yaml` to `DIS01943A v1.1` with `S1=0, S0=1` and the `ot_rcp` ESP32-H2 module seated,
+then confirm a valid `OPENTHREAD/...` Spinel reply to mark Test 1 `VERIFIED` (swap `GPIO19`/`GPIO20` in `uart_h2` if
+the carrier wiring is inverted).

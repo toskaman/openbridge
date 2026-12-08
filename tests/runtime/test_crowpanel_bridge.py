@@ -42,6 +42,56 @@ class _MockCrowPanelHandler(BaseHTTPRequestHandler):
         return
 
 
+class _MockH2ESPHomeHandler(BaseHTTPRequestHandler):
+    events: list[tuple[str, str]] = []
+    online: bool = False
+    firmware: str = ""
+
+    def _reply(self, status: int, payload: dict[str, Any]) -> None:
+        body = json.dumps(payload).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_POST(self) -> None:
+        self.__class__.events.append(("POST", self.path))
+        if self.path == "/button/Probe%20ESP32-H2/press":
+            self.__class__.online = True
+            self.__class__.firmware = "h2-zigbee-ncp-1.4.2"
+            self._reply(200, {"ok": True})
+            return
+        self._reply(404, {"error": "not_found"})
+
+    def do_GET(self) -> None:
+        self.__class__.events.append(("GET", self.path))
+        if self.path == "/binary_sensor/ESP32-H2%20Online":
+            self._reply(
+                200,
+                {
+                    "id": "binary_sensor-esp32-h2_online",
+                    "value": self.__class__.online,
+                    "state": "ON" if self.__class__.online else "OFF",
+                },
+            )
+            return
+        if self.path == "/text_sensor/ESP32-H2%20Firmware":
+            self._reply(
+                200,
+                {
+                    "id": "text_sensor-esp32-h2_firmware",
+                    "value": self.__class__.firmware,
+                    "state": self.__class__.firmware,
+                },
+            )
+            return
+        self._reply(404, {"error": "not_found"})
+
+    def log_message(self, format: str, *args: Any) -> None:
+        return
+
+
 class TestCrowPanelBridge(unittest.TestCase):
     TOKEN = "test-crowpanel-token-42"
 
@@ -293,6 +343,131 @@ class TestCrowPanelBridge(unittest.TestCase):
             mock_srv.shutdown()
             mock_srv.server_close()
             mock_thread.join(timeout=2)
+
+    def test_read_and_probe_crowpanel_h2_lan_guard_and_loopback(self) -> None:
+        for forbidden_host in ("", "example.com", "169.254.169.254", "127.0.0.1"):
+            res_read = crowpanel_bridge.read_crowpanel_h2(forbidden_host)
+            self.assertFalse(res_read.get("ok"))
+            self.assertEqual(res_read.get("error"), "invalid_lan_target")
+
+            res_probe = crowpanel_bridge.probe_crowpanel_h2(forbidden_host)
+            self.assertFalse(res_probe.get("ok"))
+            self.assertEqual(res_probe.get("error"), "invalid_lan_target")
+
+        _MockH2ESPHomeHandler.events.clear()
+        _MockH2ESPHomeHandler.online = False
+        _MockH2ESPHomeHandler.firmware = ""
+        mock_srv = ThreadingHTTPServer(("127.0.0.1", 0), _MockH2ESPHomeHandler)
+        mock_port = mock_srv.server_address[1]
+        mock_thread = threading.Thread(target=mock_srv.serve_forever, daemon=True)
+        mock_thread.start()
+        try:
+            target = f"127.0.0.1:{mock_port}"
+            before = crowpanel_bridge.read_crowpanel_h2(target, allow_loopback=True)
+            self.assertTrue(before.get("ok"))
+            self.assertFalse(before.get("online"))
+            self.assertEqual(before.get("firmware"), "")
+
+            _MockH2ESPHomeHandler.events.clear()
+            probed = crowpanel_bridge.probe_crowpanel_h2(target, allow_loopback=True)
+            self.assertTrue(probed.get("ok"))
+            self.assertTrue(probed.get("probed"))
+            self.assertTrue(probed.get("online"))
+            self.assertEqual(probed.get("firmware"), "h2-zigbee-ncp-1.4.2")
+            self.assertEqual(
+                _MockH2ESPHomeHandler.events,
+                [
+                    ("POST", "/button/Probe%20ESP32-H2/press"),
+                    ("GET", "/binary_sensor/ESP32-H2%20Online"),
+                    ("GET", "/text_sensor/ESP32-H2%20Firmware"),
+                ],
+            )
+        finally:
+            mock_srv.shutdown()
+            mock_srv.server_close()
+            mock_thread.join(timeout=2)
+
+    def test_h2_http_endpoints_and_hub_budget(self) -> None:
+        st_unauth_get, _, _ = self._request("GET", "/crowpanel/h2")
+        self.assertEqual(st_unauth_get, 401)
+        st_unauth_post, _, _ = self._request("POST", "/crowpanel/h2/probe")
+        self.assertEqual(st_unauth_post, 401)
+
+        self.bridge.crowpanel_ip = None
+        st_no_ip, _, p_no_ip = self._request(
+            "GET",
+            "/crowpanel/h2",
+            headers={"X-OpenBridge-Token": self.TOKEN},
+        )
+        self.assertEqual(st_no_ip, 400)
+        self.assertEqual(p_no_ip.get("error"), "invalid_lan_target")
+
+        self.bridge.crowpanel_ip = "192.168.1.50"
+        with patch.object(
+            crowpanel_bridge,
+            "read_crowpanel_h2",
+            return_value={
+                "ok": True,
+                "ip": "192.168.1.50",
+                "online": True,
+                "firmware": "h2-zigbee-1.4",
+                "online_state": "ON",
+            },
+        ) as mock_read:
+            st_get, _, payload_get = self._request(
+                "GET",
+                "/crowpanel/h2",
+                headers={"X-OpenBridge-Token": self.TOKEN},
+            )
+            self.assertEqual(st_get, 200)
+            self.assertTrue(payload_get.get("ok"))
+            self.assertTrue(payload_get.get("online"))
+            self.assertEqual(payload_get.get("firmware"), "h2-zigbee-1.4")
+            mock_read.assert_called_once_with("192.168.1.50", allow_loopback=False)
+
+        with patch.object(
+            crowpanel_bridge,
+            "probe_crowpanel_h2",
+            return_value={
+                "ok": True,
+                "ip": "192.168.1.60",
+                "probed": True,
+                "online": True,
+                "firmware": "h2-thread-2.0",
+                "online_state": "ON",
+            },
+        ) as mock_probe:
+            st_post, _, payload_post = self._request(
+                "POST",
+                "/crowpanel/h2/probe",
+                headers={"X-OpenBridge-Token": self.TOKEN},
+                body={"ip": "192.168.1.60"},
+            )
+            self.assertEqual(st_post, 200)
+            self.assertTrue(payload_post.get("probed"))
+            self.assertEqual(payload_post.get("firmware"), "h2-thread-2.0")
+            mock_probe.assert_called_once_with("192.168.1.60", allow_loopback=False, settle_s=1.0)
+
+        with patch.object(
+            crowpanel_bridge,
+            "probe_crowpanel_h2",
+            return_value={"ok": False, "ip": "192.168.1.50", "error": "http_500"},
+        ):
+            st_err, _, payload_err = self._request(
+                "POST",
+                "/crowpanel/h2/probe",
+                headers={"X-OpenBridge-Token": self.TOKEN},
+            )
+            self.assertEqual(st_err, 502)
+            self.assertFalse(payload_err.get("ok"))
+
+        st_hub, raw_hub, _ = self._request(
+            "GET",
+            "/crowpanel/hub",
+            headers={"X-OpenBridge-Token": self.TOKEN},
+        )
+        self.assertEqual(st_hub, 200)
+        self.assertLessEqual(len(raw_hub), crowpanel_bridge.MAX_HUB_BYTES)
 
     def test_ask_ui_controls_vacuum_tv_pc_phone_ha_lights_and_oracle(self) -> None:
         from src.adapters import home_assistant as HA

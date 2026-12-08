@@ -27,6 +27,8 @@ PANEL_METHODS = (
     'audio.level',
     'audio.record',
     'audio.read',
+    'wm.probe',
+    'wm.passthrough',
 )
 
 MAX_TILES = 8
@@ -51,6 +53,10 @@ AUDIO_LIMITS = {
     'audio.read': {'offset': (0, 5 * 16000 * 2), 'len': (1, 2048)},
 }
 AUDIO_READ_CHUNK = 2048
+WM_BAUD_RATES = (115200, 460800)
+WM_TIMEOUT_MS_RANGE = (100, 5000)
+WM_MAX_PAYLOAD_BYTES = 512
+WM_MAX_RX_BYTES = 1024
 
 
 def _validate_tile_id(tile_id):
@@ -163,6 +169,58 @@ def _validate_audio(method, params):
     return clean
 
 
+def _validate_wm_probe(params):
+    params = {} if params is None else params
+    if not isinstance(params, dict) or set(params) - {'baud', 'timeout_ms'}:
+        raise BridgeUnavailable('wm.probe: allowed params are baud, timeout_ms')
+    clean = {}
+    if 'baud' in params and params['baud'] is not None:
+        baud = params['baud']
+        if not isinstance(baud, int) or isinstance(baud, bool) or baud not in WM_BAUD_RATES:
+            raise BridgeUnavailable(f'wm.probe: baud must be one of {WM_BAUD_RATES}')
+        clean['baud'] = baud
+    if 'timeout_ms' in params and params['timeout_ms'] is not None:
+        t_ms = params['timeout_ms']
+        lo, hi = WM_TIMEOUT_MS_RANGE
+        if not isinstance(t_ms, int) or isinstance(t_ms, bool) or not lo <= t_ms <= hi:
+            raise BridgeUnavailable(f'wm.probe: timeout_ms must be an integer {lo}..{hi}')
+        clean['timeout_ms'] = t_ms
+    return clean
+
+
+def _validate_wm_passthrough(params):
+    if not isinstance(params, dict) or set(params) - {'tx_b64', 'baud', 'timeout_ms', 'max_rx'}:
+        raise BridgeUnavailable('wm.passthrough: allowed params are tx_b64, baud, timeout_ms, max_rx')
+    tx_b64 = params.get('tx_b64')
+    max_b64_len = ((WM_MAX_PAYLOAD_BYTES + 2) // 3) * 4
+    if not isinstance(tx_b64, str) or not tx_b64 or len(tx_b64) > max_b64_len:
+        raise BridgeUnavailable(f'wm.passthrough: tx_b64 must encode 1..{WM_MAX_PAYLOAD_BYTES} bytes')
+    try:
+        raw = base64.b64decode(tx_b64, validate=True)
+    except ValueError:
+        raise BridgeUnavailable('wm.passthrough: invalid base64 in tx_b64') from None
+    if not 1 <= len(raw) <= WM_MAX_PAYLOAD_BYTES:
+        raise BridgeUnavailable(f'wm.passthrough: payload must be 1..{WM_MAX_PAYLOAD_BYTES} bytes')
+    clean = {'tx_b64': tx_b64}
+    if 'baud' in params and params['baud'] is not None:
+        baud = params['baud']
+        if not isinstance(baud, int) or isinstance(baud, bool) or baud not in WM_BAUD_RATES:
+            raise BridgeUnavailable(f'wm.passthrough: baud must be one of {WM_BAUD_RATES}')
+        clean['baud'] = baud
+    if 'timeout_ms' in params and params['timeout_ms'] is not None:
+        t_ms = params['timeout_ms']
+        lo, hi = WM_TIMEOUT_MS_RANGE
+        if not isinstance(t_ms, int) or isinstance(t_ms, bool) or not lo <= t_ms <= hi:
+            raise BridgeUnavailable(f'wm.passthrough: timeout_ms must be an integer {lo}..{hi}')
+        clean['timeout_ms'] = t_ms
+    if 'max_rx' in params and params['max_rx'] is not None:
+        max_rx = params['max_rx']
+        if not isinstance(max_rx, int) or isinstance(max_rx, bool) or not 1 <= max_rx <= WM_MAX_RX_BYTES:
+            raise BridgeUnavailable(f'wm.passthrough: max_rx must be an integer 1..{WM_MAX_RX_BYTES}')
+        clean['max_rx'] = max_rx
+    return clean
+
+
 def _validate_devices(devices):
     if not isinstance(devices, (list, tuple)) or len(devices) > MAX_DEVICES:
         raise BridgeUnavailable(f'devices must contain 0..{MAX_DEVICES} items')
@@ -248,6 +306,10 @@ class CrowPanel(WindowsBridge):
             clean_params = {'view': params['view']}
         elif method == 'panel.set_wifi':
             clean_params = _validate_wifi(params)
+        elif method == 'wm.probe':
+            clean_params = _validate_wm_probe(params)
+        elif method == 'wm.passthrough':
+            clean_params = _validate_wm_passthrough(params)
         return self._send(method, clean_params, timeout)
 
     def info(self):
@@ -351,15 +413,55 @@ class CrowPanel(WindowsBridge):
             params['port'] = port
         return self.call('panel.set_wifi', params)
 
+    def _require_audio(self):
+        info = self.info()
+        features = info.get('features') if isinstance(info, dict) else None
+        feature_set = set(features) if isinstance(features, (list, tuple, set)) else set()
+        if (isinstance(info, dict) and info.get('wm')) or 'wm' in feature_set:
+            raise BridgeUnavailable('audio unavailable while wireless module (wm, S1=0/S0=1) is active')
+        if 'audio' not in feature_set:
+            raise BridgeUnavailable('audio feature not available on this panel')
+
+    def wm_probe(self, baud=460800, timeout_ms=1000):
+        """Probe the ESP32-H2 wireless module over the shared UART (DIS01943A v1.1, S1=0, S0=1)."""
+        params = _validate_wm_probe({'baud': baud, 'timeout_ms': timeout_ms})
+        return self.call('wm.probe', params, timeout=params['timeout_ms'] / 1000 + 5)
+
+    def wm_passthrough(self, payload, baud=460800, timeout_ms=1000, max_rx=None):
+        """Send a bounded payload to the ESP32-H2 wireless module and return its response."""
+        if isinstance(payload, (bytes, bytearray)):
+            raw = bytes(payload)
+        elif isinstance(payload, str):
+            raw = payload.encode('utf-8')
+        else:
+            raise BridgeUnavailable('wm.passthrough: payload must be bytes or str')
+        if not 1 <= len(raw) <= WM_MAX_PAYLOAD_BYTES:
+            raise BridgeUnavailable(f'wm.passthrough: payload must be 1..{WM_MAX_PAYLOAD_BYTES} bytes')
+        raw_params = {
+            'tx_b64': base64.b64encode(raw).decode('ascii'),
+            'baud': baud,
+            'timeout_ms': timeout_ms,
+        }
+        if max_rx is not None:
+            raw_params['max_rx'] = max_rx
+        params = _validate_wm_passthrough(raw_params)
+        return self.call('wm.passthrough', params, timeout=params['timeout_ms'] / 1000 + 5)
+
     def tone(self, freq=1000, ms=300, volume=50):
-        return self.call('audio.tone', {'freq': freq, 'ms': ms, 'volume': volume}, timeout=ms / 1000 + 10)
+        params = _validate_audio('audio.tone', {'freq': freq, 'ms': ms, 'volume': volume})
+        self._require_audio()
+        return self.call('audio.tone', params, timeout=params['ms'] / 1000 + 10)
 
     def mic_level(self, ms=1000):
-        return self.call('audio.level', {'ms': ms}, timeout=ms / 1000 + 10)
+        params = _validate_audio('audio.level', {'ms': ms})
+        self._require_audio()
+        return self.call('audio.level', params, timeout=params['ms'] / 1000 + 10)
 
     def record(self, ms=2000):
         """Record ms of 16 kHz mono s16le audio on the panel microphone and return the raw PCM bytes."""
-        res = self.call('audio.record', {'ms': ms}, timeout=ms / 1000 + 10)
+        params = _validate_audio('audio.record', {'ms': ms})
+        self._require_audio()
+        res = self.call('audio.record', params, timeout=params['ms'] / 1000 + 10)
         if not res.get('ok'):
             raise BridgeUnavailable(f"audio.record failed: {str(res.get('error', ''))[:60]}")
         total = res.get('bytes')

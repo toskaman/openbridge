@@ -22,6 +22,7 @@ import os
 import re
 import secrets
 import threading
+import time
 import unicodedata
 import urllib.error
 import urllib.parse
@@ -87,6 +88,7 @@ def _is_valid_lan_target(target: str, allow_loopback: bool = False) -> bool:
             return bool(allow_loopback)
         return (
             addr.is_private
+            and not addr.is_link_local
             and not addr.is_unspecified
             and not addr.is_multicast
             and not addr.is_reserved
@@ -201,6 +203,114 @@ def trigger_crowpanel_sync(
         return {"ok": False, "ip": target, "status": exc.code, "error": f"http_{exc.code}"}
     except Exception as exc:
         return {"ok": False, "ip": target, "error": _truncate(exc, 64)}
+
+
+def _esphome_get_json(url: str, timeout: float = 2.0) -> tuple[bool, int, dict[str, Any] | str]:
+    req = urllib.request.Request(url, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            status = int(getattr(resp, "status", 200))
+            raw = resp.read(8192).decode("utf-8", errors="replace")
+            if not (200 <= status < 300):
+                return False, status, f"http_{status}"
+            try:
+                data = json.loads(raw) if raw.strip() else {}
+            except json.JSONDecodeError:
+                return False, status, "invalid_json"
+            if not isinstance(data, dict):
+                return False, status, "invalid_json"
+            return True, status, data
+    except urllib.error.HTTPError as exc:
+        return False, exc.code, f"http_{exc.code}"
+    except Exception as exc:
+        return False, 0, _truncate(exc, 64)
+
+
+def _parse_esphome_binary(data: dict[str, Any]) -> bool:
+    val = data.get("value")
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, (int, float)):
+        return bool(val)
+    state = str(data.get("state") if data.get("state") is not None else (val or "")).strip().lower()
+    return state in ("on", "true", "1", "online", "yes")
+
+
+def _parse_esphome_text(data: dict[str, Any]) -> str:
+    raw = data.get("value")
+    if raw is None or raw == "":
+        raw = data.get("state")
+    return _truncate(raw or "", 96)
+
+
+def read_crowpanel_h2(
+    ip: str,
+    timeout: float = 2.0,
+    allow_loopback: bool = False,
+) -> dict[str, Any]:
+    """Read CrowPanel ESP32-H2 wireless module online & firmware sensors over LAN HTTP."""
+    target = (ip or "").strip()
+    if not _is_valid_lan_target(target, allow_loopback=allow_loopback):
+        return {"ok": False, "ip": target, "error": "invalid_lan_target"}
+
+    ok_on, st_on, data_on = _esphome_get_json(
+        f"http://{target}/binary_sensor/ESP32-H2%20Online",
+        timeout=timeout,
+    )
+    if not ok_on or not isinstance(data_on, dict):
+        res: dict[str, Any] = {"ok": False, "ip": target, "error": str(data_on)}
+        if st_on:
+            res["status"] = st_on
+        return res
+
+    ok_fw, st_fw, data_fw = _esphome_get_json(
+        f"http://{target}/text_sensor/ESP32-H2%20Firmware",
+        timeout=timeout,
+    )
+    if not ok_fw or not isinstance(data_fw, dict):
+        res = {"ok": False, "ip": target, "error": str(data_fw)}
+        if st_fw:
+            res["status"] = st_fw
+        return res
+
+    return {
+        "ok": True,
+        "ip": target,
+        "online": _parse_esphome_binary(data_on),
+        "firmware": _parse_esphome_text(data_fw),
+        "online_state": _truncate(data_on.get("state") or "", 16),
+    }
+
+
+def probe_crowpanel_h2(
+    ip: str,
+    timeout: float = 2.0,
+    allow_loopback: bool = False,
+    settle_s: float = 0.0,
+) -> dict[str, Any]:
+    """Trigger CrowPanel's Probe ESP32-H2 button then read H2 online & firmware sensors."""
+    target = (ip or "").strip()
+    if not _is_valid_lan_target(target, allow_loopback=allow_loopback):
+        return {"ok": False, "ip": target, "error": "invalid_lan_target"}
+
+    url = f"http://{target}/button/Probe%20ESP32-H2/press"
+    req = urllib.request.Request(url, data=b"", method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            status = int(getattr(resp, "status", 200))
+            if not (200 <= status < 300):
+                return {"ok": False, "ip": target, "status": status, "error": f"http_{status}"}
+    except urllib.error.HTTPError as exc:
+        return {"ok": False, "ip": target, "status": exc.code, "error": f"http_{exc.code}"}
+    except Exception as exc:
+        return {"ok": False, "ip": target, "error": _truncate(exc, 64)}
+
+    if settle_s > 0:
+        time.sleep(min(float(settle_s), 5.0))
+
+    res = read_crowpanel_h2(target, timeout=timeout, allow_loopback=allow_loopback)
+    res["probed"] = True
+    return res
 
 
 def _normalize_devices(raw: Any) -> list[dict[str, Any]]:
@@ -609,6 +719,13 @@ class _CrowPanelHandler(GuardedHandlerMixin, BaseHTTPRequestHandler):
         if parsed.path == "/crowpanel/hub":
             self._send_json(200, bridge.hub_summary())
             return
+        if parsed.path == "/crowpanel/h2":
+            qs = urllib.parse.parse_qs(parsed.query)
+            ip = str((qs.get("ip") or [""])[0] or bridge.crowpanel_ip or "").strip()
+            res = bridge.handle_h2_status(ip=ip)
+            status = 200 if res.get("ok") else (400 if res.get("error") == "invalid_lan_target" else 502)
+            self._send_json(status, res)
+            return
         self._send_json(404, {"ok": False, "error": "not_found"})
 
     def do_POST(self) -> None:  # noqa: N802
@@ -619,6 +736,16 @@ class _CrowPanelHandler(GuardedHandlerMixin, BaseHTTPRequestHandler):
 
         if parsed.path == "/crowpanel/scan":
             self._send_json(200, bridge.handle_scan())
+            return
+
+        if parsed.path == "/crowpanel/h2/probe":
+            body = self._read_json_body()
+            if body is None:
+                return
+            ip = str(body.get("ip") or bridge.crowpanel_ip or "").strip()
+            res = bridge.handle_h2_probe(ip=ip)
+            status = 200 if res.get("ok") else (400 if res.get("error") == "invalid_lan_target" else 502)
+            self._send_json(status, res)
             return
 
         if parsed.path == "/crowpanel/execute":
@@ -688,6 +815,26 @@ class CrowPanelBridge:
     def _set_last_result(self, text: str) -> None:
         with self._state_lock:
             self._last_result = _truncate(text, MAX_LAST_RESULT_LEN)
+
+    def handle_h2_status(self, ip: str | None = None, *, allow_loopback: bool = False) -> dict[str, Any]:
+        target = str(ip or self.crowpanel_ip or "").strip()
+        return read_crowpanel_h2(target, allow_loopback=allow_loopback)
+
+    def handle_h2_probe(
+        self,
+        ip: str | None = None,
+        *,
+        allow_loopback: bool = False,
+        settle_s: float = 1.0,
+    ) -> dict[str, Any]:
+        target = str(ip or self.crowpanel_ip or "").strip()
+        res = probe_crowpanel_h2(target, allow_loopback=allow_loopback, settle_s=settle_s)
+        if res.get("ok"):
+            state = "online" if res.get("online") else "offline"
+            fw = str(res.get("firmware") or "").strip()
+            summary = f"H2 {state}: {fw}" if fw else f"H2 {state}"
+            self._set_last_result(summary)
+        return res
 
     def _get_devices(self) -> list[dict[str, Any]]:
         lock = getattr(self.server, "fabric_lock", None)

@@ -1,10 +1,11 @@
 """Hardware-free unit tests for CrowPanel adapter, PanelLoop, and PanelEmulator."""
+import base64
 import threading
 import time
 import unittest
 from unittest import mock
 
-from src.adapters.crowpanel import PANEL_METHODS, CrowPanel, PanelLoop
+from src.adapters.crowpanel import PANEL_METHODS, WM_MAX_PAYLOAD_BYTES, CrowPanel, PanelLoop
 from src.adapters.crowpanel_emulator import EMULATOR_MODEL, PANEL_EVT_CAP, PanelEmulator
 from src.adapters.windows_bridge import BridgeUnavailable
 
@@ -320,6 +321,138 @@ class TestCrowPanel(unittest.TestCase):
                 with self.assertRaises(BridgeUnavailable):
                     panel.set_wifi('HomeNet', host=bad_host)
             self.assertEqual(spy_send.call_count, 0)
+
+    def test_wm_probe_and_passthrough_validation_and_dispatch(self):
+        self.assertIn('wm.probe', PANEL_METHODS)
+        self.assertIn('wm.passthrough', PANEL_METHODS)
+
+        panel, _ = self._start_pair()
+        with mock.patch.object(
+            panel,
+            '_send',
+            return_value={'ok': True, 'online': True, 'firmware': 'h2-zigbee-1.1'},
+        ) as spy_send:
+            res = panel.wm_probe(baud=460800, timeout_ms=1500)
+            self.assertTrue(res['online'])
+            self.assertEqual(res['firmware'], 'h2-zigbee-1.1')
+            spy_send.assert_called_once_with('wm.probe', {'baud': 460800, 'timeout_ms': 1500}, 6.5)
+
+        with mock.patch.object(panel, '_send', return_value={'ok': True, 'rx_b64': 'T0s='}) as spy_send:
+            res_bytes = panel.wm_passthrough(b'\x7e\x01\x02', baud=115200, timeout_ms=500, max_rx=128)
+            self.assertTrue(res_bytes['ok'])
+            spy_send.assert_called_once_with(
+                'wm.passthrough',
+                {
+                    'tx_b64': base64.b64encode(b'\x7e\x01\x02').decode('ascii'),
+                    'baud': 115200,
+                    'timeout_ms': 500,
+                    'max_rx': 128,
+                },
+                5.5,
+            )
+
+        with mock.patch.object(panel, '_send', return_value={'ok': True, 'rx_b64': 'T0s='}) as spy_send:
+            res_str = panel.wm_passthrough('AT\r\n', baud=460800, timeout_ms=1000)
+            self.assertTrue(res_str['ok'])
+            spy_send.assert_called_once_with(
+                'wm.passthrough',
+                {
+                    'tx_b64': base64.b64encode(b'AT\r\n').decode('ascii'),
+                    'baud': 460800,
+                    'timeout_ms': 1000,
+                },
+                6.0,
+            )
+
+        with mock.patch.object(panel, '_send', wraps=panel._send) as spy_send:
+            for bad_baud in (0, 9600, 57600, 921600, True, '115200'):
+                with self.assertRaises(BridgeUnavailable):
+                    panel.wm_probe(baud=bad_baud)
+                with self.assertRaises(BridgeUnavailable):
+                    panel.wm_passthrough(b'AT', baud=bad_baud)
+
+            for bad_timeout in (0, 99, 5001, -5, False, '1000'):
+                with self.assertRaises(BridgeUnavailable):
+                    panel.wm_probe(timeout_ms=bad_timeout)
+                with self.assertRaises(BridgeUnavailable):
+                    panel.wm_passthrough(b'AT', timeout_ms=bad_timeout)
+
+            for bad_payload in (b'', '', b'x' * (WM_MAX_PAYLOAD_BYTES + 1), 123, None):
+                with self.assertRaises(BridgeUnavailable):
+                    panel.wm_passthrough(bad_payload)
+
+            with self.assertRaises(BridgeUnavailable):
+                panel.call('wm.probe', {'baud': 115200, 'unknown': 1})
+            with self.assertRaises(BridgeUnavailable):
+                panel.call('wm.passthrough', {})
+            with self.assertRaises(BridgeUnavailable):
+                panel.call('wm.passthrough', {'tx_b64': '!!!not-base64!!!'})
+            with self.assertRaises(BridgeUnavailable):
+                panel.call(
+                    'wm.passthrough',
+                    {'tx_b64': base64.b64encode(b'a' * (WM_MAX_PAYLOAD_BYTES + 1)).decode('ascii')},
+                )
+            with self.assertRaises(BridgeUnavailable):
+                panel.wm_passthrough(b'AT', max_rx=0)
+            with self.assertRaises(BridgeUnavailable):
+                panel.wm_passthrough(b'AT', max_rx=2048)
+
+            self.assertEqual(spy_send.call_count, 0)
+
+    def test_wm_defaults_match_h2_uart(self):
+        panel, _ = self._start_pair()
+        with mock.patch.object(panel, '_send', return_value={'ok': True}) as spy_send:
+            panel.wm_probe()
+            spy_send.assert_called_once_with('wm.probe', {'baud': 460800, 'timeout_ms': 1000}, 6.0)
+
+        with mock.patch.object(panel, '_send', return_value={'ok': True}) as spy_send:
+            panel.wm_passthrough(b'AT')
+            spy_send.assert_called_once_with(
+                'wm.passthrough',
+                {
+                    'tx_b64': base64.b64encode(b'AT').decode('ascii'),
+                    'baud': 460800,
+                    'timeout_ms': 1000,
+                },
+                6.0,
+            )
+
+    def test_audio_blocked_when_wm_active_or_audio_absent(self):
+        panel, _ = self._start_pair()
+
+        for blocked_info in (
+            {'features': ['tiles', 'wifi', 'wm']},
+            {'features': ['tiles', 'wifi', 'audio', 'wm']},
+            {'features': ['tiles', 'wifi', 'audio'], 'wm': True},
+            {'features': ['tiles', 'wifi']},
+            {},
+        ):
+            with mock.patch.object(panel, 'info', return_value=blocked_info), \
+                    mock.patch.object(panel, '_send', wraps=panel._send) as spy_send:
+                with self.assertRaises(BridgeUnavailable):
+                    panel.tone(freq=1000, ms=200, volume=50)
+                with self.assertRaises(BridgeUnavailable):
+                    panel.mic_level(ms=300)
+                with self.assertRaises(BridgeUnavailable):
+                    panel.record(ms=200)
+                self.assertEqual(spy_send.call_count, 0)
+
+        pcm = b'\x01\x02\x03\x04'
+        with mock.patch.object(panel, 'info', return_value={'features': ['tiles', 'wifi', 'audio']}), \
+                mock.patch.object(
+                    panel,
+                    '_send',
+                    side_effect=[
+                        {'ok': True},
+                        {'ok': True, 'rms': 42},
+                        {'ok': True, 'bytes': len(pcm)},
+                        {'offset': 0, 'b64': base64.b64encode(pcm).decode('ascii')},
+                    ],
+                ) as spy_send:
+            self.assertEqual(panel.tone(freq=880, ms=200, volume=40), {'ok': True})
+            self.assertEqual(panel.mic_level(ms=300), {'ok': True, 'rms': 42})
+            self.assertEqual(panel.record(ms=200), pcm)
+            self.assertEqual(spy_send.call_count, 4)
 
 
 if __name__ == '__main__':
