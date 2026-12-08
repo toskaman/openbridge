@@ -62,7 +62,7 @@ pair. **Before the glasses even arrived**, OpenBridge delivered:
 
 <p align="center">
   <img src="engo/img/hud_studio_overview.png" width="88%" alt="HUD Studio emulating ENGO glasses">
-  <br><sub>HUD Studio emulating ENGO glasses. Validated in the emulator; hardware tests start when the pair arrives.</sub>
+  <br><sub>HUD Studio emulating ENGO glasses. The pair arrived in November 2026; two VERIFIED runs on the real ENGO 3 are in the registry.</sub>
 </p>
 
 ---

@@ -12,7 +12,7 @@
   ];
   var LEVELS = {
     real: ['lvl.real', 'Real hardware', '#34d399'], vm: ['lvl.vm', 'Virtual machine', '#60a5fa'],
-    official: ['lvl.off', 'Official emulator', '#c084fc'], emulated: ['lvl.emu', 'Emulator, hardware pending', '#facc15']
+    official: ['lvl.off', 'Official emulator', '#c084fc']
   };
   var INTEG = {
     NATIVE_COMPANION: ['compat.int.companion', 'OpenBridge companion app on the device'],
@@ -40,10 +40,10 @@
   function rowHTML(d) {
     var runs = d.runs.length;
     var sub = catName(d.category) + (d.integration ? ', ' + esc(INTEG[d.integration] ? t(INTEG[d.integration][0], INTEG[d.integration][1]) : d.integration) : '');
-    var right = runs ? t(runs === 1 ? 'compat.run1' : 'compat.runs', runs === 1 ? '1 verified run' : '{n} verified runs').replace('{n}', runs) + (d.last ? ', ' + t('compat.last', 'last on') + ' ' + d.last : '') : t('compat.pending', 'Hardware tests start when the pair arrives');
+    var right = runs ? t(runs === 1 ? 'compat.run1' : 'compat.runs', runs === 1 ? '1 verified run' : '{n} verified runs').replace('{n}', runs) + (d.last ? ', ' + t('compat.last', 'last on') + ' ' + d.last : '') : t('compat.pending', 'No verified hardware run yet');
     var body;
     if (!runs) {
-      body = '<div class="run"><p style="color:var(--muted)">' + t('compat.engo', '38 heads-up display features and 82 tests, validated in the HUD Studio emulator driven by the official ActiveLook app. Emulator results are never counted as hardware proof, so this device is not in the evidence registry yet.') + '</p><p class="ev"><a href="' + esc(d.link) + '">' + t('compat.engolink', 'Read the ENGO case study') + '</a></p></div>';
+      body = '<div class="run"><p style="color:var(--muted)">' + t('compat.noruns', 'No verified run yet.') + '</p></div>';
     } else {
       body = d.runs.map(function (r) {
         var ev = r.evidence.map(function (e) { return e.url ? '<a href="' + esc(e.url) + '">' + esc(e.label) + '</a>' : '<span>' + esc(e.label) + '</span>'; }).join(', ');

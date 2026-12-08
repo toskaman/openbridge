@@ -126,7 +126,7 @@ Details and commitments: [Kalea Informatique partner page](KALEA.md).
 **ENGO, Heltec, Elecrow, AirGradient, ChinaPC, SSK, Sawatell, LattePanda and Kalea Informatique took the first step. Your devices could be next.**
 
 <p align="center">
-  <a href="README.md"><img src="../assets/readme/partner-value.svg" width="100%" alt="Partner with OpenBridge: new features, interoperability, tests and benchmarks, wider compatibility. ENGO case study: 38 HUD features, 82 tests, a pro emulator and 19 technical documents before the hardware arrived."></a>
+  <a href="README.md"><img src="../assets/readme/partner-value.svg" width="100%" alt="Partner with OpenBridge: new features, interoperability, tests and benchmarks, wider compatibility. ENGO case study: 38 HUD features, 82 tests, a pro emulator and 19 technical documents, then verified on the real pair."></a>
 </p>
 
 If you build or sell connected devices (smart-home products, robot vacuums, TVs and set-top boxes, wearables, routers and ISP boxes, IoT / maker boards, automotive or industrial equipment), OpenBridge turns your product into a citizen of every home it enters:

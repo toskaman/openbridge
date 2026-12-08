@@ -1,8 +1,9 @@
 # ENGO 3 Photochromic: real-hardware validation report
 
-> **Status: not run yet.** This is the procedure and the empty report for the first session with a physical
-> ENGO 3 Photochromic pair. Until it is filled in, every result in this folder comes from the HUD Studio emulator,
-> the virtual BLE server, the official app bridge or simulated data, and says so.
+> **Status: this PC-Bluetooth report is not filled yet.** The pair arrived in November 2026 and has two
+> VERIFIED real-hardware runs through the phone ([26 Nov](../../evidence/engo3-phone-link-26nov.md),
+> [27 Nov](../../evidence/engo3-oracle-push-27nov.md)). This document remains the procedure for a future
+> `--link ble` session; it is not evidence that the PC's own Bluetooth path ran.
 > Evidence from this report is the only kind allowed to move a feature to `VALIDATED_REAL` in
 > [`feature_registry.json`](feature_registry.json) (the registry test enforces it).
 

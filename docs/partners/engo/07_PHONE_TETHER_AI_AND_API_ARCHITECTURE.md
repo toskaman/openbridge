@@ -4,7 +4,7 @@
 > How to bring multimodal AI, speech recognition and real-time APIs to glasses that have no microphone and
 > no camera (ENGO 1, ENGO 2, ENGO 3, ENGO 3 Titanium).
 >
-> **Status: design, validated in the emulator only.** No physical pair has been tested yet.
+> **Status: design; the phone-tethered transport is verified on a physical ENGO 3.** Two real-hardware runs through the phone (26–27 Nov 2026) cover menus, Oracle cards and gestures; PC-Bluetooth and the other features below are not all hardware-tested.
 
 ---
 

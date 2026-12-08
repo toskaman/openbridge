@@ -2,7 +2,7 @@
 
 > **High-fidelity implementation spec.**
 > How ActiveLook removes flicker, cuts bandwidth by about 10× and manages persistent flash profiles.
-> Implemented in OpenBridge's adapter and the HUD Studio emulator; hardware confirmation pending.
+> Implemented in OpenBridge's adapter and the HUD Studio emulator; the phone-tethered path has run on a physical ENGO 3, while confirmation of this specific layout/page engine on hardware remains open.
 
 ---
 

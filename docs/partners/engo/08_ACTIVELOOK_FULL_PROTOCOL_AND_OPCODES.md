@@ -4,8 +4,9 @@
 > Used by: ENGO 1, ENGO 2, ENGO 3, ENGO 3 Titanium, Julbo EVAD-1, Cosmo Connected.
 > SoC architecture: Dialog Semiconductor / Renesas DA1469x ARM Cortex-M4 + 304×256 MicroOLED.
 >
-> Reference: the public [ActiveLook API documentation](https://github.com/ActiveLook). Behaviour on a physical
-> ENGO pair is still to be confirmed (validation so far: emulator only).
+> Reference: the public [ActiveLook API documentation](https://github.com/ActiveLook). The encoder path was
+> exercised on a physical ENGO 3 through the phone ([26 Nov](../../evidence/engo3-phone-link-26nov.md),
+> [27 Nov](../../evidence/engo3-oracle-push-27nov.md)); behaviour over the PC's own Bluetooth remains to be confirmed.
 
 ---
 

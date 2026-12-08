@@ -10,7 +10,7 @@
 
 [ENGO](https://www.engoeyewear.com) designs heads-up display (HUD) smart glasses in Grenoble, France. They are built on [ActiveLook](https://www.activelook.net), Microoled's ultra-light, low-power micro-OLED display platform, driven over Bluetooth Low Energy.
 
-ENGO is OpenBridge's first official hardware partner. **The ENGO 3 Photochromic pair arrived in November 2026 and runs OpenBridge today**, through the phone's Bluetooth: menus, messages, TV and vacuum control, sport screens, and the Oracle answering questions spoken into the phone, right in the wearer's view.
+ENGO is OpenBridge's first official hardware partner. **The ENGO 3 Photochromic pair arrived in November 2026; two VERIFIED runs through the phone's Bluetooth cover the HUD menus, Oracle cards and gestures.** Other features (TV and vacuum control, sport screens, voice) are emulator-tested; PC-Bluetooth validation remains pending.
 
 ## Supported Hardware Generations
 

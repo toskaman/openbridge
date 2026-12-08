@@ -320,7 +320,7 @@ Notre objectif est de valoriser la plateforme ENGO/ActiveLook en démontrant que
 
 OpenBridge is developing a software platform that allows connected devices to exchange data, notifications and capabilities in a secure and interoperable way. The ENGO 3 Photochromic glasses are a compelling heads-up display: they can surface relevant information without requiring the wearer to constantly check a phone or a bike computer.
 
-We have already developed an OpenBridge / ActiveLook software integration comprising an adapter, a phone/AI bridge, a HUD emulator, HUD Studio, display demonstrations, test tools and an initial feature library. The next step is to consolidate the integration against physical ENGO 3 hardware and document the results with reproducible evidence.
+We have already developed an OpenBridge / ActiveLook software integration comprising an adapter, a phone/AI bridge, a HUD emulator, HUD Studio, display demonstrations, test tools and an initial feature library. The phone path has two VERIFIED runs on the physical ENGO 3 (26–27 Nov 2026); the next step is to validate the PC-Bluetooth path and document the remaining results with reproducible evidence.
 
 **Our objective:** provide ENGO users with a complementary software ecosystem that expands the glasses' usefulness while preserving their lightweight design, battery life, readability and simplicity.
 
@@ -450,18 +450,19 @@ The OpenBridge application provides an explicit selector:
 
 The preference applies to the Companion and the HUD, with an optional independent HUD language. Units are configurable separately from language. (The PC web interface is still English-only.)
 
-### 3.10 Factual status, 23 November 2026
+### 3.10 Factual status, 8 December 2026
 
 | Area | Status | Evidence level |
 |---|---|---|
-| HUD menus, phone messages, TV remote, vacuum, voice | Implemented | HUD Studio emulator only |
-| ActiveLook transport (MTU, flow control, bounded queue, single controller, reconnect) | Implemented | Unit tests; not run on real hardware |
+| HUD menus, Oracle cards and gestures through the phone | Implemented | HUD Studio plus two phone-path runs on a real ENGO 3 ([26 Nov](../../evidence/engo3-phone-link-26nov.md), [27 Nov](../../evidence/engo3-oracle-push-27nov.md)) |
+| TV remote, vacuum, voice | Implemented | HUD Studio emulator only |
+| ActiveLook transport (MTU, flow control, bounded queue, single controller, reconnect) | Implemented | Unit tests; the encoder path ran on a real ENGO 3 through the phone, PC-Bluetooth not tested |
 | Running, cycling, interval workouts, Ghost, GPX navigation | Engines implemented | Simulated data only |
 | Standard BLE sensor decoders (HR, RSC, CSC, power, FTMS, battery) | Implemented | Tested against specification byte layouts; no real sensor connected |
-| Français / English (Companion and HUD) | Implemented | Build and tests; not yet tried on a phone |
-| Connection to a physical ENGO 3 Photochromic | **Not done** | Waiting for the pair |
+| Français / English (Companion and HUD) | Implemented | Build and tests; phone UI used in the two runs, language switching not separately verified |
+| Connection to a physical ENGO 3 Photochromic | **Phone path done** | Two VERIFIED runs, 26–27 Nov 2026; PC-Bluetooth path still pending |
 
-Per-feature detail is in the attached traceability matrix. No emulator result is presented as hardware validation.
+Per-feature detail is in the attached traceability matrix. No emulator result is presented as hardware validation. The two phone-path runs are the only REAL_HARDWARE evidence in this folder; the PC-Bluetooth procedure in [22_REAL_HARDWARE_VALIDATION_REPORT.md](22_REAL_HARDWARE_VALIDATION_REPORT.md) remains unfilled.
 
 ## 4. Requests to ENGO / Microoled
 

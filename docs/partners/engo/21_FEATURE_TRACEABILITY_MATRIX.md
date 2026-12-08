@@ -3,7 +3,7 @@
 > Generated from [`feature_registry.json`](feature_registry.json) by `python dev/engo_feature_matrix.py`.
 > Do not edit by hand. Statuses: `EXISTING`, `PARTIAL`, `PLANNED`, `BLOCKED`, `HARDWARE_REQUIRED`, `VALIDATED_REAL`.
 > Evidence categories never merge: `EMULATOR`, `VIRTUAL_BLE`, `OFFICIAL_APP_BRIDGE`, `SIMULATED`, `REAL_HARDWARE`.
-> **No feature is `VALIDATED_REAL` yet: the ENGO 3 Photochromic pair has not arrived.**
+> **No feature is `VALIDATED_REAL` yet. 2 VERIFIED phone-path runs on the real ENGO 3 (26–27 Nov 2026); PC-Bluetooth validation remains pending.**
 
 | Status | Count |
 |---|---:|

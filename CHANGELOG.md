@@ -6,6 +6,7 @@ The newest changes first. Planned work is in the [roadmap](ROADMAP.md).
 
 ## Unreleased
 
+- 📊 **Evidence registry metrics corrected and checked in CI.** The public figures now read 49 verified entries: 39 real hardware, 7 VM, 3 official emulators. The English/French known limitations, website figure and partner brief (HTML/PDF) match the registry; the compatibility page, partner brief and ENGO partner docs now list the pair as real hardware instead of pending, the hardware matrix is in sync, and `verify.yml` runs `python -m dev.device_registry --check` before the test suite so a stale matrix fails fast. [Registry](docs/DEVICE_EVIDENCE.json) · [Matrix](docs/HARDWARE_TEST_MATRIX.md)
 - 📚 **Bilingual documentation for the whole user path, with English still canonical.** Added a French documentation index and language policy, 99 English/French pairs covering every current non-generated top-level guide, all tutorials, all partner landing pages and the generated integration guides, and `dev/check_docs.py` for links, encoding, heading parity and English defaults. Generated evidence, archives and machine-readable contracts stay English and are described in French. [French index](docs/README.fr.md) · [Policy](docs/LANGUAGE.md)
 - 🧪 **Soak cycle integration tests: bounded failures and real tree cleanup.** `run_cycle` is now a module-level function covered by seven integration tests for the timestamp before `Popen`, process exit and non-timeout errors, the 124 timeout path, `Popen` failure, and a real parent/grandchild tree that must stop before the cycle returns; no 9-hour soak is launched. [Runner](scripts/verify/nightly_soak.py) · [Tests](tests/integration/test_nightly_soak_cycle.py)
 - 🧪 **Read-only CLI execution matrix: 15 strict read-only commands plus 5 first-use initializers, 20 snapshots.** The CLI now classifies read-only commands by surface (identity, catalog, local state, history, evidence, devices) and executes 20 of them against temporary private/evidence roots with explicit seeds, network/subprocess/Core/vault guards and byte-for-byte state checks. JSON results are normalized and pinned in `tests/cli/snapshots.json`; no `src/` file changed. [Matrix](tests/cli/read_only_matrix.py) · [Tests](tests/unit/test_cli_read_only_matrix.py)
@@ -104,7 +105,7 @@ AirGradient, ChinaPC, SSK Technology, Sawatell, LattePanda by DFRobot.
   of held-out Acme requests right (official model: 45.1 %) with no loss on the base test sets.
   [Results](docs/PARTNER_VOICE_MODEL.md#example-results-the-fictional-acme-brand-24-november-2026)
 - 📡 **New hardware partner: [Heltec Automation](https://heltec.cn/).** Heltec is sending a WiFi LoRa 32 V4 board
-  (ESP32-S3 + SX1262 LoRa): the first physical ESP32 for the agent, so far verified on QEMU only. [README](README.md#-heltec-automation)
+  (ESP32-S3 + SX1262 LoRa): the first physical ESP32 for the agent, so far verified on QEMU only. [README](docs/partners/HARDWARE_PARTNERS.md#heltec-esp32)
 - 🥽 **Tested on the PICO headset emulator:** the Companion pairs with PICO OS 6 (official PICO Emulator 6.2.1), runs
   a signed relay round trip and is refused once revoked. The emulator image crashes hardware-accelerated apps, so
   `python -m dev.build_companion --software-rendering` makes a test-only build; `cloud_e2e.py` now handles multi-display

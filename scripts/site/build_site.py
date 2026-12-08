@@ -76,11 +76,6 @@ def compatibility():
         d['runs'].sort(key=lambda x: x['date'], reverse=True)
         d['last'] = d['runs'][0]['date']
         d['name'] = d['runs'][0]['alias']  # the most recent description of the device
-    # Not in the registry on purpose: emulator results never count as hardware proof.
-    out.append({'id': 'engo-hud-emulated', 'name': 'ENGO smart glasses (ActiveLook)', 'category': 'glasses',
-                'level': 'emulated', 'integration': 'HUD Studio emulator + official ActiveLook app',
-                'platform': 'ActiveLook HUD', 'last': '', 'runs': [], 'note': 'pending-hardware',
-                'link': GITHUB + 'docs/partners/ENGO.md'})
     return {'source': 'docs/DEVICE_EVIDENCE.json', 'verified_runs': len(records), 'devices': out}
 
 

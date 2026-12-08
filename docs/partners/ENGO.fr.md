@@ -11,7 +11,7 @@
 
 [ENGO](https://www.engoeyewear.com) conçoit des lunettes connectées à affichage tête haute (HUD) à Grenoble, en France. Elles reposent sur [ActiveLook](https://www.activelook.net), la plateforme d’affichage micro-OLED ultra-légère et basse consommation de Microoled, pilotée en Bluetooth Low Energy.
 
-ENGO est le premier partenaire matériel officiel d’OpenBridge. **La paire ENGO 3 Photochromic est arrivée en novembre 2026 et fait tourner OpenBridge aujourd’hui**, via le Bluetooth du téléphone : menus, messages, commandes de la TV et de l’aspirateur, écrans de sport et Oracle qui répond aux questions posées au téléphone, directement dans le champ de vision du porteur.
+ENGO est le premier partenaire matériel officiel d’OpenBridge. **La paire ENGO 3 Photochromic est arrivée en novembre 2026 ; deux exécutions VERIFIED via le Bluetooth du téléphone couvrent les menus HUD, les cartes Oracle et les gestes.** Les autres fonctions (TV, aspirateur, écrans de sport, voix) sont validées sur émulateur ; la validation par le Bluetooth du PC reste à faire.
 
 ## Générations de matériel prises en charge
 

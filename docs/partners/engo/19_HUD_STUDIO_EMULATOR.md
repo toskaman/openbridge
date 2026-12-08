@@ -1,10 +1,11 @@
 # OpenBridge HUD Studio: ENGO / ActiveLook Emulator
 
-> **Validation status: emulator only.** Everything below was built and validated with HUD Studio and the
+> **Validation status: HUD Studio is emulator-only.** Everything below was built and validated with HUD Studio and the
 > official ActiveLook Android app (patched developer build) on a Xiaomi 11T Pro (Android 14 / HyperOS),
-> **without physical glasses**. Real-hardware tests on an ENGO pair (BLE timing and flow control, the
-> firmware "ALooK" layouts, optics and brightness, gesture sensor, battery) are **pending until the pair is
-> received**. Results will be added to this document and to the hardware test matrix.
+> **without physical glasses**. The pair arrived in November 2026, and the phone path has two VERIFIED
+> real-hardware runs ([26 Nov](../../evidence/engo3-phone-link-26nov.md),
+> [27 Nov](../../evidence/engo3-oracle-push-27nov.md)); PC-Bluetooth timing, the remaining ALooK layouts,
+> optics/brightness, gestures beyond double tap and battery remain to be measured on hardware.
 >
 > Document code: `ENGO-DOC-19`. Complements [04_EMULATOR_AND_TOOLS.md](04_EMULATOR_AND_TOOLS.md).
 
