@@ -1,5 +1,7 @@
 # Security policy
 
+> 🇫🇷 [Lire en français](SECURITY.fr.md)
+
 OpenBridge acts on real devices in real homes and companies, so security reports get top priority.
 
 ## Reporting a vulnerability

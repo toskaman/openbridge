@@ -1,5 +1,7 @@
 # Devices that learn and talk to each other
 
+> 🇫🇷 [Lire en français](DEVICE_LEARNING.fr.md)
+
 OpenBridge now learns from every action it runs, suggests new features built only from what your home has
 proven, and lets one device trigger another, through the same consent and read-back gate as everything else.
 

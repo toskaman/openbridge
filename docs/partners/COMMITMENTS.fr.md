@@ -1,0 +1,44 @@
+> **Français** · [English](COMMITMENTS.md)
+> Version française. En cas d’écart, la version anglaise fait foi.
+
+# Engagements partenaires (à lire avant de modifier le README, la documentation ou le site)
+
+Les partenaires matériel donnent à OpenBridge de vrais appareils. En retour, OpenBridge leur fait des promesses. Ces
+promesses doivent **toujours** être tenues, à travers chaque réécriture du README, chaque refonte du site et chaque
+réorganisation de la documentation.
+
+## Règles
+
+1. **La liste des promesses se trouve dans [partners.json](partners.json).** Ajoutez-y d’abord un partenaire ou une
+   promesse.
+2. **La CI l’impose.** [`tests/unit/test_partner_commitments.py`](../../tests/unit/test_partner_commitments.py)
+   échoue si le lien d’un partenaire disparaît d’un fichier listé dans `credit_required_in`, si un lien produit
+   disparaît d’un fichier de `product_link_required_in`, ou si un fichier livrable promis manque.
+3. **Ne supprimez jamais un crédit** pour raccourcir ou nettoyer une page. Déplacez-le, restylez-le, mais gardez-le,
+   avec le lien.
+4. **N’inventez jamais de résultats.** Un rapport partenaire dit « prévu » tant que le test n’a pas été exécuté sur
+   le vrai appareil.
+5. **Les fichiers générés conservent aussi les crédits.** Le rapport de compatibilité matérielle est généré par
+   `python -m dev.device_registry --render`, qui lit `partners.json` ; ne le modifiez pas à la main.
+6. **Quand un partenaire demande quelque chose de nouveau**, ajoutez-le à `partners.json`, à la page du partenaire et
+   à ce tableau, dans le même changement.
+
+## Engagements actuels
+
+| Partenaire | Promesse | Où | Statut |
+|---|---|---|---|
+| ENGO | Crédité comme partenaire matériel, avec un lien | README, site du projet | Fait |
+| Elecrow | Listé comme partenaire matériel, avec un lien direct vers la page produit CrowPanel Advance 4.3 pouces | Section partenaires du README | Fait |
+| Elecrow | Crédité avec un lien vers elecrow.com | README, guide d’installation (docs/QUICKSTART.md), rapport de compatibilité matérielle, site du projet | Fait |
+| Elecrow | Rapport technique sur les tests ESP32-H2 Matter / Thread | [elecrow/ESP32-H2_MATTER_THREAD.md](elecrow/ESP32-H2_MATTER_THREAD.md) | En cours : module flashé et prêt, tests bloqués par un défaut de la carte CrowPanel ([retour](elecrow/TECHNICAL_FEEDBACK.md)) |
+| Elecrow | Autorisation de réutiliser les captures et vidéos des démos d’intégration | Enregistré dans [ELECROW.fr.md](ELECROW.fr.md#autorisation-média) | Accordée le 24 nov. 2026 |
+| AirGradient | Crédité comme partenaire matériel, avec des liens vers airgradient.com et le kit AirGradient ONE I-9PSL | README, guide d’installation (docs/QUICKSTART.md), rapport de compatibilité matérielle, site du projet | Fait |
+| ChinaPC | Crédité comme partenaire matériel, avec un lien vers szboxking.com (le W6 est nommé, pas lié) | README, guide d’installation (docs/QUICKSTART.md), rapport de compatibilité matérielle, site du projet | Fait |
+| ChinaPC | Évaluation du W6 en quatre phases (ZHA, Zigbee2MQTT, coupure de courant, OpenBridge), [issue #243](https://github.com/toskaman/openbridge/issues/243) | [chinapc/DAY_14_REPORT.md](chinapc/DAY_14_REPORT.md), [chinapc/DAY_30_REPORT.md](chinapc/DAY_30_REPORT.md) | Prévu, en attente de livraison du matériel |
+| ChinaPC | Guide de reproductibilité pour l’installation du W6 | [chinapc/W6_REPRODUCIBILITY.md](chinapc/W6_REPRODUCIBILITY.md) | Prêt |
+| SSK Technology | Crédité comme partenaire matériel, avec un lien vers ssk.cn (la station d’accueil cloner double baie SSK DK204 NVMe/SATA est nommée, pas liée) | README, rapport de compatibilité matérielle, site du projet | Fait |
+| SSK Technology | Benchmarks DK204 sur matériel réel (Windows et Linux, débits de transfert, télémétrie thermique, exécutions de clonage hors ligne) et retour technique sur l’identité USB double baie | [SSK.md](SSK.fr.md), [ssk/TECHNICAL_FEEDBACK.md](ssk/TECHNICAL_FEEDBACK.md), [preuves](../evidence/ssk-dk204-06dec.md) | Benchmarks Windows UASP et Linux (`usbip` BOT), télémétrie thermique et vérifications `/dev/disk/by-id` faits ([preuves](../evidence/ssk-dk204-06dec.md)) ; clonage hors ligne et Linux `uas` natif prévus ; retour technique prêt à envoyer à SSK ([ssk/TECHNICAL_FEEDBACK.md](ssk/TECHNICAL_FEEDBACK.md)) |
+| Sawatell | Crédité comme partenaire matériel, avec un lien vers sawatell.shop (Shelly H&T Gen3, SONOFF SNZB-02LD et SNZB-06P sont nommés, pas liés) | README, rapport de compatibilité matérielle, site du projet | Fait |
+| LattePanda by DFRobot | Crédité comme partenaire matériel, avec des liens vers lattepanda.com et la page LattePanda 3 Delta | README, rapport de compatibilité matérielle, site du projet | Fait |
+| LattePanda by DFRobot | Applications concrètes, tests, documentation et expériences reproductibles sur la LattePanda 3 Delta (liaison Bluetooth ENGO, passerelle industrielle, guide d’installation, benchmark) | [LATTEPANDA.md](LATTEPANDA.fr.md) | Prévu, en attente de livraison du matériel |
+| Kalea Informatique | Crédité comme partenaire matériel, avec un lien vers kalea-informatique.com (le hub USB 7 ports est nommé, pas lié) | README, rapport de compatibilité matérielle, site du projet | Fait |

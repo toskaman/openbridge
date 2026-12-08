@@ -1,5 +1,7 @@
 # Personal data and the GDPR
 
+> 🇫🇷 [Lire en français](GDPR.fr.md)
+
 How OpenBridge handles personal data, for owners, for companies evaluating or deploying it, and for partners.
 [Version française](#version-française). This page describes the software; it is not legal advice and has not yet
 been reviewed by counsel.

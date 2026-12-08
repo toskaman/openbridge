@@ -1,5 +1,7 @@
 # Device scope
 
+> 🇫🇷 [Lire en français](DEVICE_SCOPE.fr.md)
+
 Current device coverage, with evidence, is in the [hardware test matrix](HARDWARE_TEST_MATRIX.md) and the [known limitations](KNOWN_LIMITATIONS.md). The tables below are the 27 Oct 2026 scope, kept for history ([release status then](archive/RELEASE_STATUS.md)); several rows have been verified further since (Android TV writes, phone controls over Wi-Fi, the ENGO 3 glasses through the Companion relay). The initial adapter/verifier sections are historical: authenticated Freebox inventory, browser consent-gated optional-app change and exact physical Undo were later verified (see [evidence ledger](evidence/EVIDENCE_LEDGER.md)). The refused timeout write remains a real failure, not evidence against the later optional-app result. Physical TV/Forge proof does not establish TV writes or Undo.
 
 ## Historical initial scope

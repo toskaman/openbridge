@@ -1,5 +1,7 @@
 # Testing on the PICO emulator
 
+> 🇫🇷 [Lire en français](PICO_EMULATOR.fr.md)
+
 The official [PICO emulator](https://developer.picoxr.com/document/spatial-toolkit/install-pico-emulator/)
 runs PICO OS 6 (Android 16, x86_64) on a PC. OpenBridge uses it to test the Companion app on a PICO headset
 without owning one. Last run: 24 November 2026, PICO Emulator 6.2.1, PICO OS 6.2.0. [Evidence](evidence/pico-emulator-24nov.md)

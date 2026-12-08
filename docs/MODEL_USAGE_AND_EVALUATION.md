@@ -1,5 +1,7 @@
 # Meta model usage and evaluation (runtime)
 
+> 🇫🇷 [Lire en français](MODEL_USAGE_AND_EVALUATION.fr.md)
+
 | Use | Models | Value measured | Result (honest) |
 |---|---|---|---|
 | Device fact review (grounded summary) | Llama 3.2 3B, Muse Glimmer | real ADB facts, exact values enforced | REAL_HARDWARE_VERIFIED |

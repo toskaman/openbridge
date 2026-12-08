@@ -1,5 +1,7 @@
 # Quality reports (opt-in)
 
+> 🇫🇷 [Lire en français](QUALITY_REPORTS.fr.md)
+
 A device maker wants to know, before customers complain, that firmware 1.5.0 made the lamp miss one command in four.
 OpenBridge already checks every action by reading the device back, so it knows. With the owner's consent, it can
 count this, and the owner can choose to share the counts.

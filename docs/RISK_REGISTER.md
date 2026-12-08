@@ -1,5 +1,7 @@
 # Current risks
 
+> 🇫🇷 [Lire en français](RISK_REGISTER.fr.md)
+
 Updated 3 Dec 2026 (row 2: CPace now required by default). Full threat model: [THREAT_MODEL.md](THREAT_MODEL.md). The 27 Oct snapshot is kept below for history.
 
 | # | Risk | Mitigation today | Next step |

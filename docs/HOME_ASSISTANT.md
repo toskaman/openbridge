@@ -1,5 +1,7 @@
 # Home Assistant bridge
 
+> 🇫🇷 [Lire en français](HOME_ASSISTANT.fr.md)
+
 Connect OpenBridge to your Home Assistant, and the lights, plugs, thermostats, media players, blinds, locks and robots
 it already knows join OpenBridge at once. That includes Matter, Zigbee and Thread devices paired in Home Assistant.
 OpenBridge adds its own layer on top: consent per action, read-back before saying “done”, exact Undo, receipts, and

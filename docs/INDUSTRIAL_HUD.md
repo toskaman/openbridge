@@ -1,5 +1,7 @@
 # Industrial screens on ENGO glasses: alarms, vehicles, procedures
 
+> 🇫🇷 [Lire en français](INDUSTRIAL_HUD.fr.md)
+
 OpenBridge shows a site's live information on ENGO / ActiveLook by Microoled glasses and sends the wearer's answers
 back: a machine alarm acknowledged with a double tap, a forklift approaching, a lockout procedure followed step by
 step. Any system sends small JSON messages over MQTT, an HTTP webhook, or Modbus TCP registers; nothing is installed

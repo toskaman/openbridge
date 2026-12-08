@@ -1,5 +1,7 @@
 # 4. Keep the Companion up to date
 
+> 🇫🇷 [Lire en français](04-update-the-companion.fr.md)
+
 New OpenBridge features often need the new Companion app. The PC tells you when a screen is behind and installs the
 update for you.
 

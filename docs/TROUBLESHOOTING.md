@@ -1,5 +1,7 @@
 # OpenBridge troubleshooting
 
+> 🇫🇷 [Lire en français](TROUBLESHOOTING.fr.md)
+
 Start every diagnosis with the read-only checks; they never touch a device:
 
 ```sh

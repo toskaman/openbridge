@@ -1,5 +1,7 @@
 # Turn an Elecrow CrowPanel into an OpenBridge control panel
 
+> 🇫🇷 [Lire en français](06-crowpanel-control-panel.fr.md)
+
 **Time:** 20 min the first time. **You need:** an
 [Elecrow CrowPanel Advance 4.3-inch HMI](https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html)
 (ESP32-S3), its USB-C cable, a Windows, Linux or macOS PC with OpenBridge, Python 3 with `pyserial`, and

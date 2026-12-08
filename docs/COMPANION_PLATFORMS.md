@@ -1,5 +1,7 @@
 # Companion platforms: where OpenBridge can run next
 
+> 🇫🇷 [Lire en français](COMPANION_PLATFORMS.fr.md)
+
 What the Android Companion does today (`companion/android`, Java, no third-party libraries), and what it
 would take to bring the same cooperation — plus the AI — to other operating systems. Status of the
 outside world checked November 2026; store and sideloading rules move fast, re-check before committing.

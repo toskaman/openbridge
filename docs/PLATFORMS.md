@@ -1,5 +1,7 @@
 # OpenBridge platform summary
 
+> 🇫🇷 [Lire en français](PLATFORMS.fr.md)
+
 OpenBridge runs on Windows, Linux, and macOS on x64 and ARM64. The
 application runtime is Python 3.14 standard library only — no third-party
 packages to install, no compiler needed (CI-pinned 3.14.4; older versions

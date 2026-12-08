@@ -1,5 +1,7 @@
 # Co-marketing
 
+> 🇫🇷 [Lire en français](CO_MARKETING.fr.md)
+
 What OpenBridge and a partner can show together, and the one rule behind it: **every claim comes from evidence**.
 A demo that runs on an emulator, or a feature that is not shipped yet, is labelled as such on screen.
 

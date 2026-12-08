@@ -4,6 +4,8 @@
 
 # ENGO Eyewear × OpenBridge: R&D and Integration Hub
 
+> 🇫🇷 [Résumé en français](README.fr.md)
+
 > **ENGO and ActiveLook® technical dossier.**
 > This folder gathers the hardware, protocol, interaction and software specifications for integrating
 > ENGO smart glasses (ENGO 1, ENGO 2, ENGO 3, ENGO 3 Titanium) into OpenBridge.

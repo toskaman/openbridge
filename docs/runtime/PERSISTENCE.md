@@ -1,5 +1,7 @@
 # Runtime persistence and recovery
 
+> 🇫🇷 [Lire en français](PERSISTENCE.fr.md)
+
 This integration corrects PR56 while retaining its history. State lives beside the session journal in `runtime-state.json`. A missing first-run file is valid. Corrupt, unreadable, unsupported-version or malformed existing state is not reset: recovery shows `STATE_UNREADABLE`, changing operations are blocked, and route selection/arming/invocation returns an explicit 503 state error. Read-only recovery inspection remains available. Preserve the file and resolve the underlying condition before restarting; no automatic reset endpoint is provided.
 
 ## Update ordering and failure behavior

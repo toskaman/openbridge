@@ -1,5 +1,7 @@
 # ChinaPC × OpenBridge
 
+> 🇫🇷 [Lire en français](CHINAPC.fr.md)
+
 <p align="center">
   <a href="https://szboxking.com"><img src="../assets/readme/partner-chinapc.svg" width="100%" alt="Official hardware partner: ChinaPC, W6 mini PC (Celeron N3450) with a Sonoff ZBDongle-E for Home Assistant and Zigbee"></a>
 </p>

@@ -1,5 +1,7 @@
 # Elecrow × OpenBridge
 
+> 🇫🇷 [Lire en français](ELECROW.fr.md)
+
 ![Verified by OpenBridge — elecrow-crowpanel43-01](../assets/badges/verified-elecrow-crowpanel43-01.svg)
 
 **[Elecrow](https://www.elecrow.com)** is an OpenBridge hardware partner. Elecrow designs and manufactures

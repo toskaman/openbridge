@@ -1,5 +1,7 @@
 # Plans: how a company works with OpenBridge
 
+> 🇫🇷 [Lire en français](PLANS.fr.md)
+
 Three ways to use OpenBridge: free and open source under the AGPL, or with a commercial licence. [Version française](#version-française).
 
 | | **Community (AGPL)** | **Partner** | **OEM / Embedded** |

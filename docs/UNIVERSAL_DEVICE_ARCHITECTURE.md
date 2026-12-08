@@ -1,5 +1,7 @@
 # Universal Device Fabric — architecture
 
+> 🇫🇷 [Lire en français](UNIVERSAL_DEVICE_ARCHITECTURE.fr.md)
+
 Five separated concerns, each in its own module:
 
 | Concern | Where | Rule |

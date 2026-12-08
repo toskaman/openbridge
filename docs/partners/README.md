@@ -4,6 +4,8 @@
 
 # Partner with OpenBridge
 
+> 🇫🇷 [Lire en français](README.fr.md)
+
 **You build connected devices. OpenBridge makes them work with everything around them.**
 
 OpenBridge is a local-first layer that discovers the devices in a home or a company, learns what each one can

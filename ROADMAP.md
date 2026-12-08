@@ -1,5 +1,7 @@
 # OpenBridge roadmap
 
+> 🇫🇷 [Lire en français](ROADMAP.fr.md)
+
 Where OpenBridge is going next, and where partners can steer it. Priorities move with the hardware that
 partners provide: **a device on the bench moves to the top of the list.**
 

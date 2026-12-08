@@ -1,5 +1,7 @@
 # OpenBridge partner licence: term sheet
 
+> 🇫🇷 [Lire en français](PARTNER_LICENSE.fr.md)
+
 This is the outline of the commercial licence offered to hardware partners and companies that do not want the
 obligations of the GNU AGPL-3.0, under which OpenBridge is otherwise free for everyone. It is a basis for discussion, not a licence
 by itself: the binding terms are those of the agreement both parties sign. It should be reviewed by counsel before

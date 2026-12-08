@@ -1,5 +1,7 @@
 # OpenBridge Companion (Android phone / Android TV)
 
+> 🇫🇷 [Lire en français](ANDROID_COMPANION.fr.md)
+
 Native Android app in Java (companion/android), no third-party libraries, built with the official SDK tools only (`python -m dev.build_companion`: javac -> d8 -> aapt2 -> zipalign -> apksigner). Java was chosen because it needs no Gradle/Kotlin toolchain download and keeps the build reproducible offline. minSdk 26, targetSdk 34, about 0.5 MB without the AI engine, 7.8 MB with it (0.15.0).
 
 - TV: LEANBACK_LAUNCHER entry, large focusable buttons, D-pad navigation, no touchscreen requirement.

@@ -1,5 +1,7 @@
 # Skill packs
 
+> 🇫🇷 [Lire en français](SKILL_PACKS.fr.md)
+
 A skill pack is a set of ready-made [skills](SKILLS.md) that make devices of different brands work together, installed
 in one command. A pack never names anyone's devices: it names **roles** ("a robot vacuum", "a TV or speaker") and each
 role accepts device categories. When you install a pack, each role is mapped to one of your devices, each step is

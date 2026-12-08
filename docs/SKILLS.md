@@ -1,5 +1,7 @@
 # Skills the AI creates, and that keep working without it
 
+> 🇫🇷 [Lire en français](SKILLS.fr.md)
+
 OpenBridge's AI is needed **once**: to turn a sentence into a new feature. After the owner approves it, the feature
 is a saved **recipe** that runs with no AI model at all: from the PC, from a button on a paired device, on a schedule,
 or when another device changes state. It can be exported to a file and imported on another install.

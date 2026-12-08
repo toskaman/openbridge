@@ -1,5 +1,7 @@
 # Kalea Informatique × OpenBridge
 
+> 🇫🇷 [Lire en français](KALEA.fr.md)
+
 <p align="center">
   <a href="https://www.kalea-informatique.com/"><img src="../assets/readme/partner-kalea.svg" width="100%" alt="Official hardware partner: Kalea Informatique, 7-port USB hub with an on/off button per port for the OpenBridge test bench"></a>
 </p>

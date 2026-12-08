@@ -1,5 +1,7 @@
 # 2. Your first custom screen
 
+> 🇫🇷 [Lire en français](02-first-custom-screen.fr.md)
+
 You will put buttons, a switch and a volume slider on the phone, grouped by device, in one minute, then adjust them.
 
 ## Generate it

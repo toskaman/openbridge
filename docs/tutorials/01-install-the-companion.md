@@ -1,5 +1,7 @@
 # 1. Put the Companion on your phone
 
+> 🇫🇷 [Lire en français](01-install-the-companion.fr.md)
+
 The OpenBridge Companion is the app that turns a phone, an Android TV or a Wear OS watch into a screen for your
 devices. It talks only to the PC you pair it with.
 

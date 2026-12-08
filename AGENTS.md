@@ -1,5 +1,7 @@
 # Instructions for coding assistants working on OpenBridge
 
+> 🇫🇷 [Lire en français](AGENTS.fr.md)
+
 ## Hardware partners: always keep their credits (non-negotiable)
 
 OpenBridge has promised things to its hardware partners (ENGO, Elecrow, ChinaPC, SSK Technology, Sawatell, LattePanda by DFRobot, Kalea Informatique, and any partner added later).
@@ -36,6 +38,15 @@ missing docs), add it to `docs/partners/engo/ENGO_FEATURE_REQUESTS.md` in the sa
 matters to wearers, the smallest change that would unlock it, and a priority. Update the "Last update" line. When a
 firmware or SDK release delivers an item, move it to "Done" with the version. The same applies to other hardware
 partners: keep one such file per partner in its folder.
+
+## Documentation language: English default, French user path (non-negotiable)
+
+English is the default and canonical documentation language. Every current user-facing page must have a French
+counterpart named `<page>.fr.md`, with a French/English banner and the same heading levels and code fences. French
+pages are translations; the English page prevails on any discrepancy. Generated data, historical evidence and
+deep partner dossiers stay English and must be described in the [French documentation index](docs/README.fr.md).
+Read [docs/LANGUAGE.md](docs/LANGUAGE.md), update [docs/translations.json](docs/translations.json), and run
+`python -m dev.check_docs` in the same change.
 
 ## Other house rules
 

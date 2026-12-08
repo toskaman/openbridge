@@ -1,5 +1,7 @@
 # Router adapters
 
+> 🇫🇷 [Lire en français](ROUTER_ADAPTERS.fr.md)
+
 UI and README label for the gateway row: **ISP Router API (e.g., Freebox OS / UPnP-IGD)**. This is a vendor-neutral facade; it does not mean UPnP-IGD exposes what Freebox OS exposes.
 
 | Adapter | What it reads | Status |

@@ -1,5 +1,7 @@
 # Freebox integration
 
+> 🇫🇷 [Lire en français](FREEBOX_INTEGRATION.fr.md)
+
 - Public identity: GET http://mafreebox.freebox.fr/api_version (REAL_HARDWARE_VERIFIED).
 - mDNS `_fbx-api._tcp` provides api_version, api_domain, box model (REAL_HARDWARE_VERIFIED).
 - App authorization (official Freebox OS flow): POST /api/vN/login/authorize/ -> owner presses ✓ on the Freebox Server display -> poll /login/authorize/<track_id> -> token stored with Windows DPAPI (src/fabric/credential_vault.py) -> challenge/HMAC-SHA1 session. REAL_HARDWARE_VERIFIED on a Freebox v7 (r1), API 16.1; granted permissions did not include `settings`.

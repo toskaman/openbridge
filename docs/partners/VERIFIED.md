@@ -1,5 +1,7 @@
 # Verified by OpenBridge
 
+> 🇫🇷 [Lire en français](VERIFIED.fr.md)
+
 ![Verified by OpenBridge, example](../assets/badges/verified-tv-companion-01.svg)
 
 A label a device **earns from public evidence**. It is never sold, never granted by hand, and it lapses: a partner

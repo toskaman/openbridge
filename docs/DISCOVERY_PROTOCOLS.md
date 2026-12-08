@@ -1,5 +1,7 @@
 # Discovery protocols
 
+> 🇫🇷 [Lire en français](DISCOVERY_PROTOCOLS.fr.md)
+
 | Protocol | Status | Implementation | Limits |
 |---|---|---|---|
 | mDNS / DNS-SD | REAL_HARDWARE_VERIFIED (7 services on participant LAN) | stdlib, one query burst per run, legacy unicast replies, default-route LAN interface | 6 s max, 400 packets, 4000 records, TTL 1, private scope only, malformed packets dropped |

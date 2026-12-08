@@ -1,11 +1,18 @@
 # Documentation
 
+> 🇫🇷 **[Lire cet index en français](README.fr.md)** · English is the default and canonical documentation language.
+>
 > 🧭 **New here?** [Start here](START_HERE.md): a short path for decision-makers, engineers and QA.
 >
 > 🏠 [Home Assistant bridge](HOME_ASSISTANT.md) · 🧰 [Integrate your device](INTEGRATE_YOUR_DEVICE.md) · 🛠️ [Contributing](../CONTRIBUTING.md)
 
 Start with the [project overview and install](../README.md). The first table is the current documentation; the
-second one is history, kept for provenance.
+second one is history, kept for provenance. The [French index](README.fr.md) gives the same map in French, and
+[LANGUAGE.md](LANGUAGE.md) explains which pages are translated.
+
+## Languages
+
+English is the default and canonical documentation language. French readers can start at the [French index](README.fr.md); [LANGUAGE.md](LANGUAGE.md) explains the translation rules and which reference pages stay English.
 
 ## Current
 
@@ -13,7 +20,7 @@ second one is history, kept for provenance.
 |---|---|
 | Install and first run | [Install in one command](../README.md#try-it-in-2-minutes-no-hardware-needed), [quickstart](QUICKSTART.md), [offline demo](OFFLINE_DEMO.md), [tutorials (one task each)](tutorials/README.md), [platforms](PLATFORMS.md), [headless / server use](HEADLESS_DEPLOYMENT.md) |
 | How it is built | [Architecture (one page)](ARCHITECTURE.md), [universal device architecture](UNIVERSAL_DEVICE_ARCHITECTURE.md), [contributing](../CONTRIBUTING.md), [code of conduct](../CODE_OF_CONDUCT.md) |
-| Language | The PC interface is in English and French: **FR / EN** at the top (translations: `src/ui/i18n/fr.json`). |
+| Language | English is the default and canonical documentation language. The PC interface is also in English and French (**FR / EN** at the top; translations: `src/ui/i18n/fr.json`). French documentation starts at the [French index](README.fr.md); the rules are in [LANGUAGE.md](LANGUAGE.md). |
 | AI models | [Connect your own AI / API](AI_PROVIDERS.md), [own command model and training](AI_TRAINING.md), [model evaluation index](MODEL_USAGE_AND_EVALUATION.md). Public downloads run the demo edition (public models only, see [architecture](ARCHITECTURE.md#editions)). |
 | Your own buttons | [Custom controls: buttons and profiles per screen](CUSTOM_CONTROLS.md), [device profiles (what Generate proposes)](DEVICE_PROFILES.md), [skills](SKILLS.md), [skill packs](SKILL_PACKS.md) |
 | Your own names | [Name your devices, then say it](DEVICE_NAMES.md) ("démarre le PC1", "allume le port USB lampe") |
@@ -28,6 +35,14 @@ second one is history, kept for provenance.
 | Licences and attribution | [Licensing](LICENSING.md), [third-party notices](../THIRD_PARTY.md), [licence](../LICENSE) |
 | Ideas in development (not integrated) | [OpenBridge without a PC](concepts/PC_LESS_OPENBRIDGE.md), [native Matter plan](MATTER_PLAN.md) |
 | Workspace maintenance | [Layout and safe cleanup](WORKSPACE.md) |
+
+## Translations
+
+The French index mirrors this page and links every translated guide. All current non-generated top-level guides, contributor/security pages, tutorials, partner landing pages, generated integration READMEs and the main API/safety pages have French counterparts; the generated hardware matrix, historical evidence, machine-readable contracts and deep technical dossiers remain English and are described in French in that index, with a [French reading guide](HARDWARE_TEST_MATRIX_GUIDE.fr.md) for the matrix.
+
+## Reference pages kept in English
+
+Generated data and provenance records keep their original bytes: [hardware test matrix](HARDWARE_TEST_MATRIX.md) with its [French reading guide](HARDWARE_TEST_MATRIX_GUIDE.fr.md), [evidence ledger](evidence/EVIDENCE_LEDGER.md), [OpenAPI](api/openapi.json), [archives](archive/) and [audits](audits/). The [French index](README.fr.md) gives their role in French and links them without translating their contents.
 
 ## History (Meta AI hackathon, October–November 2026)
 

@@ -1,5 +1,7 @@
 # Cross-Device Workflow Composer
 
+> 🇫🇷 [Lire en français](COMPOSER.fr.md)
+
 Say what you want in plain words ("make the living room quiet"). A local Meta
 model proposes a bounded multi-device workflow from your devices' actual
 capabilities, the deterministic composer allows or refuses each step, and the

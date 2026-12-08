@@ -1,5 +1,7 @@
 # Device capabilities — catalog and what was measured (27 Oct 2026, night)
 
+> 🇫🇷 [Lire en français](DEVICE_CAPABILITIES.fr.md)
+
 The catalog is served at `GET /api/v2/catalog`; per-device support is measured with the `device_capabilities` primitive. New features are built by composing catalog actions: `device_macro` (Android, up to 20 steps under one consent that lists them), `tuya_command`/`tuya_setting`, and `pc_job`. Every write needs owner consent; settings with a readable value are restored exactly, everything else is declared irreversible.
 
 ## Android (phone, Android TV, Wear OS watch) — `device_action`

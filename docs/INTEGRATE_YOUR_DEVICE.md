@@ -1,5 +1,7 @@
 # Integrate your device
 
+> 🇫🇷 [Lire en français](INTEGRATE_YOUR_DEVICE.fr.md)
+
 How a device joins OpenBridge, from the first command to recorded proof on real hardware. Written for the engineers of
 a hardware partner; no prior knowledge of the codebase needed.
 

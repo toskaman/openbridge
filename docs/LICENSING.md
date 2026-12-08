@@ -1,5 +1,7 @@
 # OpenBridge licensing
 
+> 🇫🇷 [Lire en français](LICENSING.fr.md)
+
 Since 30 November 2026, OpenBridge is **open source under the GNU AGPL-3.0**. Companies that cannot follow the AGPL
 can get a commercial licence instead. Versions published before that date keep the licence they were published under.
 

@@ -1,5 +1,7 @@
 # OpenBridge HUD Studio
 
+> 🇫🇷 [Lire en français](HUD_STUDIO.fr.md)
+
 Pixel-exact emulator for ActiveLook® / ENGO MicroOLED glasses (304 × 256), built for two audiences:
 
 * **Developers**: decode every frame, replay bug sessions, script the HUD from tests, iterate without glasses.

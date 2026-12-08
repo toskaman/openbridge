@@ -1,5 +1,7 @@
 # Why OpenBridge
 
+> 🇫🇷 [Lire en français](WHY_OPENBRIDGE.fr.md)
+
 [← Back to the README](../README.md)
 
 ## The idea, in 30 seconds

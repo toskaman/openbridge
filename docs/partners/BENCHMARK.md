@@ -1,5 +1,7 @@
 # A neutral interoperability benchmark
 
+> 🇫🇷 [Lire en français](BENCHMARK.fr.md)
+
 Device makers are measured by the same method, in public, and the results are published as measured. Nobody pays for
 a result, and nobody can veto one: a maker can answer it next to the figures, and ask for a re-run after a fix.
 

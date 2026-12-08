@@ -1,5 +1,7 @@
 # Custom controls
 
+> 🇫🇷 [Lire en français](CUSTOM_CONTROLS.fr.md)
+
 Build your own screen for each device paired with OpenBridge: a TV, a watch or a phone running the
 OpenBridge Companion. Put buttons, switches and sliders on it, group them in sections and pages (tabs), give it a
 theme, save it as profiles ("Movie night", "Cleaning") and switch from one to another in one click. Developers can

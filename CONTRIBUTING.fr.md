@@ -1,0 +1,132 @@
+> **Français** · [English](CONTRIBUTING.md)
+> Version française. En cas d’écart, la version anglaise fait foi.
+
+# Contribuer à OpenBridge
+
+Merci d’aider OpenBridge. Lisez [AGENTS.fr.md](AGENTS.fr.md), [docs/README.fr.md](docs/README.fr.md) et la [politique de langue de la documentation](docs/LANGUAGE.fr.md) avant de modifier le code ou la documentation.
+
+## Avant de commencer
+
+- Une seule développeuse ou un seul développeur indépendant maintient OpenBridge. Les relectures et les réponses peuvent prendre du temps.
+- Ouvrez d’abord un ticket sur [GitHub](https://github.com/toskaman/openbridge/issues) avant d’entreprendre un gros changement.
+- Gardez des changements ciblés et testez-les localement avant d’ouvrir une pull request.
+
+## Installation
+
+OpenBridge fonctionne avec Python 3.14 (`3.14.4` en CI) et uniquement la bibliothèque standard de Python ([requirements.txt](requirements.txt)). Sous Linux et macOS, utilisez `python3` là où ces étapes indiquent `python`.
+
+1. Clonez le dépôt et entrez dans son dossier :
+
+   ```sh
+   git clone https://github.com/toskaman/openbridge.git
+   cd openbridge
+   ```
+
+2. Lancez la démo hors ligne sans matériel :
+
+   ```sh
+   python -m src.cli demo
+   ```
+
+   Pour démarrer l’interface web locale sur `http://127.0.0.1:18765`, lancez `python -m src.server`.
+
+3. Facultatif : installez-le comme commande. `python -m pip install -e .` ajoute `openbridge` et `openbridge-server` à votre
+   PATH (installation éditable : le code reste dans votre clone).
+
+4. Les extras facultatifs se trouvent dans [requirements-optional.txt](requirements-optional.txt) (`bleak` pour l’observation
+   Bluetooth LE du PC, `tinytuya` pour les appareils Tuya locaux, `pillow` pour l’émulateur HUD ENGO / ActiveLook) :
+
+   ```sh
+   python -m pip install -r requirements-optional.txt
+   ```
+
+5. Les outils de test navigateur se trouvent dans [requirements-dev.txt](requirements-dev.txt) (Playwright, uniquement pour les contrôles navigateur) :
+
+   ```sh
+   python -m pip install -r requirements-dev.txt
+   python -m playwright install --with-deps chromium
+   ```
+
+Un clone depuis GitHub exécute l’**édition complète**. Les téléchargements publics exécutent l’**édition démo** (modèles publics uniquement) ;
+définissez `OB_EDITION=demo` pour l’essayer depuis les sources. Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.fr.md).
+
+## Lancer les tests
+
+Lancez les contrôles du dépôt et les tests unitaires avant de pousser ou d’ouvrir une pull request :
+
+```bash
+python -m unittest tests.unit.test_whats_new tests.unit.test_partner_commitments
+python -m unittest -v tests.unit.test_docs_bilingual
+python -m dev.check_docs
+python -m dev.device_registry --check
+python -m dev.check_whats_new --base origin/main
+```
+
+Lancez la suite complète sans dépendances et la vérification du bytecode (mêmes commandes que `.github/workflows/verify.yml`) :
+
+```bash
+python -m unittest -v tests.unit.test_partner_commitments
+python -m unittest -v tests.unit.test_cli_read_only_matrix
+python -m unittest -v tests.integration.test_nightly_soak_cycle
+python -m unittest discover -s tests -v
+python -m compileall -q src tests
+```
+
+Suites de tests facultatives issues de `.github/workflows/verify.yml` :
+
+- Micro-benchmarks :
+  ```bash
+  python scripts/verify/bench.py
+  ```
+- Tests de l’émulateur HUD ENGO / ActiveLook (nécessite `pillow` depuis [requirements-optional.txt](requirements-optional.txt)) :
+  ```bash
+  python -m unittest -v tests.unit.test_activelook tests.unit.test_engo_killer_features tests.unit.test_engo_ai_bridge tests.unit.test_engo_openbridge_neural_integration tests.unit.test_hud_studio
+  ```
+- Tests de fumée navigateur (nécessite [requirements-dev.txt](requirements-dev.txt) et les navigateurs Playwright) :
+  ```bash
+  python -m tests.e2e.run_smokes --list
+  python -m tests.e2e.run_smokes --mode hermetic
+  python -m tests.e2e.command_center_smoke
+  python -m tests.e2e.route_inspector_smoke
+  python -m tests.e2e.control_consent_smoke
+  python -m tests.e2e.agent_portal_smoke
+  python -m tests.e2e.offline_smoke
+  python -m tests.e2e.guided_smoke
+  python -m tests.e2e.fabric_smoke
+  python -m tests.e2e.ui_v2_smoke
+  python -m tests.e2e.integrate_page_smoke
+  ```
+
+## Règles que chaque pull request doit respecter
+
+Ces règles sont définies dans [AGENTS.md](AGENTS.fr.md) et vérifiées en CI :
+
+- **Mettez à jour « What’s new » et le changelog à chaque changement.** Ajoutez une ligne dans [README.md](README.fr.md) entre `<!-- whatsnew:start` et `<!-- whatsnew:end -->` au format `` - `YYYY-MM-DD HH:MM` **Short title:** one plain sentence. `` (heure de Paris, du plus récent au plus ancien). Gardez les 5 entrées les plus récentes visibles et déplacez les plus anciennes dans le bloc `<details>` (« Older updates »). Ajoutez l’entrée traduite correspondante, avec la même date et la même heure, dans [README.fr.md](README.fr.md), puis la ligne correspondante sous `## Unreleased` dans [CHANGELOG.md](CHANGELOG.md). La tâche CI `whats-new` exécute `python -m dev.check_whats_new --base origin/main` et fait échouer les pull requests qui omettent l’un de ces trois changements.
+- **Ne supprimez jamais les crédits des partenaires matériel.** Lisez `docs/partners/COMMITMENTS.md` et `docs/partners/partners.json` avant de modifier `README.md`, la documentation ou le site web. Vous pouvez déplacer ou remettre en forme les crédits et liens des partenaires, jamais les supprimer. Quand un partenaire ajoute un engagement, mettez à jour `docs/partners/partners.json`, la page du partenaire et `docs/partners/COMMITMENTS.md` dans la même pull request, et étendez `tests/unit/test_partner_commitments.py` si c’est vérifiable.
+- **Étiquetez les résultats simulés.** Les résultats émulés ou simulés doivent toujours être signalés comme tels et jamais comptés comme une preuve matérielle physique.
+- **Ne publiez jamais de résultats non mesurés.** Ne publiez pas de chiffres sur un appareil ou un partenaire qui n’ont pas été mesurés sur du matériel réel. Laissez les éléments « prévus » marqués comme prévus.
+- **Nommez les partenaires matériel dans les commits et les journaux.** Nommez explicitement les partenaires matériel concernés dans les messages de commit, les pull requests, les journaux, les étapes CI et les benchmarks (ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient, ChinaPC, SSK Technology, Sawatell, LattePanda by DFRobot, Kalea Informatique, et tout partenaire présent dans `docs/partners/partners.json`).
+- **Gardez les fichiers générés synchronisés.** Ne modifiez pas à la main [docs/HARDWARE_TEST_MATRIX.md](docs/HARDWARE_TEST_MATRIX.md) ; régénérez-le avec `python -m dev.device_registry --render`. Si un changement concerne le matériel, le firmware, les polices, les gestes ou le Bluetooth des lunettes, mettez à jour `docs/partners/engo/ENGO_FEATURE_REQUESTS.md` dans la même pull request.
+- **Gardez la documentation bilingue.** L’anglais est la langue par défaut et canonique. Chaque page actuelle destinée aux utilisateurs doit avoir une version française `<page>.fr.md` avec les mêmes titres et blocs de code, un bandeau français/anglais et un lien local valide. Mettez à jour [docs/translations.json](docs/translations.json), l’[index français](docs/README.fr.md) pour les nouvelles entrées, et lancez `python -m dev.check_docs`. Les données générées, les preuves historiques et les dossiers techniques approfondis des partenaires restent en anglais et doivent être décrits en français dans l’index. Voir [docs/LANGUAGE.fr.md](docs/LANGUAGE.fr.md).
+
+## Ajouter un appareil
+
+Suivez [docs/INTEGRATE_YOUR_DEVICE.md](docs/INTEGRATE_YOUR_DEVICE.fr.md) pour ajouter une nouvelle intégration d’appareil.
+
+Vous pouvez générer l’adaptateur, l’émulateur, le module d’ingestion fabric, les tests et la liste de contrôle partenaire avec :
+
+```bash
+python -m src.cli partner new "Acme Lamp" --category lamp
+```
+
+Sur les systèmes où le wrapper `openbridge` est installé, vous pouvez aussi lancer `openbridge partner new`. Passez `--from-openapi <file.json>` pour générer l’intégration à partir d’une description OpenAPI 3.
+
+## Problèmes de sécurité
+
+N’ouvrez pas de ticket ni de discussion publique pour une vulnérabilité de sécurité. Consultez [SECURITY.md](SECURITY.fr.md) et écrivez à `info@lepcpro.fr` avec l’objet `[SECURITY] OpenBridge`.
+
+## Licence des contributions
+
+OpenBridge est distribué sous [GNU AGPL-3.0](LICENSE) (le kit d’intégration partenaire dans `src/partner_kit.py` est sous [Apache 2.0](LICENSES/Apache-2.0.txt)). Une licence commerciale est disponible pour les produits fermés ; voir [docs/LICENSING.md](docs/LICENSING.fr.md).
+
+Pour préserver la double licence (AGPL-3.0 open source et licences commerciales/OEM), les contributions fusionnées dans le cœur d’OpenBridge doivent signer le [CLA OpenBridge](docs/CLA.fr.md) (trailer DCO `Signed-off-by` + acceptation de `docs/CLA.md`). Les intégrations du kit partenaire conservées dans le dépôt du partenaire restent sous la licence choisie par le partenaire et ne nécessitent pas la signature du CLA.

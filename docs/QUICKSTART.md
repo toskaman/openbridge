@@ -1,5 +1,7 @@
 # OpenBridge quickstart (first-time install)
 
+> 🇫🇷 [Lire en français](QUICKSTART.fr.md)
+
 Fastest: install the **demo edition** in one command (Windows, Linux, macOS or Docker), see
 [Try it in 2 minutes](../README.md#try-it-in-2-minutes-no-hardware-needed). It uses public AI models only. This
 guide is the **full edition**, from source.

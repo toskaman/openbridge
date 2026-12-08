@@ -1,5 +1,7 @@
 # Install page: one address for any new device
 
+> 🇫🇷 [Lire en français](INSTALL_PAGE.fr.md)
+
 To bring a new laptop, PC, Raspberry Pi, phone, tablet or TV into OpenBridge, open the **install page** on it. The
 page recognises the device from its browser and offers the matching OpenBridge client. Nothing to look up, nothing to
 copy by USB stick.

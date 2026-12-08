@@ -1,5 +1,7 @@
 # API and SDK audit
 
+> 🇫🇷 [Lire en français](AUDIT.fr.md)
+
 An integrator's report on your device's API or SDK, written by someone who just integrated it: what works, what
 surprises, what the documentation does not say, and how to reproduce each finding.
 

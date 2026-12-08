@@ -82,6 +82,8 @@ These companies provide real hardware so OpenBridge can be built and tested on t
 
 # Hardware test history (26–28 Oct 2026, archived)
 
+> 🇫🇷 [Lire en français](HARDWARE_TEST_HISTORY.fr.md)
+
 > Historical rows preserved verbatim. Some statements are superseded by the
 > generated matrix above (vacuum now owner-linked and commanded, multi-PC
 > implemented, Companion 0.10.0, VM fleet proven). See `DEVICE_EVIDENCE.json`.

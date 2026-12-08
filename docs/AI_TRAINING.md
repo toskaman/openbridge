@@ -1,5 +1,7 @@
 # OpenBridge's own command model
 
+> 🇫🇷 [Lire en français](AI_TRAINING.fr.md)
+
 OpenBridge understands requests with a small local model trained for it: **Llama 3.2 3B + a LoRA adapter**,
 running on the owner's own GPU. It never acts by itself: every reply goes through the router gate
 (`src/runtime/nl_router.py`), a registered skill, the typed primitive, consent, and a read-back.

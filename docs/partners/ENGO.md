@@ -4,6 +4,8 @@
 
 # ENGO × OpenBridge
 
+> 🇫🇷 [Lire en français](ENGO.fr.md)
+
 **Your devices, in your field of view.**
 
 [ENGO](https://www.engoeyewear.com) designs heads-up display (HUD) smart glasses in Grenoble, France. They are built on [ActiveLook](https://www.activelook.net), Microoled's ultra-light, low-power micro-OLED display platform, driven over Bluetooth Low Energy.

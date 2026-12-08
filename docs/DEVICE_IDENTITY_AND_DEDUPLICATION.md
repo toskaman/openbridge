@@ -1,5 +1,7 @@
 # Device identity and deduplication
 
+> 🇫🇷 [Lire en français](DEVICE_IDENTITY_AND_DEDUPLICATION.fr.md)
+
 Strong identifiers (merge allowed when equal): `android_serial` (ro.serialno), `freebox_uid` (api_domain), `mac_global` (universally administered MAC only), `mdns_host` (unique on a link by RFC 6762 conflict resolution), `cast_id`, `hap_id`, `ble_address` (static-random only), `companion_key`. All are HMAC-pseudonymized with a per-install 32-byte salt (`%LOCALAPPDATA%/OpenBridge/fabric-salt.bin`); raw values never leave the adapter.
 
 Weak signals (never merge): IP address, announced name, randomized MAC, private BLE address. Two devices sharing a weak signal are reported as `possibly_same_as`; the UI shows "possible duplicate" and the detail explains that no action can target both.

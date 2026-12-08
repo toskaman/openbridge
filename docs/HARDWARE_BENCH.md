@@ -1,5 +1,7 @@
 # Hardware bench (Companion on a real phone)
 
+> 🇫🇷 [Lire en français](HARDWARE_BENCH.fr.md)
+
 `dev/companion_bench.py` runs the same checks a person would, on a real phone attached to the PC, and says PASS or
 FAIL for each step. Use it before a release, after a Companion change, or every night on a bench PC.
 

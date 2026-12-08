@@ -1,5 +1,7 @@
 # MQTT gateway
 
+> 🇫🇷 [Lire en français](MQTT.fr.md)
+
 Connect OpenBridge to a local MQTT broker (Mosquitto and friends), and Tasmota plugs and dimmers,
 Shelly Gen1 relays and Zigbee2MQTT lights and plugs join at once — with OpenBridge's own layer on
 top: allowlisted actions, read-back before saying "done", exact Undo, receipts, and refusals.

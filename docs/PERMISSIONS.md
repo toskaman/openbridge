@@ -1,5 +1,7 @@
 # OpenBridge permissions and approvals
 
+> 🇫🇷 [Lire en français](PERMISSIONS.fr.md)
+
 This guide explains what OpenBridge is allowed to do, who approves each action, and how to turn each feature off. Every statement below matches the repository code and documentation today.
 
 ## 1. Consent and approvals before actions

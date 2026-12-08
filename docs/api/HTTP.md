@@ -1,5 +1,7 @@
 # HTTP contract
 
+> 🇫🇷 [Lire en français](HTTP.fr.md)
+
 - GET /api/session: per-process CSRF token. Not a user authentication token.
 - GET /api/devices?source=demo|android|freebox: inventory with provenance.
 - GET /api/model-status: inference mode, model and agent_enabled.

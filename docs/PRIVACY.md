@@ -1,5 +1,7 @@
 # Privacy note
 
+> 🇫🇷 [Lire en français](PRIVACY.fr.md)
+
 **Short version: by default, nothing leaves your network.** OpenBridge runs on your own machine, talks to your
 devices over your local network, USB or Bluetooth, and keeps its records on your disk.
 

@@ -1,5 +1,7 @@
 # LattePanda by DFRobot × OpenBridge
 
+> 🇫🇷 [Lire en français](LATTEPANDA.fr.md)
+
 <p align="center">
   <a href="https://www.lattepanda.com/"><img src="../assets/readme/partner-lattepanda.svg" width="100%" alt="Official hardware partner: LattePanda by DFRobot, LattePanda 3 Delta x86 single-board computer for the OpenBridge test bench"></a>
 </p>

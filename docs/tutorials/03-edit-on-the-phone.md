@@ -1,5 +1,7 @@
 # 3. Change your screen from the phone
 
+> 🇫🇷 [Lire en français](03-edit-on-the-phone.fr.md)
+
 You can rearrange the screen without going back to the PC. Every change is checked and saved by the PC, so both
 always show the same thing.
 

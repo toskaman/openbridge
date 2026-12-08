@@ -1,5 +1,7 @@
 # Contributor Covenant Code of Conduct
 
+> 🇫🇷 [Lire en français](CODE_OF_CONDUCT.fr.md)
+
 ## Our Pledge
 
 We as members, contributors, and leaders pledge to make participation in our

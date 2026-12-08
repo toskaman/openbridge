@@ -1,5 +1,7 @@
 # Relay and remote-control security model (B3)
 
+> 🇫🇷 [Lire en français](RELAY_SECURITY.fr.md)
+
 Scope: OpenBridge Companion relays (Android phone, TV, Wear OS watch) paired with one OpenBridge PC, and the
 owner-authorized remote controls they expose. Written for review; describes what the code enforces today.
 

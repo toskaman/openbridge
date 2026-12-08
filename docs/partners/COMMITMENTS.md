@@ -1,5 +1,7 @@
 # Partner commitments (read before editing the README, the docs or the site)
 
+> 🇫🇷 [Lire en français](COMMITMENTS.fr.md)
+
 Hardware partners give OpenBridge real devices. In return, OpenBridge makes promises to them. Those promises
 must **always** be kept, through every README rewrite, site redesign and docs reorganisation.
 

@@ -1,5 +1,7 @@
 # OpenBridge threat model
 
+> 🇫🇷 [Lire en français](THREAT_MODEL.fr.md)
+
 OpenBridge inspects and controls real physical devices in homes and workplaces. This document lists the assets, trust boundaries, current protections, and known gaps shown in the repository today.
 
 ## Scope and assets

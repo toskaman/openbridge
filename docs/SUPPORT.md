@@ -1,5 +1,7 @@
 # Support policy
 
+> 🇫🇷 [Lire en français](SUPPORT.fr.md)
+
 What is supported, for how long, and how to get help. [Version française](#version-française).
 
 ## Releases

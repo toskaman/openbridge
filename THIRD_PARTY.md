@@ -1,5 +1,7 @@
 # Third-party materials
 
+> 🇫🇷 [Lire en français](THIRD_PARTY.fr.md)
+
 Inventory reviewed 27 October 2026. No model weights, third-party fonts, downloaded images, or historical application assets are redistributed in this repository. Optional dependencies are installed separately. This inventory is not a legal clearance or a guarantee of compliance; review the exact artifacts and applicable terms before distributing a packaged build.
 
 ## OpenBridge's own code license (effective for newly licensed revisions)

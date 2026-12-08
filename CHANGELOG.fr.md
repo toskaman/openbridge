@@ -1,0 +1,51 @@
+> **Français** · [English](CHANGELOG.md)
+> Résumé de lecture. Le journal chronologique complet en anglais fait foi.
+
+# Résumé du journal des modifications
+
+Le [journal complet](CHANGELOG.md) est conservé en anglais : c’est un enregistrement chronologique de toutes les
+versions, avec les liens et les références d’origine. Cette page donne aux lecteurs francophones les changements
+récents et le chemin vers le détail, sans réécrire l’historique.
+
+Le journal complet reste la source de vérité. Pour les changements de fond, consultez aussi le
+[README français](README.fr.md), l’[index de la documentation](docs/README.fr.md) et la
+[feuille de route](ROADMAP.fr.md).
+
+## Décembre 2026
+
+- **8 décembre — registre de preuves.** Les métriques publiques indiquent 49 entrées vérifiées : 39 en matériel réel,
+  7 en VM et 3 en émulateurs officiels. Les limites connues EN/FR, le chiffre du site, la plaquette partenaire (HTML/PDF) et la matrice concordent ; la page compatibilité, la plaquette et la documentation partenaire ENGO présentent désormais la paire comme matériel réel et non comme matériel en attente, et la CI
+  exécute désormais `python -m dev.device_registry --check` avant les tests.
+- **8 décembre — documentation bilingue.** Un index français, une politique de langue, 99 paires
+  anglais/français, un contrôle automatique des liens, des ancres, de l’encodage et des valeurs par défaut
+  anglaises, et des guides de lecture pour la matrice matérielle et l’historique. [Index](docs/README.fr.md) ·
+  [Politique](docs/LANGUAGE.fr.md).
+- **7 décembre — SSK DK204.** Mesures Windows UASP et Linux `usbip` sur la station dual-bay réelle, audit
+  SHA-256 et SCSI VPD/BOS ; les tests `uas` natifs, Gen 2 et le clonage hors ligne restent prévus.
+- **6 décembre — sécurité et CrowPanel.** Liaison v5 chiffrée par défaut, pont Wi-Fi CrowPanel protégé par jeton,
+  limitation des clients lents, contrôle CLA ; Companion 0.37 et audio PC vers le téléphone.
+- **5 décembre — CrowPanel Advance 4.3.** Écran tactile OpenBridge sur matériel réel, jusqu’à 8 tuiles, liens
+  USB et Wi-Fi, dialogue d’approbation et audio.
+- **4 décembre — voix sans PC et interopérabilité.** NLU téléphone à 184/184 sur le test gelé, matrice de
+  100 appareils simulés, et durcissement des transactions.
+
+## Novembre 2026
+
+- **30 novembre — licence GNU AGPL-3.0**, avec licence commerciale pour les entreprises qui ne peuvent pas
+  suivre l’AGPL ; le kit d’intégration reste Apache 2.0.
+- **28 novembre — Companion layout v3.** Pages, sections, thèmes, interrupteurs et curseurs ; édition sur le
+  téléphone et mises à jour signées.
+- **27 novembre — ENGO 3 sur Wear OS et liens téléphone**, avec les mesures de latence et les limites du firmware.
+- **24–26 novembre — partenaires et lunettes.** Elecrow, Heltec, AirGradient, ENGO 3 réelle, écrans industriels
+  et checklists de preuve.
+
+## Plus ancien
+
+Les versions 0.5.0 et antérieures, les résultats du hackathon Meta AI et les preuves d’origine sont dans le
+[journal complet](CHANGELOG.md) et dans l’[historique du README](docs/archive/README_HISTORY.md) (anglais).
+
+## Voir aussi
+
+- [Nouveautés du README](README.fr.md#nouveautés) : les cinq entrées les plus récentes.
+- [Journal complet en anglais](CHANGELOG.md) : la source de vérité, avec tous les liens.
+- [Politique de langue](docs/LANGUAGE.fr.md) : pourquoi ce journal reste en anglais.

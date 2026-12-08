@@ -1,5 +1,7 @@
 # Connect your own AI or API
 
+> 🇫🇷 [Lire en français](AI_PROVIDERS.fr.md)
+
 OpenBridge ships **no paid model**. Out of the box, every AI feature runs on your own machine,
 for free:
 

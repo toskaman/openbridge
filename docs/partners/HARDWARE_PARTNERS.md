@@ -1,5 +1,7 @@
 # Hardware partners
 
+> 🇫🇷 [Lire en français](HARDWARE_PARTNERS.fr.md)
+
 [← Back to the README](../../README.md) · [Version française](#version-française)
 
 ## ENGO × ActiveLook

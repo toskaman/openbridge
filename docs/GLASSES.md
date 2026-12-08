@@ -1,5 +1,7 @@
 # ENGO glasses: messages, TV, vacuum, voice and sport
 
+> 🇫🇷 [Lire en français](GLASSES.fr.md)
+
 OpenBridge puts a small, calm interface on ActiveLook / ENGO glasses (ENGO 1, 2 and 3, including ENGO 3
 Photochromic): your messages, a TV remote, the robot vacuum, voice commands from the phone's microphone, and a sport
 mode (running, cycling, intervals, Ghost, GPX navigation). In French or English.

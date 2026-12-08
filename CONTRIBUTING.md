@@ -1,6 +1,8 @@
 # Contributing to OpenBridge
 
-Thank you for helping with OpenBridge. Read [AGENTS.md](AGENTS.md) and [docs/README.md](docs/README.md) before changing code or documentation.
+> 🇫🇷 [Lire en français](CONTRIBUTING.fr.md)
+
+Thank you for helping with OpenBridge. Read [AGENTS.md](AGENTS.md), [docs/README.md](docs/README.md) and the [documentation language policy](docs/LANGUAGE.md) before changing code or documentation.
 
 ## Before you start
 
@@ -53,6 +55,8 @@ Run the repository checks and unit tests before pushing or opening a pull reques
 
 ```bash
 python -m unittest tests.unit.test_whats_new tests.unit.test_partner_commitments
+python -m unittest -v tests.unit.test_docs_bilingual
+python -m dev.check_docs
 python -m dev.device_registry --check
 python -m dev.check_whats_new --base origin/main
 ```
@@ -102,6 +106,7 @@ These rules are defined in [AGENTS.md](AGENTS.md) and checked in CI:
 - **Never publish unmeasured results.** Do not publish device or partner numbers that were not measured on real hardware. Keep "planned" items marked as planned.
 - **Name hardware partners in commits and logs.** Name relevant hardware partners explicitly in commit messages, pull requests, logs, CI steps, and benchmarks (ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient, ChinaPC, SSK Technology, Sawatell, LattePanda by DFRobot, Kalea Informatique, and any partner in `docs/partners/partners.json`).
 - **Keep generated files in sync.** Do not hand-edit [docs/HARDWARE_TEST_MATRIX.md](docs/HARDWARE_TEST_MATRIX.md); regenerate it with `python -m dev.device_registry --render`. If a change affects glasses hardware, firmware, fonts, gestures, or Bluetooth, update `docs/partners/engo/ENGO_FEATURE_REQUESTS.md` in the same pull request.
+- **Keep the documentation bilingual.** English is the default and canonical language. Every current user-facing page needs a French `<page>.fr.md` counterpart with the same headings and code fences, a French/English banner and a valid local link. Update [docs/translations.json](docs/translations.json), the [French index](docs/README.fr.md) for new entries, and run `python -m dev.check_docs`. Generated data, historical evidence and deep partner dossiers stay English and must be described in French in the index. See [docs/LANGUAGE.md](docs/LANGUAGE.md).
 
 ## Adding a device
 

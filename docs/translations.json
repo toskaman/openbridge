@@ -1,0 +1,400 @@
+{
+  "pairs": [
+    {
+      "en": "AGENTS.md",
+      "fr": "AGENTS.fr.md"
+    },
+    {
+      "en": "CODE_OF_CONDUCT.md",
+      "fr": "CODE_OF_CONDUCT.fr.md"
+    },
+    {
+      "en": "CONTRIBUTING.md",
+      "fr": "CONTRIBUTING.fr.md"
+    },
+    {
+      "en": "README.md",
+      "fr": "README.fr.md"
+    },
+    {
+      "en": "ROADMAP.md",
+      "fr": "ROADMAP.fr.md"
+    },
+    {
+      "en": "SECURITY.md",
+      "fr": "SECURITY.fr.md"
+    },
+    {
+      "en": "THIRD_PARTY.md",
+      "fr": "THIRD_PARTY.fr.md"
+    },
+    {
+      "en": "docs/AI_PROVIDERS.md",
+      "fr": "docs/AI_PROVIDERS.fr.md"
+    },
+    {
+      "en": "docs/AI_TRAINING.md",
+      "fr": "docs/AI_TRAINING.fr.md"
+    },
+    {
+      "en": "docs/ANDROID_COMPANION.md",
+      "fr": "docs/ANDROID_COMPANION.fr.md"
+    },
+    {
+      "en": "docs/ANDROID_TV_ADAPTER.md",
+      "fr": "docs/ANDROID_TV_ADAPTER.fr.md"
+    },
+    {
+      "en": "docs/ARCHITECTURE.md",
+      "fr": "docs/ARCHITECTURE.fr.md"
+    },
+    {
+      "en": "docs/BLUETOOTH_LOCAL_AND_REMOTE.md",
+      "fr": "docs/BLUETOOTH_LOCAL_AND_REMOTE.fr.md"
+    },
+    {
+      "en": "docs/CLA.md",
+      "fr": "docs/CLA.fr.md"
+    },
+    {
+      "en": "docs/CLI_REFERENCE.md",
+      "fr": "docs/CLI_REFERENCE.fr.md"
+    },
+    {
+      "en": "docs/COMPANION_PLATFORMS.md",
+      "fr": "docs/COMPANION_PLATFORMS.fr.md"
+    },
+    {
+      "en": "docs/COMPOSER.md",
+      "fr": "docs/COMPOSER.fr.md"
+    },
+    {
+      "en": "docs/CUSTOM_CONTROLS.md",
+      "fr": "docs/CUSTOM_CONTROLS.fr.md"
+    },
+    {
+      "en": "docs/DEVICE_CAPABILITIES.md",
+      "fr": "docs/DEVICE_CAPABILITIES.fr.md"
+    },
+    {
+      "en": "docs/DEVICE_CAPABILITY_SCHEMA.md",
+      "fr": "docs/DEVICE_CAPABILITY_SCHEMA.fr.md"
+    },
+    {
+      "en": "docs/DEVICE_FABRIC_UX.md",
+      "fr": "docs/DEVICE_FABRIC_UX.fr.md"
+    },
+    {
+      "en": "docs/DEVICE_IDENTITY_AND_DEDUPLICATION.md",
+      "fr": "docs/DEVICE_IDENTITY_AND_DEDUPLICATION.fr.md"
+    },
+    {
+      "en": "docs/DEVICE_LEARNING.md",
+      "fr": "docs/DEVICE_LEARNING.fr.md"
+    },
+    {
+      "en": "docs/DEVICE_NAMES.md",
+      "fr": "docs/DEVICE_NAMES.fr.md"
+    },
+    {
+      "en": "docs/DEVICE_PROFILES.md",
+      "fr": "docs/DEVICE_PROFILES.fr.md"
+    },
+    {
+      "en": "docs/DEVICE_SCOPE.md",
+      "fr": "docs/DEVICE_SCOPE.fr.md"
+    },
+    {
+      "en": "docs/DISCOVERY_PROTOCOLS.md",
+      "fr": "docs/DISCOVERY_PROTOCOLS.fr.md"
+    },
+    {
+      "en": "docs/EDGE_VOICE_PLAN.md",
+      "fr": "docs/EDGE_VOICE_PLAN.fr.md"
+    },
+    {
+      "en": "docs/FREEBOX_INTEGRATION.md",
+      "fr": "docs/FREEBOX_INTEGRATION.fr.md"
+    },
+    {
+      "en": "docs/GDPR.md",
+      "fr": "docs/GDPR.fr.md"
+    },
+    {
+      "en": "docs/GLASSES.md",
+      "fr": "docs/GLASSES.fr.md"
+    },
+    {
+      "en": "docs/HARDWARE_BENCH.md",
+      "fr": "docs/HARDWARE_BENCH.fr.md"
+    },
+    {
+      "en": "docs/HARDWARE_TEST_HISTORY.md",
+      "fr": "docs/HARDWARE_TEST_HISTORY.fr.md"
+    },
+    {
+      "en": "docs/HEADLESS_DEPLOYMENT.md",
+      "fr": "docs/HEADLESS_DEPLOYMENT.fr.md"
+    },
+    {
+      "en": "docs/HOME_ASSISTANT.md",
+      "fr": "docs/HOME_ASSISTANT.fr.md"
+    },
+    {
+      "en": "docs/HUD_STUDIO.md",
+      "fr": "docs/HUD_STUDIO.fr.md"
+    },
+    {
+      "en": "docs/INDUSTRIAL_HUD.md",
+      "fr": "docs/INDUSTRIAL_HUD.fr.md"
+    },
+    {
+      "en": "docs/INSTALL_PAGE.md",
+      "fr": "docs/INSTALL_PAGE.fr.md"
+    },
+    {
+      "en": "docs/INTEGRATE_YOUR_DEVICE.md",
+      "fr": "docs/INTEGRATE_YOUR_DEVICE.fr.md"
+    },
+    {
+      "en": "docs/KNOWN_LIMITATIONS.md",
+      "fr": "docs/KNOWN_LIMITATIONS.fr.md"
+    },
+    {
+      "en": "docs/LANGUAGE.md",
+      "fr": "docs/LANGUAGE.fr.md"
+    },
+    {
+      "en": "docs/LICENSING.md",
+      "fr": "docs/LICENSING.fr.md"
+    },
+    {
+      "en": "docs/MATTER_PLAN.md",
+      "fr": "docs/MATTER_PLAN.fr.md"
+    },
+    {
+      "en": "docs/MODEL_USAGE_AND_EVALUATION.md",
+      "fr": "docs/MODEL_USAGE_AND_EVALUATION.fr.md"
+    },
+    {
+      "en": "docs/MQTT.md",
+      "fr": "docs/MQTT.fr.md"
+    },
+    {
+      "en": "docs/OFFLINE_DEMO.md",
+      "fr": "docs/OFFLINE_DEMO.fr.md"
+    },
+    {
+      "en": "docs/PARTNER_VOICE_MODEL.md",
+      "fr": "docs/PARTNER_VOICE_MODEL.fr.md"
+    },
+    {
+      "en": "docs/PERMISSIONS.md",
+      "fr": "docs/PERMISSIONS.fr.md"
+    },
+    {
+      "en": "docs/PICO_EMULATOR.md",
+      "fr": "docs/PICO_EMULATOR.fr.md"
+    },
+    {
+      "en": "docs/PLATFORMS.md",
+      "fr": "docs/PLATFORMS.fr.md"
+    },
+    {
+      "en": "docs/PRIVACY.md",
+      "fr": "docs/PRIVACY.fr.md"
+    },
+    {
+      "en": "docs/QUALITY_REPORTS.md",
+      "fr": "docs/QUALITY_REPORTS.fr.md"
+    },
+    {
+      "en": "docs/QUICKSTART.md",
+      "fr": "docs/QUICKSTART.fr.md"
+    },
+    {
+      "en": "docs/README.md",
+      "fr": "docs/README.fr.md"
+    },
+    {
+      "en": "docs/RELAY_SECURITY.md",
+      "fr": "docs/RELAY_SECURITY.fr.md"
+    },
+    {
+      "en": "docs/RISK_REGISTER.md",
+      "fr": "docs/RISK_REGISTER.fr.md"
+    },
+    {
+      "en": "docs/ROUTER_ADAPTERS.md",
+      "fr": "docs/ROUTER_ADAPTERS.fr.md"
+    },
+    {
+      "en": "docs/SKILLS.md",
+      "fr": "docs/SKILLS.fr.md"
+    },
+    {
+      "en": "docs/SKILL_PACKS.md",
+      "fr": "docs/SKILL_PACKS.fr.md"
+    },
+    {
+      "en": "docs/START_HERE.md",
+      "fr": "docs/START_HERE.fr.md"
+    },
+    {
+      "en": "docs/SUPPORT.md",
+      "fr": "docs/SUPPORT.fr.md"
+    },
+    {
+      "en": "docs/THREAT_MODEL.md",
+      "fr": "docs/THREAT_MODEL.fr.md"
+    },
+    {
+      "en": "docs/TRANSACTION_AND_UNDO.md",
+      "fr": "docs/TRANSACTION_AND_UNDO.fr.md"
+    },
+    {
+      "en": "docs/TROUBLESHOOTING.md",
+      "fr": "docs/TROUBLESHOOTING.fr.md"
+    },
+    {
+      "en": "docs/UNIVERSAL_DEVICE_ARCHITECTURE.md",
+      "fr": "docs/UNIVERSAL_DEVICE_ARCHITECTURE.fr.md"
+    },
+    {
+      "en": "docs/WHY_OPENBRIDGE.md",
+      "fr": "docs/WHY_OPENBRIDGE.fr.md"
+    },
+    {
+      "en": "docs/WORKSPACE.md",
+      "fr": "docs/WORKSPACE.fr.md"
+    },
+    {
+      "en": "docs/api/HTTP.md",
+      "fr": "docs/api/HTTP.fr.md"
+    },
+    {
+      "en": "docs/api/SOURCES_AND_MODELS.md",
+      "fr": "docs/api/SOURCES_AND_MODELS.fr.md"
+    },
+    {
+      "en": "docs/forge/README.md",
+      "fr": "docs/forge/README.fr.md"
+    },
+    {
+      "en": "docs/partners/AIRGRADIENT.md",
+      "fr": "docs/partners/AIRGRADIENT.fr.md"
+    },
+    {
+      "en": "docs/partners/AUDIT.md",
+      "fr": "docs/partners/AUDIT.fr.md"
+    },
+    {
+      "en": "docs/partners/BENCHMARK.md",
+      "fr": "docs/partners/BENCHMARK.fr.md"
+    },
+    {
+      "en": "docs/partners/CHINAPC.md",
+      "fr": "docs/partners/CHINAPC.fr.md"
+    },
+    {
+      "en": "docs/partners/COMMITMENTS.md",
+      "fr": "docs/partners/COMMITMENTS.fr.md"
+    },
+    {
+      "en": "docs/partners/CO_MARKETING.md",
+      "fr": "docs/partners/CO_MARKETING.fr.md"
+    },
+    {
+      "en": "docs/partners/ELECROW.md",
+      "fr": "docs/partners/ELECROW.fr.md"
+    },
+    {
+      "en": "docs/partners/ENGO.md",
+      "fr": "docs/partners/ENGO.fr.md"
+    },
+    {
+      "en": "docs/partners/HARDWARE_PARTNERS.md",
+      "fr": "docs/partners/HARDWARE_PARTNERS.fr.md"
+    },
+    {
+      "en": "docs/partners/KALEA.md",
+      "fr": "docs/partners/KALEA.fr.md"
+    },
+    {
+      "en": "docs/partners/LATTEPANDA.md",
+      "fr": "docs/partners/LATTEPANDA.fr.md"
+    },
+    {
+      "en": "docs/partners/PARTNER_LICENSE.md",
+      "fr": "docs/partners/PARTNER_LICENSE.fr.md"
+    },
+    {
+      "en": "docs/partners/PLANS.md",
+      "fr": "docs/partners/PLANS.fr.md"
+    },
+    {
+      "en": "docs/partners/README.md",
+      "fr": "docs/partners/README.fr.md"
+    },
+    {
+      "en": "docs/partners/SAWATELL.md",
+      "fr": "docs/partners/SAWATELL.fr.md"
+    },
+    {
+      "en": "docs/partners/SSK.md",
+      "fr": "docs/partners/SSK.fr.md"
+    },
+    {
+      "en": "docs/partners/VERIFIED.md",
+      "fr": "docs/partners/VERIFIED.fr.md"
+    },
+    {
+      "en": "docs/partners/esphome_light/README.md",
+      "fr": "docs/partners/esphome_light/README.fr.md"
+    },
+    {
+      "en": "docs/partners/fritzbox_router/README.md",
+      "fr": "docs/partners/fritzbox_router/README.fr.md"
+    },
+    {
+      "en": "docs/partners/openwrt_router/README.md",
+      "fr": "docs/partners/openwrt_router/README.fr.md"
+    },
+    {
+      "en": "docs/runtime/PERSISTENCE.md",
+      "fr": "docs/runtime/PERSISTENCE.fr.md"
+    },
+    {
+      "en": "docs/safety/BOUNDARIES.md",
+      "fr": "docs/safety/BOUNDARIES.fr.md"
+    },
+    {
+      "en": "docs/tutorials/01-install-the-companion.md",
+      "fr": "docs/tutorials/01-install-the-companion.fr.md"
+    },
+    {
+      "en": "docs/tutorials/02-first-custom-screen.md",
+      "fr": "docs/tutorials/02-first-custom-screen.fr.md"
+    },
+    {
+      "en": "docs/tutorials/03-edit-on-the-phone.md",
+      "fr": "docs/tutorials/03-edit-on-the-phone.fr.md"
+    },
+    {
+      "en": "docs/tutorials/04-update-the-companion.md",
+      "fr": "docs/tutorials/04-update-the-companion.fr.md"
+    },
+    {
+      "en": "docs/tutorials/05-name-and-talk.md",
+      "fr": "docs/tutorials/05-name-and-talk.fr.md"
+    },
+    {
+      "en": "docs/tutorials/06-crowpanel-control-panel.md",
+      "fr": "docs/tutorials/06-crowpanel-control-panel.fr.md"
+    },
+    {
+      "en": "docs/tutorials/README.md",
+      "fr": "docs/tutorials/README.fr.md"
+    }
+  ]
+}

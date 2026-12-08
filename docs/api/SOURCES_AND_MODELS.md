@@ -1,5 +1,7 @@
 # Sources and model endpoints
 
+> 🇫🇷 [Lire en français](SOURCES_AND_MODELS.fr.md)
+
 GET /api/devices defaults to the synthetic fixture. Explicit source=android reads ADB inventory; source=freebox identifies the local Freebox through its documented public discovery endpoint. Neither source is scanned automatically.
 
 POST /api/inspect accepts source (demo, android or freebox) and device_id. The existing Host, Origin, CSRF, input-size and JSON checks apply. Physical-source failure never returns a simulated success. Android handles are process-local opaque values; Freebox responses exclude its unique ID, private domain and custom name.

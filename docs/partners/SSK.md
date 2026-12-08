@@ -1,5 +1,7 @@
 # SSK Technology × OpenBridge
 
+> 🇫🇷 [Lire en français](SSK.fr.md)
+
 <p align="center">
   <a href="https://www.ssk.cn/"><img src="../assets/readme/partner-ssk.svg" width="100%" alt="Official hardware partner: SSK Technology, SSK DK204 Dual-Bay M.2 NVMe / SATA Cloner Docking Station for the OpenBridge test bench"></a>
 </p>

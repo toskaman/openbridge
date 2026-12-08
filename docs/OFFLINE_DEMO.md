@@ -1,5 +1,7 @@
 # OpenBridge offline demo (no hardware needed)
 
+> 🇫🇷 [Lire en français](OFFLINE_DEMO.fr.md)
+
 The offline demo proves the install works end to end without any device,
 model, or network access. It is the same check the clean-room lab runs on
 every platform.

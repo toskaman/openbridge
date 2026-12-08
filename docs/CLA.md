@@ -1,5 +1,7 @@
 # OpenBridge Contributor License Agreement (CLA)
 
+> 🇫🇷 [Lire en français](CLA.fr.md)
+
 To preserve OpenBridge's dual-licensing model ([GNU AGPL-3.0](../LICENSE) for open-source distribution and [commercial / OEM licences](LICENSING.md) for hardware partners who cannot ship AGPL software), every external contribution merged into the OpenBridge core requires this Contributor License Agreement.
 
 Note: integrations generated with `openbridge partner new` (`src/partner_kit.py`, Apache 2.0) kept in a partner's own repository do **not** require signing this CLA.

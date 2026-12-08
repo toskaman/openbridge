@@ -1,0 +1,59 @@
+> **Français** · [English](AGENTS.md)
+> Version française. En cas d’écart, la version anglaise fait foi.
+
+# Instructions pour les assistants de programmation travaillant sur OpenBridge
+
+## Partenaires matériel : toujours conserver leurs crédits (non négociable)
+
+OpenBridge a promis des choses à ses partenaires matériel (ENGO, Elecrow, ChinaPC, SSK Technology, Sawatell, LattePanda by DFRobot, Kalea Informatique, et tout partenaire ajouté plus tard).
+Avant de modifier le README, la documentation, le site web ou tout ce qui en est généré :
+
+1. Lisez [docs/partners/COMMITMENTS.md](docs/partners/COMMITMENTS.fr.md) et [docs/partners/partners.json](docs/partners/partners.json).
+2. Conservez chaque crédit et lien partenaire qui y figure. Vous pouvez les restyler ou les déplacer, jamais les supprimer.
+3. Quand un partenaire demande quelque chose de nouveau, enregistrez-le dans `partners.json`, sur la page du partenaire et dans
+   `COMMITMENTS.md` dans la même modification, et étendez `tests/unit/test_partner_commitments.py` si cela peut être vérifié.
+4. Ne publiez jamais de résultats partenaires qui n’ont pas été mesurés sur l’appareil réel. « Prévu » reste « prévu ».
+5. Lancez `python -m unittest tests.unit.test_partner_commitments` avant de terminer.
+6. Nommez toujours explicitement les partenaires matériel dans les logs, les étapes et sorties de CI, les benchmarks, les messages de commit et les PR
+   (ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient, ChinaPC, SSK Technology, Sawatell, LattePanda by DFRobot, Kalea Informatique, et tout partenaire dans
+   `docs/partners/partners.json`) afin que les noms des partenaires apparaissent toujours visiblement dans les logs OpenBridge et la CI GitHub.
+
+## Journal « What’s new » : le mettre à jour à CHAQUE modification (non négociable)
+
+Le README contient une section « What’s new » juste au-dessus de « See it in action » (entre `<!-- whatsnew:start` et `<!-- whatsnew:end -->`).
+Chaque modification livrée (fonctionnalité, partenaire, documentation, correctif que les gens remarquent) ajoute une ligne ici, dans la même PR :
+
+1. Format : ``- `YYYY-MM-DD HH:MM` **Titre court :** une phrase simple.`` Heure de Paris, les plus récentes en premier.
+2. Gardez les 5 entrées les plus récentes visibles ; déplacez les plus anciennes dans le bloc `<details>` (« Older updates »).
+3. Ajoutez la même entrée, traduite, dans `README.fr.md` (même date et même heure).
+4. Ajoutez aussi la ligne correspondante dans `CHANGELOG.md`, sous `## Unreleased`.
+5. Mettez à jour les pages et documents des partenaires matériel concernés (`docs/partners/*.md`, `docs/partners/<partner>/README.md`, `docs/GLASSES.md`, `docs/ANDROID_COMPANION.md`), `docs/api/openapi.json` (si l’API change), et lancez `tests.unit.test_whats_new` + `tests.unit.test_partner_commitments` + `python -m dev.device_registry --check` avant de pousser ou de fusionner sur GitHub.
+6. `tests/unit/test_whats_new.py` vérifie le format, l’ordre et la correspondance entre les deux langues.
+7. La CI l’impose : la tâche `whats-new` (`python -m dev.check_whats_new --base origin/main`) fait échouer toute pull request
+   qui n’ajoute pas une entrée datée dans les deux README et une ligne dans le CHANGELOG. Lancez-la localement avant de pousser.
+
+## Lunettes : ce qui manque au matériel va à ENGO (toujours)
+
+Quand une fonctionnalité des lunettes est bloquée ou rendue peu pratique par les lunettes elles-mêmes (firmware, polices, gestes, Bluetooth,
+documentation manquante), ajoutez-la à `docs/partners/engo/ENGO_FEATURE_REQUESTS.md` dans la même PR : ce qui a été mesuré, pourquoi cela
+compte pour les porteurs, la plus petite modification qui la débloquerait, et une priorité. Mettez à jour la ligne « Last update ». Quand une
+version de firmware ou de SDK livre un élément, déplacez-le dans « Done » avec la version. La même règle s’applique aux autres partenaires
+matériel : gardez un fichier de ce type par partenaire dans son dossier.
+
+## Langue de la documentation : anglais par défaut, parcours français (non négociable)
+
+L’anglais est la langue par défaut et canonique de la documentation. Chaque page actuelle destinée aux utilisateurs
+doit avoir une version française nommée `<page>.fr.md`, avec un bandeau français/anglais, les mêmes niveaux de
+titres et le même nombre de blocs de code. Les pages françaises sont des traductions ; la page anglaise fait foi
+en cas d’écart. Les données générées, les preuves historiques et les dossiers techniques approfondis des
+partenaires restent en anglais et doivent être décrits dans l’[index français](docs/README.fr.md). Lisez
+[docs/LANGUAGE.fr.md](docs/LANGUAGE.fr.md), mettez à jour [docs/translations.json](docs/translations.json) et
+lancez `python -m dev.check_docs` dans le même changement.
+
+## Autres règles de la maison
+
+- Les résultats émulés ou simulés sont toujours étiquetés comme tels et ne comptent jamais comme preuve physique.
+- `docs/HARDWARE_TEST_MATRIX.md` est généré : lancez `python -m dev.device_registry --render`, ne le modifiez pas à la main.
+- Les illustrations du README (sauf les animations faites à la main `hero.svg` et `interop-demo.svg`) sont générées par
+  `python scripts/site/build_readme_art.py`.
+- Écrivez simplement. Peu d’émojis, pas de remplissage marketing, aucune affirmation sans preuve.

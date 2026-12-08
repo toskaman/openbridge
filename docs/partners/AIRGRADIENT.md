@@ -1,5 +1,7 @@
 # AirGradient × OpenBridge
 
+> 🇫🇷 [Lire en français](AIRGRADIENT.fr.md)
+
 <p align="center">
   <a href="https://www.airgradient.com"><img src="../assets/readme/partner-airgradient.svg" width="100%" alt="Official hardware partner: AirGradient, AirGradient ONE Indoor Monitor I-9PSL kit"></a>
 </p>

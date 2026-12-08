@@ -1,5 +1,7 @@
 # A voice model adapted to each partner
 
+> 🇫🇷 [Lire en français](PARTNER_VOICE_MODEL.fr.md)
+
 People say product names that no general model knows ("lance l'Acme X5", "switch the Glow lamp on"), and
 speech-to-text mishears them ("acmé x cinq"). A **partner voice profile** teaches OpenBridge a partner's vocabulary
 and phrasings, in the partner's languages, and everything stays offline: no audio and no text leave the home.

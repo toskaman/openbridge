@@ -1,5 +1,7 @@
 # Sawatell × OpenBridge
 
+> 🇫🇷 [Lire en français](SAWATELL.fr.md)
+
 <p align="center">
   <a href="https://sawatell.shop/"><img src="../assets/readme/partner-sawatell.svg" width="100%" alt="Official hardware partner: Sawatell, Shelly H&amp;T Gen3, SONOFF SNZB-02LD and SNZB-06P sensors for the OpenBridge test bench"></a>
 </p>

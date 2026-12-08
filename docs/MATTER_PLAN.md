@@ -1,5 +1,7 @@
 # Native Matter controller: phased plan
 
+> 🇫🇷 [Lire en français](MATTER_PLAN.fr.md)
+
 Matter, Thread and Zigbee devices paired in Home Assistant already work today through the
 [Home Assistant bridge](HOME_ASSISTANT.md). A *native* OpenBridge controller (no Home Assistant
 needed) is a large, hardware-gated project; this page is the plan, phase by phase, with honest

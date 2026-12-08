@@ -1,5 +1,7 @@
 # Capability Forge
 
+> 🇫🇷 [Lire en français](README.fr.md)
+
 Forge turns approved relay observations into a consent-gated local read service. Planning proposes a path; deterministic provenance, freshness, permissions and schema checks decide whether it is usable. Publication verifies the first read. Removal remains available during pending planning or model-memory operations.
 
 ## Run locally

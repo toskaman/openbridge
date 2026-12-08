@@ -1,9 +1,12 @@
 # What's new in OpenBridge
 
+> 🇫🇷 [Résumé en français](CHANGELOG.fr.md)
+
 The newest changes first. Planned work is in the [roadmap](ROADMAP.md).
 
 ## Unreleased
 
+- 📚 **Bilingual documentation for the whole user path, with English still canonical.** Added a French documentation index and language policy, 99 English/French pairs covering every current non-generated top-level guide, all tutorials, all partner landing pages and the generated integration guides, and `dev/check_docs.py` for links, encoding, heading parity and English defaults. Generated evidence, archives and machine-readable contracts stay English and are described in French. [French index](docs/README.fr.md) · [Policy](docs/LANGUAGE.md)
 - 🧪 **Soak cycle integration tests: bounded failures and real tree cleanup.** `run_cycle` is now a module-level function covered by seven integration tests for the timestamp before `Popen`, process exit and non-timeout errors, the 124 timeout path, `Popen` failure, and a real parent/grandchild tree that must stop before the cycle returns; no 9-hour soak is launched. [Runner](scripts/verify/nightly_soak.py) · [Tests](tests/integration/test_nightly_soak_cycle.py)
 - 🧪 **Read-only CLI execution matrix: 15 strict read-only commands plus 5 first-use initializers, 20 snapshots.** The CLI now classifies read-only commands by surface (identity, catalog, local state, history, evidence, devices) and executes 20 of them against temporary private/evidence roots with explicit seeds, network/subprocess/Core/vault guards and byte-for-byte state checks. JSON results are normalized and pinned in `tests/cli/snapshots.json`; no `src/` file changed. [Matrix](tests/cli/read_only_matrix.py) · [Tests](tests/unit/test_cli_read_only_matrix.py)
 - 🧪 **E2E smoke manifest and bounded orchestrator.** All 24 browser smokes now have a manifest with `hermetic`, `hardware` and `manual` modes; 20 are hermetic, 19 start their own server and one needs none, while the three real-device/network checks and the external-server check stay opt-in. The orchestrator runs selected scripts sequentially with a per-script timeout, tree cleanup, logs and a JSON summary. [Manifest](tests/e2e/smoke_manifest.py) · [Runner](tests/e2e/run_smokes.py)

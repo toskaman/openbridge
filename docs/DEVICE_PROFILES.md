@@ -1,5 +1,7 @@
 # Device profiles (what "Generate from my devices" proposes)
 
+> 🇫🇷 [Lire en français](DEVICE_PROFILES.fr.md)
+
 For each kind of device, a small JSON file says which controls make sense: a TV gets a screen switch, an exact volume
 slider, volume steps and apps; a robot vacuum gets start, pause, dock and find. "Generate from my devices" (Custom
 controls page, or **Generate** on the Companion) reads these files, keeps only the actions that are ready right now

@@ -1,5 +1,7 @@
 # Workspace layout and maintenance
 
+> 🇫🇷 [Lire en français](WORKSPACE.fr.md)
+
 | Location | Purpose |
 |---|---|
 | `src/` | Application, runtime, adapters and interface |

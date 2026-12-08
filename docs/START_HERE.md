@@ -2,8 +2,7 @@
 
 OpenBridge has a lot of documentation. You don't need most of it. Pick the path that matches why you are here.
 
-> 🇫🇷 **En français :** commencez par le [site du projet](https://toskaman.github.io/openbridge/?lang=fr) (bouton FR/EN en
-> haut), puis suivez le parcours qui vous correspond ci-dessous. La documentation technique est en anglais.
+> 🇫🇷 **En français :** lisez cette page dans sa [version française](START_HERE.fr.md), puis parcourez l’[index français de la documentation](README.fr.md). L’anglais reste la langue canonique et par défaut ; les pages de référence générées et les preuves historiques restent en anglais.
 
 | You are… | You want to know… | Time |
 |---|---|---|

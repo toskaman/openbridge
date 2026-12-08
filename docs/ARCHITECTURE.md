@@ -1,5 +1,7 @@
 # OpenBridge architecture
 
+> 🇫🇷 [Lire en français](ARCHITECTURE.fr.md)
+
 OpenBridge runs on a local PC using Python 3.14 and the standard library. It discovers devices, proposes actions or custom controls, checks policy and owner consent, verifies outcomes by read-back, and records reversible changes for undo. See [UNIVERSAL_DEVICE_ARCHITECTURE.md](UNIVERSAL_DEVICE_ARCHITECTURE.md) for the five-layer device fabric model.
 
 ```text

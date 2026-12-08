@@ -1,5 +1,7 @@
 # Name your devices, then say it
 
+> 🇫🇷 [Lire en français](DEVICE_NAMES.fr.md)
+
 Give any discovered device your own name and a few other names, then order it by voice or text, in French or
 English, from the PC or from a Companion: **"démarre le PC1"**, **"allume le port USB lampe"**, **"turn off the
 living room TV"**.

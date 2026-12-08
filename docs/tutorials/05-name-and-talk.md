@@ -1,5 +1,7 @@
 # 5. Name your devices and talk to them
 
+> 🇫🇷 [Lire en français](05-name-and-talk.fr.md)
+
 1. On the PC: **Devices**, pick a device, **Rename…**. Type a name you would say: `PC1`, `Port USB lampe`,
    `Télé du salon`. Add other names if you use several ("bureau, PC 1").
 2. To start a computer by voice, enter its **Wake-on-LAN MAC address** (Windows: `getmac /v`; enable Wake-on-LAN in

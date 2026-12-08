@@ -1,5 +1,7 @@
 # Tutorials
 
+> 🇫🇷 [Lire en français](README.fr.md)
+
 Short guides, one task each. Every step names the button you press. Screenshots come from a real run on a
 Blackview BV9300 Pro (Android 13) on 28 November 2026 ([evidence](../evidence/companion-layout-v3-28nov.md)).
 

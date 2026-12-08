@@ -1,5 +1,7 @@
 # OpenBridge CLI reference
 
+> 🇫🇷 [Lire en français](CLI_REFERENCE.fr.md)
+
 Executable: `openbridge` (`openbridge.cmd` on Windows) or `python -m src.cli`
 from the repository root. The CLI drives the same in-process core as the GUI
 (`src/server.py` + `/api/v2` handlers + `Executor`), so behavior is identical

@@ -1,5 +1,7 @@
 # Headless deployment
 
+> 🇫🇷 [Lire en français](HEADLESS_DEPLOYMENT.fr.md)
+
 OpenBridge runs without a monitor, desktop, or browser. The CLI and the
 server need only Python's standard library plus this repository.
 
