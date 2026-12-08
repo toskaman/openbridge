@@ -77,6 +77,8 @@ Optional test suites from `.github/workflows/verify.yml`:
   ```
 - Browser smoke tests (requires [requirements-dev.txt](requirements-dev.txt) and Playwright browsers):
   ```bash
+  python -m tests.e2e.run_smokes --list
+  python -m tests.e2e.run_smokes --mode hermetic
   python -m tests.e2e.command_center_smoke
   python -m tests.e2e.route_inspector_smoke
   python -m tests.e2e.control_consent_smoke

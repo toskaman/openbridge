@@ -32,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[2]
 TARGETED = [
     'tests/unit/test_cli_surface.py',
     'tests/unit/test_cli_read_only.py',
+    'tests/unit/test_e2e_smoke_runner.py',
     'tests/runtime/test_ui_generation_matrix.py',
     'tests/interop',
     'tests/runtime/test_custom_ui.py',
