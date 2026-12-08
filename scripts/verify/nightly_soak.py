@@ -33,6 +33,7 @@ TARGETED = [
     'tests/unit/test_cli_surface.py',
     'tests/unit/test_cli_read_only.py',
     'tests/unit/test_cli_read_only_matrix.py',
+    'tests/integration/test_nightly_soak_cycle.py',
     'tests/unit/test_e2e_smoke_runner.py',
     'tests/runtime/test_ui_generation_matrix.py',
     'tests/interop',
@@ -142,6 +143,62 @@ def cycle_record(n, full, started_utc, elapsed_s, rc, log_path, timed_out=False)
             'elapsed_s': elapsed_s, 'log': str(log_path)}
 
 
+def run_cycle(n, full, out, campaign, persist, timeout, *, command=None,
+              popen=None, clock=None):
+    """Run one bounded pytest cycle, record it and return its exit code.
+
+    ``clock`` is called before ``Popen`` so the recorded timestamp never moves
+    past the process start. ``command`` and ``popen`` are injectable for the
+    integration tests; production uses pytest and ``subprocess.Popen``.
+    """
+    out = Path(out)
+    label = 'full' if full else 'targeted'
+    log_path = out / ('cycle-%03d-%s.log' % (n, label))
+    if command is None:
+        selected = ['tests'] if full else TARGETED
+        command = [sys.executable, '-m', 'pytest', *selected, '-q']
+    started_utc = (clock or utc_now)()
+    t0 = time.time()
+    timed_out = False
+    error = None
+    proc = None
+    spawn = popen or subprocess.Popen
+    with open(log_path, 'w', encoding='utf-8') as log:
+        try:
+            proc = spawn(command, cwd=str(ROOT), stdout=log,
+                         stderr=subprocess.STDOUT,
+                         start_new_session=os.name != 'nt')
+            try:
+                proc.wait(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                rc = 124
+                timed_out = True
+                log.write('\nCYCLE TIMEOUT after %ss\n' % timeout)
+                log.flush()
+                cleanup_error = reap_process(proc, log)
+                if cleanup_error:
+                    error = cleanup_error
+            else:
+                rc = proc.returncode
+        except Exception as exc:
+            rc = 1
+            error = repr(exc)
+            cleanup_error = reap_process(proc, log)
+            if cleanup_error:
+                error = '%s; cleanup: %s' % (error, cleanup_error)
+            log.write('\nCYCLE ERROR: %s\n' % error)
+            log.flush()
+    rec = cycle_record(n, full, started_utc, round(time.time() - t0, 1),
+                       rc, log_path, timed_out)
+    if error:
+        rec['error'] = error
+    campaign['cycles'].append(rec)
+    if rc != 0:
+        campaign['failures'].append(rec)
+    persist()
+    return rc
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--hours', type=float, default=9.0,
@@ -207,51 +264,6 @@ def main(argv=None):
 
     persist()
 
-    def run_cycle(n, full):
-        label = 'full' if full else 'targeted'
-        log_path = out / ('cycle-%03d-%s.log' % (n, label))
-        selected = ['tests'] if full else TARGETED
-        cmd = [sys.executable, '-m', 'pytest', *selected, '-q']
-        started_utc = utc_now()
-        t0 = time.time()
-        timed_out = False
-        error = None
-        proc = None
-        with open(log_path, 'w', encoding='utf-8') as log:
-            try:
-                proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=log,
-                                        stderr=subprocess.STDOUT,
-                                        start_new_session=os.name != 'nt')
-                try:
-                    proc.wait(timeout=args.cycle_timeout)
-                except subprocess.TimeoutExpired:
-                    rc = 124
-                    timed_out = True
-                    log.write('\nCYCLE TIMEOUT after %ss\n' % args.cycle_timeout)
-                    log.flush()
-                    cleanup_error = reap_process(proc, log)
-                    if cleanup_error:
-                        error = cleanup_error
-                else:
-                    rc = proc.returncode
-            except Exception as exc:
-                rc = 1
-                error = repr(exc)
-                cleanup_error = reap_process(proc, log)
-                if cleanup_error:
-                    error = '%s; cleanup: %s' % (error, cleanup_error)
-                log.write('\nCYCLE ERROR: %s\n' % error)
-                log.flush()
-        rec = cycle_record(n, full, started_utc, round(time.time() - t0, 1),
-                           rc, log_path, timed_out)
-        if error:
-            rec['error'] = error
-        campaign['cycles'].append(rec)
-        if rc != 0:
-            campaign['failures'].append(rec)
-        persist()
-        return rc
-
     deadline = started + requested_s
     n = 0
     # With --no-initial-full, the first full pass is due one full interval
@@ -264,7 +276,7 @@ def main(argv=None):
             if full and deadline - time.time() < 20 * 60:
                 full = False                       # do not start a 13-minute full pass at the end
             try:
-                run_cycle(n, full)
+                run_cycle(n, full, out, campaign, persist, args.cycle_timeout)
             except Exception as exc:
                 rec = cycle_record(n, full, utc_now(), 0.0, 1,
                                    out / ('cycle-%03d-%s.log' % (n, 'full' if full else 'targeted')),
