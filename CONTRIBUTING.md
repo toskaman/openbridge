@@ -61,6 +61,7 @@ Run the full dependency-free test suite and bytecode check (same commands as `.g
 
 ```bash
 python -m unittest -v tests.unit.test_partner_commitments
+python -m unittest -v tests.unit.test_cli_read_only_matrix
 python -m unittest discover -s tests -v
 python -m compileall -q src tests
 ```

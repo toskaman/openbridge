@@ -1,0 +1,616 @@
+{
+  "ai list": {
+    "cli_version": 1,
+    "command": "ai list",
+    "data": {
+      "active": "desk",
+      "file": "<PRIVATE>/ai_providers.json",
+      "paid_models_built_in": false,
+      "providers": [
+        {
+          "api_key_env": null,
+          "base_url": "http://127.0.0.1:1234/v1",
+          "endpoint": "http://127.0.0.1:1234/v1/chat/completions",
+          "execution": "local",
+          "has_key": false,
+          "json_mode": false,
+          "kind": "openai",
+          "max_tokens": 1024,
+          "model": "qwen2.5-7b-instruct",
+          "name": "desk",
+          "timeout_s": 60
+        }
+      ]
+    },
+    "error": null,
+    "ok": true
+  },
+  "approvals list": {
+    "cli_version": 1,
+    "command": "approvals list",
+    "data": {
+      "approvals": [
+        {
+          "created": 1700000000,
+          "hash": "preview-hash",
+          "request_id": "req-demo",
+          "text": "dim the desk light"
+        }
+      ]
+    },
+    "error": null,
+    "ok": true
+  },
+  "capabilities inspect cap-demo": {
+    "cli_version": 1,
+    "command": "capabilities inspect",
+    "data": {
+      "capability": {
+        "state": "candidate",
+        "target_category": "lamp"
+      }
+    },
+    "error": null,
+    "ok": true
+  },
+  "capabilities list": {
+    "cli_version": 1,
+    "command": "capabilities list",
+    "data": {
+      "capabilities": [
+        {
+          "id": "cap-demo",
+          "state": "candidate",
+          "target": "lamp"
+        }
+      ],
+      "primitives": [
+        "android_optional_app_state",
+        "bounded_discovery",
+        "capture_montage",
+        "capture_send",
+        "companion_foreground",
+        "device_action",
+        "device_capabilities",
+        "device_macro",
+        "diagnostic_probe",
+        "diagnostic_report",
+        "engo_control",
+        "esphome_light_setting",
+        "esphome_light_undo",
+        "file_pull",
+        "file_push",
+        "ha_command",
+        "ha_set",
+        "ha_undo",
+        "mqtt_command",
+        "mqtt_set",
+        "mqtt_undo",
+        "pc_job",
+        "pc_open_url",
+        "pc_place_file",
+        "pc_wallpaper",
+        "read_facts",
+        "relay_ble_scan",
+        "relay_revoke",
+        "retro_command",
+        "screen_capture",
+        "session_cleanup",
+        "tuya_command",
+        "tuya_setting",
+        "tuya_undo",
+        "tv_sleep",
+        "tv_wake",
+        "undo_transaction",
+        "visual_readback",
+        "wake_on_lan",
+        "watch_start",
+        "watch_stop"
+      ]
+    },
+    "error": null,
+    "ok": true
+  },
+  "devices inspect dev-demo": {
+    "cli_version": 1,
+    "command": "devices inspect",
+    "data": {
+      "device": {
+        "category": "light",
+        "id": "dev-demo",
+        "key": "dev-demo",
+        "label": "Desk lamp",
+        "transport": "fixture"
+      }
+    },
+    "error": null,
+    "ok": true
+  },
+  "edition": {
+    "cli_version": 1,
+    "command": "edition",
+    "data": {
+      "edition": "full",
+      "enable_public_model": "ollama pull llama3.2:3b-instruct-q4_K_M",
+      "models": "OpenBridge's own command model first when installed, then llama3.2:3b-instruct-q4_K_M"
+    },
+    "error": null,
+    "ok": true
+  },
+  "evidence list": {
+    "cli_version": 1,
+    "command": "evidence list",
+    "data": {
+      "artifacts": [
+        {
+          "bytes": 9,
+          "name": "receipt.json"
+        },
+        {
+          "bytes": 79,
+          "name": "session-demo.sha256"
+        }
+      ],
+      "evidence_dir": "<EVIDENCE>"
+    },
+    "error": null,
+    "ok": true
+  },
+  "evidence verify session-demo": {
+    "cli_version": 1,
+    "command": "evidence verify",
+    "data": {
+      "session_id": "session-demo",
+      "verified": true
+    },
+    "error": null,
+    "ok": true
+  },
+  "learn report": {
+    "cli_version": 1,
+    "command": "learn report",
+    "data": {
+      "devices": [
+        {
+          "actions": {
+            "read_facts": {
+              "blocked": 0,
+              "failed": 0,
+              "latency_p50_s": 0.2,
+              "latency_p95_s": 0.2,
+              "proven": true,
+              "runs": 3,
+              "success_rate": 1.0,
+              "verified": 3
+            }
+          },
+          "category": "light",
+          "device": "dev-demo",
+          "reliability": 1.0,
+          "states_seen": {
+            "on": 3
+          },
+          "values": {}
+        }
+      ],
+      "proven_actions": 1
+    },
+    "error": null,
+    "ok": true
+  },
+  "links list": {
+    "cli_version": 1,
+    "command": "links list",
+    "data": {
+      "links": [
+        {
+          "approved": false,
+          "cooldown_s": 30,
+          "enabled": true,
+          "fired": [],
+          "id": "link-demo",
+          "max_per_hour": 20,
+          "then": {
+            "device": "light.desk",
+            "params": {
+              "action": "turn_on"
+            },
+            "primitive": "ha_set"
+          },
+          "title": "Desk follows the TV",
+          "when": {
+            "device": "media_player.tv",
+            "state": "playing"
+          }
+        }
+      ]
+    },
+    "error": null,
+    "ok": true
+  },
+  "quality status": {
+    "cli_version": 1,
+    "command": "quality status",
+    "data": {
+      "consent": {
+        "at": 1700000000,
+        "enabled": true,
+        "scope": "aggregated counts, kept on this PC"
+      },
+      "enabled": true,
+      "kept": "counts per manufacturer, model, firmware, category and action, on this PC only",
+      "months": []
+    },
+    "error": null,
+    "ok": true
+  },
+  "sessions inspect chg-demo": {
+    "cli_version": 1,
+    "command": "sessions inspect",
+    "data": {
+      "session": {
+        "after": true,
+        "before": false,
+        "device": "Desk phone",
+        "id": "chg-demo",
+        "kind": "companion_installed",
+        "recorded_at": "2026-12-08T00:00:00+0000",
+        "state": "OPEN",
+        "target": {
+          "serial": "SERIAL-DEMO"
+        },
+        "title": "OpenBridge Companion app installed"
+      }
+    },
+    "error": null,
+    "ok": true
+  },
+  "sessions list": {
+    "cli_version": 1,
+    "command": "sessions list",
+    "data": {
+      "sessions": [
+        {
+          "after": true,
+          "before": false,
+          "device": "Desk phone",
+          "id": "chg-demo",
+          "kind": "companion_installed",
+          "recorded_at": "2026-12-08T00:00:00+0000",
+          "state": "OPEN",
+          "target": {
+            "serial": "SERIAL-DEMO"
+          },
+          "title": "OpenBridge Companion app installed"
+        }
+      ]
+    },
+    "error": null,
+    "ok": true
+  },
+  "skills list": {
+    "cli_version": 1,
+    "command": "skills list",
+    "data": {
+      "skills": [
+        {
+          "approved": false,
+          "enabled": true,
+          "id": "skill-demo",
+          "last": null,
+          "name": "Read the desk facts",
+          "origin": "owner",
+          "runs": 0,
+          "steps": 1,
+          "trigger": "manual"
+        }
+      ]
+    },
+    "error": null,
+    "ok": true
+  },
+  "skills pack-show cinema": {
+    "cli_version": 1,
+    "command": "skills pack-show",
+    "data": {
+      "pack": {
+        "description": "The light follows what the TV is doing: dim when a film plays, back up when it is paused.",
+        "id": "cinema",
+        "publisher": "OpenBridge",
+        "roles": {
+          "light": {
+            "categories": [
+              "light"
+            ],
+            "label": "A dimmable light"
+          },
+          "tv": {
+            "categories": [
+              "media_player"
+            ],
+            "label": "A TV or speaker (Home Assistant media player)"
+          }
+        },
+        "skills": [
+          "Cinema: dim on play",
+          "Cinema: light on pause",
+          "Movie night"
+        ],
+        "title": "Cinema",
+        "version": "<VERSION>"
+      }
+    },
+    "error": null,
+    "ok": true
+  },
+  "skills packs": {
+    "cli_version": 1,
+    "command": "skills packs",
+    "data": {
+      "packs": [
+        {
+          "description": "The light follows what the TV is doing: dim when a film plays, back up when it is paused.",
+          "id": "cinema",
+          "publisher": "OpenBridge",
+          "roles": {
+            "light": {
+              "categories": [
+                "light"
+              ],
+              "label": "A dimmable light"
+            },
+            "tv": {
+              "categories": [
+                "media_player"
+              ],
+              "label": "A TV or speaker (Home Assistant media player)"
+            }
+          },
+          "skills": [
+            "Cinema: dim on play",
+            "Cinema: light on pause",
+            "Movie night"
+          ],
+          "title": "Cinema",
+          "version": "<VERSION>"
+        },
+        {
+          "description": "One button dims the lights and cuts standby plugs; standby plugs are cut again every night.",
+          "id": "energy-saver",
+          "publisher": "OpenBridge",
+          "roles": {
+            "light": {
+              "categories": [
+                "light"
+              ],
+              "label": "A dimmable light"
+            },
+            "plug": {
+              "categories": [
+                "plug"
+              ],
+              "label": "A standby plug"
+            }
+          },
+          "skills": [
+            "Eco evening",
+            "Night standby cull",
+            "Back to full light"
+          ],
+          "title": "Energy saver",
+          "version": "<VERSION>"
+        },
+        {
+          "description": "Weekday wake-up: the heating goes up, the light comes on softly, then the blinds open.",
+          "id": "good-morning",
+          "publisher": "OpenBridge",
+          "roles": {
+            "cover": {
+              "categories": [
+                "cover"
+              ],
+              "label": "Blinds, shutters or curtains"
+            },
+            "light": {
+              "categories": [
+                "light"
+              ],
+              "label": "A dimmable light"
+            },
+            "thermostat": {
+              "categories": [
+                "thermostat"
+              ],
+              "label": "A thermostat"
+            }
+          },
+          "skills": [
+            "Weekday wake-up",
+            "Weekend wake-up"
+          ],
+          "title": "Good morning",
+          "version": "<VERSION>"
+        },
+        {
+          "description": "One button at bedtime: TV off, light off, door locked. OpenBridge never unlocks.",
+          "id": "good-night",
+          "publisher": "OpenBridge",
+          "roles": {
+            "light": {
+              "categories": [
+                "light",
+                "plug"
+              ],
+              "label": "A light (or a lamp on a smart plug)"
+            },
+            "lock": {
+              "categories": [
+                "lock"
+              ],
+              "label": "A door lock (lock only, never unlock)"
+            },
+            "media": {
+              "categories": [
+                "media_player",
+                "tv"
+              ],
+              "label": "A TV or speaker"
+            }
+          },
+          "skills": [
+            "Good night"
+          ],
+          "title": "Good night",
+          "version": "<VERSION>"
+        },
+        {
+          "description": "One button by the door: lights and TV off, the robot starts cleaning.",
+          "id": "leaving-home",
+          "publisher": "OpenBridge",
+          "roles": {
+            "light": {
+              "categories": [
+                "light",
+                "plug"
+              ],
+              "label": "A light (or a lamp on a smart plug)"
+            },
+            "media": {
+              "categories": [
+                "media_player",
+                "tv"
+              ],
+              "label": "A TV or speaker"
+            },
+            "robot": {
+              "categories": [
+                "robot",
+                "vacuum"
+              ],
+              "label": "A robot vacuum (Home Assistant or Tuya)"
+            }
+          },
+          "skills": [
+            "I'm leaving",
+            "I'm home"
+          ],
+          "title": "Leaving home",
+          "version": "<VERSION>"
+        },
+        {
+          "description": "The robot vacuum pauses as soon as the TV or speaker starts playing, whatever their brands.",
+          "id": "quiet-cleaning",
+          "publisher": "OpenBridge",
+          "roles": {
+            "media": {
+              "categories": [
+                "media_player"
+              ],
+              "label": "A TV or speaker (Home Assistant media player)"
+            },
+            "robot": {
+              "categories": [
+                "robot",
+                "vacuum"
+              ],
+              "label": "A robot vacuum (Home Assistant or Tuya)"
+            }
+          },
+          "skills": [
+            "Pause the robot when media plays",
+            "Send the robot home"
+          ],
+          "title": "Quiet cleaning",
+          "version": "<VERSION>"
+        }
+      ]
+    },
+    "error": null,
+    "ok": true
+  },
+  "skills show skill-demo": {
+    "cli_version": 1,
+    "command": "skills show",
+    "data": {
+      "skill": {
+        "approved": false,
+        "created_at": 0,
+        "description": "",
+        "enabled": true,
+        "id": "skill-demo",
+        "name": "Read the desk facts",
+        "origin": {
+          "kind": "owner",
+          "model": null,
+          "request": null
+        },
+        "runs": [],
+        "steps": [
+          {
+            "device": "desk",
+            "params": {},
+            "primitive": "read_facts"
+          }
+        ],
+        "trigger": {
+          "kind": "manual"
+        }
+      }
+    },
+    "error": null,
+    "ok": true
+  },
+  "version": {
+    "cli_version": 1,
+    "command": "version",
+    "data": {
+      "cli_version": 1,
+      "core": "ok",
+      "edition": "full",
+      "name": "OpenBridge",
+      "platform": "<PLATFORM>",
+      "python": "<PYTHON>",
+      "version": "<VERSION>"
+    },
+    "error": null,
+    "ok": true
+  },
+  "workflows list": {
+    "cli_version": 1,
+    "command": "workflows list",
+    "data": {
+      "dry_run": false,
+      "workflows": [
+        {
+          "status": "waiting_approval",
+          "workflow_id": "wf-demo"
+        }
+      ]
+    },
+    "error": null,
+    "ok": true
+  },
+  "workflows summary wf-demo": {
+    "cli_version": 1,
+    "command": "workflows summary",
+    "data": {
+      "summary": {
+        "counts": {
+          "EXECUTED_UNVERIFIED": 0,
+          "EXECUTED_VERIFIED": 0,
+          "FAILED": 0,
+          "REFUSED": 0,
+          "RESTORED": 0,
+          "UNKNOWN": 0
+        },
+        "rollback": "Physical acts are never atomically rolled back: each step reports what its device confirmed, and only state with a verified read-back is ever marked restored.",
+        "status": "waiting_approval",
+        "steps": [],
+        "verdict": "waiting for approval",
+        "workflow_id": "wf-demo"
+      }
+    },
+    "error": null,
+    "ok": true
+  }
+}
