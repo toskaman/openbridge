@@ -24,7 +24,7 @@ Le README contient une section « What’s new » juste au-dessus de « See it i
 Chaque modification livrée (fonctionnalité, partenaire, documentation, correctif que les gens remarquent) ajoute une ligne ici, dans la même PR :
 
 1. Format : ``- `YYYY-MM-DD HH:MM` **Titre court :** une phrase simple.`` Heure de Paris, les plus récentes en premier.
-2. Gardez les 5 entrées les plus récentes visibles ; déplacez les plus anciennes dans le bloc `<details>` (« Older updates »).
+2. Gardez uniquement les 5 entrées les plus récentes dans le README ; l’historique plus ancien reste dans `CHANGELOG.md`.
 3. Ajoutez la même entrée, traduite, dans `README.fr.md` (même date et même heure).
 4. Ajoutez aussi la ligne correspondante dans `CHANGELOG.md`, sous `## Unreleased`.
 5. Mettez à jour les pages et documents des partenaires matériel concernés (`docs/partners/*.md`, `docs/partners/<partner>/README.md`, `docs/GLASSES.md`, `docs/ANDROID_COMPANION.md`), `docs/api/openapi.json` (si l’API change), et lancez `tests.unit.test_whats_new` + `tests.unit.test_partner_commitments` + `python -m dev.device_registry --check` avant de pousser ou de fusionner sur GitHub.

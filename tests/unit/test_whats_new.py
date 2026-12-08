@@ -15,9 +15,9 @@ class WhatsNew(unittest.TestCase):
         block = text.split('<!-- whatsnew:start', 1)[1].split('<!-- whatsnew:end -->', 1)[0]
         self.assertLess(text.index('<!-- whatsnew:start'), text.index(demo_heading), name)
         stamps = ENTRY.findall(block)
-        self.assertTrue(stamps, name + ': no dated entries')
+        self.assertEqual(len(stamps), 5, name + ': keep exactly five dated entries')
         self.assertEqual(stamps, sorted(stamps, reverse=True), name + ': entries must be newest first')
-        self.assertIn('<details>', block, name + ': older updates must be in a collapsible block')
+        self.assertNotIn('<details>', block, name + ': older history belongs in CHANGELOG.md')
 
     def test_english(self):
         self.check('README.md', '## See it in action')

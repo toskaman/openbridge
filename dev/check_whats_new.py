@@ -16,7 +16,7 @@ START, END = '<!-- whatsnew:start', '<!-- whatsnew:end'
 
 
 def entries(text):
-    """Dated entries of the What's new block (visible and older ones)."""
+    """Dated entries of the What's new block."""
     if START not in text:
         return set()
     block = text[text.index(START):text.index(END) if END in text else len(text)]
