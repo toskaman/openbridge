@@ -1,0 +1,106 @@
+name: Bug report
+description: Report a reproducible problem in OpenBridge.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve OpenBridge.
+
+        **Security:** do not report a vulnerability in a public issue. Read
+        [SECURITY.md](https://github.com/toskaman/openbridge/blob/main/SECURITY.md)
+        and email `info@lepcpro.fr` with the subject `[SECURITY] OpenBridge`.
+
+  - type: checkboxes
+    id: existing-issue
+    attributes:
+      label: Before you start
+      options:
+        - label: I searched the existing issues and this is not a duplicate.
+          required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the problem in plain words. Include the exact command or action.
+      placeholder: I ran ... and expected ... but got ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Give numbered steps. Use the offline demo when possible.
+      placeholder: |
+        1. Run ...
+        2. Open ...
+        3. Do ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected-behavior
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen?
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: OpenBridge version or commit
+      description: Paste the output of `openbridge version` or the commit SHA.
+      placeholder: 0.6.0 or 78878897c
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system and Python version
+      description: Include the edition if you know it.
+      placeholder: Windows 11, Python 3.14.4
+    validations:
+      required: true
+
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Edition
+      description: Which edition were you running?
+      options:
+        - Demo edition
+        - Full edition from source
+        - Not sure
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Device or integration
+      description: Optional. For example Android TV, ENGO 3, Home Assistant or a CrowPanel.
+      placeholder: Device name or integration
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs, command output or receipt
+      description: |
+        Optional. Paste the failing command, `openbridge doctor --json` output or the
+        action receipt. Remove secrets, tokens, passwords and personal data.
+      render: shell
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed secrets, tokens, passwords and personal data from this report.
+          required: true

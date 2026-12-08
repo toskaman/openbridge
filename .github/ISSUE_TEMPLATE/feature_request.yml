@@ -1,0 +1,84 @@
+name: Feature request
+description: Suggest a new capability or an improvement for OpenBridge.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the suggestion. Describe the problem first, then the solution.
+        Read [CONTRIBUTING.md](https://github.com/toskaman/openbridge/blob/main/CONTRIBUTING.md)
+        before you start a large change.
+
+  - type: checkboxes
+    id: existing-issue
+    attributes:
+      label: Before you start
+      options:
+        - label: I searched the existing issues and this is not a duplicate.
+          required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is hard, missing or confusing today? Who does it affect?
+      placeholder: When I ..., I cannot ... This matters because ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe the smallest useful change. Add examples or mockups if helpful.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Optional. What else did you try or consider?
+    validations:
+      required: false
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Where should this change live?
+      options:
+        - PC interface or CLI
+        - Android Companion
+        - Device integration
+        - Documentation
+        - Hardware or firmware
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Device or service
+      description: Optional. For example a TV, a robot vacuum, Home Assistant or a CrowPanel.
+      placeholder: Device or service name
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Optional. Add links, logs, screenshots or constraints.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution
+      options:
+        - label: I am willing to help test this change.
+          required: false
+        - label: I am willing to open a pull request for this change.
+          required: false
