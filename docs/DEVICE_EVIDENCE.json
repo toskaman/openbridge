@@ -1579,8 +1579,8 @@
   "independent_oracle": "PC-side serial_gateway.py v5 sealed session on COM13 verified AEAD handshake, sys.ping p50=2.0 ms, SX1262 + KCT8103L FEM 868 MHz TX completion (200 ms), and LED/SF Undo read-back (exact=True)",
   "integration": "PROTOCOL_ENDPOINT",
   "limitations": [
-   "Day 1 verification only (1 UTC day on 2026-12-09); >= 2 distinct UTC days required for Verified by OpenBridge badge",
-   "Single 868 MHz node on bench: OTA LoRa RX and multi-node Meshtastic mesh tests require a 2nd 868 MHz node",
+   "Day 1 verification only (1 UTC day on 2026-12-09 across all 3 runs); >= 2 distinct UTC days required for Verified by OpenBridge badge",
+   "Run A exercised single-board USB TX/Undo; dual-node bidirectional OTA LoRa RX/TX was subsequently verified in Run C (heltec-v4r8-dual-ota-09dec) on 2026-12-09",
    "commit_sha is the branch base HEAD prior to committing the Heltec firmware and evidence files",
    "n=1 board"
   ],
@@ -1608,8 +1608,8 @@
   "independent_oracle": "PC LAN TCP listener on port 9876 accepted v5 sealed LAN peer session from board STA, verified sys.ping p50=4.91 ms, 868 MHz TX (200 ms), Meshtastic EU868 LongFast TX (429 ms) and eu868_default restore read-back, and confirmed exec.run refusal",
   "integration": "PROTOCOL_ENDPOINT",
   "limitations": [
-   "2 real-hardware runs recorded on same UTC day (2026-12-09); >= 1 run on a 2nd distinct UTC day required for Verified by OpenBridge badge",
-   "Single 868 MHz node on bench: OTA LoRa RX and multi-node Meshtastic mesh tests require a 2nd 868 MHz node",
+   "All 3 real-hardware runs recorded on same UTC day (2026-12-09); >= 1 run on a 2nd distinct UTC day required for Verified by OpenBridge badge",
+   "Run B exercised single-board Wi-Fi STA TX; dual-node bidirectional OTA LoRa RX/TX was subsequently verified in Run C (heltec-v4r8-dual-ota-09dec) on 2026-12-09",
    "commit_sha is the branch base HEAD prior to committing the Heltec firmware and evidence files",
    "n=1 board"
   ],
@@ -1625,5 +1625,35 @@
   "status": "VERIFIED",
   "test_id": "heltec-v4r8-wifi-09dec",
   "test_utc": "2026-12-09T12:00:00Z"
+ },
+ {
+  "commit_sha": "471d40bad90c765ab857f0e5efc77212a460a0fd",
+  "device_alias": "Heltec WiFi LoRa 32 V4R8 (ESP32-S3 + SX1262 LoRa 868 MHz + KCT8103L FEM)",
+  "environment": "REAL_HARDWARE",
+  "evidence": [
+   "docs/evidence/heltec-v4r8-09dec.md",
+   "docs/partners/HELTEC.md"
+  ],
+  "firmware": "ob-heltec-0.1 (ESP-IDF 5.5.6, v5 sealed)",
+  "independent_oracle": "Two independent Heltec V4R8 boards (Node A Wi-Fi STA TCP port 9876 vbat_mv=3689, Node B USB-Serial-JTAG COM14 port 9877 vbat_mv=3694) received each other's over-the-air LoRa packets via lora.poll with exact payload byte match, RSSI -73..-75 dBm, SNR +5.5..+12.25 dB, clean parse_meshtastic_header decode, and lora.diag crc_err_count=0 / device_errors=0 on both nodes",
+  "integration": "PROTOCOL_ENDPOINT",
+  "limitations": [
+   "3 real-hardware runs recorded on same UTC day (2026-12-09, 1 UTC day total); >= 1 run on a 2nd distinct UTC day required for Verified by OpenBridge badge",
+   "Meshtastic OTA proof covers EU868 LongFast RF preset (0x24B4) and 16-byte OTA header framing between two OpenBridge nodes; third-party stock Meshtastic Protobuf/AES-CTR firmware interop remains next",
+   "commit_sha is the branch base HEAD prior to committing the Heltec firmware and evidence files",
+   "n=2 boards"
+  ],
+  "operations": [
+   "Dual-node v5 sealed bring-up: Node A over Wi-Fi STA TCP (LAN port 9876, vbat_mv=3689) and Node B over USB-Serial-JTAG COM14 via serial_gateway.py (port 9877, vbat_mv=3694)",
+   "Phase 1 EU868 default bidirectional OTA (868.0 MHz SF7 BW125 CR5 private 0x1424, sx_power_dbm=2): A->B OpenBridge-OTA-A2B (18B, 69 ms TX, RSSI -75 dBm, SNR +11.75 dB) and B->A OpenBridge-OTA-B2A (18B, 69 ms TX, RSSI -75 dBm, SNR +12.25 dB), exact match, 0 CRC errors",
+   "Phase 2 Meshtastic EU868 LongFast bidirectional OTA (869.525 MHz SF11 BW250 CR5 meshtastic 0x24B4, sx_power_dbm=2): A->B 16B header + OB-MESH-OTA-A2B (31B, 429 ms TX, RSSI -75 dBm, SNR +5.5 dB, dest=0xFFFFFFFF, packet_id=0xCAFE0001, hop_limit=3, want_ack=True, channel_hash=8)",
+   "Phase 2 Meshtastic EU868 LongFast return path: B->A 16B header + OB-MESH-OTA-B2A (31B, 429 ms TX, RSSI -73 dBm, SNR +6.0 dB, packet_id=0xCAFE0002, want_ack=False, channel_hash=8)",
+   "Final lora.diag verified zero errors on Node A (tx_count=4, rx_count=2, crc_err_count=0, device_errors=0, chip_status=84) and Node B (tx_count=2, rx_count=2, crc_err_count=0, device_errors=0, chip_status=82), with clean restore to eu868_default"
+  ],
+  "platform": "2x ESP32-S3R8 + SX1262 LoRa 868 MHz + KCT8103L FEM (Wi-Fi STA TCP + USB-serial serial_gateway.py)",
+  "public_device_id": "heltec-v4r8-01",
+  "status": "VERIFIED",
+  "test_id": "heltec-v4r8-dual-ota-09dec",
+  "test_utc": "2026-12-09T13:00:00Z"
  }
 ]

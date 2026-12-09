@@ -1,9 +1,9 @@
-# Heltec WiFi LoRa 32 V4R8: Day 1 dual USB + Wi-Fi STA TCP v5 sealed transport & Meshtastic EU868 LongFast TX (2026-12-09)
+# Heltec WiFi LoRa 32 V4R8: Day 1 USB, Wi-Fi STA TCP v5 sealed transport & Dual-Node OTA LoRa / Meshtastic EU868 LongFast RF Proof (2026-12-09)
 
-Board: Heltec WiFi LoRa 32 V4R8 (`heltec_wifi_lora_32_v4_r8`, `ESP32-S3R8` rev v0.2, `16MB` QIO Flash, `8MB` OPI PSRAM, `SX1262` + `KCT8103L` FEM, 868 MHz).
+Boards: 2x Heltec WiFi LoRa 32 V4R8 (`heltec_wifi_lora_32_v4_r8`, `ESP32-S3R8` rev v0.2, `16MB` QIO Flash, `8MB` OPI PSRAM, `SX1262` + `KCT8103L` FEM, 868 MHz).
 Firmware: `ob-heltec-0.1` (`BridgeWindows-v4/agents/esp32-ob/heltec_v4/`, ESP-IDF 5.5.6).
 Transport security: OpenBridge `v5 sealed` (`require_sealed=True`, `v5_selftest=0`).
-Test harness: `dev/heltec_live_smoke.py`.
+Test harnesses: `dev/heltec_live_smoke.py` (Runs A–B), `dev/heltec_dual_ota_smoke.py` (Run C).
 
 ## 1. Run A — USB-Serial-JTAG (`COM13` via `serial_gateway.py`, `require_sealed=True`)
 
@@ -33,7 +33,24 @@ With `serial_gateway.py` stopped, the board connected directly over LAN Wi-Fi ST
 | Clean RF restore (`eu868_default`) | Restored `freq_hz=868000000`, `sf=7`, `bw_khz=125`, `cr=5`, `sync_mode="private"`, `sync_word_hex="0x1424"`; `device_errors=0`, `chip_status=82` |
 | Disallowed RPC refusal | `exec.run` refused client-side (`BridgeUnavailable`) before sending over wire |
 
+## 3. Run C — Dual-Node Bidirectional OTA LoRa RX/TX & Meshtastic EU868 LongFast RF Proof (`dev/heltec_dual_ota_smoke.py`)
+
+Two physical Heltec WiFi LoRa 32 V4R8 boards running `ob-heltec-0.1` (`ESP32-S3R8` + `SX1262` + `KCT8103L` FEM) operated simultaneously under `dev/heltec_dual_ota_smoke.py`:
+- **Node A:** Wi-Fi STA TCP `v5 sealed` over LAN port `9876` (`vbat_mv=3689`).
+- **Node B:** USB-Serial-JTAG `COM14` `v5 sealed` via `serial_gateway.py` on port `9877` (`vbat_mv=3694`).
+
+| Phase / Check | Result |
+|---|---|
+| **Phase 1 — EU868 Default Config** | `868.0 MHz`, `SF7`, `BW125`, `CR5`, `sync_mode="private"` (`0x1424`), `sx_power_dbm=2` |
+| **Phase 1 — Node A -> Node B OTA** | Payload `OpenBridge-OTA-A2B` (`18 bytes`, TX `69 ms`); received OTA via `lora.poll` with `rssi_dbm=-75`, `snr_x4=47` (`+11.75 dB`), exact payload match, `crc_err_count=0` |
+| **Phase 1 — Node B -> Node A OTA** | Payload `OpenBridge-OTA-B2A` (`18 bytes`, TX `69 ms`); received OTA via `lora.poll` with `rssi_dbm=-75`, `snr_x4=49` (`+12.25 dB`), exact payload match, `crc_err_count=0` |
+| **Phase 2 — Meshtastic EU868 LongFast Config** | `869.525 MHz`, `SF11`, `BW250`, `CR5`, `sync_mode="meshtastic"` (`0x24B4`), `sx_power_dbm=2` |
+| **Phase 2 — Node A -> Node B Meshtastic OTA** | `build_meshtastic_header` (16B) + `OB-MESH-OTA-A2B` (`31 bytes`, TX `429 ms`); received OTA via `lora.poll` with `rssi_dbm=-75`, `snr_x4=22` (`+5.5 dB`), parsed cleanly via `parse_meshtastic_header` (`dest=0xFFFFFFFF`, `packet_id=0xCAFE0001`, `hop_limit=3`, `want_ack=True`, `channel_hash=8`) |
+| **Phase 2 — Node B -> Node A Meshtastic OTA** | `build_meshtastic_header` (16B) + `OB-MESH-OTA-B2A` (`31 bytes`, TX `429 ms`); received OTA via `lora.poll` with `rssi_dbm=-73`, `snr_x4=24` (`+6.0 dB`), parsed cleanly via `parse_meshtastic_header` (`packet_id=0xCAFE0002`, `want_ack=False`, `channel_hash=8`) |
+| **Final RF Diagnostics (`lora.diag`) — Node A** | `tx_count=4`, `rx_count=2`, `crc_err_count=0`, `device_errors=0`, `chip_status=84`; clean restore to `eu868_default` |
+| **Final RF Diagnostics (`lora.diag`) — Node B** | `tx_count=2`, `rx_count=2`, `crc_err_count=0`, `device_errors=0`, `chip_status=82`; clean restore to `eu868_default` |
+
 ## Pending & Notes
 
-- **Day 2 UTC real-hardware run (pending):** Per [VERIFIED.md](../partners/VERIFIED.md), the `Verified by OpenBridge` badge requires real-hardware runs across at least 2 distinct UTC days. Day 1 (`2026-12-09`) is recorded above; Day 2 is pending.
-- **Over-the-air LoRa RX & multi-node Meshtastic mesh (pending 2nd 868 MHz node):** Single-board TX, RF preset verification, and `lora.poll` RPC handling are verified on real silicon; live over-the-air RX and multi-node Meshtastic mesh tests await a second 868 MHz node.
+- **Day 2 UTC real-hardware run (pending):** Per [VERIFIED.md](../partners/VERIFIED.md), the `Verified by OpenBridge` badge requires at least 3 `VERIFIED` real-hardware runs across at least 2 distinct UTC days. Runs A, B, and C are all recorded on Day 1 (`2026-12-09`, 1 UTC day); a Day 2 distinct-UTC-day run remains pending before displaying the green badge.
+- **Third-party stock Meshtastic Protobuf/AES-CTR firmware interop (pending):** Dual-node over-the-air LoRa RX/TX and Meshtastic EU868 LongFast RF preset + 16-byte OTA header framing are now verified between two Heltec V4R8 boards running `ob-heltec-0.1`; full Protobuf + AES-CTR mesh payload interoperability with a third-party node running stock Meshtastic firmware remains next.
