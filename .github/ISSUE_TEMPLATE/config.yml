@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/toskaman/openbridge/security/policy
+    about: Read the security policy and report privately. Do not open a public issue.
+  - name: Support and troubleshooting
+    url: https://github.com/toskaman/openbridge/blob/main/docs/SUPPORT.md
+    about: Read the support policy and the available help channels before opening an issue.
