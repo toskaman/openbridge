@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 from src.adapters import tuya_local as t
 from src.fabric.discovery import ingest_tuya
@@ -36,6 +37,17 @@ class StatusDev:
     def set_value(self, dp, v): self.sets.append((dp, v))
 
 
+class ProfileDev:
+    """A mutable fake device for a profile that uses different DP numbers."""
+    def __init__(self, dps):
+        self.dps, self.sets = dict(dps), []
+    def set_socketTimeout(self, s): pass
+    def set_socketRetryLimit(self, n): pass
+    def status(self): return {'dps': dict(self.dps)}
+    def set_value(self, dp, v):
+        self.sets.append((dp, v)); self.dps[str(dp)] = v
+
+
 def vac():
     FakeDev.dps = {'5': 'charging', '6': 87, '14': 'strong', '104': 'vol_normal', '7': 90}; FakeDev.sets = []
     v = t.TuyaVacuum(LINK, device_factory=FakeDev); t._sleep = lambda s: None
@@ -50,10 +62,133 @@ class Tuya(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / 'tuya.json'
             self.assertIsNone(t.owner_link(p))
-            p.write_text(json.dumps(LINK), encoding='utf-8'); self.assertEqual(t.owner_link(p)['ip'], '192.168.1.25')
+            p.write_text(json.dumps(LINK), encoding='utf-8')
+            legacy = t.owner_link(p)
+            self.assertEqual(legacy['ip'], '192.168.1.25')
+            self.assertEqual(legacy['profile'], 'tuya-vacuum-v1')
+            self.assertNotIn('schema', legacy)
+            p.write_text(json.dumps(dict(LINK, schema=2, profile='tuya-vacuum-v1')), encoding='utf-8')
+            selected = t.owner_link(p)
+            self.assertEqual((selected['schema'], selected['profile']), (2, 'tuya-vacuum-v1'))
             p.write_text(json.dumps(dict(LINK, local_key='short')), encoding='utf-8'); self.assertIsNone(t.owner_link(p))
         with self.assertRaises(t.TuyaBlocked):
             t.TuyaVacuum(None)
+
+    def test_legacy_link_uses_v1_profile(self):
+        v = t.TuyaVacuum(LINK, device_factory=FakeDev)
+        self.assertEqual(v.profile_id, 'tuya-vacuum-v1')
+        self.assertIs(v.profile, t.PROFILES['tuya-vacuum-v1'])
+
+    def test_schema_2_known_profile_is_selected(self):
+        link = dict(LINK, schema=2, profile='tuya-vacuum-v1')
+        v = t.TuyaVacuum(link, device_factory=FakeDev)
+        self.assertEqual(v.profile_id, 'tuya-vacuum-v1')
+        self.assertEqual({f['name'] for f in v.facts()}, {'battery_level', 'main_brush_life', 'suction', 'volume', 'vacuum_status'})
+
+    def test_schema_2_missing_profile_is_rejected(self):
+        for link in (dict(LINK, schema=2), dict(LINK, schema=2, profile=None), dict(LINK, schema=2, profile='')):
+            with self.subTest(link=link):
+                with self.assertRaises(t.TuyaBlocked) as e:
+                    t.TuyaVacuum(link, device_factory=FakeDev)
+                self.assertIn('profile', str(e.exception).lower())
+
+    def test_schema_2_unknown_profile_is_rejected(self):
+        link = dict(LINK, schema=2, profile='not-a-real-profile')
+        with self.assertRaises(t.TuyaBlocked) as e:
+            t.TuyaVacuum(link, device_factory=FakeDev)
+        self.assertIn('Unknown Tuya profile', str(e.exception))
+
+    def test_incomplete_profile_is_rejected(self):
+        incomplete = dict(t.PROFILES['tuya-vacuum-v1'])
+        del incomplete['commands']
+        with mock.patch.dict(t.PROFILES, {'incomplete': incomplete}):
+            with self.assertRaises(t.TuyaBlocked) as e:
+                t.TuyaVacuum(dict(LINK, schema=2, profile='incomplete'), device_factory=FakeDev)
+        self.assertIn('incomplete', str(e.exception))
+
+    def test_mismatched_profile_absent_setting_or_command_is_rejected(self):
+        empty = {'read': {}, 'units': {}, 'writable': {}, 'commands': {}, 'expect_status': {}, 'busy': ()}
+        FakeDev.sets = []
+        with mock.patch.dict(t.PROFILES, {'test-empty': empty}):
+            v = t.TuyaVacuum(dict(LINK, schema=2, profile='test-empty'), device_factory=FakeDev)
+            with self.assertRaises(t.TuyaBlocked):
+                v.set_reversible('suction', 'gentle')
+            with self.assertRaises(t.TuyaBlocked):
+                t.command(v, 'start')
+        self.assertEqual(FakeDev.sets, [])
+
+    def test_non_numeric_dp_is_rejected_before_selection(self):
+        for section in ('read', 'writable', 'commands'):
+            malformed = dict(t.PROFILES['tuya-vacuum-v1'])
+            malformed[section] = dict(malformed[section])
+            if section == 'read':
+                malformed[section]['x'] = 'battery_level'
+            elif section == 'writable':
+                malformed[section]['suction'] = ('x', ('gentle',))
+            else:
+                malformed[section]['start'] = ('x', (True,))
+            with self.subTest(section=section), mock.patch.dict(t.PROFILES, {'bad-dp': malformed}):
+                with self.assertRaises(t.TuyaBlocked) as e:
+                    t.TuyaVacuum(dict(LINK, schema=2, profile='bad-dp'), device_factory=FakeDev)
+                self.assertIn('malformed', str(e.exception))
+
+    def test_malformed_profile_allowlist_is_rejected_before_selection(self):
+        malformed = dict(t.PROFILES['tuya-vacuum-v1'])
+        malformed['writable'] = {'suction': ('14',)}
+        with mock.patch.dict(t.PROFILES, {'malformed': malformed}):
+            with self.assertRaises(t.TuyaBlocked) as e:
+                t.TuyaVacuum(dict(LINK, schema=2, profile='malformed'), device_factory=FakeDev)
+        self.assertIn('malformed', str(e.exception))
+
+    def test_profile_without_status_dp_is_rejected_before_action(self):
+        profile = dict(t.PROFILES['tuya-vacuum-v1'])
+        profile['read'] = {dp: name for dp, name in profile['read'].items() if name != 'vacuum_status'}
+        FakeDev.sets = []
+        with mock.patch.dict(t.PROFILES, {'no-status': profile}):
+            v = t.TuyaVacuum(dict(LINK, schema=2, profile='no-status'), device_factory=FakeDev)
+            with self.assertRaises(t.TuyaBlocked):
+                v.set_reversible('suction', 'gentle')
+            with self.assertRaises(t.TuyaBlocked):
+                t.command(v, 'start')
+        self.assertEqual(FakeDev.sets, [])
+
+    def test_profile_dps_drive_status_verification_and_move_stop(self):
+        profile = {
+            'read': {'1': 'vacuum_status', '10': 'suction'},
+            'units': {},
+            'writable': {'suction': ('10', ('gentle', 'normal', 'strong'))},
+            'commands': {
+                'start': ('9', (True,)),
+                'dock': ('7', ('chargego',)),
+                'move': ('8', ('forward', 'backward', 'turn_left', 'turn_right', 'stop')),
+            },
+            'expect_status': {'start': None, 'dock': ('docked',)},
+            'busy': ('cleaning',),
+        }
+        dev = ProfileDev({'1': 'cleaning', '10': 'strong'})
+        t._sleep = lambda seconds: None
+        with mock.patch.dict(t.PROFILES, {'alternate': profile}):
+            v = t.TuyaVacuum(dict(LINK, schema=2, profile='alternate'), device_factory=lambda: dev)
+            with self.assertRaises(t.TuyaBlocked):
+                v.set_reversible('suction', 'gentle')
+            self.assertEqual(dev.sets, [])              # status DP 1 says busy; no fixed DP 5
+
+            dev.dps['1'] = 'charging'
+            changed = v.set_reversible('suction', 'gentle')
+            self.assertEqual((changed['before'], changed['after']), ('strong', 'gentle'))
+            self.assertEqual(dev.sets, [(10, 'gentle')])
+
+            self.assertTrue(t.command(v, 'start')['verified'])   # DP 9 is the start DP
+            self.assertEqual(dev.sets[-1], (9, True))
+
+            dev.dps['1'] = 'docked'
+            self.assertTrue(t.command(v, 'dock')['verified'])     # profile status is DP 1
+            self.assertEqual(dev.sets[-1], (7, 'chargego'))
+
+            dev.dps['1'] = 'charging'
+            moved = t.command(v, 'move', 'forward', move_s=0.2)
+            self.assertEqual(dev.sets[-2:], [(8, 'forward'), (8, 'stop')])
+            self.assertTrue(moved['auto_stopped'])
 
     def _assert_invalid_key_message(self, message):
         for part in ('dev.tuya_link', '--config', '--no-cloud', 'restart OpenBridge', 'TROUBLESHOOTING'):
@@ -139,6 +274,14 @@ class Tuya(unittest.TestCase):
         v._before['suction'] = 'strong'
         with self.assertRaises(t.TuyaInvalidKey):
             v.undo('suction')
+        self.assertEqual(dev.sets, [])
+
+    def test_missing_reversible_dp_blocks_before_write(self):
+        dev = StatusDev({'dps': {'5': 'charging', '6': 87}})
+        v = t.TuyaVacuum(LINK, device_factory=lambda: dev)
+        with self.assertRaises(t.TuyaBlocked) as e:
+            v.set_reversible('suction', 'gentle')
+        self.assertIn('not reported', str(e.exception))
         self.assertEqual(dev.sets, [])
 
     def test_facts_and_reversible_setting(self):

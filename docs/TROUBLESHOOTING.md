@@ -125,7 +125,8 @@ model, see [TUYA_LOCAL.md](TUYA_LOCAL.md).
 1. Find the device's 16-character local key in your own Tuya IoT project.
    Keep the config file private and out of Git: it will contain the local key.
 2. Update the link without the cloud:
-   - preferred: put `local_key` in the config, then run
+   - preferred: put `local_key` and a supported `profile` id (for example
+     `tuya-vacuum-v1`) in the config, then run
      `python -m dev.tuya_link --config "<config>.json" --no-cloud`;
    - or pass it directly:
      `python -m dev.tuya_link --config "<config>.json" --local-key "<16-character key>"`

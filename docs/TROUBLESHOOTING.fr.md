@@ -128,7 +128,8 @@ carte complète des DP et la procédure pour un modèle inconnu, voir
    projet Tuya IoT. Gardez le fichier de configuration privé et hors de Git :
    il contiendra la clé locale.
 2. Mettez le lien à jour sans le cloud :
-   - préférez ajouter `local_key` au fichier de configuration, puis lancez
+   - préférez ajouter `local_key` et un identifiant `profile` pris en charge
+     (par exemple `tuya-vacuum-v1`) au fichier de configuration, puis lancez
      `python -m dev.tuya_link --config "<config>.json" --no-cloud` ;
    - ou passez-la directement :
      `python -m dev.tuya_link --config "<config>.json" --local-key "<clé de 16 caractères>"`

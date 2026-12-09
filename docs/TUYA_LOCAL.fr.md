@@ -23,13 +23,20 @@ DP et le type de valeur viennent du firmware de l’appareil. Ce n’est pas un
 standard Tuya global : le DP 14 peut désigner l’aspiration sur un robot et autre
 chose sur un autre modèle. Ne mappez jamais un DP d’après son seul numéro.
 
-L’adaptateur possède actuellement un seul profil global fixe. Il utilise
-`device_id`, `ip`, `local_key` et `version` du fichier de liaison du
-propriétaire ; il n’utilise ni modèle ni identifiant produit. Le fichier de
-liaison peut aussi contenir une chaîne `source`, mais l’adaptateur l’ignore. Il
-n’existe pas de sélecteur de profil par modèle.
+L’adaptateur utilise `device_id`, `ip`, `local_key` et `version` du fichier de
+liaison du propriétaire. Un lien `schema: 2` contient aussi un identifiant
+`profile` obligatoire, et l’adaptateur sélectionne ce profil. Il ne découvre ni
+modèle ni identifiant produit. Le fichier de liaison peut aussi contenir une
+chaîne `source`, mais l’adaptateur l’ignore.
+
+Les anciens liens sans `schema` utilisent `tuya-vacuum-v1`. Un lien `schema: 2`
+dont le profil est absent, inconnu ou incomplet est refusé avant tout appel à
+l’appareil. Un réglage ou une commande absent du profil choisi est aussi refusé.
 
 ## Profil DP actuel
+
+Le profil fourni est `tuya-vacuum-v1` ; un lien `schema: 2` peut le choisir par
+son identifiant.
 
 `facts()` renvoie uniquement les DP que le robot déclare. Un DP absent est omis
 du résultat ; ce n’est pas une erreur de lecture. Les unités ci-dessous sont
@@ -109,12 +116,14 @@ non vérifiée, jamais comme une action physique réussie.
 
 ### Ce que le profil ne couvre pas
 
-- Il ne découvre ni modèle ni identifiant produit.
-- Il ne fournit pas de carte séparée pour chaque modèle.
+- Il ne découvre ni modèle ni identifiant produit. Le lien doit nommer un
+  profil.
+- Il fournit un seul profil, `tuya-vacuum-v1` ; il ne fournit pas de carte
+  séparée pour un autre modèle.
 - Il ne prend pas en charge les appareils Tuya génériques, le contrôle Cloud,
   les écritures de DP brutes ou les DP inconnus.
-- `facts()` masque les DP hors de `READ_DPS` ; un DP inconnu n’est visible que
-  dans un dump `status()` brut.
+- `facts()` masque les DP hors du `read` du profil choisi ; un DP inconnu n’est
+  visible que dans un dump `status()` brut.
 - Il couvre uniquement la catégorie `vacuum`.
 
 ## Compatibilité et preuves
@@ -165,9 +174,11 @@ Prérequis :
 1. Installez la dépendance facultative : `pip install -r requirements-optional.txt`
    (ou installez `tinytuya==1.20.0`).
 2. Liez d’abord le robot avec
-   `python -m dev.tuya_link --config "<config>.json" --no-cloud`. Le fichier de
-   liaison est hors du dépôt et contient la clé locale. Si vous utilisez le cloud
-   Tuya, retirez `--no-cloud`. Pour une erreur de clé ou de protocole, voir
+   `python -m dev.tuya_link --config "<config>.json" --no-cloud`. La config doit
+   contenir un identifiant `profile` pris en charge, par exemple
+   `"profile": "tuya-vacuum-v1"`. Le fichier de liaison est hors du dépôt et
+   contient la clé locale. Si vous utilisez le cloud Tuya, retirez `--no-cloud`.
+   Pour une erreur de clé ou de protocole, voir
    [Dépannage](TROUBLESHOOTING.fr.md).
 
 Lancez ceci depuis la racine du dépôt. Le code lit seulement l’état ; il
@@ -180,7 +191,7 @@ import tinytuya
 
 link = owner_link()
 if not link:
-    raise SystemExit("No linked Tuya device; run python -m dev.tuya_link --config <config>.json first")
+    raise SystemExit("No linked Tuya device; run python -m dev.tuya_link --config <config>.json --no-cloud first")
 
 dev = tinytuya.Device(
     link["device_id"],
@@ -219,61 +230,58 @@ Utilisez le dump brut, et non `facts()`, pour inspecter un modèle inconnu :
 ## Ajouter un modèle inconnu
 
 Un dump réussi est une preuve pour un appareil. Ce n’est pas la preuve qu’un
-modèle est pris en charge. L’adaptateur actuel a un seul profil global et aucun
-sélecteur de modèle ; une carte de DP différente ne peut donc pas être ajoutée
-sans risque aux tables existantes.
+modèle est pris en charge. L’adaptateur choisit un profil dans le lien, et seul
+`tuya-vacuum-v1` est fourni. Une seconde carte de DP doit être ajoutée comme
+nouveau profil, sans être fusionnée dans les tables existantes.
 
 ### Décider si le profil actuel suffit
 
 | Résultat du dump | Action |
 |---|---|
-| Chaque DP utilisé par OpenBridge a le même numéro, type, orthographe d’énumération et sens, et les faits en lecture fonctionnent | Testez d’abord la lecture. Le profil fixe peut fonctionner pour ce modèle. |
-| Un DP diffère, ou le modèle a besoin d’un DP hors de la carte | Arrêtez. Ne l’ajoutez pas à la carte globale. Ajoutez d’abord un sélecteur de profil. |
-| Deux modèles utilisent le même numéro de DP pour des fonctions différentes | Arrêtez. Une modification globale corromprait un modèle. Ajoutez d’abord un sélecteur de profil. |
-| Le propriétaire remplace le seul modèle pris en charge | Traitez-le comme un changement de profil unique, avec tests et preuves. Ne gardez pas deux modèles sur la carte globale. |
+| Chaque DP utilisé par OpenBridge a le même numéro, type, orthographe d’énumération et sens, et les faits en lecture fonctionnent | Testez d’abord la lecture. Le profil choisi peut fonctionner pour ce modèle. |
+| Un DP diffère, ou le modèle a besoin d’un DP hors de la carte | Arrêtez. Ne l’ajoutez pas à la carte globale. Ajoutez un nouveau profil. |
+| Deux modèles utilisent le même numéro de DP pour des fonctions différentes | Arrêtez. Une modification globale corromprait un modèle. Ajoutez un nouveau profil. |
+| Le propriétaire remplace le seul modèle pris en charge | Traitez-le comme un changement de profil, avec tests et preuves. N’écrasez pas `tuya-vacuum-v1`. |
 
-### Ajouter d’abord le sélecteur de profil (si nécessaire)
+### Sélection du profil
 
-Le fichier de liaison n’a pas de champ modèle ou produit. Un sélecteur sûr doit :
-
-1. stocker un identifiant de modèle ou de produit dans le lien, ou lire un
-   identifiant stable ;
-2. choisir le profil à partir de cet identifiant ;
-3. garder des cartes séparées pour chaque modèle ;
-4. refuser un modèle inconnu ou incompatible au lieu d’appliquer la mauvaise
-   carte.
-
-Ne fusionnez pas une seconde carte de DP dans `READ_DPS`, `WRITABLE` ou
-`COMMANDS` tant que ce sélecteur n’existe pas.
-
-Un contrat sûr pour ce dépôt est :
+Le sélecteur est en place :
 
 - Les nouveaux liens écrivent `schema: 2` et un identifiant `profile`
-  obligatoire. `dev.tuya_link` refuse d’écrire un lien sans les deux. Les anciens
-  liens n’ont pas de `schema` ; `owner_link()` les mappe vers `tuya-vacuum-v1`
-  comme chemin `legacy` explicite.
+  obligatoire. `dev.tuya_link` refuse d’écrire un lien dont le profil est absent
+  ou inconnu. Les anciens liens n’ont pas de `schema` ; `owner_link()` les mappe
+  vers `tuya-vacuum-v1` comme chemin `legacy` explicite.
 - `PROFILES` associe chaque identifiant de profil à `read`, `units`, `writable`,
-  `commands`, `expect_status` et `busy`. Déplacez les constantes actuelles dans
+  `commands`, `expect_status` et `busy`. Les constantes actuelles sont sous
   `tuya-vacuum-v1` sans changement.
 - `TuyaVacuum.__init__` sélectionne `PROFILES[link["profile"]]` et lève
-  `TuyaBlocked` si le profil d’un lien `schema: 2` est absent ou inconnu.
-  `facts`, `set_reversible`, `undo` et `command` utilisent `self.profile` ;
-  `command(vac, ...)` ne doit pas lire les globales du module.
-- Ajoutez des tests pour un lien legacy, un profil connu, un profil absent et un
-  profil inconnu, ainsi qu’un réglage ou une commande absent du profil choisi.
-  Un lien legacy doit conserver le comportement actuel. Ajoutez seulement
-  ensuite le second profil.
+  `TuyaBlocked` si le profil d’un lien `schema: 2` est absent, inconnu ou
+  incomplet. `facts`, `set_reversible`, `undo` et `command` utilisent
+  `self.profile` ; `command(vac, ...)` ne lit pas les globales du module.
+- Un réglage ou une commande absent du profil choisi est refusé avec
+  `TuyaBlocked` avant toute écriture.
+- Les tests couvrent un lien legacy, un profil connu, un profil absent, un
+  profil inconnu, un profil incomplet et un réglage ou une commande absent du
+  profil choisi. Un lien legacy conserve le comportement actuel.
+
+Un lien `schema: 2` est fermé par défaut : l’adaptateur ne revient jamais à
+`tuya-vacuum-v1` quand son profil est absent ou inconnu. Le lien ne stocke que
+l’identifiant du profil ; l’adaptateur ne peut donc pas prouver qu’un profil
+connu correspond au modèle physique. Le propriétaire doit choisir le profil
+mesuré pour ce modèle. Un profil dont la carte n’a pas le réglage, la commande
+ou le DP d’état requis est refusé avant toute écriture. Pour ajouter un autre
+modèle, ajoutez un nouveau profil ; ne fusionnez pas sa carte dans v1.
 
 ### Étendre un profil
 
 Après l’ajout du sélecteur, étendez le nouveau profil :
 
-1. ajoutez les DP en lecture à son `READ_DPS` et les unités à `UNITS` ;
+1. ajoutez les DP en lecture à son `read` et les unités à son `units` ;
 2. ajoutez un réglage réversible seulement si la relecture est exacte et les
-   valeurs autorisées connues ; ajoutez-le à `WRITABLE` ;
+   valeurs autorisées connues ; ajoutez-le à son `writable` ;
 3. ajoutez une commande typée seulement après avoir établi son sens ; ajoutez-la
-   à `COMMANDS` et une attente à `EXPECT_STATUS` si l’appareil renvoie un état
-   durable ;
+   à son `commands` et une attente à son `expect_status` si l’appareil renvoie un
+   état durable ;
 4. n’ajoutez aucun chemin d’écriture de DP brute.
 
 Ajoutez des tests avec de faux états pour un DP réversible présent et absent, un
@@ -300,6 +308,8 @@ Lancez les tests ciblés et les contrôles de documentation :
 
 ```sh
 python -m unittest tests.fabric.test_tuya_local -v
+python -m unittest tests.unit.test_tuya_link -v
+python -m unittest tests.unit.test_tuya_local_docs -v
 python -m dev.check_docs
 python -m unittest tests.unit.test_docs_bilingual -v
 ```

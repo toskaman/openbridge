@@ -122,11 +122,11 @@ Documentation : [index français](docs/README.fr.md), [démarrage rapide](docs/Q
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-09 04:48` **Tuya local : sélecteur de profil schema 2.** Les nouveaux liens stockent `schema: 2` et un profil obligatoire ; les anciens liens gardent `tuya-vacuum-v1`, et les profils inconnus ou incomplets sont refusés avant tout appel à l'appareil. [Guide](docs/TUYA_LOCAL.fr.md)
 - `2026-12-09 04:31` **Tuya local : InvalidKey indique comment relier à nouveau en local.** Une clé ou une version du protocole refusée lève désormais `TuyaInvalidKey` avec la commande de reliaison `--no-cloud`, le redémarrage et les étapes de redécouverte. [Dépannage](docs/TROUBLESHOOTING.fr.md)
 - `2026-12-08 23:10` **Tuya local : profil DP et guide pour un modèle inconnu.** Documente la carte DP fixe en lecture/écriture, la procédure sûre de dump `status()` et les limites de compatibilité pour un nouveau modèle de robot. [Guide](docs/TUYA_LOCAL.fr.md)
 - `2026-12-08 22:00` **README : cinq mises à jour récentes, l’historique complet dans le CHANGELOG.** Le README ne garde que les cinq entrées les plus récentes ; les anciennes mises à jour restent dans [CHANGELOG.md](CHANGELOG.md).
 - `2026-12-08 18:30` **Nouvelle page d'accueil : trois façons de lancer OpenBridge, et 49 entrées vérifiées.** La page compare désormais la simulation, l'édition démo en une commande et l'édition complète depuis les sources, avec le chiffre public aligné sur le registre : **49 entrées vérifiées** — **39 en matériel réel**, **7 en VM**, **3 en émulateurs officiels**. [Site](https://toskaman.github.io/openbridge/) · [Registre](docs/DEVICE_EVIDENCE.json)
-- `2026-12-08 14:35` **Tests d'intégration du cycle de soak : échecs bornés et nettoyage réel de l'arbre.** `run_cycle` est désormais une fonction de module couverte par sept tests d'intégration pour l'horodatage avant `Popen`, les erreurs de sortie et hors timeout, le chemin de timeout 124, l'échec de `Popen` et un vrai arbre parent/petit-enfant qui doit s'arrêter avant le retour du cycle ; aucun soak de 9 heures n'est lancé. [Runner](scripts/verify/nightly_soak.py) · [Tests](tests/integration/test_nightly_soak_cycle.py)
 
 <!-- whatsnew:end -->
 

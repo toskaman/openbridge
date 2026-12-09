@@ -11,6 +11,10 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
+
+from dev import tuya_link
+from src.adapters import tuya_local as t
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -61,6 +65,7 @@ class TuyaLinkTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def write_config(self, name, data):
+        data = {'profile': 'tuya-vacuum-v1', **data}
         path = self.root / name
         path.write_text(json.dumps(data), encoding='utf-8')
         return path
@@ -92,7 +97,9 @@ class TuyaLinkTests(unittest.TestCase):
         result = self.run_link(config, '--local-key', '0123456789abcdef')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         data = self.linked()
-        self.assertEqual(set(data), {'device_id', 'ip', 'local_key', 'version', 'source'})
+        self.assertEqual(set(data), {'schema', 'profile', 'device_id', 'ip', 'local_key', 'version', 'source'})
+        self.assertEqual(data['schema'], 2)
+        self.assertEqual(data['profile'], 'tuya-vacuum-v1')
         self.assertEqual(data['device_id'], 'dev-1')
         self.assertEqual(data['ip'], '127.0.0.1')
         self.assertEqual(data['local_key'], '0123456789abcdef')
@@ -121,6 +128,38 @@ class TuyaLinkTests(unittest.TestCase):
         output = result.stdout + result.stderr
         self.assertIn('--local-key', output)
         self.assertIn('--no-cloud', output)
+        self.assertFalse((self.local / 'OpenBridge' / 'tuya.json').exists())
+
+    def test_missing_profile_is_rejected_before_writing(self):
+        config = self.write_config('no-profile.json', {
+            'device_id': 'dev-15', 'ip_address': '127.0.0.15', 'local_key': '1234509876543210', 'profile': None})
+        result = self.run_link(config, '--no-cloud', '--no-verify')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('profile', result.stdout + result.stderr)
+        self.assertFalse((self.local / 'OpenBridge' / 'tuya.json').exists())
+
+    def test_unknown_profile_is_rejected_before_writing(self):
+        config = self.write_config('unknown-profile.json', {
+            'device_id': 'dev-16', 'ip_address': '127.0.0.16', 'local_key': '1234509876543211',
+            'profile': 'not-a-real-profile'})
+        result = self.run_link(config, '--no-cloud', '--no-verify')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Unknown profile', result.stdout + result.stderr)
+        self.assertFalse((self.local / 'OpenBridge' / 'tuya.json').exists())
+
+    def test_incomplete_registered_profile_is_rejected_before_writing(self):
+        config = self.write_config('incomplete-profile.json', {
+            'device_id': 'dev-17', 'ip_address': '127.0.0.17', 'local_key': '1234509876543212',
+            'profile': 'incomplete'})
+        incomplete = dict(t.PROFILES['tuya-vacuum-v1'])
+        del incomplete['commands']
+        with mock.patch.dict(t.PROFILES, {'incomplete': incomplete}), \
+                mock.patch.dict(os.environ, {'LOCALAPPDATA': str(self.local)}), \
+                mock.patch.object(sys, 'argv', ['dev.tuya_link', '--config', str(config),
+                                               '--no-cloud', '--no-verify']):
+            with self.assertRaises(SystemExit) as caught:
+                tuya_link.main()
+        self.assertIn('incomplete', str(caught.exception))
         self.assertFalse((self.local / 'OpenBridge' / 'tuya.json').exists())
 
     def test_short_local_key_is_rejected_before_writing(self):

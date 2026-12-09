@@ -6,6 +6,7 @@ The newest changes first. Planned work is in the [roadmap](ROADMAP.md).
 
 ## Unreleased
 
+- 🧭 **Tuya local: schema-2 profile selector.** New links store schema 2 and a required profile; legacy links keep `tuya-vacuum-v1`, and unknown or incomplete profiles are refused before any device call. The focused tests cover legacy, known, missing, unknown and incomplete profiles, plus a missing setting or command. [Guide](docs/TUYA_LOCAL.md) · [Tests](tests/fabric/test_tuya_local.py)
 - 🔑 **Tuya local: InvalidKey now gives the local re-link steps.** A rejected local key or protocol version (`Err 904/914`, `InvalidKey`) now raises `TuyaInvalidKey` with a short message that says to run `python -m dev.tuya_link --config <config>.json --no-cloud`, restart OpenBridge and rediscover. Discovery and `read_facts` show the same remedy, and the local key is never echoed. [Troubleshooting](docs/TROUBLESHOOTING.md) · [Tests](tests/fabric/test_tuya_local.py)
 - 🤖 **Tuya local: current DP profile and unknown-model guide.** The new bilingual guide lists the fixed read/write DP map, the safe `status()` dump procedure, the profile-selector design and test path for a new model, and the compatibility limits; a new test keeps the DP tables aligned with the adapter. [Guide](docs/TUYA_LOCAL.md) · [FR](docs/TUYA_LOCAL.fr.md)
 - 📰 **README keeps only the five newest "What's new" entries; older history stays in this CHANGELOG.** Removed the collapsible "Older updates" block from both language versions.

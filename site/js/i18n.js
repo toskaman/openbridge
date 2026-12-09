@@ -313,7 +313,7 @@
     'tuya.dump.k': 'Capture', 'tuya.dump.h': 'Un dump status() sûr.',
     'tuya.dump.p': 'Installez la dépendance, liez le robot une fois, puis lancez ce script depuis la racine du dépôt. Il lit seulement l’état et n’appelle jamais set_value().',
     'tuya.dump.s1': 'Installez <code>tinytuya==1.20.0</code> avec <code>python -m pip install -r requirements-optional.txt</code>.',
-    'tuya.dump.s2': 'Liez le robot avec <code>python -m dev.tuya_link --config &lt;config&gt;.json --no-cloud</code>. Le fichier de lien est hors du dépôt et contient la clé locale. Si vous utilisez le cloud Tuya, retirez <code>--no-cloud</code>.',
+    'tuya.dump.s2': 'Liez le robot avec <code>python -m dev.tuya_link --config &lt;config&gt;.json --no-cloud</code>. La config doit nommer un <code>profile</code> pris en charge, par exemple <code>"profile": "tuya-vacuum-v1"</code>. Le fichier de lien est hors du dépôt et contient la clé locale. Si vous utilisez le cloud Tuya, retirez <code>--no-cloud</code>.',
     'tuya.dump.s3': 'Lancez le script. Il imprime seulement <code>dps</code>, <code>Err</code> et <code>Error</code>.',
     'tuya.dump.caption': 'Dump en lecture seule, depuis la racine du dépôt.',
     'tuya.dump.safety': 'Ne montrez jamais la clé locale, l’identifiant de l’appareil ou le fichier <code>tuya.json</code> complet. Retirez les identifiants et les charges utiles inutiles avant de partager un dump.',

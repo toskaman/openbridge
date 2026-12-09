@@ -189,7 +189,7 @@
       <div>
         <ol class="tuya-steps">
           <li data-i18n="tuya.dump.s1">Install <code>tinytuya==1.20.0</code> with <code>python -m pip install -r requirements-optional.txt</code>.</li>
-          <li data-i18n="tuya.dump.s2">Link the robot with <code>python -m dev.tuya_link --config &lt;config&gt;.json --no-cloud</code>. The link file is outside the repository and holds the local key. If you use the Tuya cloud, omit <code>--no-cloud</code>.</li>
+          <li data-i18n="tuya.dump.s2">Link the robot with <code>python -m dev.tuya_link --config &lt;config&gt;.json --no-cloud</code>. The config must name a supported <code>profile</code>, for example <code>"profile": "tuya-vacuum-v1"</code>. The link file is outside the repository and holds the local key. If you use the Tuya cloud, omit <code>--no-cloud</code>.</li>
           <li data-i18n="tuya.dump.s3">Run the script. It prints only <code>dps</code>, <code>Err</code> and <code>Error</code>.</li>
         </ol>
         <p class="note" data-i18n="tuya.dump.safety">Never print the local key, the device ID or the full tuya.json file. Remove identifiers and unneeded payloads before you share a dump.</p>
@@ -203,7 +203,7 @@ import tinytuya
 
 link = owner_link()
 if not link:
-    raise SystemExit("No linked Tuya device; run python -m dev.tuya_link --config &lt;config&gt;.json first")
+    raise SystemExit("No linked Tuya device; run python -m dev.tuya_link --config &lt;config&gt;.json --no-cloud first")
 
 dev = tinytuya.Device(
     link["device_id"],

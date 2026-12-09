@@ -20,12 +20,18 @@ come from the device firmware. They are not a global Tuya standard: DP 14 can
 mean suction on one robot and something else on another model. Never map a DP
 by number alone.
 
-The adapter currently has one fixed, global profile. The adapter uses
-`device_id`, `ip`, `local_key` and `version` from the owner link; it does not use
-a model or product ID. The link file can also record a `source` string, but the
-adapter ignores it. There is no per-model profile selector.
+The adapter uses `device_id`, `ip`, `local_key` and `version` from the owner
+link. A schema-2 link also records a required `profile` id, and the adapter
+selects that profile. It does not discover a model or product ID. The link file
+can also record a `source` string, but the adapter ignores it.
+
+Legacy links with no `schema` use `tuya-vacuum-v1`. A schema-2 link with a
+missing, unknown or incomplete profile is refused before any device call. A
+setting or command absent from the selected profile is also refused.
 
 ## Current DP profile
+
+The shipped profile is `tuya-vacuum-v1`; a schema-2 link can select it by id.
 
 `facts()` returns only the DPs that the robot reports. A missing DP is omitted
 from the result; it is not an error for a read. The units below are the ones
@@ -102,12 +108,13 @@ as a successful physical action.
 
 ### What the profile does not cover
 
-- It does not discover a model or product ID.
-- It does not provide a separate map for each model.
+- It does not discover a model or product ID. The link must name a profile.
+- It ships one profile, `tuya-vacuum-v1`; it does not ship a separate map for
+  another model.
 - It does not support generic Tuya devices, cloud control, raw DP writes or
   unknown DPs.
-- `facts()` hides DPs outside `READ_DPS`; an unknown DP is visible only in a raw
-  `status()` dump.
+- `facts()` hides DPs outside the selected profile's `read`; an unknown DP is
+  visible only in a raw `status()` dump.
 - It covers the `vacuum` category only.
 
 ## Compatibility and evidence
@@ -152,9 +159,10 @@ Prerequisites:
 1. Install the optional dependency: `pip install -r requirements-optional.txt`
    (or install `tinytuya==1.20.0`).
 2. Link the robot with `python -m dev.tuya_link --config "<config>.json" --no-cloud`
-   first. The link file is outside the repository and contains the local key. If
-   you use the Tuya cloud, omit `--no-cloud`. For a key or protocol error, see
-   [Troubleshooting](TROUBLESHOOTING.md).
+   first. The config must contain a supported `profile` id, for example
+   `"profile": "tuya-vacuum-v1"`. The link file is outside the repository and
+   contains the local key. If you use the Tuya cloud, omit `--no-cloud`. For a
+   key or protocol error, see [Troubleshooting](TROUBLESHOOTING.md).
 
 Run this from the repository root. It reads status only; it never calls
 `set_value()`:
@@ -166,7 +174,7 @@ import tinytuya
 
 link = owner_link()
 if not link:
-    raise SystemExit("No linked Tuya device; run python -m dev.tuya_link --config <config>.json first")
+    raise SystemExit("No linked Tuya device; run python -m dev.tuya_link --config <config>.json --no-cloud first")
 
 dev = tinytuya.Device(
     link["device_id"],
@@ -204,56 +212,58 @@ hides every DP outside the current map.
 ## Add an unknown model
 
 A successful dump is evidence for one device. It is not proof that a model is
-supported. The current adapter has one global profile and no model selector, so
-a different DP map cannot be added safely to the existing tables.
+supported. The adapter selects a profile from the link, and only
+`tuya-vacuum-v1` is shipped. A second DP map must be added as a new profile, not
+merged into the existing tables.
 
 ### Decide whether the current profile can work
 
 | Result from the dump | Action |
 |---|---|
-| Every DP used by OpenBridge has the same number, type, enum spelling and meaning, and the read-only facts work | Test read-only first. The fixed profile may work for this model. |
-| A DP differs, or the model needs a DP outside the map | Stop. Do not add it to the global map. Add a model/profile selector first. |
-| Two models use the same DP number for different functions | Stop. A global edit would corrupt one model. Add a model/profile selector first. |
-| The owner replaces the only supported model | Treat it as a single-profile change, with tests and evidence. Do not keep two models on the global map. |
+| Every DP used by OpenBridge has the same number, type, enum spelling and meaning, and the read-only facts work | Test read-only first. The selected profile may work for this model. |
+| A DP differs, or the model needs a DP outside the map | Stop. Do not add it to the global map. Add a new profile. |
+| Two models use the same DP number for different functions | Stop. A global edit would corrupt one model. Add a new profile. |
+| The owner replaces the only supported model | Treat it as a profile change, with tests and evidence. Do not overwrite `tuya-vacuum-v1`. |
 
-### Add the profile selector first (when needed)
+### Profile selection
 
-The owner link has no model or product field. A safe selector must:
-
-1. store a model or product identifier in the link, or read a stable one;
-2. choose the profile from that identifier;
-3. keep separate maps for each model;
-4. reject an unknown or mismatched model instead of applying the wrong map.
-
-Do not merge a second DP map into `READ_DPS`, `WRITABLE` or `COMMANDS` until
-this selector exists.
-
-A safe contract for this repository is:
+The selector is implemented:
 
 - New links write `schema: 2` and a required `profile` id. `dev.tuya_link`
-  refuses to write a link without both. Old links have no `schema`; `owner_link()`
-  maps them to `tuya-vacuum-v1` as an explicit legacy path.
+  refuses to write a link with a missing or unknown profile. Old links have no
+  `schema`; `owner_link()` maps them to `tuya-vacuum-v1` as an explicit legacy
+  path.
 - `PROFILES` maps each profile id to `read`, `units`, `writable`, `commands`,
-  `expect_status` and `busy`. Move the current constants into
+  `expect_status` and `busy`. The current constants are under
   `tuya-vacuum-v1` unchanged.
 - `TuyaVacuum.__init__` selects `PROFILES[link["profile"]]` and raises
-  `TuyaBlocked` when a schema-2 profile is missing or unknown. `facts`,
-  `set_reversible`, `undo` and `command` use `self.profile`;
-  `command(vac, ...)` must not read the module globals.
-- Add tests for a legacy link, a known profile, a missing profile and an unknown
-  profile, plus a setting or command absent from the selected profile. A legacy
-  link must keep the current behavior. Only then add the second profile.
+  `TuyaBlocked` when a schema-2 profile is missing, unknown or incomplete.
+  `facts`, `set_reversible`, `undo` and `command` use `self.profile`;
+  `command(vac, ...)` does not read the module globals.
+- A setting or command that is absent from the selected profile is refused with
+  `TuyaBlocked` before any write.
+- The tests cover a legacy link, a known profile, a missing profile, an unknown
+  profile, an incomplete profile and a setting or command absent from the
+  selected profile. A legacy link keeps the current behavior.
+
+A schema-2 link is fail-closed: the adapter never falls back to
+`tuya-vacuum-v1` when its profile is missing or unknown. The link stores only
+the profile id, so the adapter cannot prove that a known profile matches the
+physical model; the owner must choose the profile measured for that model. A
+profile whose map lacks a required setting, command or status DP is refused
+before a write. To add another model, add a new profile; do not merge its map
+into v1.
 
 ### Extend one profile
 
 After the selector exists, extend the new profile:
 
-1. add read-only DPs to its `READ_DPS` and units to `UNITS`;
+1. add read-only DPs to its `read` and units to its `units`;
 2. add a reversible setting only when read-back is exact and allowed values are
-   known; add it to `WRITABLE`;
-3. add a typed command only after its meaning is known; add it to `COMMANDS`
-   and add an expectation to `EXPECT_STATUS` when the device reports a lasting
-   state;
+   known; add it to its `writable`;
+3. add a typed command only after its meaning is known; add it to its `commands`
+   and add an expectation to its `expect_status` when the device reports a
+   lasting state;
 4. add no raw DP write path.
 
 Add fake-status tests for a present and a missing reversible DP, a busy refusal,
@@ -277,6 +287,8 @@ Run the focused tests and the documentation checks:
 
 ```sh
 python -m unittest tests.fabric.test_tuya_local -v
+python -m unittest tests.unit.test_tuya_link -v
+python -m unittest tests.unit.test_tuya_local_docs -v
 python -m dev.check_docs
 python -m unittest tests.unit.test_docs_bilingual -v
 ```

@@ -933,7 +933,7 @@ class Executor:
     def _tuya(self):
         v = (self.ctx.fabric_adapters(('tuya',)) or {}).get('tuya')
         if v is None:
-            raise PrimitiveError('NOT_LINKED', 'Tuya vacuum not linked (python -m dev.tuya_link)')
+            raise PrimitiveError('NOT_LINKED', 'Tuya vacuum not linked (python -m dev.tuya_link --config <config>.json)')
         return v
 
     def _tuya_setting(self, key, params):

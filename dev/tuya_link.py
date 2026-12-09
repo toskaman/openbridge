@@ -2,8 +2,9 @@
 
 The cloud mode reads the owner's project credentials (api_key/api_secret/region) and device id
 from a config file, asks Tuya's cloud API for the device's local key (the same call
-`python -m tinytuya wizard` makes), and stores {device_id, ip, local_key, version} in
-%LOCALAPPDATA%/OpenBridge/tuya.json.
+`python -m tinytuya wizard` makes), and stores {schema: 2, profile, device_id, ip,
+local_key, version} in %LOCALAPPDATA%/OpenBridge/tuya.json. A config profile is required so
+a missing, unknown or incomplete profile is never written.
 
 The no-cloud modes never instantiate `tinytuya.Cloud` and never make a cloud request:
     python -m dev.tuya_link --config "<config>.json" --local-key "<16-character key>"
@@ -48,6 +49,18 @@ def main():
         if not c.get(field):
             raise SystemExit(f'Config is missing {field!r}; device_id and ip_address are required.')
 
+    profile = c.get('profile')
+    if not isinstance(profile, str) or not profile.strip():
+        raise SystemExit('Config is missing a profile; add a supported profile id before writing the link.')
+    profile = profile.strip()
+    from src.adapters.tuya_local import PROFILES, TuyaBlocked, validate_profile
+    if profile not in PROFILES:
+        raise SystemExit(f'Unknown profile {profile!r}; supported profiles: {", ".join(sorted(PROFILES))}.')
+    try:
+        validate_profile(profile)
+    except TuyaBlocked as e:
+        raise SystemExit(f'Invalid profile {profile!r}: {e}') from None
+
     key, source = None, None
     if a.local_key is not None:
         if not _valid_local_key(a.local_key):
@@ -87,8 +100,8 @@ def main():
     tmp = Path(fd.name)
     try:
         with fd:
-            json.dump({'device_id': c['device_id'], 'ip': c['ip_address'], 'local_key': key,
-                       'version': str(c.get('protocol_version', '3.4')), 'source': source}, fd)
+            json.dump({'schema': 2, 'profile': profile, 'device_id': c['device_id'], 'ip': c['ip_address'],
+                       'local_key': key, 'version': str(c.get('protocol_version', '3.4')), 'source': source}, fd)
             fd.flush()
             os.fsync(fd.fileno())
         try:
