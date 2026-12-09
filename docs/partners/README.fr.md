@@ -37,6 +37,7 @@ Pour un fabricant de matériel, cela signifie que votre produit cesse d’être 
 ## Partenaires actuels
 
 - **[ENGO](ENGO.fr.md)** ([engoeyewear.com](https://www.engoeyewear.com)) : lunettes connectées à affichage tête haute, propulsées par ActiveLook by Microoled.
+- **[Heltec Automation](HELTEC.fr.md)** ([heltec.cn](https://heltec.cn/)) : [WiFi LoRa 32 V4](https://heltec.org/project/wifi-lora-32-v4/) V4R8 (`ESP32-S3R8` + `SX1262` + `KCT8103L` FEM), intégrée en USB et Wi-Fi STA (`v5 sealed`) avec la radio EU868 868 MHz et le préréglage RF Meshtastic EU868 LongFast (Jour 1 vérifié, Jour 2 UTC en attente ; [retour technique](heltec/TECHNICAL_FEEDBACK.md)).
 - **[Elecrow](ELECROW.fr.md)** ([elecrow.com](https://www.elecrow.com)) : [CrowPanel Advance 4.3 pouces](https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html) (ESP32-S3) avec un module ESP32-H2 pour Matter et Thread.
 - **[AirGradient](AIRGRADIENT.fr.md)** ([airgradient.com](https://www.airgradient.com)) : [AirGradient ONE Indoor Monitor I-9PSL](https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501) (kit), capteur de qualité de l’air intérieur open source.
 - **[ChinaPC](CHINAPC.fr.md)** ([szboxking.com](https://szboxking.com)) : mini PC W6 (Intel Celeron N3450) avec un Sonoff ZBDongle-E, évalué comme hôte Home Assistant et Zigbee ([plan](https://github.com/toskaman/openbridge/issues/243)).

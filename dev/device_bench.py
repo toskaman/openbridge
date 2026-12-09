@@ -86,6 +86,16 @@ TARGETS: list[TargetSpec] = [
         emulator_module="src.adapters.crowpanel_emulator",
         emulator_class="PanelEmulator",
     ),
+    TargetSpec(
+        id="heltec-lora",
+        title="Heltec WiFi LoRa 32 V4R8",
+        kind="kit",
+        adapter_module="src.adapters.heltec_lora",
+        adapter_class="HeltecLora",
+        emulator_module="src.adapters.heltec_lora_emulator",
+        emulator_class="HeltecLoraEmulator",
+        blocked_class="HeltecLoraBlocked",
+    ),
 ]
 
 
@@ -414,6 +424,12 @@ def _run_kit_target(
                 try:
                     adapter.command(cmd_name, None)
                     executed += 1
+                except blocked_cls:
+                    try:
+                        adapter.command(cmd_name, "bench")
+                        executed += 1
+                    except Exception:
+                        pass
                 except Exception:
                     pass
         finally:

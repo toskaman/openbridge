@@ -321,6 +321,10 @@
       "fr": "docs/partners/HARDWARE_PARTNERS.fr.md"
     },
     {
+      "en": "docs/partners/HELTEC.md",
+      "fr": "docs/partners/HELTEC.fr.md"
+    },
+    {
       "en": "docs/partners/KALEA.md",
       "fr": "docs/partners/KALEA.fr.md"
     },
@@ -395,6 +399,10 @@
     {
       "en": "docs/tutorials/06-crowpanel-control-panel.md",
       "fr": "docs/tutorials/06-crowpanel-control-panel.fr.md"
+    },
+    {
+      "en": "docs/tutorials/07-heltec-wifi-lora-v4.md",
+      "fr": "docs/tutorials/07-heltec-wifi-lora-v4.fr.md"
     },
     {
       "en": "docs/tutorials/README.md",

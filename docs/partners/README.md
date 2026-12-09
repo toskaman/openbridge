@@ -35,6 +35,7 @@ For a hardware maker, that means your product stops being an island.
 ## Current partners
 
 - **[ENGO](ENGO.md)** ([engoeyewear.com](https://www.engoeyewear.com)): heads-up display smart glasses, powered by ActiveLook by Microoled.
+- **[Heltec Automation](HELTEC.md)** ([heltec.cn](https://heltec.cn/)): [WiFi LoRa 32 V4](https://heltec.org/project/wifi-lora-32-v4/) V4R8 (`ESP32-S3R8` + `SX1262` + `KCT8103L` FEM), integrated over USB and Wi-Fi STA (`v5 sealed`) with EU868 868 MHz + Meshtastic EU868 LongFast RF preset (Day 1 verified, Day 2 UTC pending; [technical feedback](heltec/TECHNICAL_FEEDBACK.md)).
 - **[Elecrow](ELECROW.md)** ([elecrow.com](https://www.elecrow.com)): [CrowPanel Advance 4.3-inch](https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html) (ESP32-S3) with an ESP32-H2 module for Matter and Thread.
 - **[AirGradient](AIRGRADIENT.md)** ([airgradient.com](https://www.airgradient.com)): [AirGradient ONE Indoor Monitor I-9PSL](https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501) (kit), open-source indoor air quality monitor.
 - **[ChinaPC](CHINAPC.md)** ([szboxking.com](https://szboxking.com)): W6 mini PC (Intel Celeron N3450) with a Sonoff ZBDongle-E, evaluated as a Home Assistant and Zigbee host ([plan](https://github.com/toskaman/openbridge/issues/243)).

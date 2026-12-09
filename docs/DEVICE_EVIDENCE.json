@@ -1566,5 +1566,64 @@
   "status": "VERIFIED",
   "test_id": "crowpanel-43-wifi-06dec",
   "test_utc": "2026-12-06T14:24:10Z"
+ },
+ {
+  "commit_sha": "471d40bad90c765ab857f0e5efc77212a460a0fd",
+  "device_alias": "Heltec WiFi LoRa 32 V4R8 (ESP32-S3 + SX1262 LoRa 868 MHz + KCT8103L FEM)",
+  "environment": "REAL_HARDWARE",
+  "evidence": [
+   "docs/evidence/heltec-v4r8-09dec.md",
+   "docs/partners/HELTEC.md"
+  ],
+  "firmware": "ob-heltec-v4-0.1 (ESP-IDF 5.5.6, v5 sealed)",
+  "independent_oracle": "PC-side serial_gateway.py v5 sealed session on COM13 verified AEAD handshake, sys.ping p50=2.0 ms, SX1262 + KCT8103L FEM 868 MHz TX completion (200 ms), and LED/SF Undo read-back (exact=True)",
+  "integration": "PROTOCOL_ENDPOINT",
+  "limitations": [
+   "Day 1 verification only (1 UTC day on 2026-12-09); >= 2 distinct UTC days required for Verified by OpenBridge badge",
+   "Single 868 MHz node on bench: OTA LoRa RX and multi-node Meshtastic mesh tests require a 2nd 868 MHz node",
+   "commit_sha is the branch base HEAD prior to committing the Heltec firmware and evidence files",
+   "n=1 board"
+  ],
+  "operations": [
+   "USB v5 sealed handshake on COM13 via serial_gateway.py",
+   "USB sys.ping p50=2.0 ms",
+   "868 MHz LoRa TX completed in 200 ms (SX1262 + KCT8103L FEM)",
+   "LED and LoRa spreading-factor (SF) Undo verified with exact=True read-back"
+  ],
+  "platform": "ESP32-S3 + SX1262 LoRa 868 MHz + KCT8103L FEM over USB-serial (serial_gateway.py)",
+  "public_device_id": "heltec-v4r8-01",
+  "status": "VERIFIED",
+  "test_id": "heltec-v4r8-usb-09dec",
+  "test_utc": "2026-12-09T11:30:00Z"
+ },
+ {
+  "commit_sha": "471d40bad90c765ab857f0e5efc77212a460a0fd",
+  "device_alias": "Heltec WiFi LoRa 32 V4R8 (ESP32-S3 + SX1262 LoRa 868 MHz + KCT8103L FEM)",
+  "environment": "REAL_HARDWARE",
+  "evidence": [
+   "docs/evidence/heltec-v4r8-09dec.md",
+   "docs/partners/HELTEC.md"
+  ],
+  "firmware": "ob-heltec-v4-0.1 (ESP-IDF 5.5.6, v5 sealed)",
+  "independent_oracle": "PC LAN TCP listener on port 9876 accepted v5 sealed LAN peer session from board STA, verified sys.ping p50=4.91 ms, 868 MHz TX (200 ms), Meshtastic EU868 LongFast TX (429 ms) and eu868_default restore read-back, and confirmed exec.run refusal",
+  "integration": "PROTOCOL_ENDPOINT",
+  "limitations": [
+   "2 real-hardware runs recorded on same UTC day (2026-12-09); >= 1 run on a 2nd distinct UTC day required for Verified by OpenBridge badge",
+   "Single 868 MHz node on bench: OTA LoRa RX and multi-node Meshtastic mesh tests require a 2nd 868 MHz node",
+   "commit_sha is the branch base HEAD prior to committing the Heltec firmware and evidence files",
+   "n=1 board"
+  ],
+  "operations": [
+   "Wi-Fi STA TCP v5 sealed session (LAN port 9876, USB cable for 5 V power only)",
+   "Wi-Fi sys.ping p50=4.91 ms",
+   "868 MHz LoRa TX completed in 200 ms (SX1262 + KCT8103L FEM)",
+   "Meshtastic EU868 LongFast preset (869.525 MHz SF11 BW250) TX completed in 429 ms, then restored to eu868_default",
+   "Disallowed exec.run RPC refused"
+  ],
+  "platform": "ESP32-S3 + SX1262 LoRa 868 MHz + KCT8103L FEM over Wi-Fi STA TCP",
+  "public_device_id": "heltec-v4r8-01",
+  "status": "VERIFIED",
+  "test_id": "heltec-v4r8-wifi-09dec",
+  "test_utc": "2026-12-09T12:00:00Z"
  }
 ]

@@ -13,6 +13,7 @@ Le journal complet reste la source de vérité. Pour les changements de fond, co
 
 ## Décembre 2026
 
+- `2026-12-09 13:25` **Heltec Automation — Heltec WiFi LoRa 32 V4R8 (LoRa 868 MHz + préréglage Meshtastic EU868).** Vérification matérielle réelle sur la [Heltec WiFi LoRa 32 V4](https://heltec.org/project/wifi-lora-32-v4/) (`V4R8`) de [Heltec Automation](https://heltec.cn/) en double transport USB (`COM13`) et Wi-Fi STA TCP `v5 sealed` (`X25519 + HKDF-SHA256 + XChaCha20-Poly1305`), avec contrôle radio 868 MHz `SX1262` + FEM `KCT8103L`, préréglage RF Meshtastic EU868 LongFast (`869.525 MHz SF11 BW250`, mot de synchro `0x24B4`) et utilitaires d’en-tête OTA 16 octets ; ajout de `heltec_lora_emulator`, `heltec_lora_ingest`, du tutoriel débutant `07` et de `TECHNICAL_FEEDBACK.md` pour la R&D Heltec. Statut : Jour 1 sur >=2 jours UTC vérifié sur matériel réel ; la réception OTA sur un second nœud 868 MHz attend l’extension du banc. [Partenaire](docs/partners/HELTEC.fr.md) · [Tutoriel 07](docs/tutorials/07-heltec-wifi-lora-v4.fr.md)
 - **8 décembre — Tuya local.** Nouveau guide bilingue sur le profil DP actuel, la capture sûre d’un dump `status()`,
   les étapes d’ajout d’un modèle inconnu et les limites de compatibilité. [Guide](docs/TUYA_LOCAL.fr.md).
 - **8 décembre — registre de preuves.** Les métriques publiques indiquent 49 entrées vérifiées : 39 en matériel réel,

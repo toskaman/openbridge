@@ -28,15 +28,19 @@
   <a href="https://heltec.cn/"><img src="../assets/readme/partner-heltec.svg" width="100%" alt="Partenaire matériel officiel : Heltec Automation, carte de développement WiFi LoRa 32 V4"></a>
 </p>
 
-**[Heltec Automation](https://heltec.cn/)** fabrique du matériel IoT et LoRa : cartes de développement ESP32, modules et nœuds LoRa / LoRaWAN. Heltec envoie à OpenBridge **une carte de développement Heltec WiFi LoRa 32 V4** (ESP32-S3 + SX1262 LoRa, Wi-Fi, Bluetooth LE, écran OLED). Merci Heltec !
+**[Heltec Automation](https://heltec.cn/)** fabrique du matériel IoT et LoRa : cartes de développement ESP32, modules et nœuds LoRa / LoRaWAN. Heltec a fourni à OpenBridge une carte de développement **Heltec WiFi LoRa 32 V4R8** (`ESP32-S3R8` + `SX1262` + `KCT8103L` FEM, Wi-Fi, Bluetooth LE, écran OLED). Merci Heltec !
 
-- 🔧 **Le premier ESP32 physique du laboratoire :** l’agent ESP32 d’OpenBridge n’avait jusqu’ici été vérifié que sur l’émulateur QEMU d’Espressif ; cette carte le fait passer sur du matériel réel.
-- 📶 **Wi-Fi, Bluetooth LE et LoRa longue portée sur une seule carte :** un vrai banc de test pour l’agent, son écran et ses radios.
+- 🔧 **Intégration matérielle réelle ESP32-S3R8 :** fonctionnelle en **USB** et **Wi-Fi STA (`v5 sealed`)**, faisant passer l’agent ESP32 d’OpenBridge de QEMU au matériel physique ([tutoriel](../tutorials/07-heltec-wifi-lora-v4.fr.md)).
+- 📶 **Radio LoRa sub-GHz (`SX1262` + `KCT8103L` FEM) :** configurée en **EU868 (868 MHz)** avec le préréglage RF **Meshtastic EU868 LongFast**.
+- ✅ **Statut de vérification :** **Jour 1 vérifié** sur matériel réel ([preuve](../evidence/heltec-v4r8-09dec.md), [retour technique](heltec/TECHNICAL_FEEDBACK.md)) ; **Jour 2 UTC en attente** pour le badge vert.
 
 <p align="center">
   <a href="https://heltec.cn/"><img src="https://img.shields.io/badge/Discover_Heltec-heltec.cn-0b5fa5?style=for-the-badge" alt="Découvrir Heltec Automation"></a>
   <a href="https://heltec.org/project/wifi-lora-32-v4/"><img src="https://img.shields.io/badge/The_board-WiFi_LoRa_32_V4-1f2a52?style=for-the-badge" alt="Heltec WiFi LoRa 32 V4"></a>
+  <a href="HELTEC.fr.md"><img src="https://img.shields.io/badge/Partner_page-Heltec_×_OpenBridge-0b5fa5?style=for-the-badge" alt="Page partenaire Heltec"></a>
 </p>
+
+Détails, mise en route et vérification : [page partenaire Heltec](HELTEC.fr.md) · [tutoriel](../tutorials/07-heltec-wifi-lora-v4.fr.md) · [preuve](../evidence/heltec-v4r8-09dec.md) · [retour technique](heltec/TECHNICAL_FEEDBACK.md).
 
 ## Elecrow
 
@@ -171,7 +175,7 @@ Si vous fabriquez ou vendez des appareils connectés (domotique, aspirateurs rob
 
 **ENGO** (Grenoble) a rejoint le projet comme **partenaire matériel** : ses lunettes à affichage tête haute, basées sur la plateforme ActiveLook de Microoled, affichent désormais l’état de vos appareils et les réponses de l’Oracle directement dans votre champ de vision (testé sur une vraie paire ENGO 3, via le Bluetooth du téléphone).
 
-**[Heltec Automation](https://heltec.cn/)** a aussi rejoint le projet comme **partenaire matériel** : Heltec nous envoie une **carte de développement Heltec WiFi LoRa 32 V4** (ESP32-S3 + LoRa SX1262, Wi-Fi, Bluetooth LE, écran OLED). Elle sera le premier ESP32 physique du labo : l’agent ESP32 d’OpenBridge n’a été vérifié jusqu’ici que sur l’émulateur QEMU d’Espressif. Merci Heltec !
+**[Heltec Automation](https://heltec.cn/)** a aussi rejoint le projet comme **partenaire matériel** : Heltec a fourni une carte de développement **Heltec WiFi LoRa 32 V4R8** (`ESP32-S3R8` + `SX1262` + `KCT8103L` FEM, Wi-Fi, Bluetooth LE, écran OLED), intégrée sur matériel réel en USB et Wi-Fi STA (`v5 sealed`) avec la radio EU868 868 MHz et le préréglage RF Meshtastic EU868 LongFast — Jour 1 vérifié, Jour 2 UTC en attente pour le badge vert ([page partenaire](HELTEC.fr.md), [tutoriel](../tutorials/07-heltec-wifi-lora-v4.fr.md), [rapport de preuve](../evidence/heltec-v4r8-09dec.md), [retour technique](heltec/TECHNICAL_FEEDBACK.md)). Merci Heltec !
 
 **Vous fabriquez ou distribuez des appareils connectés ?** Rejoignez ENGO. Je cherche des partenaires pour du **matériel à conserver** (don ou prêt permanent, jamais de prêt limité dans le temps, pour que les tests et benchmarks tournent à chaque version) et un accès à vos **API / SDK**. En échange : une **intégration native** dans OpenBridge, des **scripts dédiés**, de **nouvelles fonctionnalités**, des **centaines voire milliers de tests et benchmarks sur le matériel réel**, un **rapport de compatibilité public et vérifié**, et un retour technique détaillé sur votre API.
 

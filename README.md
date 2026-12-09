@@ -122,11 +122,11 @@ Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/READ
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-09 13:25` **Heltec WiFi LoRa 32 V4R8 (868 MHz LoRa + Meshtastic preset)** — Dual USB (`COM13`) and Wi-Fi STA TCP `v5 sealed` (`X25519 + HKDF-SHA256 + XChaCha20-Poly1305`) hardware verification on [Heltec Automation](https://heltec.cn/)'s [WiFi LoRa 32 V4](https://heltec.org/project/wifi-lora-32-v4/), with `SX1262` + `KCT8103L` FEM 868 MHz control, Meshtastic EU868 LongFast preset (`869.525 MHz SF11 BW250`, `0x24B4`) + 16-byte OTA header helpers, `heltec_lora_emulator`, `heltec_lora_ingest`, and `TECHNICAL_FEEDBACK.md` for Heltec R&D (Day 1 of >=2 UTC days verified; 2nd 868 MHz node OTA RX pending). [Partner](docs/partners/HELTEC.md) · [Tutorial](docs/tutorials/07-heltec-wifi-lora-v4.md)
 - `2026-12-09 04:48` **Tuya local: schema-2 profile selector.** New links store schema 2 and a required profile; legacy links keep `tuya-vacuum-v1`, and unknown or incomplete profiles are refused before any device call. [Guide](docs/TUYA_LOCAL.md)
 - `2026-12-09 04:31` **Tuya local: InvalidKey shows the local re-link steps.** A rejected key or protocol version now raises `TuyaInvalidKey` with the `--no-cloud` re-link command, restart and rediscover steps. [Troubleshooting](docs/TROUBLESHOOTING.md)
 - `2026-12-08 23:10` **Tuya local: DP profile and unknown-model guide.** Documents the fixed read/write DP map, the safe `status()` dump procedure and the compatibility limits for a new robot model. [Guide](docs/TUYA_LOCAL.md)
 - `2026-12-08 22:00` **README: five recent updates, full history in the CHANGELOG.** The README keeps only the five newest entries; older updates now stay in [CHANGELOG.md](CHANGELOG.md).
-- `2026-12-08 18:30` **New homepage: three ways to run OpenBridge, and 49 verified entries.** The homepage now compares the simulation, the one-command demo edition and the full edition from source, with the public proof figure aligned to the registry: **49 verified entries** — **39 real hardware**, **7 VM**, **3 official emulators**. [Website](https://toskaman.github.io/openbridge/) · [Registry](docs/DEVICE_EVIDENCE.json)
 
 <!-- whatsnew:end -->
 
@@ -191,6 +191,7 @@ More detail: [why OpenBridge, and what is already built](docs/WHY_OPENBRIDGE.md)
 | Windows XP, Windows 7, Linux | Small agent | virtual machines |
 | ESP32, Pixel 6, PICO OS 6 | Native agent and companion app | official emulators |
 | Elecrow CrowPanel Advance 4.3 | Touch control panel, live hub actions (2 Day-1 runs verified; 2nd-day badge run + ESP32-H2 pending) | the real device ([evidence](docs/evidence/elecrow-crowpanel-43-04dec.md)) |
+| [Heltec WiFi LoRa 32 V4](https://heltec.org/project/wifi-lora-32-v4/) (V4R8) | 868 MHz LoRa (`SX1262` + `KCT8103L` FEM) + Meshtastic EU868 LongFast preset over USB (`COM13`) & Wi-Fi STA TCP `v5 sealed` (Day 1 of >=2 UTC days verified; 2nd 868 MHz node OTA RX pending) | the real device ([partner](docs/partners/HELTEC.md) · [tutorial](docs/tutorials/07-heltec-wifi-lora-v4.md)) |
 | AirGradient ONE (I-9PSL) | Air quality readings for alerts and automations, over its local API | integration in progress |
 | ChinaPC W6 with a Zigbee kit | Home Assistant host with a door sensor and a smart plug | hardware on its way |
 

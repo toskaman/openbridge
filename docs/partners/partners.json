@@ -27,13 +27,39 @@
      "url": "https://heltec.org/project/wifi-lora-32-v4/"
     }
    ],
-   "page": "docs/partners/HARDWARE_PARTNERS.md",
+   "page": "docs/partners/HELTEC.md",
    "credit_required_in": [
     "README.md",
     "site/index.html"
    ],
    "product_link_required_in": [
     "README.md"
+   ],
+   "deliverables": [
+    {
+     "id": "heltec-v4-adapter-and-firmware",
+     "what": "OpenBridge LoRa adapter (src/adapters/heltec_lora.py, src/adapters/heltec_lora_emulator.py), fabric ingest (src/fabric/heltec_lora_ingest.py), Meshtastic EU868 LongFast preset, and ESP-IDF 5.5.6 v5 sealed dual-transport USB+Wi-Fi firmware (BridgeWindows-v4/agents/esp32-ob/heltec_v4/)",
+     "file": "src/adapters/heltec_lora.py",
+     "status": "done"
+    },
+    {
+     "id": "heltec-v4-technical-feedback",
+     "what": "Technical feedback and bench findings for Heltec WiFi LoRa 32 V4R8 (ESP32-S3 + SX1262 + KCT8103L FEM)",
+     "file": "docs/partners/heltec/TECHNICAL_FEEDBACK.md",
+     "status": "ready"
+    },
+    {
+     "id": "heltec-v4-tutorial",
+     "what": "Setup and LoRa control tutorial (USB + Wi-Fi STA TCP + Meshtastic EU868 LongFast)",
+     "file": "docs/tutorials/07-heltec-wifi-lora-v4.md",
+     "status": "done"
+    },
+    {
+     "id": "heltec-v4-real-hardware-evidence",
+     "what": "Real-hardware evidence for Heltec WiFi LoRa 32 V4R8 (USB COM13 + Wi-Fi STA TCP v5 sealed, 868 MHz TX, Meshtastic EU868 LongFast, LED/SF Undo)",
+     "file": "docs/evidence/heltec-v4r8-09dec.md",
+     "status": "in progress: Day 1 of >=2 distinct UTC days completed (2026-12-09); Day 2 UTC run and 2nd 868 MHz node OTA RX / mesh tests pending"
+    }
    ]
   },
   {
