@@ -12,7 +12,6 @@ Provides:
    with read-back verification, exact Undo, and EU868 / PA safety bounds enforced before send.
 """
 import base64
-import re
 import struct
 
 from src.adapters.windows_bridge import BridgeUnavailable, CALL_TIMEOUT, WindowsBridge
@@ -21,6 +20,8 @@ FREQ_MIN_HZ = 863_000_000
 FREQ_MAX_HZ = 870_000_000
 SX_PWR_MIN_DBM = -9
 SX_PWR_MAX_DBM = 18
+PREAMBLE_MIN = 8
+PREAMBLE_MAX = 64
 MAX_PAYLOAD_BYTES = 200
 MAX_OLED_LINE = 21
 
@@ -36,6 +37,7 @@ LORA_PRESETS = {
         'sf': 7,
         'bw_khz': 125,
         'cr': 5,
+        'preamble_len': 8,
         'sync_mode': 'private',
     },
     'meshtastic_eu868_longfast': {
@@ -43,12 +45,16 @@ LORA_PRESETS = {
         'sf': 11,
         'bw_khz': 250,
         'cr': 5,
+        'preamble_len': 16,
         'sync_mode': 'meshtastic',
     },
 }
 
 MESHTASTIC_HEADER_STRUCT = struct.Struct('<III4B')
 MESHTASTIC_HEADER_LEN = MESHTASTIC_HEADER_STRUCT.size
+MESHTASTIC_DEFAULT_PSK = bytes.fromhex('d4f1bb3a20290759f0bcffabcf4e6901')
+MESHTASTIC_NONCE_STRUCT = struct.Struct('<QII')
+MESHTASTIC_PORTNUM_TEXT_MESSAGE_APP = 1
 
 HELTEC_METHODS = (
     'sys.ping',
@@ -71,6 +77,7 @@ READ = {
     'bw_khz': 'kHz',
     'cr': '4/x',
     'sx_power_dbm': 'dBm (SX)',
+    'preamble_len': 'sym',
     'sync_mode': '',
     'sync_word': '',
     'preset': '',
@@ -89,6 +96,7 @@ WRITABLE = {
     'bw_khz': (125, 250, 500),
     'cr': (5, 6, 7, 8),
     'sx_power_dbm': range(SX_PWR_MIN_DBM, SX_PWR_MAX_DBM + 1),
+    'preamble_len': range(PREAMBLE_MIN, PREAMBLE_MAX + 1),
     'sync_mode': tuple(SYNC_MODE_WORDS),
     'led': ('on', 'off'),
 }
@@ -177,6 +185,162 @@ def parse_meshtastic_header(data: bytes) -> dict:
     }
 
 
+def _encode_varint(value: int) -> bytes:
+    if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+        raise ValueError('varint must be a non-negative integer')
+    out = bytearray()
+    while True:
+        byte = value & 0x7F
+        value >>= 7
+        if value:
+            out.append(byte | 0x80)
+        else:
+            out.append(byte)
+            return bytes(out)
+
+
+def _decode_varint(buf: bytes, pos: int) -> tuple[int, int]:
+    result = 0
+    shift = 0
+    while True:
+        if pos >= len(buf):
+            raise ValueError('truncated protobuf varint')
+        byte = buf[pos]
+        pos += 1
+        result |= (byte & 0x7F) << shift
+        if not (byte & 0x80):
+            return result, pos
+        shift += 7
+        if shift >= 70:
+            raise ValueError('protobuf varint too long')
+
+
+def meshtastic_aes_ctr_crypt(
+    packet_id: int,
+    sender: int,
+    data: bytes,
+    key: bytes = MESHTASTIC_DEFAULT_PSK,
+) -> bytes:
+    """Encrypt or decrypt Meshtastic payload bytes with AES-CTR (nonce = <QII: packet_id, sender, 0)."""
+    packet_id = _check_uint(packet_id, 0, 0xFFFFFFFFFFFFFFFF, 'packet_id')
+    sender = _check_uint(sender, 0, 0xFFFFFFFF, 'sender')
+    if not isinstance(data, (bytes, bytearray, memoryview)):
+        raise TypeError('data must be bytes-like')
+    if not isinstance(key, (bytes, bytearray, memoryview)):
+        raise TypeError('key must be bytes-like')
+    raw = bytes(data)
+    key_bytes = bytes(key)
+    if len(key_bytes) not in (16, 24, 32):
+        raise ValueError('AES key must be 16, 24, or 32 bytes')
+    if not raw:
+        return b''
+    nonce = MESHTASTIC_NONCE_STRUCT.pack(packet_id, sender, 0)
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+    encryptor = Cipher(algorithms.AES(key_bytes), modes.CTR(nonce)).encryptor()
+    return encryptor.update(raw) + encryptor.finalize()
+
+
+def encode_meshtastic_text_data(text: str) -> bytes:
+    """Encode a minimal Protobuf Meshtastic Data message (portnum=1 TEXT_MESSAGE_APP, UTF-8 payload)."""
+    if not isinstance(text, str):
+        raise TypeError('text must be a str')
+    payload = text.encode('utf-8')
+    return b'\x08\x01\x12' + _encode_varint(len(payload)) + payload
+
+
+def decode_meshtastic_data(raw: bytes) -> dict:
+    """Decode a Protobuf Meshtastic Data wire message, safely skipping optional extra fields."""
+    if not isinstance(raw, (bytes, bytearray, memoryview)):
+        raise TypeError('raw must be bytes-like')
+    buf = bytes(raw)
+    pos = 0
+    portnum = 0
+    payload = b''
+    while pos < len(buf):
+        tag, pos = _decode_varint(buf, pos)
+        field_num = tag >> 3
+        wire_type = tag & 0x07
+        if field_num == 0:
+            raise ValueError('invalid protobuf field number 0')
+        if wire_type == 0:
+            val, pos = _decode_varint(buf, pos)
+            if field_num == 1:
+                portnum = val
+            elif field_num == 2:
+                raise ValueError('protobuf field 2 (payload) must be length-delimited')
+        elif wire_type == 1:
+            if field_num in (1, 2):
+                raise ValueError(f'unexpected 64-bit wire type for field {field_num}')
+            if pos + 8 > len(buf):
+                raise ValueError('truncated protobuf 64-bit field')
+            pos += 8
+        elif wire_type == 2:
+            length, pos = _decode_varint(buf, pos)
+            if pos + length > len(buf):
+                raise ValueError('truncated protobuf length-delimited field')
+            chunk = buf[pos:pos + length]
+            pos += length
+            if field_num == 2:
+                payload = chunk
+            elif field_num == 1:
+                raise ValueError('protobuf field 1 (portnum) must be varint')
+        elif wire_type == 5:
+            if field_num in (1, 2):
+                raise ValueError(f'unexpected 32-bit wire type for field {field_num}')
+            if pos + 4 > len(buf):
+                raise ValueError('truncated protobuf 32-bit field')
+            pos += 4
+        else:
+            raise ValueError(f'unsupported protobuf wire type: {wire_type}')
+    return {
+        'portnum': portnum,
+        'payload': payload,
+        'text': payload.decode('utf-8', 'replace') if portnum == MESHTASTIC_PORTNUM_TEXT_MESSAGE_APP else None,
+    }
+
+
+def build_meshtastic_text_frame(
+    sender: int,
+    packet_id: int,
+    text: str,
+    dest: int = 0xFFFFFFFF,
+    hop_limit: int = 3,
+    want_ack: bool = False,
+    channel_hash: int = 0x08,
+    key: bytes = MESHTASTIC_DEFAULT_PSK,
+) -> bytes:
+    """Build a stock Meshtastic LongFast OTA frame (16B header + AES-CTR encrypted Protobuf Data)."""
+    header = build_meshtastic_header(
+        dest=dest,
+        sender=sender,
+        packet_id=packet_id,
+        hop_limit=hop_limit,
+        want_ack=want_ack,
+        via_mqtt=False,
+        hop_start=hop_limit,
+        channel_hash=channel_hash,
+        next_hop=0,
+        relay_node=0,
+    )
+    plaintext = encode_meshtastic_text_data(text)
+    ciphertext = meshtastic_aes_ctr_crypt(packet_id, sender, plaintext, key=key)
+    frame = header + ciphertext
+    if len(frame) > MAX_PAYLOAD_BYTES:
+        raise ValueError(f'Meshtastic frame length {len(frame)} exceeds {MAX_PAYLOAD_BYTES} bytes')
+    return frame
+
+
+def parse_meshtastic_text_frame(frame: bytes, key: bytes = MESHTASTIC_DEFAULT_PSK) -> dict:
+    """Parse and decrypt a Meshtastic OTA frame into merged header and Protobuf Data fields."""
+    hdr = parse_meshtastic_header(frame)
+    ciphertext = bytes(frame)[MESHTASTIC_HEADER_LEN:]
+    plaintext = meshtastic_aes_ctr_crypt(hdr['packet_id'], hdr['sender'], ciphertext, key=key)
+    decoded = decode_meshtastic_data(plaintext)
+    out = dict(hdr)
+    out.update(decoded)
+    return out
+
+
 def _refusal(name, value):
     reason = POLICY.get((name, value)) or POLICY.get((name, '*'))
     if reason:
@@ -187,6 +351,9 @@ def _refusal(name, value):
     if name == 'sx_power_dbm' and (not isinstance(value, int) or isinstance(value, bool)
                                    or not SX_PWR_MIN_DBM <= value <= SX_PWR_MAX_DBM):
         return f'SX1262 power capped at {SX_PWR_MIN_DBM}..{SX_PWR_MAX_DBM} dBm for PA & EU868 safety'
+    if name == 'preamble_len' and (not isinstance(value, int) or isinstance(value, bool)
+                                   or not PREAMBLE_MIN <= value <= PREAMBLE_MAX):
+        return f'preamble_len must be an integer in {PREAMBLE_MIN}..{PREAMBLE_MAX}'
     if name == 'sync_mode' and (not isinstance(value, str) or value not in SYNC_MODE_WORDS):
         return f'sync_mode must be one of {", ".join(SYNC_MODE_WORDS)}'
     return None
@@ -258,6 +425,9 @@ def _validate_lora_config(params):
     if 'sx_power_dbm' in params:
         clean['sx_power_dbm'] = _check_int_range(
             params['sx_power_dbm'], SX_PWR_MIN_DBM, SX_PWR_MAX_DBM, 'sx_power_dbm')
+    if 'preamble_len' in params:
+        clean['preamble_len'] = _check_int_range(
+            params['preamble_len'], PREAMBLE_MIN, PREAMBLE_MAX, 'preamble_len')
     if 'sync_mode' in params:
         sync_mode = params['sync_mode']
         if not isinstance(sync_mode, str) or sync_mode not in SYNC_MODE_WORDS:
@@ -409,7 +579,7 @@ class HeltecLoraTransport:
             'rx_count': int(st.get('rx_count', 0)),
             'firmware': info.get('fw', 'ob-heltec-0.1'),
         }
-        for key in ('sync_mode', 'sync_word', 'preset'):
+        for key in ('preamble_len', 'sync_mode', 'sync_word', 'preset'):
             if key in st and st[key] is not None:
                 out[key] = st[key]
         return out
@@ -418,7 +588,7 @@ class HeltecLoraTransport:
         if name == 'led':
             self.bridge.set_led(value == 'on')
             return
-        if name in ('freq_hz', 'sf', 'bw_khz', 'cr', 'sx_power_dbm', 'sync_mode'):
+        if name in ('freq_hz', 'sf', 'bw_khz', 'cr', 'sx_power_dbm', 'preamble_len', 'sync_mode'):
             self.bridge.lora_config(**{name: value})
             return
         raise HeltecLoraBlocked(f'unsupported setting: {name}')
@@ -429,9 +599,18 @@ class HeltecLoraTransport:
             self.bridge.set_led(True)
             return {'ok': True}
         if name == 'send_text':
-            return self.bridge.lora_send_text(str(value))
+            if (
+                not isinstance(value, str)
+                or not value
+                or '\x00' in value
+                or len(value.encode('utf-8')) > MAX_PAYLOAD_BYTES
+            ):
+                raise HeltecLoraBlocked(f'send_text requires 1..{MAX_PAYLOAD_BYTES} UTF-8 bytes without NUL')
+            return self.bridge.lora_send_text(value)
         if name == 'oled_text':
-            return self.bridge.set_oled(line2=str(value)[:MAX_OLED_LINE])
+            if not isinstance(value, str) or not value or '\x00' in value or len(value) > MAX_OLED_LINE:
+                raise HeltecLoraBlocked(f'oled_text requires 1..{MAX_OLED_LINE} chars without NUL')
+            return self.bridge.set_oled(line2=value)
         if name == 'poll_rx':
             return self.bridge.lora_poll()
         raise HeltecLoraBlocked(f'unsupported command: {name}')
@@ -489,10 +668,15 @@ class HeltecLora:
             if value is not None:
                 raise HeltecLoraBlocked('poll_rx takes no value')
         elif name == 'send_text':
-            if not isinstance(value, str) or not value or len(value.encode('utf-8')) > MAX_PAYLOAD_BYTES:
-                raise HeltecLoraBlocked(f'send_text requires 1..{MAX_PAYLOAD_BYTES} UTF-8 bytes')
+            if (
+                not isinstance(value, str)
+                or not value
+                or '\x00' in value
+                or len(value.encode('utf-8')) > MAX_PAYLOAD_BYTES
+            ):
+                raise HeltecLoraBlocked(f'send_text requires 1..{MAX_PAYLOAD_BYTES} UTF-8 bytes without NUL')
         elif name == 'oled_text':
-            if not isinstance(value, str) or not value or len(value) > MAX_OLED_LINE:
-                raise HeltecLoraBlocked(f'oled_text requires 1..{MAX_OLED_LINE} chars')
+            if not isinstance(value, str) or not value or '\x00' in value or len(value) > MAX_OLED_LINE:
+                raise HeltecLoraBlocked(f'oled_text requires 1..{MAX_OLED_LINE} chars without NUL')
         result = self.transport.command(name, value)
         return {'command': name, 'value': value, 'verified': None, 'reversible': False, 'result': result}

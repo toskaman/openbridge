@@ -2,8 +2,8 @@
 
 Verifies two `ob-heltec-0.1` boards over OpenBridge v5-sealed links (`require_sealed=True`)
 across two bidirectional OTA phases:
-  1. `eu868_default` (868 MHz, SF7, BW125, CR5, private sync word 0x1424)
-  2. `meshtastic_eu868_longfast` (869.525 MHz, SF11, BW250, CR5, meshtastic sync word 0x24B4)
+  1. `eu868_default` (868 MHz, SF7, BW125, CR5, preamble 8, private sync word 0x1424)
+  2. `meshtastic_eu868_longfast` (869.525 MHz, SF11, BW250, CR5, preamble 16, meshtastic sync word 0x24B4)
 """
 import argparse
 import collections
@@ -84,14 +84,19 @@ def _resolve_gateway_script(explicit_path: str | None) -> Path:
     env_path = os.environ.get('OPENBRIDGE_SERIAL_GATEWAY')
     if env_path:
         p = Path(env_path).expanduser().resolve()
-        if p.is_file():
-            return p
+        if not p.is_file():
+            raise SystemExit(f'OPENBRIDGE_SERIAL_GATEWAY not found: {p}')
+        return p
 
-    bw_dir = _REPO_ROOT.parent / 'BridgeWindows-v4'
     bw_heltec_dir = _REPO_ROOT.parent / 'BridgeWindows-v4-heltec'
+    bw_dir = _REPO_ROOT.parent / 'BridgeWindows-v4'
     candidates = [
-        bw_dir / 'agents' / 'esp32-ob' / 'serial_gateway.py',
         bw_heltec_dir / 'agents' / 'esp32-ob' / 'serial_gateway.py',
+        bw_heltec_dir / 'serial_gateway.py',
+        bw_heltec_dir / 'tools' / 'serial_gateway.py',
+        bw_heltec_dir / 'dev' / 'serial_gateway.py',
+        bw_heltec_dir / 'scripts' / 'serial_gateway.py',
+        bw_dir / 'agents' / 'esp32-ob' / 'serial_gateway.py',
         bw_dir / 'serial_gateway.py',
         bw_dir / 'tools' / 'serial_gateway.py',
         bw_dir / 'dev' / 'serial_gateway.py',
@@ -104,26 +109,28 @@ def _resolve_gateway_script(explicit_path: str | None) -> Path:
         if cand.is_file():
             return cand.resolve()
 
-    if bw_dir.is_dir():
-        for match in bw_dir.rglob('serial_gateway.py'):
-            if match.is_file():
-                return match.resolve()
+    for search_dir in (bw_heltec_dir, bw_dir):
+        if search_dir.is_dir():
+            for match in search_dir.rglob('serial_gateway.py'):
+                if match.is_file():
+                    return match.resolve()
 
     raise SystemExit(
-        'Could not locate BridgeWindows-v4 serial_gateway.py; '
+        'Could not locate BridgeWindows-v4-heltec/BridgeWindows-v4 serial_gateway.py; '
         'pass --gateway-script /path/to/serial_gateway.py or set OPENBRIDGE_SERIAL_GATEWAY'
     )
 
 
 def _build_gateway_cmd(script_path: Path, serial_port: str, host: str, tcp_port: int) -> list[str]:
     """Build subprocess argv for BridgeWindows-v4 agents/esp32-ob/serial_gateway.py."""
+    target_host = '127.0.0.1' if host == '0.0.0.0' else host
     return [
         sys.executable,
         str(script_path),
         '--serial-port',
         serial_port,
         '-',
-        f'{host}:{tcp_port}',
+        f'{target_host}:{tcp_port}',
     ]
 
 
@@ -144,7 +151,8 @@ class _GatewayProcess:
         self._reader.start()
 
     def _drain(self):
-        assert self.proc.stdout is not None
+        if self.proc.stdout is None:
+            return
         try:
             for line in self.proc.stdout:
                 self._tail.append(line.rstrip())
@@ -176,7 +184,7 @@ def _wait_both_connected(
     bridge_a: HeltecLoraBridge,
     bridge_b: HeltecLoraBridge,
     timeout_s: float,
-    gateway: _GatewayProcess | None,
+    gateways: list[tuple[str, _GatewayProcess]],
     allowed_ips: set,
     secrets_to_mask: tuple,
 ):
@@ -184,11 +192,12 @@ def _wait_both_connected(
     while time.monotonic() < deadline:
         if bridge_a.connected() and bridge_b.connected():
             return
-        if gateway is not None and gateway.poll() is not None:
-            tail = _sanitize_text(gateway.tail(), allowed_ips, secrets_to_mask)
-            raise SystemExit(
-                f'serial_gateway.py exited early (rc={gateway.poll()}):\n{tail}'
-            )
+        for gw_label, gateway in gateways:
+            if gateway.poll() is not None:
+                tail = _sanitize_text(gateway.tail(), allowed_ips, secrets_to_mask)
+                raise SystemExit(
+                    f'serial_gateway.py ({gw_label}) exited early (rc={gateway.poll()}):\n{tail}'
+                )
         time.sleep(0.1)
 
     missing = []
@@ -225,6 +234,7 @@ def _configure_and_verify(
         sf=spec['sf'],
         bw_khz=spec['bw_khz'],
         cr=spec['cr'],
+        preamble_len=spec['preamble_len'],
         sync_mode=spec['sync_mode'],
         sx_power_dbm=tx_power_dbm,
     )
@@ -234,6 +244,7 @@ def _configure_and_verify(
         'sf': spec['sf'],
         'bw_khz': spec['bw_khz'],
         'cr': spec['cr'],
+        'preamble_len': spec['preamble_len'],
         'sync_mode': spec['sync_mode'],
         'sx_power_dbm': tx_power_dbm,
     }
@@ -374,6 +385,7 @@ def _restore_eu868_default(node_label: str, bridge: HeltecLoraBridge):
         sf=spec['sf'],
         bw_khz=spec['bw_khz'],
         cr=spec['cr'],
+        preamble_len=spec['preamble_len'],
         sync_mode=spec['sync_mode'],
         sx_power_dbm=RESTORE_TX_POWER_DBM,
     )
@@ -381,17 +393,37 @@ def _restore_eu868_default(node_label: str, bridge: HeltecLoraBridge):
     print(
         f'RESTORED_{node_label}: preset=eu868_default '
         f'freq_hz={st.get("freq_hz")} sf={st.get("sf")} bw_khz={st.get("bw_khz")} '
-        f'cr={st.get("cr")} sync_mode={st.get("sync_mode")} sx_power_dbm={st.get("sx_power_dbm")}',
+        f'cr={st.get("cr")} preamble_len={st.get("preamble_len")} '
+        f'sync_mode={st.get("sync_mode")} sx_power_dbm={st.get("sx_power_dbm")}',
         flush=True,
     )
 
 
-def _verify_diag(node_label: str, diag: dict):
-    dev_err = diag.get('device_errors')
-    crc_err = diag.get('crc_err_count')
-    if dev_err != 0 or crc_err != 0:
+def _diag_int(diag: dict, key: str, label: str) -> int:
+    val = diag.get(key)
+    if not isinstance(val, int) or isinstance(val, bool):
+        raise AssertionError(f'{label} missing or non-integer {key!r}: {val!r}')
+    return val
+
+
+def _verify_diag(node_label: str, before: dict, after: dict, min_tx: int = 2, min_rx: int = 2):
+    dev_err = _diag_int(after, 'device_errors', node_label)
+    crc_delta = _diag_int(after, 'crc_err_count', node_label) - _diag_int(before, 'crc_err_count', node_label)
+    tx_delta = _diag_int(after, 'tx_count', node_label) - _diag_int(before, 'tx_count', node_label)
+    rx_delta = _diag_int(after, 'rx_count', node_label) - _diag_int(before, 'rx_count', node_label)
+    print(
+        f'DIAG_DELTA_{node_label}: tx=+{tx_delta} rx=+{rx_delta} '
+        f'crc_err=+{crc_delta} device_errors={dev_err}',
+        flush=True,
+    )
+    if dev_err != 0 or crc_delta != 0:
         raise AssertionError(
-            f'{node_label} diagnostic error(s): device_errors={dev_err!r}, crc_err_count={crc_err!r}'
+            f'{node_label} diagnostic error(s): device_errors={dev_err!r}, crc_err_delta={crc_delta!r}'
+        )
+    if tx_delta < min_tx or rx_delta < min_rx:
+        raise AssertionError(
+            f'{node_label} counter delta mismatch: tx_delta={tx_delta} (expected >= {min_tx}), '
+            f'rx_delta={rx_delta} (expected >= {min_rx})'
         )
 
 
@@ -408,9 +440,14 @@ def parse_args():
     ap.add_argument('--bind-b', default='127.0.0.1', help='Bind IP for Node B (default: 127.0.0.1)')
     ap.add_argument('--port-b', type=int, default=9877, help='TCP port for Node B (default: 9877)')
     ap.add_argument(
+        '--serial-a',
+        default=None,
+        help='Optional serial/COM port for Node A (e.g. COM13) to launch serial_gateway.py',
+    )
+    ap.add_argument(
         '--serial-b',
         default=None,
-        help='Optional serial/COM port for Node B (e.g. COM14) to launch BridgeWindows-v4 serial_gateway.py',
+        help='Optional serial/COM port for Node B (e.g. COM14) to launch serial_gateway.py',
     )
     ap.add_argument(
         '--gateway-script',
@@ -449,6 +486,9 @@ def main():
     if bind_a_cli:
         bind_a = bind_a_cli
         bind_a_display = bind_a_cli
+    elif args.serial_a:
+        bind_a = '127.0.0.1'
+        bind_a_display = '127.0.0.1'
     else:
         bind_a = lan_interface_ip(default_scope())
         if not bind_a:
@@ -458,16 +498,18 @@ def main():
     bind_b = args.bind_b
     if bind_a == bind_b and args.port_a == args.port_b:
         raise SystemExit('Node A and Node B cannot listen on the same IP and port')
+    if args.serial_a and args.serial_b and args.serial_a == args.serial_b:
+        raise SystemExit('--serial-a and --serial-b cannot specify the same serial port')
 
     allowed_ips = {'127.0.0.1', '0.0.0.0', bind_b}
     if bind_a_cli:
         allowed_ips.add(bind_a_cli)
     secrets_to_mask = (psk,)
 
-    gateway_script = _resolve_gateway_script(args.gateway_script) if args.serial_b else None
+    gateway_script = _resolve_gateway_script(args.gateway_script) if (args.serial_a or args.serial_b) else None
     bridge_a = None
     bridge_b = None
-    gateway = None
+    gateways: list[tuple[str, _GatewayProcess]] = []
 
     try:
         bridge_a = HeltecLoraBridge(psk, bind_a, port=args.port_a, require_sealed=True).start()
@@ -478,16 +520,26 @@ def main():
             flush=True,
         )
 
-        if args.serial_b and gateway_script is not None:
-            cmd = _build_gateway_cmd(gateway_script, args.serial_b, bind_b, args.port_b)
+        if args.serial_a and gateway_script is not None:
+            cmd_a = _build_gateway_cmd(gateway_script, args.serial_a, bind_a, args.port_a)
+            disp_a = '127.0.0.1' if bind_a == '0.0.0.0' else bind_a_display
             print(
-                f'Launching serial_gateway.py for Node B ({args.serial_b} -> {bind_b}:{args.port_b})...',
+                f'Launching serial_gateway.py for Node A ({args.serial_a} -> {disp_a}:{args.port_a})...',
                 flush=True,
             )
-            gateway = _GatewayProcess(cmd, cwd=gateway_script.parent)
+            gateways.append(('NODE_A', _GatewayProcess(cmd_a, cwd=gateway_script.parent)))
+
+        if args.serial_b and gateway_script is not None:
+            cmd_b = _build_gateway_cmd(gateway_script, args.serial_b, bind_b, args.port_b)
+            disp_b = '127.0.0.1' if bind_b == '0.0.0.0' else bind_b
+            print(
+                f'Launching serial_gateway.py for Node B ({args.serial_b} -> {disp_b}:{args.port_b})...',
+                flush=True,
+            )
+            gateways.append(('NODE_B', _GatewayProcess(cmd_b, cwd=gateway_script.parent)))
 
         _wait_both_connected(
-            bridge_a, bridge_b, args.timeout, gateway, allowed_ips, secrets_to_mask
+            bridge_a, bridge_b, args.timeout, gateways, allowed_ips, secrets_to_mask
         )
 
         info_a = _sanitize_obj(bridge_a.info(), allowed_ips, secrets_to_mask)
@@ -502,23 +554,28 @@ def main():
         if not st_b.get('sx1262_ok'):
             raise SystemExit(f'Node B SX1262 not ready: {st_b}')
 
+        base_diag_a = _sanitize_obj(bridge_a.lora_diag(), allowed_ips, secrets_to_mask)
+        base_diag_b = _sanitize_obj(bridge_b.lora_diag(), allowed_ips, secrets_to_mask)
+        print('BASE_DIAG_A:', base_diag_a, flush=True)
+        print('BASE_DIAG_B:', base_diag_b, flush=True)
+
         run_tag = secrets.token_hex(4)
         rx_timeout = min(args.timeout, 12.0)
 
-        # Phase 1: eu868_default (868 MHz, SF7, BW125, CR5, private 0x1424)
+        # Phase 1: eu868_default (868 MHz, SF7, BW125, CR5, preamble 8, private 0x1424)
         _configure_and_verify('NODE_A', bridge_a, 'eu868_default', args.tx_power)
         _configure_and_verify('NODE_B', bridge_b, 'eu868_default', args.tx_power)
         _run_eu868_text_leg('A_TO_B', bridge_a, bridge_b, f'OB-EU868-A2B-{run_tag}', rx_timeout)
         time.sleep(0.15)
         _run_eu868_text_leg('B_TO_A', bridge_b, bridge_a, f'OB-EU868-B2A-{run_tag}', rx_timeout)
 
-        # Phase 2: meshtastic_eu868_longfast (869.525 MHz, SF11, BW250, CR5, meshtastic 0x24B4)
+        # Phase 2: meshtastic_eu868_longfast (869.525 MHz, SF11, BW250, CR5, preamble 16, meshtastic 0x24B4)
         _configure_and_verify('NODE_A', bridge_a, 'meshtastic_eu868_longfast', args.tx_power)
         _configure_and_verify('NODE_B', bridge_b, 'meshtastic_eu868_longfast', args.tx_power)
         pkt_id_ab = secrets.randbits(32) or 1
         pkt_id_ba = secrets.randbits(32) or 2
         if pkt_id_ba == pkt_id_ab:
-            pkt_id_ba = (pkt_id_ab + 1) & 0xFFFFFFFF
+            pkt_id_ba = ((pkt_id_ab + 1) & 0xFFFFFFFF) or 1
         _run_meshtastic_leg(
             'A_TO_B',
             bridge_a,
@@ -549,8 +606,8 @@ def main():
         diag_b = _sanitize_obj(bridge_b.lora_diag(), allowed_ips, secrets_to_mask)
         print('DIAG_A:', diag_a, flush=True)
         print('DIAG_B:', diag_b, flush=True)
-        _verify_diag('NODE_A', diag_a)
-        _verify_diag('NODE_B', diag_b)
+        _verify_diag('NODE_A', base_diag_a, diag_a)
+        _verify_diag('NODE_B', base_diag_b, diag_b)
 
         print('DUAL_OTA_SMOKE: PASS', flush=True)
     finally:
@@ -565,7 +622,7 @@ def main():
                     br.close()
                 except Exception:
                     pass
-        if gateway is not None:
+        for _, gateway in gateways:
             gateway.terminate()
 
 

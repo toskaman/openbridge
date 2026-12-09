@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests for Heltec WiFi LoRa 32 V4R8 OpenBridge adapter, emulator, and v5 sealed wire protocol."""
 import json
+import struct
 import time
 import unittest
 
@@ -9,9 +10,19 @@ from src.adapters.heltec_lora import (
     HeltecLoraBlocked,
     HeltecLoraBridge,
     HeltecLoraTransport,
+    MAX_OLED_LINE,
+    MAX_PAYLOAD_BYTES,
+    MESHTASTIC_DEFAULT_PSK,
+    PREAMBLE_MAX,
+    PREAMBLE_MIN,
     SYNC_MODE_WORDS,
     build_meshtastic_header,
+    build_meshtastic_text_frame,
+    decode_meshtastic_data,
+    encode_meshtastic_text_data,
+    meshtastic_aes_ctr_crypt,
     parse_meshtastic_header,
+    parse_meshtastic_text_frame,
 )
 from src.adapters.heltec_lora_emulator import HeltecLoraEmulator, HeltecLoraWireEmulator
 from src.adapters.windows_bridge import BridgeUnavailable
@@ -79,6 +90,60 @@ class HeltecLoraTypedTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(HeltecLoraBlocked):
                 self.dev.set_reversible('sync_mode', bad)
         self.assertEqual(len(self.emu.history), before_len)
+
+    def test_preamble_len_defaults_presets_reversible_and_bounds(self):
+        names = {f['name']: f['value'] for f in self.dev.facts()}
+        self.assertEqual(names['preamble_len'], 8)
+
+        mesh_emu = HeltecLoraEmulator(preset='meshtastic_eu868_longfast')
+        self.assertEqual(mesh_emu.state['preamble_len'], 16)
+        default_emu = HeltecLoraEmulator(preset='eu868_default')
+        self.assertEqual(default_emu.state['preamble_len'], 8)
+
+        for target in (PREAMBLE_MIN, 16, PREAMBLE_MAX):
+            with self.subTest(preamble_len=target):
+                r = self.dev.set_reversible('preamble_len', target)
+                self.assertEqual((r['before'], r['after'], r['verified']), (8, target, True))
+                self.assertTrue(self.dev.undo('preamble_len')['exact'])
+                self.assertEqual(self.emu.state['preamble_len'], 8)
+
+        before_len = len(self.emu.history)
+        for bad in (7, 65, 0, -1, True, False, '16', None):
+            with self.subTest(bad=bad), self.assertRaises(HeltecLoraBlocked):
+                self.dev.set_reversible('preamble_len', bad)
+        self.assertEqual(len(self.emu.history), before_len)
+
+    def test_command_rejects_nul_bytes_and_length_violations(self):
+        bad_send = (
+            '',
+            '\x00',
+            'hello\x00world',
+            'x' * (MAX_PAYLOAD_BYTES + 1),
+            'é' * (MAX_PAYLOAD_BYTES // 2 + 1),
+            123,
+            b'bytes',
+        )
+        for val in bad_send:
+            with self.subTest(cmd='send_text', val=val), self.assertRaises(HeltecLoraBlocked):
+                self.dev.command('send_text', val)
+
+        bad_oled = (
+            '',
+            '\x00',
+            'line\x00two',
+            'x' * (MAX_OLED_LINE + 1),
+            123,
+        )
+        for val in bad_oled:
+            with self.subTest(cmd='oled_text', val=val), self.assertRaises(HeltecLoraBlocked):
+                self.dev.command('oled_text', val)
+
+        self.assertEqual(self.emu.history, [])
+
+        ok_oled = self.dev.command('oled_text', 'x' * MAX_OLED_LINE)
+        self.assertEqual(ok_oled['value'], 'x' * MAX_OLED_LINE)
+        ok_send = self.dev.command('send_text', 'y' * MAX_PAYLOAD_BYTES)
+        self.assertEqual(ok_send['value'], 'y' * MAX_PAYLOAD_BYTES)
 
     def test_graph_entry_is_pseudonymized_and_emulated(self):
         reg = Registry()
@@ -175,6 +240,7 @@ class HeltecLoraWireTests(unittest.TestCase):
             self.assertEqual(cfg['sf'], 11)
             self.assertEqual(cfg['bw_khz'], 250)
             self.assertEqual(cfg['cr'], 5)
+            self.assertEqual(cfg['preamble_len'], 16)
             self.assertEqual(cfg['sync_mode'], 'meshtastic')
             self.assertEqual(cfg['sync_word'], 0x24B4)
             self.assertEqual(cfg['preset'], 'meshtastic_eu868_longfast')
@@ -186,15 +252,19 @@ class HeltecLoraWireTests(unittest.TestCase):
                 self.assertEqual(view['sf'], 11)
                 self.assertEqual(view['bw_khz'], 250)
                 self.assertEqual(view['cr'], 5)
+                self.assertEqual(view['preamble_len'], 16)
                 self.assertEqual(view['sync_mode'], 'meshtastic')
                 self.assertEqual(view['sync_word'], 0x24B4)
                 self.assertEqual(view['preset'], 'meshtastic_eu868_longfast')
 
-            override = bridge.lora_config(preset='meshtastic_eu868_longfast', sf=12, sx_power_dbm=14)
+            override = bridge.lora_config(
+                preset='meshtastic_eu868_longfast', sf=12, preamble_len=24, sx_power_dbm=14
+            )
             self.assertEqual(override['freq_hz'], 869_525_000)
             self.assertEqual(override['sf'], 12)
             self.assertEqual(override['bw_khz'], 250)
             self.assertEqual(override['cr'], 5)
+            self.assertEqual(override['preamble_len'], 24)
             self.assertEqual(override['sx_power_dbm'], 14)
             self.assertEqual(override['sync_mode'], 'meshtastic')
 
@@ -203,10 +273,19 @@ class HeltecLoraWireTests(unittest.TestCase):
             self.assertEqual(restored['sf'], 7)
             self.assertEqual(restored['bw_khz'], 125)
             self.assertEqual(restored['cr'], 5)
+            self.assertEqual(restored['preamble_len'], 8)
             self.assertEqual(restored['sync_mode'], 'private')
             self.assertEqual(restored['sync_word'], 0x1424)
             self.assertEqual(restored['preset'], 'eu868_default')
 
+            transport = HeltecLoraTransport(bridge)
+            for bad_oled in ('x' * (MAX_OLED_LINE + 1), 'bad\x00line'):
+                with self.subTest(bad_oled=bad_oled), self.assertRaises(HeltecLoraBlocked):
+                    transport.command('oled_text', bad_oled)
+
+            for bad_preamble in (7, 65, 0, -1, True, '16', None):
+                with self.subTest(bad_preamble=bad_preamble), self.assertRaises(BridgeUnavailable):
+                    bridge.lora_config(preamble_len=bad_preamble)
             for bad_mode in ('custom', 'MESHTASTIC', '', None, 0x24B4):
                 with self.subTest(bad_mode=bad_mode), self.assertRaises(BridgeUnavailable):
                     bridge.lora_config(sync_mode=bad_mode)
@@ -300,6 +379,87 @@ class MeshtasticHeaderTests(unittest.TestCase):
         for bad_type in ('0' * 16, None, 12345):
             with self.subTest(bad_type=bad_type), self.assertRaises(TypeError):
                 parse_meshtastic_header(bad_type)
+
+    def test_meshtastic_text_frame_wire_vector_and_roundtrip(self):
+        self.assertEqual(MESHTASTIC_DEFAULT_PSK, bytes.fromhex('d4f1bb3a20290759f0bcffabcf4e6901'))
+        self.assertEqual(len(MESHTASTIC_DEFAULT_PSK), 16)
+
+        plaintext = encode_meshtastic_text_data('hello')
+        self.assertEqual(plaintext, b'\x08\x01\x12\x05hello')
+
+        sender = 0x12345678
+        packet_id = 0xCAFEBABE
+        expected_nonce = struct.pack('<QII', packet_id, sender, 0)
+        self.assertEqual(expected_nonce, bytes.fromhex('bebafeca000000007856341200000000'))
+
+        frame = build_meshtastic_text_frame(sender=sender, packet_id=packet_id, text='hello')
+        expected_frame = bytes.fromhex('ffffffff78563412bebafeca630800004cd651bf143d978173')
+        self.assertEqual(frame, expected_frame)
+        self.assertEqual(meshtastic_aes_ctr_crypt(packet_id, sender, frame[16:]), plaintext)
+
+        parsed = parse_meshtastic_text_frame(frame)
+        self.assertEqual(parsed, {
+            'dest': 0xFFFFFFFF,
+            'sender': sender,
+            'packet_id': packet_id,
+            'flags': 0x63,
+            'hop_limit': 3,
+            'want_ack': False,
+            'via_mqtt': False,
+            'hop_start': 3,
+            'channel_hash': 0x08,
+            'next_hop': 0,
+            'relay_node': 0,
+            'portnum': 1,
+            'payload': b'hello',
+            'text': 'hello',
+        })
+
+        # Multi-block (>16B) UTF-8 message with custom options and key
+        custom_key = bytes(range(16))
+        msg = 'OpenBridge Meshtastic LongFast EU868 — OK!'
+        custom_frame = build_meshtastic_text_frame(
+            sender=0x4F42000A,
+            packet_id=0x01020304,
+            text=msg,
+            dest=0x4F42000B,
+            hop_limit=5,
+            want_ack=True,
+            channel_hash=0x42,
+            key=custom_key,
+        )
+        custom_parsed = parse_meshtastic_text_frame(custom_frame, key=custom_key)
+        self.assertEqual(custom_parsed['dest'], 0x4F42000B)
+        self.assertEqual(custom_parsed['sender'], 0x4F42000A)
+        self.assertEqual(custom_parsed['packet_id'], 0x01020304)
+        self.assertEqual(custom_parsed['hop_limit'], 5)
+        self.assertEqual(custom_parsed['hop_start'], 5)
+        self.assertTrue(custom_parsed['want_ack'])
+        self.assertEqual(custom_parsed['channel_hash'], 0x42)
+        self.assertEqual(custom_parsed['portnum'], 1)
+        self.assertEqual(custom_parsed['text'], msg)
+        self.assertEqual(custom_parsed['payload'], msg.encode('utf-8'))
+
+        # Extra optional protobuf fields (varint, 32-bit fixed, 64-bit fixed, length-delimited) skipped cleanly
+        with_extras = (
+            b'\x08\x01'                # field 1: portnum = 1
+            + b'\x12\x02ok'            # field 2: payload = b'ok'
+            + b'\x18\x01'              # field 3: want_response = true (varint)
+            + b'\x25\x01\x02\x03\x04'  # field 4: 32-bit fixed
+            + b'\x29' + (b'\xaa' * 8)  # field 5: 64-bit fixed
+            + b'\x52\x03xyz'           # field 10: extra length-delimited
+        )
+        self.assertEqual(
+            decode_meshtastic_data(with_extras),
+            {'portnum': 1, 'payload': b'ok', 'text': 'ok'},
+        )
+        self.assertEqual(
+            decode_meshtastic_data(b'\x08\x03\x12\x02\xde\xad'),
+            {'portnum': 3, 'payload': b'\xde\xad', 'text': None},
+        )
+        for bad_pb in (b'\x08', b'\x12\x05abc', b'\x00\x01', b'\x1b'):
+            with self.subTest(bad_pb=bad_pb), self.assertRaises(ValueError):
+                decode_meshtastic_data(bad_pb)
 
 
 if __name__ == '__main__':

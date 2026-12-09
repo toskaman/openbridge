@@ -1638,8 +1638,8 @@
   "independent_oracle": "Two independent Heltec V4R8 boards (Node A Wi-Fi STA TCP port 9876 vbat_mv=3689, Node B USB-Serial-JTAG COM14 port 9877 vbat_mv=3694) received each other's over-the-air LoRa packets via lora.poll with exact payload byte match, RSSI -73..-75 dBm, SNR +5.5..+12.25 dB, clean parse_meshtastic_header decode, and lora.diag crc_err_count=0 / device_errors=0 on both nodes",
   "integration": "PROTOCOL_ENDPOINT",
   "limitations": [
-   "3 real-hardware runs recorded on same UTC day (2026-12-09, 1 UTC day total); >= 1 run on a 2nd distinct UTC day required for Verified by OpenBridge badge",
-   "Meshtastic OTA proof covers EU868 LongFast RF preset (0x24B4) and 16-byte OTA header framing between two OpenBridge nodes; third-party stock Meshtastic Protobuf/AES-CTR firmware interop remains next",
+   "4 real-hardware runs recorded on same UTC day (2026-12-09, 1 UTC day total); >= 1 run on a 2nd distinct UTC day required for Verified by OpenBridge badge",
+   "Run C verified dual-node ob-heltec-0.1 OTA framing; full bidirectional wire interoperability with official stock Meshtastic v2.7.26.54e0d8d firmware was subsequently verified in Run D (heltec-v4r8-meshtastic-stock-09dec) on 2026-12-09",
    "commit_sha is the branch base HEAD prior to committing the Heltec firmware and evidence files",
    "n=2 boards"
   ],
@@ -1655,5 +1655,34 @@
   "status": "VERIFIED",
   "test_id": "heltec-v4r8-dual-ota-09dec",
   "test_utc": "2026-12-09T13:00:00Z"
+ },
+ {
+  "commit_sha": "471d40bad90c765ab857f0e5efc77212a460a0fd",
+  "device_alias": "Heltec WiFi LoRa 32 V4R8 (ESP32-S3 + SX1262 LoRa 868 MHz + KCT8103L FEM)",
+  "environment": "REAL_HARDWARE",
+  "evidence": [
+   "docs/evidence/heltec-v4r8-09dec.md",
+   "docs/partners/HELTEC.md"
+  ],
+  "firmware": "ob-heltec-0.1 (ESP-IDF 5.5.6, v5 sealed) <-> official meshtastic/firmware v2.7.26.54e0d8d (HELTEC_V4_R8, EU_868)",
+  "independent_oracle": "Bidirectional physical RF verification between Node A (Heltec V4R8 running ob-heltec-0.1 over Wi-Fi STA TCP v5 sealed) and Node B (Heltec V4R8 on COM14 flashed with official meshtastic/firmware v2.7.26.54e0d8d firmware-heltec-v4-r8-oled, region=EU_868, LNA_MODE=1): Node A lora.poll() decrypted AES-128-CTR (AQ== default key) and decoded Protobuf Data(portnum=1) for Stock->OB 'Mesh->OB Check!' (id=0x86642dea, rssi_dbm=-3, snr_x4=23 / +5.75 dB, channel_hash=8, crc_err_count=0, device_errors=0, chip_status=82), and official Meshtastic v2.7.26.54e0d8d serial log confirmed [RadioIf] Lora RX (id=0xe9acb9c9 len=55 rxSNR=5.25 rxRSSI=-45 hopStart=3), [Router] decoded message (Portnum=1), and STOCK_RX for OB->Stock 'OpenBridge->Meshtastic 2.7.26 Live!'",
+  "integration": "PROTOCOL_ENDPOINT",
+  "limitations": [
+   "4 real-hardware runs recorded on same UTC day (2026-12-09, 1 UTC day total); >= 1 run on a 2nd distinct UTC day required for Verified by OpenBridge badge",
+   "Broadcast TEXT_MESSAGE_APP (dest=0xFFFFFFFF) verified on default AQ== channel; X25519 PKC unicast DM not exercised in Run D",
+   "commit_sha is the branch base HEAD prior to committing the Heltec firmware and evidence files",
+   "n=2 boards (Node A ob-heltec-0.1 + Node B official meshtastic/firmware v2.7.26.54e0d8d)"
+  ],
+  "operations": [
+   "Configured Node A (Heltec V4R8, ob-heltec-0.1, Wi-Fi STA TCP v5 sealed) with meshtastic_eu868_longfast (869.525 MHz, SF11, BW250, CR5, preamble_len=16, sync_word=0x24b4, sx_power_dbm=2) against Node B on COM14 running official meshtastic/firmware v2.7.26.54e0d8d (firmware-heltec-v4-r8-oled, region=EU_868, LNA_MODE=1)",
+   "Direction 1 Stock Meshtastic 2.7.26 -> OpenBridge: received broadcast TEXT_MESSAGE_APP 'Mesh->OB Check!' (id=0x86642dea, encrypted len 37 bytes, TX 518 ms) via lora.poll(), decrypted AES-128-CTR (AQ== default key), and decoded Protobuf Data(portnum=1) with rssi_dbm=-3, snr_x4=23 (+5.75 dB), channel_hash=8, crc_err_count=0, device_errors=0, chip_status=82",
+   "Direction 2 OpenBridge -> Stock Meshtastic 2.7.26: transmitted build_meshtastic_text_frame 'OpenBridge->Meshtastic 2.7.26 Live!' (55 bytes, TX 659 ms, pkt_id=0xe9acb9c9, sender=0x4f424801, dest=0xffffffff, hop_limit=3, channel_hash=8)",
+   "Verified official Meshtastic 2.7.26 RX log decoded Portnum=1 on channel 0 (hash 0x8) from sender 0x4f424801 and triggered STOCK_RX (TEXT_MESSAGE_APP, rxRSSI=-45, rxSNR=5.25) cleanly"
+  ],
+  "platform": "2x Heltec WiFi LoRa 32 V4R8 (ESP32-S3R8 + SX1262 + KCT8103L): OpenBridge ob-heltec-0.1 <-> Official Meshtastic v2.7.26.54e0d8d",
+  "public_device_id": "heltec-v4r8-01",
+  "status": "VERIFIED",
+  "test_id": "heltec-v4r8-meshtastic-stock-09dec",
+  "test_utc": "2026-12-09T14:15:00Z"
  }
 ]

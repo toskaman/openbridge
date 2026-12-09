@@ -20,9 +20,9 @@ We completed a clean-room ESP-IDF (`v5.5.6`) firmware bring-up (`ob-heltec-0.1`,
 | **RF Front-End** | Semtech `SX1262` + `KCT8103L` High-Power FEM (868 MHz filter) |
 | **Unit MAC Address** | `1c:29:04:xx:xx:xx` (redacted) |
 | **Agent Firmware** | `ob-heltec-0.1` (`ESP-IDF 5.5.6`, `OpenBridge v5 sealed`) |
-| **Verification Status** | Dual-Node Over-the-Air LoRa RX/TX & Meshtastic EU868 LongFast Header/RF Verified (`2026-12-09`, 2 V4R8 boards, RSSI `-73..-75 dBm`, SNR `+5.5..+12.25 dB`, `0` CRC errors); Day 2 distinct-UTC-day run pending for `Verified by OpenBridge` badge per [`VERIFIED.md`](../VERIFIED.md) |
+| **Verification Status** | Verified Bidirectional Wire Interoperability against Official Meshtastic `v2.7.26.54e0d8d` (`HELTEC_V4_R8`, `EU_868`, `preamble_len=16`, AES-128-CTR + Protobuf) & Dual-Node OTA LoRa (`2026-12-09`, 4 Day 1 `REAL_HARDWARE` runs); only Day 2 distinct-UTC-day run pending for `Verified by OpenBridge` badge per [`VERIFIED.md`](../VERIFIED.md) |
 
-Overall silicon bring-up was clean once the V4R8 OPI-PSRAM pin relocation and `KCT8103L` FEM power-sequencing requirements were accounted for: the `SX1262` + `KCT8103L` RF chain completed both single-board and live 2-node bidirectional over-the-air EU868 default and Meshtastic EU868 LongFast RX/TX with `crc_err_count=0` and `device_errors=0`, while the `OpenBridge v5 sealed` cryptographic transport ran smoothly over both USB and Wi-Fi STA TCP.
+Overall silicon bring-up was clean once the V4R8 OPI-PSRAM pin relocation and `KCT8103L` FEM power-sequencing requirements were accounted for: the `SX1262` + `KCT8103L` RF chain completed single-board RX/TX, live 2-node `ob-heltec-0.1` bidirectional over-the-air EU868 default and Meshtastic EU868 LongFast RX/TX, and full bidirectional wire interoperability against official `meshtastic/firmware` `v2.7.26.54e0d8d` (`HELTEC_V4_R8`, `EU_868`) with `crc_err_count=0` and `device_errors=0`, while the `OpenBridge v5 sealed` cryptographic transport ran smoothly over both USB and Wi-Fi STA TCP.
 
 ---
 
@@ -126,9 +126,19 @@ A live 2-board over-the-air verification (`dev/heltec_dual_ota_smoke.py`) was co
 | **Phase 2 — B → A (Meshtastic EU868 LongFast)** | Same RF config; 16B `build_meshtastic_header` + `OB-MESH-OTA-B2A` (`31 bytes`, TX `429 ms`) | Received via `lora.poll`: `rssi_dbm = -73`, `snr_x4 = 24` (`+6.0 dB`), parsed cleanly (`packet_id=0xCAFE0002`, `want_ack=False`, `channel_hash=8`) |
 | **Final `lora.diag` & Restore** | Clean restore to `eu868_default` on both units | Node A: `tx_count=4`, `rx_count=2`, `crc_err_count=0`, `device_errors=0`, `chip_status=84`; Node B: `tx_count=2`, `rx_count=2`, `crc_err_count=0`, `device_errors=0`, `chip_status=82` |
 
-**Engineering Observations:**
+### 4.2 Official Stock Meshtastic `v2.7.26.54e0d8d` Bidirectional Wire Interoperability (`HELTEC_V4_R8`, `EU_868`, `2026-12-09`)
+
+In Run D on `2026-12-09`, Node B (`Heltec WiFi LoRa 32 V4R8` on `COM14`) was flashed with official `meshtastic/firmware` `v2.7.26.54e0d8d` (`firmware-heltec-v4-r8-oled`, target `HELTEC_V4_R8`, `region=EU_868`, `LNA_MODE=1`) and tested live over the air against Node A (`Heltec WiFi LoRa 32 V4R8`, `ob-heltec-0.1`, Wi-Fi STA TCP `v5 sealed`, `meshtastic_eu868_longfast`: `869.525 MHz`, `SF11`, `BW250`, `CR5`, `preamble_len=16`, `sync_word=0x24b4`, `sx_power_dbm=2`):
+
+| Direction | Wire Frame & RF Parameters | Measured Real-Silicon Result |
+|---|---|---|
+| **Direction 1 — Stock Meshtastic `2.7.26` (`COM14`) → OpenBridge (`Node A`)** | Broadcast `TEXT_MESSAGE_APP` `"Mesh->OB Check!"` (`id=0x86642dea`, encrypted len `37 bytes`, TX `518 ms`, `EU_868` `LongFast`) | OpenBridge (`Node A`) received via `lora.poll()`, decrypted AES-128-CTR (`AQ==` default key `d4f1bb3a20290759f0bcffabcf4e6901`), decoded Protobuf `Data(portnum=1)`, and returned exact text `"Mesh->OB Check!"` (`rssi_dbm=-3`, `snr_x4=23` / `+5.75 dB`, `channel_hash=8`, `crc_err_count=0`, `device_errors=0`, `chip_status=82`) |
+| **Direction 2 — OpenBridge (`Node A`) → Stock Meshtastic `2.7.26` (`COM14`)** | `build_meshtastic_text_frame` `"OpenBridge->Meshtastic 2.7.26 Live!"` (`55 bytes`, TX `659 ms`, `pkt_id=0xe9acb9c9`, `sender=0x4f424801`, `dest=0xffffffff`, `hop_limit=3`, `channel_hash=8`) | Official Meshtastic `2.7.26` firmware RX log confirmed `[RadioIf] Lora RX (id=0xe9acb9c9 ... len=55 rxSNR=5.25 rxRSSI=-45 hopStart=3)`, `[Router] Use channel 0 (hash 0x8)`, `[Router] decoded message (Portnum=1)`, and `[Router] Received text msg from=0x4f424801, id=0xe9acb9c9, msg=OpenBridge->Meshtastic 2.7.26 Live!`, triggering `STOCK_RX` (`TEXT_MESSAGE_APP`, `rxRSSI=-45`, `rxSNR=5.25`) cleanly |
+
+**Engineering & R&D Observations:**
 - End-to-end sealed RPC overhead on the ESP32-S3R8 is low on both transports (`p50 = 2.0 ms` over USB-Serial-JTAG and `4.98 ms` over Wi-Fi STA TCP), making interactive OLED updates and LoRa telemetry polling responsive.
-- `lora.diag` consistently reported `device_errors=0` and `crc_err_count=0` across single-node and dual-node bidirectional OTA runs (`chip_status=82` / `84`), confirming clean PA/SX1262 RX/TX transitions on both `private` (`0x1424`) and `meshtastic` (`0x24B4`) sync words.
+- `lora.diag` consistently reported `device_errors=0` and `crc_err_count=0` across single-node, dual-node `ob-heltec-0.1`, and stock Meshtastic `v2.7.26.54e0d8d` wire-interop runs (`chip_status=82` / `84`), confirming clean PA/SX1262 RX/TX transitions on both `private` (`0x1424`) and `meshtastic` (`0x24B4`) sync words.
+- **Meshtastic Sub-GHz Framing & Firmware Release Findings:** Confirmed that `preamble_len = 16` symbols (sub-GHz Meshtastic SX1262 configuration) + explicit header + CRC ON is mandatory alongside sync word `0x24B4` (`0x2B`), AES-128-CTR (`<QII` nonce), `channel_hash=0x08`, and broadcast `0xFFFFFFFF` (modern Meshtastic rejects channel-encrypted unicast `TEXT_MESSAGE_APP`, expecting X25519 PKC for unicast DM). We also observed that official Meshtastic `2.8.3.65961e2 Alpha` exhibited a `ROUTING_APP NO_RESPONSE` / ephemeral node-ID quirk on `COM14`, whereas `2.7.26.54e0d8d Beta` (`HELTEC_V4_R8`) persisted `region=EU_868` cleanly and completed full bidirectional OTA wire interoperability.
 - Battery sense readings remained consistent across units and transports (`3699 mV` / `3689 mV` on Node A, `3694 mV` on Node B).
 
 ---
@@ -166,7 +176,7 @@ Because the `KCT8103L` sits between the `SX1262` and the antenna port, setting `
 
 To keep partner reporting strictly grounded in verified evidence:
 
-1. **Day 2 UTC Real-Hardware Run (`Verified by OpenBridge` Badge):** Per [`VERIFIED.md`](../VERIFIED.md), the green `Verified by OpenBridge` SVG badge requires at least **3 `VERIFIED` real-hardware runs across at least 2 distinct UTC days** (covering >= 5 distinct operations with independent oracles and published evidence files). Three `VERIFIED` runs (USB, Wi-Fi STA TCP, and dual-node OTA RX/TX) are now complete on Day 1 (`2026-12-09`, 1 UTC day); a **Day 2 distinct-UTC-day run** remains next before displaying the green badge.
-2. **Third-Party Stock Meshtastic Firmware Interoperability (Protobuf + AES-CTR):**
-   - **Dual-Node Over-the-Air LoRa RX/TX & Meshtastic EU868 LongFast Header/RF Verified (`2026-12-09`, 2 V4R8 boards, RSSI `-73..-75 dBm`, SNR `+5.5..+12.25 dB`, `0` CRC errors):** Live bidirectional over-the-air RX/TX and the 16-byte little-endian Meshtastic OTA header (`<III4B`, `build_meshtastic_header` / `parse_meshtastic_header`) over `meshtastic_eu868_longfast` (`869.525 MHz`, `SF11`, `BW250`, `0x24B4`) are now proven between two real V4R8 boards running `ob-heltec-0.1`.
-   - Full **third-party stock Meshtastic firmware interoperability** (Protobuf `Data` payload + AES-CTR default-channel `AQ==` encryption/decryption against a node running official Meshtastic firmware) remains the next validation milestone.
+1. **Official Stock Meshtastic Firmware Interoperability (Protobuf + AES-128-CTR) — Completed & Verified (`2026-12-09`):**
+   - Full bidirectional wire interoperability (16-byte OTA header, `preamble_len=16`, `0x24B4`, AES-128-CTR `AQ==` default key, and Protobuf `Data(portnum=1)` `TEXT_MESSAGE_APP`) is now verified over the air between OpenBridge `ob-heltec-0.1` (Node A) and official `meshtastic/firmware` `v2.7.26.54e0d8d` (`HELTEC_V4_R8`, `EU_868`, `LNA_MODE=1`, Node B).
+2. **Day 2 UTC Real-Hardware Run (`Verified by OpenBridge` Badge — ONLY Remaining Requirement):**
+   - Per [`VERIFIED.md`](../VERIFIED.md), the green `Verified by OpenBridge` SVG badge requires at least **3 `VERIFIED` real-hardware runs across at least 2 distinct UTC days** (covering >= 5 distinct operations with independent oracles and published evidence files). Four `VERIFIED` runs (USB, Wi-Fi STA TCP, dual-node `ob-heltec-0.1` OTA, and official stock Meshtastic `v2.7.26.54e0d8d` bidirectional wire interop) are complete on Day 1 (`2026-12-09`, 1 UTC day); **only a Day 2 distinct-UTC-day run** remains pending before displaying the green badge.

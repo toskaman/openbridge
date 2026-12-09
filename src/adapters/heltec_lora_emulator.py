@@ -21,6 +21,8 @@ from src.adapters.heltec_lora import (
     FREQ_MIN_HZ,
     LORA_PRESETS,
     MAX_PAYLOAD_BYTES,
+    PREAMBLE_MAX,
+    PREAMBLE_MIN,
     SX_PWR_MAX_DBM,
     SX_PWR_MIN_DBM,
     SYNC_MODE_WORDS,
@@ -39,6 +41,7 @@ class HeltecLoraEmulator:
             'bw_khz': 125,
             'cr': 5,
             'sx_power_dbm': 10,
+            'preamble_len': 8,
             'sync_mode': 'private',
             'sync_word': SYNC_MODE_WORDS['private'],
             'preset': 'eu868_default',
@@ -107,6 +110,7 @@ class HeltecLoraWireEmulator:
             'bw_khz': 125,
             'cr': 5,
             'sx_power_dbm': 10,
+            'preamble_len': 8,
             'sync_mode': 'private',
             'sync_word': SYNC_MODE_WORDS['private'],
             'preset': 'eu868_default',
@@ -318,6 +322,7 @@ class HeltecLoraWireEmulator:
                     'bw_khz': self.state['bw_khz'],
                     'cr': self.state['cr'],
                     'sx_power_dbm': self.state['sx_power_dbm'],
+                    'preamble_len': self.state['preamble_len'],
                     'sync_mode': self.state['sync_mode'],
                     'sync_word': self.state['sync_word'],
                     'preset': self.state['preset'],
@@ -343,6 +348,7 @@ class HeltecLoraWireEmulator:
                 bw = params.get('bw_khz', base['bw_khz'])
                 cr = params.get('cr', base['cr'])
                 pwr = params.get('sx_power_dbm', base['sx_power_dbm'])
+                preamble_len = params.get('preamble_len', base['preamble_len'])
                 sync_mode = params.get('sync_mode', base['sync_mode'])
                 if not (
                     isinstance(f, int) and not isinstance(f, bool) and FREQ_MIN_HZ <= f <= FREQ_MAX_HZ
@@ -350,12 +356,16 @@ class HeltecLoraWireEmulator:
                     and isinstance(bw, int) and not isinstance(bw, bool) and bw in (125, 250, 500)
                     and isinstance(cr, int) and not isinstance(cr, bool) and 5 <= cr <= 8
                     and isinstance(pwr, int) and not isinstance(pwr, bool) and SX_PWR_MIN_DBM <= pwr <= SX_PWR_MAX_DBM
+                    and isinstance(preamble_len, int) and not isinstance(preamble_len, bool)
+                    and PREAMBLE_MIN <= preamble_len <= PREAMBLE_MAX
                     and isinstance(sync_mode, str) and sync_mode in SYNC_MODE_WORDS
                 ):
                     return {'jsonrpc': '2.0', 'id': rid, 'error': {'code': -32602, 'message': 'invalid params'}}
                 sync_word = SYNC_MODE_WORDS[sync_mode]
                 active_preset = base['preset']
-                if preset is None and any(k in params for k in ('freq_hz', 'sf', 'bw_khz', 'cr', 'sync_mode')):
+                if preset is None and any(
+                    k in params for k in ('freq_hz', 'sf', 'bw_khz', 'cr', 'preamble_len', 'sync_mode')
+                ):
                     active_preset = 'custom'
                     for pname, pcfg in LORA_PRESETS.items():
                         if (
@@ -363,6 +373,7 @@ class HeltecLoraWireEmulator:
                             and sf == pcfg['sf']
                             and bw == pcfg['bw_khz']
                             and cr == pcfg['cr']
+                            and preamble_len == pcfg['preamble_len']
                             and sync_mode == pcfg['sync_mode']
                         ):
                             active_preset = pname
@@ -373,6 +384,7 @@ class HeltecLoraWireEmulator:
                     'bw_khz': bw,
                     'cr': cr,
                     'sx_power_dbm': pwr,
+                    'preamble_len': preamble_len,
                     'sync_mode': sync_mode,
                     'sync_word': sync_word,
                     'preset': active_preset,
@@ -382,6 +394,7 @@ class HeltecLoraWireEmulator:
                     'sx1262_ok': self.state['sx1262_ok'],
                     'fem_chip': self.state['fem_chip'],
                     'freq_hz': f, 'sf': sf, 'bw_khz': bw, 'cr': cr, 'sx_power_dbm': pwr,
+                    'preamble_len': preamble_len,
                     'sync_mode': sync_mode, 'sync_word': sync_word, 'preset': active_preset,
                     'tx_count': self.state['tx_count'], 'rx_count': self.state['rx_count'],
                 }
