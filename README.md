@@ -118,11 +118,11 @@ Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/READ
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-08 23:10` **Tuya local: DP profile and unknown-model guide.** Documents the fixed read/write DP map, the safe `status()` dump procedure and the compatibility limits for a new robot model. [Guide](docs/TUYA_LOCAL.md)
 - `2026-12-08 22:00` **README: five recent updates, full history in the CHANGELOG.** The README keeps only the five newest entries; older updates now stay in [CHANGELOG.md](CHANGELOG.md).
 - `2026-12-08 18:30` **New homepage: three ways to run OpenBridge, and 49 verified entries.** The homepage now compares the simulation, the one-command demo edition and the full edition from source, with the public proof figure aligned to the registry: **49 verified entries** — **39 real hardware**, **7 VM**, **3 official emulators**. [Website](https://toskaman.github.io/openbridge/) · [Registry](docs/DEVICE_EVIDENCE.json)
 - `2026-12-08 14:35` **Soak cycle integration tests: bounded failures and real tree cleanup.** `run_cycle` is now a module-level function covered by seven integration tests for the timestamp before `Popen`, process exit and non-timeout errors, the 124 timeout path, `Popen` failure, and a real parent/grandchild tree that must stop before the cycle returns; no 9-hour soak is launched. [Runner](scripts/verify/nightly_soak.py) · [Tests](tests/integration/test_nightly_soak_cycle.py)
 - `2026-12-08 14:01` **Read-only CLI execution matrix: 15 strict read-only commands plus 5 first-use initializers, 20 snapshots.** The CLI classifies read-only commands by surface (identity, catalog, local state, history, evidence, devices) and runs 20 against temporary private/evidence roots with explicit seeds, network/subprocess/Core/vault guards and byte-for-byte state checks. Each JSON result is normalized and pinned in [snapshots.json](tests/cli/snapshots.json); no `src/` file was changed. [Matrix](tests/cli/read_only_matrix.py) · [Tests](tests/unit/test_cli_read_only_matrix.py)
-- `2026-12-08 13:17` **E2E smoke manifest and bounded orchestrator.** All 24 browser smokes now have a manifest with `hermetic`, `hardware` and `manual` modes; 20 are hermetic, 19 start their own server and one needs none, while the three real-device/network checks and the external-server check stay opt-in. The orchestrator runs selected scripts sequentially with a per-script timeout, tree cleanup, logs and a JSON summary. [Manifest](tests/e2e/smoke_manifest.py) · [Runner](tests/e2e/run_smokes.py)
 
 <!-- whatsnew:end -->
 
@@ -180,7 +180,7 @@ More detail: [why OpenBridge, and what is already built](docs/WHY_OPENBRIDGE.md)
 | Android TV | Control panels made on request, voice requests, volume | the real device |
 | Samsung Galaxy Watch7 | Voice requests, buttons added and removed live | the real device |
 | Android phones (Xiaomi, Blackview) | Companion app, pairing, Bluetooth relay | the real devices |
-| Tuya robot vacuum | Start, pause, back to base, with its state checked after | the real device |
+| [Tuya robot vacuum](docs/TUYA_LOCAL.md) | Start, pause, back to base, with its state checked after | the real device |
 | Freebox Delta | List of devices on the network (read only) | the real device |
 | Windows PCs | Remote agent; each job needs your OK | the real devices |
 | ENGO 3 glasses | Menus and messages in the glasses, through the phone | the real device |

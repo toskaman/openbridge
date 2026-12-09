@@ -257,6 +257,10 @@
       "fr": "docs/TROUBLESHOOTING.fr.md"
     },
     {
+      "en": "docs/TUYA_LOCAL.md",
+      "fr": "docs/TUYA_LOCAL.fr.md"
+    },
+    {
       "en": "docs/UNIVERSAL_DEVICE_ARCHITECTURE.md",
       "fr": "docs/UNIVERSAL_DEVICE_ARCHITECTURE.fr.md"
     },

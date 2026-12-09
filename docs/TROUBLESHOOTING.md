@@ -119,7 +119,8 @@ and is never bundled in the release zips; see the release's
 
 The robot answered but rejected the owner-linked local key. The update command
 below makes no Tuya Cloud request; the 16-character key still comes from your
-own Tuya IoT project.
+own Tuya IoT project. For the full DP map and the procedure for an unknown
+model, see [TUYA_LOCAL.md](TUYA_LOCAL.md).
 
 1. Find the device's 16-character local key in your own Tuya IoT project.
    Keep the config file private and out of Git: it will contain the local key.

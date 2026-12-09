@@ -1,0 +1,285 @@
+# Tuya local vacuum: DP profile and unknown models
+
+> 🇫🇷 [Lire en français](TUYA_LOCAL.fr.md)
+
+OpenBridge reaches one owner-linked Tuya robot vacuum over the local network with
+`tinytuya==1.20.0`. The adapter is
+[`src/adapters/tuya_local.py`](../src/adapters/tuya_local.py). It is not a
+generic Tuya cloud integration and it does not support every Tuya robot.
+
+This page documents the current data-point (DP) profile, a safe way to capture a
+`status()` dump, the steps to add a new model, and the compatibility limits. The
+source code and tests are the source of truth; this page mirrors the current
+profile. For a rejected local key, see [Troubleshooting](TROUBLESHOOTING.md). For
+the wider device limits, see [Known limitations](KNOWN_LIMITATIONS.md).
+
+## What a DP is
+
+A DP is one numbered data point in a device status. The DP number and value type
+come from the device firmware. They are not a global Tuya standard: DP 14 can
+mean suction on one robot and something else on another model. Never map a DP
+by number alone.
+
+The adapter currently has one fixed, global profile. The adapter uses
+`device_id`, `ip`, `local_key` and `version` from the owner link; it does not use
+a model or product ID. The link file can also record a `source` string, but the
+adapter ignores it. There is no per-model profile selector.
+
+## Current DP profile
+
+`facts()` returns only the DPs that the robot reports. A missing DP is omitted
+from the result; it is not an error for a read. The units below are the ones
+OpenBridge attaches.
+
+### Data points reported by `facts()`
+
+| DP | Field | Unit | Notes |
+|---:|---|---|---|
+| 5 | `vacuum_status` | — | Robot state string, for example `charging`, `charge_done` or `cleaning` |
+| 6 | `battery_level` | `%` | Battery level |
+| 7 | `main_brush_life` | `%` | Main brush life |
+| 8 | `side_brush_life` | `%` | Side brush life |
+| 9 | `filter_life` | `%` | Filter life |
+| 14 | `suction` | — | Suction level; also a reversible setting |
+| 16 | `clean_time_min` | `min` | Cleaning time |
+| 17 | `clean_area_m2` | `m²` | Cleaned area |
+| 18 | `fault_code` | — | Numeric fault code; OpenBridge does not map the meaning |
+| 20 | `water_level` | — | Water level; also a typed command |
+| 24 | `work_mode` | — | Work mode; also a typed command |
+| 104 | `volume` | — | Volume level; also a reversible setting |
+
+The profile does not assume that every listed DP exists on every model. For
+example, a robot without a water tank may omit DP 20.
+
+### Reversible settings
+
+Only two settings have an exact Undo path:
+
+| Setting | DP | Allowed values | Behaviour |
+|---|---:|---|---|
+| `suction` | 14 | `gentle`, `normal`, `strong` | Read the old value, write, wait 1 s, read back, report `verified` |
+| `volume` | 104 | `vol_mute`, `vol_normal`, `vol_max` | Read the old value, write, wait 1 s, read back, report `verified` |
+
+A setting is refused before a write when it is not in the allowlist, its value
+is invalid, a restore is already pending, the robot is busy, or the old DP is
+missing. The busy states are `smart_clean`, `cleaning`, `mop_clean`,
+`wall_clean`, `spot_clean` and `goto_charge`.
+
+Only one restore can be pending per setting. A second change is refused until
+the first is undone. Undo reads the current value before sending a write. If the
+read-back does not match, the restore stays pending and the runtime reports
+`RESTORE_NOT_EXACT`. Exact Undo is not a physical undo: it restores the previous
+DP value, and the pending value does not survive a process restart.
+
+### Typed commands
+
+Clients never send raw DP numbers. These typed commands are the only command
+surface:
+
+| Command | DP | Allowed value | Read-back and effect |
+|---|---:|---|---|
+| `start` | 2 | `true` | Verified when DP 2 is `true` or status is busy |
+| `pause` | 2 | `false` | Verified when status is `paused` or `standby` |
+| `mode` | 3 | `smart`, `wall_follow`, `spiral`, `bow`, `partial_bow`, `mop`, `random`, `chargego` | Verified only if the device reports the same DP value |
+| `dock` | 3 | `chargego` | Verified when status is `goto_charge`, `charging` or `charge_done` |
+| `move` | 4 | `forward`, `backward`, `turn_left`, `turn_right`, `stop` | Momentary; a direction sends an automatic `stop` after at most 3 s |
+| `seek` | 101 | `true` | Momentary; unverified |
+| `empty_dust` | 102 | `true` | Momentary; unverified |
+| `reset_side_brush` | 11 | `true` | Momentary; unverified |
+| `reset_main_brush` | 12 | `true` | Momentary; unverified |
+| `reset_filter` | 13 | `true` | Momentary; unverified |
+| `water_level` | 20 | `closed`, `low`, `middle`, `high` | Verified only if the device reports the same DP value |
+| `work_mode` | 24 | `both_work`, `only_sweep`, `only_mop` | Verified only if the device reports the same DP value |
+
+The adapter reads status before every command. All typed commands are
+irreversible and return `reversible: false`. The OpenBridge executor requires
+owner consent for `tuya_command`; the low-level `command()` helper does not
+check consent, so use it only through the runtime for an owner action.
+
+`move` is time-capped at `MAX_MOVE_S` (3 s), even when a caller asks for a
+longer move. A failed or unavailable read-back is reported as unverified, never
+as a successful physical action.
+
+### What the profile does not cover
+
+- It does not discover a model or product ID.
+- It does not provide a separate map for each model.
+- It does not support generic Tuya devices, cloud control, raw DP writes or
+  unknown DPs.
+- `facts()` hides DPs outside `READ_DPS`; an unknown DP is visible only in a raw
+  `status()` dump.
+- It covers the `vacuum` category only.
+
+## Compatibility and evidence
+
+The optional dependency is pinned to `tinytuya==1.20.0`. `dev.tuya_link` writes
+a protocol `version`, defaulting to `3.4`. The troubleshooting page also mentions
+`3.3` and `3.5`, but those versions are not proven by the current profile tests.
+
+| Operation | Status and evidence |
+|---|---|
+| Read the listed facts | Real hardware: status, battery, brush/filter life, suction, time, area, fault, water level, work mode and volume. See the [hardware receipt](evidence/receipts/tuya-hardware-receipt.json) and the [evidence registry](DEVICE_EVIDENCE.json). |
+| Change suction and restore it exactly | Real hardware: a suction change and an exact Undo on the same robot, in the receipt. |
+| Send `seek` | A real-hardware command was sent; it is recorded as `EXECUTED_UNVERIFIED`, not as a proven beep. |
+| Start, pause and dock | README claim; the [video forensics record](evidence/02nov-vacuum-forensics.md) proves UI dispatch and device presence for start and dock, but not locomotion or docking travel, and it does not cover pause. |
+| Mode, water level, work mode and resets | Unit-tested only; not sent to hardware. The [evidence registry](DEVICE_EVIDENCE.json) records this limitation. |
+| Any other model | Not proven. |
+
+The evidence record does not include a brand or model name, and the owner link
+does not store one. The tests in
+[`tests/fabric/test_tuya_local.py`](../tests/fabric/test_tuya_local.py) are
+labelled `SIMULATED_VERIFIED`: they use fake devices, and no real robot runs in
+CI. Do not treat those tests as hardware proof.
+
+The main compatibility limits are:
+
+- DP numbers, value types and enum values can differ by model and firmware.
+- A model with a different DP map is not automatically supported.
+- A protocol version or local-key mismatch fails before a useful read; see
+  [Troubleshooting](TROUBLESHOOTING.md).
+- The adapter needs a reachable local network device and an owner-linked key.
+  It never extracts a key from the app, a cache or network traffic.
+- Missing DPs are skipped for reads, but they block reversible settings. A typed
+  command does not check that its DP exists before it sends the command.
+- Exact Undo exists for two settings only, is single-session and single-slot,
+  and is not a physical undo.
+- A command can be sent but not confirmed. The result is then unverified.
+
+## Capture a safe `status()` dump
+
+Prerequisites:
+
+1. Install the optional dependency: `pip install -r requirements-optional.txt`
+   (or install `tinytuya==1.20.0`).
+2. Link the robot with `python -m dev.tuya_link --config "<config>.json" --no-cloud`
+   first. The link file is outside the repository and contains the local key. If
+   you use the Tuya cloud, omit `--no-cloud`. For a key or protocol error, see
+   [Troubleshooting](TROUBLESHOOTING.md).
+
+Run this from the repository root. It reads status only; it never calls
+`set_value()`:
+
+```python
+from src.adapters.tuya_local import owner_link
+import json
+import tinytuya
+
+link = owner_link()
+if not link:
+    raise SystemExit("No linked Tuya device; run python -m dev.tuya_link --config <config>.json first")
+
+dev = tinytuya.Device(
+    link["device_id"],
+    link["ip"],
+    link["local_key"],
+    version=float(link["version"]),
+)
+dev.set_socketTimeout(4)
+try:
+    status = dev.status()
+except Exception as exc:
+    raise SystemExit(f"status() failed: {type(exc).__name__}") from None
+if not isinstance(status, dict):
+    raise SystemExit("status() did not return a dict")
+
+print(json.dumps({
+    "dps": status.get("dps", {}),
+    "Err": status.get("Err"),
+    "Error": status.get("Error"),
+}, indent=2, sort_keys=True, default=str))
+```
+
+The output prints only the DP map and the error fields. It does not print the
+local key, the device ID or an encrypted payload. The link object still holds
+the key in memory; never print the whole object or the full `tuya.json`.
+
+If `Err` is `904` or `914`, stop and follow the re-link procedure in
+[Troubleshooting](TROUBLESHOOTING.md). Do not share a raw dump before you remove
+identifiers or payloads that are not needed for the DP review. Never paste the
+local key into a log or an issue.
+
+Use the raw dump, not `facts()`, when you inspect an unknown model: `facts()`
+hides every DP outside the current map.
+
+## Add an unknown model
+
+A successful dump is evidence for one device. It is not proof that a model is
+supported. The current adapter has one global profile and no model selector, so
+a different DP map cannot be added safely to the existing tables.
+
+### Decide whether the current profile can work
+
+| Result from the dump | Action |
+|---|---|
+| Every DP used by OpenBridge has the same number, type, enum spelling and meaning, and the read-only facts work | Test read-only first. The fixed profile may work for this model. |
+| A DP differs, or the model needs a DP outside the map | Stop. Do not add it to the global map. Add a model/profile selector first. |
+| Two models use the same DP number for different functions | Stop. A global edit would corrupt one model. Add a model/profile selector first. |
+| The owner replaces the only supported model | Treat it as a single-profile change, with tests and evidence. Do not keep two models on the global map. |
+
+### Add the profile selector first (when needed)
+
+The owner link has no model or product field. A safe selector must:
+
+1. store a model or product identifier in the link, or read a stable one;
+2. choose the profile from that identifier;
+3. keep separate maps for each model;
+4. reject an unknown or mismatched model instead of applying the wrong map.
+
+Do not merge a second DP map into `READ_DPS`, `WRITABLE` or `COMMANDS` until
+this selector exists.
+
+A safe contract for this repository is:
+
+- New links write `schema: 2` and a required `profile` id. `dev.tuya_link`
+  refuses to write a link without both. Old links have no `schema`; `owner_link()`
+  maps them to `tuya-vacuum-v1` as an explicit legacy path.
+- `PROFILES` maps each profile id to `read`, `units`, `writable`, `commands`,
+  `expect_status` and `busy`. Move the current constants into
+  `tuya-vacuum-v1` unchanged.
+- `TuyaVacuum.__init__` selects `PROFILES[link["profile"]]` and raises
+  `TuyaBlocked` when a schema-2 profile is missing or unknown. `facts`,
+  `set_reversible`, `undo` and `command` use `self.profile`;
+  `command(vac, ...)` must not read the module globals.
+- Add tests for a legacy link, a known profile, a missing profile and an unknown
+  profile, plus a setting or command absent from the selected profile. A legacy
+  link must keep the current behavior. Only then add the second profile.
+
+### Extend one profile
+
+After the selector exists, extend the new profile:
+
+1. add read-only DPs to its `READ_DPS` and units to `UNITS`;
+2. add a reversible setting only when read-back is exact and allowed values are
+   known; add it to `WRITABLE`;
+3. add a typed command only after its meaning is known; add it to `COMMANDS`
+   and add an expectation to `EXPECT_STATUS` when the device reports a lasting
+   state;
+4. add no raw DP write path.
+
+Add fake-status tests for a present and a missing reversible DP, a busy refusal,
+an exact and inexact Undo, invalid values, and command read-back. Use
+[`tests/fabric/test_tuya_local.py`](../tests/fabric/test_tuya_local.py) as the
+starting point.
+
+If the current model works and the dump matches its map exactly, no code change
+may be needed; verify it read-only and record the result. Otherwise adding the
+model is a code and profile change, not a configuration change.
+
+Record real evidence separately. Update the README claim and the
+[evidence registry](DEVICE_EVIDENCE.json) only after a measured run on the real
+model, with operations, an independent check and limitations. Follow the
+[integration guide](INTEGRATE_YOUR_DEVICE.md); fake tests are not hardware
+proof. Document the new profile in this page and keep the limits visible.
+
+## Verify
+
+Run the focused tests and the documentation checks:
+
+```sh
+python -m unittest tests.fabric.test_tuya_local -v
+python -m dev.check_docs
+python -m unittest tests.unit.test_docs_bilingual -v
+```
+
+For a real-hardware run, keep the receipt and the measured limits. Do not edit
+the generated hardware matrix by hand.

@@ -118,11 +118,11 @@ Documentation : [index français](docs/README.fr.md), [démarrage rapide](docs/Q
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-08 23:10` **Tuya local : profil DP et guide pour un modèle inconnu.** Documente la carte DP fixe en lecture/écriture, la procédure sûre de dump `status()` et les limites de compatibilité pour un nouveau modèle de robot. [Guide](docs/TUYA_LOCAL.fr.md)
 - `2026-12-08 22:00` **README : cinq mises à jour récentes, l’historique complet dans le CHANGELOG.** Le README ne garde que les cinq entrées les plus récentes ; les anciennes mises à jour restent dans [CHANGELOG.md](CHANGELOG.md).
 - `2026-12-08 18:30` **Nouvelle page d'accueil : trois façons de lancer OpenBridge, et 49 entrées vérifiées.** La page compare désormais la simulation, l'édition démo en une commande et l'édition complète depuis les sources, avec le chiffre public aligné sur le registre : **49 entrées vérifiées** — **39 en matériel réel**, **7 en VM**, **3 en émulateurs officiels**. [Site](https://toskaman.github.io/openbridge/) · [Registre](docs/DEVICE_EVIDENCE.json)
 - `2026-12-08 14:35` **Tests d'intégration du cycle de soak : échecs bornés et nettoyage réel de l'arbre.** `run_cycle` est désormais une fonction de module couverte par sept tests d'intégration pour l'horodatage avant `Popen`, les erreurs de sortie et hors timeout, le chemin de timeout 124, l'échec de `Popen` et un vrai arbre parent/petit-enfant qui doit s'arrêter avant le retour du cycle ; aucun soak de 9 heures n'est lancé. [Runner](scripts/verify/nightly_soak.py) · [Tests](tests/integration/test_nightly_soak_cycle.py)
 - `2026-12-08 14:01` **Matrice d'exécution CLI read-only : 15 commandes strictement read-only plus 5 initialiseurs au premier usage, 20 snapshots seedés.** Le CLI classe désormais les commandes read-only par surface (identité, catalogue, état local, historique, preuves, appareils) et en exécute 20 contre des racines privée/evidence temporaires avec des seeds explicites, des gardes réseau/sous-processus/Core/coffre et des vérifications d'état octet par octet. Chaque résultat JSON est normalisé et épinglé dans [snapshots.json](tests/cli/snapshots.json) ; aucun fichier `src/` n'a été modifié. [Matrice](tests/cli/read_only_matrix.py) · [Tests](tests/unit/test_cli_read_only_matrix.py)
-- `2026-12-08 13:17` **Manifeste des smokes E2E et orchestrateur borné.** Les 24 smokes navigateur ont désormais un manifeste avec les modes `hermetic`, `hardware` et `manual` ; 20 sont hermétiques, 19 démarrent leur propre serveur et un n'en a pas besoin, tandis que les trois vérifications matériel/réseau réel et celle à serveur externe restent opt-in. L'orchestrateur lance les scripts sélectionnés séquentiellement avec un timeout par script, le nettoyage de l'arbre, des logs et un résumé JSON. [Manifeste](tests/e2e/smoke_manifest.py) · [Runner](tests/e2e/run_smokes.py)
 
 <!-- whatsnew:end -->
 
@@ -180,7 +180,7 @@ Plus de détails (en anglais) : [pourquoi OpenBridge, et ce qui existe déjà](d
 | TV Android | Panneaux de commande créés à la demande, requêtes vocales, volume | le vrai appareil |
 | Samsung Galaxy Watch7 | Requêtes vocales, boutons ajoutés et retirés en direct | le vrai appareil |
 | Téléphones Android (Xiaomi, Blackview) | Application compagnon, appairage, relais Bluetooth | les vrais appareils |
-| Aspirateur robot Tuya | Démarrer, pause, retour à la base, avec vérification de son état ensuite | le vrai appareil |
+| [Aspirateur robot Tuya](docs/TUYA_LOCAL.fr.md) | Démarrer, pause, retour à la base, avec vérification de son état ensuite | le vrai appareil |
 | Freebox Delta | Liste des appareils du réseau (lecture seule) | le vrai appareil |
 | PC Windows | Agent à distance ; chaque tâche demande votre accord | les vrais appareils |
 | Lunettes ENGO 3 | Menus et messages dans les lunettes, via le téléphone | le vrai appareil |

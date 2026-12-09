@@ -13,6 +13,8 @@ Le journal complet reste la source de vérité. Pour les changements de fond, co
 
 ## Décembre 2026
 
+- **8 décembre — Tuya local.** Nouveau guide bilingue sur le profil DP actuel, la capture sûre d’un dump `status()`,
+  les étapes d’ajout d’un modèle inconnu et les limites de compatibilité. [Guide](docs/TUYA_LOCAL.fr.md).
 - **8 décembre — registre de preuves.** Les métriques publiques indiquent 49 entrées vérifiées : 39 en matériel réel,
   7 en VM et 3 en émulateurs officiels. Les limites connues EN/FR, le chiffre du site, la plaquette partenaire (HTML/PDF) et la matrice concordent ; la page compatibilité, la plaquette et la documentation partenaire ENGO présentent désormais la paire comme matériel réel et non comme matériel en attente, et la CI
   exécute désormais `python -m dev.device_registry --check` avant les tests.

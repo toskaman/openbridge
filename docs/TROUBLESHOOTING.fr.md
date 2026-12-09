@@ -120,7 +120,9 @@ et n’est jamais inclus dans les archives de version ; voir le fichier
 
 Le robot a répondu mais a refusé la clé locale liée au propriétaire. La commande
 de mise à jour ci-dessous n’effectue aucune requête vers Tuya Cloud ; la clé de
-16 caractères doit toujours provenir de votre propre projet Tuya IoT.
+16 caractères doit toujours provenir de votre propre projet Tuya IoT. Pour la
+carte complète des DP et la procédure pour un modèle inconnu, voir
+[TUYA_LOCAL.fr.md](TUYA_LOCAL.fr.md).
 
 1. Retrouvez la clé locale de 16 caractères de l’appareil dans votre propre
    projet Tuya IoT. Gardez le fichier de configuration privé et hors de Git :
