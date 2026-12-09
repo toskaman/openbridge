@@ -14,6 +14,7 @@ exécution réelle sur un Blackview BV9300 Pro (Android 13), le 28 novembre 2026
 | 4 | [Garder le Companion à jour](04-update-the-companion.fr.md) | 2 min | le téléphone connecté au PC |
 | 5 | [Nommer vos appareils et leur parler](05-name-and-talk.fr.md) | 3 min | des appareils découverts, un Companion appairé |
 | 6 | [Transformer un Elecrow CrowPanel en panneau de contrôle](06-crowpanel-control-panel.fr.md) | 20 min | un [Elecrow](https://www.elecrow.com) CrowPanel Advance 4.3, ESP-IDF 5.4.1 |
+| 7 | [Piloter un Heltec WiFi LoRa 32 V4 en USB et Wi-Fi](07-heltec-wifi-lora-v4.fr.md) | 20 min | un [Heltec](https://heltec.cn) [WiFi LoRa 32 V4](https://heltec.org/project/wifi-lora-32-v4/), ESP-IDF 5.5.6 |
 
 Quelque chose ne va pas ? Consultez le [dépannage](../TROUBLESHOOTING.fr.md), notamment
 [ce que signifie chaque message du Companion](../TROUBLESHOOTING.fr.md#ce-que-lécran-du-companion-affiche-après-un-appui).

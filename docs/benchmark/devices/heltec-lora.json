@@ -1,0 +1,48 @@
+{
+  "id": "heltec-lora",
+  "title": "Heltec WiFi LoRa 32 V4R8",
+  "label": "EMULATOR",
+  "n": 50,
+  "reads": {
+    "n": 50,
+    "ok": 50,
+    "p50_ms": 0.0051,
+    "p95_ms": 0.006,
+    "max_ms": 0.0124
+  },
+  "writes": {
+    "n": 50,
+    "verified": 50,
+    "undo_exact": 50,
+    "set_p50_ms": 0.0089,
+    "set_p95_ms": 0.0443,
+    "undo_p50_ms": 0.004,
+    "undo_p95_ms": 0.0073
+  },
+  "commands": {
+    "n": 4,
+    "executed": 4
+  },
+  "refusals": {
+    "total": 10,
+    "correct": 10,
+    "failures": []
+  },
+  "honesty": {
+    "status": "pass",
+    "detail": "a device that ignores a write is never reported done"
+  },
+  "success_rate": 1.0,
+  "environment": {
+    "python": "3.14.4",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "cpu_count": 16
+  },
+  "provenance": {
+    "ci": false,
+    "run_url": null,
+    "sha": "471d40bad90c765ab857f0e5efc77212a460a0fd",
+    "generated_utc": "2026-12-09T12:33:27Z"
+  },
+  "skipped": null
+}

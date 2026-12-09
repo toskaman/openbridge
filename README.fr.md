@@ -122,11 +122,11 @@ Documentation : [index français](docs/README.fr.md), [démarrage rapide](docs/Q
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-09 13:25` **Heltec WiFi LoRa 32 V4R8 (LoRa 868 MHz + préréglage Meshtastic)** — Vérification matérielle double USB (`COM13`) et Wi-Fi STA TCP `v5 sealed` (`X25519 + HKDF-SHA256 + XChaCha20-Poly1305`) sur la [WiFi LoRa 32 V4](https://heltec.org/project/wifi-lora-32-v4/) de [Heltec Automation](https://heltec.cn/), avec contrôle 868 MHz `SX1262` + FEM `KCT8103L`, préréglage Meshtastic EU868 LongFast (`869.525 MHz SF11 BW250`, `0x24B4`) + en-têtes OTA 16 octets, `heltec_lora_emulator`, `heltec_lora_ingest` et `TECHNICAL_FEEDBACK.md` pour la R&D Heltec (Jour 1 sur >=2 jours UTC vérifié ; RX OTA sur un 2e nœud 868 MHz en attente). [Partenaire](docs/partners/HELTEC.fr.md) · [Tutoriel](docs/tutorials/07-heltec-wifi-lora-v4.fr.md)
 - `2026-12-09 04:48` **Tuya local : sélecteur de profil schema 2.** Les nouveaux liens stockent `schema: 2` et un profil obligatoire ; les anciens liens gardent `tuya-vacuum-v1`, et les profils inconnus ou incomplets sont refusés avant tout appel à l'appareil. [Guide](docs/TUYA_LOCAL.fr.md)
 - `2026-12-09 04:31` **Tuya local : InvalidKey indique comment relier à nouveau en local.** Une clé ou une version du protocole refusée lève désormais `TuyaInvalidKey` avec la commande de reliaison `--no-cloud`, le redémarrage et les étapes de redécouverte. [Dépannage](docs/TROUBLESHOOTING.fr.md)
 - `2026-12-08 23:10` **Tuya local : profil DP et guide pour un modèle inconnu.** Documente la carte DP fixe en lecture/écriture, la procédure sûre de dump `status()` et les limites de compatibilité pour un nouveau modèle de robot. [Guide](docs/TUYA_LOCAL.fr.md)
 - `2026-12-08 22:00` **README : cinq mises à jour récentes, l’historique complet dans le CHANGELOG.** Le README ne garde que les cinq entrées les plus récentes ; les anciennes mises à jour restent dans [CHANGELOG.md](CHANGELOG.md).
-- `2026-12-08 18:30` **Nouvelle page d'accueil : trois façons de lancer OpenBridge, et 49 entrées vérifiées.** La page compare désormais la simulation, l'édition démo en une commande et l'édition complète depuis les sources, avec le chiffre public aligné sur le registre : **49 entrées vérifiées** — **39 en matériel réel**, **7 en VM**, **3 en émulateurs officiels**. [Site](https://toskaman.github.io/openbridge/) · [Registre](docs/DEVICE_EVIDENCE.json)
 
 <!-- whatsnew:end -->
 
@@ -191,6 +191,7 @@ Plus de détails (en anglais) : [pourquoi OpenBridge, et ce qui existe déjà](d
 | Windows XP, Windows 7, Linux | Petit agent | machines virtuelles |
 | ESP32, Pixel 6, PICO OS 6 | Agent natif et application compagnon | émulateurs officiels |
 | Elecrow CrowPanel Advance 4.3 | Panneau tactile, actions hub en direct (2 runs jour 1 vérifiés ; run jour 2 badge + ESP32-H2 à faire) | le vrai appareil ([preuve](docs/evidence/elecrow-crowpanel-43-04dec.md)) |
+| [Heltec WiFi LoRa 32 V4](https://heltec.org/project/wifi-lora-32-v4/) (V4R8) | LoRa 868 MHz (`SX1262` + FEM `KCT8103L`) + préréglage Meshtastic EU868 LongFast sur USB (`COM13`) et Wi-Fi STA TCP `v5 sealed` (Jour 1 sur >=2 jours UTC vérifié ; RX OTA sur 2e nœud 868 MHz en attente) | le vrai appareil ([partenaire](docs/partners/HELTEC.fr.md) · [tutoriel](docs/tutorials/07-heltec-wifi-lora-v4.fr.md)) |
 | AirGradient ONE (I-9PSL) | Qualité de l'air pour des alertes et des automatisations, via son API locale | intégration en cours |
 | ChinaPC W6 avec un kit Zigbee | Hôte Home Assistant avec un capteur d'ouverture et une prise connectée | matériel en route |
 
