@@ -1,5 +1,6 @@
-# Optional browser verification only; application runtime remains dependency-free.
+# Optional browser verification and PDF asset checks; application runtime remains dependency-free.
 playwright==1.63.0
+pypdf==6.21.4
 pyee==13.0.1
 greenlet==3.4.0
 typing_extensions==4.16.0

@@ -22,11 +22,15 @@
 
 Choisissez un parcours. Les commandes d’installation sont plus bas.
 
+<!-- install-facts:start -->
+
 | Parcours | Python | Modèle entraîné OpenBridge |
 |---|---|---|
 | **Simulation** — [ouvrir dans le navigateur](https://toskaman.github.io/openbridge/try.html) · rien à installer, aucun appareil, aucun modèle | — | — |
 | **Édition démo** — [une commande](#édition-démo-une-commande), zip Windows ou Docker | Windows : 3.14 inclus · Linux/macOS : 3.12+ · Docker : 3.14 | **Non** — modèles publics uniquement |
 | **Édition complète** — [depuis les sources](#édition-complète-depuis-les-sources) : `git clone`, puis `python -m src.server` | 3.14 · bibliothèque standard uniquement | **Oui, si installé (non fourni)** |
+
+<!-- install-facts:end -->
 
 L’édition complète utilise `openbridge-intent` en premier lorsqu’il est installé ; sinon le modèle public Llama 3.2 3B ou l’analyseur déterministe. L’édition démo ne l’utilise jamais.
 

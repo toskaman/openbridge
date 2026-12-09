@@ -58,10 +58,10 @@ ol.steps li::before{content:counter(s);width:5.2mm;height:5.2mm;border-radius:50
       <p class="muted">A local-first layer that discovers the devices in a home or a company, learns what each one can really do, and composes new controls between them: vacuum buttons on a TV, a TV remote on a watch, alerts in smart glasses. The AI runs on the owner's machine. Nothing runs without approval, and “done” is only reported after the device is read back.</p>
     </div>
     <div class="blk">
-      <h2 style="display:flex;justify-content:space-between;align-items:baseline">Proven on real hardware <span style="font:400 7.5pt 'Instrument Sans',sans-serif;color:#4a5680;white-space:nowrap">49 verified entries</span></h2>
+      <h2 style="display:flex;justify-content:space-between;align-items:baseline">Proven on real hardware <span style="font:400 7.5pt 'Instrument Sans',sans-serif;color:#4a5680;white-space:nowrap">{{evidence.total}} verified entries</span></h2>
       <div class="figs">
         <div><b>2,400+</b><span>automated tests</span></div>
-        <div><b>39</b><span>runs on real hardware</span></div>
+        <div><b>{{evidence.real}}</b><span>runs on real hardware</span></div>
         <div><b>6</b><span>platforms, one codebase</span></div>
         <div><b>0</b><span>runtime dependencies</span></div>
       </div>
@@ -69,7 +69,7 @@ ol.steps li::before{content:counter(s);width:5.2mm;height:5.2mm;border-radius:50
         <li><span>Android TV, Galaxy Watch7, Android phones</span><span><i class="dot g"></i>Real hardware</span></li>
         <li><span>Robot vacuum (Tuya), Freebox router, Windows PCs</span><span><i class="dot g"></i>Real hardware</span></li>
         <li><span>ENGO 3 smart glasses (ActiveLook)</span><span><i class="dot g"></i>Real hardware</span></li>
-        <li><span>Windows XP / 7, Linux, ESP32</span><span><i class="dot b"></i>7 VMs, 3 emulators</span></li>
+        <li><span>Windows XP / 7, Linux, ESP32</span><span><i class="dot b"></i>{{evidence.vm}} VMs, {{evidence.emulators}} emulators</span></li>
       </ul>
     </div>
     <div class="blk">

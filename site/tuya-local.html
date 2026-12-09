@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="tuya.title">Tuya local vacuum: DP profile, status() and compatibility — OpenBridge</title>
+<meta name="description" content="The current Tuya local DP profile, a safe status() dump, the procedure for an unknown model and the compatibility limits of the OpenBridge adapter." data-i18n-attr="content:tuya.meta">
+<link rel="alternate" hreflang="en" href="?lang=en">
+<link rel="alternate" hreflang="fr" href="?lang=fr">
+<meta property="og:title" content="Tuya local vacuum: DP profile, status() and compatibility — OpenBridge" data-i18n-attr="content:tuya.title">
+<meta property="og:description" content="12 data points, 2 reversible settings, 12 typed commands, a safe status() dump and the limits for an unknown model." data-i18n-attr="content:tuya.meta">
+<meta property="og:image" content="https://toskaman.github.io/openbridge/social-preview.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#070b1a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d1117'/%3E%3Cpath d='M11 50 Q32 -12 53 50' fill='none' stroke='%232dd4bf' stroke-width='6.5' stroke-linecap='round'/%3E%3Cpath d='M4 50 H60' stroke='%232dd4bf' stroke-width='6.5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='19' r='7' fill='%232dd4bf'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/site.css">
+<style>
+  .tuya-section{padding:54px 0 70px}
+  .tuya-section + .tuya-section{padding-top:0}
+  .tuya-kicker{margin:0 0 12px;color:var(--teal);font:700 .78rem var(--body);letter-spacing:.12em;text-transform:uppercase}
+  .tuya-section h2{max-width:24ch}
+  .tuya-section h2 + p,.tuya-section .tuya-kicker + h2 + p{margin-top:16px}
+  .tuya-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:44px 52px;align-items:start;margin-top:28px}
+  .tuya-grid > *{min-width:0}
+  .tuya-panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
+  .tuya-panel h3{font-size:1.15rem;margin-bottom:12px}
+  .tuya-table-wrap{overflow-x:auto;margin-top:24px}
+  .tuya-table{font-size:.94rem}
+  .tuya-table th:nth-child(1),.tuya-table td:nth-child(1){width:58px}
+  .tuya-table th:nth-child(2),.tuya-table td:nth-child(2){width:20%;color:var(--text);white-space:nowrap}
+  .tuya-table th:nth-child(3),.tuya-table td:nth-child(3){width:14%;color:var(--muted)}
+  .tuya-table code{color:var(--mint);overflow-wrap:anywhere}
+  .tuya-table-wrap:focus-visible,.tuya-code:focus-visible{outline:2px solid var(--mint);outline-offset:4px}
+  .tuya-tablehint{display:none}
+  .tuya-table td:first-child{color:var(--text)}
+  .tuya-table tbody tr:last-child td{border-bottom:0}
+  .tuya-steps{margin:18px 0 0;padding-left:22px;color:var(--muted)}
+  .tuya-steps li{margin:10px 0;padding-left:4px}
+  .tuya-steps code{color:var(--mint);overflow-wrap:anywhere}
+  .tuya-code{background:#05081a;border:1px solid var(--line);border-radius:14px;padding:16px;overflow:auto;max-width:100%;font:.8rem/1.55 ui-monospace,Consolas,monospace;color:var(--text);white-space:pre;margin:10px 0 0}
+  .tuya-code code{font:inherit;color:inherit}
+  .tuya-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:22px}
+  .tuya-link{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:12px;color:var(--text);text-decoration:none;background:rgba(13,19,48,.5)}
+  .tuya-link:hover{border-color:var(--teal);color:var(--mint)}
+  .tuya-link span{display:block;color:var(--muted);font-size:.86rem;margin-top:4px}
+  @media (max-width:900px){.tuya-grid{grid-template-columns:minmax(0,1fr)}.tuya-links{grid-template-columns:1fr}}
+  @media (max-width:600px){
+    .tuya-tablehint{display:block;margin-top:12px}
+    .nav .wrap{gap:14px}
+    .nav .btn{display:none}
+    .nav .lang{margin-left:auto}
+    .tuya-section{padding:40px 0 54px}
+    .tuya-table{display:table;min-width:700px}
+    .tuya-table thead{display:table-header-group;position:static;width:auto;height:auto;margin:0;padding:0;overflow:visible;clip:auto;white-space:normal;border:0}
+    .tuya-table tbody{display:table-row-group}
+    .tuya-table tr{display:table-row;padding:0;border:0}
+    .tuya-table th,.tuya-table td{display:table-cell;width:auto;padding:12px 14px 12px 0;border-bottom:1px solid rgba(36,48,94,.6);white-space:normal}
+    .tuya-table th:nth-child(1),.tuya-table td:nth-child(1){width:52px}
+    .tuya-table th:nth-child(2),.tuya-table td:nth-child(2){width:150px;white-space:nowrap}
+    .tuya-table td::before{content:none}
+  }
+</style>
+</head>
+<body data-page="compat">
+<a class="skip" href="#main" data-i18n="nav.skip">Skip to content</a>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="./"><svg class="mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M11 50 Q32 -12 53 50" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/><path d="M4 50 H60" stroke="currentColor" stroke-width="6.5" stroke-linecap="round"/><circle cx="32" cy="19" r="7" fill="currentColor"/></svg>OpenBridge</a>
+    <ul>
+      <li><a href="try.html" data-page="try" data-i18n="nav.try">Try it</a></li>
+      <li><a href="integrate.html" data-page="integrate" data-i18n="nav.integrate">Integrate</a></li>
+      <li><a href="compatibility.html" data-page="compat" data-i18n="nav.compat">Compatibility</a></li>
+      <li><a href="benchmarks.html" data-page="bench" data-i18n="nav.bench">Benchmarks</a></li>
+      <li><a href="./#partners" data-i18n="nav.partners">Partners</a></li>
+      <li><a href="https://github.com/toskaman/openbridge">GitHub</a></li>
+    </ul>
+    <button class="lang" type="button" data-lang-toggle aria-label="Français / English"><b>EN</b> / FR</button>
+    <a class="btn btn-main" href="./#contact" data-i18n="nav.cta">Become a partner</a>
+  </div>
+</header>
+
+<main id="main">
+<section class="page-head">
+  <div class="wrap">
+    <h1 data-i18n="tuya.h1">Tuya local vacuum, without guesswork.</h1>
+    <p class="lede" data-i18n="tuya.p">OpenBridge talks to one owner-linked Tuya robot vacuum over the local network. This page gives the current 12 data points, two reversible settings, 12 typed commands, a safe status() dump and the limits for an unknown model. The code and tests are the source of truth.</p>
+    <p class="note" data-i18n="tuya.scope">Tested on one owner-linked robot. The adapter is not a generic Tuya cloud integration and does not support every Tuya robot.</p>
+    <div class="crumbs">
+      <a class="btn btn-main" href="#profile" data-i18n="tuya.cta.profile">See the DP profile</a>
+      <a class="btn btn-ghost" href="https://github.com/toskaman/openbridge/blob/main/src/adapters/tuya_local.py" rel="noopener" data-i18n="tuya.cta.code">Read the adapter</a>
+      <a class="btn btn-ghost" href="https://github.com/toskaman/openbridge/blob/main/tests/fabric/test_tuya_local.py" rel="noopener" data-i18n="tuya.cta.tests">Open the tests</a>
+    </div>
+  </div>
+</section>
+
+<section class="tuya-section" id="profile">
+  <div class="wrap">
+    <p class="tuya-kicker" data-i18n="tuya.profile.k">Current profile</p>
+    <h2 data-i18n="tuya.profile.h">One profile selected by the link, 12 read-only facts.</h2>
+    <p class="lede" data-i18n="tuya.profile.p">facts() returns only the DPs that the robot reports. A missing DP is omitted; it is not a read error. The units below are the ones OpenBridge attaches.</p>
+    <p class="note tuya-tablehint" data-i18n="tuya.table.hint">On a phone, scroll each table sideways to see every column.</p>
+    <div class="tuya-table-wrap" tabindex="0" role="region" aria-label="Reported data points" data-i18n-attr="aria-label:tuya.facts.caption">
+      <table class="tuya-table" aria-label="Reported data points" data-i18n-attr="aria-label:tuya.facts.caption">
+        <caption class="sr" data-i18n="tuya.facts.caption">Data points reported by facts()</caption>
+        <thead>
+          <tr><th data-i18n="tuya.col.dp">DP</th><th data-i18n="tuya.col.field">Field</th><th data-i18n="tuya.col.unit">Unit</th><th data-i18n="tuya.col.note">Notes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>5</td><td><code>vacuum_status</code></td><td>—</td><td data-i18n="tuya.dp.5.note">Robot state, for example <code>charging</code> or <code>cleaning</code>.</td></tr>
+          <tr><td>6</td><td><code>battery_level</code></td><td><code>%</code></td><td data-i18n="tuya.dp.6.note">Battery level.</td></tr>
+          <tr><td>7</td><td><code>main_brush_life</code></td><td><code>%</code></td><td data-i18n="tuya.dp.7.note">Main brush life.</td></tr>
+          <tr><td>8</td><td><code>side_brush_life</code></td><td><code>%</code></td><td data-i18n="tuya.dp.8.note">Side brush life.</td></tr>
+          <tr><td>9</td><td><code>filter_life</code></td><td><code>%</code></td><td data-i18n="tuya.dp.9.note">Filter life.</td></tr>
+          <tr><td>14</td><td><code>suction</code></td><td>—</td><td data-i18n="tuya.dp.14.note">Suction level; also a reversible setting.</td></tr>
+          <tr><td>16</td><td><code>clean_time_min</code></td><td><code>min</code></td><td data-i18n="tuya.dp.16.note">Cleaning time.</td></tr>
+          <tr><td>17</td><td><code>clean_area_m2</code></td><td><code>m²</code></td><td data-i18n="tuya.dp.17.note">Cleaned area.</td></tr>
+          <tr><td>18</td><td><code>fault_code</code></td><td>—</td><td data-i18n="tuya.dp.18.note">Numeric fault code; OpenBridge does not map its meaning.</td></tr>
+          <tr><td>20</td><td><code>water_level</code></td><td>—</td><td data-i18n="tuya.dp.20.note">Water level; also a typed command.</td></tr>
+          <tr><td>24</td><td><code>work_mode</code></td><td>—</td><td data-i18n="tuya.dp.24.note">Work mode; also a typed command.</td></tr>
+          <tr><td>104</td><td><code>volume</code></td><td>—</td><td data-i18n="tuya.dp.104.note">Volume level; also a reversible setting.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" data-i18n="tuya.facts.note">The profile does not assume that every listed DP exists on every model. A robot without a water tank may omit DP 20.</p>
+  </div>
+</section>
+
+<section class="tuya-section">
+  <div class="wrap">
+    <p class="tuya-kicker" data-i18n="tuya.settings.k">Reversible settings</p>
+    <h2 data-i18n="tuya.settings.h">Two settings, with exact Undo.</h2>
+    <p class="lede" data-i18n="tuya.settings.p">A setting is refused before a write when its value is not allowed, a restore is already pending, the robot is busy, or the old DP is missing.</p>
+    <div class="tuya-table-wrap" tabindex="0" role="region" aria-label="Reversible settings" data-i18n-attr="aria-label:tuya.settings.caption">
+      <table class="tuya-table" aria-label="Reversible settings" data-i18n-attr="aria-label:tuya.settings.caption">
+        <caption class="sr" data-i18n="tuya.settings.caption">Reversible settings and their allowed values</caption>
+        <thead>
+          <tr><th data-i18n="tuya.set.col.setting">Setting</th><th data-i18n="tuya.col.dp">DP</th><th data-i18n="tuya.set.col.values">Allowed values</th><th data-i18n="tuya.set.col.behaviour">Behaviour</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>suction</code></td><td>14</td><td><code>gentle</code>, <code>normal</code>, <code>strong</code></td><td data-i18n="tuya.set.suction">Read the old value, write, wait 1 s, read back, then report <code>verified</code>.</td></tr>
+          <tr><td><code>volume</code></td><td>104</td><td><code>vol_mute</code>, <code>vol_normal</code>, <code>vol_max</code></td><td data-i18n="tuya.set.volume">Read the old value, write, wait 1 s, read back, then report <code>verified</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" data-i18n="tuya.set.note">Only one restore can be pending per setting. A second change is refused until the first is undone. Undo reads the current value before writing. If the read-back does not match, the restore stays pending and reports <code>RESTORE_NOT_EXACT</code>. Exact Undo is not a physical undo and does not survive a process restart.</p>
+  </div>
+</section>
+
+<section class="tuya-section">
+  <div class="wrap">
+    <p class="tuya-kicker" data-i18n="tuya.commands.k">Typed commands</p>
+    <h2 data-i18n="tuya.commands.h">Twelve commands, no raw DP write.</h2>
+    <p class="lede" data-i18n="tuya.commands.p">Clients never send a raw DP number. These typed commands are the only command surface.</p>
+    <div class="tuya-table-wrap" tabindex="0" role="region" aria-label="Typed commands" data-i18n-attr="aria-label:tuya.commands.caption">
+      <table class="tuya-table" aria-label="Typed commands" data-i18n-attr="aria-label:tuya.commands.caption">
+        <caption class="sr" data-i18n="tuya.commands.caption">Typed commands, allowed values and read-back</caption>
+        <thead>
+          <tr><th data-i18n="tuya.cmd.col.command">Command</th><th data-i18n="tuya.col.dp">DP</th><th data-i18n="tuya.cmd.col.value">Allowed value</th><th data-i18n="tuya.cmd.col.effect">Read-back and effect</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>start</code></td><td>2</td><td><code>true</code></td><td data-i18n="tuya.cmd.start.note">Verified when DP 2 is <code>true</code> or the status is busy.</td></tr>
+          <tr><td><code>pause</code></td><td>2</td><td><code>false</code></td><td data-i18n="tuya.cmd.pause.note">Verified when the status is <code>paused</code> or <code>standby</code>.</td></tr>
+          <tr><td><code>mode</code></td><td>3</td><td><code>smart</code>, <code>wall_follow</code>, <code>spiral</code>, <code>bow</code>, <code>partial_bow</code>, <code>mop</code>, <code>random</code>, <code>chargego</code></td><td data-i18n="tuya.cmd.mode.note">Verified only if the device reports the same DP value.</td></tr>
+          <tr><td><code>dock</code></td><td>3</td><td><code>chargego</code></td><td data-i18n="tuya.cmd.dock.note">Verified when the status is <code>goto_charge</code>, <code>charging</code> or <code>charge_done</code>.</td></tr>
+          <tr><td><code>move</code></td><td>4</td><td><code>forward</code>, <code>backward</code>, <code>turn_left</code>, <code>turn_right</code>, <code>stop</code></td><td data-i18n="tuya.cmd.move.note">Momentary; a direction sends an automatic <code>stop</code> after at most 3 s.</td></tr>
+          <tr><td><code>seek</code></td><td>101</td><td><code>true</code></td><td data-i18n="tuya.cmd.seek.note">Momentary; unverified.</td></tr>
+          <tr><td><code>empty_dust</code></td><td>102</td><td><code>true</code></td><td data-i18n="tuya.cmd.empty_dust.note">Momentary; unverified.</td></tr>
+          <tr><td><code>reset_side_brush</code></td><td>11</td><td><code>true</code></td><td data-i18n="tuya.cmd.reset_side_brush.note">Momentary; unverified.</td></tr>
+          <tr><td><code>reset_main_brush</code></td><td>12</td><td><code>true</code></td><td data-i18n="tuya.cmd.reset_main_brush.note">Momentary; unverified.</td></tr>
+          <tr><td><code>reset_filter</code></td><td>13</td><td><code>true</code></td><td data-i18n="tuya.cmd.reset_filter.note">Momentary; unverified.</td></tr>
+          <tr><td><code>water_level</code></td><td>20</td><td><code>closed</code>, <code>low</code>, <code>middle</code>, <code>high</code></td><td data-i18n="tuya.cmd.water_level.note">Verified only if the device reports the same DP value.</td></tr>
+          <tr><td><code>work_mode</code></td><td>24</td><td><code>both_work</code>, <code>only_sweep</code>, <code>only_mop</code></td><td data-i18n="tuya.cmd.work_mode.note">Verified only if the device reports the same DP value.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" data-i18n="tuya.commands.note">The adapter reads status before every command. All typed commands are irreversible and return <code>reversible: false</code>. The OpenBridge executor requires owner consent for <code>tuya_command</code>; the low-level <code>command()</code> helper does not check consent. Use it only through the runtime for an approved owner action.</p>
+  </div>
+</section>
+
+<section class="tuya-section" id="dump">
+  <div class="wrap">
+    <p class="tuya-kicker" data-i18n="tuya.dump.k">Capture</p>
+    <h2 data-i18n="tuya.dump.h">A safe status() dump.</h2>
+    <p class="lede" data-i18n="tuya.dump.p">Install the dependency, link the robot once, then run this script from the repository root. It reads status only and never calls set_value().</p>
+    <div class="tuya-grid">
+      <div>
+        <ol class="tuya-steps">
+          <li data-i18n="tuya.dump.s1">Install <code>tinytuya==1.20.0</code> with <code>python -m pip install -r requirements-optional.txt</code>.</li>
+          <li data-i18n="tuya.dump.s2">Link the robot with <code>python -m dev.tuya_link --config &lt;config&gt;.json --no-cloud</code>. The link file is outside the repository and holds the local key. If you use the Tuya cloud, omit <code>--no-cloud</code>.</li>
+          <li data-i18n="tuya.dump.s3">Run the script. It prints only <code>dps</code>, <code>Err</code> and <code>Error</code>.</li>
+        </ol>
+        <p class="note" data-i18n="tuya.dump.safety">Never print the local key, the device ID or the full tuya.json file. Remove identifiers and unneeded payloads before you share a dump.</p>
+        <p class="note" data-i18n="tuya.dump.err">If Err is 904 or 914, stop and follow the re-link procedure in the troubleshooting guide.</p>
+      </div>
+      <div>
+        <p class="note" data-i18n="tuya.dump.caption">Read-only dump, run from the repository root.</p>
+        <pre class="tuya-code" tabindex="0" aria-label="Read-only dump" data-i18n-attr="aria-label:tuya.dump.caption"><code>from src.adapters.tuya_local import owner_link
+import json
+import tinytuya
+
+link = owner_link()
+if not link:
+    raise SystemExit("No linked Tuya device; run python -m dev.tuya_link --config &lt;config&gt;.json first")
+
+dev = tinytuya.Device(
+    link["device_id"],
+    link["ip"],
+    link["local_key"],
+    version=float(link["version"]),
+)
+dev.set_socketTimeout(4)
+try:
+    status = dev.status()
+except Exception as exc:
+    raise SystemExit(f"status() failed: {type(exc).__name__}") from None
+if not isinstance(status, dict):
+    raise SystemExit("status() did not return a dict")
+
+print(json.dumps({
+    "dps": status.get("dps", {}),
+    "Err": status.get("Err"),
+    "Error": status.get("Error"),
+}, indent=2, sort_keys=True, default=str))</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="tuya-section">
+  <div class="wrap">
+    <p class="tuya-kicker" data-i18n="tuya.limits.k">Limits</p>
+    <h2 data-i18n="tuya.limits.h">What the profile does not cover.</h2>
+    <p class="lede" data-i18n="tuya.limits.p">A successful dump is evidence for one device. It is not proof that a model is supported.</p>
+    <ul class="tuya-steps">
+      <li data-i18n="tuya.limits.l1">DP numbers, value types and enum values can differ by model and firmware.</li>
+      <li data-i18n="tuya.limits.l2">The adapter selects a profile from the link. It ships only <code>tuya-vacuum-v1</code>; a different DP map needs a new profile.</li>
+      <li data-i18n="tuya.limits.l3">The dependency is pinned to <code>tinytuya==1.20.0</code>. The default protocol is <code>3.4</code>; <code>3.3</code> and <code>3.5</code> are not proven.</li>
+      <li data-i18n="tuya.limits.l4">A reachable local device and an owner-linked key are required. OpenBridge never extracts the key from the app, a cache or network traffic.</li>
+      <li data-i18n="tuya.limits.l5">A missing DP is skipped for reads, but it blocks reversible settings. A typed command does not check that its DP exists before it sends the command.</li>
+      <li data-i18n="tuya.limits.l6">Exact Undo exists for two settings only. It is single-session, single-slot and not a physical undo.</li>
+      <li data-i18n="tuya.limits.l7">A command can be sent but not confirmed. The result is then unverified.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="tuya-section">
+  <div class="wrap">
+    <p class="tuya-kicker" data-i18n="tuya.add.k">Unknown model</p>
+    <h2 data-i18n="tuya.add.h">A dump does not add a model.</h2>
+    <p class="lede" data-i18n="tuya.add.p">Compare every DP used by OpenBridge: number, type, enum spelling and meaning.</p>
+    <ol class="tuya-steps">
+      <li data-i18n="tuya.add.s1">If everything matches, test read-only first. The selected profile may work for this model; record a measured result.</li>
+      <li data-i18n="tuya.add.s2">If a DP differs, or the model needs a DP outside the map, stop. Do not add it to the global map; add a new profile.</li>
+      <li data-i18n="tuya.add.s3">Add a new profile. The selector rejects unknown or incomplete profiles; never merge a second map into the v1 tables.</li>
+    </ol>
+    <p class="note" data-i18n="tuya.add.note">The selector exists. Adding a model with a different map still needs a new profile and tests, not a global edit. Start with the simulated tests linked below, then record real evidence separately.</p>
+    <p class="note" data-i18n="tuya.evidence.note">The receipt records no brand or model, and the owner link stores none. The tests in tests/fabric/test_tuya_local.py are marked SIMULATED_VERIFIED: they use fake devices, and no real robot runs in CI.</p>
+  </div>
+</section>
+
+<section class="tuya-section">
+  <div class="wrap">
+    <p class="tuya-kicker" data-i18n="tuya.evidence.k">Evidence</p>
+    <h2 data-i18n="tuya.evidence.h">What is proven, and what is not.</h2>
+    <p class="lede" data-i18n="tuya.evidence.p">The rows below keep real hardware, README claims and simulated tests apart.</p>
+    <div class="tuya-table-wrap" tabindex="0" role="region" aria-label="Compatibility evidence" data-i18n-attr="aria-label:tuya.evidence.caption">
+      <table class="tuya-table" aria-label="Compatibility evidence" data-i18n-attr="aria-label:tuya.evidence.caption">
+        <caption class="sr" data-i18n="tuya.evidence.caption">Compatibility evidence and limits</caption>
+        <thead>
+          <tr><th data-i18n="tuya.evidence.col.op">Operation</th><th data-i18n="tuya.evidence.col.proof">Evidence and limit</th></tr>
+        </thead>
+        <tbody>
+          <tr><td data-i18n="tuya.evidence.op1">Read facts</td><td data-i18n="tuya.evidence.r1">Real hardware: status, battery, brush and filter life, suction, time, area, fault, water level, work mode and volume. See the hardware receipt and the evidence registry.</td></tr>
+          <tr><td data-i18n="tuya.evidence.op2">Suction and Undo</td><td data-i18n="tuya.evidence.r2">Real hardware: a suction change and an exact Undo on the same robot, in the receipt.</td></tr>
+          <tr><td><code>seek</code></td><td data-i18n="tuya.evidence.r3">A real command was sent; it is recorded as <code>EXECUTED_UNVERIFIED</code>, not as a proven beep.</td></tr>
+          <tr><td data-i18n="tuya.evidence.op4">Start, pause and dock</td><td data-i18n="tuya.evidence.r4">README claim. The video proves UI dispatch and device presence for start and dock, not travel or docking, and it does not cover pause.</td></tr>
+          <tr><td data-i18n="tuya.evidence.op5">Mode, water, resets</td><td data-i18n="tuya.evidence.r5">Unit-tested only; not sent to hardware. The evidence registry records this limitation.</td></tr>
+          <tr><td data-i18n="tuya.evidence.op6">Another model</td><td data-i18n="tuya.evidence.r6">Not proven. Do not treat a successful dump as support.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="tuya-section">
+  <div class="wrap">
+    <div class="tuya-panel">
+      <h3 data-i18n="tuya.links.h">Code, tests and help.</h3>
+      <p class="lede" data-i18n="tuya.links.p">The source code and tests are the source of truth. This page mirrors the current profile.</p>
+      <div class="tuya-links">
+        <a class="tuya-link" href="https://github.com/toskaman/openbridge/blob/main/src/adapters/tuya_local.py" rel="noopener" data-i18n="tuya.links.adapter">Tuya local adapter<span>Source code on GitHub</span></a>
+        <a class="tuya-link" href="https://github.com/toskaman/openbridge/blob/main/tests/fabric/test_tuya_local.py" rel="noopener" data-i18n="tuya.links.tests">Simulated Tuya tests<span>Tests on GitHub</span></a>
+        <a class="tuya-link" href="https://github.com/toskaman/openbridge/blob/main/docs/TROUBLESHOOTING.md" rel="noopener" data-i18n="tuya.links.trouble">Local troubleshooting<span>Key and protocol errors on GitHub</span></a>
+        <a class="tuya-link" href="compatibility.html" data-i18n="tuya.links.compat">Compatibility page<span>Every verified entry and its limits</span></a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span data-i18n="foot.by">OpenBridge, built by an independent developer.</span>
+    <nav aria-label="Project">
+      <a href="try.html" data-i18n="nav.try">Try it</a>
+      <a href="compatibility.html" data-i18n="nav.compat">Compatibility</a>
+      <a href="tuya-local.html" data-i18n="foot.tuya">Tuya local</a>
+      <a href="benchmarks.html" data-i18n="nav.bench">Benchmarks</a>
+      <a href="https://github.com/toskaman/openbridge/blob/main/docs/START_HERE.md" data-i18n="foot.start">Start here</a>
+      <a href="https://github.com/toskaman/openbridge/blob/main/SECURITY.md" data-i18n="foot.security">Security</a>
+      <a href="https://github.com/toskaman/openbridge/blob/main/docs/PRIVACY.md" data-i18n="foot.privacy">Privacy</a>
+      <a href="https://github.com/toskaman/openbridge/blob/main/docs/LICENSING.md" data-i18n="foot.licensing">Licensing</a>
+      <a href="https://github.com/toskaman/openbridge/blob/main/CHANGELOG.md" data-i18n="foot.new">What's new</a>
+      <a href="https://github.com/toskaman/openbridge/blob/main/ROADMAP.md" data-i18n="foot.roadmap">Roadmap</a>
+    </nav>
+    <span data-i18n="foot.notrack">Open source under the GNU AGPL-3.0. No trackers on this site. The video loads from YouTube only when you press play.</span>
+  </div>
+</footer>
+<script src="js/i18n.js"></script>
+</body>
+</html>

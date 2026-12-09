@@ -1,5 +1,5 @@
 # Rebuilds and deploys the project website (site/ plus its generated data) on every relevant change.
-# Build locally with: python scripts/site/build_site.py --out _site
+# Build locally with: python scripts/site/build_assets.py --out _site
 name: Project website
 on:
   push:
@@ -10,6 +10,7 @@ on:
       - 'docs/assets/**'
       - 'docs/DEVICE_EVIDENCE.json'
       - 'docs/benchmark/**'
+      - 'docs/INSTALL_FACTS.json'
       - 'docs/partners/engo/img/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
@@ -28,7 +29,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python scripts/site/build_site.py --out _site
+      - run: python -m pip install playwright==1.63.0 pypdf==6.21.4
+      - run: python -m playwright install --with-deps chromium
+      - run: python scripts/site/build_assets.py --out _site
+      - run: python scripts/site/check_brief.py _site/OpenBridge-Partner-Brief.pdf
+      - run: python scripts/site/check_social.py _site/social-preview.png
+      - run: python scripts/site/check_social.py _site/assets/readme/social-preview.png
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

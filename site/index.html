@@ -68,24 +68,24 @@
               <a class="path-name" href="try.html" data-i18n="home.paths.sim">Simulation →</a>
               <span class="path-sub" data-i18n="home.paths.simsub">Browser, nothing to install</span>
             </th>
-            <td data-label="Python" data-i18n-attr="data-label:home.paths.python"><b data-i18n="home.paths.none">None</b></td>
-            <td data-label="OpenBridge trained model" data-i18n-attr="data-label:home.paths.model"><b data-i18n="home.paths.no">No</b></td>
+            <td data-label="Python" data-i18n-attr="data-label:home.paths.python"><b data-i18n="home.paths.none">{{install.sim.python}}</b></td>
+            <td data-label="OpenBridge trained model" data-i18n-attr="data-label:home.paths.model"><b data-i18n="home.paths.no">{{install.sim.model}}</b></td>
           </tr>
           <tr>
             <th scope="row">
               <a class="path-name" href="https://github.com/toskaman/openbridge#demo-edition-one-command" data-i18n="home.paths.demo">Demo edition →</a>
               <span class="path-sub" data-i18n="home.paths.demosub">One command, Windows zip or Docker</span>
             </th>
-            <td data-label="Python" data-i18n-attr="data-label:home.paths.python"><span data-i18n="home.paths.demo.py">3.12+ (3.14 included on Windows; 3.14 in Docker)</span></td>
-            <td data-label="OpenBridge trained model" data-i18n-attr="data-label:home.paths.model"><span data-i18n="home.paths.demo.model">No — public models only</span></td>
+            <td data-label="Python" data-i18n-attr="data-label:home.paths.python"><span data-i18n="home.paths.demo.py">{{install.demo.python}}</span></td>
+            <td data-label="OpenBridge trained model" data-i18n-attr="data-label:home.paths.model"><span data-i18n="home.paths.demo.model">{{install.demo.model}}</span></td>
           </tr>
           <tr>
             <th scope="row">
               <a class="path-name" href="https://github.com/toskaman/openbridge#full-edition-from-source" data-i18n="home.paths.full">Full edition →</a>
               <span class="path-sub" data-i18n="home.paths.fullsub">From source</span>
             </th>
-            <td data-label="Python" data-i18n-attr="data-label:home.paths.python"><span data-i18n="home.paths.full.py">3.14 (standard library only)</span></td>
-            <td data-label="OpenBridge trained model" data-i18n-attr="data-label:home.paths.model"><span data-i18n="home.paths.full.model">Yes, if installed (not bundled)</span></td>
+            <td data-label="Python" data-i18n-attr="data-label:home.paths.python"><span data-i18n="home.paths.full.py">{{install.full.python}}</span></td>
+            <td data-label="OpenBridge trained model" data-i18n-attr="data-label:home.paths.model"><span data-i18n="home.paths.full.model">{{install.full.model}}</span></td>
           </tr>
         </tbody>
       </table>
@@ -225,12 +225,12 @@
         <tr>
           <th scope="row"><span class="status-tag today" data-i18n="home.status.today">Today</span></th>
           <td data-label="Device families" data-i18n-attr="data-label:home.status.devices" data-i18n="home.status.today.list">Android TV · Wear OS (Galaxy Watch7) · Android phones · Windows PCs · the tested Tuya robot vacuum · Freebox Delta (read-only) · ENGO 3 glasses</td>
-          <td data-label="Evidence" data-i18n-attr="data-label:home.status.evidence" data-i18n="home.status.today.ev">39 runs on real hardware in the registry</td>
+          <td data-label="Evidence" data-i18n-attr="data-label:home.status.evidence" data-i18n="home.status.today.ev">{{evidence.real}} runs on real hardware in the registry</td>
         </tr>
         <tr>
           <th scope="row"><span class="status-tag test" data-i18n="home.status.test">In test</span></th>
           <td data-label="Device families" data-i18n-attr="data-label:home.status.devices" data-i18n="home.status.test.list">Home Assistant with demo entities · Windows XP/7 and Linux agents in VMs · ESP32, Android and PICO emulators</td>
-          <td data-label="Evidence" data-i18n-attr="data-label:home.status.evidence" data-i18n="home.status.test.ev">Home Assistant: demo only, no hardware run · VMs and emulators: 7 + 3 runs</td>
+          <td data-label="Evidence" data-i18n-attr="data-label:home.status.evidence" data-i18n="home.status.test.ev">Home Assistant: demo only, no hardware run · VMs and emulators: {{evidence.vm}} + {{evidence.emulators}} runs</td>
         </tr>
         <tr>
           <th scope="row"><span class="status-tag not" data-i18n="home.status.not">Not yet</span></th>
@@ -251,7 +251,7 @@
     </div>
     <div class="figures">
       <div><b data-i18n="num.tests">2,400+</b><span data-i18n="home.f1">automated tests</span></div>
-      <div><b>49</b><span data-i18n="home.f2">verified entries: 39 real hardware, 7 VM, 3 emulators</span></div>
+      <div><b>{{evidence.total}}</b><span data-i18n="home.f2">verified entries: {{evidence.real}} real hardware, {{evidence.vm}} VM, {{evidence.emulators}} emulators</span></div>
       <div><b>6</b><span data-i18n="home.f3">platforms, one codebase</span></div>
       <div><b>0</b><span data-i18n="home.f4">runtime dependencies</span></div>
     </div>
@@ -411,6 +411,7 @@
     <nav aria-label="Project">
       <a href="try.html" data-i18n="nav.try">Try it</a>
       <a href="compatibility.html" data-i18n="nav.compat">Compatibility</a>
+      <a href="tuya-local.html" data-i18n="foot.tuya">Tuya local</a>
       <a href="benchmarks.html" data-i18n="nav.bench">Benchmarks</a>
       <a href="https://github.com/toskaman/openbridge/blob/main/docs/START_HERE.md" data-i18n="foot.start">Start here</a>
       <a href="https://github.com/toskaman/openbridge/blob/main/SECURITY.md" data-i18n="foot.security">Security</a>

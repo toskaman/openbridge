@@ -1,5 +1,8 @@
 * text=auto eol=lf
 *.ps1 text eol=crlf
+# Generated binary assets; their source hashes are embedded in the files.
+*.pdf binary
+*.png binary
 
 # Preserve exact executed driver bytes for receipt SHA-256 verification.
 docs/release/failover-evidence/*.py.txt -text whitespace=cr-at-eol

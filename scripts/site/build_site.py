@@ -1,10 +1,11 @@
-"""Build the OpenBridge website into an output folder.
+"""Build the HTML and data files of the OpenBridge website.
 
 Copies site/ plus the README images it reuses, and generates the data files
 behind the Compatibility and Benchmarks pages from the evidence registry and
-the benchmark results already committed in docs/.
+the benchmark results already committed in docs/. This step does not render
+the PDF or social image. For the full deployable site, use:
 
-    python scripts/site/build_site.py --out _site
+    python scripts/site/build_assets.py --out _site
 
 Standard library only, like the rest of OpenBridge.
 """
@@ -13,6 +14,9 @@ import json
 import re
 import shutil
 from pathlib import Path
+
+import evidence_facts
+import install_facts
 
 ROOT = Path(__file__).resolve().parents[2]
 GITHUB = 'https://github.com/toskaman/openbridge/blob/main/'
@@ -50,10 +54,10 @@ def clean_name(alias, platform=''):
     return name.strip()
 
 
-def compatibility():
-    records = json.loads((ROOT / 'docs' / 'DEVICE_EVIDENCE.json').read_text(encoding='utf-8'))
+def compatibility(records, counts):
+    verified = [r for r in records if r.get('status') == 'VERIFIED']
     devices = {}
-    for r in records:
+    for r in verified:
         dev = devices.setdefault(r['public_device_id'], {
             'id': r['public_device_id'], 'name': clean_name(r['device_alias'], r.get('platform', '')),
             'category': category(r['public_device_id']), 'level': LEVEL.get(r['environment'], 'other'),
@@ -76,10 +80,10 @@ def compatibility():
         d['runs'].sort(key=lambda x: x['date'], reverse=True)
         d['last'] = d['runs'][0]['date']
         d['name'] = d['runs'][0]['alias']  # the most recent description of the device
-    return {'source': 'docs/DEVICE_EVIDENCE.json', 'verified_runs': len(records), 'devices': out}
+    return {'source': 'docs/DEVICE_EVIDENCE.json', 'verified_runs': counts['total'], 'devices': out}
 
 
-def benchmarks():
+def benchmarks(records, counts):
     bdir = ROOT / 'docs' / 'benchmark'
     routes = []
     for name, label in (('rules', 'Rules only'), ('llama3b', 'Llama 3.2 3B'), ('glimmer', 'Glimmer 30B')):
@@ -90,9 +94,10 @@ def benchmarks():
                        'median_s': round(d['median_ms'] / 1000.0, 1), 'cost_usd': d['cost_usd'],
                        'recorded_at': d['recorded_at'][:10]})
     ev = json.loads((bdir / 'eval_1000_rules_baseline.json').read_text(encoding='utf-8'))
-    records = json.loads((ROOT / 'docs' / 'DEVICE_EVIDENCE.json').read_text(encoding='utf-8'))
     env = {}
     for r in records:
+        if r.get('status') != 'VERIFIED':
+            continue
         env[LEVEL.get(r['environment'], 'other')] = env.get(LEVEL.get(r['environment'], 'other'), 0) + 1
     return {
         'agent_planning': {'source': 'docs/benchmark/STATUS.md', 'cases': 30, 'repeats': 3,
@@ -104,7 +109,7 @@ def benchmarks():
                       'cycles': 360, 'duration_s': 92.7, 'dispatch_ms': {'p50': 30.4, 'p95': 45.5, 'max': 290},
                       'error_rate_pct': 0.53, 'errors_injected_only': True, 'leaked_threads': 0,
                       'leaked_sockets': 0, 'shutdown_s': 0.42},
-        'evidence': {'source': 'docs/DEVICE_EVIDENCE.json', 'verified_runs': len(records), 'by_level': env},
+        'evidence': {'source': 'docs/DEVICE_EVIDENCE.json', 'verified_runs': counts['total'], 'by_level': env},
     }
 
 
@@ -126,12 +131,16 @@ def build(out):
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(ROOT / 'site', out)
+    records = evidence_facts.read_records()
+    counts = evidence_facts.load(records)
+    install_facts.render_site_dir(out)
+    evidence_facts.render_site_dir(out, counts)
     for sub in ('readme', 'partners'):
         shutil.copytree(ROOT / 'docs' / 'assets' / sub, out / 'assets' / sub, dirs_exist_ok=True)
     shutil.copy2(ROOT / 'docs' / 'partners' / 'engo' / 'img' / 'hud_studio_overview.png', out / 'assets')
     (out / 'data').mkdir(exist_ok=True)
     shutil.copy2(ROOT / 'docs' / 'partners' / 'examples' / 'openapi.acme-glow.json', out / 'data' / 'openapi-example.json')
-    for name, data in (('compatibility', compatibility()), ('benchmarks', benchmarks()), ('integrate-kit', integrate_kit())):
+    for name, data in (('compatibility', compatibility(records, counts)), ('benchmarks', benchmarks(records, counts)), ('integrate-kit', integrate_kit())):
         (out / 'data' / (name + '.json')).write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding='utf-8')
     (out / '.nojekyll').write_text('', encoding='utf-8')
     return out

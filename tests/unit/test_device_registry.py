@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-from dev.device_registry import check, render  # noqa: E402
+from dev.device_registry import check, render, summary  # noqa: E402
 
 
 class RegistryGate(unittest.TestCase):
@@ -26,6 +26,20 @@ class RegistryGate(unittest.TestCase):
     def test_matrix_in_sync_with_registry(self):
         actual = (ROOT / 'docs' / 'HARDWARE_TEST_MATRIX.md').read_text(encoding='utf8')
         self.assertEqual(actual, render(self.records), 'run: python -m dev.device_registry --render')
+
+    def test_summary_counts_only_verified_runs(self):
+        counts = summary(self.records)
+        self.assertEqual(counts, {'total': 49, 'real': 39, 'vm': 7, 'emulators': 3})
+        self.assertEqual(counts['total'], sum(1 for r in self.records if r['status'] == 'VERIFIED'))
+        extra = dict(self.records[0])
+        extra.update({'status': 'UNVERIFIED', 'environment': 'PROTOCOL_SIMULATOR'})
+        self.assertEqual(summary(self.records + [extra]), counts)
+
+    def test_summary_rejects_a_verified_environment_outside_the_public_categories(self):
+        extra = dict(self.records[0])
+        extra.update({'status': 'VERIFIED', 'environment': 'PROTOCOL_SIMULATOR'})
+        with self.assertRaises(ValueError):
+            summary(self.records + [extra])
 
     def test_verified_records_have_distinct_provenance(self):
         seen = set()

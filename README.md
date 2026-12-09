@@ -22,11 +22,15 @@
 
 Pick a path. The install commands are below.
 
+<!-- install-facts:start -->
+
 | Path | Python | OpenBridge trained model |
 |---|---|---|
 | **Simulation** — [open in your browser](https://toskaman.github.io/openbridge/try.html) · no install, no device, no model | — | — |
 | **Demo edition** — [one command](#demo-edition-one-command), Windows zip or Docker | Windows: 3.14 included · Linux/macOS: 3.12+ · Docker: 3.14 | **No** — public models only |
 | **Full edition** — [from source](#full-edition-from-source): `git clone`, then `python -m src.server` | 3.14 · standard library only | **Yes, if installed (not bundled)** |
+
+<!-- install-facts:end -->
 
 The full edition uses `openbridge-intent` first when it is installed; otherwise the public Llama 3.2 3B or the deterministic parser. The demo edition never uses it.
 

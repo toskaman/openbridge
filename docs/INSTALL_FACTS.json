@@ -1,0 +1,21 @@
+{
+  "python": {
+    "simulation": null,
+    "demo": {
+      "windows_bundle": "3.14",
+      "linux_macos_minimum": "3.12",
+      "docker": "3.14"
+    },
+    "full": {
+      "display_version": "3.14",
+      "standard_library_only": true
+    }
+  },
+  "trained_model": {
+    "simulation": false,
+    "demo": false,
+    "demo_public_models_only": true,
+    "full": true,
+    "full_bundled": false
+  }
+}

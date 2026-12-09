@@ -88,6 +88,22 @@ def safe(s):
     return str(s).replace('|', '\\|').replace('\n', ' ').replace('\r', ' ').replace('<', '&lt;').replace('>', '&gt;')[:200]
 
 
+def summary(records):
+    """Count the verified public runs by evidence environment."""
+    counts = {'total': 0, 'real': 0, 'vm': 0, 'emulators': 0}
+    keys = {'REAL_HARDWARE': 'real', 'FULL_GUEST_OS': 'vm', 'OFFICIAL_PLATFORM_EMULATOR': 'emulators'}
+    for rec in records:
+        if rec.get('status') != 'VERIFIED':
+            continue
+        counts['total'] += 1
+        key = keys.get(rec.get('environment'))
+        if key:
+            counts[key] += 1
+        else:
+            raise ValueError('Verified environment outside the public categories: %s' % rec.get('environment'))
+    return counts
+
+
 
 def partner_lines():
     """Hardware partner credits (promised to partners, see docs/partners/COMMITMENTS.md)."""
