@@ -40,6 +40,7 @@ MAX_LAST_RESULT_LEN = 64
 MAX_BODY_BYTES = 16384
 MAX_ASK_BODY_BYTES = 700_000
 BODY_TIMEOUT_S = 30          # total patience for one request body (a 700 kB ask over slow Wi-Fi)
+H2_SETTLE_POLL_S = 0.05      # interval between H2 online/firmware sensor reads
 
 _LOCAL_HOST_RE = re.compile(
     r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
@@ -305,12 +306,26 @@ def probe_crowpanel_h2(
     except Exception as exc:
         return {"ok": False, "ip": target, "error": _truncate(exc, 64)}
 
-    if settle_s > 0:
-        time.sleep(min(float(settle_s), 5.0))
-
-    res = read_crowpanel_h2(target, timeout=timeout, allow_loopback=allow_loopback)
-    res["probed"] = True
-    return res
+    settle_limit = min(max(float(settle_s), 0.0), 5.0)
+    deadline = time.monotonic() + settle_limit
+    last: dict[str, Any] | None = None
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0 and last is not None:
+            return last
+        # read_crowpanel_h2 performs two sensor GETs. Share the remaining settle budget
+        # between them so the poll cannot add a full HTTP timeout after the deadline.
+        read_budget = timeout if remaining <= 0 else min(timeout, max(0.01, remaining / 2.0))
+        last = read_crowpanel_h2(target, timeout=read_budget, allow_loopback=allow_loopback)
+        last["probed"] = True
+        online = bool(last.get("ok") and last.get("online"))
+        firmware = str(last.get("firmware") or "").strip()
+        if online and firmware:
+            return last
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return last
+        time.sleep(min(H2_SETTLE_POLL_S, remaining))
 
 
 def _normalize_devices(raw: Any) -> list[dict[str, Any]]:

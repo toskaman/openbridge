@@ -263,6 +263,25 @@ class SiteBuildTests(unittest.TestCase):
             missing = sorted(keys - french)
             self.assertEqual(missing, [], '%s: untranslated keys %s' % (page, missing))
 
+    def test_simulation_form_styles_are_scoped(self):
+        site_css = (ROOT / 'site' / 'css' / 'site.css').read_text(encoding='utf-8')
+        try_css = (ROOT / 'site' / 'css' / 'try.css').read_text(encoding='utf-8')
+        self.assertIn('.ask{display:grid;grid-template-columns:1fr 1fr;gap:64px}', site_css)
+        self.assertNotIn('.ask{display:flex;gap:8px}', site_css)
+        self.assertIn('.tp .ask{display:flex;gap:8px}', try_css)
+
+    def test_localized_engo_case_study_and_compact_nav(self):
+        home = (ROOT / 'site' / 'index.html').read_text(encoding='utf-8')
+        french = (ROOT / 'site' / 'js' / 'i18n.js').read_text(encoding='utf-8')
+        self.assertIn('data-i18n-attr="href:home.case.link.href"', home)
+        self.assertIn("'home.case.link.href': 'https://github.com/toskaman/openbridge/blob/main/docs/partners/ENGO.fr.md'", french)
+        self.assertTrue((ROOT / 'docs' / 'partners' / 'ENGO.fr.md').is_file())
+        self.assertIn("'nav.cta_short': 'Partenaire'", french)
+        for page in PAGES:
+            html = (ROOT / 'site' / page).read_text(encoding='utf-8')
+            self.assertIn('class="cta-long" data-i18n="nav.cta"', html, page)
+            self.assertIn('class="cta-short" data-i18n="nav.cta_short"', html, page)
+
 
 if __name__ == '__main__':
     unittest.main()

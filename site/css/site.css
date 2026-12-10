@@ -221,6 +221,7 @@ footer a:hover{color:var(--text)}
   td:first-child{white-space:normal}
 }
 @media (max-width:600px){
+  .nav .wrap{gap:14px}
   .steps{grid-template-columns:1fr}
   thead{display:none}
   table,tbody,tr,td{display:block}
@@ -243,6 +244,17 @@ footer a:hover{color:var(--text)}
   .paths-table tbody tr:last-child th,.paths-table tbody tr:last-child td{border-bottom:0}
 }
 
+@media (max-width:520px){
+  .nav .wrap{gap:8px}
+  .nav .btn{padding:9px 11px;font-size:.85rem}
+  .nav .cta-long{display:none}
+  .nav .cta-short{display:inline}
+}
+
+@media (max-width:380px){
+  .brand{font-size:0;gap:0}
+}
+
 @media (max-width:820px){
   .status-table{table-layout:auto}
   .status-table,.status-table tbody,.status-table tr,.status-table th,.status-table td{display:block;width:100%}
@@ -257,10 +269,11 @@ footer a:hover{color:var(--text)}
 
 /* ---------- shared additions ---------- */
 .nav ul a[aria-current="page"]{color:var(--text)}
-.lang{background:transparent;border:1px solid var(--line);color:var(--muted);font:600 .85rem var(--body);border-radius:999px;padding:7px 12px;cursor:pointer}
+.lang{background:transparent;border:1px solid var(--line);color:var(--muted);font:600 .85rem var(--body);border-radius:999px;padding:7px 12px;cursor:pointer;white-space:nowrap;flex:none}
 .lang:hover{color:var(--text);border-color:var(--muted)}
 .lang b{color:var(--text)}
-.nav .btn{margin-left:0}
+.nav .btn{white-space:nowrap}
+.cta-short{display:none}
 .page-head{padding:84px 0 40px;position:relative}
 .page-head h1{font-size:clamp(2.4rem,5vw,4rem);font-weight:800;letter-spacing:-.03em;font-stretch:90%;max-width:20ch}
 .page-head .lede{margin-top:20px}
@@ -272,10 +285,6 @@ footer a:hover{color:var(--text)}
 .sim{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:28px;padding-bottom:110px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px}
 .panel h2{font-size:1.15rem;letter-spacing:-.01em;max-width:none;margin-bottom:14px}
-.ask{display:flex;gap:8px}
-.ask input{flex:1;min-width:0;background:var(--night);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px 14px;font:400 1rem var(--body)}
-.ask input:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
-.ask button{flex:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .chip{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:7px 12px;font:500 .88rem var(--body);cursor:pointer;text-align:left}
 .chip:hover{color:var(--text);border-color:var(--muted)}

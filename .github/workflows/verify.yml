@@ -21,6 +21,10 @@ jobs:
         run: python -c "import json; ps=json.load(open('docs/partners/partners.json',encoding='utf8'))['partners']; print('OpenBridge hardware partners:', ', '.join(p['name'] for p in ps)); [print(' -', p['name'], p['url']) for p in ps]"
       - name: Hardware partners commitments check (ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient, ChinaPC, SSK Technology, Sawatell, LattePanda by DFRobot, Kalea Informatique)
         run: python -m unittest -v tests.unit.test_partner_commitments
+      - name: Install facts and README blocks are in sync
+        run: python scripts/site/install_facts.py --check
+      - name: Partner pack links, prices, counters and key mentions
+        run: python scripts/check_partner_pack.py
       - name: Install the PDF text reader for the asset regression test
         run: python -m pip install pypdf==6.21.4
       - run: python -m unittest discover -s tests -v
@@ -94,6 +98,12 @@ jobs:
             sudo sed -i 's|azure.archive.ubuntu.com|archive.ubuntu.com|g' /etc/apt/apt-mirrors.txt
           fi
       - run: python -m playwright install --with-deps chromium
+      - run: python scripts/site/build_assets.py --out _site
+      - run: python scripts/site/check_brief.py _site/OpenBridge-Partner-Brief.pdf
+      - run: python scripts/site/check_social.py _site/social-preview.png
+      - run: python scripts/site/check_social.py _site/assets/readme/social-preview.png
+      - run: python scripts/site/check_brief.py
+      - run: python scripts/site/check_social.py
       - run: python -m tests.e2e.command_center_smoke
       - run: python -m tests.e2e.route_inspector_smoke
       - run: python -m tests.e2e.control_consent_smoke

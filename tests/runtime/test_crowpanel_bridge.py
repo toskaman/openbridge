@@ -4,6 +4,7 @@ import json
 import os
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -46,6 +47,19 @@ class _MockH2ESPHomeHandler(BaseHTTPRequestHandler):
     events: list[tuple[str, str]] = []
     online: bool = False
     firmware: str = ""
+    online_delay: float = 0.0
+    firmware_delay: float = 0.0
+    press_at: float = 0.0
+
+    @classmethod
+    def _publish_if_ready(cls) -> None:
+        if not cls.press_at:
+            return
+        elapsed = time.monotonic() - cls.press_at
+        if elapsed >= cls.online_delay:
+            cls.online = True
+        if elapsed >= cls.firmware_delay:
+            cls.firmware = "h2-zigbee-ncp-1.4.2"
 
     def _reply(self, status: int, payload: dict[str, Any]) -> None:
         body = json.dumps(payload).encode("utf-8")
@@ -58,14 +72,16 @@ class _MockH2ESPHomeHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         self.__class__.events.append(("POST", self.path))
         if self.path == "/button/Probe%20ESP32-H2/press":
-            self.__class__.online = True
-            self.__class__.firmware = "h2-zigbee-ncp-1.4.2"
+            self.__class__.press_at = time.monotonic()
+            self.__class__.online = self.__class__.online_delay <= 0
+            self.__class__.firmware = "h2-zigbee-ncp-1.4.2" if self.__class__.firmware_delay <= 0 else ""
             self._reply(200, {"ok": True})
             return
         self._reply(404, {"error": "not_found"})
 
     def do_GET(self) -> None:
         self.__class__.events.append(("GET", self.path))
+        self.__class__._publish_if_ready()
         if self.path == "/binary_sensor/ESP32-H2%20Online":
             self._reply(
                 200,
@@ -357,6 +373,7 @@ class TestCrowPanelBridge(unittest.TestCase):
         _MockH2ESPHomeHandler.events.clear()
         _MockH2ESPHomeHandler.online = False
         _MockH2ESPHomeHandler.firmware = ""
+        _MockH2ESPHomeHandler.press_at = 0.0
         mock_srv = ThreadingHTTPServer(("127.0.0.1", 0), _MockH2ESPHomeHandler)
         mock_port = mock_srv.server_address[1]
         mock_thread = threading.Thread(target=mock_srv.serve_forever, daemon=True)
@@ -386,6 +403,64 @@ class TestCrowPanelBridge(unittest.TestCase):
             mock_srv.shutdown()
             mock_srv.server_close()
             mock_thread.join(timeout=2)
+
+    def _run_h2_probe(self, handler: type[_MockH2ESPHomeHandler], settle_s: float) -> tuple[dict[str, Any], float, type[_MockH2ESPHomeHandler]]:
+        handler.events.clear()
+        handler.online = False
+        handler.firmware = ""
+        handler.press_at = 0.0
+        mock_srv = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        mock_port = mock_srv.server_address[1]
+        mock_thread = threading.Thread(target=mock_srv.serve_forever, daemon=True)
+        mock_thread.start()
+        try:
+            started = time.monotonic()
+            probed = crowpanel_bridge.probe_crowpanel_h2(
+                f"127.0.0.1:{mock_port}", allow_loopback=True, settle_s=settle_s
+            )
+            return probed, time.monotonic() - started, handler
+        finally:
+            mock_srv.shutdown()
+            mock_srv.server_close()
+            mock_thread.join(timeout=2)
+
+    def test_probe_polls_until_delayed_h2_publish(self) -> None:
+        class _DelayedH2Handler(_MockH2ESPHomeHandler):
+            online_delay = 0.2
+            firmware_delay = 0.2
+
+        probed, elapsed, handler = self._run_h2_probe(_DelayedH2Handler, 1.0)
+        self.assertTrue(probed.get("ok"), probed)
+        self.assertTrue(probed.get("online"), probed)
+        self.assertEqual(probed.get("firmware"), "h2-zigbee-ncp-1.4.2")
+        self.assertGreaterEqual(elapsed, 0.2)
+        self.assertLess(elapsed, 0.9, "probe must return when the delayed sensors publish, not after a fixed wait")
+        self.assertGreaterEqual(sum(1 for event in handler.events if event[0] == "GET"), 4)
+
+    def test_probe_waits_for_delayed_firmware_after_online(self) -> None:
+        class _FirmwareDelayedH2Handler(_MockH2ESPHomeHandler):
+            online_delay = 0.0
+            firmware_delay = 0.25
+
+        probed, elapsed, handler = self._run_h2_probe(_FirmwareDelayedH2Handler, 1.0)
+        self.assertTrue(probed.get("ok"), probed)
+        self.assertTrue(probed.get("online"), probed)
+        self.assertEqual(probed.get("firmware"), "h2-zigbee-ncp-1.4.2")
+        self.assertGreaterEqual(elapsed, 0.25)
+        self.assertLess(elapsed, 0.9)
+        self.assertGreaterEqual(sum(1 for event in handler.events if event[0] == "GET"), 4)
+
+    def test_probe_stops_at_settle_limit_when_sensors_do_not_publish(self) -> None:
+        class _NoPublishH2Handler(_MockH2ESPHomeHandler):
+            online_delay = 5.0
+            firmware_delay = 5.0
+
+        probed, elapsed, _handler = self._run_h2_probe(_NoPublishH2Handler, 0.2)
+        self.assertTrue(probed.get("ok"), probed)
+        self.assertFalse(probed.get("online"), probed)
+        self.assertEqual(probed.get("firmware"), "")
+        self.assertGreaterEqual(elapsed, 0.1)
+        self.assertLess(elapsed, 0.8, "settle_s must bound the poll")
 
     def test_h2_http_endpoints_and_hub_budget(self) -> None:
         st_unauth_get, _, _ = self._request("GET", "/crowpanel/h2")

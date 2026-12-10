@@ -33,6 +33,7 @@ TARGETED = [
     'tests/unit/test_cli_surface.py',
     'tests/unit/test_cli_read_only.py',
     'tests/unit/test_cli_read_only_matrix.py',
+    'tests/unit/test_docs_bilingual.py',
     'tests/integration/test_nightly_soak_cycle.py',
     'tests/unit/test_e2e_smoke_runner.py',
     'tests/runtime/test_ui_generation_matrix.py',

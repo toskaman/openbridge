@@ -11,6 +11,18 @@ Merci d’aider OpenBridge. Lisez [AGENTS.fr.md](AGENTS.fr.md), [docs/README.fr.
 - Ouvrez d’abord un ticket sur [GitHub](https://github.com/toskaman/openbridge/issues) avant d’entreprendre un gros changement.
 - Gardez des changements ciblés et testez-les localement avant d’ouvrir une pull request.
 
+## Ouvrir une issue
+
+Commencez par la [page de création d’une issue](https://github.com/toskaman/openbridge/issues/new/choose). Elle mène au [formulaire de signalement de bug](https://github.com/toskaman/openbridge/blob/main/.github/ISSUE_TEMPLATE/bug_report.yml) et au [formulaire de demande de fonctionnalité](https://github.com/toskaman/openbridge/blob/main/.github/ISSUE_TEMPLATE/feature_request.yml). Les deux se trouvent dans le [dossier des modèles d’issue](https://github.com/toskaman/openbridge/tree/main/.github/ISSUE_TEMPLATE).
+
+- **Bug :** donnez la commande ou l’action exacte, la sortie de `openbridge doctor --json`, le reçu de l’action qui a échoué, la version ou le commit, le résultat attendu et le résultat obtenu, puis un extrait de journal. Retirez les secrets, jetons, mots de passe, données personnelles et chemins de fichiers personnels avant d’envoyer le ticket.
+- **Demande de fonctionnalité :** décrivez d’abord le problème, puis la plus petite solution utile et son domaine.
+- **Pull request :** remplissez les sections Summary, Linked issue, Type of change, What changed, How I tested et Checklist du [modèle de pull request](https://github.com/toskaman/openbridge/blob/main/.github/PULL_REQUEST_TEMPLATE.md). Une pull request avec un modèle vide est fermée.
+
+Ne signalez pas une vulnérabilité de sécurité dans un ticket ou une discussion publique. Suivez [SECURITY.fr.md](SECURITY.fr.md) et écrivez à `info@lepcpro.fr` avec l’objet `[SECURITY] OpenBridge`.
+
+Pour les canaux d’aide et les délais de réponse, consultez [docs/SUPPORT.fr.md](docs/SUPPORT.fr.md).
+
 ## Installation
 
 OpenBridge fonctionne avec Python 3.14 (`3.14.4` en CI) et uniquement la bibliothèque standard de Python ([requirements.txt](requirements.txt)). Sous Linux et macOS, utilisez `python3` là où ces étapes indiquent `python`.
@@ -120,10 +132,6 @@ python -m src.cli partner new "Acme Lamp" --category lamp
 ```
 
 Sur les systèmes où le wrapper `openbridge` est installé, vous pouvez aussi lancer `openbridge partner new`. Passez `--from-openapi <file.json>` pour générer l’intégration à partir d’une description OpenAPI 3.
-
-## Problèmes de sécurité
-
-N’ouvrez pas de ticket ni de discussion publique pour une vulnérabilité de sécurité. Consultez [SECURITY.md](SECURITY.fr.md) et écrivez à `info@lepcpro.fr` avec l’objet `[SECURITY] OpenBridge`.
 
 ## Licence des contributions
 

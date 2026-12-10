@@ -54,6 +54,7 @@ lancez `python -m dev.check_docs` dans le même changement.
 
 - Les résultats émulés ou simulés sont toujours étiquetés comme tels et ne comptent jamais comme preuve physique.
 - `docs/HARDWARE_TEST_MATRIX.md` est généré : lancez `python -m dev.device_registry --render`, ne le modifiez pas à la main.
+- Les faits du tableau d’installation vivent dans `docs/INSTALL_FACTS.json`. Après un changement, lancez `python scripts/site/install_facts.py --write`, puis `--check` ; la CI vérifie les deux blocs README.
 - Les illustrations du README (sauf les animations faites à la main `hero.svg` et `interop-demo.svg`) sont générées par
   `python scripts/site/build_readme_art.py`.
 - Écrivez simplement. Peu d’émojis, pas de remplissage marketing, aucune affirmation sans preuve.

@@ -123,6 +123,8 @@
 .tp .chips .chip{white-space:nowrap;flex:none}
 .tp .ask{display:flex;gap:8px}
 .tp .ask input{flex:1;min-width:0;background:var(--night);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px 14px;font:400 1rem var(--body)}
+.tp .ask input:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
+.tp .ask button,.tp .ask .btn{flex:none}
 .tp .ask .btn{padding:10px 16px}
 .tp .toggle{margin-top:12px;font-size:.86rem}
 .tp .chip.on{border-color:var(--teal);color:var(--text);background:rgba(45,212,191,.12)}
