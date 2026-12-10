@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/brand/mark.svg" width="56" height="56" alt="OpenBridge logo">
+</p>
+
 <h1 align="center">OpenBridge</h1>
 
 <p align="center">Connect the devices you already own, let them control each other, and give them features they never had.</p>
@@ -11,12 +15,12 @@
 
 **The problem:** every brand locks its devices into its own app, so the things you already own can't work together and the controls you want don't exist.
 
-- 🗣️ **New controls from one sentence.** "Put the vacuum buttons on the TV", "make my watch a TV remote": OpenBridge builds it on the devices you have.
-- 🏠 **Runs at home.** A small AI model runs on a PC in your home. No cloud account needed.
-- ✅ **You stay in charge.** It waits for your OK, checks on the device that it worked, and undoes setting changes exactly. One-shot commands (start the vacuum, run a PC command) can't be undone.
-- 🔒 **Hard limits.** Fixed rules in the code refuse door locks and alarms, whatever the AI says.
-- 🔌 **Works with what you have.** Android phones, TVs and watches, Home Assistant, MQTT, routers, ENGO smart glasses, PCs.
-- 📦 **Demo edition in one command.** Windows, Linux, macOS or Docker; full edition from source. Open source (AGPL-3.0).
+- **New controls from one sentence.** "Put the vacuum buttons on the TV", "make my watch a TV remote": OpenBridge builds it on the devices you have.
+- **Runs at home.** A small AI model runs on a PC in your home. No cloud account needed.
+- **You stay in charge.** It waits for your OK, checks on the device that it worked, and undoes setting changes exactly. One-shot commands (start the vacuum, run a PC command) can't be undone.
+- **Hard limits.** Fixed rules in the code refuse door locks and alarms, whatever the AI says.
+- **Works with what you have.** Android phones, TVs and watches, Home Assistant, MQTT, routers, ENGO smart glasses, PCs.
+- **Demo edition in one command.** Windows, Linux, macOS or Docker; full edition from source. Open source (AGPL-3.0).
 
 ## Three ways to run OpenBridge
 
@@ -154,6 +158,27 @@ Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/READ
       <img src="docs/assets/readme/demo-refused.webp" width="260" alt="OpenBridge refusing an action because the device state is stale"><br>
       <b>A refusal</b><br>
       <sub>It could not confirm the vacuum's state, so it did nothing and said why.</sub>
+    </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <img src="docs/assets/readme/frame-companion.webp" width="100%" alt="The Companion pairing screen on the watch"><br>
+      <sub><b>Pair the watch</b></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/assets/readme/frame-dock.webp" width="100%" alt="The robot vacuum going back to its dock"><br>
+      <sub><b>Back to the dock</b></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/assets/readme/frame-remove.webp" width="100%" alt="Volume and Wake buttons on the watch"><br>
+      <sub><b>TV buttons on the watch</b></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/assets/readme/frame-editor.webp" width="100%" alt="The Add a button dialog in the desktop app"><br>
+      <sub><b>Add a button</b></sub>
     </td>
   </tr>
 </table>

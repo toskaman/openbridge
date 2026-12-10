@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/brand/mark.svg" width="56" height="56" alt="Logo OpenBridge">
+</p>
+
 <h1 align="center">OpenBridge</h1>
 
 <p align="center">Connectez les appareils que vous avez déjà, faites-les se piloter entre eux, et donnez-leur des fonctions qu'ils n'avaient pas.</p>
@@ -11,12 +15,12 @@
 
 **Le problème :** chaque marque enferme ses appareils dans sa propre appli, donc ce que vous possédez déjà ne peut pas fonctionner ensemble et les commandes que vous voulez n'existent pas.
 
-- 🗣️ **De nouvelles commandes en une phrase.** « Mets les boutons de l'aspirateur sur la TV », « fais de ma montre une télécommande » : OpenBridge le construit avec vos appareils.
-- 🏠 **Tourne chez vous.** Un petit modèle d'IA tourne sur un PC chez vous. Pas besoin de compte cloud.
-- ✅ **Vous gardez la main.** Il attend votre accord, vérifie sur l'appareil que c'est fait, et annule exactement les changements de réglage. Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annule pas.
-- 🔒 **Des limites dures.** Des règles fixes dans le code refusent serrures et alarmes, quoi que dise l'IA.
-- 🔌 **Marche avec ce que vous avez.** Téléphones, TV et montres Android, Home Assistant, MQTT, routeurs, lunettes ENGO, PC.
-- 📦 **Édition démo en une commande.** Windows, Linux, macOS ou Docker ; édition complète depuis les sources. Open source (AGPL-3.0).
+- **De nouvelles commandes en une phrase.** « Mets les boutons de l'aspirateur sur la TV », « fais de ma montre une télécommande » : OpenBridge le construit avec vos appareils.
+- **Tourne chez vous.** Un petit modèle d'IA tourne sur un PC chez vous. Pas besoin de compte cloud.
+- **Vous gardez la main.** Il attend votre accord, vérifie sur l'appareil que c'est fait, et annule exactement les changements de réglage. Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annule pas.
+- **Des limites dures.** Des règles fixes dans le code refusent serrures et alarmes, quoi que dise l'IA.
+- **Marche avec ce que vous avez.** Téléphones, TV et montres Android, Home Assistant, MQTT, routeurs, lunettes ENGO, PC.
+- **Édition démo en une commande.** Windows, Linux, macOS ou Docker ; édition complète depuis les sources. Open source (AGPL-3.0).
 
 ## Trois façons de lancer OpenBridge
 
@@ -154,6 +158,27 @@ Documentation : [index français](docs/README.fr.md), [démarrage rapide](docs/Q
       <img src="docs/assets/readme/demo-refused.webp" width="260" alt="OpenBridge refuse une action car l'état de l'appareil n'est pas à jour"><br>
       <b>Un refus</b><br>
       <sub>Il n'a pas pu confirmer l'état de l'aspirateur, donc il n'a rien fait et a dit pourquoi.</sub>
+    </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <img src="docs/assets/readme/frame-companion.webp" width="100%" alt="L'écran d'association du Companion sur la montre"><br>
+      <sub><b>Associer la montre</b></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/assets/readme/frame-dock.webp" width="100%" alt="L'aspirateur robot retourne à sa base"><br>
+      <sub><b>Retour à la base</b></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/assets/readme/frame-remove.webp" width="100%" alt="Boutons de volume et Wake sur la montre"><br>
+      <sub><b>Boutons TV sur la montre</b></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/assets/readme/frame-editor.webp" width="100%" alt="La fenêtre Ajouter un bouton dans l'application PC"><br>
+      <sub><b>Ajouter un bouton</b></sub>
     </td>
   </tr>
 </table>
