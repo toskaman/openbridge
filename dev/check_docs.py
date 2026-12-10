@@ -130,11 +130,12 @@ def check_pairs() -> list[str]:
         fr_text = read(fr)
         # The root README is HTML-first (logo and title) and already carries
         # its English/French switch in the header; all Markdown pages use the
-        # explicit banner.
+        # explicit banner. A wrong English banner is never accepted.
         banner_ok = fr_text.startswith("> **Français**") or (
             fr.name == "README.fr.md"
             and fr_text.lstrip().startswith("<")
             and "<h1" in fr_text
+            and "> **English**" not in fr_text
         )
         if not banner_ok:
             errors.append(f"{entry['fr']}: missing French banner")

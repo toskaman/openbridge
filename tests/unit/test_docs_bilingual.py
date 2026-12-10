@@ -1,5 +1,7 @@
 """The bilingual documentation contract: pairs, links, encoding and defaults."""
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from dev.check_docs import (
@@ -46,6 +48,25 @@ class Documentation(unittest.TestCase):
             )
         finally:
             page.unlink()
+
+    def test_root_readme_wrong_english_banner_with_html_title_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "README.md").write_text(
+                "[Français](README.fr.md)\n", encoding="utf-8"
+            )
+            (root / "README.fr.md").write_text(
+                '<p align="center"><img src="mark.svg" alt="OpenBridge"></p>\n'
+                '<h1 align="center">OpenBridge</h1>\n\n'
+                "> **English** · [English](README.md) · [Français](README.fr.md)\n",
+                encoding="utf-8",
+            )
+            with mock.patch("dev.check_docs.ROOT", root), mock.patch(
+                "dev.check_docs.pairs",
+                return_value=[{"en": "README.md", "fr": "README.fr.md"}],
+            ):
+                errors = check_pairs()
+        self.assertIn("README.fr.md: missing French banner", errors)
 
 
 if __name__ == '__main__':
