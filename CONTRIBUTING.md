@@ -14,13 +14,20 @@ Thank you for helping with OpenBridge. Read [AGENTS.md](AGENTS.md), [docs/README
 
 Start at the [issue chooser](https://github.com/toskaman/openbridge/issues/new/choose). It opens the [bug report form](https://github.com/toskaman/openbridge/blob/main/.github/ISSUE_TEMPLATE/bug_report.yml) and the [feature request form](https://github.com/toskaman/openbridge/blob/main/.github/ISSUE_TEMPLATE/feature_request.yml). Both forms live in the [issue template directory](https://github.com/toskaman/openbridge/tree/main/.github/ISSUE_TEMPLATE).
 
-- **Bug report:** give the exact command or action, the `openbridge doctor --json` output, the receipt of the failed action, the version or commit, the expected and actual results, and a log excerpt. Remove secrets, tokens, passwords, personal data and personal file paths before you submit.
+- **Bug report:** the form asks for the exact command or action, the version or commit, the environment, the steps, the expected behavior and the actual result. Add:
+  - the `openbridge doctor --json` output;
+  - the receipt of the failed action;
+  - a short log excerpt.
+
+  Remove secrets, tokens, passwords, personal data and personal file paths before you submit.
 - **Feature request:** describe the problem first, then the smallest useful solution and its area.
 - **Pull request:** fill in the Summary, Linked issue, Type of change, What changed, How I tested and Checklist sections of the [pull request template](https://github.com/toskaman/openbridge/blob/main/.github/PULL_REQUEST_TEMPLATE.md). An empty template is closed.
 
-Do not report a security vulnerability in a public issue or discussion. Follow [SECURITY.md](SECURITY.md) and email `info@lepcpro.fr` with the subject `[SECURITY] OpenBridge`.
-
 For support channels and response times, see [docs/SUPPORT.md](docs/SUPPORT.md).
+
+### Security reports
+
+Do not report a security vulnerability in a public issue or discussion. Follow [SECURITY.md](SECURITY.md) and email `info@lepcpro.fr` with the subject `[SECURITY] OpenBridge`.
 
 ## Set up
 

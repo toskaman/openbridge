@@ -15,13 +15,20 @@ Merci d’aider OpenBridge. Lisez [AGENTS.fr.md](AGENTS.fr.md), [docs/README.fr.
 
 Commencez par la [page de création d’une issue](https://github.com/toskaman/openbridge/issues/new/choose). Elle mène au [formulaire de signalement de bug](https://github.com/toskaman/openbridge/blob/main/.github/ISSUE_TEMPLATE/bug_report.yml) et au [formulaire de demande de fonctionnalité](https://github.com/toskaman/openbridge/blob/main/.github/ISSUE_TEMPLATE/feature_request.yml). Les deux se trouvent dans le [dossier des modèles d’issue](https://github.com/toskaman/openbridge/tree/main/.github/ISSUE_TEMPLATE).
 
-- **Bug :** donnez la commande ou l’action exacte, la sortie de `openbridge doctor --json`, le reçu de l’action qui a échoué, la version ou le commit, le résultat attendu et le résultat obtenu, puis un extrait de journal. Retirez les secrets, jetons, mots de passe, données personnelles et chemins de fichiers personnels avant d’envoyer le ticket.
+- **Bug :** le formulaire demande la commande ou l’action exacte, la version ou le commit, l’environnement, les étapes, le comportement attendu et le résultat obtenu. Ajoutez :
+  - la sortie de `openbridge doctor --json` ;
+  - le reçu de l’action qui a échoué ;
+  - un court extrait de journal.
+
+  Retirez les secrets, jetons, mots de passe, données personnelles et chemins de fichiers personnels avant d’envoyer le ticket.
 - **Demande de fonctionnalité :** décrivez d’abord le problème, puis la plus petite solution utile et son domaine.
 - **Pull request :** remplissez les sections Summary, Linked issue, Type of change, What changed, How I tested et Checklist du [modèle de pull request](https://github.com/toskaman/openbridge/blob/main/.github/PULL_REQUEST_TEMPLATE.md). Une pull request avec un modèle vide est fermée.
 
-Ne signalez pas une vulnérabilité de sécurité dans un ticket ou une discussion publique. Suivez [SECURITY.fr.md](SECURITY.fr.md) et écrivez à `info@lepcpro.fr` avec l’objet `[SECURITY] OpenBridge`.
-
 Pour les canaux d’aide et les délais de réponse, consultez [docs/SUPPORT.fr.md](docs/SUPPORT.fr.md).
+
+### Signaler une vulnérabilité
+
+Ne signalez pas une vulnérabilité de sécurité dans un ticket ou une discussion publique. Suivez [SECURITY.fr.md](SECURITY.fr.md) et écrivez à `info@lepcpro.fr` avec l’objet `[SECURITY] OpenBridge`.
 
 ## Installation
 
