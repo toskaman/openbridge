@@ -1,0 +1,1 @@
+Air quality voice alerts: read your AirGradient ONE on your own network and hear a spoken alert when PM2.5 or CO2 passes a threshold. New Air quality voice card with switch, volume, language and test.

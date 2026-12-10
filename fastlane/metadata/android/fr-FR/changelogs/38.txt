@@ -1,0 +1,1 @@
+Alertes vocales de qualité de l'air : lisez votre AirGradient ONE sur votre réseau local et écoutez une alerte quand le PM2.5 ou le CO2 dépasse un seuil. Nouvelle carte Voix de la qualité de l'air avec interrupteur, volume, langue et test.

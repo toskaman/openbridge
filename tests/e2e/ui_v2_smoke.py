@@ -45,7 +45,7 @@ def main():
             assert d['spawned'] == [0, 0] and d['comets'] == 0, d      # 0 events => 0 comets
             assert d['rafActive'] and d['orbFrames'] > 10, d          # orb visible + Full => animated
             nav = page.locator('nav.nav-v2 a span').all_inner_texts()
-            assert nav[:6] == ['Home', 'Devices', 'Controls', 'Capabilities', 'Workflows', 'Activity'], nav
+            assert nav[:7] == ['Home', 'Devices', 'Controls', 'Air quality', 'Capabilities', 'Workflows', 'Activity'], nav
             expect(page.locator('#home-orb [data-orb-status] .orb-state')).to_have_text('Ready · waiting for your request')
 
             # 2. A real POST: OUT leaves the orb, the reply comes IN to the orb; amber/emerald constants.
