@@ -126,9 +126,9 @@ Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/READ
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-10 23:05` **Complete editor clip:** the README's Add a button dialog now shows the full Type and look section, including the Icon row, and is no longer cut at the bottom.
 - `2026-12-10 22:28` **Light theme in the README:** the desktop app's Add a button dialog now appears in the light theme, and the device workspace tests run on Ubuntu, Windows and macOS.
 - `2026-12-10 20:22` **Air quality: the local AirGradient MQTT reading now feeds the graph, and the host guard is strict.** The AirGradient ONE's local MQTT topic is read-only and its serial stays hashed; the host guard now refuses unspecified, broadcast, link-local and multicast addresses. [Guide](docs/partners/AIRGRADIENT.md) · [Tests](tests/fabric/test_mqtt_airgradient.py)
-- `2026-12-10 20:03` **Air quality: more familiar room complaints are understood.** “L'air est confiné”, “Ça manque d'air”, “Does it smell damp?” and “The room needs air” now get the ventilation answer: the sensor does not measure smells or how the room feels, and the answer gives the measured level and says to air. Damp, musty and no-air wording no longer gets “nothing to do” or an all-clear. The shared corpus grows to 100 French and English phrasings. [Guide](docs/AIR_QUALITY.md) · [Tests](tests/unit/test_airquality_qa.py)
 
 <!-- whatsnew:end -->
 

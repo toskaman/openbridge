@@ -126,9 +126,9 @@ Documentation : [index français](docs/README.fr.md), [démarrage rapide](docs/Q
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-10 23:05` **Clip complet de l'éditeur :** la fenêtre Ajouter un bouton du README montre maintenant toute la section Type et apparence, y compris la rangée Icône, et n'est plus coupée en bas.
 - `2026-12-10 22:28` **Thème clair dans le README :** la fenêtre Ajouter un bouton de l'application PC apparaît maintenant en thème clair, et les tests du poste de travail passent sous Ubuntu, Windows et macOS.
 - `2026-12-10 20:22` **Qualité de l'air : le relevé MQTT local de l'AirGradient alimente maintenant le graphe, et le garde-fou d'hôtes est strict.** Le sujet MQTT local de l'AirGradient ONE est lu en lecture seule et son numéro de série reste haché ; le garde-fou refuse maintenant les adresses non spécifiées, de diffusion, lien-local et multicast. [Guide](docs/partners/AIRGRADIENT.fr.md) · [Tests](tests/fabric/test_mqtt_airgradient.py)
-- `2026-12-10 20:03` **Qualité de l'air : d'autres plaintes familières sont comprises.** « L'air est confiné », « Ça manque d'air », « Does it smell damp? » et « The room needs air » reçoivent maintenant la réponse d'aération : le capteur ne mesure pas les odeurs ni le confort de la pièce, et la réponse donne le niveau mesuré et conseille d'aérer. Une odeur d'humidité ou un manque d'air ne reçoit plus « rien à faire » ni un feu vert. Le corpus partagé passe à 100 formulations françaises et anglaises. [Guide](docs/AIR_QUALITY.fr.md) · [Tests](tests/unit/test_airquality_qa.py)
 
 <!-- whatsnew:end -->
 
