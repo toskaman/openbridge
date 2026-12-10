@@ -90,15 +90,15 @@ class ConfigTests(unittest.TestCase):
             path = Path(folder) / 'airquality.json'
             config = airquality.load_config(path)
             self.assertEqual(config['poll_s'], 15)
-            saved = airquality.save_config({'host': ' 192.168.1.28 ', 'poll_s': 1, 'repeat_s': 9999,
+            saved = airquality.save_config({'host': ' 192.168.1.50 ', 'poll_s': 1, 'repeat_s': 9999,
                                             'lang': 'en', 'phone_alerts': False, 'bogus': 1}, path)
-            self.assertEqual(saved['host'], '192.168.1.28')
+            self.assertEqual(saved['host'], '192.168.1.50')
             self.assertEqual(saved['poll_s'], 5)       # clamped to the allowed range
             self.assertEqual(saved['repeat_s'], 900)
             self.assertEqual(saved['lang'], 'en')
             self.assertFalse(saved['phone_alerts'])
             self.assertNotIn('bogus', saved)
-            self.assertEqual(airquality.load_config(path)['host'], '192.168.1.28')
+            self.assertEqual(airquality.load_config(path)['host'], '192.168.1.50')
 
     def test_bad_host_is_refused(self):
         with TemporaryDirectory() as folder:
@@ -117,7 +117,7 @@ class MonitorTests(unittest.TestCase):
             return now['t']
 
         sent = []
-        mon = airquality.AirQualityMonitor(config_path=None, reader=reader, discover=lambda: '192.168.1.28',
+        mon = airquality.AirQualityMonitor(config_path=None, reader=reader, discover=lambda: '192.168.1.50',
                                            on_alert=lambda due: sent.append((now['t'], [a['key'] for a in due])),
                                            clock=clock)
         mon.config = dict(airquality.DEFAULT_CONFIG, repeat_s=60)
@@ -160,7 +160,7 @@ class MonitorTests(unittest.TestCase):
     def test_unreachable_device_is_reported_not_raised(self):
         def broken(host):
             raise OSError('timed out')
-        mon = airquality.AirQualityMonitor(reader=broken, discover=lambda: '192.168.1.28')
+        mon = airquality.AirQualityMonitor(reader=broken, discover=lambda: '192.168.1.50')
         mon.config = dict(airquality.DEFAULT_CONFIG)
         result = mon.read()
         self.assertFalse(result['ok'])

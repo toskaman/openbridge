@@ -207,7 +207,8 @@
       askBtn.disabled = true;
       out.textContent = english ? 'Reading the last measurement…' : 'Je lis le dernier relevé…';
       try {
-        const r = await postJson('/api/airquality/ask', { device_id: 'air', text, lang: lang() });
+        const r = await postJson('/api/airquality/ask', { device_id: 'air', text,
+          lang: (global.OBI18N && global.OBI18N.lang) || lang() });
         last = await r.json();
         out.textContent = last.text;
         out.dataset.intent = last.intent || '';
@@ -260,14 +261,14 @@
       h('h2', { id: 'air-voice-title', text: 'Voice alerts on this PC' }),
       h('p', { class: 'muted', text: 'The sentence is generated on this PC (Piper, a small neural voice). Nothing is sent to a cloud. On Android, the paired Companion speaks with its own engine and its own volume.' }),
       h('label', { class: 'toggle-row', for: 'air-voice-on' }, on, h('span', {}, h('strong', { text: 'Speak the air quality alerts' }), h('small', { text: 'A sentence only when a threshold is crossed, then at most once a minute while it lasts.' }))),
-      h('label', { class: 'toggle-row', for: 'air-voice-auto' }, autoBox, h('span', {}, h('strong', { text: 'Automatic announcements' }), h('small', { text: 'Off: only the Test buttons speak.' }))),
+      h('label', { class: 'toggle-row', for: 'air-voice-auto' }, autoBox, h('span', {}, h('strong', { text: 'Automatic announcements' }), h('small', { text: 'Off: alerts and answers stay silent. Test and Listen still speak.' }))),
       h('div', { class: 'air-row' }, h('label', { for: 'air-volume', text: 'Volume' }), slider, out),
       h('div', { class: 'air-row' }, h('label', { for: 'air-voice-lang', text: 'Language' }), sel),
       tests, testOut, status, install);
   }
 
   function devicePanel() {
-    const host = h('input', { id: 'air-host', placeholder: '192.168.1.28 or airgradient_xxx.local', autocomplete: 'off', spellcheck: 'false' });
+    const host = h('input', { id: 'air-host', placeholder: '192.168.1.50 or airgradient_xxx.local', autocomplete: 'off', spellcheck: 'false' });
     const save = h('button', { class: 'secondary small', type: 'button' }, 'Save');
     const poll = h('input', { id: 'air-poll', type: 'number', min: '5', max: '120', step: '5' });
     const phone = h('input', { type: 'checkbox', id: 'air-phone' });
@@ -313,8 +314,9 @@
     const tts = (state.snap && state.snap.tts) || null;
     const fr = lang() === 'fr';
     const parts = [];
-    parts.push(enabled() ? (auto() ? (fr ? 'Voix active, automatique.' : 'Voice on, automatic.') : (fr ? 'Voix active, boutons de test seulement.' : 'Voice on, only the Test buttons.'))
+    parts.push(enabled() ? (auto() ? (fr ? 'Voix active, automatique.' : 'Voice on, automatic.') : (fr ? 'Voix active, test et réponses seulement.' : 'Voice on, tests and answers only.'))
       : (fr ? 'Voix désactivée.' : 'Voice off.'));
+    if (!enabled()) parts.push(fr ? 'Les réponses restent écrites.' : 'Answers stay written.');
     if (tts && tts.languages) {
       for (const [code, info] of Object.entries(tts.languages)) {
         const name = fr ? (code === 'fr' ? 'Français' : 'Anglais') : (code === 'fr' ? 'French' : 'English');
