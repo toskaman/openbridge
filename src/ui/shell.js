@@ -1207,8 +1207,9 @@
       button.hidden = !on;
     };
     button.addEventListener('click', () => {
-      try { localStorage.setItem('ob.airvoice.on', '0'); } catch { /* private window */ }
+      // One writer: setVoice() stores the choice and stops the sentence; the key write is only a fallback.
       if (window.OBAirQuality && window.OBAirQuality.setVoice) window.OBAirQuality.setVoice(false);
+      else { try { localStorage.setItem('ob.airvoice.on', '0'); } catch { /* private window */ } }
       refresh();
     });
     document.addEventListener('ob:airvoice', refresh);

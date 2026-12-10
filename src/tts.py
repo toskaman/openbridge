@@ -35,14 +35,14 @@ CACHE_MAX_BYTES = 60 * 1024 * 1024
 VOICES = {
     'fr': {
         'id': 'fr_FR-siwis-medium',
-        'label': 'Siwis (français, France)',
+        'label': 'Siwis',
         'base': 'https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium',
         'bytes': 63_800_000,
         'sapi_culture': 'fr-FR',
     },
     'en': {
         'id': 'en_US-amy-medium',
-        'label': 'Amy (English, US)',
+        'label': 'Amy',
         'base': 'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium',
         'bytes': 63_200_000,
         'sapi_culture': 'en-US',
