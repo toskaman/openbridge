@@ -268,6 +268,7 @@
   }
 
   function devicePanel() {
+    const english = (global.OBI18N && global.OBI18N.lang) === 'en';
     const host = h('input', { id: 'air-host', placeholder: '192.168.1.50 or airgradient_xxx.local', autocomplete: 'off', spellcheck: 'false' });
     const save = h('button', { class: 'secondary small', type: 'button' }, 'Save');
     const poll = h('input', { id: 'air-poll', type: 'number', min: '5', max: '120', step: '5' });
@@ -275,8 +276,8 @@
     const out = h('p', { class: 'muted small', role: 'status', id: 'air-device-out' });
     save.addEventListener('click', async () => {
       save.disabled = true;
-      try { await saveSettings({ host: host.value.trim(), poll_s: Number(poll.value), phone_alerts: phone.checked }); out.textContent = 'Saved. Reading the device…'; await refresh(true); }
-      catch (e) { out.textContent = `Not saved: ${e.message}`; }
+      try { await saveSettings({ host: host.value.trim(), poll_s: Number(poll.value), phone_alerts: phone.checked }); out.textContent = english ? 'Saved. Reading the device…' : "Enregistré. Lecture de l'appareil…"; await refresh(true); }
+      catch (e) { out.textContent = `${english ? 'Not saved' : 'Non enregistré'} : ${e.message}`; }
       finally { save.disabled = false; }
     });
     phone.addEventListener('change', () => saveSettings({ phone_alerts: phone.checked }).catch(e => { out.textContent = e.message; }));
@@ -284,7 +285,7 @@
       h('h2', { id: 'air-device-title', text: 'AirGradient ONE' }),
       h('p', { class: 'muted', text: 'Read-only, on your local network. Leave the address empty to find the monitor through mDNS.' }),
       h('label', { class: 'ai-field', for: 'air-host' }, h('span', { text: 'Address' }), host),
-      h('div', { class: 'air-row' }, h('label', { for: 'air-poll', text: 'Read every (s)' }), poll, save),
+      h('div', { class: 'air-row' }, h('label', { for: 'air-poll', text: english ? 'Read interval (s)' : 'Intervalle de lecture (s)' }), poll, save),
       h('label', { class: 'toggle-row', for: 'air-phone' }, phone, h('span', {}, h('strong', { text: 'Also speak on paired phones' }), h('small', { text: 'Sent through the signed Companion channel; each phone keeps its own switch and volume.' }))),
       out);
   }
@@ -320,8 +321,9 @@
     if (tts && tts.languages) {
       for (const [code, info] of Object.entries(tts.languages)) {
         const name = fr ? (code === 'fr' ? 'Français' : 'Anglais') : (code === 'fr' ? 'French' : 'English');
-        const engine = info.installed ? `${info.label} (Piper, ${Math.round(info.bytes / 1048576)} Mo)` : info.engine === 'sapi' ? (fr ? 'voix Windows' : 'Windows voice') : (fr ? 'non installée' : 'not installed');
-        parts.push(`${name} : ${engine}`);
+        const size = `${Math.round(info.bytes / 1048576)} ${fr ? 'Mo' : 'MB'}`;
+        const engine = info.installed ? `${info.label} (Piper, ${size})` : info.engine === 'sapi' ? (fr ? 'voix Windows' : 'Windows voice') : (fr ? 'non installée' : 'not installed');
+        parts.push(`${name}${fr ? ' : ' : ': '}${engine}`);
       }
     }
     status.textContent = parts.join(' · ');
@@ -353,8 +355,15 @@
           : (english ? `Last reading ${Math.round(snap.age_s)} s ago. Check the monitor and its address.`
             : `Dernier relevé il y a ${Math.round(snap.age_s)} s. Vérifiez le moniteur et son adresse.`));
       } else if (worst) {
-        title = `${worst.title[lang()]} · ${worst.level === 'danger' ? 'danger' : (english ? 'warning' : 'alerte')}`;
+        title = worst.level === 'danger' ? `${worst.title[lang()]} · danger` : worst.title[lang()];
         sub = snap.alerts.map(a => a.text[lang()]).join(' ');
+      } else if (snap.metrics && (!('pm02' in snap.metrics) || !('rco2' in snap.metrics))) {
+        // The monitor drops a negative sentinel: never show a green all-clear on half a reading.
+        const gone = ['pm02', 'rco2'].filter(k => !(k in snap.metrics)).map(k => k === 'pm02' ? 'PM2.5' : 'CO2');
+        title = english ? 'Partial reading' : 'Relevé partiel';
+        sub = gone.join(english ? ' and ' : ' et ') + (english
+          ? ' not measured right now; the other value is under its threshold.'
+          : ' non mesuré pour le moment ; l’autre valeur est sous son seuil.');
       } else {
         sub = english ? 'PM2.5 and CO2 are below the alert thresholds.' : 'Le PM2.5 et le CO2 sont sous les seuils d’alerte.';
       }

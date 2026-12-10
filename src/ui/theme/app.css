@@ -482,3 +482,35 @@ html.i18n-pending body { visibility: hidden; }
 .relay-qr{display:grid;justify-items:start;gap:8px;margin:8px 0}
 .relay-qr-image svg{display:block;width:min(220px,70vw);height:auto;border-radius:8px;border:1px solid var(--line)}
 .relay-qr-code{font:600 22px/1.2 var(--ob-mono,monospace);letter-spacing:.08em;color:var(--text);margin:0}
+
+/* Air quality page (AirGradient ONE): banner, readings, voice and questions. */
+.air-voicebar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 12px;margin:0 0 12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.03)}
+.air-voicebar-state{display:flex;align-items:center;gap:8px;color:var(--text-2);font-size:13px}
+.air-voicebar .air-dot{width:9px;height:9px;border-radius:50%;background:#e0a326;flex:none}
+.air-voicebar.on .air-dot{background:#2fbf71}
+.air-banner{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid var(--line);border-left:4px solid #2fbf71;border-radius:10px;background:var(--surface);margin:0 0 16px}
+.air-banner strong{font-size:15px}
+.air-banner span{color:var(--text-2)}
+.air-banner.air-warn{border-left-color:#e0a326}
+.air-banner.air-danger{border-left-color:#e0483a;background:rgba(224,72,58,.10)}
+.air-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.air-stats .air-danger strong{color:#ff8a80}
+.air-stats .air-warn strong{color:#f0b64a}
+.air-stats .stat strong small{font-size:12px;color:var(--muted)}
+.air-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:16px;margin-bottom:16px}
+@media (max-width:900px){.air-grid{grid-template-columns:1fr}}
+.air-row{display:flex;align-items:center;gap:12px;margin:10px 0;flex-wrap:wrap}
+.air-row input[type=range]{flex:1 1 180px;max-width:320px;min-height:24px;padding:0}
+.air-row output{font-variant-numeric:tabular-nums;color:var(--text-2);min-width:48px}
+.air-tests{margin:12px 0 6px;display:flex;gap:8px;flex-wrap:wrap}
+.air-table{width:100%;border-collapse:collapse;font-size:13px}
+.air-table th,.air-table td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.air-table th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.air-voice .toggle-row+.toggle-row{margin-top:6px}
+.air-ask{margin-bottom:16px}
+.air-ask-form{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.air-ask-form input{flex:1 1 320px;min-width:200px}
+.air-chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.air-chips button{white-space:normal;text-align:left}
+.air-answer{margin:0;padding:12px 14px;border-left:3px solid #2fbf71;border-radius:8px;background:rgba(255,255,255,.03);min-height:1.4em}
+.air-answer:empty{display:none}
