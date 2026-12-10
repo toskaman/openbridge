@@ -30,7 +30,7 @@
   .tuya-table-wrap{overflow-x:auto;margin-top:24px}
   .tuya-table{font-size:.94rem}
   .tuya-table th:nth-child(1),.tuya-table td:nth-child(1){width:58px}
-  .tuya-table th:nth-child(2),.tuya-table td:nth-child(2){width:20%;color:var(--text);white-space:nowrap}
+  .tuya-table:not(.tuya-evidence) th:nth-child(2),.tuya-table:not(.tuya-evidence) td:nth-child(2){width:20%;color:var(--text);white-space:nowrap}
   .tuya-table th:nth-child(3),.tuya-table td:nth-child(3){width:14%;color:var(--muted)}
   .tuya-table code{color:var(--mint);overflow-wrap:anywhere}
   .tuya-table-wrap:focus-visible,.tuya-code:focus-visible{outline:2px solid var(--mint);outline-offset:4px}
@@ -59,8 +59,14 @@
     .tuya-table tr{display:table-row;padding:0;border:0}
     .tuya-table th,.tuya-table td{display:table-cell;width:auto;padding:12px 14px 12px 0;border-bottom:1px solid rgba(36,48,94,.6);white-space:normal}
     .tuya-table th:nth-child(1),.tuya-table td:nth-child(1){width:52px}
-    .tuya-table th:nth-child(2),.tuya-table td:nth-child(2){width:150px;white-space:nowrap}
+    .tuya-table:not(.tuya-evidence) th:nth-child(2),.tuya-table:not(.tuya-evidence) td:nth-child(2){width:150px;white-space:nowrap}
+    .tuya-table.tuya-evidence{min-width:0;width:100%}
     .tuya-table td::before{content:none}
+  }
+  @media (max-width:1140px){
+    .tuya-table.tuya-commands th:nth-child(1),.tuya-table.tuya-commands td:nth-child(1){width:165px}
+    .tuya-table.tuya-commands th:nth-child(2),.tuya-table.tuya-commands td:nth-child(2){width:48px}
+    .tuya-table.tuya-commands th:nth-child(3),.tuya-table.tuya-commands td:nth-child(3){width:175px}
   }
 </style>
 </head>
@@ -155,7 +161,7 @@
     <h2 data-i18n="tuya.commands.h">Twelve commands, no raw DP write.</h2>
     <p class="lede" data-i18n="tuya.commands.p">Clients never send a raw DP number. These typed commands are the only command surface.</p>
     <div class="tuya-table-wrap" tabindex="0" role="region" aria-label="Typed commands" data-i18n-attr="aria-label:tuya.commands.caption">
-      <table class="tuya-table" aria-label="Typed commands" data-i18n-attr="aria-label:tuya.commands.caption">
+      <table class="tuya-table tuya-commands" aria-label="Typed commands" data-i18n-attr="aria-label:tuya.commands.caption">
         <caption class="sr" data-i18n="tuya.commands.caption">Typed commands, allowed values and read-back</caption>
         <thead>
           <tr><th data-i18n="tuya.cmd.col.command">Command</th><th data-i18n="tuya.col.dp">DP</th><th data-i18n="tuya.cmd.col.value">Allowed value</th><th data-i18n="tuya.cmd.col.effect">Read-back and effect</th></tr>
@@ -267,7 +273,7 @@ print(json.dumps({
     <h2 data-i18n="tuya.evidence.h">What is proven, and what is not.</h2>
     <p class="lede" data-i18n="tuya.evidence.p">The rows below keep real hardware, README claims and simulated tests apart.</p>
     <div class="tuya-table-wrap" tabindex="0" role="region" aria-label="Compatibility evidence" data-i18n-attr="aria-label:tuya.evidence.caption">
-      <table class="tuya-table" aria-label="Compatibility evidence" data-i18n-attr="aria-label:tuya.evidence.caption">
+      <table class="tuya-table tuya-evidence" aria-label="Compatibility evidence" data-i18n-attr="aria-label:tuya.evidence.caption">
         <caption class="sr" data-i18n="tuya.evidence.caption">Compatibility evidence and limits</caption>
         <thead>
           <tr><th data-i18n="tuya.evidence.col.op">Operation</th><th data-i18n="tuya.evidence.col.proof">Evidence and limit</th></tr>

@@ -220,6 +220,13 @@ footer a:hover{color:var(--text)}
   table{font-size:.92rem}
   td:first-child{white-space:normal}
 }
+/* At 961-1140 px the full French nav is wider than the viewport; tighten it until the links fit. */
+@media (max-width:1140px) and (min-width:961px){
+  .nav .wrap{gap:12px}
+  .nav ul{gap:12px}
+  .nav ul a{font-size:.88rem}
+  .nav .btn{padding:8px 12px;font-size:.85rem}
+}
 @media (max-width:600px){
   .nav .wrap{gap:14px}
   .steps{grid-template-columns:1fr}
