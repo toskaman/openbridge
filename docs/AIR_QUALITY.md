@@ -33,16 +33,18 @@ explicitly asks for the thresholds states numbers.
 | Y a-t-il des particules ? · Are there particles? | Yes or no, then what to do. |
 | Quelqu'un fume ? · Is there smoke? | The particle answer, with the smoke or vaping cause. |
 | Y a-t-il trop de CO2 ? · Is there too much CO2? | Yes or no, with the danger sentence when it applies. |
+| Ça sent le renfermé ? · Is the room stuffy? | The measured level and the advice to air; the sensor does not measure smells or how the room feels. |
+| Ça sent le gaz ? · I smell gas? | A safety instruction: leave the room, do not touch switches or flames, call the emergency services from outside; the sensor does not measure gas. |
 | Faut-il aérer ? · Should I open the windows? | The action for the current level. |
 | Pourquoi l'air est mauvais ? · Why is the air bad? | The cause, without a number. |
 | Mon bébé peut rester ? · Is it safe for my baby? | A prudent answer for a fragile person. |
 | Quel capteur ? · Which sensor? | The AirGradient ONE, read on your own network. |
-| Quels sont les seuils ? · What are the limits? | The three thresholds (this is the only answer with numbers). |
+| Quels sont les seuils ? · What are the limits? | The three thresholds (the only measurement numbers). |
 
 Accents, punctuation, missing apostrophes and word order do not matter. Synonyms are accepted (*particules*,
-*poussière*, *fumée*, *vapote*; *CO2*, *dioxyde de carbone*; *aérer*, *ouvrir*, *fenêtre*). The language is detected
+*poussière*, *fumée*, *vapote*; *CO2*, *dioxyde de carbone*; *aérer*, *ouvrir*, *fenêtre*, *confiné*, *manque d'air*, *damp*, *needs air*). The language is detected
 from the question itself, so an English question gets an English answer even on a French page. The understanding is
-local and deterministic: no model download and no cloud call. **68 phrasings**, listed once in
+local and deterministic: no model download and no cloud call. **100 phrasings**, listed once in
 `src/airquality_phrases.py`, are checked in `tests/unit/test_airquality_qa.py` and asked by the live bench.
 
 If the voice is on, the answer is said with the same Piper voice. When the monitor cannot be read, the answer says
@@ -65,7 +67,7 @@ it cannot see the sensor instead of claiming the air is good.
 6. Leave the page open. Alerts are spoken while OpenBridge runs, whichever page you are on.
 
 For an end-to-end check, run `python scripts/verify/airquality_ask_bench.py --port 18765` while OpenBridge runs.
-The [bench script](../scripts/verify/airquality_ask_bench.py) asks the same 68 questions as the unit test,
+The [bench script](../scripts/verify/airquality_ask_bench.py) asks the same 100 questions as the unit test,
 through the local API, in French and English, and prints the intent, language, level and answer of each one.
 Both read one list, `src/airquality_phrases.py`, so the two corpora cannot drift apart. The bench fails when an
 answer gives the wrong intent or language, shows a number the question did not ask for, or has no reading behind

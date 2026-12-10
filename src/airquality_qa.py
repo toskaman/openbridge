@@ -25,9 +25,11 @@ RANK = {'good': 1, 'medium': 2, 'bad': 3, 'danger': 4}
 FR_WORDS = frozenset('quel quelle quels quelles est sont cest c est il elle y a t til dans de du des la le les '
                      'une un pour pourquoi comment faut dois doit je mon ma mes piece chambre fenetre ouvrir '
                      'aere aerer bonjour merci salut svp stp peux peut puis vraiment beaucoup trop trop il ya '
-                     'air sain respire respirer bebe enfant'.split())
+                     'air sain respire respirer bebe enfant ca on ici odeur renferme etouffe etouffant vicie '
+                     'moisi confine manque lourd gaz fuite pue sent sens'.split())
 EN_WORDS = frozenset('the is are what how should do does there my room window windows open air particles smoke '
-                     'safe baby child can i you your thanks hello hi please tell me isnt it'.split())
+                     'safe baby child can i you your thanks hello hi please tell me isnt it stuffy musty stale '
+                     'smell smells odour odor suffocating suffocate airless fusty gas leak'.split())
 
 
 def _norm(text: str) -> str:
@@ -53,6 +55,21 @@ def _has(tokens, roots) -> bool:
     return any(t.startswith(root) for t in tokens for root in roots)
 
 
+def _gas_signal(tokens, exact, norm) -> bool:
+    """A gas smell, leak, presence, alarm or safety question. A pure device question stays a device question."""
+    if not (exact & {'gaz', 'gas', 'butane', 'propane'}):
+        return False
+    smell = _has(tokens, ('odeur', 'odour', 'odor', 'sent', 'fuit', 'echapp', 'smell', 'smelt', 'leak',
+                          'sense')) or bool(exact & {'pue', 'puent', 'sens'})
+    alarm = _has(tokens, ('alarm', 'sonn', 'bip', 'beep'))
+    concern = _has(tokens, ('dangereu', 'dangerous', 'inquiet', 'worr', 'risqu', 'risk', 'secur', 'safe',
+                            'souci', 'probleme', 'problem', 'coup', 'ferm', 'turn', 'allum', 'eteind'))
+    presence = ('il y a du gaz' in norm or 'y a t il du gaz' in norm or 'is there gas' in norm
+                or 'there is gas' in norm or 'there s gas' in norm)
+    device = _has(tokens, ('capteur', 'sonde', 'airgradient', 'sensor', 'device', 'appareil', 'mesure', 'measure'))
+    return smell or alarm or presence or (concern and not device)
+
+
 def classify(text: str, hint=None) -> tuple:
     """(intent, lang) for one question. The intent names what the owner wants to know."""
     if not isinstance(text, str) or not text.strip():
@@ -61,6 +78,20 @@ def classify(text: str, hint=None) -> tuple:
     norm = _norm(text)
     tokens = norm.split()
     exact = set(tokens)
+
+    # A gas smell is a safety question, not an air-quality one. The sensor does not detect gas, and this
+    # answer must never say the readings are fine. It comes first so "bonjour, ça sent le gaz" stays safe.
+    if _gas_signal(tokens, exact, norm):
+        if exact & {'gaz', 'butane', 'propane'}:
+            lang = 'fr'
+        elif 'gas' in exact:
+            lang = 'en'
+        return 'gas', lang
+
+    # A product question (air conditioning, purifier, filter, freshener) is not a room complaint and must not
+    # get an air all-clear. "The room needs air conditioning" is not "the room needs air".
+    if exact & {'purifier', 'conditioner', 'conditioning', 'freshener', 'filter'}:
+        return 'unclear', lang
 
     if _has(tokens, ('bonjour', 'salut', 'hello', 'coucou')) and len(tokens) <= 5:
         return 'greeting', lang
@@ -76,7 +107,8 @@ def classify(text: str, hint=None) -> tuple:
     if _has(tokens, ('bebe', 'baby', 'enfant', 'child', 'asthme', 'asthma', 'sante', 'health', 'malade', 'sick')):
         return 'health', lang
 
-    pm = _has(tokens, ('particul', 'poussier', 'fum', 'vap', 'smoke', 'dust', 'particle', 'vape'))
+    pm = _has(tokens, ('particul', 'poussier', 'fum', 'vap', 'smok', 'dust', 'particle', 'vape')) \
+        or ('cigarette' in exact and 'odeur' in exact) or 'cigarette smell' in norm
     co2 = 'co2' in exact or _has(tokens, ('dioxyd', 'carbone', 'carbon'))
     if pm and co2:
         return 'both', lang
@@ -84,6 +116,27 @@ def classify(text: str, hint=None) -> tuple:
         return 'co2', lang
     if pm:
         return 'pm', lang
+    # A musty, stale or suffocating room asks about fresh air, not about a measurement: the answer
+    # says what the sensor measures and what it cannot smell.
+    # Only air/room wording may turn 'heavy' or 'stale' into a room complaint; "the bag is heavy"
+    # and "the bread is stale" stay unclear. A gas smell is intentionally unclear, never an all-clear.
+    # Damp, wet or mouldy wording needs a smell, air or room context: "mouldy bread" and "the floor is wet"
+    # are not room complaints.
+    damp_context = _has(tokens, ('smell', 'sent', 'odeur')) \
+        or bool(exact & {'air', 'room', 'piece', 'chambre', 'ici', 'here', 'inside'})
+    stuffy = _has(tokens, ('renferm', 'etouff', 'moisi', 'vici', 'confin', 'stuffy', 'musty',
+                           'suffoc', 'airless', 'fusty')) \
+        or (_has(tokens, ('damp', 'moist', 'mould', 'mold', 'wet')) and damp_context) \
+        or 'manque d air' in norm or 'pas d air' in norm or 'no air' in norm or 'no fresh air' in norm \
+        or 'needs air' in norm or 'need air' in norm or 'needs some air' in norm or 'need some air' in norm \
+        or 'needs fresh air' in norm or 'need fresh air' in norm \
+        or 'besoin d air' in norm or 'faut de l air' in norm \
+        or 'sent l humide' in norm or 'odeur d humidite' in norm or 'odeur de moisissure' in norm \
+        or ('lourd' in exact and (exact & {'air', 'piece', 'chambre', 'ici'})) \
+        or ('stale' in exact and (exact & {'air', 'room', 'here'})) \
+        or 'il fait lourd' in norm or 'air lourd' in norm or 'stale air' in norm
+    if stuffy:
+        return 'stuffy', lang
     # 'do' and 'does' are whole words only: a prefix would catch "dormir" and "dog".
     if exact & {'do', 'does'} or _has(tokens, ('aerer', 'aere', 'aeration', 'ventil', 'ouvrir', 'ouvre', 'open',
                                                'window', 'fenetr', 'faire', 'faut', 'should', 'conseil', 'advice',
@@ -138,13 +191,36 @@ _STALE = {
     'fr': "Ma dernière lecture est ancienne. Je ne peux pas dire si l'air est bon maintenant. Vérifiez le capteur.",
     'en': 'My last reading is old. I cannot say if the air is good now. Check the sensor.',
 }
+# A room complaint can still be answered when the sensor is away: say no level, then the useful advice.
+_CANNOT_STUFFY = {
+    'fr': "Je ne vois pas le capteur, donc je ne peux pas donner le niveau. Je ne mesure pas les odeurs ni le "
+          "confort de la pièce. Si la pièce est renfermée ou si l'air vous paraît lourd, aérez quelques minutes.",
+    'en': 'I cannot see the sensor, so I cannot give the level. I do not measure smells or how the room feels. '
+          'If the room feels stuffy, air it for a few minutes.',
+}
+_STALE_STUFFY = {
+    'fr': "Ma dernière lecture est ancienne, donc je ne peux pas donner le niveau. Je ne mesure pas les odeurs "
+          "ni le confort de la pièce. Si la pièce est renfermée ou si l'air vous paraît lourd, aérez quelques minutes.",
+    'en': 'My last reading is old, so I cannot give the level. I do not measure smells or how the room feels. '
+          'If the room feels stuffy, air it for a few minutes.',
+}
 _NO_PM = {
-    'fr': "Je ne vois pas la mesure des particules fines. Je ne peux pas dire s'il y en a.",
-    'en': 'I cannot see the particle measurement. I cannot say if there are any.',
+    'fr': "Je ne vois pas la mesure des particules fines. Je ne peux pas dire s'il y en a. "
+          "Si vous sentez de la fumée, aérez quand même.",
+    'en': 'I cannot see the particle measurement. I cannot say if there are any. '
+          'If you smell smoke, air the room anyway.',
 }
 _NO_CO2 = {
     'fr': "Je ne vois pas la mesure du CO2. Je ne peux pas dire s'il y en a trop.",
     'en': 'I cannot see the CO2 measurement. I cannot say if there is too much.',
+}
+_GAS = {
+    'fr': "Sortez de la pièce tout de suite. Ne touchez pas aux interrupteurs, n'allumez pas de flamme et "
+          "ne téléphonez pas à l'intérieur. Depuis dehors, appelez les secours : 18 ou 112, ou le service "
+          "d'urgence du gaz. Le capteur ne mesure pas le gaz.",
+    'en': 'Leave the room now. Do not touch switches, do not light a flame and do not phone inside. '
+          'From outside, call the emergency services: 112, or your gas emergency service. '
+          'The sensor does not measure gas.',
 }
 
 
@@ -232,8 +308,10 @@ def _pm_answer(state, lang) -> str:
     q, causes = state['quality'], set(state['causes'])
     if 'pm' not in causes:
         return {
-            'fr': "Non, je ne vois pas de particules fines dans l'air. De ce côté, l'air est bon.",
-            'en': 'No, I do not see fine particles in the air. On that side, the air is good.',
+            'fr': "Non, je ne vois pas de particules fines pour le moment. De ce côté, l'air est bon. "
+                  "Si vous sentez de la fumée, aérez quand même.",
+            'en': 'No, I do not see fine particles right now. On that side, the air is good. '
+                  'If you smell smoke, air the room anyway.',
         }[lang]
     if q in ('bad', 'danger'):
         return {
@@ -273,6 +351,53 @@ def _co2_answer(state, lang) -> str:
         'fr': "Le CO2 commence à monter. Aérez un peu.",
         'en': 'CO2 is starting to rise. Air the room a little.',
     }[lang]
+
+
+def _stuffy_answer(state, lang) -> str:
+    """A musty, stale or suffocating room: say the measured level and air it; smells are not measured."""
+    q, causes = state['quality'], set(state['causes'])
+    if lang == 'fr':
+        if q == 'danger':
+            return ("Je ne mesure pas les odeurs ni le confort de la pièce, mais le CO2 est beaucoup trop élevé. Ouvrez tout de suite les "
+                    "fenêtres et la porte. Si vous étouffez, sortez prendre l'air.")
+        if q == 'bad':
+            if causes == {'pm'}:
+                return ("Je ne mesure pas les odeurs ni le confort de la pièce, mais l'air n'est pas bon : il y a des particules fines. "
+                        "Ouvrez les fenêtres et aérez.")
+            if causes == {'co2'}:
+                return ("Je ne mesure pas les odeurs ni le confort de la pièce, mais l'air n'est pas bon : il y a trop de CO2. "
+                        "Ouvrez les fenêtres tout de suite.")
+            return ("Je ne mesure pas les odeurs ni le confort de la pièce, mais l'air n'est pas bon : il y a des particules fines et trop "
+                    "de CO2. Ouvrez les fenêtres tout de suite.")
+        if q == 'medium':
+            if causes == {'pm'}:
+                return "Je ne mesure pas les odeurs ni le confort de la pièce. Il y a un peu de particules fines : aérez quelques minutes."
+            if causes == {'co2'}:
+                return "Je ne mesure pas les odeurs ni le confort de la pièce. Le CO2 commence à monter : aérez un peu."
+            return ("Je ne mesure pas les odeurs ni le confort de la pièce. Il y a un peu de particules fines et le CO2 monte : aérez "
+                    "quelques minutes.")
+        return ("Je ne mesure pas les odeurs ni le confort de la pièce, mais pour ce que je mesure, l'air est bon. Si la pièce est "
+                "renfermée ou si l'air vous paraît lourd, aérez quelques minutes.")
+    if q == 'danger':
+        return ('I do not measure smells or how the room feels, but CO2 is far too high. Open the windows and the door right now. '
+                'If you feel suffocated, go outside for fresh air.')
+    if q == 'bad':
+        if causes == {'pm'}:
+            return ('I do not measure smells or how the room feels, but the air is bad: there are fine particles. '
+                    'Open the windows and air the room.')
+        if causes == {'co2'}:
+            return ('I do not measure smells or how the room feels, but the air is bad: there is too much CO2. '
+                    'Open the windows right now.')
+        return ('I do not measure smells or how the room feels, but the air is bad: there are fine particles and too much CO2. '
+                'Open the windows right now.')
+    if q == 'medium':
+        if causes == {'pm'}:
+            return 'I do not measure smells or how the room feels. There are some fine particles: air the room for a few minutes.'
+        if causes == {'co2'}:
+            return 'I do not measure smells or how the room feels. CO2 is starting to rise: air the room a little.'
+        return 'I do not measure smells or how the room feels. There are some fine particles and CO2 is rising: air the room a few minutes.'
+    return ('I do not measure smells or how the room feels, but for what I measure, the air is good. If the room feels stuffy, '
+            'air it for a few minutes.')
 
 
 def _action_answer(state, lang) -> str:
@@ -409,8 +534,17 @@ def answer(text, metrics=None, lang=None, online=True, stale=False) -> dict:
     """One question in, one plain answer out. `text` and `say` carry no measurement."""
     intent, question_lang = classify(text, lang)
     state = assess(metrics, online=online, stale=stale)
+    if intent == 'gas':
+        # No reading can make a gas smell safe. Give the same instruction online, offline or stale.
+        body = _GAS[question_lang]
+        return {'ok': True, 'intent': 'gas', 'lang': question_lang, 'quality': 'unknown',
+                'causes': [], 'missing': list(state['missing']), 'offline': state['offline'],
+                'stale': state['stale'], 'text': body, 'say': _spoken(body, question_lang)}
     if state['offline'] and intent not in ('device', 'threshold', 'greeting', 'thanks', 'unclear'):
-        body = _STALE[question_lang] if state['stale'] else _CANNOT[question_lang]
+        if intent == 'stuffy':
+            body = _STALE_STUFFY[question_lang] if state['stale'] else _CANNOT_STUFFY[question_lang]
+        else:
+            body = _STALE[question_lang] if state['stale'] else _CANNOT[question_lang]
     else:
         body = {
             'greeting': lambda: _greeting(question_lang),
@@ -419,6 +553,7 @@ def answer(text, metrics=None, lang=None, online=True, stale=False) -> dict:
             'device': lambda: _device(question_lang),
             'pm': lambda: _pm_answer(state, question_lang),
             'co2': lambda: _co2_answer(state, question_lang),
+            'stuffy': lambda: _stuffy_answer(state, question_lang),
             'both': lambda: _quality_answer(state, question_lang),
             'action': lambda: _action_answer(state, question_lang),
             'why': lambda: _why_answer(state, question_lang),
@@ -427,7 +562,7 @@ def answer(text, metrics=None, lang=None, online=True, stale=False) -> dict:
             'unclear': lambda: _unclear(question_lang),
         }.get(intent, lambda: _unclear(question_lang))()
         note = _missing_note(state, question_lang)
-        if note and intent in ('status', 'both', 'action', 'why', 'health'):
+        if note and intent in ('status', 'both', 'stuffy', 'action', 'why', 'health'):
             body = body + ' ' + note
     return {
         'ok': True,

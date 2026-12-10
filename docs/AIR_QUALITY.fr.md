@@ -34,17 +34,19 @@ question qui demande explicitement les seuils donne des chiffres.
 | Y a-t-il des particules ? · Are there particles? | Oui ou non, puis quoi faire. |
 | Quelqu'un fume ? · Is there smoke? | La réponse particules, avec la cause fumée ou vapotage. |
 | Y a-t-il trop de CO2 ? · Is there too much CO2? | Oui ou non, avec la phrase de danger quand elle s'applique. |
+| Ça sent le renfermé ? · Is the room stuffy? | Le niveau mesuré et le conseil d'aérer ; le capteur ne mesure pas les odeurs ni le confort de la pièce. |
+| Ça sent le gaz ? · I smell gas? | Une consigne de sécurité : sortez, ne touchez pas aux interrupteurs ni aux flammes, appelez les secours depuis dehors ; le capteur ne mesure pas le gaz. |
 | Faut-il aérer ? · Should I open the windows? | L'action pour le niveau actuel. |
 | Pourquoi l'air est mauvais ? · Why is the air bad? | La cause, sans chiffre. |
 | Mon bébé peut rester ? · Is it safe for my baby? | Une réponse prudente pour une personne fragile. |
 | Quel capteur ? · Which sensor? | L'AirGradient ONE, lu sur votre propre réseau. |
-| Quels sont les seuils ? · What are the limits? | Les trois seuils (seule réponse avec des chiffres). |
+| Quels sont les seuils ? · What are the limits? | Les trois seuils (les seuls chiffres de mesure). |
 
 Les accents, la ponctuation, les apostrophes manquantes et l'ordre des mots ne comptent pas. Les synonymes sont
-acceptés (*particules*, *poussière*, *fumée*, *vapote* ; *CO2*, *dioxyde de carbone* ; *aérer*, *ouvrir*, *fenêtre*).
+acceptés (*particules*, *poussière*, *fumée*, *vapote* ; *CO2*, *dioxyde de carbone* ; *aérer*, *ouvrir*, *fenêtre*, *confiné*, *manque d'air*, *damp*, *needs air*).
 La langue est détectée dans la question, donc une question en anglais reçoit une réponse en anglais même sur une page
 française. La compréhension est locale et déterministe : aucun modèle à télécharger, aucun appel à un cloud.
-**68 formulations**, listées une seule fois dans `src/airquality_phrases.py`, sont vérifiées dans
+**100 formulations**, listées une seule fois dans `src/airquality_phrases.py`, sont vérifiées dans
 `tests/unit/test_airquality_qa.py` et posées par le banc en direct.
 
 Si la voix est active, la réponse est dite avec la même voix Piper. Quand le moniteur ne peut pas être lu, la réponse
@@ -69,7 +71,7 @@ dit qu'elle ne voit pas le capteur au lieu d'affirmer que l'air est bon.
 6. Laisser la page ouverte. Les alertes sont dites tant qu'OpenBridge tourne, quelle que soit la page affichée.
 
 Pour un contrôle de bout en bout, lancer `python scripts/verify/airquality_ask_bench.py --port 18765` pendant
-qu'OpenBridge tourne. Le [banc](../scripts/verify/airquality_ask_bench.py) pose les mêmes 68 questions que le test
+qu'OpenBridge tourne. Le [banc](../scripts/verify/airquality_ask_bench.py) pose les mêmes 100 questions que le test
 unitaire, par l'API locale, en français et en anglais, et affiche pour chacune l'intention, la langue, le niveau et
 la réponse. Les deux lisent une seule liste, `src/airquality_phrases.py`, donc les deux corpus ne peuvent plus
 diverger. Il échoue quand une réponse n'a pas l'intention attendue ou n'est pas dans la langue de la question,

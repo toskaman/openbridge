@@ -67,6 +67,11 @@ class BenchRules(unittest.TestCase):
                   'text': 'Les seuils sont 500, 1500 et 1800.'}
         self.assertEqual(self.problems(answer, 'fr', 'threshold'), [])
 
+    def test_a_gas_safety_answer_needs_no_reading(self):
+        answer = {'intent': 'gas', 'lang': 'fr', 'quality': 'unknown',
+                  'text': 'Sortez. Appelez les secours : 18 ou 112.'}
+        self.assertEqual(self.problems(answer, 'fr', 'gas'), [])
+
 
 def digits_outside_co2(text):
     return re.search(r'\d', text.replace('CO2', ''))
@@ -119,7 +124,7 @@ class Answers(unittest.TestCase):
     def test_answers_have_no_numbers(self):
         # Every intent except an explicit question about the thresholds must avoid measurements.
         for text, intent, _ in PHRASES:
-            if intent == 'threshold':
+            if intent in ('threshold', 'gas'):
                 continue
             for metrics in (GOOD, PM_MEDIUM, CO2_MEDIUM, PM_BAD, CO2_BAD, DANGER, BOTH_BAD):
                 with self.subTest(text=text, metrics=metrics):
@@ -129,7 +134,7 @@ class Answers(unittest.TestCase):
         # A partial reading must stay number-free too.
         for metrics in ({'rco2': 700.0}, {'pm02': 120.0}):
             for text, intent, _ in PHRASES:
-                if intent == 'threshold':
+                if intent in ('threshold', 'gas'):
                     continue
                 with self.subTest(text=text, metrics=metrics):
                     out = self.ask(text, metrics)
@@ -149,6 +154,108 @@ class Answers(unittest.TestCase):
         self.assertIn('Non, je ne vois pas de particules', self.ask('Y a-t-il des particules ?', GOOD)['text'])
         self.assertIn('Yes, there are fine particles', self.ask('Are there particles?', PM_BAD)['text'])
         self.assertIn('No, I do not see fine particles', self.ask('Are there particles?', GOOD)['text'])
+
+    def test_familiar_stuffy_phrases_are_understood(self):
+        cases = [("ça sent le renfermé", 'stuffy', 'fr'), ("on étouffe ici", 'stuffy', 'fr'),
+                 ("is the room stuffy?", 'stuffy', 'en'), ("il y a de la fumée de cigarette", 'pm', 'fr')]
+        for text, intent, lang in cases:
+            with self.subTest(text=text):
+                self.assertEqual(airquality_qa.classify(text), (intent, lang))
+
+    def test_familiar_air_complaints_are_stuffy(self):
+        cases = [("l'air est confiné", 'fr'), ("ça manque d'air", 'fr'),
+                 ('does it smell damp?', 'en'), ('the room needs air', 'en'),
+                 ('does it smell of damp', 'en'), ('damp smell', 'en'), ('does it smell wet?', 'en'),
+                 ('the room needs fresh air', 'en'), ("la pièce a besoin d'air", 'fr')]
+        for text, lang in cases:
+            with self.subTest(text=text):
+                out = self.ask(text, GOOD)
+                self.assertEqual(out['intent'], 'stuffy')
+                self.assertEqual(out['lang'], lang)
+                self.assertIn('ne mesure pas les odeurs' if lang == 'fr' else 'do not measure smells', out['text'])
+        out = self.ask('the room needs air', DANGER)
+        self.assertIn('right now', out['text'])
+        out = self.ask("ça manque d'air", DANGER)
+        self.assertIn('tout de suite', out['text'])
+        out = self.ask('does it smell damp?', CO2_BAD)
+        self.assertIn('too much CO2', out['text'])
+        self.assertIn('Open the windows', out['text'])
+        # A room complaint still gets the airing advice when the sensor is away, without inventing a level.
+        out = self.ask('the room needs air', GOOD, online=False)
+        self.assertIn('cannot see the sensor', out['text'])
+        self.assertIn('air it', out['text'])
+        self.assertNotIn('The air is good', out['text'])
+        out = self.ask("l'air est confiné", GOOD, stale=True)
+        self.assertIn('ancienne', out['text'])
+        self.assertIn('aérez', out['text'])
+        # Products are not room complaints, and they never get an air all-clear.
+        for text in ('the room needs air conditioning', 'the room needs an air purifier', 'the room needs an air filter'):
+            with self.subTest(text=text):
+                out = self.ask(text, GOOD)
+                self.assertEqual(out['intent'], 'unclear')
+                self.assertNotIn('The air is good', out['text'])
+
+    def test_stuffy_answer_says_what_is_measured_and_what_to_do(self):
+        out = self.ask('ça sent le renfermé', GOOD)
+        self.assertIn('ne mesure pas les odeurs', out['text'])
+        self.assertIn('aérez', out['text'])
+        self.assertIsNone(digits_outside_co2(out['text']))
+        out = self.ask('on étouffe ici', DANGER)
+        self.assertIn('tout de suite', out['text'])
+        self.assertIn('sortez', out['text'])
+        out = self.ask('is the room stuffy?', CO2_BAD)
+        self.assertIn('too much CO2', out['text'])
+        self.assertIn('Open the windows', out['text'])
+        out = self.ask('the room smells musty', GOOD)
+        self.assertIn('do not measure smells', out['text'])
+        self.assertIn('air it', out['text'])
+        out = self.ask('is the room stuffy?', GOOD, online=False)
+        self.assertIn('cannot see the sensor', out['text'])
+
+    def test_gas_smell_gets_a_safety_answer_not_a_reading(self):
+        cases = [("ça sent le gaz", 'fr'), ("il y a une odeur de gaz", 'fr'), ("fuite de gaz", 'fr'),
+                 ("il y a du gaz dans la cuisine", 'fr'), ("I smell gas", 'en'), ("there is a gas leak", 'en'),
+                 ("there is a gas odour", 'en'), ("the gas alarm is beeping", 'en')]
+        for text, lang in cases:
+            with self.subTest(text=text):
+                out = self.ask(text, GOOD)
+                self.assertEqual(out['intent'], 'gas')
+                self.assertEqual(out['lang'], lang)
+                self.assertEqual(out['quality'], 'unknown')
+                self.assertIn('112', out['text'])
+                self.assertIn('Sortez' if lang == 'fr' else 'Leave the room', out['text'])
+                self.assertIn('ne mesure pas le gaz' if lang == 'fr' else 'does not measure gas', out['text'])
+                for forbidden in ('particules', 'ppm', 'µg', 'CO2'):
+                    self.assertNotIn(forbidden, out['text'])
+        # A gas safety question never gets an air all-clear, and a device question stays a device question.
+        for text in ('Should I worry about gas?', 'Is gas dangerous?', 'Should I turn off the gas?'):
+            with self.subTest(text=text):
+                out = self.ask(text, GOOD)
+                self.assertEqual(out['intent'], 'gas')
+                self.assertIn('Leave the room', out['text'])
+        self.assertEqual(airquality_qa.classify('Which gas sensor do you use?'), ('device', 'en'))
+        # The same instruction must come with no reading at all.
+        out = self.ask("ça sent le gaz", GOOD, online=False)
+        self.assertEqual(out['intent'], 'gas')
+        self.assertIn('Sortez', out['text'])
+
+    def test_cigarette_smoke_gets_the_particle_answer(self):
+        out = self.ask('il y a de la fumée de cigarette', PM_BAD)
+        self.assertEqual(out['intent'], 'pm')
+        self.assertIn('particules fines', out['text'])
+        out = self.ask('is there cigarette smoke?', PM_BAD)
+        self.assertEqual(out['intent'], 'pm')
+        self.assertIn('fine particles', out['text'])
+        # No particle sensor: the statement still gets the airing advice, never a silent dead end.
+        out = self.ask('il y a de la fumée de cigarette', {'rco2': 700.0})
+        self.assertEqual(out['intent'], 'pm')
+        self.assertIn('ne vois pas la mesure des particules', out['text'])
+        self.assertIn('aérez quand même', out['text'])
+
+    def test_off_topic_words_do_not_become_air_answers(self):
+        for text in ('Où acheter des cigarettes ?', 'Le sac est lourd', 'The bread is stale'):
+            with self.subTest(text=text):
+                self.assertEqual(airquality_qa.classify(text)[0], 'unclear')
 
     def test_particles_question_at_medium_does_not_overstate(self):
         out = self.ask('Y a-t-il des particules ?', PM_MEDIUM)

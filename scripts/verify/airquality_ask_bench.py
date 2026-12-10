@@ -5,8 +5,10 @@ Usage: python scripts/verify/airquality_ask_bench.py --port 18765
 
 It reads the corpus from `src/airquality_phrases.py`, the same list the unit test checks, and uses the real
 reading of the configured AirGradient ONE. A run fails when an answer does not give the expected intent, does not
-use the language of its question, when it shows a number and the question did not ask for the thresholds, or when
-it has no reading behind it (monitor offline or reading too old). It only reads: nothing is written to the device.
+use the language of its question, when it shows a measurement number and the question did not ask for the
+thresholds, or when it has no reading behind it (monitor offline or reading too old). A gas-safety answer is
+exempt from the reading rule: it has emergency numbers and never depends on the sensor. It only reads: nothing is
+written to the device.
 
 Exit codes: 0 all answers are valid, 1 an invalid answer, 2 OpenBridge cannot be reached, 3 no usable reading.
 """
@@ -33,13 +35,13 @@ def problems(answer, lang, expected):
     Kept free of I/O so tests/unit/test_airquality_qa.py can check every rule without a live server.
     """
     found = []
-    if re.search(r'\d', answer.get('text', '').replace('CO2', '')) and answer.get('intent') != 'threshold':
+    if expected not in ('threshold', 'gas') and re.search(r'\d', answer.get('text', '').replace('CO2', '')):
         found.append('NUMBER')
     if answer.get('lang') != lang:
         found.append('LANGUAGE')
     if answer.get('intent') != expected:
         found.append('INTENT')
-    if answer.get('quality') == 'unknown':
+    if expected != 'gas' and answer.get('quality') == 'unknown':
         found.append('NO READING')
     return found
 
