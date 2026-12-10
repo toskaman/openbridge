@@ -389,11 +389,8 @@ def test_dashboards_install_patch_multi_targets_and_display():
 def load_tests(loader, tests, pattern):
     """Let unittest discovery run the module-level test functions (CI uses unittest)."""
     suite = unittest.TestSuite()
+    suite.addTests(tests)
     for name, func in sorted(globals().items()):
         if name.startswith('test_') and callable(func) and not isinstance(func, type):
             suite.addTest(unittest.FunctionTestCase(func))
     return suite
-
-
-if __name__ == '__main__':
-    unittest.main()
