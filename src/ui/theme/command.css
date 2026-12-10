@@ -63,9 +63,9 @@
 /* Demo replay (§5.6 offline fallback): unmissable REPLAY/SIMULATED labels. */
 .replay-banner{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;flex-wrap:wrap;
   padding:12px 14px;border-radius:var(--r);margin-bottom:14px;
-  background:repeating-linear-gradient(45deg,rgba(251,191,36,.16) 0 14px,rgba(139,92,246,.16) 14px 28px),var(--surface);
-  border:2px solid var(--warn);}
-.replay-banner .tag.replay{color:#0a1020;background:var(--warn);border-color:var(--warn);
+  background:var(--warn-bg);
+  border:1px solid var(--warn);border-left:4px solid var(--warn);}
+.replay-banner .tag.replay{color:var(--on-warn);background:var(--warn-solid);border-color:var(--warn-solid);
   font-weight:800;letter-spacing:.08em;}
 .replay-banner .tag.sim{font-weight:800;letter-spacing:.08em;}
 .replay-banner-text{margin:0;flex:1;min-width:220px;color:var(--text);font-size:13px;}
@@ -80,7 +80,7 @@
 .replay-dot{width:30px;height:30px;border-radius:50%;border:1px solid var(--line-2);
   background:var(--surface-2);color:var(--muted);font:inherit;cursor:pointer;}
 .replay-dot.seen{color:var(--teal);border-color:var(--teal);}
-.replay-dot.active{background:var(--warn);border-color:var(--warn);color:#0a1020;font-weight:800;}
+.replay-dot.active{background:var(--warn-solid);border-color:var(--warn-solid);color:var(--on-warn);font-weight:800;}
 .replay-stages{display:flex;flex-direction:column;gap:10px;}
 .replay-stage{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
   padding:12px 14px;opacity:.72;}

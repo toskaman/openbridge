@@ -299,17 +299,17 @@
     for (let i = 0; i < n; i++) {
       const a = (-60 + (120 * i) / Math.max(n - 1, 1)) * Math.PI / 180, x = cx + 190 * Math.cos(a), y = cy + 95 * Math.sin(a);
       const d = devs[i];
-      sv.append(s('path', { d: `M${cx} ${cy} C ${cx + 80} ${cy}, ${x - 70} ${y}, ${x} ${y}`, stroke: d ? 'url(#mg)' : '#2a3550', 'stroke-width': d ? '1.6' : '1', fill: 'none', 'stroke-dasharray': d && grantOf(d.key) === 'observe' ? '4 4' : '' }));
-      const g = s('g', { transform: `translate(${x - 14} ${y - 14})` }); g.append(s('rect', { width: '28', height: '28', rx: '8', fill: '#121a2e', stroke: d ? '#2b7a8c' : '#243049' }));
-      if (d) { const u = s('use', { href: '#i-' + (ICON[d.category] || 'unknown'), x: '5', y: '5', width: '18', height: '18', color: '#7dd3fc' }); g.append(u); }
+      sv.append(s('path', { d: `M${cx} ${cy} C ${cx + 80} ${cy}, ${x - 70} ${y}, ${x} ${y}`, stroke: d ? 'url(#mg)' : 'var(--line-2)', 'stroke-width': d ? '1.6' : '1', fill: 'none', 'stroke-dasharray': d && grantOf(d.key) === 'observe' ? '4 4' : '' }));
+      const g = s('g', { transform: `translate(${x - 14} ${y - 14})` }); g.append(s('rect', { width: '28', height: '28', rx: '8', fill: 'var(--surface)', stroke: d ? 'var(--teal)' : 'var(--line-2)' }));
+      if (d) { const u = s('use', { href: '#i-' + (ICON[d.category] || 'unknown'), x: '5', y: '5', width: '18', height: '18', color: 'var(--teal)' }); g.append(u); }
       sv.append(g);
     }
     const pc = s('g', { transform: `translate(${cx - 22} ${cy - 22})` }); pc.append(s('rect', { width: '44', height: '44', rx: '12', fill: 'url(#mg)' }), s('use', { href: '#i-pc', x: '10', y: '10', width: '24', height: '24', color: '#04101f' })); sv.append(pc);
     box.append(sv);
   }
   function empty(title, text, action) { return h('div', { class: 'empty' }, h('strong', { text: title }), h('p', { text }), action || null); }
-  const FAMILIES = [['i-tv', 'TVs and set-top boxes'], ['i-watch', 'Wear OS watches'], ['i-phone', 'Android phones'], ['i-router', 'Routers and ISP boxes'], ['i-vacuum', 'Robot vacuums'], ['i-pc', 'Windows, Linux and macOS PCs'], ['i-ble', 'Bluetooth devices'], ['i-media', 'Smart glasses (HUD)']];
-  function icon(id) { const sv = s('svg', { 'aria-hidden': 'true' }); sv.append(s('use', { href: '#' + id })); return sv; }
+  const FAMILIES = [['tv', 'TVs and set-top boxes'], ['watch', 'Wear OS watches'], ['phone', 'Android phones'], ['router', 'Routers and ISP boxes'], ['vacuum', 'Robot vacuums'], ['pc', 'Windows, Linux and macOS PCs'], ['ble', 'Bluetooth devices'], ['media', 'Smart glasses (HUD)']];
+  function centerGraphStage() { const stage = $('#graph-stage'); if (stage && stage.scrollWidth > stage.clientWidth + 4) stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2; }
   function emptyDevices() {
     return h('div', { class: 'empty-rich' },
       h('h3', { text: 'Nothing discovered yet' }),
@@ -323,23 +323,24 @@
   }
   function ghostGraph(svg) {
     // Empty state: a faint preview of the map that discovery will draw.
-    const g = s('g', { class: 'g-empty-wrap' });
+    const g = s('g', { class: 'g-empty-wrap g-ghost' });
     const cx = 500, cy = 270, sats = ['i-tv', 'i-watch', 'i-phone', 'i-router', 'i-vacuum', 'i-ble'];
     sats.forEach((id, k) => {
       const a = -Math.PI / 2 + k * (2 * Math.PI / sats.length), x = cx + Math.cos(a) * 180, y = cy + Math.sin(a) * 130;
-      g.append(s('line', { x1: cx, y1: cy, x2: x, y2: y, stroke: '#38DBCD', 'stroke-opacity': '.18', 'stroke-width': '1.5', 'stroke-dasharray': '4 7' }));
-      g.append(s('circle', { cx: x, cy: y, r: '26', fill: '#111a3d', stroke: '#B7A3FF', 'stroke-opacity': '.25' }));
-      g.append(s('use', { href: '#' + id, x: x - 12, y: y - 12, width: '24', height: '24', color: '#8997AD', opacity: '.7' }));
+      g.append(s('line', { x1: cx, y1: cy, x2: x, y2: y }));
+      g.append(s('circle', { cx: x, cy: y, r: '26', class: 'g-ghost-sat' }));
+      g.append(s('use', { href: '#' + id, x: x - 12, y: y - 12, width: '24', height: '24', class: 'g-ghost-sat-icon' }));
     });
-    g.append(s('circle', { cx, cy, r: '38', fill: '#13214a', stroke: '#38DBCD', 'stroke-opacity': '.5', 'stroke-width': '1.5' }));
-    g.append(s('use', { href: '#i-pc', x: cx - 14, y: cy - 16, width: '28', height: '28', color: '#c7fff6' }));
-    g.append(s('text', { x: cx, y: cy + 58, 'text-anchor': 'middle', class: 'g-empty', style: 'fill:#AEBBD0' }, 'This PC'));
-    g.append(s('text', { x: cx, y: 500, 'text-anchor': 'middle', class: 'g-empty', style: 'font-size:19px;font-weight:700;fill:#F4F7FC' }, 'Your device map appears here'));
-    g.append(s('text', { x: cx, y: 526, 'text-anchor': 'middle', class: 'g-empty' }, 'Run a read-only discovery: each device, its links and its capabilities will be drawn here.'));
+    g.append(s('circle', { cx, cy, r: '38', class: 'g-ghost-pc' }));
+    g.append(s('use', { href: '#i-pc', x: cx - 14, y: cy - 16, width: '28', height: '28', class: 'g-ghost-pc-icon' }));
+    g.append(s('text', { x: cx, y: cy + 58, 'text-anchor': 'middle', class: 'g-empty' }, 'This PC'));
+    g.append(s('text', { x: cx, y: 500, 'text-anchor': 'middle', class: 'g-empty g-ghost-title' }, 'Your device map appears here'));
+    g.append(s('text', { x: cx, y: 524, 'text-anchor': 'middle', class: 'g-empty' }, 'Read-only discovery.'));
+    g.append(s('text', { x: cx, y: 542, 'text-anchor': 'middle', class: 'g-empty' }, 'Devices, links and capabilities appear here.'));
     svg.append(g);
-    const btn = s('g', { class: 'g-empty-cta', role: 'button', tabindex: '0', style: 'cursor:pointer' });
-    btn.append(s('rect', { x: cx - 92, y: 548, width: '184', height: '34', rx: '17', fill: '#38DBCD' }));
-    btn.append(s('text', { x: cx, y: 570, 'text-anchor': 'middle', style: 'font:700 13px var(--font)', fill: '#06121b' }, 'Discover devices'));
+    const btn = s('g', { class: 'g-empty-cta g-ghost-cta', role: 'button', tabindex: '0', style: 'cursor:pointer' });
+    btn.append(s('rect', { x: cx - 92, y: 558, width: '184', height: '34', rx: '17' }));
+    btn.append(s('text', { x: cx, y: 580, 'text-anchor': 'middle' }, 'Discover devices'));
     btn.addEventListener('click', discoverAndOpen);
     btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); discoverAndOpen(); } });
     svg.append(btn);
@@ -648,6 +649,8 @@
     }
     svg.append(eg, ng);
     fitGraph(nodes);
+    // Phones render the map wider than the stage: start centred, not on empty space.
+    requestAnimationFrame(centerGraphStage);
     list.replaceChildren(h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, h('th', { text: 'From' }), h('th', { text: 'To' }), h('th', { text: 'Route' }), h('th', { text: 'Grant / state' }))), h('tbody', {}, ...edges.map(e => h('tr', {}, h('td', { text: (byId.get(e.from) || {}).label }), h('td', { text: (byId.get(e.to) || {}).label }), h('td', { text: e.kind === 'provider' ? 'skill provider' : e.transport || e.kind }), h('td', { text: e.state ? ROUTE_TXT[e.state] || e.state : e.grant || '' }))))));
     renderRoutePanel();
   }
@@ -1074,7 +1077,11 @@
   for (const b of $$('#device-tabs [role=tab]')) b.addEventListener('click', () => setTab(b.dataset.tab));
   $('#graph-skill').addEventListener('change', e => { st.graphSkill = e.target.value; renderGraph(); });
   document.addEventListener('click', e => { const sb = $('#sidebar'); if (sb.classList.contains('open') && !sb.contains(e.target) && !e.target.closest('[data-action=menu]')) { sb.classList.remove('open'); $('[data-action=menu]').setAttribute('aria-expanded', 'false'); } });
-  for (const b of $$('[data-graph-view]')) b.addEventListener('click', () => { st.graphView = b.dataset.graphView; for (const x of $$('[data-graph-view]')) { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); } $('#graph-svg').hidden = st.graphView !== 'graph'; $('#graph-list').hidden = st.graphView !== 'list'; $('.graph-tools').hidden = st.graphView !== 'graph'; });
+  for (const b of $$('[data-graph-view]')) b.addEventListener('click', () => { st.graphView = b.dataset.graphView; const showGraph = st.graphView === 'graph'; for (const x of $$('[data-graph-view]')) { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }
+    // SVG elements have no `hidden` IDL property: set the attribute, or the map stays visible above the list.
+    if (showGraph) $('#graph-svg').removeAttribute('hidden'); else $('#graph-svg').setAttribute('hidden', '');
+    $('#graph-list').hidden = showGraph; $('.graph-tools').hidden = !showGraph;
+    if (showGraph) requestAnimationFrame(centerGraphStage); });
   if (matchMedia('(max-width: 700px)').matches) $('[data-graph-view=list]').click();
   document.addEventListener('click', e => { const g = e.target.closest('[data-graph]'); if (!g) return; if (g.dataset.graph === 'zoom-in') zoom(0.8); if (g.dataset.graph === 'zoom-out') zoom(1.25); if (g.dataset.graph === 'fit') fitGraph(graphModel().nodes); });
   (() => { // pan & wheel zoom

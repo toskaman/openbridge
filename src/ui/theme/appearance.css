@@ -20,6 +20,7 @@ h3{font-size:var(--ob-h3)}
   --cyan:#0d766e;--teal:#0d766e;--violet:#6d3fd4;--indigo:#5b4bd6;--blue:#1d5fbf;
   --ok:#176b45;--ok-bg:rgba(23,107,69,.10);--warn:#8a5300;--warn-bg:rgba(150,89,10,.12);
   --bad:#a4261f;--bad-bg:rgba(164,38,31,.10);--info:#1d5fbf;--info-bg:rgba(29,95,191,.10);
+  --warn-solid:#8a5300;--on-warn:#fff8ec;--accent-fill:#0d766e;--on-accent:#ffffff;
   --grad-accent:linear-gradient(135deg,#0d766e 0%,#0f8f7b 55%,#6d3fd4 100%);
   --grad-meta:linear-gradient(135deg,#5b4bd6,#6d3fd4 60%,#0d766e);
   --sh:0 1px 2px rgba(23,34,42,.05),0 10px 26px rgba(23,34,42,.06);
@@ -57,10 +58,16 @@ h3{font-size:var(--ob-h3)}
 [data-theme="light"] .mode-banner.sim,
 [data-theme="light"] .panel.sim{border-color:rgba(109,63,212,.32);background:rgba(109,63,212,.07);color:#4c2a9e}
 [data-theme="light"] .tag.sim{color:#5b2fbf;background:rgba(109,63,212,.09);border-color:rgba(109,63,212,.30)}
+/* Category icon colours: dark-theme pastels are too pale on the cream tile. */
+[data-theme="light"] .cat-tv,[data-theme="light"] .cat-media{color:#5b21b6}
+[data-theme="light"] .cat-vacuum{color:#0f6b3c}
+[data-theme="light"] .cat-router{color:#1d4ed8}
+[data-theme="light"] .cat-computer{color:#17222a}
+[data-theme="light"] .cat-ble{color:#1e40af}
+[data-theme="light"] .cat-apple{color:#334155}
+[data-theme="light"] .cat-watch{color:#9d174d}
 [data-theme="light"] .mode-banner.test{border-color:rgba(150,89,10,.38);background:rgba(150,89,10,.08);color:#6b4100}
 [data-theme="light"] .orb-chip .orb-state,[data-theme="light"] .crumbs{color:var(--muted)}
-[data-theme="light"] .edge-label{fill:#3f4a51}
-[data-theme="light"] .g-empty{fill:#5c686f}
 [data-theme="light"] .toast{background:var(--surface);box-shadow:var(--sh)}
 [data-theme="light"] dialog::backdrop{background:rgba(23,34,42,.42)}
 [data-theme="light"] .source-controls label,[data-theme="light"] .device-panel,[data-theme="light"] .cap,[data-theme="light"] .flow{background:var(--surface-2)}

@@ -15,6 +15,7 @@ function renderReplay(arg) {
   let stageIdx = 0;
   let timer = null;
   let seen = 0;
+  let paintedOnce = false;   // do not scroll the page on the first paint (it hid the page title on phones)
 
   function el(tag, text, cls) {
     const n = document.createElement(tag);
@@ -63,7 +64,8 @@ function renderReplay(arg) {
       list.append(card);
     });
     const active = list.querySelector('.replay-stage.active');
-    if (active && !reduceMotion) active.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (active && paintedOnce && !reduceMotion) active.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    paintedOnce = true;
     const counter = root.querySelector('[data-replay="counter"]');
     if (counter) counter.textContent = 'Step ' + (stageIdx + 1) + ' of 9 · ' + sc.stages[STAGES[stageIdx]].title;
     const prev = root.querySelector('[data-replay="prev"]');
