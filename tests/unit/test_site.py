@@ -6,8 +6,10 @@ import re
 import sys
 import tempfile
 import unittest
+from html.parser import HTMLParser
 from pathlib import Path
 from unittest import mock
+from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts' / 'site'))
@@ -21,6 +23,68 @@ import evidence_facts  # noqa: E402
 import install_facts  # noqa: E402
 
 PAGES = ('index.html', 'try.html', 'compatibility.html', 'benchmarks.html', 'integrate.html', 'tuya-local.html')
+LOCAL_LINK_TAGS = {'a': 'href', 'link': 'href', 'script': 'src', 'img': 'src'}
+
+
+class _SitePage(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.links = []
+        self.anchors = set()
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        if values.get('id'):
+            self.anchors.add(values['id'])
+        if tag == 'a' and values.get('name'):
+            self.anchors.add(values['name'])
+        if tag in LOCAL_LINK_TAGS and values.get(LOCAL_LINK_TAGS[tag]):
+            self.links.append(values[LOCAL_LINK_TAGS[tag]])
+
+    handle_startendtag = handle_starttag
+
+
+def local_link_errors(out: Path) -> list[str]:
+    out = out.resolve()
+    pages = {page: _SitePage() for page in sorted(out.rglob('*.html'))}
+    for page, parser in pages.items():
+        parser.feed(page.read_text(encoding='utf-8'))
+        parser.close()
+    errors = []
+    for page, parser in pages.items():
+        for href in parser.links:
+            href = href.strip()
+            if not href:
+                continue
+            parts = urlsplit(href)
+            if parts.scheme or parts.netloc:
+                continue
+            path, fragment = unquote(parts.path), unquote(parts.fragment)
+            if not path:
+                target = page
+            elif path.startswith('/'):
+                target = (out / path.lstrip('/')).resolve()
+            else:
+                target = (page.parent / path).resolve()
+            try:
+                target.relative_to(out)
+            except ValueError:
+                errors.append(f'{page.relative_to(out)}: local link leaves the site: {href}')
+                continue
+            if target.is_dir():
+                target = target / 'index.html'
+            if not target.is_file():
+                errors.append(f'{page.relative_to(out)}: broken local link: {href}')
+                continue
+            if fragment and target.suffix.lower() == '.html':
+                target_parser = pages.get(target)
+                if target_parser is None:
+                    target_parser = _SitePage()
+                    target_parser.feed(target.read_text(encoding='utf-8'))
+                    target_parser.close()
+                if fragment not in target_parser.anchors:
+                    errors.append(f'{page.relative_to(out)}: broken anchor: {href}')
+    return errors
 
 
 class SiteBuildTests(unittest.TestCase):
@@ -39,6 +103,22 @@ class SiteBuildTests(unittest.TestCase):
                              'js/integrate-core.js', 'data/integrate-kit.json', 'data/openapi-example.json',
                              'assets/readme/demo-poster.jpg', 'assets/hud_studio_overview.png', '.nojekyll'):
             self.assertTrue((self.out / name).is_file(), name)
+
+    def test_built_site_local_links_and_anchors(self):
+        errors = local_link_errors(self.out)
+        self.assertEqual(errors, [])
+
+    def test_link_checker_reports_broken_local_link_and_anchor(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'index.html').write_text(
+                '<a href="missing.html">missing page</a>'
+                '<a href="#missing-anchor">missing anchor</a>',
+                encoding='utf-8',
+            )
+            errors = local_link_errors(root)
+        self.assertTrue(any('broken local link' in error for error in errors), errors)
+        self.assertTrue(any('broken anchor' in error for error in errors), errors)
 
     def test_compatibility_data_covers_the_whole_registry(self):
         registry = evidence_facts.read_records()
