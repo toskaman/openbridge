@@ -148,4 +148,4 @@ Same protocol, same clients.
 
 ---
 
-*Concept recorded on 2026-11-22. Feedback welcome through the [contact on the main README](../../README.md#-about-me).*
+*Concept recorded on 2026-11-22. Feedback welcome through the [contact on the main README](../../README.md#about-me).*
