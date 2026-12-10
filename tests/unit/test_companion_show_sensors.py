@@ -1,7 +1,6 @@
 """End-to-end unit tests for companion_show_sensors (NL -> route -> Executor -> RemoteControls -> RelayServer bounds)."""
 import re
-
-import pytest
+import unittest
 
 from src.fabric import relay as fabric_relay
 from src.runtime import composer, dashboards, nl_router, routing, skills
@@ -360,7 +359,7 @@ def test_dashboards_install_patch_multi_targets_and_display():
         target_map = {'Living Room TV': 'dev-tv-live', 'Robot Vac': 'dev-vac-live'}
 
         # Default allow_display=False preserves strict button-only rejection
-        with pytest.raises(dashboards.DashboardError):
+        with unittest.TestCase().assertRaises(dashboards.DashboardError):
             dashboards.install_patch(
                 rc_mgr, 'relay-phone-1', patch, 'Living Room TV', bindable,
                 consent=True, resolve_target=target_map.__getitem__,
@@ -385,3 +384,16 @@ def test_dashboards_install_patch_multi_targets_and_display():
     finally:
         rc_mgr.close()
         server.server_close()
+
+
+def load_tests(loader, tests, pattern):
+    """Let unittest discovery run the module-level test functions (CI uses unittest)."""
+    suite = unittest.TestSuite()
+    for name, func in sorted(globals().items()):
+        if name.startswith('test_') and callable(func) and not isinstance(func, type):
+            suite.addTest(unittest.FunctionTestCase(func))
+    return suite
+
+
+if __name__ == '__main__':
+    unittest.main()

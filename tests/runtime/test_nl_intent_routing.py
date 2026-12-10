@@ -407,6 +407,9 @@ PARITY = (
     ('engo_control', 'show engo 3 glasses controls',
      'affiche les controles lunettes engo 3', 'engo control',
      [{'kind': 'category', 'ref': 'fabric'}]),
+    ('companion_show_sensors', 'show sensors on companion',
+     'affiche les capteurs du companion', 'companion show sensors',
+     [{'kind': 'category', 'ref': 'fabric'}]),
 )
 
 VOICE_PARITY = (
