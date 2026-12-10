@@ -2,8 +2,8 @@
 
 > **Official OpenBridge Technical Reference & Production Implementation**  
 > **Target Hardware:** ENGO 1, ENGO 2, ENGO 3, ENGO 3 Titanium (ActiveLook OS 4.2 / MicroOLED 304×256)  
-> **Source Modules:** [engo_ai_bridge.py](file:///z:/Hackatons/OpenBridge/OpenBridge/src/adapters/engo_ai_bridge.py) | [activelook.py](file:///z:/Hackatons/OpenBridge/OpenBridge/src/adapters/activelook.py) | [activelook_emulator.py](file:///z:/Hackatons/OpenBridge/OpenBridge/src/adapters/activelook_emulator.py)  
-> **Test Suite:** [test_engo_openbridge_neural_integration.py](file:///z:/Hackatons/OpenBridge/OpenBridge/tests/unit/test_engo_openbridge_neural_integration.py) (64/64 tests passing)
+> **Source Modules:** [engo_ai_bridge.py](../../../src/adapters/engo_ai_bridge.py) | [activelook.py](../../../src/adapters/activelook.py) | [activelook_emulator.py](../../../src/adapters/activelook_emulator.py)<br>
+> **Test Suite:** [test_engo_openbridge_neural_integration.py](../../../tests/unit/test_engo_openbridge_neural_integration.py) (64/64 tests passing)
 
 ---
 

@@ -27,6 +27,8 @@ jobs:
         run: python scripts/check_partner_pack.py
       - name: Install the PDF text reader for the asset regression test
         run: python -m pip install pypdf==6.21.4
+      - name: Install the Heltec Automation Meshtastic AES-CTR dependency
+        run: python -m pip install "cryptography>=42"
       - run: python -m unittest discover -s tests -v
       - run: python -m compileall -q src tests
   whats-new:

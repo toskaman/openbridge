@@ -1,8 +1,8 @@
 # ENGO / ActiveLook Generation v6.0 Mission-Critical Innovations
 
 > **Status:** Implemented & Empirically Verified in OpenBridge ActiveLook Engine  
-> **Source Modules:** [activelook.py](file:///z:/Hackatons/OpenBridge/OpenBridge/src/adapters/activelook.py) | [activelook_emulator.py](file:///z:/Hackatons/OpenBridge/OpenBridge/src/adapters/activelook_emulator.py)  
-> **Test Suite:** [test_engo_killer_features.py](file:///z:/Hackatons/OpenBridge/OpenBridge/tests/unit/test_engo_killer_features.py) (45/45 tests passing)
+> **Source Modules:** [activelook.py](../../../src/adapters/activelook.py) | [activelook_emulator.py](../../../src/adapters/activelook_emulator.py)<br>
+> **Test Suite:** [test_engo_killer_features.py](../../../tests/unit/test_engo_killer_features.py) (45/45 tests passing)
 
 ---
 
