@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Ask a running OpenBridge the same air question in many shapes, and print each answer.
+"""Ask a running OpenBridge every air question of the shared corpus, and print each answer.
 
 Usage: python scripts/verify/airquality_ask_bench.py --port 18765
 
-It uses the real reading of the configured AirGradient ONE. A run fails when an answer does not use the language
-of its question, when an answer shows a number and the question did not ask for the thresholds, or when an answer
+It reads the corpus from `src/airquality_phrases.py`, the same list the unit test checks, and uses the real
+reading of the configured AirGradient ONE. A run fails when an answer does not give the expected intent, does not
+use the language of its question, when an answer shows a number and the question did not ask for the thresholds, or when an answer
 has no reading behind it (monitor offline or reading too old). It only reads: nothing is written to the device.
 
 Exit codes: 0 all answers are valid, 1 an invalid answer, 2 OpenBridge cannot be reached, 3 no usable reading.
@@ -17,33 +18,14 @@ import re
 import sys
 import urllib.error
 import urllib.request
+from pathlib import Path
 
-QUESTIONS = [
-    ("Quelle est la qualité de l'air ?", 'fr'),
-    ("Quel est la qualité de l'air ?", 'fr'),
-    ("Est-ce que l'air est bon ?", 'fr'),
-    ("Je peux respirer ?", 'fr'),
-    ("Y a-t-il des particules ?", 'fr'),
-    ("Quelqu'un fume ?", 'fr'),
-    ("Y a-t-il trop de CO2 ?", 'fr'),
-    ("Le dioxyde de carbone monte ?", 'fr'),
-    ("Faut-il aérer ?", 'fr'),
-    ("Ouvre la porte", 'fr'),
-    ("Qu'est-ce que je dois faire ?", 'fr'),
-    ("Puis-je dormir ici ?", 'fr'),
-    ("Pourquoi l'air est mauvais ?", 'fr'),
-    ("Mon bébé peut rester ?", 'fr'),
-    ("Quel capteur utilisez-vous ?", 'fr'),
-    ("Quels sont les seuils ?", 'fr'),
-    ("How is the air?", 'en'),
-    ("Are there particles?", 'en'),
-    ("Is there too much CO2?", 'en'),
-    ("Should I open the windows?", 'en'),
-    ("Why is the air bad?", 'en'),
-    ("What are the limits?", 'en'),
-    ("Can my dog stay?", 'en'),
-    ("Quelle heure est-il ?", 'fr'),
-]
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from src.airquality_phrases import PHRASES
+
 
 
 def get(base, path, timeout=10):
@@ -80,7 +62,7 @@ def main(argv=None):
         print('the monitor is offline: the answers cannot be checked against a live reading.')
         return 3
     failures = 0
-    for question, lang in QUESTIONS:
+    for question, expected, lang in PHRASES:
         answer = post(base, '/api/airquality/ask', token, {'device_id': 'air', 'text': question})
         number = re.search(r'\d', answer['text'].replace('CO2', ''))
         problems = []
@@ -88,13 +70,15 @@ def main(argv=None):
             problems.append('NUMBER')
         if answer.get('lang') != lang:
             problems.append('LANGUAGE')
+        if answer.get('intent') != expected:
+            problems.append('INTENT')
         if answer.get('quality') == 'unknown':
             problems.append('NO READING')
         failures += 1 if problems else 0
         print(f"[{answer['intent']:9}] {answer['lang']} {answer['quality']:7} "
               f"{' '.join(problems) or 'ok':13} {question}")
         print(f"           {answer['text']}")
-    print(f'\n{len(QUESTIONS)} questions, {failures} invalid answer(s)')
+    print(f'\n{len(PHRASES)} questions, {failures} invalid answer(s)')
     return 1 if failures else 0
 
 
