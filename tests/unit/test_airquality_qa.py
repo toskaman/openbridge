@@ -22,22 +22,50 @@ BOTH_BAD = {'pm02': 700.0, 'rco2': 1650.0}
 
 
 
+def bench_module():
+    """The live bench, loaded from scripts/ so its rules can be checked without a server."""
+    import importlib.util
+    path = Path(__file__).resolve().parents[2] / 'scripts' / 'verify' / 'airquality_ask_bench.py'
+    spec = importlib.util.spec_from_file_location('airquality_ask_bench', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 class SharedCorpus(unittest.TestCase):
     """The bench and this test read one list, so the two corpora cannot diverge unseen."""
 
     def test_the_bench_asks_the_same_list(self):
-        import importlib.util
-        path = Path(__file__).resolve().parents[2] / 'scripts' / 'verify' / 'airquality_ask_bench.py'
-        spec = importlib.util.spec_from_file_location('airquality_ask_bench', path)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        self.assertIs(module.PHRASES, PHRASES)
+        self.assertIs(bench_module().PHRASES, PHRASES)
 
     def test_corpus_is_unique_and_bilingual(self):
         texts = [q for q, _, _ in PHRASES]
         self.assertEqual(len(texts), len(set(texts)), 'a question appears twice')
         self.assertEqual({lang for _, _, lang in PHRASES}, {'fr', 'en'})
         self.assertGreaterEqual(len(PHRASES), 60)
+
+
+class BenchRules(unittest.TestCase):
+    """The four live-bench rules, checked here so a broken rule fails without a sensor."""
+
+    def setUp(self):
+        self.problems = bench_module().problems
+        self.good = {'intent': 'status', 'lang': 'fr', 'quality': 'bad',
+                     'text': "L'air est mauvais. Ouvrez les fenêtres."}
+
+    def test_a_valid_answer_has_no_problem(self):
+        self.assertEqual(self.problems(self.good, 'fr', 'status'), [])
+
+    def test_every_rule_is_named(self):
+        self.assertEqual(self.problems({**self.good, 'text': 'Le CO2 atteint 1600 ppm.'}, 'fr', 'status'), ['NUMBER'])
+        self.assertEqual(self.problems(self.good, 'en', 'status'), ['LANGUAGE'])
+        self.assertEqual(self.problems(self.good, 'fr', 'pm'), ['INTENT'])
+        self.assertEqual(self.problems({**self.good, 'quality': 'unknown'}, 'fr', 'status'), ['NO READING'])
+
+    def test_a_threshold_answer_may_state_numbers(self):
+        answer = {'intent': 'threshold', 'lang': 'fr', 'quality': 'good',
+                  'text': 'Les seuils sont 500, 1500 et 1800.'}
+        self.assertEqual(self.problems(answer, 'fr', 'threshold'), [])
 
 
 def digits_outside_co2(text):

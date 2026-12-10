@@ -5,8 +5,8 @@ Usage: python scripts/verify/airquality_ask_bench.py --port 18765
 
 It reads the corpus from `src/airquality_phrases.py`, the same list the unit test checks, and uses the real
 reading of the configured AirGradient ONE. A run fails when an answer does not give the expected intent, does not
-use the language of its question, when an answer shows a number and the question did not ask for the thresholds, or when an answer
-has no reading behind it (monitor offline or reading too old). It only reads: nothing is written to the device.
+use the language of its question, when it shows a number and the question did not ask for the thresholds, or when
+it has no reading behind it (monitor offline or reading too old). It only reads: nothing is written to the device.
 
 Exit codes: 0 all answers are valid, 1 an invalid answer, 2 OpenBridge cannot be reached, 3 no usable reading.
 """
@@ -26,6 +26,22 @@ if str(ROOT) not in sys.path:
 
 from src.airquality_phrases import PHRASES
 
+
+def problems(answer, lang, expected):
+    """Invalid points of one answer: NUMBER, LANGUAGE, INTENT, NO READING. Empty when the answer is valid.
+
+    Kept free of I/O so tests/unit/test_airquality_qa.py can check every rule without a live server.
+    """
+    found = []
+    if re.search(r'\d', answer.get('text', '').replace('CO2', '')) and answer.get('intent') != 'threshold':
+        found.append('NUMBER')
+    if answer.get('lang') != lang:
+        found.append('LANGUAGE')
+    if answer.get('intent') != expected:
+        found.append('INTENT')
+    if answer.get('quality') == 'unknown':
+        found.append('NO READING')
+    return found
 
 
 def get(base, path, timeout=10):
@@ -64,19 +80,10 @@ def main(argv=None):
     failures = 0
     for question, expected, lang in PHRASES:
         answer = post(base, '/api/airquality/ask', token, {'device_id': 'air', 'text': question})
-        number = re.search(r'\d', answer['text'].replace('CO2', ''))
-        problems = []
-        if number and answer['intent'] != 'threshold':
-            problems.append('NUMBER')
-        if answer.get('lang') != lang:
-            problems.append('LANGUAGE')
-        if answer.get('intent') != expected:
-            problems.append('INTENT')
-        if answer.get('quality') == 'unknown':
-            problems.append('NO READING')
-        failures += 1 if problems else 0
+        found = problems(answer, lang, expected)
+        failures += 1 if found else 0
         print(f"[{answer['intent']:9}] {answer['lang']} {answer['quality']:7} "
-              f"{' '.join(problems) or 'ok':13} {question}")
+              f"{' '.join(found) or 'ok':13} {question}")
         print(f"           {answer['text']}")
     print(f'\n{len(PHRASES)} questions, {failures} invalid answer(s)')
     return 1 if failures else 0

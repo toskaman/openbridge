@@ -44,7 +44,7 @@ Les accents, la ponctuation, les apostrophes manquantes et l'ordre des mots ne c
 acceptés (*particules*, *poussière*, *fumée*, *vapote* ; *CO2*, *dioxyde de carbone* ; *aérer*, *ouvrir*, *fenêtre*).
 La langue est détectée dans la question, donc une question en anglais reçoit une réponse en anglais même sur une page
 française. La compréhension est locale et déterministe : aucun modèle à télécharger, aucun appel à un cloud.
-**65 formulations**, listées une seule fois dans `src/airquality_phrases.py`, sont vérifiées dans
+**68 formulations**, listées une seule fois dans `src/airquality_phrases.py`, sont vérifiées dans
 `tests/unit/test_airquality_qa.py` et posées par le banc en direct.
 
 Si la voix est active, la réponse est dite avec la même voix Piper. Quand le moniteur ne peut pas être lu, la réponse
@@ -69,7 +69,7 @@ dit qu'elle ne voit pas le capteur au lieu d'affirmer que l'air est bon.
 6. Laisser la page ouverte. Les alertes sont dites tant qu'OpenBridge tourne, quelle que soit la page affichée.
 
 Pour un contrôle de bout en bout, lancer `python scripts/verify/airquality_ask_bench.py --port 18765` pendant
-qu'OpenBridge tourne. Le [banc](../scripts/verify/airquality_ask_bench.py) pose les mêmes 65 questions que le test
+qu'OpenBridge tourne. Le [banc](../scripts/verify/airquality_ask_bench.py) pose les mêmes 68 questions que le test
 unitaire, par l'API locale, en français et en anglais, et affiche pour chacune l'intention, la langue, le niveau et
 la réponse. Les deux lisent une seule liste, `src/airquality_phrases.py`, donc les deux corpus ne peuvent plus
 diverger. Il échoue quand une réponse n'a pas l'intention attendue ou n'est pas dans la langue de la question,

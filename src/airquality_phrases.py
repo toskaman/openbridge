@@ -18,6 +18,7 @@ PHRASES = [
     ("Comment va la qualité de l'air ?", 'status', 'fr'),
     ("L'air est-il bon ?", 'status', 'fr'),
     ("Est-ce que l'air est sain ?", 'status', 'fr'),
+    ("Est-ce que l'air est bon ?", 'status', 'fr'),
     ("Est ce que l air est bon ?", 'status', 'fr'),
     ("Je peux respirer ?", 'status', 'fr'),
     ("Est-ce que c'est dangereux ?", 'status', 'fr'),
@@ -38,6 +39,7 @@ PHRASES = [
     ("Le dioxyde de carbone est élevé ?", 'co2', 'fr'),
     ("Est-ce qu'il y a trop de dioxyde de carbone ?", 'co2', 'fr'),
     ("Le CO2 monte ?", 'co2', 'fr'),
+    ("Le dioxyde de carbone monte ?", 'co2', 'fr'),
     # French: action, why, health, device, threshold, greetings.
     ("Faut-il ouvrir la fenêtre ?", 'action', 'fr'),
     ("Qu'est-ce que je dois faire ?", 'action', 'fr'),
@@ -48,6 +50,7 @@ PHRASES = [
     ("Puis-je dormir ici ?", 'unclear', 'fr'),
     ("Can my dog stay?", 'unclear', 'en'),
     ("Il faut aérer ?", 'action', 'fr'),
+    ("Faut-il aérer ?", 'action', 'fr'),
     ("Je dois ouvrir les fenêtres ?", 'action', 'fr'),
     ("La pièce est bien aérée ?", 'action', 'fr'),
     ("Pourquoi l'air est mauvais ?", 'why', 'fr'),
