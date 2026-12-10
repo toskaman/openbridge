@@ -58,11 +58,12 @@ dit qu'elle ne voit pas le capteur au lieu d'affirmer que l'air est bon.
    sur un exemple. La réponse s'affiche en mots, sans chiffres, et est dite si la voix est active.
 6. Laisser la page ouverte. Les alertes sont dites tant qu'OpenBridge tourne, quelle que soit la page affichée.
 
-Pour un contrôle complet, lancer `python scripts/verify/airquality_ask_bench.py --port 18765` pendant
-qu'OpenBridge tourne. Le [banc](../scripts/verify/airquality_ask_bench.py) pose 24 questions par l'API locale,
-en français et en anglais, et affiche pour chacune l'intention, la langue, le niveau et la réponse. Il échoue
-quand une réponse montre un chiffre alors que la question ne demandait pas les seuils. Il lit seulement : rien
-n'est écrit sur le moniteur.
+Pour un contrôle de bout en bout, lancer `python scripts/verify/airquality_ask_bench.py --port 18765` pendant
+qu'OpenBridge tourne. Le [banc](../scripts/verify/airquality_ask_bench.py) pose 24 questions par l'API locale, en
+français et en anglais, et affiche pour chacune l'intention, la langue, le niveau et la réponse. Il échoue quand
+une réponse n'est pas dans la langue de la question, montre un chiffre que la question ne demandait pas, ou n'a
+aucun relevé derrière elle (moniteur hors ligne ou relevé trop ancien) ; il sort en code 2 quand OpenBridge est
+injoignable. Il lit seulement : rien n'est écrit sur le moniteur.
 
 ## Voix
 

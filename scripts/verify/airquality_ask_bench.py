@@ -3,9 +3,11 @@
 
 Usage: python scripts/verify/airquality_ask_bench.py --port 18765
 
-It uses the real reading of the configured AirGradient ONE. The script fails when an answer shows a number and
-the question did not ask for the thresholds. The printed intent, language and level let you check the rest by eye:
-the answer must use the language of the question and state a level in words. Nothing is written to the device.
+It uses the real reading of the configured AirGradient ONE. A run fails when an answer does not use the language
+of its question, when an answer shows a number and the question did not ask for the thresholds, or when an answer
+has no reading behind it (monitor offline or reading too old). It only reads: nothing is written to the device.
+
+Exit codes: 0 all answers are valid, 1 an invalid answer, 2 OpenBridge cannot be reached, 3 no usable reading.
 """
 from __future__ import annotations
 
@@ -13,34 +15,40 @@ import argparse
 import json
 import re
 import sys
+import urllib.error
 import urllib.request
 
 QUESTIONS = [
-    "Quelle est la qualité de l'air ?",
-    "Quel est la qualité de l'air ?",
-    "Est-ce que l'air est bon ?",
-    "Je peux respirer ?",
-    "Y a-t-il des particules ?",
-    "Quelqu'un fume ?",
-    "Y a-t-il trop de CO2 ?",
-    "Le dioxyde de carbone monte ?",
-    "Faut-il aérer ?",
-    "Ouvre la porte",
-    "Qu'est-ce que je dois faire ?",
-    "Puis-je dormir ici ?",
-    "Pourquoi l'air est mauvais ?",
-    "Mon bébé peut rester ?",
-    "Quel capteur utilisez-vous ?",
-    "Quels sont les seuils ?",
-    "How is the air?",
-    "Are there particles?",
-    "Is there too much CO2?",
-    "Should I open the windows?",
-    "Why is the air bad?",
-    "What are the limits?",
-    "Can my dog stay?",
-    "Quelle heure est-il ?",
+    ("Quelle est la qualité de l'air ?", 'fr'),
+    ("Quel est la qualité de l'air ?", 'fr'),
+    ("Est-ce que l'air est bon ?", 'fr'),
+    ("Je peux respirer ?", 'fr'),
+    ("Y a-t-il des particules ?", 'fr'),
+    ("Quelqu'un fume ?", 'fr'),
+    ("Y a-t-il trop de CO2 ?", 'fr'),
+    ("Le dioxyde de carbone monte ?", 'fr'),
+    ("Faut-il aérer ?", 'fr'),
+    ("Ouvre la porte", 'fr'),
+    ("Qu'est-ce que je dois faire ?", 'fr'),
+    ("Puis-je dormir ici ?", 'fr'),
+    ("Pourquoi l'air est mauvais ?", 'fr'),
+    ("Mon bébé peut rester ?", 'fr'),
+    ("Quel capteur utilisez-vous ?", 'fr'),
+    ("Quels sont les seuils ?", 'fr'),
+    ("How is the air?", 'en'),
+    ("Are there particles?", 'en'),
+    ("Is there too much CO2?", 'en'),
+    ("Should I open the windows?", 'en'),
+    ("Why is the air bad?", 'en'),
+    ("What are the limits?", 'en'),
+    ("Can my dog stay?", 'en'),
+    ("Quelle heure est-il ?", 'fr'),
 ]
+
+
+def get(base, path, timeout=10):
+    with urllib.request.urlopen(base + path, timeout=timeout) as response:
+        return json.load(response)
 
 
 def post(base, path, token, body):
@@ -53,28 +61,40 @@ def post(base, path, token, body):
         return json.load(response)
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--port', type=int, default=18765)
-    args = parser.parse_args()
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('--port', type=int, default=18765, help='port of the running OpenBridge (default 18765)')
+    args = parser.parse_args(argv)
     base = f'http://127.0.0.1:{args.port}'
-    token = json.load(urllib.request.urlopen(base + '/api/session', timeout=5))['csrf_token']
-    reading = json.load(urllib.request.urlopen(base + '/api/airquality', timeout=10))
+    try:
+        token = get(base, '/api/session', timeout=5)['csrf_token']
+        reading = get(base, '/api/airquality')
+    except (urllib.error.URLError, OSError, KeyError, ValueError) as error:
+        print(f'cannot reach OpenBridge on {base}: {error}')
+        print('start it first: python -m src.cli serve')
+        return 2
     metrics = reading.get('metrics') or {}
     print(f"reading: PM2.5 {metrics.get('pm02')} / CO2 {metrics.get('rco2')} "
           f"(online={reading.get('online')}, age={reading.get('age_s')} s)\n")
+    if not reading.get('online'):
+        print('the monitor is offline: the answers cannot be checked against a live reading.')
+        return 3
     failures = 0
-    for question in QUESTIONS:
+    for question, lang in QUESTIONS:
         answer = post(base, '/api/airquality/ask', token, {'device_id': 'air', 'text': question})
         number = re.search(r'\d', answer['text'].replace('CO2', ''))
-        if answer['intent'] == 'threshold':
-            number = None
-        bad = bool(number)
-        failures += bad
+        problems = []
+        if number and answer['intent'] != 'threshold':
+            problems.append('NUMBER')
+        if answer.get('lang') != lang:
+            problems.append('LANGUAGE')
+        if answer.get('quality') == 'unknown':
+            problems.append('NO READING')
+        failures += 1 if problems else 0
         print(f"[{answer['intent']:9}] {answer['lang']} {answer['quality']:7} "
-              f"{'NUMBER!' if bad else 'ok     '} {question}")
+              f"{' '.join(problems) or 'ok':13} {question}")
         print(f"           {answer['text']}")
-    print(f"\n{len(QUESTIONS)} questions, {failures} answer(s) with an unexpected number")
+    print(f'\n{len(QUESTIONS)} questions, {failures} invalid answer(s)')
     return 1 if failures else 0
 
 
