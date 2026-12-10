@@ -1,0 +1,16 @@
+$ grep -rn 'fail_under|--cov|coverage run|cov-fail-under' .github/ scripts/ pyproject.toml setup.cfg .coveragerc 2>/dev/null
+(exit 1)
+
+$ ls .coveragerc setup.cfg tox.ini pytest.ini
+ls: cannot access '.coveragerc': No such file or directory
+ls: cannot access 'setup.cfg': No such file or directory
+ls: cannot access 'tox.ini': No such file or directory
+ls: cannot access 'pytest.ini': No such file or directory
+
+$ grep -n 'python -m' .github/workflows/verify.yml | head -6
+19:        run: python -m dev.device_registry --check
+23:        run: python -m unittest -v tests.unit.test_partner_commitments
+29:        run: python -m pip install pypdf==6.21.4
+31:        run: python -m pip install "cryptography>=42"
+32:      - run: python -m unittest discover -s tests -v
+33:      - run: python -m compileall -q src tests

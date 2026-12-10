@@ -28,6 +28,19 @@ def _capped_counter():
     return {'ingested': 0, 'capped': 0}
 
 
+def _is_shelly_ht_g3_mdns(inst, txt):
+    tokens = (
+        str(inst.get('instance') or '').lower(),
+        str(txt.get('app') or '').lower(),
+        str(txt.get('id') or '').lower(),
+        str(txt.get('model') or '').lower(),
+    )
+    return any(
+        'shellyhtg3' in tok or 's3sn-0u12a' in tok or 's3htg3' in tok or tok == 'htg3'
+        for tok in tokens
+    )
+
+
 def ingest_mdns(registry, result, salt):
     """Returns {'ingested': n, 'capped': m}: at the registry caps, new devices are counted as
     capped and skipped instead of aborting the batch, so merges into known devices still apply."""
@@ -48,10 +61,17 @@ def ingest_mdns(registry, result, salt):
             ids.append(Identifier('freebox_uid', opaque('freebox_uid', txt['api_domain'].lower(), salt), True))
         if inst['service'] == '_airgradient._tcp' and txt.get('serialno'):
             ids.append(Identifier('airgradient_serial', opaque('airgradient_serial', txt['serialno'].lower(), salt), True))
+        is_shelly_ht_g3 = inst['service'] == '_shelly._tcp' and _is_shelly_ht_g3_mdns(inst, txt)
+        if inst['service'] == '_shelly._tcp' and txt.get('id'):
+            ids.append(Identifier('shelly_id', opaque('shelly_id', txt['id'].lower(), salt), True))
         companion = inst['service'] == COMPANION_SERVICE
         if companion and COMPANION_RELAY_ID.fullmatch(txt.get('relay') or ''):
             ids.append(Identifier('companion_relay', opaque('companion_relay', txt['relay'].lower(), salt), True))
         label = next((txt[k] for k in MDNS_LABEL_KEYS if txt.get(k)), inst['instance'])[:60]
+        if inst['service'] == '_shelly._tcp':
+            raw_sid = (txt.get('id') or '').lower()
+            if (raw_sid and raw_sid in label.lower()) or (is_shelly_ht_g3 and not any(txt.get(k) for k in MDNS_LABEL_KEYS)):
+                label = 'Shelly H&T Gen3' if is_shelly_ht_g3 else 'Shelly device'
         if companion and txt.get('label'):
             label = txt['label'][:60]
         obs = []
@@ -61,6 +81,8 @@ def ingest_mdns(registry, result, salt):
         if companion and txt.get('label'):
             obs.append(DeviceObservation('model', txt['label'][:80], 'MDNS', 'LAN', t, False, 0.8))
         category = inst['category']
+        if is_shelly_ht_g3:
+            category = 'sensor'
         if companion:
             category = txt.get('form') if txt.get('form') in ('phone', 'watch', 'tv') else 'phone'
         try:
@@ -86,6 +108,8 @@ def ingest_mdns(registry, result, salt):
                '_airgradient._tcp': ('airgradient_status', 'observe', 'IMPLEMENTED_UNVERIFIED'),
                '_home-assistant._tcp': ('home_assistant_api', 'observe', 'NOT_SUPPORTED'),
                COMPANION_SERVICE: ('companion_relay', 'observe', 'IMPLEMENTED_UNVERIFIED')}.get(inst['service'])
+        if is_shelly_ht_g3:
+            cap = ('shelly_ht_g3_status', 'observe', 'IMPLEMENTED_UNVERIFIED')
         if cap:
             registry.capability(key, Capability(cap[0], cap[1], cap[2], 'MDNS', inst['service']))
         out['ingested'] += 1
@@ -177,6 +201,65 @@ def run(adapters, salt, providers=('mdns', 'ssdp', 'android', 'freebox'), mdns_t
         report['esphome_light'] = ingest_esphome_light(
             registry, esp, salt, serial, emulated=bool(adapters.get('esphome_emulated', False))
         )
+    if 'shelly_ht_g3' in providers and adapters.get('shelly_ht_g3'):
+        from src.fabric.shelly_ht_g3_ingest import ingest_shelly_ht_g3
+        shelly = adapters['shelly_ht_g3']
+        report['shelly_ht_g3'] = ingest_shelly_ht_g3(
+            registry, shelly, salt, raw_id=adapters.get('shelly_id'),
+            emulated=bool(adapters.get('shelly_emulated', False))
+        )
+    if 'mdns' in providers and (adapters.get('shelly_probe') or ('shelly_ht_g3' in providers and not adapters.get('shelly_ht_g3'))):
+        from src.adapters.shelly_ht_g3 import ShellyHtG3, ShellyHtG3HttpTransport, ShellyHtG3Sleeping
+        probe = adapters.get('shelly_probe', True)
+        probed = {'checked': 0, 'awake': 0, 'sleeping': 0, 'errors': []}
+        for key, dev in list(registry.devices.items()):
+            ep = (dev.get('endpoints') or {}).get('_shelly._tcp')
+            if not ep:
+                continue
+            if isinstance(ep, (list, tuple)) and ep:
+                ip = str(ep[0]).strip()
+                port = int(ep[1]) if len(ep) > 1 and ep[1] else 80
+            elif isinstance(ep, dict):
+                ip = str(ep.get('ip') or ep.get('host') or '').strip()
+                port = int(ep.get('port') or 80)
+            else:
+                ip = str(ep).split(':', 1)[0].strip()
+                port = 80
+            if not ip:
+                continue
+            probed['checked'] += 1
+            try:
+                if callable(probe):
+                    try:
+                        client = probe(ip, port)
+                    except TypeError:
+                        client = probe(ip)
+                else:
+                    client = ShellyHtG3(ShellyHtG3HttpTransport(ip, port=port, timeout=1.5))
+                facts = client.facts()
+                if facts:
+                    meta = client.last_observation_meta() if hasattr(client, 'last_observation_meta') else None
+                    obs_ts = (meta or {}).get('observed_at_utc') or now()
+                    obs_verified = bool(meta is not None and meta.get('freshness') == 'fresh')
+                    registry.capability(key, Capability('shelly_ht_g3_status', 'read', 'IMPLEMENTED_UNVERIFIED', 'SHELLY_HTTP', 'local Gen3 HTTP RPC'))
+                    for f in facts:
+                        name = f['name'] if isinstance(f, dict) else getattr(f, 'name', '')
+                        val = f['value'] if isinstance(f, dict) else getattr(f, 'value', '')
+                        if name:
+                            registry.observe(key, DeviceObservation(name, val, 'SHELLY_HTTP', 'LAN', obs_ts, obs_verified))
+                    if getattr(client, 'last_probe_status', '') == 'awake':
+                        probed['awake'] += 1
+                    else:
+                        probed['sleeping'] += 1
+                else:
+                    probed['sleeping'] += 1
+                    registry.observe(key, DeviceObservation('sleep_state', getattr(client, 'last_probe_status', 'sleeping_no_data'), 'SHELLY_HTTP', 'LAN', now(), False))
+            except ShellyHtG3Sleeping:
+                probed['sleeping'] += 1
+                registry.observe(key, DeviceObservation('sleep_state', 'sleeping_no_data', 'SHELLY_HTTP', 'LAN', now(), False))
+            except Exception as e:
+                probed['errors'].append({'key': key, 'error': type(e).__name__})
+        report['shelly_probe'] = probed
     if 'mdns' in providers and (adapters.get('esphome_probe') or ('esphome_light' in providers and not adapters.get('esphome_light'))):
         probe = adapters.get('esphome_probe', True)
         probed = {'checked': 0, 'verified': 0, 'errors': []}
@@ -221,7 +304,8 @@ def run(adapters, salt, providers=('mdns', 'ssdp', 'android', 'freebox'), mdns_t
 
 # Bluetooth SIG company identifiers (assigned numbers) for common manufacturers; used only for display labels.
 BLE_COMPANIES = {6: 'Microsoft', 76: 'Apple', 89: 'Nordic Semiconductor', 117: 'Samsung', 135: 'Garmin', 224: 'Google', 301: 'Sony',
-                 343: 'Xiaomi', 637: 'Huawei', 1177: 'OnePlus', 2949: 'Tile', 911: 'Xiaomi', 741: 'Bose', 87: 'Harman', 2312: 'Amazfit/Zepp'}
+                 343: 'Xiaomi', 637: 'Huawei', 1177: 'OnePlus', 2949: 'Tile', 911: 'Xiaomi', 741: 'Bose', 87: 'Harman', 2312: 'Amazfit/Zepp',
+                 2985: 'Shelly'}
 
 
 def ingest_ble(registry, result, salt, observer='pc', source='BLE:pc'):
@@ -240,15 +324,37 @@ def ingest_ble(registry, result, salt, observer='pc', source='BLE:pc'):
             obs.append(DeviceObservation('ble_company_ids', dev['company_ids'], source, 'BLE', t, True))
         if dev['service_uuids']:
             obs.append(DeviceObservation('ble_services', dev['service_uuids'], source, 'BLE', t, True))
-        company = next((BLE_COMPANIES[c] for c in dev['company_ids'] if c in BLE_COMPANIES), None)
-        label = dev['name'] or (f'{company} device (BLE)' if company else 'BLE advertiser')
+        bthome_parsed = {}
+        bthome_hex = dev.get('service_data_bthome')
+        if isinstance(bthome_hex, str) and bthome_hex:
+            from src.adapters.shelly_ht_g3 import ShellyHtG3Error, parse_bthome_v2
+            try:
+                bthome_parsed = parse_bthome_v2(bytes.fromhex(bthome_hex))
+            except (ValueError, ShellyHtG3Error):
+                bthome_parsed = {}
+        for bk in ('temperature_c', 'humidity_pct', 'battery_pct', 'battery_v', 'external_power', 'bthome_encrypted'):
+            if bk in bthome_parsed:
+                obs.append(DeviceObservation(bk, bthome_parsed[bk], source, 'BLE', t, True))
+        name = dev.get('name') or ''
+        company_ids = dev.get('company_ids') or ()
+        is_shelly_ht_g3_ble = isinstance(name, str) and name.startswith('ShellyHTG3-') and 2985 in company_ids
+        category = 'sensor' if (bthome_parsed or is_shelly_ht_g3_ble) else 'ble'
+        company = next((BLE_COMPANIES[c] for c in company_ids if c in BLE_COMPANIES), None)
+        label = name or (f'{company} device (BLE)' if company else 'BLE advertiser')
         try:
-            key = registry.upsert(ids, category='ble', label=label, observations=obs,
+            key = registry.upsert(ids, category=category, label=label, observations=obs,
                                   weak=[('ble_addr', opaque('ble_address', dev['address'].lower(), salt))])
         except OverflowError:
             out['capped'] += 1
             continue
         registry.link(Link(observer, key, 'BLE', ('observe',), source))
+        if is_shelly_ht_g3_ble:
+            raw_addr = dev.get('address')
+            if isinstance(raw_addr, str) and raw_addr.strip():
+                registry.devices[key].setdefault('endpoints', {})['shelly_ble_rpc'] = {'address': raw_addr.strip()}
+            registry.capability(key, Capability('shelly_ht_g3_status', 'read', 'IMPLEMENTED_UNVERIFIED', 'BLE', 'Shelly Gen3 BLE GATT RPC'))
+        elif bthome_parsed:
+            registry.capability(key, Capability('shelly_ht_g3_status', 'observe', 'IMPLEMENTED_UNVERIFIED', 'BLE', 'BTHome v2 (0xFCD2)'))
         out['ingested'] += 1
     return out
 

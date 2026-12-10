@@ -54,6 +54,7 @@ SKILL_AUDIENCE = {
     'capture_montage': 'fabric',
     'retro_command': 'fabric',
     'engo_control': 'fabric',
+    'companion_show_sensors': 'fabric',
     'device_facts': 'any linked device',
     'tv_volume_set': 'android',
     'tv_volume_step': 'android',

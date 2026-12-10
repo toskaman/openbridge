@@ -4,6 +4,8 @@ import asyncio
 
 MAX_SECONDS = 10.0
 MAX_DEVICES = 300
+BTHOME_V2_UUID = '0000fcd2-0000-1000-8000-00805f9b34fb'
+MAX_BTHOME_BYTES = 64
 
 
 def available():
@@ -23,12 +25,27 @@ def address_kind(addr):
     return {3: 'static_random', 1: 'resolvable_private', 0: 'non_resolvable_or_public', 2: 'reserved'}[top]
 
 
+def _extract_bthome_hex(service_data):
+    if not isinstance(service_data, dict):
+        return None
+    for uuid, raw in service_data.items():
+        if str(uuid).lower() == BTHOME_V2_UUID and isinstance(raw, (bytes, bytearray, memoryview)):
+            data = bytes(raw)
+            if data:
+                return data[:MAX_BTHOME_BYTES].hex()
+    return None
+
+
 def normalize(address, name, rssi, manufacturer_data, service_uuids, service_data):
-    return {'address': str(address)[:40], 'name': (name or '')[:60], 'rssi': rssi if isinstance(rssi, int) else None,
-            'company_ids': sorted(int(k) for k in (manufacturer_data or {}) if isinstance(k, int))[:8],
-            'service_uuids': sorted(str(u).lower() for u in (service_uuids or []))[:12],
-            'service_data_uuids': sorted(str(u).lower() for u in (service_data or {}))[:8],
-            'address_kind': address_kind(str(address))}
+    out = {'address': str(address)[:40], 'name': (name or '')[:60], 'rssi': rssi if isinstance(rssi, int) else None,
+           'company_ids': sorted(int(k) for k in (manufacturer_data or {}) if isinstance(k, int))[:8],
+           'service_uuids': sorted(str(u).lower() for u in (service_uuids or []))[:12],
+           'service_data_uuids': sorted(str(u).lower() for u in (service_data or {}))[:8],
+           'address_kind': address_kind(str(address))}
+    bthome = _extract_bthome_hex(service_data)
+    if bthome is not None:
+        out['service_data_bthome'] = bthome
+    return out
 
 
 def scan(seconds=5.0, scanner=None):

@@ -33,8 +33,16 @@ def local_host(host, bare_names=False, extra_names=(), extra_suffixes=()):
     except ValueError:
         pass
     else:
-        return ip.is_loopback or ip.is_private or ip.is_link_local \
-            or (ip.version == 4 and ip in TAILNET)
+        # ::1 is loopback but also inside the reserved ::/8, so loopback is settled first.
+        if ip.is_loopback:
+            return True
+        # 0.0.0.0 and 255.255.255.255 are wildcards: they name "every address", never one device.
+        # IPv4 link-local (169.254.0.0/16) is autoconfiguration and the cloud metadata surface, not a LAN.
+        if ip.is_unspecified or ip.is_multicast or ip.is_reserved or (ip.version == 4 and ip.is_link_local):
+            return False
+        return ip.is_private \
+            or (ip.version == 4 and ip in TAILNET) \
+            or (ip.version == 6 and ip.is_link_local)
     if not bare_names:
         return False
     return '.' not in h and h.replace('-', '').replace('_', '').isalnum()

@@ -1,0 +1,31 @@
+# AirGradient ONE -> Home Assistant over MQTT: MQTT discovery payloads (route R2, recommended variant).
+#
+# Publish each payload RETAINED to its topic, once, from any client on the LAN, for example:
+#   mosquitto_pub -h <broker> -r -t 'homeassistant/sensor/airgradient_34b7daa16674/pm02/config' -m '<payload>'
+# Home Assistant's MQTT integration then creates sensor.airgradient_* entities and keeps them across restarts
+# (retained messages are what make discovery survive an HA restart).
+#
+# Field names, units and the topic shape are evidenced by AirGradient's payload definition
+#   https://www.airgradient.com/documentation/kb/kb-airgradient-one-mqtt-configuration-guide
+# and HA's discovery topic shape <discovery_prefix>/<component>/[<node_id>/]<object_id>/config
+#   https://www.home-assistant.io/integrations/sensor.mqtt/
+#
+# Replace 34b7daa16674 with your monitor serial number everywhere.
+# If the broker is not reachable from the OpenBridge PC, these payloads can also be published by hand once;
+# OpenBridge itself does not publish them today (see AUDIT.md, route R3).
+
+topics:
+  - topic: homeassistant/sensor/airgradient_34b7daa16674/pm02/config
+    payload: '{"name": "PM2.5", "unique_id": "airgradient_34b7daa16674_pm02", "state_topic": "airgradient/readings/34b7daa16674", "value_template": "{{ value_json.pm02 }}", "unit_of_measurement": "\u00b5g/m\u00b3", "device_class": "pm25", "state_class": "measurement", "suggested_display_precision": 1, "expire_after": 180, "json_attributes_topic": "airgradient/readings/34b7daa16674", "json_attributes_template": "{{ value_json | tojson }}", "device": {"identifiers": ["airgradient_34b7daa16674"], "name": "AirGradient ONE", "manufacturer": "AirGradient", "model": "I-9PSL", "sw_version": "3.7.0"}}'
+  - topic: homeassistant/sensor/airgradient_34b7daa16674/rco2/config
+    payload: '{"name": "CO2", "unique_id": "airgradient_34b7daa16674_rco2", "state_topic": "airgradient/readings/34b7daa16674", "value_template": "{{ value_json.rco2 }}", "unit_of_measurement": "ppm", "device_class": "carbon_dioxide", "state_class": "measurement", "suggested_display_precision": 0, "expire_after": 180, "device": {"identifiers": ["airgradient_34b7daa16674"], "name": "AirGradient ONE", "manufacturer": "AirGradient", "model": "I-9PSL", "sw_version": "3.7.0"}}'
+  - topic: homeassistant/sensor/airgradient_34b7daa16674/atmp/config
+    payload: '{"name": "Temperature", "unique_id": "airgradient_34b7daa16674_atmp", "state_topic": "airgradient/readings/34b7daa16674", "value_template": "{{ value_json.atmp }}", "unit_of_measurement": "\u00b0C", "device_class": "temperature", "state_class": "measurement", "suggested_display_precision": 1, "expire_after": 180, "device": {"identifiers": ["airgradient_34b7daa16674"], "name": "AirGradient ONE", "manufacturer": "AirGradient", "model": "I-9PSL", "sw_version": "3.7.0"}}'
+  - topic: homeassistant/sensor/airgradient_34b7daa16674/rhum/config
+    payload: '{"name": "Humidity", "unique_id": "airgradient_34b7daa16674_rhum", "state_topic": "airgradient/readings/34b7daa16674", "value_template": "{{ value_json.rhum }}", "unit_of_measurement": "%", "device_class": "humidity", "state_class": "measurement", "suggested_display_precision": 1, "expire_after": 180, "device": {"identifiers": ["airgradient_34b7daa16674"], "name": "AirGradient ONE", "manufacturer": "AirGradient", "model": "I-9PSL", "sw_version": "3.7.0"}}'
+  - topic: homeassistant/sensor/airgradient_34b7daa16674/tvoc_index/config
+    payload: '{"name": "TVOC index", "unique_id": "airgradient_34b7daa16674_tvocindex", "state_topic": "airgradient/readings/34b7daa16674", "value_template": "{{ value_json.tvocIndex }}", "icon": "mdi:chemical-weapon", "state_class": "measurement", "suggested_display_precision": 0, "expire_after": 180, "device": {"identifiers": ["airgradient_34b7daa16674"], "name": "AirGradient ONE", "manufacturer": "AirGradient", "model": "I-9PSL", "sw_version": "3.7.0"}}'
+  - topic: homeassistant/sensor/airgradient_34b7daa16674/nox_index/config
+    payload: '{"name": "NOx index", "unique_id": "airgradient_34b7daa16674_noxindex", "state_topic": "airgradient/readings/34b7daa16674", "value_template": "{{ value_json.noxIndex }}", "icon": "mdi:molecule", "state_class": "measurement", "suggested_display_precision": 0, "expire_after": 180, "device": {"identifiers": ["airgradient_34b7daa16674"], "name": "AirGradient ONE", "manufacturer": "AirGradient", "model": "I-9PSL", "sw_version": "3.7.0"}}'
+  - topic: homeassistant/sensor/airgradient_34b7daa16674/pm003_count/config
+    payload: '{"name": "PM0.3 count", "unique_id": "airgradient_34b7daa16674_pm003count", "state_topic": "airgradient/readings/34b7daa16674", "value_template": "{{ value_json.pm003Count }}", "unit_of_measurement": "#/dL", "icon": "mdi:counter", "state_class": "measurement", "suggested_display_precision": 1, "expire_after": 180, "device": {"identifiers": ["airgradient_34b7daa16674"], "name": "AirGradient ONE", "manufacturer": "AirGradient", "model": "I-9PSL", "sw_version": "3.7.0"}}'

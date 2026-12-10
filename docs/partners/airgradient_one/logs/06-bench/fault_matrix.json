@@ -1,0 +1,27 @@
+{
+  "503": {
+    "exception": "AirgradientOneError",
+    "elapsed_ms": 16.6,
+    "message": "GET /measures/current failed: HTTP Error 503: Service Unavailable"
+  },
+  "reset": {
+    "exception": "AirgradientOneError",
+    "elapsed_ms": 0.9,
+    "message": "GET /measures/current failed: [WinError 10054] Une connexion existante a d\u00fb \u00eatre ferm\u00e9e par l\u2019h\u00f4te distant"
+  },
+  "truncate": {
+    "exception": "AirgradientOneError",
+    "elapsed_ms": 1.7,
+    "message": "GET /measures/current: not JSON"
+  },
+  "badjson": {
+    "exception": "AirgradientOneError",
+    "elapsed_ms": 1.5,
+    "message": "GET /measures/current: not JSON"
+  },
+  "delay:1500": {
+    "exception": "AirgradientOneError",
+    "elapsed_ms": 1026.0,
+    "message": "GET /measures/current failed: timed out"
+  }
+}

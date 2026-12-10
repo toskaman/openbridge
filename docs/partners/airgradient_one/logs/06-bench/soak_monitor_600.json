@@ -1,0 +1,14 @@
+{
+  "mode": "SIMULATED alternating 3-failure/7-success polls",
+  "cycles": 600,
+  "ok_reads": 420,
+  "failed_reads": 180,
+  "spoken_entries": 0,
+  "alerts": 0,
+  "held_keys": [],
+  "metrics_present": true,
+  "error_state": null,
+  "rss_delta_mb": 1.68,
+  "handle_delta": -4,
+  "thread_delta": 0
+}

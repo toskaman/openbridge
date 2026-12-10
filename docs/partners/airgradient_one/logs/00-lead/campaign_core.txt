@@ -1,0 +1,18 @@
+=== git ===
+153432cfc7a0571463e749a6bdb64f670415c954
+68
+
+=== versions ===
+Python 3.14.4
+pytest 9.2.0
+Coverage.py, version 7.18.0 with C extension
+
+=== baseline airgradient suite ===
+....................................................... [ 86%]
+...................                                                      [100%]
+145 passed, 1026 subtests passed in 34.77s
+
+=== campaign new tests (agents 2 + 3 + 8) ===
+...................................................................................................... [ 85%]
+.................                                                   [100%]
+119 passed, 119 subtests passed in 27.91s

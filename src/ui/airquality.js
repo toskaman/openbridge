@@ -1,19 +1,19 @@
 'use strict';
 /* Air quality and spoken alerts (PC view).
    Reads the local AirGradient ONE through this PC's server (`/api/airquality`), shows the last measurements and
-   speaks the alert sentences with a voice generated on this PC (`/api/tts`, Piper or Windows speech). The voice
-   switch and the volume are per-browser conveniences (localStorage); the voice language is the interface language,
-   and the server keeps the device address and whether paired Companions also speak. Nothing here writes to the
-   sensor, and the sentences come from the server (`examples`), never from a copy in this file. */
+   gives the owner the controls of the PC voice. The OpenBridge process itself speaks through a small local player
+   (`/api/voice`), so the alerts keep working when this page is closed; this page is a remote control, not the
+   player. The voice follows the interface language, which is saved on the PC so the closed page does not matter.
+   Nothing here writes to the sensor, and the sentences come from the server (`examples`), never from a copy in
+   this file. */
 (function (global) {
   const $ = (s, r = document) => r.querySelector(s);
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } },
-    set(k, v) { try { localStorage.setItem(k, v); } catch { /* private window: this page only */ } },
   };
-  const KEYS = { on: 'ob.airvoice.on', vol: 'ob.airvoice.volume', auto: 'ob.airvoice.auto', spoken: 'ob.airvoice.spoken' };
-  const state = { snap: null, csrf: null, built: false, queue: [], playing: false, audio: null, audioUrl: null,
-    playToken: 0, timer: null, unlocked: false };
+  // Old browser settings, read once to migrate them to the PC. After that the server is the only owner.
+  const LEGACY = { on: 'ob.airvoice.on', vol: 'ob.airvoice.volume', auto: 'ob.airvoice.auto', spoken: 'ob.airvoice.spoken' };
+  const state = { snap: null, csrf: null, built: false, voice: null, voiceError: null, timer: null };
   // One owner for the PC language: the interface language. There is no second voice-language setting.
   function lang() { return (global.OBI18N && global.OBI18N.lang) === 'en' ? 'en' : 'fr'; }
   function english() { return lang() === 'en'; }
@@ -49,102 +49,64 @@
     return r;
   }
 
-  // ---- voice on this PC ----
-  function enabled() { return store.get(KEYS.on, '0') === '1'; }
-  function auto() { return store.get(KEYS.auto, '1') === '1'; }
-  function volume() { return Math.max(0, Math.min(100, Number(store.get(KEYS.vol, '80')) || 0)) / 100; }
+  // ---- voice on this PC (the OpenBridge process plays it) ----
+  function enabled() { return !!(state.voice && state.voice.enabled); }
+  function auto() { return !!(state.voice && state.voice.auto); }
+  function volume() { return state.voice ? Math.max(0, Math.min(100, Number(state.voice.volume) || 0)) / 100 : 0; }
 
-  function unlock() {
-    if (state.unlocked) return;
-    state.unlocked = true;
+  async function loadVoice() {
     try {
-      const Ctx = global.AudioContext || global.webkitAudioContext;
-      if (!Ctx) return;
-      const ctx = new Ctx();
-      const buffer = ctx.createBuffer(1, 1, 22050);
-      const src = ctx.createBufferSource();
-      src.buffer = buffer; src.connect(ctx.destination); src.start(0);
-      ctx.resume();
-      setTimeout(() => ctx.close && ctx.close(), 400);
-    } catch { /* the audio element still gets its user gesture from the toggle click */ }
-  }
-  global.addEventListener('pointerdown', unlock, { once: true });
-  global.addEventListener('keydown', unlock, { once: true });
-
-  function deviceVoice(text, language) {
-    if (!('speechSynthesis' in global) || !text) return;
-    try {
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text.slice(0, 400));
-      u.lang = language === 'en' ? 'en-US' : 'fr-FR';
-      u.volume = volume();
-      const voices = speechSynthesis.getVoices().filter(v => (v.lang || '').toLowerCase().startsWith(language));
-      if (voices.length) u.voice = voices[0];
-      speechSynthesis.speak(u);
-    } catch { /* nothing else to try */ }
-  }
-
-  async function speak(text, language, options = {}) {
-    if (!text) return;
-    const language_ = language === 'en' ? 'en' : 'fr';
-    if (!options.force && !enabled()) return;
-    const volume_ = volume();
-    if (volume_ <= 0 && !options.force) return;
-    state.queue.push({ text, lang: language_, force: !!options.force });
-    if (!state.playing) drain();
-  }
-
-  function stopSpeaking() {
-    // The mute button must stop the sentence that is playing, not only the next one.
-    state.playToken += 1;
-    state.queue.length = 0;
-    state.playing = false;
-    if (state.audio) { try { state.audio.pause(); } catch { /* already stopped */ } state.audio = null; }
-    if (state.audioUrl) { try { URL.revokeObjectURL(state.audioUrl); } catch { /* gone */ } state.audioUrl = null; }
-    if ('speechSynthesis' in global) { try { speechSynthesis.cancel(); } catch { /* no browser voice */ } }
-  }
-
-  async function drain() {
-    const item = state.queue.shift();
-    if (!item) { state.playing = false; return; }
-    state.playing = true;
-    const token = state.playToken;
-    try {
-      const r = await postJson('/api/tts', { device_id: 'air', text: item.text, lang: item.lang });
-      const blob = await r.blob();
-      if (token !== state.playToken) return;                // muted while the WAV was being made
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      audio.volume = volume();
-      state.audio = audio;
-      state.audioUrl = url;
-      const done = () => {
-        try { URL.revokeObjectURL(url); } catch { /* gone */ }
-        if (state.audio === audio) state.audio = null;
-        if (state.audioUrl === url) state.audioUrl = null;
-        drain();
-      };
-      audio.addEventListener('ended', done, { once: true });
-      audio.addEventListener('error', done, { once: true });
-      const played = audio.play();
-      if (played && played.catch) played.catch(() => {
-        if (token !== state.playToken) { done(); return; }
-        done(); deviceVoice(item.text, item.lang);
-      });
-      return;
+      let voice = await getJson('/api/voice');
+      if (!voice.configured) {
+        // First run after the player moved to the server: adopt the old browser choices once, then delete them.
+        const legacy = {
+          enabled: store.get(LEGACY.on, '1') === '1',
+          auto: store.get(LEGACY.auto, '1') === '1',
+          volume: Math.max(0, Math.min(100, Number(store.get(LEGACY.vol, '80')) || 0)),
+          lang: lang(),
+        };
+        const r = await postJson('/api/voice/settings', Object.assign({ device_id: 'air' }, legacy));
+        voice = await r.json();
+        for (const key of Object.values(LEGACY)) { try { localStorage.removeItem(key); } catch { /* private window */ } }
+      } else if (voice.lang !== lang()) {
+        // The page owns the interface language; the PC remembers it for the next alert with the page closed.
+        const r = await postJson('/api/voice/settings', { device_id: 'air', lang: lang() });
+        voice = await r.json();
+      }
+      state.voice = voice;
+      state.voiceError = null;
     } catch (error) {
-      if (token !== state.playToken) return;                // muted: no browser fallback either
-      // No local engine for this language, or the request was refused: the browser voice is the fallback.
-      deviceVoice(item.text, item.lang);
+      state.voiceError = error.message;
     }
-    drain();
+    syncVoiceUI();
+    updateVoiceStatus();
   }
 
-  function spokenMarks() { try { return JSON.parse(store.get(KEYS.spoken, '{}')) || {}; } catch { return {}; } }
-  function saveMarks(marks) {
-    const now = Date.now();
-    for (const k of Object.keys(marks)) if (now - marks[k].at > 6 * 3600 * 1000) delete marks[k];
-    store.set(KEYS.spoken, JSON.stringify(marks));
+  async function patchVoice(patch) {
+    try {
+      const r = await postJson('/api/voice/settings', Object.assign({ device_id: 'air' }, patch));
+      state.voice = await r.json();
+      state.voiceError = null;
+    } catch (error) { state.voiceError = error.message; }
+    syncVoiceUI();
+    updateVoiceStatus();
+  }
+
+  async function speak(text, language) {
+    // Explicit speech (a test, an answer, the confirmation): the PC player does the sound, never this page.
+    if (!text || !enabled() || volume() <= 0) return false;
+    try {
+      const r = await postJson('/api/voice/say', { device_id: 'air', text, lang: language === 'en' ? 'en' : 'fr' });
+      const doc = await r.json();
+      if (doc.voice) state.voice = doc.voice;
+      state.voiceError = null;
+      updateVoiceStatus();
+      return true;
+    } catch (error) {
+      state.voiceError = error.message;
+      updateVoiceStatus();
+      return false;
+    }
   }
 
   // ---- data ----
@@ -153,37 +115,6 @@
     return Number(value).toLocaleString(language === 'fr' ? 'fr-FR' : 'en-US', { maximumFractionDigits: digits, minimumFractionDigits: digits });
   }
   function levelClass(level) { return level === 'danger' ? 'air-danger' : level === 'warning' ? 'air-warn' : 'air-ok'; }
-
-  function announce(snap) {
-    if (!enabled() || !auto() || !snap || !Array.isArray(snap.alerts)) return;
-    const marks = spokenMarks();
-    const active = new Set(snap.alerts.map(a => a.key));
-    let dropped = false;
-    for (const key of Object.keys(marks)) {
-      if (!active.has(key)) { delete marks[key]; dropped = true; }   // released: the next episode speaks at once
-    }
-    // No sound and no mark while the volume is at zero: raising it later must not be swallowed by a mark.
-    if (!snap.alerts.length || volume() <= 0 || snap.age_s === null
-        || snap.age_s > Math.max(180, (snap.config.poll_s || 15) * 4)) {
-      if (dropped) saveMarks(marks);
-      return;
-    }
-    const now = Date.now();
-    // Anti-spam: a persisting alert is said at most once every five minutes, even with an old stored value.
-    const repeat = Math.max(300, Number(snap.config.repeat_s) || 300) * 1000;
-    for (const alert of snap.alerts) {
-      const mark = marks[alert.key];
-      const worse = alert.level === 'danger' && (!mark || mark.level !== 'danger');
-      const due = !mark || worse || now - mark.at >= repeat;
-      if (!due) {
-        if (mark && mark.level !== alert.level) marks[alert.key] = { level: alert.level, at: mark.at };
-        continue;
-      }
-      marks[alert.key] = { level: alert.level, at: now };
-      speak((alert.say || alert.text)[lang()], lang());
-    }
-    saveMarks(marks);
-  }
 
   async function refresh(force) {
     try {
@@ -195,7 +126,6 @@
       state.snap = Object.assign({}, state.snap || {}, { error: error.message, online: false });
     }
     update();
-    announce(state.snap);
   }
 
   function schedule() {
@@ -239,6 +169,12 @@
     const on = enabled();
     const box = $('#air-voice-on');
     if (box) box.checked = on;
+    const autoBox = $('#air-voice-auto');
+    if (autoBox) autoBox.checked = auto();
+    const slider = $('#air-volume');
+    if (slider && document.activeElement !== slider) slider.value = String(Math.round(volume() * 100));
+    const out = $('#air-volume-out');
+    if (out) out.textContent = `${Math.round(volume() * 100)} %`;
     const bar = $('#air-voicebar');
     if (bar) bar.classList.toggle('on', on);
     const label = $('#air-voice-state');
@@ -252,17 +188,20 @@
     try { document.dispatchEvent(new CustomEvent('ob:airvoice', { detail: { on } })); } catch { /* old browser */ }
   }
 
-  function setVoice(on) {
-    const changed = enabled() !== on;
-    store.set(KEYS.on, on ? '1' : '0');
-    if (!on) stopSpeaking();           // the button also silences the sentence already playing
+  async function setVoice(on) {
+    const was = enabled();
+    try {
+      const r = await postJson('/api/voice/settings', { device_id: 'air', enabled: !!on });
+      state.voice = await r.json();
+      state.voiceError = null;
+    } catch (error) { state.voiceError = error.message; }
+    // The settings endpoint stops the current sentence when enabled becomes false.
     syncVoiceUI();
     updateVoiceStatus();
-    if (on && changed) {
-      unlock();
+    if (on && !was) {
       // A neutral sentence, never a sample alert: the owner just asked to hear the voice again.
-      speak(english() ? 'Voice on. The air quality alerts will be spoken.'
-        : "Voix activée. Les alertes de qualité de l'air seront dites.", lang(), { force: true });
+      speak(english() ? 'Voice on. The air quality alerts will be spoken by this PC.'
+        : "Voix activée. Les alertes de qualité de l'air seront dites par ce PC.", lang());
     }
   }
 
@@ -281,7 +220,11 @@
     for (const q of examples) {
       chips.append(h('button', { class: 'ghost small', type: 'button', text: q, onclick: () => { input.value = q; run(); } }));
     }
-    listen.addEventListener('click', () => { if (last) { unlock(); speak(last.say, last.lang, { force: true }); } });
+    listen.addEventListener('click', () => {
+      if (!last) return;
+      if (!enabled()) { out.textContent = english ? 'The PC voice is off. Turn it on to hear the answer.' : "La voix du PC est coupée. Activez-la pour entendre la réponse."; return; }
+      speak(last.say, last.lang);
+    });
     async function run() {
       const text = input.value.trim();
       if (!text) { input.focus(); return; }
@@ -293,7 +236,7 @@
         out.textContent = last.text;
         out.dataset.intent = last.intent || '';
         listen.hidden = false;
-        if (enabled()) speak(last.say, last.lang, { force: true });
+        if (enabled() && auto()) speak(last.say, last.lang);
       } catch (error) {
         out.textContent = `${english ? 'Not answered' : 'Pas de réponse'} : ${error.message}`;
       } finally { askBtn.disabled = false; }
@@ -313,17 +256,22 @@
     on.addEventListener('change', () => setVoice(on.checked));
     const autoBox = h('input', { type: 'checkbox', id: 'air-voice-auto' });
     autoBox.checked = auto();
-    autoBox.addEventListener('change', () => { store.set(KEYS.auto, autoBox.checked ? '1' : '0'); updateVoiceStatus(); });
+    autoBox.addEventListener('change', () => { patchVoice({ auto: autoBox.checked }); });
     const slider = h('input', { type: 'range', id: 'air-volume', min: '0', max: '100', step: '5' });
     slider.value = String(Math.round(volume() * 100));
     const out = h('output', { id: 'air-volume-out', text: `${slider.value} %` });
-    slider.addEventListener('input', () => { out.textContent = `${slider.value} %`; store.set(KEYS.vol, slider.value); if (state.audio) state.audio.volume = volume(); });
-    slider.addEventListener('change', () => { unlock(); store.set(KEYS.vol, slider.value); });
+    slider.addEventListener('input', () => { out.textContent = `${slider.value} %`; });
+    slider.addEventListener('change', () => { patchVoice({ volume: Number(slider.value) }); });
     const status = h('p', { class: 'muted small', id: 'air-voice-status', role: 'status' });
     const install = h('button', { class: 'ghost small', type: 'button', id: 'air-install-en', hidden: true }, 'Install the English voice (63 MB)');
     install.addEventListener('click', async () => {
       install.disabled = true; install.textContent = 'Downloading the voice…';
-      try { const r = await postJson('/api/tts/install', { device_id: 'air', lang: 'en' }); state.snap = Object.assign({}, state.snap || {}, { tts: (await r.json()).status }); }
+      try {
+        const r = await postJson('/api/tts/install', { device_id: 'air', lang: 'en' });
+        const doc = await r.json();
+        state.snap = Object.assign({}, state.snap || {}, { tts: doc.status });
+        if (state.voice) state.voice.voices = doc.status;   // /api/voice stays the voice source
+      }
       catch (e) { status.textContent = `Install failed: ${e.message}`; }
       finally { install.disabled = false; }
       updateVoiceStatus();
@@ -335,11 +283,11 @@
     const testOut = h('p', { class: 'muted small', id: 'air-test-out', role: 'status' });
     return h('section', { class: 'panel air-voice', 'aria-labelledby': 'air-voice-title' },
       h('h2', { id: 'air-voice-title', text: 'Voice alerts on this PC' }),
-      h('p', { class: 'muted', text: 'The sentence is generated on this PC (Piper, a small neural voice). Nothing is sent to a cloud. On Android, the paired Companion speaks with its own engine and its own volume.' }),
+      h('p', { class: 'muted', text: 'The OpenBridge process speaks on this PC through a small local player, even when this page is closed. Nothing is sent to a cloud. On Android, the paired Companion speaks with its own engine and its own volume.' }),
       h('label', { class: 'toggle-row', for: 'air-voice-on' }, on, h('span', {}, h('strong', { text: 'Speak the air quality alerts' }), h('small', { text: 'A sentence only when a threshold is crossed, then at most once every five minutes while it lasts.' }))),
       h('label', { class: 'toggle-row', for: 'air-voice-auto' }, autoBox, h('span', {}, h('strong', { text: 'Automatic announcements' }), h('small', { text: 'Off: alerts and answers stay silent. Test and Listen still speak.' }))),
       h('div', { class: 'air-row' }, h('label', { for: 'air-volume', text: 'Volume' }), slider, out),
-      h('p', { class: 'muted small', text: 'The PC voice follows the interface language (FR / EN at the top). Each phone keeps its own language.' }),
+      h('p', { class: 'muted small', text: 'The PC voice follows the interface language (FR / EN at the top), and the PC remembers it for alerts with the page closed. Each phone keeps its own language.' }),
       tests, testOut, status, install);
   }
 
@@ -373,27 +321,35 @@
   }
 
   async function speakTest(scenario) {
-    unlock();
     const out = $('#air-test-out');
+    if (!enabled()) {
+      if (out) out.textContent = english() ? 'The PC voice is off. Turn it on to hear the test.' : "La voix du PC est coupée. Activez-la pour entendre le test.";
+      return;
+    }
     try {
       const r = await postJson('/api/airquality/test', { device_id: 'air', scenario });
       const doc = await r.json();
       const alert = doc.alert;
       const sentence = (alert.say || alert.text)[lang()];
-      if (out) out.textContent = `TEST · ${alert.title[lang()]} : « ${sentence} »`;
-      await speak(sentence, lang(), { force: true });
+      const played = await speak(sentence, lang());
+      if (out) out.textContent = `TEST · ${alert.title[lang()]} : « ${sentence} »${played ? '' : ` (${state.voiceError || 'voice not played'})`}`;
     } catch (error) { if (out) out.textContent = `Test not played: ${error.message}`; }
   }
 
   function updateVoiceStatus() {
     const status = $('#air-voice-status');
     if (!status) return;
-    const tts = (state.snap && state.snap.tts) || null;
+    const tts = (state.voice && state.voice.voices) || (state.snap && state.snap.tts) || null;
+    const voice = state.voice;
     const fr = lang() === 'fr';
     const parts = [];
     parts.push(enabled() ? (auto() ? (fr ? 'Voix active, automatique.' : 'Voice on, automatic.') : (fr ? 'Voix active, test et réponses seulement.' : 'Voice on, tests and answers only.'))
       : (fr ? 'Voix désactivée.' : 'Voice off.'));
     if (!enabled()) parts.push(fr ? 'Les réponses restent écrites.' : 'Answers stay written.');
+    if (voice && !voice.available) parts.push(fr ? 'Aucune sortie audio trouvée sur ce PC.' : 'No audio output found on this PC.');
+    if (voice && voice.speaking) parts.push(fr ? 'Phrase en cours.' : 'Speaking now.');
+    if (voice && voice.error) parts.push(`${fr ? 'Erreur du lecteur' : 'Player error'} : ${voice.error}`);
+    if (state.voiceError) parts.push(`${fr ? 'Réglage non enregistré' : 'Setting not saved'} : ${state.voiceError}`);
     if (tts && tts.languages) {
       for (const [code, info] of Object.entries(tts.languages)) {
         const name = fr ? (code === 'fr' ? 'Français' : 'Anglais') : (code === 'fr' ? 'French' : 'English');
@@ -505,8 +461,10 @@
 
   function start() {
     mount();
+    // The PC keeps the last interface language: sync it on every page load, not only on the air view.
+    loadVoice();
     schedule();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  global.OBAirQuality = { render, refresh, speak, speakTest, announce, setVoice, voiceOn: enabled, start, state };
+  global.OBAirQuality = { render, refresh, speak, speakTest, setVoice, voiceOn: enabled, loadVoice, start, state };
 })(window);

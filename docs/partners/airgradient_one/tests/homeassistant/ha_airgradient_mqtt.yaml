@@ -1,0 +1,136 @@
+# AirGradient ONE -> Home Assistant over MQTT: manual configuration (route R2), Home Assistant 2026.12.x.
+#
+# Evidence for every field name below: AirGradient's MQTT payload definition
+#   https://www.airgradient.com/documentation/kb/kb-airgradient-one-mqtt-configuration-guide
+# and the local API table
+#   https://github.com/airgradienthq/arduino/blob/master/docs/local-server.md
+# ("It uses the same JSON generator as the local endpoint GET /measures/current".)
+#
+# Prerequisites
+#   1. The monitor publishes every 60 s on  airgradient/readings/<serialno>  once mqttBrokerUrl is set
+#      (AirGradient dashboard > General Settings > Connectivity > MQTT). The broker must be the same one
+#      Home Assistant's MQTT integration is connected to.
+#   2. Replace 34b7daa16674 with your monitor serial number (lowercase, no colons; also the MQTT topic suffix).
+#   3. Restart Home Assistant after editing configuration.yaml.
+#
+# Why expire_after: the payload carries no timestamp and the monitor publishes no availability (LWT) topic,
+# so without it a powered-off monitor keeps showing its last value as if it were current.
+# Not covered here: the unit is not in the payload either; the units below are AirGradient's documented units
+# (#/dL for particle counts, ppm for CO2, °C for temperature, % for humidity, dimensionless for the indexes).
+#
+# Not produced from OpenBridge: this file is the route the AirGradient R&D team asked for; OpenBridge itself
+# has no MQTT publisher for AirGradient readings today (see audit/homeassistant/AUDIT.md, finding R3).
+
+mqtt:
+  sensor:
+    - name: AirGradient PM2.5
+      unique_id: airgradient_34b7daa16674_pm02
+      state_topic: airgradient/readings/34b7daa16674
+      value_template: "{{ value_json.pm02 }}"
+      unit_of_measurement: "µg/m³"
+      device_class: pm25
+      state_class: measurement
+      suggested_display_precision: 1
+      expire_after: 180
+      json_attributes_topic: airgradient/readings/34b7daa16674
+      json_attributes_template: "{{ value_json | tojson }}"
+      device:
+        identifiers: [airgradient_34b7daa16674]
+        name: AirGradient ONE
+        manufacturer: AirGradient
+        model: I-9PSL
+        sw_version: "3.7.0"
+
+    - name: AirGradient CO2
+      unique_id: airgradient_34b7daa16674_rco2
+      state_topic: airgradient/readings/34b7daa16674
+      value_template: "{{ value_json.rco2 }}"
+      unit_of_measurement: "ppm"
+      device_class: carbon_dioxide
+      state_class: measurement
+      suggested_display_precision: 0
+      expire_after: 180
+      device:
+        identifiers: [airgradient_34b7daa16674]
+        name: AirGradient ONE
+        manufacturer: AirGradient
+        model: I-9PSL
+        sw_version: "3.7.0"
+
+    - name: AirGradient Temperature
+      unique_id: airgradient_34b7daa16674_atmp
+      state_topic: airgradient/readings/34b7daa16674
+      value_template: "{{ value_json.atmp }}"
+      unit_of_measurement: "°C"
+      device_class: temperature
+      state_class: measurement
+      suggested_display_precision: 1
+      expire_after: 180
+      device:
+        identifiers: [airgradient_34b7daa16674]
+        name: AirGradient ONE
+        manufacturer: AirGradient
+        model: I-9PSL
+        sw_version: "3.7.0"
+
+    - name: AirGradient Humidity
+      unique_id: airgradient_34b7daa16674_rhum
+      state_topic: airgradient/readings/34b7daa16674
+      value_template: "{{ value_json.rhum }}"
+      unit_of_measurement: "%"
+      device_class: humidity
+      state_class: measurement
+      suggested_display_precision: 1
+      expire_after: 180
+      device:
+        identifiers: [airgradient_34b7daa16674]
+        name: AirGradient ONE
+        manufacturer: AirGradient
+        model: I-9PSL
+        sw_version: "3.7.0"
+
+    - name: AirGradient TVOC index
+      unique_id: airgradient_34b7daa16674_tvocindex
+      state_topic: airgradient/readings/34b7daa16674
+      value_template: "{{ value_json.tvocIndex }}"
+      icon: mdi:chemical-weapon
+      state_class: measurement
+      suggested_display_precision: 0
+      expire_after: 180
+      device:
+        identifiers: [airgradient_34b7daa16674]
+        name: AirGradient ONE
+        manufacturer: AirGradient
+        model: I-9PSL
+        sw_version: "3.7.0"
+
+    - name: AirGradient NOx index
+      unique_id: airgradient_34b7daa16674_noxindex
+      state_topic: airgradient/readings/34b7daa16674
+      value_template: "{{ value_json.noxIndex }}"
+      icon: mdi:molecule
+      state_class: measurement
+      suggested_display_precision: 0
+      expire_after: 180
+      device:
+        identifiers: [airgradient_34b7daa16674]
+        name: AirGradient ONE
+        manufacturer: AirGradient
+        model: I-9PSL
+        sw_version: "3.7.0"
+
+    - name: AirGradient PM0.3 count
+      unique_id: airgradient_34b7daa16674_pm003count
+      state_topic: airgradient/readings/34b7daa16674
+      value_template: "{{ value_json.pm003Count }}"
+      unit_of_measurement: "#/dL"
+      icon: mdi:counter
+      state_class: measurement
+      suggested_display_precision: 1
+      expire_after: 180
+      device:
+        identifiers: [airgradient_34b7daa16674]
+        name: AirGradient ONE
+        manufacturer: AirGradient
+        model: I-9PSL
+        sw_version: "3.7.0"

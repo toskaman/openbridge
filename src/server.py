@@ -36,7 +36,9 @@ ASSETS = {'/': ('index.html', 'text/html; charset=utf-8'), '/style.css': ('style
           '/views/studio_view.js': ('views/studio_view.js', 'text/javascript'), '/views/settings_view.js': ('views/settings_view.js', 'text/javascript'),
           '/views/workflows_view.js': ('views/workflows_view.js', 'text/javascript'), '/views/controls_view.js': ('views/controls_view.js', 'text/javascript'),
           '/i18n.js': ('i18n.js', 'text/javascript'), '/airquality.js': ('airquality.js', 'text/javascript'),
-          '/i18n/fr.json': ('i18n/fr.json', 'application/json; charset=utf-8')}
+          '/i18n/fr.json': ('i18n/fr.json', 'application/json; charset=utf-8'),
+          '/fonts/BricolageGrotesque.woff2': ('fonts/BricolageGrotesque.woff2', 'font/woff2'),
+          '/fonts/InstrumentSans.woff2': ('fonts/InstrumentSans.woff2', 'font/woff2')}
 
 # Campaign One §3.6 HTTP hardening: request size caps and client patience.
 MAX_URL_BYTES = 8192            # request-target ceiling (stdlib guards the 64 KiB line; this is the app boundary)
@@ -82,12 +84,18 @@ def _query_params(path):
 
 
 def _push_air_alert(server, alerts):
-    """Speak a due air-quality alert on every paired, reachable Companion.
+    """Speak a due air-quality alert on this PC and on every paired, reachable Companion.
 
-    The PC page speaks too, but only while OpenBridge is open; the phone keeps talking when the window is
-    closed. The phone applies its own on/off switch and its own volume, and never speaks a sentence it did
-    not receive from a signed PC command.
+    The PC player lives in the OpenBridge process, so the alert still speaks when the browser page is closed.
+    The phone keeps talking while the Companion runs; it applies its own on/off switch and its own volume, and
+    never speaks a sentence it did not receive from a signed PC command.
     """
+    voice = getattr(server, 'voice', None)
+    if voice is not None:
+        try:
+            voice.speak_alerts(alerts)
+        except Exception:  # noqa: BLE001 - a missing speaker never stops the phone push or the monitor
+            pass
     config = getattr(getattr(server, 'airquality', None), 'config', None) or {}
     if not config.get('phone_alerts', True):
         return
@@ -151,6 +159,10 @@ class LocalServer(GuardedServerMixin, ThreadingHTTPServer):
         air=getattr(self,'airquality',None)
         if air is not None:
             try:air.stop()
+            except Exception:pass
+        voice=getattr(self,'voice',None)
+        if voice is not None:
+            try:voice.close()
             except Exception:pass
         wb=getattr(self,'windows_bridge',None)
         if wb is not None:wb.close()
@@ -221,7 +233,7 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Referrer-Policy', 'no-referrer')
-        # media-src blob: lets the page play the WAV returned by /api/tts as a local object URL.
+        # media-src blob: keeps the local audio worklet and object URLs working; the air page no longer plays WAVs.
         self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
         self.end_headers()
         self.wfile.write(data)
@@ -270,7 +282,7 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
                                           online=bool(snap.get('online')), stale=stale)
             return self.reply(200, answer)
         if self.path == '/api/airquality/read':
-            result = monitor.read(force=True)
+            result = monitor.poll(force=True)
             snap = monitor.snapshot()
             if not result.get('ok'):
                 snap['error'] = result.get('error')
@@ -315,6 +327,31 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
         headers = {'X-Speech-Engine': result['engine'], 'X-Speech-Cached': '1' if result['cached'] else '0'}
         self.reply_audio(result['wav'], headers)
 
+    def voice(self, body):
+        """The PC player: settings, an explicit sentence, and the mute button. Playback never runs in the page."""
+        player = getattr(self.server, 'voice', None)
+        if player is None:
+            return self.reply(503, {'error': 'Voice player is not running'})
+        if self.path == '/api/voice/settings':
+            patch = {k: body[k] for k in ('enabled', 'auto', 'volume', 'lang') if k in body}
+            try:
+                return self.reply(200, player.set_settings(patch))
+            except ValueError as error:
+                return self.reply(400, {'error': str(error)})
+        if self.path == '/api/voice/stop':
+            player.stop()
+            return self.reply(200, player.status())
+        text = body.get('text')
+        if not isinstance(text, str) or not text.strip() or len(text) > 400:
+            return self.reply(400, {'error': 'text must be 1 to 400 characters'})
+        lang = body.get('lang', player.config.get('lang', 'fr'))
+        if lang not in ('fr', 'en'):
+            return self.reply(400, {'error': 'lang must be fr or en'})
+        queued = player.speak(text, lang, kind='manual')
+        if not queued:
+            return self.reply(409, {'error': 'Voice is off or the volume is zero', 'voice': player.status()})
+        return self.reply(200, {'queued': True, 'voice': player.status()})
+
     def reply_audio(self, data, headers=None):
         self.send_response(200)
         self.send_header('Content-Type', 'audio/wav')
@@ -346,6 +383,11 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
             if os.environ.get('OPENBRIDGE_AIRQUALITY', '1') != '0':
                 monitor.start()      # the page may be the first thing that asks, whatever launched the server
             return self.reply(200, monitor.snapshot())
+        if path == '/api/voice':
+            voice = getattr(self.server, 'voice', None)
+            if voice is None:
+                return self.reply(503, {'error': 'Voice player is not running'})
+            return self.reply(200, voice.status())
         if path == '/api/tts/status':
             from src import tts
             return self.reply(200, tts.status())
@@ -494,7 +536,8 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
             return self.v2_post()
         if self.path not in ('/api/inspect', '/api/recommend', '/api/demo-transaction', '/api/agent-plan', '/api/agent-execute', '/api/agent-undo', '/api/agent-recover', '/api/fabric-discover', '/api/freebox-authorize', '/api/relay-pair-start', '/api/relay-pair-confirm', '/api/relay-pair-poll', '/api/relay-scan', '/api/companion-install', '/api/fabric-advise', '/api/tv-adb-connect', '/api/session-restore', '/api/watch-pair',
                           '/api/airquality/read', '/api/airquality/settings', '/api/airquality/test',
-                          '/api/airquality/ask', '/api/tts', '/api/tts/install'):
+                          '/api/airquality/ask', '/api/tts', '/api/tts/install',
+                          '/api/voice/settings', '/api/voice/say', '/api/voice/stop'):
             return self.reply(404, {'error': 'Operation unavailable'})
         if _header_one(self.headers, 'Content-Type') != 'application/json':
             return self.reply(415, {'error': 'JSON required'})
@@ -514,6 +557,8 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
             if self.path in ('/api/airquality/read', '/api/airquality/settings', '/api/airquality/test',
                              '/api/airquality/ask', '/api/tts', '/api/tts/install'):
                 return self.air_quality(body)
+            if self.path in ('/api/voice/settings', '/api/voice/say', '/api/voice/stop'):
+                return self.voice(body)
             source = body.get('source', 'demo')
             if self.path == '/api/demo-transaction':
                 if source != 'demo' or body['device_id'] != 'demo-android' or not isinstance(body.get('transaction_id'),str):
@@ -645,7 +690,7 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
                 if body['device_id'] != 'fabric':
                     raise ValueError()
                 providers=body.get('providers',['mdns','ssdp','android','freebox','ble'])
-                if not isinstance(providers,list) or not set(providers) <= {'mdns','ssdp','android','freebox','ble'}:
+                if not isinstance(providers,list) or not set(providers) <= {'mdns','ssdp','android','freebox','ble','airgradient_one','shelly_ht_g3'}:
                     raise ValueError()
                 if not self.server.fabric_lock.acquire(blocking=False):
                     return self.reply(409,{'error':'A discovery is already running'})
@@ -764,14 +809,26 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
                 server.home_assistant=ha
             except (ImportError,PermissionError,ValueError,OSError):
                 ha=None
+        ag=getattr(server,'airgradient_one',None)
+        sh=getattr(server,'shelly_ht_g3',None)
         if providers is not None and 'freebox' not in providers:   # never probe the gateway unless asked
-            return {'android':server.android,'freebox':None,'windows':server.windows_bridge,'tuya':tuya,'home_assistant':ha}
+            adapters={'android':server.android,'freebox':None,'windows':server.windows_bridge,'tuya':tuya,'home_assistant':ha}
+            if ag is not None:
+                adapters['airgradient_one']=ag
+            if sh is not None:
+                adapters['shelly_ht_g3']=sh
+            return adapters
         try:
             facts=server.freebox.discover()['devices'][0]['facts']
             session=FreeboxSession(Vault(),facts['api_version'].split('.')[0])
         except (IndexError,KeyError,ValueError):
             pass
-        return {'android':server.android,'freebox':{'public':server.freebox,'session':session},'windows':server.windows_bridge,'tuya':tuya,'home_assistant':ha}
+        adapters={'android':server.android,'freebox':{'public':server.freebox,'session':session},'windows':server.windows_bridge,'tuya':tuya,'home_assistant':ha}
+        if ag is not None:
+            adapters['airgradient_one']=ag
+        if sh is not None:
+            adapters['shelly_ht_g3']=sh
+        return adapters
     server.fabric_adapters = fabric_adapters
     server.windows_bridge = None
     server.freebox_auth = {'state': 'IDLE'}
@@ -813,10 +870,13 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
     server.start_freebox_authorization = start_freebox_authorization
     server.fabric_registry = None
     server.relays = fabric_relay.RelayManager(lambda relay, msg: relay['send'](relay, msg))
-    # Air quality: the AirGradient ONE is read locally on a background thread; alerts are spoken on this PC
-    # (the page plays them) and pushed to paired Companions through the existing signed relay channel.
+    # Air quality: the AirGradient ONE is read locally on a background thread. The OpenBridge process itself
+    # speaks the alerts through the small local player in `src.voice`, so the voice works when the page is closed;
+    # the same alert is pushed to paired Companions through the existing signed relay channel.
     # The polling thread is started by `owner_server` (the normal `openbridge serve`) or on the first page
     # request, so unit tests that build a throwaway server never touch the network.
+    from src.voice import VoicePlayer
+    server.voice = VoicePlayer()
     from src.airquality import AirQualityMonitor
     server.airquality = AirQualityMonitor(on_alert=lambda due: _push_air_alert(server, due))
     from src.runtime.relay_health import RelayLedger

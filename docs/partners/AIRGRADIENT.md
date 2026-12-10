@@ -17,8 +17,10 @@ air quality monitors: open hardware designs, open firmware, and a documented loc
 
 1. **Discovery and local REST readings.** Find the monitor on the local network (it announces itself over mDNS)
    and read its current values from its local API (`/measures/current`), with no cloud account.
-2. **Offline local MQTT.** Native OpenBridge integration over local MQTT alongside the local REST API, running
-   fully offline with no cloud dependency.
+2. **Offline local MQTT.** The monitor also publishes each reading on `airgradient/readings/<serialno>`;
+   OpenBridge discovers that topic and puts the monitor in the device graph read-only, fully offline and
+   with no cloud dependency. Settings stay on the local REST path: MQTT is a reading channel here, never
+   a control channel.
 3. **Air quality on every screen.** Show readings on the TV, the watch, the phone or the ENGO glasses, and as
    buttons or status lines in [custom controls](../CUSTOM_CONTROLS.md).
 4. **Alerts and automations, with consent.** For example a reminder on the watch when CO₂ climbs, or the robot
@@ -40,7 +42,8 @@ air quality monitors: open hardware designs, open firmware, and a documented loc
 | Shipped | Done, 26 Nov 2026 (Thai Post DDP, tracking `LE000174602TH`) |
 | AirGradient ONE I-9PSL-DE (`#I-9PSL-DE_kit`) received and assembled | Done, 10 Dec 2026 (registered on the reference test bench — permanent long-term evaluation loan; SHT40/SGP41 modules absent from parcel) |
 | Local API adapter, `_airgradient._tcp` mDNS, REST & passive UART stress test and evidence record | Done, 10 Dec 2026 (`387/387` REST reqs OK, `20` UART lines, `led_bar_test` + exact Undo, [evidence](../evidence/airgradient-one-10dec.md)) |
-| Live offline MQTT broker run, multi-hour soak and first-milestone report to Altair | In progress / Planned (offline MQTT payload parser verified; Ticket `#1404`) |
+| MQTT discovery and ingest wired (`airgradient/readings/<serialno>` -> device graph, read-only) | Done, 10 Dec 2026 (loopback broker; `tests/fabric/test_mqtt_airgradient.py`) |
+| Live offline MQTT broker run, multi-hour soak and first-milestone report to Altair | In progress / Planned (payload parser and ingest verified, no live broker run yet; Ticket `#1404`) |
 | Entry in the [hardware compatibility report](../HARDWARE_TEST_MATRIX.md) | Done (`airgradient-one-01` recorded in [DEVICE_EVIDENCE.json](../DEVICE_EVIDENCE.json)) |
 
 As for every device, nothing is claimed before it is verified on the real hardware. Example values shown in

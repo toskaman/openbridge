@@ -1,0 +1,36 @@
+AirGradient end-to-end pipelines (SIMULATED) - repository E:\Hackatons\OpenBridge\OpenBridge
+--- P1 device -> graph (test_p1_device_to_graph.py)
+C:\Users\TheBox\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\pytest_asyncio\plugin.py:300: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the "fixture" caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.......                                                                  [100%]
+7 passed in 0.45s
+--- P1 PASS   trace: C:\Users\TheBox\.capy\worktrees\jam_01M9GFGMKQXX7B4F6WQYMSVT31\audit\e2e\logs\p1_device_to_graph.jsonl
+--- P2 device -> spoken alert (test_p2_device_to_spoken_alert.py)
+C:\Users\TheBox\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\pytest_asyncio\plugin.py:300: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the "fixture" caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+..........                                                    [100%]
+10 passed, 11 subtests passed in 16.02s
+--- P2 PASS   trace: C:\Users\TheBox\.capy\worktrees\jam_01M9GFGMKQXX7B4F6WQYMSVT31\audit\e2e\logs\p2_device_to_spoken_alert.jsonl
+--- P3 device -> MQTT -> Home Assistant (test_p3_mqtt_to_home_assistant.py)
+C:\Users\TheBox\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\pytest_asyncio\plugin.py:300: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the "fixture" caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+......                                                                   [100%]
+6 passed in 12.29s
+--- P3 PASS   trace: C:\Users\TheBox\.capy\worktrees\jam_01M9GFGMKQXX7B4F6WQYMSVT31\audit\e2e\logs\p3_mqtt_to_home_assistant.jsonl
+--- P4 HTTP API and UI contract (test_p4_http_api_ui_contract.py)
+C:\Users\TheBox\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\pytest_asyncio\plugin.py:300: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the "fixture" caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.............                                                         [100%]
+13 passed, 3 subtests passed in 1.91s
+--- P4 PASS   trace: C:\Users\TheBox\.capy\worktrees\jam_01M9GFGMKQXX7B4F6WQYMSVT31\audit\e2e\logs\p4_http_ui_contract.jsonl
+
+Summary: 4/4 pipelines passed
+Traces:  C:\Users\TheBox\.capy\worktrees\jam_01M9GFGMKQXX7B4F6WQYMSVT31\audit\e2e\logs

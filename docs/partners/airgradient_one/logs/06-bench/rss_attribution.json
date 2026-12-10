@@ -1,0 +1,128 @@
+{
+  "a_construct_only": {
+    "label": "construct only",
+    "cycles": 1200,
+    "start_rss_mb": 30.58,
+    "samples": [
+      {
+        "cycle": 150,
+        "rss_mb": 33.33
+      },
+      {
+        "cycle": 300,
+        "rss_mb": 34.42
+      },
+      {
+        "cycle": 450,
+        "rss_mb": 34.81
+      },
+      {
+        "cycle": 600,
+        "rss_mb": 35.28
+      },
+      {
+        "cycle": 750,
+        "rss_mb": 34.97
+      },
+      {
+        "cycle": 900,
+        "rss_mb": 35.34
+      },
+      {
+        "cycle": 1050,
+        "rss_mb": 137.97
+      },
+      {
+        "cycle": 1200,
+        "rss_mb": 144.13
+      }
+    ],
+    "growth_mb": 113.55,
+    "growth_mb_per_1000": 94.62,
+    "elapsed_s": 182.03
+  },
+  "b_fresh_transport_poll": {
+    "label": "fresh transport per poll",
+    "cycles": 1200,
+    "start_rss_mb": 143.42,
+    "samples": [
+      {
+        "cycle": 150,
+        "rss_mb": 37.98
+      },
+      {
+        "cycle": 300,
+        "rss_mb": 151.45
+      },
+      {
+        "cycle": 450,
+        "rss_mb": 154.27
+      },
+      {
+        "cycle": 600,
+        "rss_mb": 161.04
+      },
+      {
+        "cycle": 750,
+        "rss_mb": 157.95
+      },
+      {
+        "cycle": 900,
+        "rss_mb": 173.06
+      },
+      {
+        "cycle": 1050,
+        "rss_mb": 174.61
+      },
+      {
+        "cycle": 1200,
+        "rss_mb": 176.98
+      }
+    ],
+    "growth_mb": 33.56,
+    "growth_mb_per_1000": 27.97,
+    "elapsed_s": 165.72
+  },
+  "c_reused_transport_poll": {
+    "label": "reused transport",
+    "cycles": 1200,
+    "start_rss_mb": 177.01,
+    "samples": [
+      {
+        "cycle": 150,
+        "rss_mb": 177.01
+      },
+      {
+        "cycle": 300,
+        "rss_mb": 177.01
+      },
+      {
+        "cycle": 450,
+        "rss_mb": 176.98
+      },
+      {
+        "cycle": 600,
+        "rss_mb": 177.01
+      },
+      {
+        "cycle": 750,
+        "rss_mb": 177.01
+      },
+      {
+        "cycle": 900,
+        "rss_mb": 176.99
+      },
+      {
+        "cycle": 1050,
+        "rss_mb": 177.02
+      },
+      {
+        "cycle": 1200,
+        "rss_mb": 177.02
+      }
+    ],
+    "growth_mb": 0.01,
+    "growth_mb_per_1000": 0.01,
+    "elapsed_s": 4.82
+  }
+}

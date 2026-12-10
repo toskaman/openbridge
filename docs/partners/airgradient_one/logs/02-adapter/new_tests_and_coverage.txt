@@ -1,0 +1,33 @@
+$ python -m pytest <audit>/tests/ -q
+............................................................. [ 66%]
+...............................         [100%]
+92 passed, 116 subtests passed in 27.88s
+
+$ python -m coverage run --branch --include='*/src/adapters/airgradient_one.py' --data-file=.auditcov_n/data -m pytest <audit>/tests/ -q -p no:cacheprovider
+...............................         [100%]
+92 passed, 116 subtests passed in 26.34s
+
+$ python -m coverage report --data-file=.auditcov_n/data -m
+Name                              Stmts   Miss Branch BrPart  Cover   Missing
+-----------------------------------------------------------------------------
+src\adapters\airgradient_one.py     269      0    134      1    99%   154->135
+-----------------------------------------------------------------------------
+TOTAL                               269      0    134      1    99%
+
+$ python -m coverage json (summary for airgradient_one.py)
+{
+  "covered_lines": 269,
+  "num_statements": 269,
+  "percent_covered": 99.75186104218362,
+  "percent_covered_display": "99",
+  "missing_lines": 0,
+  "excluded_lines": 0,
+  "percent_statements_covered": 100.0,
+  "percent_statements_covered_display": "100",
+  "num_branches": 134,
+  "num_partial_branches": 1,
+  "covered_branches": 133,
+  "missing_branches": 1,
+  "percent_branches_covered": 99.25373134328358,
+  "percent_branches_covered_display": "99"
+}

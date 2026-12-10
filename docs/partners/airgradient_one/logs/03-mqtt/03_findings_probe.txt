@@ -1,0 +1,63 @@
+== MQTT-01 $SYS exclusion (MQTT-4.7.2-1) ==
+filter_match('#', '$SYS/broker/uptime')                    True
+filter_match('+/monitor', '$SYS/monitor')                  True
+filter_match('$SYS/#', '$SYS/broker')                      True
+
+== MQTT-02 subscribe() filter validation (MQTT-4.7.1-2/3) ==
+'a/b#'                                                     ACCEPTED
+'a/+b'                                                     ACCEPTED
+'a\x00b'                                                   ACCEPTED
+'a/#/b'                                                    refused: bad subscribe filter 'a/#/b'
+''                                                         refused: bad subscribe filter ''
+
+== MQTT-03 five-byte remaining length on the wire ==
+poll() after malformed 5-byte RL                           []
+buffer left behind (bytes)                                 30ffffffff7f
+second poll()                                              MqttError: broker closed the connection
+
+== MQTT-04 stale read buffer reused as the next CONNACK ==
+connect() against a broker that sends no CONNACK           returned True in 0.000s
+
+== MQTT-05 remaining length spanning reads: 2-byte OK, 4-byte fails ==
+2-byte RL, byte-at-a-time                                  1 message(s)
+4-byte RL, byte-at-a-time                                  MqttError: bad remaining length
+_decode_remaining(ffffff7f) in one buffer                  (268435455, 4)
+
+== MQTT-06 poll() return list dropped when the peer closes mid-poll ==
+poll() when broker closes after a PUBLISH                  MqttError: broker closed the connection
+message survived in cache                                  (b'hello', 17920.3053621)
+
+== MQTT-07 AirGradient payload coverage of the documented schema ==
+documented fields in payload                               29
+fields kept by parse_mqtt_payload                          16
+dropped                                                    bootCount, noxRaw, pm003Count, pm005Count, pm01Count, pm01Standard, pm02Count, pm02Standard, pm10Count, pm10Standard, pm50Count, serialno, tvocRaw
+serialno in output                                         False
+
+== MQTT-08 topic contract has no parser ==
+[n for n in dir(mqtt) if callable and "topic" in n]        ['_check_topic']
+filter_match('airgradient/readings/+', 'airgradient/readings/') True
+filter_match('airgradient/readings/+', 'airgradient/readings/a/b') False
+
+== MQTT-09 mqttBrokerUrl policy ==
+POLICY[('mqttBrokerUrl', '*')]                             MQTT broker configuration is never changed by OpenBridge.
+'mqttBrokerUrl' in WRITABLE                                False
+WRITABLE keys                                              ['displayBrightness', 'ledBarBrightness', 'ledBarMode', 'pmStandard', 'temperatureUnit']
+
+== MQTT-10 no consumer subscribes to airgradient/readings/# ==
+mqtt.PATTERNS                                              ('tele/+/STATE', 'shellies/+/relay/+', 'zigbee2mqtt/+')
+discover() on a broker publishing only AirGradient topics  []
+filters discover() subscribed                              ['tele/+/STATE', 'shellies/+/relay/+', 'zigbee2mqtt/+']
+
+== MQTT-11 emulator double accepts arbitrary config keys ==
+emulator history after emu.write(mqttBrokerUrl)            [('write', 'mqttBrokerUrl', 'mqtt://attacker.example:1883')]
+config now holds the broker url                            mqtt://attacker.example:1883
+
+== MQTT-12 _puback never pruned ==
+_puback entries kept after 1000 publishes                  1000
+publish() pops the entry after PUBACK                      False
+
+== MQTT-11b CONNECT password without username ==
+CONNECT flags for password-without-username                0x42 (username flag 0, password flag 1)
+
+== MQTT-13 CONNACK reserved bits ==
+decode_connack([0x7f, 0x00]) with reserved bits set        0

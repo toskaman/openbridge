@@ -10,7 +10,7 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Self
 from unittest.mock import patch
 
 from src.adapters.esphome_light import EsphomeLight
@@ -405,7 +405,7 @@ class TestCrowPanelBridge(unittest.TestCase):
             mock_thread.join(timeout=2)
 
     def _run_h2_probe(self, handler: type[_MockH2ESPHomeHandler], settle_s: float) -> tuple[dict[str, Any], float, type[_MockH2ESPHomeHandler]]:
-        handler.events.clear()
+        handler.events = []
         handler.online = False
         handler.firmware = ""
         handler.press_at = 0.0
@@ -435,32 +435,101 @@ class TestCrowPanelBridge(unittest.TestCase):
         self.assertEqual(probed.get("firmware"), "h2-zigbee-ncp-1.4.2")
         self.assertGreaterEqual(elapsed, 0.2)
         self.assertLess(elapsed, 0.9, "probe must return when the delayed sensors publish, not after a fixed wait")
-        self.assertGreaterEqual(sum(1 for event in handler.events if event[0] == "GET"), 4)
+        reads = sum(1 for event in handler.events if event[0] == "GET")
+        self.assertGreaterEqual(reads, 4)
+        # One online GET per poll plus one read pair: the firmware is not fetched on every attempt.
+        self.assertLessEqual(reads, 6, handler.events)
 
-    def test_probe_waits_for_delayed_firmware_after_online(self) -> None:
-        class _FirmwareDelayedH2Handler(_MockH2ESPHomeHandler):
+    def test_probe_stops_when_online_arrives_before_firmware(self) -> None:
+        class _FirmwareLateH2Handler(_MockH2ESPHomeHandler):
             online_delay = 0.0
-            firmware_delay = 0.25
+            firmware_delay = 5.0
 
-        probed, elapsed, handler = self._run_h2_probe(_FirmwareDelayedH2Handler, 1.0)
+        probed, elapsed, handler = self._run_h2_probe(_FirmwareLateH2Handler, 1.0)
         self.assertTrue(probed.get("ok"), probed)
+        self.assertTrue(probed.get("probed"))
         self.assertTrue(probed.get("online"), probed)
-        self.assertEqual(probed.get("firmware"), "h2-zigbee-ncp-1.4.2")
-        self.assertGreaterEqual(elapsed, 0.25)
-        self.assertLess(elapsed, 0.9)
-        self.assertGreaterEqual(sum(1 for event in handler.events if event[0] == "GET"), 4)
+        self.assertEqual(probed.get("firmware"), "")
+        self.assertLess(elapsed, 0.3, "online is the readiness signal: do not burn the settle window")
+        self.assertLessEqual(sum(1 for event in handler.events if event[0] == "GET"), 3, handler.events)
 
     def test_probe_stops_at_settle_limit_when_sensors_do_not_publish(self) -> None:
         class _NoPublishH2Handler(_MockH2ESPHomeHandler):
             online_delay = 5.0
             firmware_delay = 5.0
 
-        probed, elapsed, _handler = self._run_h2_probe(_NoPublishH2Handler, 0.2)
+        probed, elapsed, handler = self._run_h2_probe(_NoPublishH2Handler, 0.2)
         self.assertTrue(probed.get("ok"), probed)
+        self.assertTrue(probed.get("probed"), probed)
         self.assertFalse(probed.get("online"), probed)
         self.assertEqual(probed.get("firmware"), "")
         self.assertGreaterEqual(elapsed, 0.1)
         self.assertLess(elapsed, 0.8, "settle_s must bound the poll")
+        # A regression that loops until the sensor answers must not pass: the read count is bounded too.
+        reads = sum(1 for event in handler.events if event[0] == "GET")
+        self.assertLessEqual(reads, 6, handler.events)
+
+    def test_probe_zero_settle_reads_the_pair_once(self) -> None:
+        class _OfflineH2Handler(_MockH2ESPHomeHandler):
+            online_delay = 5.0
+            firmware_delay = 5.0
+
+        for settle_s in (0.0, -1.0):
+            with self.subTest(settle_s=settle_s):
+                probed, elapsed, handler = self._run_h2_probe(_OfflineH2Handler, settle_s)
+                self.assertTrue(probed.get("ok"), probed)
+                self.assertTrue(probed.get("probed"), probed)
+                self.assertFalse(probed.get("online"))
+                self.assertEqual(
+                    handler.events,
+                    [
+                        ("POST", "/button/Probe%20ESP32-H2/press"),
+                        ("GET", "/binary_sensor/ESP32-H2%20Online"),
+                        ("GET", "/text_sensor/ESP32-H2%20Firmware"),
+                    ],
+                )
+                self.assertLess(elapsed, 2.0)
+
+    def test_probe_waits_at_most_five_seconds(self) -> None:
+        now = [0.0]
+
+        def fake_monotonic() -> float:
+            return now[0]
+
+        def fake_sleep(seconds: float) -> None:
+            now[0] += seconds
+
+        requests: list[str] = []
+
+        class _OkResponse:
+            status = 200
+
+            def __enter__(self) -> Self:
+                return self
+
+            def __exit__(self, *exc: object) -> bool:
+                return False
+
+            def read(self, limit: int = -1) -> bytes:
+                return b"{}"
+
+        def fake_urlopen(req: Any, timeout: float | None = None) -> _OkResponse:
+            requests.append(str(getattr(req, "full_url", req)))
+            return _OkResponse()
+
+        offline = {"ok": True, "ip": "192.168.1.50", "online": False, "firmware": "", "online_state": "OFF"}
+        with patch.object(crowpanel_bridge.time, "monotonic", fake_monotonic), \
+                patch.object(crowpanel_bridge.time, "sleep", fake_sleep), \
+                patch.object(crowpanel_bridge.urllib.request, "urlopen", fake_urlopen), \
+                patch.object(crowpanel_bridge, "read_crowpanel_h2", return_value=dict(offline)):
+            probed = crowpanel_bridge.probe_crowpanel_h2("192.168.1.50", settle_s=60.0)
+
+        self.assertTrue(probed.get("probed"), probed)
+        self.assertFalse(probed.get("online"), probed)
+        self.assertLessEqual(now[0], 5.05, "a settle_s above the cap must not wait longer than 5 seconds")
+        self.assertGreaterEqual(now[0], 4.9)
+        # 5 s at a 0.25 s pause: at most 21 requests (button press + 20 online reads), plus slack.
+        self.assertLessEqual(len(requests), 24, requests)
 
     def test_h2_http_endpoints_and_hub_budget(self) -> None:
         st_unauth_get, _, _ = self._request("GET", "/crowpanel/h2")

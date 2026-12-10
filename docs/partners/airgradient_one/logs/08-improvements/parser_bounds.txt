@@ -1,0 +1,14 @@
+$ cd /e/Hackatons/OpenBridge/OpenBridge && PYTHONPATH=. python - <<'EOF'
+from src.adapters.airgradient_one import parse_measures, ALLOWED_PATHS
+for c in [{'pm02':65535},{'pm02':999999},{'rco2':65535},{'pm02':-1},{'rco2':0},{'firmware':'3.3.9<script>'}]: print(c,'->',parse_measures(c))
+print('ALLOWED_PATHS', ALLOWED_PATHS)
+EOF
+
+--- captured output ---
+{'pm02': 65535} -> {'pm02': 65535}
+{'pm02': 999999} -> {'pm02': 999999}
+{'rco2': 65535} -> {'rco2': 65535}
+{'pm02': -1} -> {}
+{'rco2': 0} -> {'rco2': 0}
+{'firmware': '3.3.9<script>'} -> {'firmware': '3.3.9<script>'}
+ALLOWED_PATHS ('/measures/current', '/config')

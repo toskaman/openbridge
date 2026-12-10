@@ -1,0 +1,64 @@
+{
+  "mode": "SIMULATED loopback emulator, zero interval",
+  "cycles": 1800,
+  "requests": 3660,
+  "errors": 0,
+  "elapsed_s": 14.418,
+  "cycles_per_s": 124.8,
+  "equivalent_hours_at_30s_poll": 15.0,
+  "latency_ms": {
+    "p50": 1.985,
+    "p95": 26.694,
+    "max": 40.198,
+    "first100_p50": 2.083,
+    "last100_p50": 2.016,
+    "drift_pct": -3.2
+  },
+  "samples": [
+    {
+      "cycle": 0,
+      "rss_mb": 114.43,
+      "handles": 274,
+      "threads": 2
+    },
+    {
+      "cycle": 450,
+      "rss_mb": 114.71,
+      "handles": 274,
+      "threads": 2
+    },
+    {
+      "cycle": 900,
+      "rss_mb": 114.71,
+      "handles": 274,
+      "threads": 2
+    },
+    {
+      "cycle": 1350,
+      "rss_mb": 114.76,
+      "handles": 274,
+      "threads": 2
+    },
+    {
+      "cycle": 1800,
+      "rss_mb": 114.81,
+      "handles": 274,
+      "threads": 2
+    },
+    {
+      "cycle": 1800,
+      "rss_mb": 114.79,
+      "handles": 274,
+      "threads": 2
+    }
+  ],
+  "rss_growth_mb": 0.36,
+  "handle_growth": 0,
+  "thread_growth": 0,
+  "boot_counters_seen": [
+    42
+  ],
+  "facts_identical_start_to_end": true,
+  "emulator_history_len": 0,
+  "say": "3.1.4"
+}

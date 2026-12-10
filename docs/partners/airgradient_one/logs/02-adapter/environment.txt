@@ -1,0 +1,16 @@
+$ git -C /e/Hackatons/OpenBridge/OpenBridge rev-parse HEAD
+153432cfc7a0571463e749a6bdb64f670415c954
+
+NOTE: HEAD moved 180c975366fb4fd455040ba45a82c775847ab527 -> 153432cfc7a0571463e749a6bdb64f670415c954 during the audit.
+src/adapters/airgradient_one.py blob 0eb4b82bb414816753b5d60b57def6606ec8752a is identical at both SHAs.
+
+$ git status --porcelain | wc -l
+67
+(uncommitted changes present)
+
+$ python --version
+Python 3.14.4
+$ python -m coverage --version
+Coverage.py, version 7.18.0 with C extension
+$ python -m pytest --version
+pytest 9.2.0

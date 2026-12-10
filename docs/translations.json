@@ -185,6 +185,10 @@
       "fr": "docs/MQTT.fr.md"
     },
     {
+      "en": "docs/partners/shelly_ht_g3/README.md",
+      "fr": "docs/partners/shelly_ht_g3/README.fr.md"
+    },
+    {
       "en": "docs/OFFLINE_DEMO.md",
       "fr": "docs/OFFLINE_DEMO.fr.md"
     },

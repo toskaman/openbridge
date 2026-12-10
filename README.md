@@ -122,9 +122,9 @@ Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/READ
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-10 20:22` **Air quality: the local AirGradient MQTT reading now feeds the graph, and the host guard is strict.** The AirGradient ONE's local MQTT topic is read-only and its serial stays hashed; the host guard now refuses unspecified, broadcast, link-local and multicast addresses. [Guide](docs/partners/AIRGRADIENT.md) · [Tests](tests/fabric/test_mqtt_airgradient.py)
 - `2026-12-10 20:03` **Air quality: more familiar room complaints are understood.** “L'air est confiné”, “Ça manque d'air”, “Does it smell damp?” and “The room needs air” now get the ventilation answer: the sensor does not measure smells or how the room feels, and the answer gives the measured level and says to air. Damp, musty and no-air wording no longer gets “nothing to do” or an all-clear. The shared corpus grows to 100 French and English phrasings. [Guide](docs/AIR_QUALITY.md) · [Tests](tests/unit/test_airquality_qa.py)
 - `2026-12-10 19:52` **Air quality: a gas smell gets a safety answer.** “Ça sent le gaz” and “I smell gas” now say to leave the room, not touch switches or flames, and call the emergency services from outside; the answer says plainly that the sensor does not measure gas. The shared corpus grows to 96 French and English phrasings. [Guide](docs/AIR_QUALITY.md) · [Tests](tests/unit/test_airquality_qa.py)
-- `2026-12-10 18:10` **Air quality: familiar room complaints are understood.** “Ça sent le renfermé”, “On étouffe ici” and “Is the room stuffy?” now get a ventilation answer: it says the sensor does not measure smells, gives the measured level and says to air the room; cigarette-smoke wording goes to the particle answer, with a caveat when the sensor sees nothing. The shared corpus grows to 88 French and English phrasings. [Guide](docs/AIR_QUALITY.md) · [Tests](tests/unit/test_airquality_qa.py)
 
 
 

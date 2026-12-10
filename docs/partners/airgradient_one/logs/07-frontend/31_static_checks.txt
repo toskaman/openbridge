@@ -1,0 +1,24 @@
+# static checks, 2026-12-10T17:37:15Z
+
+$ ls package.json
+ls: cannot access 'package.json': No such file or directory
+
+$ grep -rl 'node:test' --include=*.js --include=*.mjs --include=*.cjs src/ | grep -v node_modules
+(no output = no JS tests in the tree)
+
+$ ls src/ui/i18n/
+fr.json
+
+$ grep -c 'aria-live' src/ui/index.html src/ui/airquality.js
+src/ui/index.html:9
+src/ui/airquality.js:2
+
+$ grep -n 'replaceChildren' src/ui/airquality.js
+154:    host.replaceChildren(voiceBar(), banner, stats, askPanel(), h('div', { class: 'air-grid' }, voiceCard, deviceCard), thresholdCard);
+402:      banner.replaceChildren(h('strong', { text: title }), h('span', { text: sub }));
+412:      stats.replaceChildren(
+435:        body.replaceChildren(h('tr', {}, h('td', { colspan: '3', text: lang() === 'en'
+446:    body.replaceChildren(...examples.map(e => h('tr', {},
+
+$ grep -n 'enabled' src/ui/airquality.js   # config.enabled is never read
+53:  function enabled() { return !!(state.voice && state.voice.enabled); }

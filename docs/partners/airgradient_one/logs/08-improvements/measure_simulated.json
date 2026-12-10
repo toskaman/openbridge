@@ -1,0 +1,205 @@
+{
+  "simulated_loopback": true,
+  "python": "3.14.4",
+  "wire": {
+    "requests": 25,
+    "tcp_connections": 25,
+    "connections_per_request": 1.0,
+    "request_head_bytes_per_poll": 98.0,
+    "response_head_bytes_per_poll": 72.0,
+    "response_body_bytes_per_poll": 292.0,
+    "bytes_on_wire_per_poll": 462.0
+  },
+  "payload": {
+    "measures_current_json_bytes": 292,
+    "measures_current_keys": 17,
+    "config_json_bytes": 219,
+    "config_keys": 9,
+    "parse_measures_output_keys": 16,
+    "full_document_bytes": 292
+  },
+  "requests_per_hour": [
+    {
+      "poll_s": 15,
+      "device_reads_per_hour": 240
+    },
+    {
+      "poll_s": 30,
+      "device_reads_per_hour": 120
+    },
+    {
+      "poll_s": 60,
+      "device_reads_per_hour": 60
+    }
+  ],
+  "write_amplification": {
+    "set_verified": true,
+    "undo_exact": true,
+    "defer_reads": 3,
+    "settle_s": 0.8,
+    "poll_interval_s": 0.05,
+    "max_config_reads_per_settle": 18,
+    "requests_for_one_setting_change": {
+      "GET /config": 10,
+      "PUT /config": 2
+    },
+    "total_requests_for_set_and_undo": 12
+  },
+  "alert_flapping": {
+    "poll_s": 15,
+    "minutes": 60,
+    "repeat_s": 300,
+    "spoken_events": 30,
+    "events": [
+      [
+        15,
+        "co2",
+        "warning",
+        1584.9
+      ],
+      [
+        135,
+        "co2",
+        "warning",
+        1584.9
+      ],
+      [
+        255,
+        "co2",
+        "warning",
+        1584.9
+      ],
+      [
+        375,
+        "co2",
+        "warning",
+        1584.9
+      ],
+      [
+        495,
+        "co2",
+        "warning",
+        1584.9
+      ],
+      [
+        615,
+        "co2",
+        "warning",
+        1584.9
+      ],
+      [
+        735,
+        "co2",
+        "warning",
+        1584.9
+      ],
+      [
+        855,
+        "co2",
+        "warning",
+        1584.9
+      ],
+      [
+        975,
+        "co2",
+        "warning",
+        1584.9
+      ],
+      [
+        1095,
+        "co2",
+        "warning",
+        1584.9
+      ],
+      [
+        1215,
+        "co2",
+        "warning",
+        1584.9
+      ],
+      [
+        1335,
+        "co2",
+        "warning",
+        1584.9
+      ],
+      [
+        1455,
+        "co2",
+        "warning",
+        1584.9
+      ],
+      [
+        1575,
+        "co2",
+        "warning",
+        1584.9
+      ],
+      [
+        1695,
+        "co2",
+        "warning",
+        1584.9
+      ],
+      [
+        1815,
+        "co2",
+        "warning",
+        1584.9
+      ],
+      [
+        1935,
+        "co2",
+        "warning",
+        1584.9
+      ],
+      [
+        2040,
+        "co2",
+        "warning",
+        1500.0
+      ],
+      [
+        2175,
+        "co2",
+        "warning",
+        1584.9
+      ],
+      [
+        2280,
+        "co2",
+        "warning",
+        1500.0
+      ]
+    ]
+  },
+  "hysteresis": {
+    "co2_threshold_ppm": 1500.0,
+    "co2_release_ppm": 1425.0,
+    "co2_band_ppm": 75.0,
+    "co2_band_pct_of_threshold": 5.0,
+    "co2_danger_release_ppm": 1710.0,
+    "pm25_release_ugm3": 475.0,
+    "pm25_band_ugm3": 25.0,
+    "probe_still_held": {
+      "held_at_1425.0": false,
+      "held_at_1425.1": true,
+      "held_at_1400.0": false
+    }
+  },
+  "mdns_identity": {
+    "device_txt_identifiers": [
+      "mdns_host"
+    ],
+    "device_txt_observation_keys": [
+      "mdns_services"
+    ],
+    "device_txt_label": "I-9PSL",
+    "device_txt_capability_status": [
+      "IMPLEMENTED_UNVERIFIED"
+    ],
+    "discovery_key_with_txt_serialno": "airgradient_serial:cb6772d48fbe2f7abb089fcd",
+    "ingest_key_with_raw_serial": "airgradient_serial:75e4f58cba02731568ff79b5",
+    "keys_equal_when_case_differs": false
+  }
+}

@@ -28,7 +28,7 @@ section{padding:120px 0}
 .nav .wrap{display:flex;align-items:center;gap:28px;height:68px}
 .brand{display:flex;align-items:center;gap:10px;font:700 1.2rem var(--display);color:var(--text);text-decoration:none;letter-spacing:-.02em}
 .orb{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#b9fff4 35%,var(--teal) 75%,#7c3aed);box-shadow:0 0 18px rgba(45,212,191,.55)}
-.brand .mark{color:var(--teal);flex:none}
+.brand .mark{width:26px;height:26px;color:var(--teal);flex:none;display:block}
 .nav ul{display:flex;gap:26px;list-style:none;margin:0 0 0 auto;padding:0}
 .nav ul a{color:var(--muted);text-decoration:none;font-size:.95rem}
 .nav ul a:hover{color:var(--text)}
@@ -286,6 +286,8 @@ footer a:hover{color:var(--text)}
 .page-head .lede{margin-top:20px}
 .sim-label{display:inline-flex;gap:10px;align-items:flex-start;margin-top:26px;padding:12px 16px;border:1px solid rgba(250,204,21,.45);background:rgba(250,204,21,.07);border-radius:12px;color:#fde68a;font-size:.95rem;max-width:70ch}
 .sim-label svg{flex:none;margin-top:3px}
+/* One shared SIMULATED badge, same shape and colour as the app (.tag.sim). */
+.tag-sim{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 9px;font:600 11px var(--body);letter-spacing:.08em;text-transform:uppercase;color:#c4b5fd;background:rgba(139,92,246,.14);border:1px solid rgba(139,92,246,.35);white-space:nowrap}
 .crumbs{margin-top:34px;display:flex;gap:12px;flex-wrap:wrap}
 
 /* ---------- try (simulation) ---------- */

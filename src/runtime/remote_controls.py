@@ -254,23 +254,64 @@ class RemoteControls:
             raise RemoteControlError(400, f'"{label}": only switches and sliders keep a state')
         return d, kind in ('toggle', 'slider')
 
+    @staticmethod
+    def _valid_control_id(cid):
+        return (isinstance(cid, str) and 4 <= len(cid) <= 40
+                and all('a' <= ch <= 'z' or '0' <= ch <= '9' or ch == '-' for ch in cid))
+
+    def _check_display(self, d, v3):
+        """One read-only display widget (status or label) for set_controls."""
+        allowed = frozenset({'control_id', 'kind', 'label', 'value', 'source'} | set(LOOK_KEYS))
+        if not isinstance(d, dict) or set(d) - allowed:
+            raise RemoteControlError(400, 'Each display item is {control_id?, kind, label, value?, source?, page?, section?, icon?, color?, size?}')
+        kind = d.get('kind', 'status')
+        if kind not in ('status', 'label'):
+            raise RemoteControlError(400, f'Unknown display widget kind {kind!r}')
+        label = d.get('label')
+        if not isinstance(label, str) or not 0 < len(label) <= 40:
+            raise RemoteControlError(400, 'Display label must be 1-40 characters')
+        cid = d.get('control_id')
+        if cid is not None and not self._valid_control_id(cid):
+            raise RemoteControlError(400, f'"{label}": control_id must match [a-z0-9-]{{4,40}}')
+        max_len = min(40, getattr(fabric_relay, 'MAX_STATUS_TEXT', 40))
+        raw_val = d.get('value')
+        if raw_val is not None:
+            if not isinstance(raw_val, str) or len(raw_val) > max_len:
+                raise RemoteControlError(400, f'"{label}": display value must be a string of at most {max_len} characters')
+        value = (raw_val if raw_val is not None else '') if kind == 'status' else None
+        source = d.get('source')
+        if source is not None and (not isinstance(source, str) or not 0 < len(source) <= 64):
+            raise RemoteControlError(400, f'"{label}": invalid display source')
+        look = {k: d[k] for k in LOOK_KEYS if d.get(k) is not None}
+        for k in ('page', 'section'):
+            if k in look and not (isinstance(look[k], str) and 0 < len(look[k]) <= fabric_relay.MAX_SECTION):
+                raise RemoteControlError(400, f'"{label}": page and section names are 1-{fabric_relay.MAX_SECTION} characters')
+        if look.get('icon', 'power') not in fabric_relay.CONTROL_ICONS or look.get('color', 'cyan') not in fabric_relay.CONTROL_COLORS \
+                or look.get('size', 'normal') not in fabric_relay.CONTROL_SIZES:
+            raise RemoteControlError(400, f'"{label}": unknown icon, color or size')
+        return {'control_id': cid, 'kind': kind, 'label': label, 'value': value,
+                'source': source, 'look': (look if v3 else {})}
+
     def set_controls(self, body):
         """Owner path: typed controls on a paired Companion.
 
-        body: {relay_id, controls, consent: true[, layout: {columns: 1-3}]}. Each control is
+        body: {relay_id, controls, consent: true[, layout: {columns: 1-3}][, display: [...]]}. Each control is
         {label, skill_id, target?, params} plus, for layout v3 Companions, kind (button, confirm, toggle, slider),
         look (section, icon, color, size), a slider range on one integer param, or a switch's "off" action.
         A Companion without layout v3 still gets plain buttons: look fields and sections are dropped; switches,
         sliders and more than 12 controls are refused with a request to update the Companion."""
         if self.closed:
             raise RemoteControlError(503, 'Remote controls are shut down')
-        if not isinstance(body, dict) or set(body) - {'relay_id', 'controls', 'consent', 'layout'} or body.get('consent') is not True:
+        if not isinstance(body, dict) or set(body) - {'relay_id', 'controls', 'consent', 'layout', 'display'} or body.get('consent') is not True:
             raise RemoteControlError(400, 'relay_id, controls and consent: true are required')
         rid = body.get('relay_id')
         relay = self._relay(rid)
         items = body.get('controls')
         if not isinstance(items, list) or len(items) > fabric_relay.MAX_CONTROLS_V3:
             raise RemoteControlError(400, f'At most {fabric_relay.MAX_CONTROLS_V3} controls')
+        display_raw = body.get('display')
+        if display_raw is not None and (not isinstance(display_raw, list) or len(display_raw) > fabric_relay.MAX_CONTROLS_V3):
+            raise RemoteControlError(400, f'At most {fabric_relay.MAX_CONTROLS_V3} display widgets')
         layout = body.get('layout')
         if layout is not None and (not isinstance(layout, dict) or set(layout) - {'columns', 'theme'} or not (
                 isinstance(layout.get('columns', 1), int) and not isinstance(layout.get('columns', 1), bool)
@@ -282,10 +323,16 @@ class RemoteControls:
             except fabric_relay.RelayError as e:
                 raise RemoteControlError(400, str(e)) from None
         defs = [self._check_control(c) for c in items]
-        if len({d['look'].get('page') for d, _ in defs}) > fabric_relay.MAX_PAGES:
+        display_defs = [self._check_display(d, True) for d in (display_raw or ())]
+        total = len(defs) + len(display_defs)
+        if total > fabric_relay.MAX_CONTROLS_V3:
+            raise RemoteControlError(400, f'At most {fabric_relay.MAX_CONTROLS_V3} controls')
+        pages = {d['look'].get('page') for d, _ in defs} | {d['look'].get('page') for d in display_defs}
+        if len(pages) > fabric_relay.MAX_PAGES:
             raise RemoteControlError(400, f'At most {fabric_relay.MAX_PAGES} pages')
-        wants_v3 = any(v3 for _, v3 in defs) or len(defs) > fabric_relay.MAX_CONTROLS
-        v3 = self.supports_v3(rid) if (wants_v3 or layout or any(d['look'] for d, _ in defs)) else False
+        wants_v3 = any(v3 for _, v3 in defs) or total > fabric_relay.MAX_CONTROLS
+        has_look = any(d['look'] for d, _ in defs) or any(d['look'] for d in display_defs)
+        v3 = self.supports_v3(rid) if (wants_v3 or layout or has_look) else False
         if wants_v3 and not v3:
             raise RemoteControlError(409, 'Switches, sliders and more than 12 buttons need the current OpenBridge '
                                           'Companion on this screen; update it, then send again')
@@ -301,7 +348,17 @@ class RemoteControls:
                                                 d.get('slider'), d.get('off')], sort_keys=True).encode()).hexdigest()[:10]
             cid = f'ctl-{digest}-g{gen}'                 # a re-grant of the same definition gets a new id
             out[cid] = dict(d, generation=gen, key_fp=fp)
-        return self._install(rid, gen, fp, out, v3_layout=(dict(layout or {}) if v3 else None))
+        shown = {}
+        for idx, d in enumerate(display_defs):
+            cid = d['control_id']
+            if not cid:
+                digest = hashlib.sha256(json.dumps([rid, idx, d['kind'], d['label'], d.get('source')], sort_keys=True).encode()).hexdigest()[:10]
+                cid = f'ui-{digest}-g{gen}'
+            if cid in out or cid in shown:
+                raise RemoteControlError(400, f'Duplicate control_id {cid!r}')
+            shown[cid] = {'kind': d['kind'], 'label': d['label'], 'value': d['value'],
+                          'source': d['source'], 'look': (dict(d['look']) if v3 else {})}
+        return self._install(rid, gen, fp, out, shown=(shown or None), v3_layout=(dict(layout or {}) if v3 else None))
 
     def set_manifest_controls(self, rid, specs, revision=None, display=()):
         """V4: controls bound to owner-approved Meta manifests (validated UIViewPlan). Owner path only.
@@ -397,8 +454,10 @@ class RemoteControls:
             items.append(c)
         for k, v in (shown or {}).items():
             c = {'control_id': k, 'label': v['label'], 'kind': v['kind']}
-            if v['value'] is not None:
+            if v.get('value') is not None:
                 c['value'] = v['value']
+            if v3_layout is not None and v.get('look'):
+                c.update(v['look'])
             items.append(c)
         return items
 
@@ -451,6 +510,41 @@ class RemoteControls:
         self._ex().emit('remote_controls', relay_id=rid, count=len(out), generation=gen)
         self._ensure_thread()
         return self.state()
+
+    def update_display(self, rid, values):
+        """Update existing status widgets in place via update_status without clearing pending presses."""
+        if self.closed:
+            raise RemoteControlError(503, 'Remote controls are shut down')
+        self._relay(rid)
+        if not isinstance(values, dict) or not 1 <= len(values) <= fabric_relay.MAX_CONTROLS_V3:
+            raise RemoteControlError(400, f'values must map 1-{fabric_relay.MAX_CONTROLS_V3} status ids to strings')
+        max_len = min(40, getattr(fabric_relay, 'MAX_STATUS_TEXT', 40))
+        updates = {}
+        for cid, raw in values.items():
+            if not self._valid_control_id(cid):
+                raise RemoteControlError(400, f'Invalid control_id {cid!r}')
+            if not isinstance(raw, str):
+                raise RemoteControlError(400, f'Status value for {cid!r} must be a string')
+            updates[cid] = raw.replace('\r', ' ').replace('\n', ' ')[:max_len]
+        with self._grant_send_lock:
+            with self._lock:
+                if self.closed:
+                    raise RemoteControlError(503, 'Remote controls are shut down')
+                lay = self.layouts.get(rid)
+                display = (lay or {}).get('display') or {}
+                for cid in updates:
+                    w = display.get(cid)
+                    if w is None or w.get('kind') != 'status':
+                        raise RemoteControlError(409, f'Unknown status widget {cid!r}')
+            self._send(rid, 'update_status', {'values': updates})
+            with self._lock:
+                lay = self.layouts.get(rid)
+                if lay and not self.closed:
+                    display = lay.get('display') or {}
+                    for cid, val in updates.items():
+                        if cid in display and display[cid].get('kind') == 'status':
+                            display[cid]['value'] = val
+        return dict(updates)
 
     def repush(self, rid):
         """§8: re-send the current controls with the SAME ids after a reconnect.
@@ -803,26 +897,31 @@ class RemoteControls:
         # completed action into "Not confirmed" on the phone.
         if origin == 'press' and not self.closed:
             self._report_result(rid, req['request_id'], outcome, text)
-        self._update_status(rid, req['control_id'], outcome, now, status_text=entry.get('engo_status'))
+        engo_status = entry.get('engo_status')
+        self._update_status(rid, req['control_id'], outcome, now,
+                            status_text=engo_status or entry.get('status_text'),
+                            engo=bool(engo_status))
         ev = {k: v for k, v in entry.items() if k not in ('at', 'touch', 'seq')}
         self._ex().emit('remote_request', device_seq=entry['seq'], **ev)
         return entry
 
-    def _update_status(self, rid, cid, outcome, now, status_text=None):
+    def _update_status(self, rid, cid, outcome, now, status_text=None, engo=None):
         """Status widgets show the last outcome of their source control. Sent as update_status, which never resets
         pending device requests (a full set_controls would)."""
+        match_engo = bool(status_text) if engo is None else bool(engo and status_text)
+        max_len = min(40, getattr(fabric_relay, 'MAX_STATUS_TEXT', 40))
         with self._lock:
             l = self.layouts.get(rid)
             display = (l or {}).get('display', {})
             targets = [k for k, v in display.items()
-                       if v['kind'] == 'status' and (v['source'] == cid or (status_text and k.startswith('ui-engo-')))]
+                       if v['kind'] == 'status' and (v.get('source') == cid or (match_engo and k.startswith('ui-engo-')))]
             if not targets:
                 return
             if status_text:
-                value = str(status_text)[:fabric_relay.MAX_STATUS_TEXT]
+                value = str(status_text)[:max_len]
             else:
                 word = {'VERIFIED': 'done, verified', 'EXECUTED': 'done', 'REVOKED': 'not authorized'}.get(outcome, outcome.lower().replace('_', ' '))
-                value = (word + ' ' + time.strftime('%H:%M', time.localtime(now)))[:fabric_relay.MAX_STATUS_TEXT]
+                value = (word + ' ' + time.strftime('%H:%M', time.localtime(now)))[:max_len]
             for k in targets:
                 l['display'][k]['value'] = value
         if not self.closed:
@@ -870,6 +969,8 @@ class RemoteControls:
             res_dict = rc.get('result') if isinstance(rc.get('result'), dict) else {}
             if grant['skill_id'] == 'engo_control' and res_dict.get('status'):
                 entry['engo_status'] = res_dict['status']
+            elif isinstance(res_dict.get('summary'), str) and res_dict['summary'].strip():
+                entry['status_text'] = res_dict['summary'].strip()[:40]
             word = {'VERIFIED': 'done_verified', 'EXECUTED': 'done', 'REVERTED': 'restored'}.get(outcome)
             text = res_dict.get('summary') or PT.labelled(grant['label'], PT.say(lang, word) if word else outcome.lower().replace('_', ' '))
             after = rc.get('after')
@@ -958,6 +1059,8 @@ class RemoteControls:
             return 'BLOCKED', f"{grant['label']}: {e}"[:80]
         entry['skill_run'] = {'skill': rec.get('skill'), 'result': rec.get('result'),
                               'steps': [{'device': s['device'], 'verified': s['verified']} for s in rec.get('steps', [])]}
+        if isinstance(rec.get('summary'), str) and rec['summary'].strip():
+            entry['status_text'] = rec['summary'].strip()[:40]
         with self._lock:
             self._skill_done[key] = rec.get('result')
         n_ok, n = sum(1 for s in rec.get('steps', []) if s['verified']), len(rec.get('steps', []))

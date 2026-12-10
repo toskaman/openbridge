@@ -1,0 +1,329 @@
+✔ the status banner is a polite live region from the first paint (26.7317ms)
+✔ every control on the page has an accessible name (38.5714ms)
+✔ the mute button renames itself when the voice state changes (11.0499ms)
+✔ status changes are also written in words, never colour alone (9.7212ms)
+⚠ the alarm state is not exposed as an assertive alert, only as a polite status (12.6828ms) # AUDIT-F-10: a danger reading uses role=status
+⚠ an identical refresh rebuilds the banner nodes: a screen reader hears the same alert again (19.8759ms) # AUDIT-F-11: replaceChildren on every 10 s poll re-announces an unchanged alert
+✔ the banner carries no aria-atomic, so only the changed node is read out (evidence) (13.9251ms)
+⚠ the voice state dot is decorative and does not add an empty stop for screen readers (13.9789ms) # AUDIT-F-12: .air-dot has no aria-hidden
+✔ the volume slider exposes its value as a percentage and has a label (12.8446ms)
+✔ the answer area is a live region so the reply is read without a focus move (9.0589ms)
+✔ reduced motion is honoured: the stylesheet collapses every animation and transition (1.3649ms)
+✔ colour contrast of the tokens this view uses meets WCAG AA (94.7015ms)
+✔ an empty question focuses the field and sends nothing (50.3298ms)
+✔ a question is posted with the interface language and the answer replaces the placeholder (14.4169ms)
+✔ Listen is offered only after an answer and asks the PC player for that sentence (10.9474ms)
+✔ with automatic announcements off the answer stays written, and Listen still works (11.6463ms)
+✔ with the voice on and automatic announcements on, the answer is spoken once (12.6794ms)
+✔ Listen with the voice off explains instead of failing silently (11.7277ms)
+✔ a refused question shows the server error in the answer area (13.6947ms)
+✔ the four example chips fill the field and ask immediately (15.7135ms)
+✔ the question field is capped at the API limit (300 characters) (12.5689ms)
+✔ the page speaks the sentence in the language the server answered in (14.8967ms)
+✔ docs:51 "three sample sentences in examples" — the API returns three labelled examples (52.5712ms)
+✔ docs:11-15 thresholds match src/airquality.py THRESHOLDS (0.8416ms)
+✔ docs:21-23 "5 % below its threshold" matches RELEASE_RATIO (0.3693ms)
+✔ docs:66 "Test PM2.5, Test CO2 1500, Test CO2 1800" — the three buttons exist with server thresholds (16.2663ms)
+✔ docs:67 "the test is labelled TEST" — the only output of a TEST press starts with TEST (12.9901ms)
+✔ docs:63 "Mute voice button at the top of the page" — it is the first block of the view (9.3453ms)
+✔ docs:59-60 "the OpenBridge process speaks, not the browser tab" — the page never plays audio (0.8069ms)
+✔ docs:116-117 the voice API used by the page is the documented one (4.4296ms)
+✔ docs:113 the settings route accepts exactly the fields the page sends (0.8809ms)
+✔ docs:114 the three test scenarios are the ones the API accepts (14.5762ms)
+✔ docs:78 "88 phrasings" is the number of questions in the phrase list (0.7016ms)
+⚠ docs:57 "the page shows the last PM2.5, CO2, the read time and the address" — the address of a discovered monitor is not shown (11.2917ms) # AUDIT-F-03: snapshot.host (mDNS result) is never rendered
+✔ docs:57-58 an address typed by the owner is shown back in the Address field (13.4064ms)
+✔ docs:128-132 limits: one monitor, and the page keeps no long-term history (3.2621ms)
+✔ fr.json is the only locale table: there is no en.json (1.8982ms)
+✔ a French page has no English sentence left, only units and brand names (67.9749ms)
+⚠ fr.json covers every sentence the module can render before the first reading (2.6096ms) # AUDIT-F-07: "Test CO2" and "Test CO2 danger" are absent from fr.json
+⚠ the French copy lives in two places: airquality.js and fr.json (5.3718ms) # AUDIT-F-07: dual ownership of the French wording
+✔ French page: numbers use French grouping, units stay µg/m³ and ppm (15.9671ms)
+✔ English page: numbers use English grouping (26.5008ms)
+⚠ French page: the threshold shown in a card label is grouped like every other number (12.0107ms) # AUDIT-F-08: ${pmLimit} bypasses the locale formatter (1500 instead of 1 500)
+✔ French page: the four ask examples are the French ones (11.3164ms)
+✔ French page: the question field speaks French to screen readers and to the placeholder (11.3313ms)
+✔ the view is built once: a language flip without reload mixes both languages (22.6063ms)
+✔ Every hard-coded string in the French view of index.html resolves through fr.json (2.1703ms)
+✔ the header subtitle repeats the three thresholds in index.html without a test to keep them in sync (0.5359ms) # AUDIT-F-09: threshold copy duplicated in index.html:262
+✔ first run after the player moved to the server: the old browser choices are adopted once and deleted (21.7921ms)
+✔ a 403 clears the CSRF token so the next write fetches a fresh one (51.7923ms)
+✔ a failed volume write is reported and the slider keeps the user value (16.2837ms)
+✔ a failed sentence (voice say) is reported, not swallowed (12.1562ms)
+✔ Read now with the device unreachable reports the failure without breaking the page (13.8983ms)
+✔ saving an address posts exactly the page fields and shows the fresh snapshot (15.4321ms)
+✔ a refused address is reported in words under the field (8.9272ms)
+✔ the phone switch saves on change and reports a failure inline (8.7216ms)
+✔ Listen before any answer does nothing and asks nothing (9.4676ms)
+✔ window.OBAirQuality exposes the API shell.js calls (7.0952ms)
+✔ loading: the first paint is a named wait state, not a blank card (22.5199ms)
+✔ happy path: PM2.5, CO2 and the read age come from the server snapshot (38.7956ms)
+✔ thresholds displayed are the server thresholds, not a copy in the page (14.732ms)
+✔ warning level: a PM2.5 breach says so in words beside the number (10.8013ms)
+⚠ warning level uses the warning colour class, never the danger class (10.21ms) # AUDIT-F-05: PM2.5 warning is painted with .air-danger
+✔ danger level: CO2 at or above 1800 shows the danger banner and sentence (12.8501ms)
+✔ two alerts at once: the banner leads with the worst and keeps both sentences (12.3186ms)
+✔ stale reading: a lost sensor never leaves a green all-clear on screen (7.5935ms)
+✔ offline: the server error is shown next to the age (11.4612ms)
+✔ no device yet: names the state and points at Read now (9.1428ms)
+✔ partial reading: a missing metric is named instead of a partial all-clear (15.6261ms)
+✔ first-load failure without a snapshot: the error cannot be displayed (uncaught TypeError) (6.3333ms)
+⚠ first-load failure shows the server error (desired) (5.3168ms) # AUDIT-F-01: banner stays on "Waiting for the first reading"
+⚠ polling switched off in the config is visible on the page (desired) (9.442ms) # AUDIT-F-06: config.enabled=false still reads as "Monitor unreachable"
+✔ examples table is rendered from the server answer, never from a sentence copy in the page (6.3113ms)
+✔ examples missing: the page asks for an update instead of inventing sentences (6.1514ms)
+✔ Read now forces a device read and survives a failing read (8.5229ms)
+✔ voice on: the bar says so, the top button offers to mute, the slider shows the server volume (55.1094ms)
+✔ mute: one press posts enabled=false and tells the rest of the app (15.0891ms)
+✔ mute is a toggle: the second press turns the voice back on and says one neutral sentence (15.8003ms)
+✔ the card switch and the top button drive the same setting (14.0856ms)
+✔ automatic announcements switch posts auto and keeps the tests audible (12.4591ms)
+✔ volume slider: the label follows the thumb while dragging and only the release is saved (12.2146ms)
+✔ a TEST button plays the exact server sentence through the PC player and labels it TEST (10.7212ms)
+✔ a TEST button with the voice off says so and never posts (10.6311ms)
+✔ the English voice install button appears only when English is not installed (14.7765ms)
+✔ install downloads on an explicit press and reports the new status (15.5341ms)
+⚠ a failed install is reported in words, next to the card (10.7559ms) # AUDIT-F-04: updateVoiceStatus() overwrites the install error immediately
+✔ player missing (503): the page says no output and keeps the controls honest (8.239ms)
+⚠ a failed language sync must not hide a voice that is on (desired) (8.1591ms) # AUDIT-F-02: POST /api/voice/settings failure discards the valid /api/voice status
+✔ a failed language sync currently turns the displayed voice off (regression evidence) (7.782ms)
+ℹ tests 89
+ℹ suites 0
+ℹ pass 76
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 13
+ℹ duration_ms 383.3776
+
+✖ failing tests:
+
+test at airquality.a11y.test.mjs:61:1
+⚠ the alarm state is not exposed as an assertive alert, only as a polite status (12.6828ms) # AUDIT-F-10: a danger reading uses role=status
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'status' !== 'alert'
+  
+      at TestContext.<anonymous> (file:///C:/Users/TheBox/.capy/worktrees/jam_01M9GFGMP5ENH7EYPYWTSBZHDV/audit/frontend/tests/airquality.a11y.test.mjs:63:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'status',
+    expected: 'alert',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at airquality.a11y.test.mjs:66:1
+⚠ an identical refresh rebuilds the banner nodes: a screen reader hears the same alert again (19.8759ms) # AUDIT-F-11: replaceChildren on every 10 s poll re-announces an unchanged alert
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  null !== 'true'
+  
+      at TestContext.<anonymous> (file:///C:/Users/TheBox/.capy/worktrees/jam_01M9GFGMP5ENH7EYPYWTSBZHDV/audit/frontend/tests/airquality.a11y.test.mjs:76:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 'true',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at airquality.a11y.test.mjs:84:1
+⚠ the voice state dot is decorative and does not add an empty stop for screen readers (13.9789ms) # AUDIT-F-12: .air-dot has no aria-hidden
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  null !== 'true'
+  
+      at TestContext.<anonymous> (file:///C:/Users/TheBox/.capy/worktrees/jam_01M9GFGMP5ENH7EYPYWTSBZHDV/audit/frontend/tests/airquality.a11y.test.mjs:86:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 'true',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at airquality.docs.test.mjs:102:1
+⚠ docs:57 "the page shows the last PM2.5, CO2, the read time and the address" — the address of a discovered monitor is not shown (11.2917ms) # AUDIT-F-03: snapshot.host (mDNS result) is never rendered
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /192\.168\.1\.77/. Input:
+  
+  "Voice onMute voiceAir is finePM2.5 and CO2 are below the alert thresholds.PM2.512.4 µg/m³limit 500CO2640 ppmlimit 1500Read4 sAirGradient ONE onlineAsk about the airAsk in your own words. The answer says if the air is good, medium or bad, and what to do. No numbers.AskHow is the air?Are there particles?Is there too much CO2?Should I open the windows?ListenVoice alerts on this PCThe OpenBridge process speaks on this PC through a small local player, even when this page is closed. Nothing is sent to a cloud. On Android, the paired Companion speaks with its own engine and its own volume.Speak the air quality alertsA sentence only when a threshold is crossed, then at most once every five minutes while it lasts.Automatic announcementsOff: alerts and answers stay silent. Test and Listen still speak.Volume80 %The PC voice follows the interface language (FR / EN at the top), and the PC remembers it for alerts with the page closed. Each phone keeps its own language.Test PM2.5Test CO2 1500Test CO2 1800Voice on, automatic. · French: Français (Piper) (Piper, 61 MB) · English: Windows voiceInstall the English voice (63 MB)AirGradient ONERead-only, on your local network. Leave the address empty to find the monitor through mDNS.AddressRead interval (s)SaveAlso speak on paired phonesSent through the signed Companion channel; each phone keeps its own switch and volume.ThresholdsThe voice says these sentences when a reading crosses them. They come from the server; the values are examples, not a reading.Example (fixed value)FrançaisEnglishPM2.5 · above 500 µg/m³Quelqu'un vape ou fume : les particules fines sont à plus de 500 µg/m³. Il faut aérer.Someone is vaping or smoking: fine particles are above 500 µg/m³. Air the room.CO2 · above 1,500 ppmIl y a beaucoup de CO2 et pas assez d’air frais : il faut aérer la pièce.There is a lot of CO2 and not enough fresh air: air the room.CO2 · from 1,800 ppmIl y a beaucoup de CO2 et pas assez d’air frais : il faut aérer la pièce.There is a lot of CO2 and not enough fresh air: air the room."
+  
+      at TestContext.<anonymous> (file:///C:/Users/TheBox/.capy/worktrees/jam_01M9GFGMP5ENH7EYPYWTSBZHDV/audit/frontend/tests/airquality.docs.test.mjs:104:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: "Voice onMute voiceAir is finePM2.5 and CO2 are below the alert thresholds.PM2.512.4 µg/m³limit 500CO2640 ppmlimit 1500Read4 sAirGradient ONE onlineAsk about the airAsk in your own words. The answer says if the air is good, medium or bad, and what to do. No numbers.AskHow is the air?Are there particles?Is there too much CO2?Should I open the windows?ListenVoice alerts on this PCThe OpenBridge process speaks on this PC through a small local player, even when this page is closed. Nothing is sent to a cloud. On Android, the paired Companion speaks with its own engine and its own volume.Speak the air quality alertsA sentence only when a threshold is crossed, then at most once every five minutes while it lasts.Automatic announcementsOff: alerts and answers stay silent. Test and Listen still speak.Volume80 %The PC voice follows the interface language (FR / EN at the top), and the PC remembers it for alerts with the page closed. Each phone keeps its own language.Test PM2.5Test CO2 1500Test CO2 1800Voice on, automatic. · French: Français (Piper) (Piper, 61 MB) · English: Windows voiceInstall the English voice (63 MB)AirGradient ONERead-only, on your local network. Leave the address empty to find the monitor through mDNS.AddressRead interval (s)SaveAlso speak on paired phonesSent through the signed Companion channel; each phone keeps its own switch and volume.ThresholdsThe voice says these sentences when a reading crosses them. They come from the server; the values are examples, not a reading.Example (fixed value)FrançaisEnglishPM2.5 · above 500 µg/m³Quelqu'un vape ou fume : les particules fines sont à plus de 500 µg/m³. Il faut aérer.Someone is vaping or smoking: fine particles are above 500 µg/m³. Air the room.CO2 · above 1,500 ppmIl y a beaucoup de CO2 et pas assez d’air frais : il faut aérer la pièce.There is a lot of CO2 and not enough fresh air: air the room.CO2 · from 1,800 ppmIl y a beaucoup de CO2 et pas assez d’air frais : il faut aérer la pièce.There is a lot of CO2 and not enough fresh air: air the room.",
+    expected: /192\.168\.1\.77/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at airquality.i18n.test.mjs:54:1
+⚠ fr.json covers every sentence the module can render before the first reading (2.6096ms) # AUDIT-F-07: "Test CO2" and "Test CO2 danger" are absent from fr.json
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'Test CO2',
+  +   'Test CO2 danger',
+  +   'Monitor unreachable',
+  +   'Partial reading'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///C:/Users/TheBox/.capy/worktrees/jam_01M9GFGMP5ENH7EYPYWTSBZHDV/audit/frontend/tests/airquality.i18n.test.mjs:58:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'Test CO2', 'Test CO2 danger', 'Monitor unreachable', 'Partial reading' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at airquality.i18n.test.mjs:61:1
+⚠ the French copy lives in two places: airquality.js and fr.json (5.3718ms) # AUDIT-F-07: dual ownership of the French wording
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'Intervalle de lecture (s)',
+  +   'AirGradient ONE en ligne'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///C:/Users/TheBox/.capy/worktrees/jam_01M9GFGMP5ENH7EYPYWTSBZHDV/audit/frontend/tests/airquality.i18n.test.mjs:65:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'Intervalle de lecture (s)', 'AirGradient ONE en ligne' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at airquality.i18n.test.mjs:82:1
+⚠ French page: the threshold shown in a card label is grouped like every other number (12.0107ms) # AUDIT-F-08: ${pmLimit} bypasses the locale formatter (1500 instead of 1 500)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /seuil 1\u202f500/. Input:
+  
+  'CO2640 ppmseuil 1500'
+  
+      at TestContext.<anonymous> (file:///C:/Users/TheBox/.capy/worktrees/jam_01M9GFGMP5ENH7EYPYWTSBZHDV/audit/frontend/tests/airquality.i18n.test.mjs:84:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'CO2640 ppmseuil 1500',
+    expected: /seuil 1\u202f500/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at airquality.states.test.mjs:47:1
+⚠ warning level uses the warning colour class, never the danger class (10.21ms) # AUDIT-F-05: PM2.5 warning is painted with .air-danger
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'stat air-danger'
+  - 'stat air-warn'
+              ^
+  
+      at TestContext.<anonymous> (file:///C:/Users/TheBox/.capy/worktrees/jam_01M9GFGMP5ENH7EYPYWTSBZHDV/audit/frontend/tests/airquality.states.test.mjs:49:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'stat air-danger',
+    expected: 'stat air-warn',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at airquality.states.test.mjs:109:1
+⚠ first-load failure shows the server error (desired) (5.3168ms) # AUDIT-F-01: banner stays on "Waiting for the first reading"
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Air quality monitor is not running/. Input:
+  
+  'Waiting for the first readingThe AirGradient ONE is read on your own network.'
+  
+      at TestContext.<anonymous> (file:///C:/Users/TheBox/.capy/worktrees/jam_01M9GFGMP5ENH7EYPYWTSBZHDV/audit/frontend/tests/airquality.states.test.mjs:112:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Waiting for the first readingThe AirGradient ONE is read on your own network.',
+    expected: /Air quality monitor is not running/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at airquality.states.test.mjs:115:1
+⚠ polling switched off in the config is visible on the page (desired) (9.442ms) # AUDIT-F-06: config.enabled=false still reads as "Monitor unreachable"
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /polling (is )?off|reading paused|désactiv/i. Input:
+  
+  "Voice onMute voiceMonitor unreachableLast reading 900 s ago. Check the monitor and its address.PM2.512.4 µg/m³limit 500CO2640 ppmlimit 1500Read900 sAirGradient ONE onlineAsk about the airAsk in your own words. The answer says if the air is good, medium or bad, and what to do. No numbers.AskHow is the air?Are there particles?Is there too much CO2?Should I open the windows?ListenVoice alerts on this PCThe OpenBridge process speaks on this PC through a small local player, even when this page is closed. Nothing is sent to a cloud. On Android, the paired Companion speaks with its own engine and its own volume.Speak the air quality alertsA sentence only when a threshold is crossed, then at most once every five minutes while it lasts.Automatic announcementsOff: alerts and answers stay silent. Test and Listen still speak.Volume80 %The PC voice follows the interface language (FR / EN at the top), and the PC remembers it for alerts with the page closed. Each phone keeps its own language.Test PM2.5Test CO2 1500Test CO2 1800Voice on, automatic. · French: Français (Piper) (Piper, 61 MB) · English: Windows voiceInstall the English voice (63 MB)AirGradient ONERead-only, on your local network. Leave the address empty to find the monitor through mDNS.AddressRead interval (s)SaveAlso speak on paired phonesSent through the signed Companion channel; each phone keeps its own switch and volume.ThresholdsThe voice says these sentences when a reading crosses them. They come from the server; the values are examples, not a reading.Example (fixed value)FrançaisEnglishPM2.5 · above 500 µg/m³Quelqu'un vape ou fume : les particules fines sont à plus de 500 µg/m³. Il faut aérer.Someone is vaping or smoking: fine particles are above 500 µg/m³. Air the room.CO2 · above 1,500 ppmIl y a beaucoup de CO2 et pas assez d’air frais : il faut aérer la pièce.There is a lot of CO2 and not enough fresh air: air the room.CO2 · from 1,800 ppmIl y a beaucoup de CO2 et pas assez d’air frais : il faut aérer la pièce.There is a lot of CO2 and not enough fresh air: air the room."
+  
+      at TestContext.<anonymous> (file:///C:/Users/TheBox/.capy/worktrees/jam_01M9GFGMP5ENH7EYPYWTSBZHDV/audit/frontend/tests/airquality.states.test.mjs:117:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: "Voice onMute voiceMonitor unreachableLast reading 900 s ago. Check the monitor and its address.PM2.512.4 µg/m³limit 500CO2640 ppmlimit 1500Read900 sAirGradient ONE onlineAsk about the airAsk in your own words. The answer says if the air is good, medium or bad, and what to do. No numbers.AskHow is the air?Are there particles?Is there too much CO2?Should I open the windows?ListenVoice alerts on this PCThe OpenBridge process speaks on this PC through a small local player, even when this page is closed. Nothing is sent to a cloud. On Android, the paired Companion speaks with its own engine and its own volume.Speak the air quality alertsA sentence only when a threshold is crossed, then at most once every five minutes while it lasts.Automatic announcementsOff: alerts and answers stay silent. Test and Listen still speak.Volume80 %The PC voice follows the interface language (FR / EN at the top), and the PC remembers it for alerts with the page closed. Each phone keeps its own language.Test PM2.5Test CO2 1500Test CO2 1800Voice on, automatic. · French: Français (Piper) (Piper, 61 MB) · English: Windows voiceInstall the English voice (63 MB)AirGradient ONERead-only, on your local network. Leave the address empty to find the monitor through mDNS.AddressRead interval (s)SaveAlso speak on paired phonesSent through the signed Companion channel; each phone keeps its own switch and volume.ThresholdsThe voice says these sentences when a reading crosses them. They come from the server; the values are examples, not a reading.Example (fixed value)FrançaisEnglishPM2.5 · above 500 µg/m³Quelqu'un vape ou fume : les particules fines sont à plus de 500 µg/m³. Il faut aérer.Someone is vaping or smoking: fine particles are above 500 µg/m³. Air the room.CO2 · above 1,500 ppmIl y a beaucoup de CO2 et pas assez d’air frais : il faut aérer la pièce.There is a lot of CO2 and not enough fresh air: air the room.CO2 · from 1,800 ppmIl y a beaucoup de CO2 et pas assez d’air frais : il faut aérer la pièce.There is a lot of CO2 and not enough fresh air: air the room.",
+    expected: /polling (is )?off|reading paused|désactiv/i,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at airquality.voice.test.mjs:130:1
+⚠ a failed install is reported in words, next to the card (10.7559ms) # AUDIT-F-04: updateVoiceStatus() overwrites the install error immediately
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Install failed: Download blocked/. Input:
+  
+  'Voice on, automatic. · French: Français (Piper) (Piper, 61 MB) · English: Windows voice'
+  
+      at TestContext.<anonymous> (file:///C:/Users/TheBox/.capy/worktrees/jam_01M9GFGMP5ENH7EYPYWTSBZHDV/audit/frontend/tests/airquality.voice.test.mjs:134:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Voice on, automatic. · French: Français (Piper) (Piper, 61 MB) · English: Windows voice',
+    expected: /Install failed: Download blocked/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at airquality.voice.test.mjs:143:1
+⚠ a failed language sync must not hide a voice that is on (desired) (8.1591ms) # AUDIT-F-02: POST /api/voice/settings failure discards the valid /api/voice status
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'Voice off'
+  - 'Voice on'
+            ^
+  
+      at TestContext.<anonymous> (file:///C:/Users/TheBox/.capy/worktrees/jam_01M9GFGMP5ENH7EYPYWTSBZHDV/audit/frontend/tests/airquality.voice.test.mjs:148:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Voice off',
+    expected: 'Voice on',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

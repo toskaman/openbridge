@@ -1,0 +1,86 @@
+# captured 2026-12-10T17:40:09Z
+$ git rev-parse HEAD
+153432cfc7a0571463e749a6bdb64f670415c954
+
+$ git status --porcelain | wc -l
+68
+
+$ git status --porcelain
+ M .github/workflows/verify.yml
+ M .gitignore
+ M AGENTS.md
+ M CHANGELOG.fr.md
+ M CHANGELOG.md
+ M CONTRIBUTING.md
+ M README.fr.md
+ M README.md
+ M dev/build_activelook_openbridge.py
+ M dev/build_web_theme.py
+ M dev/check_docs.py
+ M dev/engo_feature_matrix.py
+ M dev/repatch_nosplit_bridge.py
+ M docs/AIR_QUALITY.fr.md
+ M docs/AIR_QUALITY.md
+ M docs/HUD_STUDIO.fr.md
+ M docs/HUD_STUDIO.md
+ M docs/README.md
+ M docs/concepts/PC_LESS_OPENBRIDGE.md
+ M pyproject.toml
+ M scripts/site/build_site.py
+ M site/benchmarks.html
+ M site/compatibility.html
+ M site/css/site.css
+ M site/index.html
+ M site/integrate.html
+ M site/try.html
+ M site/tuya-local.html
+ M src/airquality.py
+ M src/airquality_phrases.py
+ M src/airquality_qa.py
+ M src/forge/demo_host.py
+ M src/forge/ui/forge.css
+ M src/runtime/crowpanel_bridge.py
+ M src/server.py
+ M src/tts.py
+ M src/ui/airquality.js
+ M src/ui/i18n/fr.json
+ M src/ui/index.html
+ M src/ui/shell.js
+ M src/ui/style.css
+ M src/ui/theme/app.css
+ M src/ui/theme/tokens.css
+ M src/ui/theme/workspace_v2.css
+ M src/ui/views/settings_view.js
+ M tests/integration/test_http.py
+ M tests/runtime/test_crowpanel_bridge.py
+ M tests/unit/test_airquality.py
+ M tests/unit/test_airquality_qa.py
+ M tests/unit/test_docs_bilingual.py
+ M tests/unit/test_engo_registry.py
+ M tests/unit/test_voice.py
+ M tests/unit/test_whats_new.py
+?? dev/build_readme_frames.py
+?? docs/DESIGN.md
+?? docs/assets/brand/
+?? docs/assets/readme/frame-companion.webp
+?? docs/assets/readme/frame-dock.webp
+?? docs/assets/readme/frame-editor.webp
+?? docs/assets/readme/frame-refused.webp
+?? docs/assets/readme/frame-remove.webp
+?? docs/assets/readme/frame-tv.webp
+?? docs/assets/readme/frame-watch.webp
+?? src/ui/fonts/
+?? src/ui/theme/appearance.css
+?? src/ui/theme/forge-theme.css
+?? src/voice.py
+?? tests/unit/test_engo_feature_matrix.py
+
+$ md5sum src/ui/airquality.js src/ui/index.html src/ui/i18n/fr.json src/ui/style.css
+a26a5a0ba227ff5f35b7ea24d5c06674 *src/ui/airquality.js
+04816f45cdf980860c56e1a69a0184e6 *src/ui/index.html
+05870215b49bcf7d3bd078a57582819c *src/ui/i18n/fr.json
+d61db2ee37cccd8242a270293ad9c731 *src/ui/style.css
+
+$ node --version; python --version
+v26.13.1
+Python 3.14.4

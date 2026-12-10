@@ -11,7 +11,7 @@
 
 | Matériel | Rôle dans OpenBridge |
 |---|---|
-| **Shelly H&T Gen3** | Capteur de température et d’humidité Wi-Fi avec écran e-paper. Un capteur Wi-Fi sans hub, lu localement. |
+| **[Shelly H&T Gen3](https://sawatell.shop/products/shelly-plus-gen3-h-t-capteur-temperature-humidite)** | Capteur de température et d’humidité Wi-Fi avec écran e-paper. Un capteur Wi-Fi sans hub, lu localement ([guide d’intégration](shelly_ht_g3/README.fr.md)). |
 | **SONOFF SNZB-02LD** | Sonde de température Zigbee étanche avec écran LCD (frigo, aquarium, tuyaux). Rejoint le banc Zigbee (ChinaPC W6 + Sonoff ZBDongle-E). |
 | **SONOFF SNZB-06P** | Capteur de présence humaine Zigbee (radar 5,8 GHz). La présence devient une information à laquelle d’autres appareils peuvent réagir, avec votre consentement. |
 
@@ -20,8 +20,9 @@
 | Étape | Statut |
 |---|---|
 | Partenariat confirmé par Sawatell | Terminé, 2 déc. 2026 |
-| Capteurs reçus | Prévu / en attente de livraison du matériel |
-| Tests d’intégration sur les vrais capteurs | Prévu, après livraison |
+| Intégration logicielle Shelly H&T Gen3 (HTTP RPC, BLE BTHome v2, MQTT Gen3, mDNS, primitive runtime) | `SIMULATED_VERIFIED` — voir [shelly_ht_g3/README.fr.md](shelly_ht_g3/README.fr.md) |
+| Capteurs reçus | Shelly H&T Gen3 sur le banc ; capteurs SONOFF en attente de livraison |
+| Tests d’intégration sur les vrais capteurs | En attente de capture sur matériel réel et vérification par oracle indépendant |
 
 ## Ce à quoi OpenBridge s’est engagé
 

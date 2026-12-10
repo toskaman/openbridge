@@ -324,6 +324,13 @@ class AirQualityMonitor:
             self.alerts = alerts
         return {'ok': True, 'host': host, 'metrics': dict(metrics), 'alerts': alerts}
 
+    def poll(self, force=False) -> dict:
+        """One read and the due alerts. A failed read never repeats a sentence from an older reading."""
+        result = self.read(force=force)
+        if result.get('ok'):
+            self._speak_due()
+        return result
+
     # ---- alerts that must be spoken ----
     def due_alerts(self):
         """Alerts to say now: new, worse, or still active after the repeat delay. Marks them as said."""
@@ -359,8 +366,7 @@ class AirQualityMonitor:
         while not self._stop.is_set():
             try:
                 if self.config.get('enabled', True):
-                    self.read()
-                    self._speak_due()
+                    self.poll()
             except Exception:  # noqa: BLE001 - one bad poll must never silence every later alert
                 pass
             self._stop.wait(max(5, int(self.config.get('poll_s', 15))))

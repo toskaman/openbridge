@@ -1849,13 +1849,50 @@ def cmd_mqtt_discover(args):
     finally:
         client.close()
     return {'devices': found, 'count': len(found),
-            'next': 'openbridge mqtt do --host HOST --family tasmota|shelly|z2m --id ID --action NAME [--value V] --consent ALLOW'}
+            'next': 'openbridge mqtt read --host HOST --family shelly_gen3_sensor|tasmota|shelly|z2m --id ID '
+                    '(or `openbridge mqtt do --host HOST --family tasmota|shelly|z2m --id ID --action NAME [--value V] --consent ALLOW`)'}
+
+
+def cmd_mqtt_read(args):
+    from src.adapters import mqtt as M
+    desc = {'family': args.family}
+    if args.family == 'tasmota':
+        desc['topic'] = args.id
+    elif args.family == 'shelly':
+        desc['shelly_id'] = args.id
+        desc['index'] = int(getattr(args, 'index', 0) or 0)
+    elif args.family == 'z2m':
+        desc['name'] = args.id
+    elif args.family == 'shelly_gen3_sensor':
+        desc['prefix'] = args.id
+        desc['shelly_id'] = args.id
+    else:
+        raise CliError('args', 'MQTT_UNKNOWN_FAMILY', 'family is tasmota, shelly, z2m or shelly_gen3_sensor')
+    client = _mqtt_client(args)
+    try:
+        try:
+            dev = M.open_device(client, desc)
+        except M.MqttBlocked as e:
+            raise CliError('args', 'MQTT_BAD_DEVICE', str(e))
+        try:
+            dev._ensure_subs()
+            wait_s = float(getattr(args, 'seconds', 1.0) or 1.0)
+            if wait_s > 0:
+                client.spin(min(max(wait_s, 0.1), 15.0))
+            facts = dev.facts()
+        except M.MqttError as e:
+            raise CliError('device', 'MQTT_FAILED', str(e))
+        return {'family': args.family, 'id': args.id, 'facts': facts, 'read_only': not bool(dev.WRITABLE)}
+    finally:
+        client.close()
 
 
 def cmd_mqtt_do(args):
     from src.adapters import mqtt as M
     if getattr(args, 'consent', None) != 'ALLOW':
         raise CliError('permission', 'CONSENT_REQUIRED', 'Re-run with --consent ALLOW to approve this one action.')
+    if args.family == 'shelly_gen3_sensor':
+        raise CliError('args', 'MQTT_REFUSED', 'Shelly Gen3 sensor is read-only over MQTT; use `openbridge mqtt read`')
     desc = {'family': args.family}
     if args.family == 'tasmota':
         desc['topic'] = args.id
@@ -1865,7 +1902,7 @@ def cmd_mqtt_do(args):
     elif args.family == 'z2m':
         desc['name'] = args.id
     else:
-        raise CliError('args', 'MQTT_UNKNOWN_FAMILY', 'family is tasmota, shelly or z2m')
+        raise CliError('args', 'MQTT_UNKNOWN_FAMILY', 'family is tasmota, shelly, z2m or shelly_gen3_sensor')
     client = _mqtt_client(args)
     try:
         try:
@@ -1913,7 +1950,7 @@ def snapshot_save(doc):
 def default_providers(args):
     raw = getattr(args, 'providers', None) or 'mdns,ssdp,android,tuya,home_assistant'
     providers = [p.strip() for p in raw.split(',') if p.strip()]
-    allowed = {'mdns', 'ssdp', 'android', 'freebox', 'ble', 'tuya', 'home_assistant'}
+    allowed = {'mdns', 'ssdp', 'android', 'freebox', 'ble', 'tuya', 'home_assistant', 'shelly_ht_g3'}
     unknown = [p for p in providers if p not in allowed]
     if unknown:
         raise CliError('args', 'BAD_PROVIDERS', 'Unknown providers: %s' % ', '.join(unknown))
@@ -3725,7 +3762,7 @@ def build_parser():
     ha_soak.add_argument('--entity', action='append', default=[],
                          help='only test this entity (repeat); recommended on a real home, e.g. --entity light.desk')
 
-    mqtt = subs.add_parser('mqtt', help='MQTT gateway: Tasmota, Shelly Gen1, Zigbee2MQTT')
+    mqtt = subs.add_parser('mqtt', help='MQTT gateway: Tasmota, Shelly Gen1, Shelly Gen2+/Gen3 sensors, Zigbee2MQTT')
     mqtt_subs = mqtt.add_subparsers(dest='mqtt_command')
     mq_discover = leaf(mqtt_subs, 'discover', cmd_mqtt_discover, 'mqtt discover')
     mq_discover.add_argument('--host', required=True, help='LAN broker, e.g. 192.168.1.10')
@@ -3733,13 +3770,22 @@ def build_parser():
     mq_discover.add_argument('--user', default=None)
     mq_discover.add_argument('--password-env', default=None, help='env var holding the broker password (never on the command line)')
     mq_discover.add_argument('--seconds', type=float, default=5.0)
+    mq_read = leaf(mqtt_subs, 'read', cmd_mqtt_read, 'mqtt read')
+    mq_read.add_argument('--host', required=True, help='LAN broker, e.g. 192.168.1.10')
+    mq_read.add_argument('--port', type=int, default=1883)
+    mq_read.add_argument('--user', default=None)
+    mq_read.add_argument('--password-env', default=None)
+    mq_read.add_argument('--family', required=True, choices=['tasmota', 'shelly', 'z2m', 'shelly_gen3_sensor'])
+    mq_read.add_argument('--id', required=True, help='topic (tasmota), Shelly id/prefix, or Zigbee2MQTT name')
+    mq_read.add_argument('--index', type=int, default=0, help='Shelly Gen1 relay index')
+    mq_read.add_argument('--seconds', type=float, default=1.0, help='bounded listen window for retained/live messages')
     mq_do = leaf(mqtt_subs, 'do', cmd_mqtt_do, 'mqtt do')
     mq_do.add_argument('--host', required=True)
     mq_do.add_argument('--port', type=int, default=1883)
     mq_do.add_argument('--user', default=None)
     mq_do.add_argument('--password-env', default=None)
-    mq_do.add_argument('--family', required=True, choices=['tasmota', 'shelly', 'z2m'])
-    mq_do.add_argument('--id', required=True, help='topic (tasmota), Shelly id, or Zigbee2MQTT name')
+    mq_do.add_argument('--family', required=True, choices=['tasmota', 'shelly', 'z2m', 'shelly_gen3_sensor'])
+    mq_do.add_argument('--id', required=True, help='topic (tasmota), Shelly id/prefix, or Zigbee2MQTT name')
     mq_do.add_argument('--index', type=int, default=0, help='Shelly relay index')
     mq_do.add_argument('--action', required=True, help='power, brightness or toggle')
     mq_do.add_argument('--value', default=None, help='on, off or a number')

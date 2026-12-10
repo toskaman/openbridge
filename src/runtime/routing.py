@@ -91,6 +91,13 @@ SKILLS = {
                                               'control_port': {'type': 'integer', 'minimum': 1024, 'maximum': 65535}},
                                'required': ['op'], 'additionalProperties': False},
                      'plain': 'Control ENGO 3 / ActiveLook by Microoled glasses (navigation, screens, luma, ALS, optics, rotation, privacy) or switch watch ENGO control pages.'},
+    'companion_show_sensors': {'version': 1, 'reversibility': 'NONE', 'idempotent': True, 'consent': 'per_invocation', 'targeted': False,
+                               'input': {'type': 'object',
+                                         'properties': {'relay_id': {'type': 'string', 'maxLength': 64},
+                                                        'sensors': {'type': 'array', 'maxItems': 8, 'items': {'type': 'string', 'maxLength': 64}},
+                                                        'target_name': {'type': 'string', 'maxLength': 64}},
+                                         'additionalProperties': False},
+                               'plain': 'Read local AirGradient ONE and Shelly H&T Gen3 sensors and display their measurements on a paired Companion.'},
     'pc_open_url': {'version': 1, 'reversibility': 'IRREVERSIBLE', 'idempotent': True, 'consent': 'per_invocation', 'targeted': True,
                     'input': {'type': 'object', 'properties': {'url': {'type': 'string', 'maxLength': 300}}, 'required': ['url'], 'additionalProperties': False},
                     'plain': 'Open one http(s) URL in the default browser of this PC. Only process launch is verified, never page load.'},
@@ -330,6 +337,20 @@ class Router:
             r = self._route(skill_id, snap, 'fabric', hops, 'op:engo_control', 'engo_control',
                             self.clock(), LEASE_S['LAN'], 'ENGO 3 / ActiveLook by Microoled hub', None, None)
             r['_params'] = lambda p: {k: p[k] for k in ('op', 'value', 'relay_id', 'control_port') if k in p}
+            return [r]
+        if skill_id == 'companion_show_sensors':
+            relays = getattr(getattr(self.server, 'relays', None), 'relays', {}) or {}
+            capable = [rel for rel in relays.values()
+                       if isinstance(rel, dict) and 'remote_controls' in (rel.get('capabilities') or ())]
+            if not capable:
+                return out
+            online = any(rel.get('online') for rel in capable)
+            hops = [{'device_key': 'fabric', 'transport': 'LAN', 'primitive_id': 'companion_show_sensors',
+                     'grant': 'read', 'required_grant': 'read'}]
+            r = self._route(skill_id, snap, 'fabric', hops, 'op:companion_show_sensors', 'companion_show_sensors',
+                            self.clock(), LEASE_S['LAN'], 'paired Companion relay',
+                            None if online else 'link_down', None)
+            r['_params'] = lambda p: {k: p[k] for k in ('relay_id', 'sensors', 'target_name') if k in p}
             return [r]
         if target not in devs:
             return out

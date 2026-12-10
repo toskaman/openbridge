@@ -33,6 +33,9 @@
   // V2 workspace is the default; the classic navigation stays one switch away (Settings → Layout, or ?ui=classic).
   if (store.get('ui') === 'classic' || /[?&]ui=classic\b/.test(location.search)) document.body.classList.remove('ui-v2');
 
+  // Appearance: the dark theme is the product identity; light is a per-browser choice (Settings → Appearance).
+  document.documentElement.dataset.theme = store.get('theme') === 'light' ? 'light' : 'dark';
+
   // ---------------- state ----------------
   const st = { snap: null, routes: [], events: [], seq: 0, recovery: null, model: null, diagnosis: [], selected: null, filter: '', group: 'all', layout: 'grid', graphSkill: 'all', graphView: 'graph', seenNotif: Number(store.get('notifSeen') || 0) };
   const linksOf = key => (st.snap ? st.snap.links.filter(l => l.child === key) : []);
@@ -1186,8 +1189,9 @@
     } finally { clearTimeout(timer); refresh.disabled = false; host.removeAttribute('aria-busy'); }
   });
 
-  /* Global mute for the air-quality voice: alerts can be spoken while another view is shown. The button only
-     appears while the PC voice is on; the Air quality page keeps its own full control. */
+  /* Global mute for the air-quality voice: the OpenBridge process speaks even when the page is closed, so the
+     button reads and writes the PC player (/api/voice), never a browser-only switch. The button only appears
+     while the PC voice is on; the Air quality page keeps its own full control. */
   (function installAirMute() {
     const right = document.querySelector('.topbar-right');
     if (!right || document.getElementById('air-global-mute')) return;
@@ -1201,16 +1205,19 @@
     button.title = label;
     button.setAttribute('aria-label', label);
     button.innerHTML = '<svg aria-hidden="true"><use href="#i-mute"/></svg>';
-    const refresh = () => {
-      let on = false;
-      try { on = localStorage.getItem('ob.airvoice.on') === '1'; } catch { /* private window */ }
-      button.hidden = !on;
+    const refresh = async () => {
+      try {
+        const voice = await (await fetch('/api/voice', { cache: 'no-store' })).json();
+        button.hidden = !voice.enabled;
+      } catch { button.hidden = true; }
     };
-    button.addEventListener('click', () => {
-      // One writer: setVoice() stores the choice and stops the sentence; the key write is only a fallback.
-      if (window.OBAirQuality && window.OBAirQuality.setVoice) window.OBAirQuality.setVoice(false);
-      else { try { localStorage.setItem('ob.airvoice.on', '0'); } catch { /* private window */ } }
-      refresh();
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      try {
+        // airquality.js is loaded on every page; it saves the setting and the server stops the sentence.
+        if (window.OBAirQuality && window.OBAirQuality.setVoice) await window.OBAirQuality.setVoice(false);
+      } catch { /* the voice status stays as it was; the next refresh shows it */ }
+      finally { button.disabled = false; refresh(); }
     });
     document.addEventListener('ob:airvoice', refresh);
     right.insertBefore(button, right.querySelector('[data-action="notifications"]'));

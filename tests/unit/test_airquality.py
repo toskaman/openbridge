@@ -181,6 +181,18 @@ class MonitorTests(unittest.TestCase):
         mon.now['i'] = 2; mon.read(); mon._speak_due()
         self.assertEqual(len(mon.sent), 2)
 
+    def test_poll_speaks_after_a_good_read_and_not_after_a_failed_one(self):
+        mon = self.monitor([{'pm02': 600}], repeat=300)
+        mon.poll()
+        self.assertEqual(len(mon.sent), 1)
+        mon.now['t'] += 400
+        def broken(host):
+            raise OSError('down')
+        mon._reader = broken
+        result = mon.poll()
+        self.assertFalse(result['ok'])
+        self.assertEqual(len(mon.sent), 1)     # the old sentence is not repeated from a stale reading
+
     def test_unreachable_device_is_reported_not_raised(self):
         def broken(host):
             raise OSError('timed out')
@@ -227,9 +239,13 @@ class PhonePushTests(unittest.TestCase):
         from types import SimpleNamespace
         sent = []
         relay = {'key': b'k' * 64, 'online': online, 'send': lambda r, msg: sent.append(msg)}
+        pc_spoken = []
+        voice = SimpleNamespace(speak_alerts=lambda due: pc_spoken.extend(due))
         server = SimpleNamespace(
             airquality=SimpleNamespace(config={'phone_alerts': phone_alerts}),
+            voice=voice,
             relays=SimpleNamespace(relays={'relay-0123456789ab': relay}))
+        server.pc_spoken = pc_spoken
         return server, sent
 
     @staticmethod
@@ -259,6 +275,15 @@ class PhonePushTests(unittest.TestCase):
             _push_air_alert(server, alerts)
             self.wait(sent, 0.3)
             self.assertEqual(sent, [])
+
+    def test_pc_speaks_even_when_phone_alerts_are_off(self):
+        # The PC player is independent of the phone switch: the owner hears the alert on this PC.
+        from src.server import _push_air_alert
+        server, sent = self.fake_server(phone_alerts=False)
+        alerts, _ = airquality.evaluate({'pm02': 900})
+        _push_air_alert(server, alerts)
+        self.assertEqual([a['key'] for a in server.pc_spoken], ['pm25'])
+        self.assertEqual(sent, [])
 
 
 if __name__ == '__main__':

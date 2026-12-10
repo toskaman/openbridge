@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 # Read-only or activity-stopping primitives: no device state changes, so no consent.
 NO_CONSENT = {'airgradient_one_read', 'bounded_discovery', 'capture_montage', 'device_capabilities',
-              'diagnostic_probe', 'diagnostic_report', 'read_facts', 'watch_stop'}
+              'diagnostic_probe', 'diagnostic_report', 'read_facts', 'shelly_ht_g3_read', 'watch_stop'}
 
 # Files that call with consent=True, and how many times. Each site was reviewed: the owner consented upstream
 # (an armed link or route, a confirmed preview, a consented skill, an owner-typed CLI command) or the call is

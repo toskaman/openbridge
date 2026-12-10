@@ -1,0 +1,67 @@
+/* Appearance layer (Dec 2026): one title scale, one SIMULATED badge, and the light theme.
+   The dark theme is the default and follows site/css/site.css: night #070b1a, panel #111a3d,
+   teal #2dd4bf, mint #7cf3e1, violet #8b5cf6, Bricolage Grotesque titles, Instrument Sans text.
+   Colour never carries a state alone: every status keeps its word.
+   Teal or mint = verified, amber = waiting or needs permission, red = refused or failed. */
+:root{
+  --ob-h1:clamp(25px,2.3vw,32px);--ob-h1-hero:clamp(30px,3.2vw,42px);--ob-h2:17px;--ob-h3:14px;
+}
+h1{font-size:var(--ob-h1)}
+h2{font-size:var(--ob-h2)}
+h3{font-size:var(--ob-h3)}
+.hero h1,.ask-hero h1{font-size:var(--ob-h1-hero)}
+.modal h2,.ihead h2{font-size:17px}
+
+/* ---------- light theme: Settings -> Appearance ---------- */
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f3f0e9;--bg-2:#faf7f0;--surface:#fffefa;--surface-2:#f7f3ea;--surface-3:#efeade;--raise:#e8e2d4;
+  --line:#d9d3c7;--line-2:#c6bfae;--text:#17222a;--text-2:#3f4a51;--muted:#5c686f;--dim:#7c878d;
+  --cyan:#0d766e;--teal:#0d766e;--violet:#6d3fd4;--indigo:#5b4bd6;--blue:#1d5fbf;
+  --ok:#176b45;--ok-bg:rgba(23,107,69,.10);--warn:#8a5300;--warn-bg:rgba(150,89,10,.12);
+  --bad:#a4261f;--bad-bg:rgba(164,38,31,.10);--info:#1d5fbf;--info-bg:rgba(29,95,191,.10);
+  --grad-accent:linear-gradient(135deg,#0d766e 0%,#0f8f7b 55%,#6d3fd4 100%);
+  --grad-meta:linear-gradient(135deg,#5b4bd6,#6d3fd4 60%,#0d766e);
+  --sh:0 1px 2px rgba(23,34,42,.05),0 10px 26px rgba(23,34,42,.06);
+  --body-glow:radial-gradient(1100px 640px at 88% -12%,rgba(109,63,212,.07),transparent 60%),radial-gradient(900px 600px at -10% 110%,rgba(13,118,110,.06),transparent 60%);
+  --panel-grad:linear-gradient(180deg,rgba(255,254,250,.98),rgba(255,254,250,.94));
+  --side-grad:linear-gradient(180deg,#fbf8f2,#f1ece1);
+  --chrome:rgba(243,240,233,.88);
+  --drawer-grad:linear-gradient(180deg,#fffefa,#f7f2e8);
+  --hero-grad:radial-gradient(600px 300px at 90% 20%,rgba(109,63,212,.07),transparent 70%),radial-gradient(500px 280px at 10% 120%,rgba(45,212,191,.10),transparent 70%),var(--surface);
+  --skill-grad:linear-gradient(180deg,#fffefa,#f8f4ea);
+  --v2-bg:#f3f0e9;--v2-side:#fbf8f2;--v2-panel:#fffefa;--v2-raise:#efeade;--v2-line:#d9d3c7;
+  --v2-fg:#17222a;--v2-fg-2:#3f4a51;--v2-fg-3:#5c686f;
+  --v2-cta:#0d766e;--v2-meta:#6d3fd4;--v2-in:#176b45;--v2-out:#8a5300;
+  --v2-good:#176b45;--v2-caution:#8a5300;--v2-bad:#a4261f;
+  --focus:0 0 0 2px var(--bg),0 0 0 4px var(--teal);
+}
+[data-theme="light"] body.ui-v2{background:var(--body-glow),var(--v2-bg)}
+[data-theme="light"] .sidebar{border-right-color:var(--line)}
+[data-theme="light"] .sidebar.open{background:var(--surface)}
+[data-theme="light"] .brand-mark{box-shadow:0 6px 18px rgba(13,118,110,.18)}
+[data-theme="light"] .ask-hero{background:radial-gradient(520px 320px at 88% 42%,rgba(109,63,212,.08),transparent 70%),radial-gradient(600px 260px at 0% 0%,rgba(13,118,110,.08),transparent 70%),var(--surface);border:1px solid var(--line);box-shadow:0 18px 40px rgba(23,34,42,.07)}
+[data-theme="light"] .lang-btn.active{background:var(--surface-3);color:var(--text)}
+[data-theme="light"] button.primary,[data-theme="light"] button:not([class]),[data-theme="light"] a.button.primary,[data-theme="light"] body.ui-v2 button.primary{background:linear-gradient(135deg,#2dd4bf,#14b8a6);color:#04121a}
+[data-theme="light"] body.ui-v2 .ask-composer input::placeholder{color:#6b767d}
+[data-theme="light"] .ask-tier.off{opacity:.55}
+[data-theme="light"] button:disabled{opacity:.55}
+[data-theme="light"] .nav a.active,
+[data-theme="light"] .nav-secondary a.active{background:rgba(13,118,110,.10);box-shadow:inset 2px 0 0 var(--teal)}
+[data-theme="light"] .nav a.active svg{color:var(--teal)}
+[data-theme="light"] .eyebrow{background:none;color:var(--teal);-webkit-text-fill-color:currentColor}
+[data-theme="light"] .stat strong{background:none;color:var(--text);-webkit-text-fill-color:currentColor}
+[data-theme="light"] .meta-panel{background:radial-gradient(400px 200px at 100% 0,rgba(109,63,212,.07),transparent 70%),var(--panel-grad)}
+[data-theme="light"] .meta-panel h2 svg,[data-theme="light"] .drawer-head svg{color:var(--violet)}
+[data-theme="light"] .simulation,
+[data-theme="light"] .mode-banner.sim,
+[data-theme="light"] .panel.sim{border-color:rgba(109,63,212,.32);background:rgba(109,63,212,.07);color:#4c2a9e}
+[data-theme="light"] .tag.sim{color:#5b2fbf;background:rgba(109,63,212,.09);border-color:rgba(109,63,212,.30)}
+[data-theme="light"] .mode-banner.test{border-color:rgba(150,89,10,.38);background:rgba(150,89,10,.08);color:#6b4100}
+[data-theme="light"] .orb-chip .orb-state,[data-theme="light"] .crumbs{color:var(--muted)}
+[data-theme="light"] .edge-label{fill:#3f4a51}
+[data-theme="light"] .g-empty{fill:#5c686f}
+[data-theme="light"] .toast{background:var(--surface);box-shadow:var(--sh)}
+[data-theme="light"] dialog::backdrop{background:rgba(23,34,42,.42)}
+[data-theme="light"] .source-controls label,[data-theme="light"] .device-panel,[data-theme="light"] .cap,[data-theme="light"] .flow{background:var(--surface-2)}
+[data-theme="light"] .search kbd{color:var(--muted)}

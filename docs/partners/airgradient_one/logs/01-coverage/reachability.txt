@@ -1,0 +1,14 @@
+# Reachability checks for the branches coverage.py reports as uncovered
+
+$ python -c 'check line 252-253: does urllib raise before the status check?'
+HTTPError is an OSError subclass: True
+raised: AirgradientOneError GET /measures/current failed: HTTP Error 300: Multiple Choices
+
+$ python -c 'check 154->135: is any READ key outside the five typed sets?'
+READ keys: 16
+keys outside every typed set: []
+
+$ python -c 'check airquality.py:212: do the fixed samples ever yield no alert?'
+pm25 alerts: 1
+co2 alerts: 1
+co2_danger alerts: 1

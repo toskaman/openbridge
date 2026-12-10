@@ -1,0 +1,46 @@
+{
+  "mode": "reused",
+  "cycles": 2000,
+  "start_rss_mb": 28.7,
+  "end_rss_mb": 28.79,
+  "floor_mb": 28.79,
+  "peak_mb": 28.82,
+  "growth_mb": 0.09,
+  "first_half_floor_mb": 28.79,
+  "second_half_floor_mb": 28.79,
+  "elapsed_s": 5.05,
+  "samples": [
+    {
+      "cycle": 250,
+      "rss_mb": 28.79
+    },
+    {
+      "cycle": 500,
+      "rss_mb": 28.82
+    },
+    {
+      "cycle": 750,
+      "rss_mb": 28.82
+    },
+    {
+      "cycle": 1000,
+      "rss_mb": 28.82
+    },
+    {
+      "cycle": 1250,
+      "rss_mb": 28.82
+    },
+    {
+      "cycle": 1500,
+      "rss_mb": 28.82
+    },
+    {
+      "cycle": 1750,
+      "rss_mb": 28.79
+    },
+    {
+      "cycle": 2000,
+      "rss_mb": 28.79
+    }
+  ]
+}

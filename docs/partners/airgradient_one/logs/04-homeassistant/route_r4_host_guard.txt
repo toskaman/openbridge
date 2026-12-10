@@ -1,0 +1,5 @@
+# Probe of the OpenBridge HTTP host guard (src/server.py:366-368). The "host" field of the answered JSON is the
+# monitor host configured on this audit machine; private addresses are redacted below.
+$ OPENBRIDGE_AIRQUALITY=0 PYTHONPATH=. python - <<EOF (GET /api/airquality with two Host headers)
+Host: 192.168.1.50:4312 -> (403, b'{"error": "Untrusted host"}')
+Host: 127.0.0.1:4312 -> (200, b'{"ok": true, "online": false, "host": "<private-ip-redacted>", "device": null, "model": null, "firmware": null, "read_at": null, "age_s": null, "error": null, "metrics":')

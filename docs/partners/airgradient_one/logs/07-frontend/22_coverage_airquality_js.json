@@ -1,0 +1,31 @@
+{
+  "script": "E:/Hackatons/OpenBridge/OpenBridge/src/ui/airquality.js",
+  "lines_in_file": 471,
+  "executable_lines": 470,
+  "covered_lines": 451,
+  "line_pct": 96,
+  "uncovered_line_numbers": [
+    74,
+    75,
+    88,
+    89,
+    90,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    195,
+    196,
+    197,
+    225
+  ],
+  "block_ranges": 362,
+  "block_ranges_hit": 290,
+  "block_pct": 80.1
+}

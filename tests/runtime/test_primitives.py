@@ -298,6 +298,104 @@ class Reliability(unittest.TestCase):
             srv.shutdown()
             srv.server_close()
 
+    def test_shelly_ht_g3_read_deep_sleep_and_loopback(self):
+        from src.adapters.shelly_ht_g3 import ShellyHtG3
+        from src.adapters.shelly_ht_g3_emulator import ShellyHtG3Emulator
+
+        t_now = [1000.0]
+        emu = ShellyHtG3Emulator(
+            device_id='shellyhtg3-f85b1b014744',
+            mac='F85B1B014744',
+            sta_ip='192.168.1.28',
+            temperature_c=21.9,
+            humidity_pct=47.5,
+            battery_pct=95,
+            external_power=True,
+            sleeping=True,
+        )
+        adapter = ShellyHtG3(
+            emu,
+            allow_writes=False,
+            clock=lambda: t_now[0],
+            utc_now=lambda: '2026-12-10T19:00:00Z',
+            ttl_external_s=900.0,
+        )
+
+        sh_key = self.c.fabric_registry.upsert(
+            [Identifier('shelly_id', 'opaque-shelly-1', True)],
+            category='sensor',
+            label='Shelly H&T Gen3',
+        )
+        self.c.fabric_registry.devices[sh_key]['capabilities'] = {('shelly_ht_g3_status', 'MDNS')}
+        self.c.fabric_adapters = lambda providers=None: {'shelly_ht_g3': adapter} if providers and 'shelly_ht_g3' in providers else {}
+
+        # Sleeping with empty cache: honest PARTIAL without fabricated values.
+        r_empty = self.run_('shelly_ht_g3_read', consent=False, key=sh_key)
+        self.assertEqual((r_empty['state'], r_empty['verified']), ('PARTIAL', False))
+        self.assertEqual(r_empty['result']['facts'], [])
+        self.assertEqual(r_empty['result']['sleep_state'], 'sleeping_no_data')
+        self.assertFalse(adapter.allow_writes)
+
+        # Wake up: live read returns all expected fields and never leaks MAC, IP, or raw id.
+        emu.wake()
+        r_live = self.run_('shelly_ht_g3_read', consent=False, key=sh_key)
+        self.assertEqual((r_live['state'], r_live['verified']), ('VERIFIED', True))
+        self.assertFalse(adapter.allow_writes)
+        by_name = {f['name']: f for f in r_live['result']['facts']}
+        self.assertEqual(by_name['temperature_c']['value'], 21.9)
+        self.assertEqual(by_name['humidity_pct']['value'], 47.5)
+        self.assertEqual(by_name['battery_pct']['value'], 95)
+        self.assertEqual(by_name['external_power']['value'], True)
+        self.assertEqual(by_name['reading_age_s']['value'], 0)
+        self.assertEqual(by_name['freshness']['value'], 'fresh')
+        self.assertEqual(by_name['sleep_state']['value'], 'awake')
+        self.assertEqual(by_name['source_transport']['value'], 'http_rpc')
+        self.assertEqual(by_name['temperature_c']['source'], 'Shelly H&T Gen3 local HTTP')
+        dumped = json.dumps(r_live)
+        for secret in ('shellyhtg3-f85b1b014744', 'F85B1B014744', 'F8:5B:1B:01:47:44', '192.168.1.28'):
+            self.assertNotIn(secret, dumped)
+
+        # Generic read_facts delegates to Shelly H&T Gen3 read-only path.
+        r_diag = self.run_('read_facts', consent=False, key=sh_key)
+        self.assertEqual((r_diag['state'], r_diag['verified']), ('VERIFIED', True))
+        self.assertEqual({f['name']: f['value'] for f in r_diag['result']['facts']}['temperature_c'], 21.9)
+
+        # Enter deep sleep: cached fresh reading -> VERIFIED with growing age; past TTL -> PARTIAL stale.
+        emu.sleep()
+        t_now[0] += 180.0
+        r_cached = self.run_('shelly_ht_g3_read', consent=False, key=sh_key)
+        self.assertEqual((r_cached['state'], r_cached['verified']), ('VERIFIED', True))
+        cached_map = {f['name']: f['value'] for f in r_cached['result']['facts']}
+        self.assertEqual(cached_map['sleep_state'], 'sleeping_cached')
+        self.assertEqual(cached_map['reading_age_s'], 180)
+        self.assertEqual(cached_map['freshness'], 'fresh')
+
+        t_now[0] += 900.0
+        r_stale = self.run_('shelly_ht_g3_read', consent=False, key=sh_key)
+        self.assertEqual((r_stale['state'], r_stale['verified']), ('PARTIAL', False))
+        self.assertEqual(r_stale['result']['freshness'], 'stale')
+
+        # Unlinked device fails cleanly with NOT_LINKED.
+        self.c.fabric_adapters = lambda providers=None: {}
+        unlinked_key = self.c.fabric_registry.upsert([Identifier('shelly_id', 'opaque-shelly-unlinked', True)], category='sensor', label='Unlinked Shelly')
+        r_unlinked = self.run_('shelly_ht_g3_read', consent=False, key=unlinked_key)
+        self.assertEqual(r_unlinked['state'], 'BLOCKED')
+        self.assertIn('NOT_LINKED', r_unlinked['errors'][0])
+
+        # Endpoint resolution fallback via _shelly._tcp over loopback HTTP (awake -> sleep cached).
+        emu.wake()
+        srv = emu.serve_http(sleep_delay_s=0.35)
+        try:
+            ep_key = self.c.fabric_registry.upsert([Identifier('shelly_id', 'opaque-shelly-ep', True)], category='sensor', label='Shelly EP')
+            self.c.fabric_registry.devices[ep_key]['endpoints'] = {'_shelly._tcp': ('127.0.0.1', srv.server_port)}
+            r_ep = self.run_('shelly_ht_g3_read', consent=False, key=ep_key)
+            self.assertEqual((r_ep['state'], r_ep['verified']), ('VERIFIED', True))
+            self.assertEqual({f['name']: f['value'] for f in r_ep['result']['facts']}['temperature_c'], 21.9)
+            self.assertNotIn('192.168.1.28', json.dumps(r_ep))
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
 
 class Http(unittest.TestCase):
     def test_v2_routes_local_and_csrf(self):

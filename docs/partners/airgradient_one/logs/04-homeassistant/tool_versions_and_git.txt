@@ -1,0 +1,38 @@
+$ git -C /e/Hackatons/OpenBridge/OpenBridge rev-parse HEAD
+153432cfc7a0571463e749a6bdb64f670415c954
+
+$ git status --short (count and first 25 lines)
+68
+ M .github/workflows/verify.yml
+ M .gitignore
+ M AGENTS.md
+ M CHANGELOG.fr.md
+ M CHANGELOG.md
+ M CONTRIBUTING.md
+ M README.fr.md
+ M README.md
+ M dev/build_activelook_openbridge.py
+ M dev/build_web_theme.py
+ M dev/check_docs.py
+ M dev/engo_feature_matrix.py
+ M dev/repatch_nosplit_bridge.py
+ M docs/AIR_QUALITY.fr.md
+ M docs/AIR_QUALITY.md
+ M docs/HUD_STUDIO.fr.md
+ M docs/HUD_STUDIO.md
+ M docs/README.md
+ M docs/concepts/PC_LESS_OPENBRIDGE.md
+ M pyproject.toml
+ M scripts/site/build_site.py
+ M site/benchmarks.html
+ M site/compatibility.html
+ M site/css/site.css
+ M site/index.html
+
+$ python --version
+Python 3.14.4
+$ python -m pytest --version
+pytest 9.2.0
+$ python -m coverage --version
+Coverage.py, version 7.18.0 with C extension
+Full documentation is at https://coverage.readthedocs.io/en/7.18.0

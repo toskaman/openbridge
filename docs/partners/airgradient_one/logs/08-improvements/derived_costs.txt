@@ -1,0 +1,8 @@
+# derived from logs/measure_simulated.json (SIMULATED_LOOPBACK wire cost)
+# and docs/evidence/airgradient-one-10dec.md (real-hardware p50 23.723 ms)
+poll_s=15  reads/hour=240  bytes/hour=  110880  KiB/hour= 108.28  KiB/day= 2598.75  device_service_s/hour= 5.69
+poll_s=30  reads/hour=120  bytes/hour=   55440  KiB/hour=  54.14  KiB/day= 1299.38  device_service_s/hour= 2.85
+poll_s=60  reads/hour= 60  bytes/hour=   27720  KiB/hour=  27.07  KiB/day=  649.69  device_service_s/hour= 1.42
+
+worst-case GET /config per settle = 18  -> bytes = 8316
+measured set+undo on one setting = 12 requests -> bytes = 5544

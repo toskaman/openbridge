@@ -1,0 +1,7 @@
+Name                              Stmts   Miss Branch BrPart  Cover
+-------------------------------------------------------------------
+src\adapters\airgradient_one.py     269     26    134     25    86%
+src\adapters\mqtt.py                485     41    200     32    89%
+src\fabric\mqtt_ingest.py            29      3      2      0    90%
+-------------------------------------------------------------------
+TOTAL                               783     70    336     57    88%

@@ -1,0 +1,46 @@
+{
+  "mode": "construct",
+  "cycles": 2000,
+  "start_rss_mb": 30.71,
+  "end_rss_mb": 37.17,
+  "floor_mb": 34.88,
+  "peak_mb": 193.94,
+  "growth_mb": 6.46,
+  "first_half_floor_mb": 34.88,
+  "second_half_floor_mb": 37.12,
+  "elapsed_s": 281.28,
+  "samples": [
+    {
+      "cycle": 250,
+      "rss_mb": 34.88
+    },
+    {
+      "cycle": 500,
+      "rss_mb": 36.8
+    },
+    {
+      "cycle": 750,
+      "rss_mb": 37.49
+    },
+    {
+      "cycle": 1000,
+      "rss_mb": 36.44
+    },
+    {
+      "cycle": 1250,
+      "rss_mb": 37.12
+    },
+    {
+      "cycle": 1500,
+      "rss_mb": 193.94
+    },
+    {
+      "cycle": 1750,
+      "rss_mb": 188.57
+    },
+    {
+      "cycle": 2000,
+      "rss_mb": 37.17
+    }
+  ]
+}

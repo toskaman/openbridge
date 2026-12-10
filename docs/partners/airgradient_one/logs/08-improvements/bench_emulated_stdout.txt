@@ -1,0 +1,78 @@
+{
+  "ts": "2026-12-10T17:25:57.272168+00:00",
+  "mode": "emulated",
+  "results": {
+    "rest_emulated": {
+      "host": "127.0.0.1",
+      "port": 23562,
+      "elapsed_s": 0.378,
+      "iterations": 50,
+      "total_requests": 150,
+      "errors": 0,
+      "error_rate": 0.0,
+      "error_samples": [],
+      "serialno_exposed": false,
+      "negative_fact_leaks": 0,
+      "sentinels_detected_iterations": 0,
+      "sentinel_values_seen": {},
+      "device": {
+        "model": "I-9PSL-DE",
+        "firmware": "3.1.4",
+        "configurationControl": "local"
+      },
+      "latency_ms": {
+        "overall": {
+          "count": 150,
+          "min": 0.629,
+          "p50": 0.839,
+          "p95": 16.756,
+          "max": 24.889
+        },
+        "measures_current": {
+          "count": 50,
+          "min": 0.674,
+          "p50": 0.827,
+          "p95": 17.538,
+          "max": 20.312
+        },
+        "config": {
+          "count": 50,
+          "min": 0.637,
+          "p50": 0.838,
+          "p95": 24.393,
+          "max": 24.889
+        }
+      },
+      "warmup_sentinel_check": {
+        "sentinels_detected_iterations": 1,
+        "sentinel_values_seen": {
+          "pm01": [
+            -1
+          ],
+          "pm02": [
+            -1
+          ],
+          "pm02Compensated": [
+            -3
+          ],
+          "pm10": [
+            -1
+          ],
+          "rco2": [
+            -1
+          ],
+          "tvocIndex": [
+            -1
+          ],
+          "noxIndex": [
+            -1
+          ]
+        },
+        "negative_fact_leaks": 0,
+        "serialno_exposed": false,
+        "errors": 0
+      }
+    }
+  },
+  "total_errors": 0
+}

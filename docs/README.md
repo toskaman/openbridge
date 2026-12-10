@@ -34,6 +34,7 @@ English is the default and canonical documentation language. French readers can 
 | Forge | [Guide](forge/README.md), [publication contract](forge/VERIFIED_PUBLICATION.md), [architecture](forge/CAPABILITY_FORGE_ARCHITECTURE.md) |
 | Licences and attribution | [Licensing](LICENSING.md), [third-party notices](../THIRD_PARTY.md), [licence](../LICENSE) |
 | Ideas in development (not integrated) | [OpenBridge without a PC](concepts/PC_LESS_OPENBRIDGE.md), [native Matter plan](MATTER_PLAN.md) |
+| Design | [Palette, fonts, title scale, badges, themes and screenshots](DESIGN.md) |
 | Workspace maintenance | [Layout and safe cleanup](WORKSPACE.md) |
 
 ## Translations

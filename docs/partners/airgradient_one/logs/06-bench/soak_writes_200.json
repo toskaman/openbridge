@@ -1,0 +1,6 @@
+{
+  "cycles": 200,
+  "pending_undo_entries": 0,
+  "emulator_history_growth": 400,
+  "final_ledBarMode": "pm"
+}

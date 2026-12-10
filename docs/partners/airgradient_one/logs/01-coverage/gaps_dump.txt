@@ -1,0 +1,285 @@
+============================================================
+src/adapters/airgradient_one.py 84
+LINES:
+   101:         if fp is not None:
+   102:             fp.close()
+   103:         raise AirgradientOneError('refusing HTTP redirect %s' % (code,))
+   163:         raise AirgradientOneError('config payload is not a JSON object')
+   173:             continue
+   197:         if len(raw_bytes.encode('utf-8')) > MAX_BODY:
+   198:             raise AirgradientOneError('MQTT payload exceeds MAX_BODY (%d bytes)' % MAX_BODY)
+   199:         text = raw_bytes
+   227:             raise AirgradientOneBlocked('invalid AirGradient port %r' % (port,))
+   235:             raise AirgradientOneBlocked('refusing unexpected AirGradient HTTP method %r' % (method,))
+   250:         except (OSError, ValueError) as e:
+   251:             raise AirgradientOneError('%s %s failed: %s' % (method, path, e)) from None
+   253:             raise AirgradientOneError('%s %s: HTTP %s' % (method, path, status))
+   258:                 return {}
+   264:                 raise AirgradientOneError('%s %s: unexpected response' % (method, path)) from None
+   265:             if not isinstance(doc, dict):
+   266:                 raise AirgradientOneError('%s %s: expected JSON object' % (method, path))
+   267:             return doc
+   269:             raise AirgradientOneError('%s %s: empty JSON response' % (method, path))
+   275:             raise AirgradientOneError('%s %s: expected JSON object' % (method, path))
+   292:             raise AirgradientOneBlocked(reason)
+   294:             raise AirgradientOneBlocked('%s=%r is not an allowed AirGradient setting' % (name, value))
+   300:             raise AirgradientOneBlocked(reason)
+   304:             raise AirgradientOneBlocked('%s is not an AirGradient command' % (name,))
+   318:         return parse_config(self.transport.read())
+   328:                 return val
+   344:         return None
+   363:             raise AirgradientOneBlocked('the device does not report %s in /config' % name)
+   377:             raise AirgradientOneBlocked('device configurationControl is cloud; local undo is refused')
+BRANCHES:
+  94->96: from `if fp is not None:` into `raise AirgradientOneError('refusing HTTP redirect %s' % (code,))`
+  101->102: from `if fp is not None:` into `fp.close()`
+  101->103: from `if fp is not None:` into `raise AirgradientOneError('refusing HTTP redirect %s' % (code,))`
+  146->135: from `if _is_number(val) and -50 <= val <= 100:` into `for key in READ:`
+  154->135: from `elif key in _STRING_METRICS:` into `for key in READ:`
+  155->135: from `if isinstance(val, str) and val.strip():` into `for key in READ:`
+  162->163: from `if not isinstance(doc, dict):` into `raise AirgradientOneError('config payload is not a JSON object')`
+  166->168: from `if isinstance(ctrl, str) and ctrl.strip():` into `for key, allowed in WRITABLE.items():`
+  172->173: from `if isinstance(val, bool):` into `continue`
+  176->168: from `if norm in allowed:` into `for key, allowed in WRITABLE.items():`
+  178->168: from `elif isinstance(val, int) and val in allowed:` into `for key, allowed in WRITABLE.items():`
+  196->197: from `elif isinstance(raw_bytes, str):` into `if len(raw_bytes.encode('utf-8')) > MAX_BODY:`
+  197->198: from `if len(raw_bytes.encode('utf-8')) > MAX_BODY:` into `raise AirgradientOneError('MQTT payload exceeds MAX_BODY (%d bytes)' % MAX_BODY)`
+  197->199: from `if len(raw_bytes.encode('utf-8')) > MAX_BODY:` into `text = raw_bytes`
+  226->227: from `if not 1 <= port_int <= 65535:` into `raise AirgradientOneBlocked('invalid AirGradient port %r' % (port,))`
+  234->235: from `if method not in ('GET', 'PUT'):` into `raise AirgradientOneBlocked('refusing unexpected AirGradient HTTP method %r' % (method,))`
+  252->253: from `if status >= 300:` into `raise AirgradientOneError('%s %s: HTTP %s' % (method, path, status))`
+  257->258: from `if not raw.strip():` into `return {}`
+  262->264: from `if raw.strip().lower() in (b'success', b'ok'):` into `raise AirgradientOneError('%s %s: unexpected response' % (method, path)) from None`
+  265->266: from `if not isinstance(doc, dict):` into `raise AirgradientOneError('%s %s: expected JSON object' % (method, path))`
+  265->267: from `if not isinstance(doc, dict):` into `return doc`
+  268->269: from `if not raw.strip():` into `raise AirgradientOneError('%s %s: empty JSON response' % (method, path))`
+  274->275: from `if not isinstance(doc, dict):` into `raise AirgradientOneError('%s %s: expected JSON object' % (method, path))`
+  291->292: from `if reason:` into `raise AirgradientOneBlocked(reason)`
+  293->294: from `if not _is_allowed_writable(name, value):` into `raise AirgradientOneBlocked('%s=%r is not an allowed AirGradient setting' % (name, value))`
+  299->300: from `if reason:` into `raise AirgradientOneBlocked(reason)`
+  301->304: from `if name == 'led_bar_test' and value is None:` into `raise AirgradientOneBlocked('%s is not an AirGradient command' % (name,))`
+  316->318: from `if hasattr(self.transport, 'read_config'):` into `return parse_config(self.transport.read())`
+  327->328: from `if remaining <= 0:` into `return val`
+  330->332: from `if sleep_s > 0:` into `val = self._read_config().get(name)`
+  342->344: from `if hasattr(self.transport, 'read_serial'):` into `return None`
+  362->363: from `if name not in before:` into `raise AirgradientOneBlocked('the device does not report %s in /config' % name)`
+  376->377: from `if current.get('configurationControl') == 'cloud':` into `raise AirgradientOneBlocked('device configurationControl is cloud; local undo is refused')`
+  382->384: from `if exact:` into `return {'setting': name, 'restored': now, 'exact': exact}`
+============================================================
+src/adapters/airgradient_one_emulator.py 86
+LINES:
+    68:                 self.config[key] = value
+    69:                 if key == 'ledBarMode':
+    70:                     self.measures['ledMode'] = value
+    81:         return self.ignore_writes
+    85:         self.ignore_writes = bool(value)
+   117:                 return 200, 'Success'
+   124:                             self._pending.append((self.defer_reads, key, value))
+   181:                 return self._send(b'{}', 404, 'application/json')
+   186:                     return self._send(b'{}', 404, 'application/json')
+   189:                 except (ValueError, UnicodeDecodeError):
+   190:                     return self._send(b'Bad JSON', 400, 'text/plain')
+   200:     emu = AirgradientOneEmulator()
+   201:     print('AirGradient ONE emulator state:', emu.read())
+BRANCHES:
+  67->68: from `if key in self.config:` into `self.config[key] = value`
+  69->66: from `if key == 'ledBarMode':` into `for key, value in overrides.items():`
+  69->70: from `if key == 'ledBarMode':` into `self.measures['ledMode'] = value`
+  116->117: from `if self.ignore_writes or self.config.get('configurationControl') == 'cloud':` into `return 200, 'Success'`
+  118->127: from `if isinstance(body, dict):` into `return 200, 'Success'`
+  123->124: from `if self.defer_reads > 0:` into `self._pending.append((self.defer_reads, key, value))`
+  178->181: from `if self.path == '/config':` into `return self._send(b'{}', 404, 'application/json')`
+  185->186: from `if self.path != '/config':` into `return self._send(b'{}', 404, 'application/json')`
+  199->200: from `if __name__ == '__main__':` into `emu = AirgradientOneEmulator()`
+============================================================
+src/fabric/airgradient_one_ingest.py 85
+LINES:
+    27:         registry.capability(key, Capability('airgradient_setting', 'write', status, 'AIRGRADIENT_ONE', 'typed local settings, read back, exact Undo'))
+    28:         registry.capability(key, Capability('airgradient_command', 'write', status, 'AIRGRADIENT_ONE', 'momentary LED bar test, consent per command'))
+BRANCHES:
+  26->27: from `if writable:` into `registry.capability(key, Capability('airgradient_setting', 'write', status, 'AIRGRADIENT_ONE', 'typed local settings, read back, exact Undo'))`
+============================================================
+src/airquality.py 89
+LINES:
+    53:         return config
+    94:     except (TypeError, ValueError):
+    95:         return '0'
+   212:             continue
+   247:             level = 'warning'
+   288:             return self.config['host']
+   293:             return self.host      # no monitor answered: retry the mDNS search once a minute, not every poll
+   298:             self._discover_failed_at = now
+   310:             with self._lock:
+   311:                 self.error = 'AirGradient ONE not found on this network'
+   312:             return {'ok': False, 'error': self.error}
+   361:             except Exception:  # noqa: BLE001 - a failed phone push never stops the PC alerts
+   362:                 pass
+   370:             except Exception:  # noqa: BLE001 - one bad poll must never silence every later alert
+   371:                 pass
+   376:             return self
+   387:         if not isinstance(patch, dict):
+   388:             raise ValueError('settings must be an object')
+   389:         merged = dict(self.config)
+   390:         merged.update({k: v for k, v in patch.items() if k in DEFAULT_CONFIG})
+   391:         self.config = save_config(merged, self.config_path)
+   392:         self.host = self.config.get('host') or ''
+   393:         self._discovered_at = 0.0
+   394:         return self.config
+   399:             self.read(force=True)
+   429:     except OSError:
+   430:         return None
+   436:     return None
+BRANCHES:
+  52->53: from `if not isinstance(stored, dict):` into `return config`
+  211->212: from `if not alerts:` into `continue`
+  246->247: from `elif 'co2' in held_levels and co2 > THRESHOLDS['co2'] * RELEASE_RATIO:` into `level = 'warning'`
+  287->288: from `if self.config.get('host'):` into `return self.config['host']`
+  292->293: from `if not force and self._discover_failed_at and now - self._discover_failed_at < 60:` into `return self.host      # no monitor answered: retry the mDNS search once a minute, not every poll`
+  295->298: from `if found:` into `self._discover_failed_at = now`
+  309->310: from `if not host:` into `with self._lock:`
+  368->372: from `if self.config.get('enabled', True):` into `self._stop.wait(max(5, int(self.config.get('poll_s', 15))))`
+  375->376: from `if self._thread and self._thread.is_alive():` into `return self`
+  387->388: from `if not isinstance(patch, dict):` into `raise ValueError('settings must be an object')`
+  387->389: from `if not isinstance(patch, dict):` into `merged = dict(self.config)`
+  398->399: from `if refresh:` into `self.read(force=True)`
+  431->436: from `for instance in found.get('instances', []):` into `return None`
+  433->431: from `for address in instance.get('addresses') or ():` into `for instance in found.get('instances', []):`
+  434->433: from `if isinstance(address, str) and address:` into `for address in instance.get('addresses') or ():`
+============================================================
+src/airquality_qa.py 97
+LINES:
+    85:         return 'both', lang
+   185:         return _STALE[lang]
+   195:             text += ' Il y a aussi des particules fines.' if lang == 'fr' else ' There are also fine particles.'
+   220:         return {
+   318:             return ("Je ne mesure pas les odeurs ni le confort de la pièce. Il y a un peu de particules fines et le CO2 monte : aérez "
+   339:         return 'I do not measure smells or how the room feels. There are some fine particles and CO2 is rising: air the room a few minutes.'
+BRANCHES:
+  84->85: from `if pm and co2:` into `return 'both', lang`
+  184->185: from `if q == 'unknown':` into `return _STALE[lang]`
+  194->195: from `if 'pm' in causes:` into `text += ' Il y a aussi des particules fines.' if lang == 'fr' else ' There are also fine particles.'`
+  219->220: from `if q == 'medium' and both:` into `return {`
+  316->318: from `if causes == {'co2'}:` into `return ("Je ne mesure pas les odeurs ni le confort de la pièce. Il y a un peu de particules fines et le CO2 monte : aérez "`
+  337->339: from `if causes == {'co2'}:` into `return 'I do not measure smells or how the room feels. There are some fine particles and CO2 is rising: air the room a few minutes.'`
+============================================================
+src/fabric/mdns.py 91
+LINES:
+    39:             raise ValueError('Invalid DNS label')
+    53:             raise ValueError('Malformed name')
+    60:                 raise ValueError('Malformed pointer')
+    69:             raise ValueError('Malformed label')
+    95:             raise ValueError('Truncated rdata')
+   116:             value = None
+   149:     except ValueError:
+   150:         return False
+   168:     except OSError:
+   169:         return None
+   214:         ifaces = [None]
+   245:                 break
+BRANCHES:
+  38->39: from `if not 0 < len(raw) < 64:` into `raise ValueError('Invalid DNS label')`
+  52->53: from `if depth > 20 or offset >= len(data):` into `raise ValueError('Malformed name')`
+  59->60: from `if offset + 1 >= len(data):` into `raise ValueError('Malformed pointer')`
+  68->69: from `if length > 63 or offset + 1 + length > len(data):` into `raise ValueError('Malformed label')`
+  94->95: from `if end > len(data):` into `raise ValueError('Truncated rdata')`
+  108->104: from `if len(items) < 40:` into `while i < end:`
+  113->116: from `elif rtype == AAAA and rdlen == 16:` into `value = None`
+  118->87: from `if value is not None:` into `for _ in range(an + ns + ar):`
+  133->126: from `elif rtype in (A, AAAA):` into `for name, rtype, value in records:`
+  203->205: from `if default:` into `for ip in want or []:`
+  213->214: from `if not ifaces:` into `ifaces = [None]`
+  242->262: from `while packets < MAX_PACKETS and len(records) < MAX_RECORDS:` into `sock.close()`
+  244->245: from `if remaining <= 0:` into `break`
+============================================================
+src/fabric/discovery.py 77
+LINES:
+    43:             ids.append(Identifier('hap_id', opaque('hap_id', txt['id'].lower(), salt), True))
+    48:             ids.append(Identifier('freebox_uid', opaque('freebox_uid', txt['api_domain'].lower(), salt), True))
+    69:         except OverflowError:
+    70:             out['capped'] += 1
+    71:             continue
+    78:         except OverflowError:
+    79:             out['capped'] += 1
+    80:             continue
+   110:             except ValueError:
+   111:                 pass
+   154:         from src.fabric import ssdp
+   155:         res = adapters.get('ssdp_discover', ssdp.discover)()
+   156:         report['ssdp'] = {'status': res['status'], 'devices': len(res['devices'])}
+   157:         report['ssdp'].update(ingest_ssdp(registry, res, salt))
+   164:         report['windows'] = ingest_windows(registry, adapters['windows'], salt)
+   166:         report['tuya'] = ingest_tuya(registry, adapters['tuya'], salt)
+   168:         from src.fabric.home_assistant_ingest import ingest_home_assistant
+   169:         report['home_assistant'] = ingest_home_assistant(registry, adapters['home_assistant'], salt)
+   171:         from src.fabric.freebox_ingest import ingest_freebox
+   172:         report['freebox'] = ingest_freebox(registry, adapters['freebox'], salt)
+   181:         probe = adapters.get('esphome_probe', True)
+   182:         probed = {'checked': 0, 'verified': 0, 'errors': []}
+   183:         for key, dev in list(registry.devices.items()):
+   184:             ep = (dev.get('endpoints') or {}).get('_esphomelib._tcp')
+   185:             if not ep:
+   186:                 continue
+   187:             if isinstance(ep, (list, tuple)) and ep:
+   188:                 ip = str(ep[0]).strip()
+   189:             elif isinstance(ep, dict):
+   190:                 ip = str(ep.get('ip') or ep.get('host') or '').strip()
+   192:                 ip = str(ep).split(':', 1)[0].strip()
+   193:             if not ip:
+   194:                 continue
+   195:             probed['checked'] += 1
+   196:             try:
+   197:                 if callable(probe):
+   198:                     client = probe(ip)
+   200:                     from src.adapters.esphome_light import EsphomeLight, EsphomeLightTransport
+   201:                     client = EsphomeLight(EsphomeLightTransport(ip, 'Backlight', port=80))
+   202:                 facts = client.facts()
+   203:                 if facts:
+   204:                     registry.capability(key, Capability('esphome_light_status', 'read', 'REAL_HARDWARE_VERIFIED', 'ESPHOME_HTTP', f'http://{ip}:80'))
+   205:                     registry.capability(key, Capability('esphome_light_setting', 'write', 'REAL_HARDWARE_VERIFIED', 'ESPHOME_HTTP', f'http://{ip}:80'))
+   206:                     for f in facts:
+   207:                         name = f['name'] if isinstance(f, dict) else getattr(f, 'name', '')
+   208:                         val = f['value'] if isinstance(f, dict) else getattr(f, 'value', '')
+   209:                         if name:
+   210:                             registry.observe(key, DeviceObservation(name, val, 'ESPHOME_HTTP', 'LAN', now(), True))
+   211:                     probed['verified'] += 1
+   212:             except Exception as e:
+   213:                 probed['errors'].append({'key': key, 'error': str(e)})
+   214:         report['esphome_probe'] = probed
+   242:             obs.append(DeviceObservation('ble_services', dev['service_uuids'], source, 'BLE', t, True))
+   279:         except OverflowError:
+   280:             out['capped'] += 1
+   281:             continue
+   322:     except ValueError as e:
+   323:         return {'status': 'UNAVAILABLE', 'detail': str(e)[:80]}
+   325:         return {'status': 'NO_IDENTITY'}
+BRANCHES:
+  38->40: from `if inst.get('host'):` into `if inst['service'] == '_googlecast._tcp' and txt.get('id'):`
+  42->43: from `if inst['service'] == '_hap._tcp' and txt.get('id'):` into `ids.append(Identifier('hap_id', opaque('hap_id', txt['id'].lower(), salt), True))`
+  47->48: from `if inst['service'] == '_fbx-api._tcp' and txt.get('api_domain'):` into `ids.append(Identifier('freebox_uid', opaque('freebox_uid', txt['api_domain'].lower(), salt), True))`
+  153->154: from `if 'ssdp' in providers:` into `from src.fabric import ssdp`
+  163->164: from `if 'windows' in providers and adapters.get('windows'):` into `report['windows'] = ingest_windows(registry, adapters['windows'], salt)`
+  165->166: from `if 'tuya' in providers and adapters.get('tuya'):` into `report['tuya'] = ingest_tuya(registry, adapters['tuya'], salt)`
+  167->168: from `if 'home_assistant' in providers and adapters.get('home_assistant'):` into `from src.fabric.home_assistant_ingest import ingest_home_assistant`
+  170->171: from `if 'freebox' in providers and adapters.get('freebox'):` into `from src.fabric.freebox_ingest import ingest_freebox`
+  180->181: from `if 'mdns' in providers and (adapters.get('esphome_probe') or ('esphome_light' in providers and not adapters.get('esphome_light'))):` into `probe = adapters.get('esphome_probe', True)`
+  183->184: from `for key, dev in list(registry.devices.items()):` into `ep = (dev.get('endpoints') or {}).get('_esphomelib._tcp')`
+  183->214: from `for key, dev in list(registry.devices.items()):` into `report['esphome_probe'] = probed`
+  185->186: from `if not ep:` into `continue`
+  185->187: from `if not ep:` into `if isinstance(ep, (list, tuple)) and ep:`
+  187->188: from `if isinstance(ep, (list, tuple)) and ep:` into `ip = str(ep[0]).strip()`
+  187->189: from `if isinstance(ep, (list, tuple)) and ep:` into `elif isinstance(ep, dict):`
+  189->190: from `elif isinstance(ep, dict):` into `ip = str(ep.get('ip') or ep.get('host') or '').strip()`
+  189->192: from `elif isinstance(ep, dict):` into `ip = str(ep).split(':', 1)[0].strip()`
+  193->194: from `if not ip:` into `continue`
+  193->195: from `if not ip:` into `probed['checked'] += 1`
+  197->198: from `if callable(probe):` into `client = probe(ip)`
+  197->200: from `if callable(probe):` into `from src.adapters.esphome_light import EsphomeLight, EsphomeLightTransport`
+  203->183: from `if facts:` into `for key, dev in list(registry.devices.items()):`
+  203->204: from `if facts:` into `registry.capability(key, Capability('esphome_light_status', 'read', 'REAL_HARDWARE_VERIFIED', 'ESPHOME_HTTP', f'http://{ip}:80'))`
+  206->207: from `for f in facts:` into `name = f['name'] if isinstance(f, dict) else getattr(f, 'name', '')`
+  206->211: from `for f in facts:` into `probed['verified'] += 1`
+  209->206: from `if name:` into `for f in facts:`
+  209->210: from `if name:` into `registry.observe(key, DeviceObservation(name, val, 'ESPHOME_HTTP', 'LAN', now(), True))`
+  241->242: from `if dev['service_uuids']:` into `obs.append(DeviceObservation('ble_services', dev['service_uuids'], source, 'BLE', t, True))`
+  285->291: from `if any('InternetGatewayDevice' in t or 'WANIPConnection' in t or 'WANPPPConnection' in t for t in d['types'] + [desc.get('device_type', '')]):` into `out['ingested'] += 1`
+  324->325: from `if not ident:` into `return {'status': 'NO_IDENTITY'}`

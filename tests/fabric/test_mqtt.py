@@ -56,9 +56,10 @@ class Codec(unittest.TestCase):
 class FakeBroker:
     """Minimal scripted broker: 3 devices, retained-style answers, state updates on writes."""
 
-    def __init__(self, connack=0, drop_writes=False, huge=False, refuse_subs=False):
+    def __init__(self, connack=0, drop_writes=False, huge=False, refuse_subs=False, shelly_gen3=False):
         self.connack, self.drop_writes, self.huge = connack, drop_writes, huge
         self.refuse_subs = refuse_subs
+        self.shelly_gen3 = shelly_gen3
         self.state = {'power': 'off', 'dimmer': 20, 'switch': 'off', 'watts': 0.0,
                       'zpower': 'off', 'zbright': 0}
         self.received = []
@@ -118,6 +119,20 @@ class FakeBroker:
         if M.filter_match(filt, 'zigbee2mqtt/bulb'):
             self._send_pub(send, 'zigbee2mqtt/bulb', {'state': self.state['zpower'].upper(),
                                                      'brightness': self.state['zbright']})
+        if self.shelly_gen3:
+            if M.filter_match(filt, 'shellyhtg3-demo/status/temperature:0'):
+                self._send_pub(send, 'shellyhtg3-demo/status/temperature:0', {'id': 0, 'tC': 21.8, 'tF': 71.24})
+            if M.filter_match(filt, 'shellyhtg3-demo/status/humidity:0'):
+                self._send_pub(send, 'shellyhtg3-demo/status/humidity:0', {'id': 0, 'rh': 46.5})
+            if M.filter_match(filt, 'shellyhtg3-demo/status/devicepower:0'):
+                self._send_pub(send, 'shellyhtg3-demo/status/devicepower:0',
+                               {'id': 0, 'battery': {'V': 5.89, 'percent': 94}, 'external': {'present': True}})
+            if M.filter_match(filt, 'shellyhtg3-demo/events/rpc'):
+                self._send_pub(send, 'shellyhtg3-demo/events/rpc', {
+                    'src': 'shellyhtg3-demo',
+                    'method': 'NotifyStatus',
+                    'params': {'wifi': {'rssi': -61, 'sta_ip': '192.168.1.28'}},
+                })
 
     def _on_publish(self, send, topic, payload, qos, pktid):
         self.received.append((topic, payload))
@@ -383,6 +398,59 @@ class Freshness(unittest.TestCase):
         self.assertIn('bulb', labels)
         self.assertIn('Shelly x relay 0', labels)
         self.assertEqual(stub.subscribed, list(M.PATTERNS))
+
+    def test_cached_max_age_none_keeps_sleeping_sensor_payload(self):
+        t = [100.0]
+        c = M.Client('127.0.0.1', clock=lambda: t[0])
+        c.cache['shellyhtg3-demo/status/temperature:0'] = (b'{"tC":21.5}', 100.0)
+        t[0] = 5000.0
+        self.assertIsNone(c.cached('shellyhtg3-demo/status/temperature:0'))
+        self.assertEqual(c.cached('shellyhtg3-demo/status/temperature:0', max_age=None), b'{"tC":21.5}')
+
+
+class ShellyGen3MqttTests(unittest.TestCase):
+    def test_shelly_gen3_sensor_discover_read_only_and_ingest(self):
+        broker = FakeBroker(shelly_gen3=True)
+        client = None
+        try:
+            client = M.Client('127.0.0.1', broker.port)
+            client.connect()
+            found = M.discover(client, seconds=0.6)
+            gen3 = [d for d in found if d['family'] == 'shelly_gen3_sensor']
+            self.assertEqual(len(gen3), 1)
+            self.assertEqual(gen3[0]['prefix'], 'shellyhtg3-demo')
+
+            dev = M.open_device(client, gen3[0])
+            self.assertIsInstance(dev, M.ShellyGen3Sensor)
+            facts = {f['name']: f['value'] for f in dev.facts()}
+            self.assertEqual(facts['temperature_c'], 21.8)
+            self.assertEqual(facts['humidity_pct'], 46.5)
+            self.assertEqual(facts['battery_pct'], 94)
+            self.assertEqual(facts['external_power'], True)
+            self.assertEqual(facts['wifi_rssi_dbm'], -61)
+
+            with self.assertRaises(M.MqttBlocked):
+                dev.set_reversible('power', 'on')
+            with self.assertRaises(M.MqttBlocked):
+                dev.command('toggle')
+
+            reg = Registry()
+            rep = MI.ingest_mqtt(reg, client, b'salt', seconds=0.5)
+            self.assertEqual(rep, {'status': 'OK', 'devices': 4, 'capped': 0})
+            snap = reg.snapshot()
+            sensors = [d for d in snap['devices'] if d['category'] == 'sensor']
+            self.assertEqual(len(sensors), 1)
+            cap_names = {c['name'] for c in sensors[0]['capabilities']}
+            self.assertIn('shelly_ht_g3_status', cap_names)
+            self.assertIn('mqtt_state', cap_names)
+            self.assertNotIn('mqtt_control', cap_names)
+            dumped = json.dumps(snap)
+            self.assertNotIn('/status/temperature:0', dumped)
+            self.assertNotIn('192.168.1.28', dumped)
+        finally:
+            if client:
+                client.close()
+            broker.close()
 
 
 if __name__ == '__main__':

@@ -37,6 +37,55 @@ class LabelTests(unittest.TestCase):
         r=Registry();ingest_ble(r,{'devices':[ble_local.normalize('4A:00:00:00:00:01','',-50,{76:b''},[],{})]},b's')
         self.assertEqual(r.snapshot()['devices'][0]['label'],'Apple device (BLE)')
 
+    def test_shelly_company_label_without_name(self):
+        r = Registry()
+        ingest_ble(r, {'devices': [ble_local.normalize('C1:00:00:00:00:02', '', -55, {2985: b''}, [], {})]}, b's')
+        self.assertEqual(r.snapshot()['devices'][0]['label'], 'Shelly device (BLE)')
+
+
+class BthomeV2BleTests(unittest.TestCase):
+    def test_normalize_preserves_bounded_bthome_v2_and_keeps_compat(self):
+        plain = ble_local.normalize('C1:22:33:44:55:66', 'Plain', -60, {}, [], {})
+        self.assertNotIn('service_data_bthome', plain)
+
+        oversized = bytes([0x40]) + b'\x01' * 90
+        norm = ble_local.normalize('C1:22:33:44:55:66', 'Shelly', -62, {2985: b'\x01'}, [], {ble_local.BTHOME_V2_UUID: oversized})
+        self.assertIn('service_data_bthome', norm)
+        self.assertEqual(len(norm['service_data_bthome']), ble_local.MAX_BTHOME_BYTES * 2)
+
+    def test_ingest_ble_decodes_bthome_v2_sensor_and_encrypted_without_leaking_mac(self):
+        from src.adapters.shelly_ht_g3_emulator import ShellyHtG3Emulator
+        emu = ShellyHtG3Emulator(temperature_c=21.75, humidity_pct=49.5, battery_pct=92)
+        frame = emu.encode_bthome_v2(packet_id=12, encrypted=False)
+        dev_adv = ble_local.normalize('C1:5B:1B:01:47:44', 'SBHT-003C', -59, {2985: b''}, [], {ble_local.BTHOME_V2_UUID: frame})
+
+        r = Registry()
+        rep = ingest_ble(r, {'devices': [dev_adv]}, b'salt')
+        self.assertEqual(rep, {'ingested': 1, 'capped': 0})
+        snap = r.snapshot()
+        self.assertEqual(snap['devices'][0]['category'], 'sensor')
+        self.assertTrue(all(l['grants'] == ['observe'] for l in snap['links']))
+        dumped = str(snap)
+        self.assertNotIn('C1:5B:1B', dumped)
+        self.assertIn('shelly_ht_g3_status', dumped)
+        self.assertIn('21.75', dumped)
+        self.assertIn('49.5', dumped)
+        self.assertIn('92', dumped)
+
+        enc_frame = emu.encode_bthome_v2(encrypted=True)
+        enc_adv = ble_local.normalize('C2:5B:1B:01:47:44', '', -64, {2985: b''}, [], {ble_local.BTHOME_V2_UUID: enc_frame})
+        r_enc = Registry()
+        ingest_ble(r_enc, {'devices': [enc_adv]}, b'salt')
+        snap_enc = r_enc.snapshot()
+        self.assertEqual(snap_enc['devices'][0]['category'], 'sensor')
+        self.assertIn('bthome_encrypted', str(snap_enc))
+        self.assertNotIn('temperature_c', str(snap_enc))
+
+        bad_adv = ble_local.normalize('C3:5B:1B:01:47:44', 'Bad', -70, {}, [], {ble_local.BTHOME_V2_UUID: b'\x20\x01\x02'})
+        r_bad = Registry()
+        self.assertEqual(ingest_ble(r_bad, {'devices': [bad_adv]}, b'salt'), {'ingested': 1, 'capped': 0})
+        self.assertEqual(r_bad.snapshot()['devices'][0]['category'], 'ble')
+
 
 class CapToleranceTests(unittest.TestCase):
     def test_capped_devices_skipped_merges_still_apply(self):

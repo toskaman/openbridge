@@ -1,0 +1,13 @@
+$ python -m coverage report --data-file=logs/.coverage_withnew --include=<8 modules>
+Name                                       Stmts   Miss Branch BrPart  Cover
+----------------------------------------------------------------------------
+src\adapters\airgradient_one.py              269     29    134     27    85%
+src\adapters\airgradient_one_emulator.py     121     13     38      7    86%
+src\adapters\home_assistant.py               453     74    200     34    82%
+src\airquality.py                            279     41    112      7    85%
+src\airquality_qa.py                         249      6    160      6    97%
+src\fabric\airgradient_one_ingest.py          18      2      2      1    85%
+src\fabric\discovery.py                      271    211    110     12    20%
+src\fabric\mdns.py                           201     53     84     14    72%
+----------------------------------------------------------------------------
+TOTAL                                       1861    429    840    108    75%

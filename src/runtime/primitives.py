@@ -77,7 +77,7 @@ PRIMITIVES = {p.primitive_id: p for p in (
                      ('none: read-only',), 'each finding names its source; INFERRED findings state their basis', '',
                      R.NONE.value, ('DEVICE_UNAVAILABLE', 'IDENTITY_CHANGED', 'NOT_READABLE'), 60, 'single-per-device', False),
     ActionDescriptor('bounded_discovery', 'Run one bounded local discovery',
-                     {'type': 'object', 'properties': {'providers': _s('array', items=_s('string', enum=['mdns', 'ssdp', 'android', 'freebox', 'ble', 'windows', 'tuya', 'home_assistant', 'esphome_light']), maxItems=9)},
+                     {'type': 'object', 'properties': {'providers': _s('array', items=_s('string', enum=['mdns', 'ssdp', 'android', 'freebox', 'ble', 'windows', 'tuya', 'home_assistant', 'esphome_light', 'airgradient_one', 'shelly_ht_g3']), maxItems=11)},
                       'additionalProperties': False},
                      (), ('no discovery already running',), ('graph replaced by a fresh snapshot',), 'snapshot returned with per-provider status', '',
                      R.NONE.value, ('BUSY',), 60, 'single-global', False),
@@ -194,6 +194,24 @@ PRIMITIVES = {p.primitive_id: p for p in (
                      ('airgradient_one_setting',), ('a prior airgradient_one_setting recorded a before value',),
                      ('AirGradient ONE setting equals the recorded before value',), 'independent state read through the AirGradient ONE local HTTP API', '', R.EXACT.value,
                      ('NOT_LINKED', 'NOTHING_TO_UNDO', 'RESTORE_NOT_EXACT'), 15, 'single-per-device', True),
+    ActionDescriptor('shelly_ht_g3_read', 'Read local temperature, humidity, battery and deep-sleep freshness from a Shelly H&T Gen3 sensor',
+                     {'type': 'object', 'properties': {}, 'additionalProperties': False},
+                     ('read grant on a local Shelly H&T Gen3 link',), ('Shelly H&T Gen3 adapter or _shelly._tcp endpoint linked',),
+                     ('none: read-only',), 'each finding names Shelly H&T Gen3 local HTTP as its source; sleeping reads report cache age and freshness without fabricating values; MAC, IP and raw id omitted', '', R.NONE.value,
+                     ('NOT_LINKED', 'DEVICE_UNAVAILABLE', 'NOT_READABLE'), 15, 'single-per-device', False),
+    ActionDescriptor('companion_show_sensors', 'Read local AirGradient ONE and Shelly H&T Gen3 sensors and display their measurements on a paired Companion',
+                     {'type': 'object',
+                      'properties': {
+                          'relay_id': _s('string', maxLength=64),
+                          'sensors': _s('array', items=_s('string', maxLength=64), maxItems=8),
+                          'target_name': _s('string', maxLength=64),
+                      },
+                      'additionalProperties': False},
+                     ('owner consent', 'paired Companion relay with remote_controls'),
+                     ('paired Companion online', 'at least one local AirGradient ONE or Shelly H&T Gen3 sensor available'),
+                     ('sensor status widgets updated or installed on the Companion screen',),
+                     'each sensor reading is verified independently and pushed over the signed relay channel', '',
+                     R.NONE.value, ('RELAY_UNAVAILABLE', 'AMBIGUOUS_RELAY', 'DEVICE_UNKNOWN', 'NOT_READABLE'), 30, 'single-global', True),
     ActionDescriptor('ha_set', 'Change one Home Assistant device (on/off, brightness, colour temperature, colour, volume, mute, target temperature, mode, fan speed) with read-back and exact Undo',
                      {'type': 'object', 'properties': {'action': _s('string', enum=['turn_on', 'turn_off', 'set_brightness', 'set_color_temp', 'set_color', 'set_volume', 'set_mute', 'set_temperature', 'set_mode', 'set_speed']),
                                                        'value': _s('number'), 'mode': _s('string', maxLength=16)}, 'required': ['action'], 'additionalProperties': False},
@@ -527,6 +545,12 @@ class Executor:
             for c in (dev.get('capabilities') or ())
         ):
             facts = [diagnostics.finding(f['name'], f['value'], f['unit'], 'AirGradient ONE local HTTP') for f in self._airgradient_one(key, allow_writes=False).facts()]
+        elif (not dev.get('mqtt')
+              and any((c[0] if isinstance(c, (tuple, list)) else str(c)) == 'shelly_ht_g3_status'
+                      for c in (dev.get('capabilities') or ()))
+              and (((self.ctx.fabric_adapters(('shelly_ht_g3',)) or {}).get('shelly_ht_g3') is not None)
+                   or bool((dev.get('endpoints') or {}).get('_shelly._tcp')))):
+            return self._shelly_ht_g3_read(key, params)
         elif dev['category'] == 'vacuum':
             facts = [diagnostics.finding(f['name'], f['value'], f['unit'], 'Tuya local protocol') for f in self._tuya().facts()]
         elif dev.get('mqtt'):
@@ -992,6 +1016,80 @@ class Executor:
                 return dev
         raise PrimitiveError('NOT_LINKED', f'no AirGradient ONE adapter or _airgradient._tcp endpoint for {key!r}')
 
+    @staticmethod
+    def _facts_map(facts):
+        if isinstance(facts, dict):
+            return dict(facts)
+        out = {}
+        for f in (facts or ()):
+            if not isinstance(f, dict):
+                continue
+            k = f.get('name') or f.get('key')
+            if isinstance(k, str) and k and k not in out:
+                out[k] = f.get('value')
+        return out
+
+    @staticmethod
+    def _format_airgradient_summary(facts):
+        m = Executor._facts_map(facts)
+
+        def _num(*keys):
+            for k in keys:
+                v = m.get(k)
+                if isinstance(v, (int, float)) and not isinstance(v, bool):
+                    return float(v)
+            return None
+
+        parts = []
+        co2 = _num('co2_ppm', 'co2', 'rco2')
+        if co2 is not None:
+            parts.append(f'CO2 {int(round(co2))}ppm')
+        pm25 = _num('pm25_ug_m3', 'pm25', 'pm2_5', 'pm02_compensated', 'pm02', 'pm02Compensated')
+        if pm25 is not None:
+            parts.append(f'PM2.5 {int(round(pm25))}' if abs(pm25 - round(pm25)) < 0.05 else f'PM2.5 {pm25:.1f}')
+        temp = _num('temperature_c', 'temperature', 'atmp_compensated', 'atmp', 'atmpCompensated')
+        if temp is not None:
+            parts.append(f'{temp:.1f}\N{DEGREE SIGN}C')
+        hum = _num('humidity_pct', 'humidity', 'rhum_compensated', 'rhum', 'rhumCompensated')
+        if hum is not None and len(' · '.join(parts)) <= 30:
+            parts.append(f'{int(round(hum))}%')
+        if not parts:
+            return 'AirGradient: aucune mesure'[:40]
+        text = ' · '.join(parts)
+        if len(text) > 40:
+            text = ' '.join(parts)
+        return text[:40]
+
+    @staticmethod
+    def _format_shelly_summary(facts, sleep_state=None, freshness=None):
+        m = Executor._facts_map(facts)
+        parts = []
+        temp = m.get('temperature_c') if 'temperature_c' in m else m.get('temperature')
+        if isinstance(temp, (int, float)) and not isinstance(temp, bool):
+            parts.append(f'{float(temp):.1f}\N{DEGREE SIGN}C')
+        hum = m.get('humidity_pct') if 'humidity_pct' in m else m.get('humidity')
+        if isinstance(hum, (int, float)) and not isinstance(hum, bool):
+            hum_f = float(hum)
+            parts.append(f'{int(hum_f)}%' if hum_f.is_integer() else f'{hum_f:.1f}%')
+        ext_pwr = m.get('external_power')
+        bat = m.get('battery_pct') if 'battery_pct' in m else m.get('battery')
+        if ext_pwr is True:
+            parts.append('USB')
+        elif isinstance(bat, (int, float)) and not isinstance(bat, bool):
+            parts.append(f'Bat {int(round(float(bat)))}%')
+        if not parts:
+            if sleep_state and 'sleep' in str(sleep_state).lower():
+                return 'Veille (aucune donnee)'[:40]
+            return 'Shelly: aucune mesure'[:40]
+        body = ' · '.join(parts)
+        if freshness == 'stale':
+            body = f'Cache: {body}'
+        elif sleep_state and 'sleep' in str(sleep_state).lower() and freshness != 'fresh':
+            body = f'Veille: {body}'
+        if len(body) > 40:
+            body = body.replace(' · ', ' ')
+        return body[:40]
+
     def _airgradient_one_read(self, key, params):
         self._device(key)
         dev = self._airgradient_one(key, allow_writes=False)
@@ -1004,7 +1102,8 @@ class Executor:
         except Exception as e:
             raise PrimitiveError('NOT_READABLE', str(e)) from None
         facts = [diagnostics.finding(f['name'], f['value'], f['unit'], 'AirGradient ONE local HTTP') for f in raw_facts]
-        return 'VERIFIED', None, None, True, {'facts': facts}
+        summary = self._format_airgradient_summary(facts)
+        return 'VERIFIED', None, None, True, {'facts': facts, 'summary': summary}
 
     def _airgradient_one_setting(self, key, params):
         self._device(key)
@@ -1053,6 +1152,150 @@ class Executor:
         if not r['exact']:
             raise PrimitiveError('RESTORE_NOT_EXACT', 'restored %r, expected the recorded before value' % (r['restored'],))
         return 'REVERTED', None, r['restored'], True, r
+
+    def _shelly_ht_g3(self, key):
+        adapter = (self.ctx.fabric_adapters(('shelly_ht_g3',)) or {}).get('shelly_ht_g3')
+        if isinstance(adapter, dict) and key in adapter:
+            adapter = adapter[key]
+        if adapter is not None:
+            if hasattr(adapter, 'allow_writes'):
+                adapter.allow_writes = False
+            return adapter
+        reg = getattr(self.ctx, 'fabric_registry', None)
+        reg_dev = (getattr(reg, 'devices', None) or {}).get(key) if reg is not None else None
+        reg_eps = (reg_dev or {}).get('endpoints') or {}
+        ep = reg_eps.get('_shelly._tcp')
+        ble_ep = reg_eps.get('shelly_ble_rpc')
+        if not ep:
+            snap = self.ctx.fabric_snapshot() if callable(getattr(self.ctx, 'fabric_snapshot', None)) else getattr(self.ctx, 'fabric_snapshot', None)
+            devices = (snap or {}).get('devices', ()) if isinstance(snap, dict) else ()
+            snap_dev = next((d for d in devices if isinstance(d, dict) and d.get('key') == key), None)
+            snap_eps = (snap_dev or {}).get('endpoints') or {}
+            ep = snap_eps.get('_shelly._tcp')
+            if not ble_ep:
+                ble_ep = snap_eps.get('shelly_ble_rpc')
+        if ep:
+            port = None
+            if isinstance(ep, (list, tuple)) and ep:
+                ip = str(ep[0]).strip()
+                if len(ep) > 1 and ep[1] is not None:
+                    port = int(ep[1])
+            elif isinstance(ep, dict):
+                ip = str(ep.get('ip') or ep.get('host') or '').strip()
+                if ep.get('port') is not None:
+                    port = int(ep['port'])
+            else:
+                raw_ep = str(ep).strip()
+                if raw_ep.startswith('[') and ']:' in raw_ep:
+                    ip, p_str = raw_ep[1:].split(']:', 1)
+                    port = int(p_str)
+                elif raw_ep.count(':') == 1:
+                    ip, p_str = raw_ep.split(':', 1)
+                    ip = ip.strip()
+                    port = int(p_str)
+                else:
+                    ip = raw_ep
+            if ip:
+                cache = self.__dict__.setdefault('_shelly_ht_g3_sessions', {})
+                cache_key = (key, ip, port)
+                dev = cache.get(cache_key)
+                if dev is None:
+                    from src.adapters.shelly_ht_g3 import ShellyHtG3, ShellyHtG3HttpTransport
+                    transport = ShellyHtG3HttpTransport(ip) if port is None else ShellyHtG3HttpTransport(ip, port=port)
+                    dev = ShellyHtG3(transport, allow_writes=False)
+                    cache[cache_key] = dev
+                else:
+                    dev.allow_writes = False
+                return dev
+        if ble_ep:
+            if isinstance(ble_ep, dict):
+                addr = str(ble_ep.get('address') or ble_ep.get('mac') or '').strip()
+            elif isinstance(ble_ep, (list, tuple)) and ble_ep:
+                addr = str(ble_ep[0]).strip()
+            else:
+                addr = str(ble_ep).strip()
+            if addr:
+                cache = self.__dict__.setdefault('_shelly_ht_g3_sessions', {})
+                cache_key = (key, 'ble_rpc', addr.upper())
+                dev = cache.get(cache_key)
+                if dev is None:
+                    from src.adapters.shelly_ht_g3 import ShellyHtG3, ShellyHtG3BleRpcTransport
+                    dev = ShellyHtG3(ShellyHtG3BleRpcTransport(addr), allow_writes=False)
+                    cache[cache_key] = dev
+                else:
+                    dev.allow_writes = False
+                return dev
+        raise PrimitiveError('NOT_LINKED', f'no Shelly H&T Gen3 adapter or _shelly._tcp / shelly_ble_rpc endpoint for {key!r}')
+
+    @staticmethod
+    def _shelly_ht_g3_summary(by_name, sleep_state=None):
+        parts = []
+        temp = by_name.get('temperature_c')
+        if isinstance(temp, (int, float)) and not isinstance(temp, bool):
+            parts.append(f'{float(temp):.1f}\N{DEGREE SIGN}C')
+        hum = by_name.get('humidity_pct')
+        if isinstance(hum, (int, float)) and not isinstance(hum, bool):
+            hum_f = float(hum)
+            parts.append(f'{int(hum_f)}%' if hum_f.is_integer() else f'{hum_f:.1f}%')
+        ext_pwr = by_name.get('external_power')
+        bat = by_name.get('battery_pct')
+        if ext_pwr is True:
+            parts.append('USB')
+        elif isinstance(bat, (int, float)) and not isinstance(bat, bool):
+            parts.append(f'battery {int(round(float(bat)))}%')
+        elif ext_pwr is False:
+            parts.append('battery')
+        if parts:
+            return ' \N{MIDDLE DOT} '.join(parts)
+        return sleep_state or 'sleeping_no_data'
+
+    def _shelly_ht_g3_read(self, key, params):
+        self._device(key)
+        dev = self._shelly_ht_g3(key)
+        if hasattr(dev, 'allow_writes'):
+            dev.allow_writes = False
+        try:
+            raw_facts = dev.facts()
+        except PrimitiveError:
+            raise
+        except Exception as e:
+            raise PrimitiveError('NOT_READABLE', str(e)) from None
+        sensitive = frozenset({'id', 'raw_id', 'device_id', 'mac', 'sta_ip', 'ip', 'serialno'})
+        source_label = (
+            'Shelly H&T Gen3 BLE GATT RPC'
+            if getattr(getattr(dev, 'transport', None), 'TRANSPORT_NAME', None) == 'ble_gatt_rpc'
+            else 'Shelly H&T Gen3 local HTTP'
+        )
+        safe_facts = [f for f in raw_facts if f.get('name') and f['name'] not in sensitive]
+        facts = [
+            diagnostics.finding(f['name'], f['value'], f['unit'], source_label)
+            for f in safe_facts
+        ]
+        by_name = {f['name']: f['value'] for f in safe_facts}
+        meta = dev.last_observation_meta() if hasattr(dev, 'last_observation_meta') else None
+        if not facts:
+            sleep_state = getattr(dev, 'last_probe_status', 'sleeping_no_data')
+            return 'PARTIAL', None, None, False, {
+                'facts': [],
+                'sleep_state': sleep_state,
+                'summary': self._shelly_ht_g3_summary(by_name, sleep_state=sleep_state),
+            }
+        freshness = (meta or {}).get('freshness')
+        sleep_state = (meta or {}).get('sleep_state') or getattr(dev, 'last_probe_status', 'awake')
+        summary = self._shelly_ht_g3_summary(by_name, sleep_state=sleep_state)
+        if freshness == 'stale':
+            return 'PARTIAL', None, None, False, {
+                'facts': facts,
+                'sleep_state': sleep_state,
+                'freshness': 'stale',
+                'summary': summary,
+            }
+        return 'VERIFIED', None, None, True, {
+            'facts': facts,
+            'sleep_state': sleep_state,
+            'freshness': freshness or 'fresh',
+            'summary': summary,
+        }
 
     def _wake_on_lan(self, key, params):
         from src.runtime import device_names
@@ -1493,7 +1736,249 @@ class Executor:
             raise ValueError(f'HASH_MISMATCH: device has {digest[:16]}.., expected {want[:16]}..')
         return 'EXECUTED', None, remote, True, {'remote': remote, 'sha256': want, 'bytes': len(data)}
 
-    RUNNERS = {'wake_on_lan': _wake_on_lan, 'esphome_light_setting': _esphome_light_setting, 'esphome_light_undo': _esphome_light_undo, 'airgradient_one_read': _airgradient_one_read, 'airgradient_one_setting': _airgradient_one_setting, 'airgradient_one_undo': _airgradient_one_undo, 'ha_set': _ha_act, 'ha_command': _ha_act, 'ha_undo': _ha_undo, 'mqtt_set': _mqtt_act, 'mqtt_command': _mqtt_act, 'mqtt_undo': _mqtt_undo, 'device_capabilities': _device_capabilities, 'device_action': _device_action, 'device_macro': _device_macro, 'tuya_command': _tuya_command, 'pc_job': _pc_job, 'pc_open_url': _pc_open_url, 'pc_place_file': _pc_place_file, 'pc_wallpaper': _pc_wallpaper, 'tuya_setting': _tuya_setting, 'tuya_undo': _tuya_undo, 'visual_readback': _visual, 'diagnostic_probe': _probe, 'diagnostic_report': _report, 'watch_start': _watch_start, 'watch_stop': _watch_stop,'read_facts': _read_facts, 'bounded_discovery': _bounded_discovery, 'relay_ble_scan': _relay_ble_scan,
+    def _companion_show_sensors(self, key, params):
+        import unicodedata
+        from src.fabric import relay as fabric_relay
+        from src.runtime.remote_controls import RemoteControlError
+
+        def _fold(s):
+            return ''.join(ch for ch in unicodedata.normalize('NFKD', str(s or '').lower())
+                           if not unicodedata.combining(ch)).strip()
+
+        def _is_eligible(r):
+            return (isinstance(r, dict)
+                    and r.get('online', True) is not False
+                    and 'remote_controls' in (r.get('capabilities') or ()))
+
+        def _relay_form(r):
+            decl = r.get('declared') or {}
+            f = r.get('form_factor') or decl.get('form_factor')
+            if f in ('phone', 'tv', 'watch'):
+                return f
+            if decl.get('watch'):
+                return 'watch'
+            if decl.get('television'):
+                return 'tv'
+            return 'phone'
+
+        def _has_cap(dev, name):
+            return any((c[0] if isinstance(c, (tuple, list)) else str(c)) == name
+                       for c in (dev.get('capabilities') or ()))
+
+        relays_mgr = getattr(self.ctx, 'relays', None)
+        relays = getattr(relays_mgr, 'relays', None) or {}
+        reg = getattr(self.ctx, 'fabric_registry', None)
+        reg_devices = (getattr(reg, 'devices', None) or {}) if reg is not None else {}
+
+        def _relay_label(r):
+            dk = r.get('device_key')
+            if dk:
+                for d in reg_devices.values():
+                    if dk in (d.get('handles') or {}).values() or dk == d.get('key'):
+                        return str(d.get('label') or '')
+            return ''
+
+        req_rid = params.get('relay_id')
+        target_name = params.get('target_name')
+        if req_rid:
+            r = relays.get(req_rid)
+            if not _is_eligible(r):
+                raise PrimitiveError('RELAY_UNAVAILABLE', f'Companion {req_rid!r} is offline or lacks remote_controls')
+            rid = req_rid
+        else:
+            eligible = [k for k, r in relays.items() if _is_eligible(r)]
+            if not eligible:
+                raise PrimitiveError('RELAY_UNAVAILABLE', 'No online Companion with remote_controls')
+            if target_name:
+                want = _fold(target_name)
+                phone_words = {'phone', 'telephone', 'tel', 'mobile', 'smartphone'}
+                tv_words = {'tv', 'tele', 'television', 'televiseur', 'android tv'}
+                watch_words = {'watch', 'montre', 'smartwatch', 'wear'}
+                generic_words = {'companion', 'compagnon', 'ecran', 'screen', 'mon companion', 'my companion'}
+                if want in generic_words:
+                    hits = list(eligible)
+                else:
+                    hits = []
+                    for k in eligible:
+                        r = relays[k]
+                        decl = r.get('declared') or {}
+                        form = _relay_form(r)
+                        hay = ' '.join(_fold(x) for x in (k, decl.get('name'), decl.get('model'), _relay_label(r)))
+                        if (want in hay
+                                or (want in phone_words and form == 'phone')
+                                or (want in tv_words and form == 'tv')
+                                or (want in watch_words and form == 'watch')):
+                            hits.append(k)
+                if not hits:
+                    raise PrimitiveError('RELAY_UNAVAILABLE', f'No online Companion matches {target_name!r}')
+                if len(hits) == 1:
+                    rid = hits[0]
+                elif want in generic_words:
+                    phones = [k for k in hits if _relay_form(relays[k]) == 'phone']
+                    if phones:
+                        rid = phones[0]
+                    else:
+                        raise PrimitiveError('AMBIGUOUS_RELAY', f'Multiple online Companions match {target_name!r}')
+                else:
+                    raise PrimitiveError('AMBIGUOUS_RELAY', f'Multiple online Companions match {target_name!r}')
+            elif len(eligible) == 1:
+                rid = eligible[0]
+            else:
+                phones = [k for k in eligible if _relay_form(relays[k]) == 'phone']
+                if phones:
+                    rid = phones[0]
+                else:
+                    raise PrimitiveError('AMBIGUOUS_RELAY', 'Multiple online Companions; specify relay_id or target_name')
+
+        sensors_filter = [_fold(s) for s in (params.get('sensors') or ()) if isinstance(s, str) and s.strip()]
+
+        def _matches_sensor(dk, lbl, kind):
+            if not sensors_filter:
+                return True
+            dk_f, lbl_f = _fold(dk), _fold(lbl)
+            ag_words = ('airgradient', 'air', 'co2', 'pm25', 'pm2.5', 'qualite')
+            sh_words = ('shelly', 'ht', 'h&t', 'temp', 'humid')
+            for tok in sensors_filter:
+                if tok == dk_f or tok in lbl_f or (lbl_f and lbl_f in tok):
+                    return True
+                if kind == 'airgradient' and any(w in tok for w in ag_words):
+                    return True
+                if kind == 'shelly' and any(w in tok for w in sh_words):
+                    return True
+            return False
+
+        ag_keys, sh_keys = [], []
+        for dk, dev in reg_devices.items():
+            if not isinstance(dev, dict):
+                continue
+            lbl = str(dev.get('label') or dk)
+            eps = dev.get('endpoints') or {}
+            if _has_cap(dev, 'airgradient_status') or bool(eps.get('_airgradient._tcp')):
+                if _matches_sensor(dk, lbl, 'airgradient'):
+                    ag_keys.append((dk, lbl))
+            if (not dev.get('mqtt')
+                    and (_has_cap(dev, 'shelly_ht_g3_status') or bool(eps.get('_shelly._tcp')) or bool(eps.get('shelly_ble_rpc')))):
+                if _matches_sensor(dk, lbl, 'shelly'):
+                    sh_keys.append((dk, lbl))
+
+        readings = []
+        for idx, (dk, lbl) in enumerate(ag_keys):
+            cid = 'ui-sensor-airgradient' if idx == 0 else f'ui-sensor-airgradient-{idx + 1}'
+            try:
+                st, _, _, ver, res = self._airgradient_one_read(dk, {})
+                summary = (res.get('summary') or self._format_airgradient_summary(res.get('facts')))[:40]
+                readings.append({'control_id': cid, 'sensor': 'airgradient', 'device_key': dk, 'label': lbl[:40],
+                                 'state': st, 'verified': bool(ver), 'freshness': 'fresh', 'summary': summary})
+            except PrimitiveError as e:
+                readings.append({'control_id': cid, 'sensor': 'airgradient', 'device_key': dk, 'label': lbl[:40],
+                                 'state': 'PARTIAL', 'verified': False, 'freshness': 'error',
+                                 'summary': f'Erreur: {e.code}'[:40], 'error': str(e)[:120]})
+
+        if not ag_keys and _matches_sensor('airgradient', 'AirGradient ONE', 'airgradient'):
+            aq = getattr(self.ctx, 'airquality', None)
+            if aq is not None and callable(getattr(aq, 'snapshot', None)):
+                snap = aq.snapshot() or {}
+                metrics = snap.get('metrics') or {}
+                if metrics:
+                    online = bool(snap.get('online', True))
+                    readings.append({
+                        'control_id': 'ui-sensor-airgradient', 'sensor': 'airgradient', 'device_key': 'airquality',
+                        'label': 'AirGradient ONE', 'state': 'VERIFIED' if online else 'PARTIAL',
+                        'verified': online, 'freshness': 'fresh' if online else 'stale',
+                        'summary': self._format_airgradient_summary(metrics)[:40],
+                    })
+
+        for idx, (dk, lbl) in enumerate(sh_keys):
+            cid = 'ui-sensor-shelly' if idx == 0 else f'ui-sensor-shelly-{idx + 1}'
+            try:
+                st, _, _, ver, res = self._shelly_ht_g3_read(dk, {})
+                summary = (res.get('summary') or self._format_shelly_summary(res.get('facts'), res.get('sleep_state'), res.get('freshness')))[:40]
+                readings.append({'control_id': cid, 'sensor': 'shelly', 'device_key': dk, 'label': lbl[:40],
+                                 'state': st, 'verified': bool(ver), 'freshness': res.get('freshness') or ('fresh' if ver else 'stale'),
+                                 'sleep_state': res.get('sleep_state'), 'summary': summary})
+            except PrimitiveError as e:
+                readings.append({'control_id': cid, 'sensor': 'shelly', 'device_key': dk, 'label': lbl[:40],
+                                 'state': 'PARTIAL', 'verified': False, 'freshness': 'error',
+                                 'summary': f'Erreur: {e.code}'[:40], 'error': str(e)[:120]})
+
+        if not readings:
+            raise PrimitiveError('DEVICE_UNKNOWN', 'No AirGradient ONE or Shelly H&T Gen3 sensor found')
+
+        rc = getattr(self.ctx, 'remote_controls', None)
+        if rc is None:
+            from src.runtime.api_v2 import remote_controls
+            rc = remote_controls(self.ctx)
+
+        values_map = {r['control_id']: r['summary'][:40] for r in readings}
+        existing_display = ((rc.layouts.get(rid) or {}).get('display') or {})
+        already_present = all(
+            cid in existing_display and existing_display[cid].get('kind') == 'status'
+            for cid in values_map
+        )
+
+        try:
+            if already_present:
+                rc.update_display(rid, values_map)
+                mode = 'update_status'
+            else:
+                v3 = rc.supports_v3(rid)
+                max_total = fabric_relay.MAX_CONTROLS_V3 if v3 else fabric_relay.MAX_CONTROLS
+                display_items = []
+                for r in readings[:max_total]:
+                    item = {'control_id': r['control_id'], 'kind': 'status', 'label': r['label'][:40], 'value': r['summary'][:40]}
+                    if v3:
+                        item['section'] = 'Capteurs'
+                        item['size'] = 'wide'
+                    display_items.append(item)
+
+                from src.runtime.routing import SKILLS as _B2_SKILLS
+                refresh_btn = None
+                if 'companion_show_sensors' in _B2_SKILLS and len(display_items) < max_total:
+                    refresh_btn = {'label': 'Rafraîchir capteurs', 'skill_id': 'companion_show_sensors', 'params': {'relay_id': rid}}
+                    if v3:
+                        refresh_btn['section'] = 'Capteurs'
+                        refresh_btn['size'] = 'wide'
+
+                kept = []
+                for g in (rc.grants.get(rid) or {}).values():
+                    if g.get('kind') in ('manifest', 'skill') or g.get('skill_id') not in _B2_SKILLS:
+                        continue
+                    if g.get('skill_id') == 'companion_show_sensors' or g.get('label') == 'Rafraîchir capteurs':
+                        continue
+                    c = {'label': g['label'], 'skill_id': g['skill_id'], 'params': dict(g.get('params') or {})}
+                    if g.get('target') is not None:
+                        c['target'] = g['target']
+                    if g.get('ui_kind', 'button') != 'button':
+                        c['kind'] = g['ui_kind']
+                    if g.get('slider'):
+                        c['slider'] = dict(g['slider'])
+                    if g.get('off'):
+                        c['off'] = dict(g['off'])
+                    if g.get('state') is not None:
+                        c['state'] = g['state']
+                    if v3:
+                        for lk, lv in (g.get('look') or {}).items():
+                            c[lk] = lv
+                    kept.append(c)
+
+                slots = max(0, max_total - len(display_items) - (1 if refresh_btn else 0))
+                controls_list = kept[:slots] + ([refresh_btn] if refresh_btn else [])
+                body = {'relay_id': rid, 'controls': controls_list, 'display': display_items, 'consent': True}
+                if v3:
+                    body['layout'] = dict(rc.v3.get(rid) or {'columns': 1})
+                rc.set_controls(body)
+                mode = 'set_controls'
+        except (RemoteControlError, fabric_relay.RelayError) as e:
+            raise PrimitiveError('RELAY_UNAVAILABLE', str(e)[:160]) from None
+
+        all_fresh = all(r['state'] == 'VERIFIED' and r.get('freshness') == 'fresh' for r in readings)
+        state = 'VERIFIED' if all_fresh else 'PARTIAL'
+        summary = ' | '.join(f"{r['label']}: {r['summary']}" for r in readings)[:80]
+        return state, None, f'{len(readings)} sensor(s) on {rid}', all_fresh, {
+            'relay_id': rid, 'mode': mode, 'readings': readings, 'display': values_map, 'summary': summary,
+        }
+
+    RUNNERS = {'wake_on_lan': _wake_on_lan, 'esphome_light_setting': _esphome_light_setting, 'esphome_light_undo': _esphome_light_undo, 'airgradient_one_read': _airgradient_one_read, 'airgradient_one_setting': _airgradient_one_setting, 'airgradient_one_undo': _airgradient_one_undo, 'shelly_ht_g3_read': _shelly_ht_g3_read, 'companion_show_sensors': _companion_show_sensors, 'ha_set': _ha_act, 'ha_command': _ha_act, 'ha_undo': _ha_undo, 'mqtt_set': _mqtt_act, 'mqtt_command': _mqtt_act, 'mqtt_undo': _mqtt_undo, 'device_capabilities': _device_capabilities, 'device_action': _device_action, 'device_macro': _device_macro, 'tuya_command': _tuya_command, 'pc_job': _pc_job, 'pc_open_url': _pc_open_url, 'pc_place_file': _pc_place_file, 'pc_wallpaper': _pc_wallpaper, 'tuya_setting': _tuya_setting, 'tuya_undo': _tuya_undo, 'visual_readback': _visual, 'diagnostic_probe': _probe, 'diagnostic_report': _report, 'watch_start': _watch_start, 'watch_stop': _watch_stop,'read_facts': _read_facts, 'bounded_discovery': _bounded_discovery, 'relay_ble_scan': _relay_ble_scan,
                'relay_revoke': _relay_revoke, 'android_optional_app_state': _app_state, 'undo_transaction': _undo,
                'session_cleanup': _session_cleanup, 'screen_capture': _screen_capture, 'capture_send': _capture_send,
                'capture_montage': _capture_montage, 'file_pull': _file_pull, 'file_push': _file_push,

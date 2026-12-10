@@ -163,6 +163,13 @@
         render();
       }, 'Both layouts use the same pages, permissions and tests. Add ?ui=classic to the address for a one-off fallback.'));
 
+    const appearance = h('section', { class: 'panel', 'aria-labelledby': 'set-appearance-title' }, h('h2', { id: 'set-appearance-title', text: 'Appearance' }),
+      radios('theme', 'Theme', [['dark', 'Dark', 'Navy console, the default look'], ['light', 'Light', 'Cream paper for bright rooms']], document.documentElement.dataset.theme === 'light' ? 'light' : 'dark', v => {
+        store.set('theme', v === 'light' ? 'light' : null);
+        document.documentElement.dataset.theme = v;
+        render();
+      }, 'The choice is kept in this browser only. Both themes use the same colours for the same meaning.'));
+
     const harness = h('section', { class: 'panel', 'aria-labelledby': 'set-test-title' }, h('h2', { id: 'set-test-title' }, h('span', { class: 'tag warn', text: 'TEST' }), ' Motion test harness'),
       h('p', { class: 'muted', text: 'Checks every orb state and both comet directions. Everything shown is labelled TEST; no request is sent and nothing is recorded in Activity.' }),
       h('div', { class: 'harness-orb orb-stage', id: 'settings-orb' }, h('div', { class: 'orb-canvas-host' }), h('div', { class: 'orb-status', 'data-orb-status': '' }, h('strong', { class: 'orb-state' }), h('span', { class: 'orb-note' }))),
@@ -174,7 +181,7 @@
       h('p', { class: 'muted small', 'data-flow-counts': '' }));
     const watchWrap = h('div', { id: 'set-engo-watch-wrap', hidden: true });
     const directSyncWrap = h('div', { id: 'set-direct-sync-wrap', hidden: true });
-    root.replaceChildren(h('div', { class: 'settings-grid' }, aiSection(), watchWrap, directSyncWrap, motion, layout, harness));
+    root.replaceChildren(h('div', { class: 'settings-grid' }, aiSection(), watchWrap, directSyncWrap, appearance, motion, layout, harness));
     refreshWatchOptions(watchWrap);
     refreshDirectSyncOptions(directSyncWrap);
     if (M) M.mount(document.getElementById('settings-orb'), { sector: [-Math.PI, Math.PI] });

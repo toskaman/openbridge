@@ -1,0 +1,60 @@
+# First read of the authoritative tree in this session, before it moved to 153432cf.
+# Captured verbatim from the shell.
+
+$ cd /e/Hackatons/OpenBridge/OpenBridge && git rev-parse HEAD
+180c975366fb4fd455040ba45a82c775847ab527
+
+$ git status --porcelain | wc -l
+69
+
+$ git status --porcelain | head -50
+ M .github/workflows/verify.yml
+ M .gitignore
+ M AGENTS.md
+ M CHANGELOG.fr.md
+ M CHANGELOG.md
+ M CONTRIBUTING.md
+ M README.fr.md
+ M README.md
+ M dev/build_activelook_openbridge.py
+ M dev/build_web_theme.py
+ M dev/engo_feature_matrix.py
+ M dev/repatch_nosplit_bridge.py
+ M docs/AIR_QUALITY.fr.md
+ M docs/AIR_QUALITY.md
+ M docs/HUD_STUDIO.fr.md
+ M docs/HUD_STUDIO.md
+ M docs/README.md
+ M docs/concepts/PC_LESS_OPENBRIDGE.md
+ M pyproject.toml
+ M scripts/site/build_site.py
+ M site/benchmarks.html
+ M site/compatibility.html
+ M site/css/site.css
+ M site/index.html
+ M site/integrate.html
+ M site/try.html
+ M site/tuya-local.html
+ M src/airquality.py
+ M src/airquality_phrases.py
+ M src/airquality_qa.py
+ M src/forge/demo_host.py
+ M src/forge/ui/forge.css
+ M src/runtime/crowpanel_bridge.py
+ M src/server.py
+ M src/tts.py
+ M src/ui/airquality.js
+ M src/ui/i18n/fr.json
+ M src/ui/index.html
+ M src/ui/shell.js
+ M src/ui/style.css
+ M src/ui/theme/app.css
+ M src/ui/theme/tokens.css
+ M src/ui/theme/workspace_v2.css
+ M src/ui/views/settings_view.js
+ M tests/e2e/ui_v2_smoke.py
+ M tests/integration/test_http.py
+ M tests/runtime/test_crowpanel_bridge.py
+ M tests/unit/test_airquality.py
+ M tests/unit/test_airquality_qa.py
+ M tests/unit/test_engo_registry.py

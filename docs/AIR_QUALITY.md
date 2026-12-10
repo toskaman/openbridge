@@ -2,8 +2,9 @@
 
 > 🇫🇷 [Lire en français](AIR_QUALITY.fr.md)
 
-OpenBridge reads the AirGradient ONE on your own network and says a sentence when the air is not safe. The monitor
-is only read, never changed: no LED, no setting, no firmware.
+OpenBridge reads the AirGradient ONE on your own network and says a sentence when the air is not safe. The voice
+is played on the PC by the OpenBridge process itself, through a small local player: the alerts continue when the
+page is closed. The monitor is only read, never changed: no LED, no setting, no firmware.
 
 ## Thresholds
 
@@ -47,24 +48,30 @@ from the question itself, so an English question gets an English answer even on 
 local and deterministic: no model download and no cloud call. **100 phrasings**, listed once in
 `src/airquality_phrases.py`, are checked in `tests/unit/test_airquality_qa.py` and asked by the live bench.
 
-If the voice is on, the answer is said with the same Piper voice. When the monitor cannot be read, the answer says
-it cannot see the sensor instead of claiming the air is good.
+If the voice and automatic announcements are on, the answer is said with the same Piper voice; **Listen** says it
+again. When the monitor cannot be read, the answer says it cannot see the sensor instead of claiming the air is
+good.
 
 ## Test it on the PC
 
 1. Start OpenBridge: `python -m src.cli serve`, then open <http://127.0.0.1:18765>.
 2. Open **Air quality** in the sidebar. The page shows the last PM2.5, CO2, the read time and the address of the
    monitor. Leave the address empty to find it through mDNS (`_airgradient._tcp`), or type its IP and press Save.
-3. Switch on **Speak the air quality alerts** and set the volume with the slider. The PC voice follows the
-   interface language (FR / EN in the top bar); there is no second voice-language setting.
-   The **Mute voice** button at the top of the page cuts the voice at any time and stops the sentence that is
-   playing; press it again to turn the voice back on. While the voice is on, the same mute is in the app top
-   bar, so an alert can be stopped from any page.
-4. Press **Test PM2.5**, **Test CO2 1 500** or **Test CO2 1 800**. Each button plays the exact sentence with fixed
-   sample values. The test is labelled TEST: it never replaces the live reading and never touches the device.
+3. The PC voice is on by default at 80 %. Use **Speak the air quality alerts** to turn it off or on, and the
+   slider for the volume. The OpenBridge process speaks on this PC, not the browser tab: you can close the page
+   and the alerts still play. The PC voice follows the
+   interface language (FR / EN in the top bar), and the PC remembers the last language for alerts with the page
+   closed; there is no second voice-language setting. The **Mute voice** button at the top of the page cuts the
+   voice at any time and stops the sentence that is playing; press it again to turn the voice back on. While the
+   voice is on, the same mute is in the app top bar, so an alert can be stopped from any page.
+4. Press **Test PM2.5**, **Test CO2 1500** or **Test CO2 1800**. Each button plays the exact sentence with fixed
+   sample values through the PC player. The test is labelled TEST: it never replaces the live reading and never
+   touches the device.
 5. In **Ask about the air**, type a question such as `Quelle est la qualité de l'air ?` or press an example.
-   The answer appears in words, without numbers, and is said if the voice is on.
-6. Leave the page open. Alerts are spoken while OpenBridge runs, whichever page you are on.
+   The answer appears in words, without numbers, and is said if the voice and automatic announcements are on;
+   **Listen** says it again.
+6. Close the page whenever you want. Alerts are still spoken by the OpenBridge process while it runs, with no
+   browser open; the phone also speaks while the Companion runs.
 
 For an end-to-end check, run `python scripts/verify/airquality_ask_bench.py --port 18765` while OpenBridge runs.
 The [bench script](../scripts/verify/airquality_ask_bench.py) asks the same 100 questions as the unit test,
@@ -81,9 +88,14 @@ The PC uses **Piper**, a small neural model that runs on the CPU, with one voice
 `%LOCALAPPDATA%/OpenBridge/tts/voices` (Linux: `~/.local/share/OpenBridge/tts/voices`). The English voice is
 installed from the page with one button; nothing is downloaded without that press.
 
-The PC speaks in the interface language: switch FR / EN in the top bar. The paired phone keeps its own language
+The PC player uses the PC speaker, not the browser: Windows plays through `winsound`, macOS through `afplay`,
+Linux through `paplay`, `aplay` or `ffplay`. If no output is found, the page says so and the phone alerts still
+work. The volume is a software volume on the generated WAV, not the system mixer.
+
+The PC speaks in the interface language: switch FR / EN in the top bar. The last choice is saved on the PC
+(`voice.json`), so an alert with the page closed uses the same language. The paired phone keeps its own language
 setting, independent of the PC. If Piper is not installed, Windows speech (SAPI: Hortense in French, Zira in
-English) speaks the sentence, and the browser voice is the last resort. Generated audio is cached in `%LOCALAPPDATA%/OpenBridge/tts/cache`, so a repeated
+English) speaks the sentence. Generated audio is cached in `%LOCALAPPDATA%/OpenBridge/tts/cache`, so a repeated
 sentence starts at once. No voice service is called: synthesis happens on this PC.
 
 ## On Android
@@ -102,6 +114,10 @@ Requires Companion **0.38.0** or newer; older Companions answer `unknown op` and
 | `POST /api/airquality/settings` | `host`, `enabled`, `poll_s`, `repeat_s` (300 to 3600 s), `phone_alerts`. |
 | `POST /api/airquality/test` | `scenario: pm25 \| co2 \| co2_danger`: fixed sample sentence, `simulated: true`. |
 | `POST /api/airquality/ask` | `text` (1 to 300 characters), optional language hint: intent, plain answer and spoken form. |
+| `GET /api/voice` | PC player: on/off, automatic alerts, volume, language, audio output, last sentence. |
+| `POST /api/voice/settings` | `enabled`, `auto`, `volume` (0 to 100), `lang: fr \| en`: saved on the PC. |
+| `POST /api/voice/say` | `text` and `lang`: the PC player says the sentence now (test, answer, confirmation). |
+| `POST /api/voice/stop` | Stops the sentence that is playing and drops the queued ones (the mute button). |
 | `POST /api/tts` | `text` and `lang`: returns a WAV file (`audio/wav`) from the local voice. |
 | `GET /api/tts/status` | Installed voices, engine per language, cache size. |
 | `POST /api/tts/install` | `lang: fr \| en`: download that Piper voice (explicit owner press). |
@@ -111,6 +127,7 @@ Every POST needs the page's CSRF token and the exact origin. Settings and readin
 ## Limits
 
 - One monitor per OpenBridge instance.
-- The PC page must be open for this PC to speak; the phone speaks while the Companion runs.
+- OpenBridge must run on the PC, with an audio output; the browser page may be closed. The phone speaks while
+  the Companion runs.
 - Piper is clear and light, not a studio voice. The slider changes the alert voice only, not the Windows mixer.
 - There is no long-term air quality log yet: the page shows the last reading.

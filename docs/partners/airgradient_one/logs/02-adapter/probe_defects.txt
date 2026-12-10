@@ -1,0 +1,44 @@
+== AD-01 huge JSON integer (OverflowError escapes parse contract) ==
+parse_measures pm02=10**400                RAISED builtins.OverflowError: int too large to convert to float
+parse_mqtt_payload {"pm02": 10**400}       RAISED builtins.OverflowError: int too large to convert to float
+parse_measures wifi=10**400                RAISED builtins.OverflowError: int too large to convert to float
+
+== AD-02 deeply nested JSON (RecursionError escapes) ==
+payload bytes: 40000 MAX_BODY: 65536
+parse_mqtt_payload nested[20000]           RAISED builtins.RecursionError: Stack overflow (used 2912 kB) while decoding a JSON array from a unicode string
+
+== AD-03 lone surrogate str (UnicodeEncodeError escapes) ==
+parse_mqtt_payload "\ud800"                RAISED builtins.UnicodeEncodeError: 'utf-8' codec can't encode character '\ud800' in position 0: surrogates not allowed
+
+== AD-04 malformed HTTP escapes _request wrapping ==
+GET /measures/current [short Content-Length] RAISED src.adapters.airgradient_one.AirgradientOneError: GET /measures/current: not JSON
+GET /measures/current [truncated chunked]  RAISED http.client.IncompleteRead: IncompleteRead(5 bytes read)
+GET /measures/current [garbage status line] RAISED http.client.BadStatusLine: GARBAGE STATUS
+
+GET /measures/current [overlong status line] RAISED http.client.LineTooLong: got more than 65536 bytes when reading status line
+
+== AD-05 write applied, read-back fails: undo baseline lost ==
+set_reversible(ledBarBrightness,70) [read-back fails] RAISED src.adapters.airgradient_one.AirgradientOneError: read-back blip
+device value after failed set: 70
+undo entries after failed set: {}
+retry before = 70 (original was 50)
+undo restores = 70
+
+== AD-06 float passes write allowlist but not config parser ==
+_is_allowed_writable(ledBarBrightness, 50.0): True
+parse_config({ledBarBrightness: 50.0}): {}
+
+== AD-07 host allowlist accepts 0.0.0.0 / broadcast / link-local / decimal IP ==
+0.0.0.0            _host_allowed -> True
+255.255.255.255    _host_allowed -> True
+169.254.169.254    _host_allowed -> True
+2130706433         _host_allowed -> True
+
+== AD-08 non-numeric port escapes as ValueError ==
+AirgradientOneTransport(port='abc')        RAISED builtins.ValueError: invalid literal for int() with base 10: 'abc'
+
+== AD-09 blocked-host message echoes embedded serial ==
+AirgradientOneTransport('airgradient_ecda3b1eaaaf.local.evil.com') RAISED src.adapters.airgradient_one.AirgradientOneBlocked: refusing non-local AirGradient host 'airgradient_ecda3b1eaaaf.local.evil.com'
+
+== AD-10 unhashable value escapes as TypeError ==
+set_reversible(ledBarBrightness, [1,2])    RAISED builtins.TypeError: cannot use 'tuple' as a dict key (unhashable type: 'list')

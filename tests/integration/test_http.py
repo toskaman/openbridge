@@ -228,6 +228,52 @@ class HTTPTests(unittest.TestCase):
         token = json.loads(self.request('GET', '/api/session')[1])['csrf_token']
         return {'Origin': self.origin, 'X-CSRF-Token': token, 'Content-Type': 'application/json'}
 
+    def test_voice_routes_control_the_pc_player(self):
+        class FakeVoice:
+            def __init__(self):
+                self.config = {'lang': 'fr'}
+                self.settings, self.spoken, self.stopped = [], [], 0
+
+            def status(self):
+                return {'enabled': True, 'auto': True, 'volume': 80, 'lang': 'fr', 'configured': True,
+                        'available': True, 'backend': 'fake', 'speaking': False, 'last_text': None,
+                        'last_at': None, 'error': None, 'voices': {}}
+
+            def set_settings(self, patch):
+                self.settings.append(patch)
+                return self.status()
+
+            def speak(self, text, lang='fr', kind='manual'):
+                self.spoken.append((text, lang, kind))
+                return True
+
+            def stop(self):
+                self.stopped += 1
+
+        real = self.server.voice
+        fake = FakeVoice()
+        self.server.voice = fake
+        try:
+            code, body, _ = self.request('GET', '/api/voice')
+            self.assertEqual(code, 200)
+            self.assertTrue(json.loads(body)['available'])
+            headers = self.session_headers()
+            code, _, _ = self.request('POST', '/api/voice/settings',
+                                      json.dumps({'device_id': 'air', 'volume': 35, 'lang': 'en'}), headers)
+            self.assertEqual(code, 200)
+            self.assertEqual(fake.settings[-1], {'volume': 35, 'lang': 'en'})
+            code, _, _ = self.request('POST', '/api/voice/say',
+                                      json.dumps({'device_id': 'air', 'text': 'Bonjour.', 'lang': 'fr'}), headers)
+            self.assertEqual(code, 200)
+            self.assertEqual(fake.spoken[-1], ('Bonjour.', 'fr', 'manual'))
+            code, _, _ = self.request('POST', '/api/voice/stop', json.dumps({'device_id': 'air'}), headers)
+            self.assertEqual(code, 200)
+            self.assertEqual(fake.stopped, 1)
+            code, _, _ = self.request('POST', '/api/voice/say', json.dumps({'text': 'x'}), headers)
+            self.assertEqual(code, 400)          # the shared POST guard still requires device_id
+        finally:
+            self.server.voice = real
+
     def test_inspection_with_token(self):
         code, body, _ = self.request('POST', '/api/inspect', '{"device_id":"demo-android"}', self.session_headers())
         self.assertEqual(code, 200)

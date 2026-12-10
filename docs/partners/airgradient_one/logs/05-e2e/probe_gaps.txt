@@ -1,0 +1,64 @@
+--- E2E-01 identity split: REST ingest vs mDNS ingest ---
+devices after both paths: 2
+airgradient_serial in IDENTIFIER_KINDS: False
+pseudonym upper: airgradient_serial:5b36e951e1e7c3ddb0111040
+pseudonym lower: airgradient_serial:9bb9d81533a6836a7f5d17e1
+
+--- E2E-02 MQTT discovery patterns ---
+PATTERNS: ('tele/+/STATE', 'shellies/+/relay/+', 'zigbee2mqtt/+')
+filter_match of airgradient/readings/<serial>: [False, False, False]
+parse_mqtt_payload callers in src/: none
+
+--- E2E-03 Home Assistant has no air-quality mapping ---
+ACTIONS domains: ['climate', 'cover', 'fan', 'light', 'lock', 'media_player', 'switch', 'vacuum']
+sensor writable: False
+airgradient mentioned in HA modules: False
+
+--- E2E-04 settings accept host:port the reader refuses ---
+save_config: {'host': '127.0.0.1:8080', 'enabled': True, 'poll_s': 15, 'repeat_s': 300, 'phone_alerts': True}
+monitor.read(): {'ok': False, 'error': "refusing non-local AirGradient host '127.0.0.1:8080'", 'host': '127.0.0.1:8080'}
+transport refuses: refusing non-local AirGradient host '127.0.0.1:8080'
+
+--- E2E-05 ingest status is hardcoded by the caller flag ---
+emulated default: (registry, device, salt, serial, emulated=True)
+no caller passes emulated=False from live code: none in src/
+
+--- E2E-06 failed read keeps stale metrics in snapshot ---
+online: False error: down state: danger
+metrics retained: {'pm02': 900, 'rco2': 1900} alerts retained: ['co2', 'pm25']
+
+--- E2E-07 ingest_airgradient_one has no production caller (graph gets the monitor from mDNS only) ---
+call sites in src/: none
+ingest_mdns: {'ingested': 1, 'capped': 0}
+facts from the live mDNS path: ['mdns_services']
+capabilities: [('airgradient_status', 'observe', 'IMPLEMENTED_UNVERIFIED', 'MDNS')]
+grants: [['observe']]
+
+--- E2E-08 GET /api/airquality has a side effect: it starts the polling thread ---
+monitor thread before GET: None
+status: 200 monitor thread after GET: <Thread(openbridge-airquality, started daemon 18348)>
+
+--- E2E-09 docs POST table omits the required device_id ---
+| `POST /api/airquality/read` | Read the monitor now (blocking, bounded to 5 s). |
+| `POST /api/airquality/settings` | `host`, `enabled`, `poll_s`, `repeat_s` (300 to 3600 s), `phone_alerts`. |
+| `POST /api/airquality/test` | `scenario: pm25 \| co2 \| co2_danger`: fixed sample sentence, `simulated: true`. |
+| `POST /api/airquality/ask` | `text` (1 to 300 characters), optional language hint: intent, plain answer and spoken form. |
+device_id documented: False
+
+--- E2E-10 identifier kinds used in src/ but absent from contracts.IDENTIFIER_KINDS ---
+declared: ['android_serial', 'ble_address', 'cast_id', 'companion_key', 'freebox_uid', 'ha_entity', 'ha_instance', 'hap_id', 'mac_global', 'mdns_host', 'tuya_device_id', 'upnp_udn', 'windows_machine_guid']
+undeclared: ['airgradient_serial', 'companion_relay', 'esphome_light_serial', 'fritzbox_router_serial', 'heltec_lora_serial', 'mqtt_broker', 'mqtt_device', 'openwrt_router_serial']
+
+--- E2E-11 evaluate() docstring vs code for a held danger ---
+docstring (src/airquality.py:225): "A held danger keeps the danger level until 1800 ppm drops by 5 % (1710 ppm)"
+evaluate({"rco2":1750}, {"co2":"danger"}) -> [('co2', 'warning')]
+evaluate({"rco2":1712}, {"co2":"danger"}) -> [('co2', 'warning')]
+
+--- E2E-12 staleness rules differ between the page, the API answer and the poll floor ---
+airquality.DEFAULT_CONFIG poll_s = 15  LIMITS = (5, 120)
+ui/airquality.js:375 stale when age_s > poll*3 + 20, with poll floored at 15 (line 373)
+server.py:280 (ask) stale when age > poll*STALE_FACTOR (=3)
+=> at poll_s=5 the page tolerates 65 s, /api/airquality/ask tolerates 15 s
+
+--- E2E-13 /api/airquality/read answers 200 with ok:true even when the device read failed ---
+HTTP 200 | snapshot ok = True | online = False | error = device unreachable

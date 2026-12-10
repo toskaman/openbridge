@@ -1,0 +1,11 @@
+C:\Users\TheBox\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\pytest_asyncio\plugin.py:300: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the "fixture" caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+.......................................F [ 50%]
+......F.........F......................                               [100%]
+=========================== short test summary info ===========================
+FAILED ..\..\..\worktrees\jam_01M9GFGMC13GCNFGVBDC6ZZEEF\audit\coverage\tests\test_airquality_mdns_gaps.py::MonitorGaps::test_alert_callback_failure_never_breaks_the_poll
+FAILED ..\..\..\worktrees\jam_01M9GFGMC13GCNFGVBDC6ZZEEF\audit\coverage\tests\test_airquality_mdns_gaps.py::MonitorGaps::test_polling_loop_survives_a_raising_poll_and_stops
+FAILED ..\..\..\worktrees\jam_01M9GFGMC13GCNFGVBDC6ZZEEF\audit\coverage\tests\test_airquality_mdns_gaps.py::QaGaps::test_stuffy_medium_with_both_causes_both_languages
+3 failed, 76 passed, 35 subtests passed in 14.62s

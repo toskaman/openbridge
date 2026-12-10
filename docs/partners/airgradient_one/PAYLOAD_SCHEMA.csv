@@ -1,0 +1,32 @@
+airgradient_field,type,unit,present_in_openbridge,openbridge_name,verdict,note,source
+pm01,number,ug/m3,yes,pm01,conformant,Non-negative only; -1 warm-up sentinel dropped,AirGradient KB 2026-12-10
+pm02,number,ug/m3,yes,pm02,conformant,PM2.5 atmospheric mass; -1 sentinel dropped,AirGradient KB 2026-12-10
+pm10,number,ug/m3,yes,pm10,conformant,-1 sentinel dropped,AirGradient KB 2026-12-10
+pm01Standard,number,ug/m3,no,,dropped,CF=1 standard-particle PM1.0 not mapped,AirGradient KB 2026-12-10
+pm02Standard,number,ug/m3,no,,dropped,CF=1 standard-particle PM2.5 not mapped,AirGradient KB 2026-12-10
+pm10Standard,number,ug/m3,no,,dropped,CF=1 standard-particle PM10 not mapped,AirGradient KB 2026-12-10
+pm003Count,number,#/dL,no,,dropped,0.3 um particle count not mapped,AirGradient KB 2026-12-10
+pm005Count,number,#/dL,no,,dropped,0.5 um particle count not mapped,AirGradient KB 2026-12-10
+pm01Count,number,#/dL,no,,dropped,1.0 um particle count not mapped,AirGradient KB 2026-12-10
+pm02Count,number,#/dL,no,,dropped,2.5 um particle count not mapped,AirGradient KB 2026-12-10
+pm50Count,number,#/dL,no,,dropped,5.0 um particle count not mapped,AirGradient KB 2026-12-10
+pm10Count,number,#/dL,no,,dropped,10 um particle count not mapped,AirGradient KB 2026-12-10
+pm02Compensated,number,ug/m3,yes,pm02Compensated,conformant,EPA-corrected PM2.5; -3 sentinel dropped,AirGradient KB 2026-12-10
+atmp,number,C,yes,atmp,conformant,Accepted range -50..100 C,AirGradient KB 2026-12-10
+atmpCompensated,number,C,yes,atmpCompensated,conformant,Accepted range -50..100 C,AirGradient KB 2026-12-10
+rhum,number,%,yes,rhum,conformant,-1 sentinel and >100 dropped,AirGradient KB 2026-12-10
+rhumCompensated,number,%,yes,rhumCompensated,conformant,-1 sentinel and >100 dropped,AirGradient KB 2026-12-10
+rco2,number,ppm,yes,rco2,conformant,Senseair S8; -1 sentinel dropped,AirGradient KB 2026-12-10
+tvocIndex,number,,yes,tvocIndex,conformant,Dimensionless Sensirion VOC index,AirGradient KB 2026-12-10
+tvocRaw,number,,no,,dropped,Raw SGP41 VOC ticks not mapped,AirGradient KB 2026-12-10
+noxIndex,number,,yes,noxIndex,conformant,Dimensionless Sensirion NOx index,AirGradient KB 2026-12-10
+noxRaw,number,,no,,dropped,Raw SGP41 NOx ticks not mapped,AirGradient KB 2026-12-10
+boot,integer,,yes,boot,conformant,Non-negative integer only,AirGradient KB 2026-12-10
+bootCount,integer,,no,,dropped,Documented duplicate alias of boot,AirGradient KB 2026-12-10
+wifi,integer,dBm,yes,wifi,conformant,Negative RSSI preserved; range -120..0,AirGradient KB 2026-12-10
+ledMode,string,,yes,ledMode,conformant,off|pm|co2|iaqs,AirGradient KB 2026-12-10
+serialno,string,,no,,withheld-by-design,Device identifier; never exposed by facts() or parse_mqtt_payload,AirGradient KB 2026-12-10
+firmware,string,,yes,firmware,conformant,Truncated to 64 chars,AirGradient KB 2026-12-10
+model,string,,yes,model,conformant,Truncated to 64 chars,AirGradient KB 2026-12-10
+channels,object,,no,,not-applicable,O-1PP and O-1PST dual-PM models only,AirGradient KB 2026-12-10
+satellites,object,,no,,not-applicable,Satellite-enabled configurations only,AirGradient KB 2026-12-10

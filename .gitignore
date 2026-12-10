@@ -43,3 +43,7 @@ runs/
 
 # Python packaging (pip install -e .)
 *.egg-info/
+
+# Generated site copies: site/ is the only source. Rebuild with python scripts/site/build_assets.py --out _site
+_site/
+_site_final5/

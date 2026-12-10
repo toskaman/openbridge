@@ -1,0 +1,3 @@
+153432cfc7a0571463e749a6bdb64f670415c954
+2026-12-10T18:23:57+01:00 fix(air-quality): add the 0.38.0 changelog and the nav check
+uncommitted paths: 68

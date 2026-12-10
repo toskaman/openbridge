@@ -16,7 +16,7 @@
 ## Ce que nous construisons
 
 1. **Découverte et mesures REST locales.** Trouver le capteur sur le réseau local (il s’annonce en mDNS) et lire ses valeurs actuelles depuis son API locale (`/measures/current`), sans compte cloud.
-2. **MQTT local hors ligne.** Intégration native OpenBridge en MQTT local en complément de l’API REST locale, entièrement hors ligne et sans dépendance cloud.
+2. **MQTT local hors ligne.** Le moniteur publie aussi chaque relevé sur `airgradient/readings/<serialno>` ; OpenBridge découvre ce sujet et inscrit le moniteur dans le graphe d’appareils en lecture seule, entièrement hors ligne et sans dépendance cloud. Les réglages restent sur la voie REST locale : le MQTT est ici un canal de lecture, jamais un canal de commande.
 3. **La qualité de l’air sur chaque écran.** Afficher les mesures sur la TV, la montre, le téléphone ou les lunettes ENGO, et sous forme de boutons ou de lignes d’état dans les [contrôles personnalisés](../CUSTOM_CONTROLS.fr.md).
 4. **Alertes et automatisations, avec consentement.** Par exemple un rappel sur la montre quand le CO₂ monte, ou l’aspirateur robot et un purificateur programmés selon les particules fines. Chaque action passe toujours par l’approbation et la relecture.
 5. **Lecture seule par défaut.** L’API locale reste strictement en lecture seule (`/measures/current`) par défaut ; les écritures de réglages (`PUT /config` pour la barre LED, l’affichage ou la calibration) restent hors périmètre tant qu’elles ne sont pas validées sur matériel réel et explicitement demandées.
@@ -31,7 +31,8 @@
 | Expédié | Fait, 26 novembre 2026 (Thai Post DDP, suivi `LE000174602TH`) |
 | AirGradient ONE I-9PSL-DE (`#I-9PSL-DE_kit`) reçu et assemblé | Fait, 10 décembre 2026 (enregistré sur le banc de test de référence — prêt d’évaluation long terme ; modules SHT40/SGP41 absents du colis) |
 | Adaptateur API locale, mDNS `_airgradient._tcp`, stress-test REST & UART passif et dossier de preuve | Fait, 10 décembre 2026 (`387/387` reqs REST OK, `20` lignes UART, `led_bar_test` + Undo exact, [preuves](../evidence/airgradient-one-10dec.md)) |
-| MQTT local hors ligne (broker réel), soak longue durée et rapport complet de 1er jalon à Altair | En cours / Prévu (parseur MQTT hors ligne vérifié ; Ticket `#1404`) |
+| Découverte et ingestion MQTT câblées (`airgradient/readings/<serialno>` -> graphe d’appareils, lecture seule) | Fait, 10 déc. 2026 (broker en boucle locale ; `tests/fabric/test_mqtt_airgradient.py`) |
+| MQTT local hors ligne (broker réel), soak longue durée et rapport complet de 1er jalon à Altair | En cours / Prévu (parseur et ingestion vérifiés, pas encore de broker réel ; Ticket `#1404`) |
 | Entrée dans le [rapport de compatibilité matérielle](../HARDWARE_TEST_MATRIX.md) | Fait (`airgradient-one-01` enregistré dans [DEVICE_EVIDENCE.json](../DEVICE_EVIDENCE.json)) |
 
 Comme pour chaque appareil, rien n’est revendiqué avant d’être vérifié sur le matériel réel. Les valeurs d’exemple montrées dans les illustrations sont étiquetées comme exemples.

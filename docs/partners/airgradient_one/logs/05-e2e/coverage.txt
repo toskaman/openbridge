@@ -1,0 +1,29 @@
+cmd: python -m coverage report --data-file=<baseline> (branch)
+Name                                       Stmts   Miss Branch BrPart  Cover
+----------------------------------------------------------------------------
+src\adapters\airgradient_one.py              269     29    134     28    84%
+src\adapters\airgradient_one_emulator.py     121     13     38      7    86%
+src\adapters\home_assistant.py               453     74    200     34    82%
+src\airquality.py                            279     48    112      8    82%
+src\airquality_qa.py                         249      6    160      6    97%
+src\fabric\discovery.py                      271    211    110     13    20%
+src\fabric\mdns.py                           201     53     84     14    72%
+----------------------------------------------------------------------------
+TOTAL                                       1843    434    838    110    75%
+
+cmd: python -m coverage report --data-file=<baseline + audit/e2e tests> (branch)
+Name                                       Stmts   Miss Branch BrPart  Cover
+----------------------------------------------------------------------------
+src\adapters\airgradient_one.py              269     27    134     28    85%
+src\adapters\airgradient_one_emulator.py     121     13     38      7    86%
+src\adapters\home_assistant.py               453     74    200     34    82%
+src\adapters\mqtt.py                         485    227    200     43    47%
+src\airquality.py                            279     40    112      8    84%
+src\airquality_qa.py                         249      6    160      6    97%
+src\fabric\discovery.py                      271    211    110     13    20%
+src\fabric\mdns.py                           201     53     84     14    72%
+src\fabric\mqtt_ingest.py                     29     15      2      1    48%
+src\fabric\registry.py                       131     42     64     12    61%
+src\voice.py                                 263    121     74     14    49%
+----------------------------------------------------------------------------
+TOTAL                                       2751    829   1178    180    67%

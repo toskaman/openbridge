@@ -7,10 +7,17 @@ from src.fabric import netguard as NG
 class LocalHost(unittest.TestCase):
     def test_private_loopback_linklocal_ips(self):
         for host in ('192.168.1.10', '10.0.0.2', '172.16.0.1', '172.31.255.255', '127.0.0.1', '::1',
-                     'fe80::1', 'fe80::abcd:1234', '169.254.169.254', 'fc00::1', '100.64.0.1', '100.127.255.254'):
+                     'fe80::1', 'fe80::abcd:1234', 'fc00::1', '100.64.0.1', '100.127.255.254'):
             self.assertTrue(NG.local_host(host), host)
         for host in ('8.8.8.8', '1.1.1.1', '100.128.0.1', '2001:4860:4860::8888', '::ffff:8.8.8.8'):
             self.assertFalse(NG.local_host(host), host)
+
+    def test_wildcards_and_metadata_are_never_a_device(self):
+        # 0.0.0.0 and 255.255.255.255 name "every address", not one device. IPv4 link-local
+        # (169.254.0.0/16) is autoconfiguration and the cloud metadata surface, not the LAN.
+        for host in ('0.0.0.0', '::', '255.255.255.255', '169.254.169.254', '169.254.1.1',
+                     '224.0.0.1', 'ff02::1'):
+            self.assertFalse(NG.local_host(host, bare_names=True), host)
 
     def test_local_names(self):
         for host in ('localhost', 'LOCALHOST', 'homeassistant', 'box.localhost', 'lamp.local', 'router.lan',

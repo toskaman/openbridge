@@ -11,7 +11,8 @@ Two engines, tried in this order:
 
 Voices live in `%LOCALAPPDATA%/OpenBridge/tts/voices` (or `~/.local/share/OpenBridge/tts/voices`). Generated
 audio is cached in `cache/` so a repeated alert is instant. Nothing is sent anywhere: synthesis happens on
-this PC. The browser can play the returned WAV, and the Companion app speaks with its own Android engine.
+this PC. The PC player in `src.voice` plays the WAV (the air page no longer does), and the Companion app speaks
+with its own Android engine.
 """
 from __future__ import annotations
 

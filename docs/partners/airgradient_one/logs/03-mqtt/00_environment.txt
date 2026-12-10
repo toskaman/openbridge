@@ -1,0 +1,14 @@
+# Environment and git state captured 2026-12-10T17:39:36Z
+python: Python 3.14.4
+pytest: pytest 9.2.0
+coverage: 7.18.0
+git HEAD: 153432cfc7a0571463e749a6bdb64f670415c954
+git HEAD commit: 153432cfc 2026-12-10T18:23:57+01:00 fix(air-quality): add the 0.38.0 changelog and the nav check
+modified tracked files: 53
+untracked entries: 15
+
+## MQTT-relevant file blobs at HEAD
+src/adapters/mqtt.py 417e1d43420d3009fe17ae1bd5d8654f4e3b8635 638 lines
+src/adapters/airgradient_one.py 0eb4b82bb414816753b5d60b57def6606ec8752a 398 lines
+src/adapters/airgradient_one_emulator.py e3dcfd78a479c42fe30fcb590c019bdf24357177 201 lines
+src/fabric/mqtt_ingest.py b89c036d7f28f02883a5b692f2f3590d1deb3478 41 lines

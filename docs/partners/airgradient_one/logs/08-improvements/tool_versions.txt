@@ -1,0 +1,7 @@
+$ python -V
+Python 3.14.4
+$ python -m pytest --version
+pytest 9.2.0
+$ python -m coverage --version
+Coverage.py, version 7.18.0 with C extension
+Full documentation is at https://coverage.readthedocs.io/en/7.18.0

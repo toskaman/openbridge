@@ -1,0 +1,7 @@
+{
+  "mode": "SIMULATED loopback emulator",
+  "read_reused_transport_ms_p50": 0.8,
+  "construct_transport_ms_p50": 126.5,
+  "ratio": 158.1,
+  "samples": 100
+}

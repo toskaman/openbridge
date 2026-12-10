@@ -31,35 +31,60 @@ class DashboardError(ValueError):
 
 
 def install_patch(controls, relay_id, patch, target, bindable_skills,
-                  consent=True, resolve_target=None):
+                  consent=True, resolve_target=None, allow_display=False):
     """Install a model-generated UI patch as the relay's control set.
 
     patch must already have passed v4_ui.validate_patch (the CLI enforces
-    it); this layer re-checks the install-relevant subset: buttons only,
+    it); this layer re-checks the install-relevant subset: buttons only
+    (plus status/label display widgets when allow_display=True),
     bindings in the offered allowlist AND the bindable set, labels within
     Companion limits, scalar params. skill params are schema-checked again
-    by set_controls. target is resolved to the live device key when a
-    resolver is given (keys rotate every discovery).
+    by set_controls. target (or per-widget w['target']) is resolved to the
+    live device key when a resolver is given (keys rotate every discovery).
     """
     if consent is not True:
         raise DashboardError('consent: true is required')
     widgets = patch.get('widgets') if isinstance(patch, dict) else None
     if not isinstance(widgets, list) or not widgets:
         raise DashboardError('patch carries no widgets')
-    if not isinstance(target, str) or not target:
+    has_widget_target = any(isinstance(w, dict) and isinstance(w.get('target'), str) and w.get('target') for w in widgets)
+    if not allow_display and not has_widget_target and (not isinstance(target, str) or not target):
         raise DashboardError('a target device label or key is required')
     allowed = set(bindable_skills or ()) - set(NEVER_BIND)
-    defs = []
+    defs, displays = [], []
     for w in widgets:
         if not isinstance(w, dict):
             raise DashboardError('bad widget (not an object)')
-        if w.get('kind') != 'button':
+        kind = w.get('kind')
+        label = w.get('label')
+        if allow_display and kind in ('status', 'label'):
+            if not isinstance(label, str) or not 0 < len(label) <= 40:
+                raise DashboardError('label must be 1-40 characters: %r' % (w.get('widget_id'),))
+            if any(ord(ch) < 32 or ord(ch) == 0x7f for ch in label):
+                raise DashboardError('label must not contain control characters: %r'
+                                     % (w.get('widget_id'),))
+            disp = {'kind': kind, 'label': label}
+            cid = w.get('control_id') or w.get('widget_id')
+            if isinstance(cid, str) and 4 <= len(cid) <= 40 and all('a' <= ch <= 'z' or '0' <= ch <= '9' or ch == '-' for ch in cid):
+                disp['control_id'] = cid
+            if kind == 'status' and w.get('value') is not None:
+                val = w.get('value')
+                if not isinstance(val, str) or len(val) > 40 or any(ord(ch) < 32 or ord(ch) == 0x7f for ch in val):
+                    raise DashboardError('status value must be 0-40 printable characters: %r' % (w.get('widget_id'),))
+                disp['value'] = val
+            if isinstance(w.get('source'), str) and w['source']:
+                disp['source'] = w['source']
+            for lk in ('page', 'section', 'icon', 'color', 'size'):
+                if w.get(lk) is not None:
+                    disp[lk] = w[lk]
+            displays.append(disp)
+            continue
+        if kind != 'button':
             raise DashboardError(
                 'only button widgets install on the skill-bound path: %r' % (w.get('widget_id'),))
         binding = w.get('binding_primitive')
         if binding not in allowed:
             raise DashboardError('binding %r is not an offered bindable skill' % (binding,))
-        label = w.get('label')
         if not isinstance(label, str) or not 0 < len(label) <= 40:
             raise DashboardError('label must be 1-40 characters: %r' % (w.get('widget_id'),))
         if any(ord(ch) < 32 or ord(ch) == 0x7f for ch in label):
@@ -69,13 +94,22 @@ def install_patch(controls, relay_id, patch, target, bindable_skills,
         if not isinstance(params, dict) or \
                 any(not isinstance(v, (str, int, float, bool)) for v in params.values()):
             raise DashboardError('params must be scalar-only: %r' % (w.get('widget_id'),))
-        defs.append({'label': label, 'skill_id': binding, 'target': target,
+        w_target = w.get('target') if w.get('target') is not None else target
+        if not isinstance(w_target, str) or not w_target:
+            raise DashboardError('a target device label or key is required')
+        defs.append({'label': label, 'skill_id': binding, 'target': w_target,
                      'params': dict(params)})
     if callable(resolve_target):
-        live = resolve_target(target)
+        resolved = {}
         for c in defs:
-            c['target'] = live
-    return controls.set_controls({'relay_id': relay_id, 'controls': defs, 'consent': True})
+            raw_t = c['target']
+            if raw_t not in resolved:
+                resolved[raw_t] = resolve_target(raw_t)
+            c['target'] = resolved[raw_t]
+    body = {'relay_id': relay_id, 'controls': defs, 'consent': True}
+    if displays:
+        body['display'] = displays
+    return controls.set_controls(body)
 
 
 def _vacuum(target):

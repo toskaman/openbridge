@@ -1,0 +1,11 @@
+{
+  "cycles": 1000,
+  "errors": 666,
+  "elapsed_s": 2.628,
+  "handles_before": 221,
+  "handles_after": 221,
+  "handle_delta": 0,
+  "threads_before": 6,
+  "threads_after": 6,
+  "thread_delta": 0
+}

@@ -6,8 +6,38 @@
 .table-scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:12px;text-align:left}caption{text-align:left;color:var(--muted);padding:10px 0}th,td{padding:12px 10px;border-bottom:1px solid var(--line)}th{color:var(--accent)}.panel a{color:#ffc097}
 
 /* tokens.css */
-/* Authored by Meta Muse Wonder 1.0; extracted complete field from recorded response. */
-:root{--bg:#F3F0E9;--panel:#FFFEFA;--panel-2:#FAF7F0;--line:#D9D3C7;--line-strong:#BDB5A5;--text:#17222A;--muted:#5C686F;--accent:#0D766E;--accent-dark:#0A5E58;--accent-soft:#E2F0EC;--green:#176B45;--green-soft:#E6F2E8;--amber:#96590A;--amber-soft:#FBF0DC;--red:#A4261F;--red-soft:#FBEAE7;--sidebar:#132028;--sidebar-2:#1B2E39;--sidebar-text:#EDF2F1;--sidebar-muted:#A9B8BC;--ob-font:"Bahnschrift","Aptos","Trebuchet MS",Verdana,sans-serif;--ob-mono:"Cascadia Mono","Consolas","Courier New",monospace;--ob-space-1:4px;--ob-space-2:8px;--ob-space-3:12px;--ob-space-4:16px;--ob-space-5:24px;--ob-space-6:32px;--ob-space-7:48px;--ob-radius-s:6px;--ob-radius:10px;--ob-radius-l:14px;--ob-shadow:0 1px 2px rgba(23,34,42,.05),0 8px 24px rgba(23,34,42,.05);--ob-shadow-raised:0 2px 6px rgba(23,34,42,.08),0 14px 34px rgba(23,34,42,.08);--ob-text-xs:12px;--ob-text-sm:13px;--ob-text:15px;--ob-text-lg:17px;--ob-h3:18px;--ob-h2:24px;--ob-h1:clamp(32px,3.2vw,44px);--ob-line:1.55;--ob-focus:0 0 0 3px var(--panel),0 0 0 6px var(--accent);color-scheme:light}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:var(--ob-font);font-size:var(--ob-text);line-height:var(--ob-line);-webkit-font-smoothing:antialiased}@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+/* OpenBridge design tokens for the Capability Forge workspace (Dec 2026).
+   Same identity as site/css/site.css and src/ui: night #070b1a, panel #111a3d, teal #2dd4bf,
+   mint #7cf3e1, violet #8b5cf6, Bricolage Grotesque titles, Instrument Sans text.
+   Colour never carries a state alone: every state also has a word. */
+@font-face{font-family:"Bricolage Grotesque";src:url(/fonts/BricolageGrotesque.woff2) format("woff2");font-weight:200 800;font-stretch:75% 100%;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(/fonts/InstrumentSans.woff2) format("woff2");font-weight:400 700;font-stretch:75% 100%;font-display:swap}
+:root{
+  color-scheme:dark;
+  --bg:#070b1a;--panel:#111a3d;--panel-2:#0d1330;--line:#24305e;--line-strong:#2e3c6b;
+  --text:#e8eefc;--muted:#9fb3d9;--dim:#6f80aa;
+  --accent:#2dd4bf;--accent-dark:#7cf3e1;--accent-soft:rgba(45,212,191,.12);
+  --green:#34d399;--green-soft:rgba(52,211,153,.12);
+  --amber:#fbbf24;--amber-soft:rgba(251,191,36,.10);
+  --red:#f87171;--red-soft:rgba(248,113,113,.10);
+  --violet:#8b5cf6;--lilac:#c4b5fd;
+  --sidebar:#0a1024;--sidebar-2:#111a3d;--sidebar-text:#e8eefc;--sidebar-muted:#9fb3d9;
+  --ob-font:"Instrument Sans","Segoe UI",system-ui,sans-serif;
+  --ob-display:"Bricolage Grotesque","Instrument Sans","Segoe UI",system-ui,sans-serif;
+  --ob-mono:"Cascadia Mono","JetBrains Mono",Consolas,"Courier New",monospace;
+  --ob-space-1:4px;--ob-space-2:8px;--ob-space-3:12px;--ob-space-4:16px;--ob-space-5:24px;--ob-space-6:32px;--ob-space-7:48px;
+  --ob-radius-s:8px;--ob-radius:12px;--ob-radius-l:16px;
+  --ob-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 10px 30px rgba(0,0,0,.28);
+  --ob-shadow-raised:0 2px 6px rgba(0,0,0,.22),0 18px 40px rgba(0,0,0,.30);
+  --ob-text-xs:12px;--ob-text-sm:13px;--ob-text:15px;--ob-text-lg:17px;
+  --ob-h3:15px;--ob-h2:22px;--ob-h1:clamp(30px,3.3vw,42px);
+  --ob-line:1.6;
+  --ob-focus:0 0 0 2px var(--bg),0 0 0 4px var(--accent);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--ob-font);font-size:var(--ob-text);line-height:var(--ob-line);-webkit-font-smoothing:antialiased}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 /* shell.css */
 /* Authored by Meta Muse Wonder 1.0; extracted complete field from recorded response. */
@@ -23,3 +53,23 @@ a{color:var(--accent-dark)}button,input,select,summary,a{touch-action:manipulati
 @media(min-width:601px) and (max-width:1000px){aside .nav-label{display:none}aside nav a{padding:10px;justify-content:center}aside .nav-icon{min-width:24px;height:24px}aside>.eyebrow{display:none}.page-heading{align-items:flex-start}.context-chip{display:none}}
 @media(max-width:1000px){.workspace,.workspace-grid,.fabric-grid{grid-template-columns:1fr}.cards{gap:16px}.journey-rail li{padding:12px;gap:9px}.journey-rail small{font-size:10px}.page-heading .context-chip{font-size:11px}.panel{padding:21px}}
 @media(max-width:600px){aside{padding:16px 18px;gap:12px}.brand{font-size:19px}aside>.eyebrow,aside .side-note,aside .side-bottom{display:none}aside nav{margin:0;gap:4px}aside nav a{font-size:11px;padding:9px 10px;gap:7px}aside .nav-icon{display:none}main{padding:0 18px 26px}header{min-height:68px;flex-wrap:nowrap;gap:10px;font-size:10px}.header-crumb{gap:6px}.pill{font-size:8px;padding:6px 9px;max-width:160px}.hero,.intro{padding:24px 0 20px}.hero h1,.intro h1{font-size:32px;letter-spacing:-.04em}.hero p,.lede{font-size:13px}.page-heading{display:block}.context-chip{display:none}.notice,.simulation{flex-direction:column;gap:5px;padding:13px 14px;font-size:11px}.journey-rail{gap:7px;margin-bottom:22px}.journey-rail li{padding:11px 8px;display:block;text-align:center}.journey-rail .step-dot{width:25px;min-width:25px;height:25px;margin:0 auto 7px;font-size:10px}.journey-rail strong{font-size:11px}.journey-rail small{display:none}.panel,.path{padding:18px}.section-title h2,.section-heading h2{font-size:17px}.section-title>span,.section-heading>span{font-size:8px}.cards{grid-template-columns:1fr;gap:0}.consent button{width:100%;margin-right:0}.path .node{padding:15px}.source-controls fieldset{width:100%;flex-basis:100%;gap:8px}.source-controls label{min-width:calc(50% - 8px);flex-basis:calc(50% - 8px);padding:11px}.source-controls button{width:100%;margin-bottom:0}.fabric-actions button{width:100%;flex-basis:100%}.fabric-advice{align-items:stretch}.fabric-advice select,.fabric-advice button{width:100%}.fabric-detail{padding:14px}.fabric-detail td{font-size:10px}footer{display:grid;gap:8px;font-size:10px}.runtime-strip{font-size:10px;padding:10px 12px}.proof-summary{gap:10px}.technical-details{padding:0 13px}.actions button{width:100%}.transaction-actions button{flex:1 1 100%}}
+
+/* forge-theme.css */
+/* Capability Forge: the last colours of the older theme are removed here (Dec 2026).
+   Loaded last, after forge-legacy.css, tokens.css, shell.css, components.css and integration.css. */
+body{background:var(--bg);color:var(--text);font:15px/1.6 var(--ob-font)}
+h1,h2,h3,.brand{font-family:var(--ob-display);letter-spacing:-.025em;font-weight:700}
+.hero h1,.intro h1{font-family:var(--ob-display);font-weight:700;letter-spacing:-.035em}
+.hero em,.intro em{font-family:inherit;font-style:normal;color:var(--accent-dark)}
+.eyebrow{font:700 10px/1.6 var(--ob-font);letter-spacing:.14em;color:var(--accent)}
+aside>.eyebrow{color:var(--sidebar-muted)}
+nav a:first-child,nav a.active{color:var(--accent-dark)}
+.pill{border-color:rgba(139,92,246,.35);background:rgba(139,92,246,.14);color:#c4b5fd}
+.notice{background:rgba(251,191,36,.08);border-color:rgba(251,191,36,.38);color:#fde68a}
+.notice strong{color:#fde68a}
+table th,thead th{color:var(--muted)}
+.panel a,.notice a,main a{color:var(--accent-dark)}
+.mark,.dot,.orange{color:var(--accent-dark)}
+.brand::before{width:28px;height:28px;border:0;border-radius:8px;background:url(/brand.svg) center/28px no-repeat;box-shadow:0 6px 18px rgba(45,212,191,.28)}
+.status-dot{background:var(--green)}
+.intro:after{color:var(--panel-2)}

@@ -1,0 +1,13 @@
+| Element | Foreground | Background | Ratio | Required | Result |
+| :--- | :--- | :--- | ---: | ---: | :--- |
+| stat value, banner title | #e8eefc | #0d1330 | 15.67:1 | 4.5:1 | PASS |
+| banner sub-text | #c3d0e8 | #0d1330 | 11.72:1 | 4.5:1 | PASS |
+| stat label / small note (.muted) | #9fb3d9 | #0d1330 | 8.61:1 | 4.5:1 | PASS |
+| card sub-text on a panel | #9fb3d9 | #111a3d | 8.01:1 | 4.5:1 | PASS |
+| danger value .air-danger strong | #ff8a80 | #0d1330 | 7.98:1 | 4.5:1 | PASS |
+| warning value .air-warn strong | #f0b64a | #0d1330 | 9.97:1 | 4.5:1 | PASS |
+| danger banner sub-text | #c3d0e8 | #221831 | 10.87:1 | 4.5:1 | PASS |
+| voice dot (state indicator, non-text) | #e0a326 | #0d1330 | 8.18:1 | 3:1 | PASS |
+| answer left border (non-text) | #2fbf71 | #0d1330 | 7.64:1 | 3:1 | PASS |
+
+9/9 pass

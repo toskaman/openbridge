@@ -240,5 +240,98 @@ class IngestMdnsAirGradient(unittest.TestCase):
         self.assertNotIn('serialno', snap_json)
 
 
+class IngestMdnsShellyHtG3(unittest.TestCase):
+    def test_mdns_service_registered_and_shelly_ht_g3_ingested_without_leaks(self):
+        from src.fabric import mdns
+        from src.fabric.contracts import Capability, Identifier, opaque
+        from src.fabric.discovery import ingest_mdns
+        from src.fabric.registry import Registry
+
+        self.assertIn('_shelly._tcp', mdns.SERVICE_TYPES)
+        self.assertEqual(mdns.CATEGORY.get('_shelly._tcp'), 'iot')
+
+        salt = b'\x22' * 32
+        raw_id = 'shellyhtg3-f85b1b014744'
+        registry = Registry()
+        mdns_result = {
+            'status': 'OK',
+            'packets': 1,
+            'instances': [{
+                'service': '_shelly._tcp',
+                'instance': raw_id,
+                'host': raw_id + '.local',
+                'category': 'iot',
+                'addresses': ['192.168.1.28'],
+                'port': 80,
+                'txt': {
+                    'id': raw_id,
+                    'gen': '3',
+                    'app': 'S3SN-0U12A',
+                    'ver': '1.4.4',
+                },
+            }],
+        }
+
+        out = ingest_mdns(registry, mdns_result, salt)
+        self.assertEqual(out, {'ingested': 1, 'capped': 0})
+        dev = next(iter(registry.devices.values()))
+        self.assertEqual(dev['category'], 'sensor')
+        expected_cap = Capability('shelly_ht_g3_status', 'observe', 'IMPLEMENTED_UNVERIFIED', 'MDNS', '_shelly._tcp')
+        caps = dev.get('capabilities', [])
+        cap_values = list(caps.values()) if isinstance(caps, dict) else list(caps)
+        self.assertIn(expected_cap, cap_values)
+        expected_id = Identifier('shelly_id', opaque('shelly_id', raw_id.lower(), salt), True)
+        self.assertIn(expected_id, dev['identifiers'])
+        self.assertEqual(dev['endpoints']['_shelly._tcp'], ('192.168.1.28', 80))
+
+        snap_json = json.dumps(registry.snapshot())
+        self.assertIn('shelly_ht_g3_status', snap_json)
+        self.assertNotIn(raw_id, snap_json)
+        self.assertNotIn('192.168.1.28', snap_json)
+
+    def test_discovery_run_shelly_probe_handles_sleeping_and_awake_non_blocking(self):
+        from src.adapters.shelly_ht_g3 import ShellyHtG3
+        from src.adapters.shelly_ht_g3_emulator import ShellyHtG3Emulator
+        from src.fabric.discovery import run
+
+        fake_mdns = lambda t: {
+            'status': 'OK',
+            'packets': 1,
+            'instances': [{
+                'service': '_shelly._tcp',
+                'instance': 'shellyhtg3-f85b1b014744',
+                'host': 'shellyhtg3-f85b1b014744.local',
+                'category': 'iot',
+                'addresses': ['192.168.1.28'],
+                'port': 80,
+                'txt': {'id': 'shellyhtg3-f85b1b014744', 'gen': '3', 'app': 'S3HTG3'},
+            }],
+        }
+
+        sleeping_emu = ShellyHtG3Emulator(sleeping=True)
+        snap_sleep, _ = run(
+            {'shelly_probe': lambda ip, port: ShellyHtG3(sleeping_emu)},
+            b'\x33' * 32,
+            providers=('mdns', 'shelly_ht_g3'),
+            mdns_fn=fake_mdns,
+        )
+        self.assertEqual(snap_sleep['providers']['shelly_probe']['checked'], 1)
+        self.assertEqual(snap_sleep['providers']['shelly_probe']['sleeping'], 1)
+        self.assertEqual(snap_sleep['providers']['shelly_probe']['errors'], [])
+        self.assertIn('sleeping_no_data', json.dumps(snap_sleep))
+
+        awake_emu = ShellyHtG3Emulator(temperature_c=22.4, humidity_pct=48.0, sleeping=False)
+        snap_awake, _ = run(
+            {'shelly_probe': lambda ip, port: ShellyHtG3(awake_emu)},
+            b'\x33' * 32,
+            providers=('mdns', 'shelly_ht_g3'),
+            mdns_fn=fake_mdns,
+        )
+        self.assertEqual(snap_awake['providers']['shelly_probe']['awake'], 1)
+        dumped_awake = json.dumps(snap_awake)
+        self.assertIn('22.4', dumped_awake)
+        self.assertNotIn('192.168.1.28', dumped_awake)
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

@@ -1,0 +1,11 @@
+$ git -C /e/Hackatons/OpenBridge/OpenBridge rev-parse HEAD
+153432cfc7a0571463e749a6bdb64f670415c954
+
+$ git status --porcelain | wc -l
+67
+
+$ git status --porcelain | grep -c '^ M'
+51
+
+$ git log -1 --format='%H %ad %s'
+153432cfc7a0571463e749a6bdb64f670415c954 Thu Dec 10 18:23:57 2026 +0100 fix(air-quality): add the 0.38.0 changelog and the nav check

@@ -1,0 +1,15 @@
+# AirGradient ONE x OpenBridge - reproduction probe
+# commit: 9d779c937da6c27d8e4363f2b15436d096e5b354
+# python: 3.14.4
+{"id": "OB-02", "title": "settle loop request rate", "reproduced": true, "detail": "18 GET /config in 0.801 s = 22.5 req/s"}
+{"id": "OB-01", "title": "irreversible write window", "reproduced": true, "detail": "device 50 -> 42, undo record {}, AirgradientOneBlocked: nothing to undo for ledBarBrightness"}
+{"id": "OB-05", "title": "OverflowError escapes the payload parser", "reproduced": true, "detail": "OverflowError: int too large to convert to float"}
+{"id": "OB-06", "title": "RecursionError escapes the payload parser", "reproduced": true, "detail": "RecursionError on a 40007 byte payload (MAX_BODY 65536)"}
+{"id": "OB-04", "title": "host guard accepts non-LAN addresses", "reproduced": true, "detail": "{\"0.0.0.0\": true, \"255.255.255.255\": true, \"169.254.169.254\": true, \"8.8.8.8\": false}"}
+{"id": "OB-03", "title": "MQTT payload parser has no runtime consumer", "reproduced": true, "detail": "callers: ['src/adapters/airgradient_one.py'] | PATTERNS: ('tele/+/STATE', 'shellies/+/relay/+', 'zigbee2mqtt/+',"}
+{"id": "OB-09", "title": "serial normalisation differs between ingest and discovery", "reproduced": true, "detail": "discovery lowercases: True | ingest passes verbatim: True"}
+{"id": "OB-10", "title": "snapshot keeps a stale alert state after a failed read", "reproduced": true, "detail": "state 'danger' -> 'danger', online=False, error='device down'"}
+{"id": "OB-07", "title": "airquality.js reads snap.config before the no-reading branch", "reproduced": true, "detail": "guard only covers a null snapshot: True | reads snap.config.poll_s unguarded: True | 503 body has no config: True"}
+{"id": "OB-13", "title": "documented device fields never leave the adapter", "reproduced": true, "detail": "27 documented, 16 exposed, dropped: ['bootCount', 'noxRaw', 'pm003Count', 'pm005Count', 'pm01Count', 'pm01Standard', 'pm02Count', 'pm02Standard', 'pm10Count', 'pm10Standard', 'pm50Count', 'tvocRaw']"}
+{"id": "AG-01", "title": "emulator reports sensors the reference kit does not have", "reproduced": true, "detail": "emulator firmware='3.1.4' model='I-9PSL-DE', sensor fields present: ['atmp', 'atmpCompensated', 'noxIndex', 'pm02Compensated', 'rhum', 'rhumCompensated', 'tvocIndex']"}
+# 11/11 findings reproduced

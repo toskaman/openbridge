@@ -135,7 +135,7 @@ def build(out):
     counts = evidence_facts.load(records)
     install_facts.render_site_dir(out)
     evidence_facts.render_site_dir(out, counts)
-    for sub in ('readme', 'partners'):
+    for sub in ('readme', 'partners', 'brand'):
         shutil.copytree(ROOT / 'docs' / 'assets' / sub, out / 'assets' / sub, dirs_exist_ok=True)
     shutil.copy2(ROOT / 'docs' / 'partners' / 'engo' / 'img' / 'hud_studio_overview.png', out / 'assets')
     (out / 'data').mkdir(exist_ok=True)
