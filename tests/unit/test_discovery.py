@@ -186,5 +186,59 @@ class ExplainDevice(unittest.TestCase):
         self.assertIn('ONLY genuine gaps', p)
 
 
+class IngestMdnsAirGradient(unittest.TestCase):
+    def test_airgradient_capability_and_no_plaintext_serialno(self):
+        from src.fabric.contracts import Capability, Identifier, opaque
+        from src.fabric.discovery import ingest_mdns
+        from src.fabric.registry import Registry
+
+        salt = b'\x11' * 32
+        serial = 'AG-SECRET-987654'
+        registry = Registry()
+        mdns_result = {
+            'status': 'OK',
+            'packets': 1,
+            'instances': [{
+                'service': '_airgradient._tcp',
+                'instance': 'AirGradient Office',
+                'host': 'airgradient-office.local',
+                'category': 'sensor',
+                'addresses': ['192.168.1.42'],
+                'port': 80,
+                'txt': {
+                    'serialno': serial,
+                    'model': 'I-9PSL',
+                    'fw_ver': '3.1.1',
+                },
+            }],
+        }
+
+        out = ingest_mdns(registry, mdns_result, salt)
+        self.assertEqual(out, {'ingested': 1, 'capped': 0})
+        self.assertEqual(len(registry.devices), 1)
+
+        dev = next(iter(registry.devices.values()))
+        expected_cap = Capability(
+            'airgradient_status', 'observe', 'IMPLEMENTED_UNVERIFIED', 'MDNS', '_airgradient._tcp'
+        )
+        caps = dev.get('capabilities', [])
+        cap_values = list(caps.values()) if isinstance(caps, dict) else list(caps)
+        self.assertIn(expected_cap, cap_values)
+
+        expected_id = Identifier(
+            'airgradient_serial', opaque('airgradient_serial', serial.lower(), salt), True
+        )
+        self.assertIn(expected_id, dev['identifiers'])
+        self.assertEqual(dev['endpoints']['_airgradient._tcp'], ('192.168.1.42', 80))
+
+        self.assertNotIn(serial, repr(dev.get('observations', [])))
+        self.assertNotIn(serial.lower(), repr(dev.get('observations', [])))
+        snap_json = json.dumps(registry.snapshot())
+        self.assertIn('airgradient_status', snap_json)
+        self.assertNotIn(serial, snap_json)
+        self.assertNotIn(serial.lower(), snap_json)
+        self.assertNotIn('serialno', snap_json)
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

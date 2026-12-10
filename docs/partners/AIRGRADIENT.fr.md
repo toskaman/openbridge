@@ -4,30 +4,35 @@
 # AirGradient × OpenBridge
 
 <p align="center">
-  <a href="https://www.airgradient.com"><img src="../assets/readme/partner-airgradient.svg" width="100%" alt="Partenaire matériel officiel : AirGradient, kit AirGradient ONE Indoor Monitor I-9PSL"></a>
+  <a href="https://www.airgradient.com"><img src="../assets/readme/partner-airgradient.svg" width="100%" alt="Partenaire matériel officiel : AirGradient, kit AirGradient ONE Indoor Monitor I-9PSL-DE (SKU #I-9PSL-DE_kit)"></a>
 </p>
 
 **[AirGradient](https://www.airgradient.com)** est un partenaire matériel d’OpenBridge. AirGradient fabrique des capteurs de qualité de l’air open source : conceptions matérielles ouvertes, firmware ouvert et API locale documentée directement sur le capteur.
 
 | Matériel | Rôle dans OpenBridge |
 |---|---|
-| **[AirGradient ONE Indoor Monitor I-9PSL (kit)](https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501)** | Capteur intérieur sur ESP32-C3 : PM1 / PM2,5 / PM10, indices CO₂, COV et NOx, température et humidité, avec écran OLED et barre LED. Objectif : faire de la qualité de l’air une source qu’OpenBridge lit sur le réseau local et transforme en alertes et automatisations approuvées par le propriétaire. |
+| **[AirGradient ONE Indoor Monitor I-9PSL-DE (kit DIY Display Edition, SKU #I-9PSL-DE_kit)](https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501)** | Capteur intérieur sur ESP32-C3 : PM1 / PM2,5 / PM10, indices CO₂, COV et NOx, température et humidité, avec écran OLED et barre LED. Conservé de façon permanente sur le banc de test de référence OpenBridge (prêt d’évaluation long terme pour la R&D). Objectif : faire de la qualité de l’air une source qu’OpenBridge lit sur le réseau local et transforme en alertes et automatisations approuvées par le propriétaire. |
 
 ## Ce que nous construisons
 
-1. **Découverte et mesures.** Trouver le capteur sur le réseau local (il s’annonce en mDNS) et lire ses valeurs actuelles depuis son API locale (`/measures/current`), sans compte cloud.
-2. **La qualité de l’air sur chaque écran.** Afficher les mesures sur la TV, la montre, le téléphone ou les lunettes ENGO, et sous forme de boutons ou de lignes d’état dans les [contrôles personnalisés](../CUSTOM_CONTROLS.fr.md).
-3. **Alertes et automatisations, avec consentement.** Par exemple un rappel sur la montre quand le CO₂ monte, ou l’aspirateur robot et un purificateur programmés selon les particules fines. Chaque action passe toujours par l’approbation et la relecture.
-4. **Lecture seule par défaut.** Modifier les réglages du capteur (barre LED, affichage, calibration) reste hors périmètre tant que ce n’est pas testé sur l’appareil réel et demandé.
+1. **Découverte et mesures REST locales.** Trouver le capteur sur le réseau local (il s’annonce en mDNS) et lire ses valeurs actuelles depuis son API locale (`/measures/current`), sans compte cloud.
+2. **MQTT local hors ligne.** Intégration native OpenBridge en MQTT local en complément de l’API REST locale, entièrement hors ligne et sans dépendance cloud.
+3. **La qualité de l’air sur chaque écran.** Afficher les mesures sur la TV, la montre, le téléphone ou les lunettes ENGO, et sous forme de boutons ou de lignes d’état dans les [contrôles personnalisés](../CUSTOM_CONTROLS.fr.md).
+4. **Alertes et automatisations, avec consentement.** Par exemple un rappel sur la montre quand le CO₂ monte, ou l’aspirateur robot et un purificateur programmés selon les particules fines. Chaque action passe toujours par l’approbation et la relecture.
+5. **Lecture seule par défaut.** L’API locale reste strictement en lecture seule (`/measures/current`) par défaut ; les écritures de réglages (`PUT /config` pour la barre LED, l’affichage ou la calibration) restent hors périmètre tant qu’elles ne sont pas validées sur matériel réel et explicitement demandées.
+6. **Documentation des pinouts.** Documenter les pinouts matériels ESP32-C3 / I-9PSL-DE et les connexions relevées sur le kit assemblé.
+7. **Stress-tests UART, REST local et MQTT & fiabilité longue durée.** Exécuter des stress-tests reproductibles sur les voies UART, REST local et MQTT hors ligne, suivis de tests de fiabilité longue durée sur le banc de test de référence.
 
 ## État
 
 | Étape | État |
 |---|---|
-| Partenariat conclu | Fait, 25 novembre 2026 |
-| AirGradient ONE (kit I-9PSL) reçu et assemblé | Prévu |
-| Adaptateur d’API locale et dossier de preuve sur le capteur réel | Prévu |
-| Entrée dans le [rapport de compatibilité matérielle](../HARDWARE_TEST_MATRIX.md) | Inscrit comme partenaire ; les lignes de test ne sont ajoutées qu’une fois une exécution sur le capteur réel réussie |
+| Partenariat conclu | Fait, 25 novembre 2026 (commande `#AG-ENRWY`) |
+| Expédié | Fait, 26 novembre 2026 (Thai Post DDP, suivi `LE000174602TH`) |
+| AirGradient ONE I-9PSL-DE (`#I-9PSL-DE_kit`) reçu et assemblé | Fait, 10 décembre 2026 (enregistré sur le banc de test de référence — prêt d’évaluation long terme ; modules SHT40/SGP41 absents du colis) |
+| Adaptateur API locale, mDNS `_airgradient._tcp`, stress-test REST & UART passif et dossier de preuve | Fait, 10 décembre 2026 (`387/387` reqs REST OK, `20` lignes UART, `led_bar_test` + Undo exact, [preuves](../evidence/airgradient-one-10dec.md)) |
+| MQTT local hors ligne (broker réel), soak longue durée et rapport complet de 1er jalon à Altair | En cours / Prévu (parseur MQTT hors ligne vérifié ; Ticket `#1404`) |
+| Entrée dans le [rapport de compatibilité matérielle](../HARDWARE_TEST_MATRIX.md) | Fait (`airgradient-one-01` enregistré dans [DEVICE_EVIDENCE.json](../DEVICE_EVIDENCE.json)) |
 
 Comme pour chaque appareil, rien n’est revendiqué avant d’être vérifié sur le matériel réel. Les valeurs d’exemple montrées dans les illustrations sont étiquetées comme exemples.
 
@@ -35,8 +40,12 @@ Comme pour chaque appareil, rien n’est revendiqué avant d’être vérifié s
 
 Ces engagements sont suivis dans [partners.json](partners.json) et vérifiés en CI ([COMMITMENTS.md](COMMITMENTS.fr.md)), afin qu’ils ne puissent pas disparaître silencieusement.
 
-1. **Crédit partenaire.** AirGradient est inscrit comme partenaire matériel dans la section partenaires du README, avec des liens vers airgradient.com et vers la page produit du kit AirGradient ONE I-9PSL.
+1. **Crédit partenaire et visibilité GitHub.** AirGradient est inscrit comme partenaire matériel dans la section partenaires du README ([github.com/toskaman/openbridge](https://github.com/toskaman/openbridge)), avec des liens vers airgradient.com et vers la page produit du kit AirGradient ONE I-9PSL-DE (`#I-9PSL-DE_kit`), ainsi que logo et lien sur le profil GitHub du mainteneur ([github.com/toskaman](https://github.com/toskaman)).
 2. **Crédit dans le dépôt et les rapports.** AirGradient est crédité dans le [README](../../README.fr.md), le [guide d’installation](../QUICKSTART.fr.md), le [rapport de compatibilité matérielle](../HARDWARE_TEST_MATRIX.md) et sur le site du projet.
+3. **Driver natif, documentation des pinouts et validation sur banc.** Driver natif OpenBridge (REST local `/measures/current` en lecture seule par défaut + MQTT local hors ligne), documentation des pinouts, stress-tests UART / REST local / MQTT et tests de fiabilité longue durée sur le banc de test de référence.
+4. **Rapport complet de 1er jalon à Altair.** Envoi d’un rapport technique complet à Altair (`customer-support@airgradient.com`, Ticket `#1404`) à l’atteinte du premier jalon.
+5. **Vidéos de démonstration et hackathons physiques.** Présence de l’AirGradient ONE sur matériel réel dans les vidéos de démonstration OpenBridge et les hackathons physiques.
+6. **Gouvernance marque et co-marketing.** Encadrée par [CO_MARKETING.fr.md](CO_MARKETING.fr.md) ([CO_MARKETING.md](CO_MARKETING.md)). Le logo (`partner-airgradient.svg`) et cette page partenaire sont publiés dans le cadre du kit matériel open source ; une validation écrite bilatérale formelle est demandée à Altair lors du prochain échange.
 
 ## Contact
 

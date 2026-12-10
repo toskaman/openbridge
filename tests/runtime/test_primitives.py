@@ -222,6 +222,82 @@ class Reliability(unittest.TestCase):
             self.ex.execute('no-such-primitive', self.key, {})
         self.assertLessEqual(len(self.ex.receipts), 512)
 
+    def test_airgradient_one_read_setting_and_undo(self):
+        from src.adapters.airgradient_one import AirgradientOne
+        from src.adapters.airgradient_one_emulator import AirgradientOneEmulator
+
+        emu = AirgradientOneEmulator()
+        adapter = AirgradientOne(emu, allow_writes=False)
+        writes_observed = []
+        orig_write = emu.write
+        def tracked_write(name, value):
+            writes_observed.append((name, value, adapter.allow_writes))
+            return orig_write(name, value)
+        emu.write = tracked_write
+
+        ag_key = self.c.fabric_registry.upsert([Identifier('mdns_name', 'airgradient-1', True)], category='sensor', label='AirGradient ONE')
+        self.c.fabric_registry.devices[ag_key]['capabilities'] = {('airgradient_status', 'MDNS')}
+        self.c.fabric_adapters = lambda providers=None: {'airgradient_one': adapter} if providers and 'airgradient_one' in providers else {}
+
+        # Read-only via airgradient_one_read and read_facts
+        r_read = self.run_('airgradient_one_read', consent=False, key=ag_key)
+        self.assertEqual(r_read['state'], 'VERIFIED')
+        self.assertTrue(r_read['verified'])
+        self.assertFalse(adapter.allow_writes)
+        by_name = {f['name']: f for f in r_read['result']['facts']}
+        self.assertEqual(by_name['rco2']['value'], 612)
+        self.assertEqual(by_name['rco2']['source'], 'AirGradient ONE local HTTP')
+        self.assertNotIn('serialno', by_name)
+
+        r_diag = self.run_('read_facts', consent=False, key=ag_key)
+        self.assertEqual(r_diag['state'], 'VERIFIED')
+        self.assertEqual({f['name']: f['source'] for f in r_diag['result']['facts']}['pm02'], 'AirGradient ONE local HTTP')
+        self.assertFalse(adapter.allow_writes)
+
+        # Opt-in setting change requires consent and enables allow_writes=True only during execution
+        r_no_consent = self.run_('airgradient_one_setting', {'setting': 'ledBarMode', 'value': 'co2'}, consent=False, key=ag_key)
+        self.assertEqual(r_no_consent['state'], 'BLOCKED')
+        self.assertIn('CONSENT_REQUIRED', r_no_consent['errors'][0])
+
+        r_set = self.run_('airgradient_one_setting', {'setting': 'ledBarMode', 'value': 'co2'}, consent=True, key=ag_key)
+        self.assertEqual((r_set['state'], r_set['before'], r_set['after'], r_set['verified']), ('VERIFIED', 'pm', 'co2', True))
+        self.assertEqual(emu.config['ledBarMode'], 'co2')
+        self.assertEqual(writes_observed[-1], ('ledBarMode', 'co2', True))
+        self.assertFalse(adapter.allow_writes)
+
+        # Integer setting coercion (ledBarBrightness) + exact undo
+        r_bright = self.run_('airgradient_one_setting', {'setting': 'ledBarBrightness', 'value': '25'}, consent=True, key=ag_key)
+        self.assertEqual((r_bright['state'], r_bright['before'], r_bright['after'], r_bright['verified']), ('VERIFIED', 50, 25, True))
+        self.assertEqual(emu.config['ledBarBrightness'], 25)
+        self.assertFalse(adapter.allow_writes)
+
+        r_undo = self.run_('airgradient_one_undo', {'setting': 'ledBarMode'}, consent=True, key=ag_key)
+        self.assertEqual((r_undo['state'], r_undo['after'], r_undo['verified']), ('REVERTED', 'pm', True))
+        self.assertEqual(emu.config['ledBarMode'], 'pm')
+        self.assertEqual(writes_observed[-1], ('ledBarMode', 'pm', True))
+        self.assertFalse(adapter.allow_writes)
+
+        r_undo_again = self.run_('airgradient_one_undo', {'setting': 'ledBarMode'}, consent=True, key=ag_key)
+        self.assertEqual(r_undo_again['state'], 'BLOCKED')
+        self.assertIn('NOTHING_TO_UNDO', r_undo_again['errors'][0])
+        self.assertFalse(adapter.allow_writes)
+
+        # Endpoint resolution fallback via _airgradient._tcp over loopback HTTP
+        srv = emu.serve_http()
+        try:
+            self.c.fabric_adapters = lambda providers=None: {}
+            ep_key = self.c.fabric_registry.upsert([Identifier('mdns_name', 'airgradient-ep', True)], category='sensor', label='AirGradient EP')
+            self.c.fabric_registry.devices[ep_key]['endpoints'] = {'_airgradient._tcp': f'127.0.0.1:{srv.server_port}'}
+            r_ep_read = self.run_('airgradient_one_read', consent=False, key=ep_key)
+            self.assertEqual(r_ep_read['state'], 'VERIFIED')
+            r_ep_set = self.run_('airgradient_one_setting', {'setting': 'temperatureUnit', 'value': 'f'}, consent=True, key=ep_key)
+            self.assertEqual((r_ep_set['state'], r_ep_set['before'], r_ep_set['after']), ('VERIFIED', 'c', 'f'))
+            r_ep_undo = self.run_('airgradient_one_undo', {'setting': 'temperatureUnit'}, consent=True, key=ep_key)
+            self.assertEqual((r_ep_undo['state'], r_ep_undo['after']), ('REVERTED', 'c'))
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
 
 class Http(unittest.TestCase):
     def test_v2_routes_local_and_csrf(self):

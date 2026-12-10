@@ -1684,5 +1684,35 @@
   "status": "VERIFIED",
   "test_id": "heltec-v4r8-meshtastic-stock-09dec",
   "test_utc": "2026-12-09T14:15:00Z"
+ },
+ {
+  "commit_sha": "471d40bad90c765ab857f0e5efc77212a460a0fd",
+  "device_alias": "AirGradient ONE Indoor Monitor I-9PSL-DE (Kit)",
+  "environment": "REAL_HARDWARE",
+  "evidence": [
+   "docs/evidence/airgradient-one-10dec.md",
+   "docs/partners/AIRGRADIENT.md",
+   "docs/partners/airgradient_one/README.md"
+  ],
+  "firmware": "3.3.9",
+  "independent_oracle": "Concurrent passive USB-CDC UART telemetry on ESP32-C3 (20 lines, 634 bytes, matching CO2 1925.67 ppm and PM2.5 384.17 ug/m3), GET /config read-back confirming brightness/mode round-trip and exact Undo, plus owner-confirmed RGB LED bar test sweep",
+  "integration": "HOST_APP_ADAPTER",
+  "limitations": [
+   "SHT40 (T/RH) and SGP41 (VOC/NOx) modules absent from the #AG-ENRWY kit; only PMS5003 + Senseair S8/S88 exercised",
+   "Offline MQTT payload parser verified; live MQTT broker publish not yet run",
+   "12 s / 387-request REST soak verified; multi-hour soak ongoing"
+  ],
+  "operations": [
+   "mDNS _airgradient._tcp LAN discovery and opaque serial pseudonymization (raw serialno absent from facts/observations)",
+   "HTTP REST soak 387/387 requests (129 iterations, 0 errors, p50 23.7 ms, p95 76.3 ms, max 412.4 ms)",
+   "Executor airgradient_one_read VERIFIED (9 live facts: pm01/pm02/pm10/rco2/wifi/boot/ledMode/firmware/model)",
+   "Opt-in airgradient_one_setting + airgradient_one_undo verified exact on ledBarBrightness (100->60->100) and ledBarMode (co2->pm->co2), plus led_bar_test",
+   "Passive USB-CDC UART capture 20 lines (0 errors, TPL5010 watchdog feed observed) and offline MQTT schema check"
+  ],
+  "platform": "ESP32-C3-MINI (AirGradient ONE PCB v9, fw 3.3.9, local HTTP REST + USB-CDC)",
+  "public_device_id": "airgradient-one-01",
+  "status": "VERIFIED",
+  "test_id": "airgradient-one-10dec-live",
+  "test_utc": "2026-12-10T11:39:21Z"
  }
 ]

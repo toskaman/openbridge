@@ -65,6 +65,9 @@
         }
       ],
       "primitives": [
+        "airgradient_one_read",
+        "airgradient_one_setting",
+        "airgradient_one_undo",
         "android_optional_app_state",
         "bounded_discovery",
         "capture_montage",

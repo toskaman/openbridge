@@ -27,6 +27,14 @@ def companion_packet():
         rr('SM-L310.local',A,socket.inet_aton('192.168.1.14'))])
 
 
+def airgradient_packet():
+    inst='airgradient_ecda3b1eaaaf._airgradient._tcp.local'
+    return response([rr('_airgradient._tcp.local',PTR,encode_name(inst)),
+        rr(inst,SRV,struct.pack('!HHH',0,0,80)+encode_name('airgradient_ecda3b1eaaaf.local')),
+        rr(inst,TXT,b''.join(bytes([len(x)])+x for x in (b'serialno=ecda3b1eaaaf',b'model=I-9PSL-DE',b'fw_ver=3.1.4'))),
+        rr('airgradient_ecda3b1eaaaf.local',A,socket.inet_aton('192.168.1.42'))])
+
+
 class FakeSock:
     def __init__(self,packets):self.packets=list(packets);self.sent=[]
     def setsockopt(self,*a):pass
@@ -96,6 +104,17 @@ class MdnsTests(unittest.TestCase):
         sock=FakeSock([])
         discover(timeout=0.2,sock_factory=lambda:sock)
         self.assertTrue(any(b'_openbridge-relay' in d for d,_ in sock.sent))
+
+    def test_airgradient_assembles(self):
+        inst=assemble(parse_packet(airgradient_packet()))
+        self.assertEqual(len(inst),1);i=inst[0]
+        self.assertEqual((i['service'],i['port'],i['addresses'],i['category']),('_airgradient._tcp',80,['192.168.1.42'],'sensor'))
+        self.assertEqual((i['txt']['model'],i['txt']['fw_ver']),('I-9PSL-DE','3.1.4'))
+
+    def test_discover_queries_airgradient_service(self):
+        sock=FakeSock([])
+        discover(timeout=0.2,sock_factory=lambda:sock)
+        self.assertTrue(any(b'_airgradient' in d for d,_ in sock.sent))
 
     def test_queries_request_unicast_replies(self):
         qclass=struct.unpack('!H',build_query(['_openbridge-relay._tcp.local'])[-2:])[0]

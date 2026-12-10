@@ -46,6 +46,8 @@ def ingest_mdns(registry, result, salt):
             ids.append(Identifier('mac_global', opaque('mac_global', mac.lower(), salt), True))
         if inst['service'] == '_fbx-api._tcp' and txt.get('api_domain'):
             ids.append(Identifier('freebox_uid', opaque('freebox_uid', txt['api_domain'].lower(), salt), True))
+        if inst['service'] == '_airgradient._tcp' and txt.get('serialno'):
+            ids.append(Identifier('airgradient_serial', opaque('airgradient_serial', txt['serialno'].lower(), salt), True))
         companion = inst['service'] == COMPANION_SERVICE
         if companion and COMPANION_RELAY_ID.fullmatch(txt.get('relay') or ''):
             ids.append(Identifier('companion_relay', opaque('companion_relay', txt['relay'].lower(), salt), True))
@@ -81,6 +83,7 @@ def ingest_mdns(registry, result, salt):
                '_androidtvremote2._tcp': ('tv_remote_protocol', 'observe', 'NOT_SUPPORTED'),
                '_adb-tls-connect._tcp': ('wireless_adb', 'observe', 'IMPLEMENTED_UNVERIFIED'),
                '_esphomelib._tcp': ('esphome_api', 'observe', 'IMPLEMENTED_UNVERIFIED'),
+               '_airgradient._tcp': ('airgradient_status', 'observe', 'IMPLEMENTED_UNVERIFIED'),
                '_home-assistant._tcp': ('home_assistant_api', 'observe', 'NOT_SUPPORTED'),
                COMPANION_SERVICE: ('companion_relay', 'observe', 'IMPLEMENTED_UNVERIFIED')}.get(inst['service'])
         if cap:

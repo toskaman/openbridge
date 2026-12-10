@@ -122,11 +122,11 @@ Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/READ
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-10 12:40` **AirGradient ONE (`I-9PSL-DE`) native local integration & live hardware proof.** Added `_airgradient._tcp` mDNS discovery, `airgradient_one` local REST adapter (read-only by default, salted serial pseudonymization, opt-in reversible settings + Undo, offline MQTT parser), `airgradient_one_emulator`, runtime primitives, and `airgradient_bench.py` verified on real `I-9PSL-DE_kit` hardware (`387/387` HTTP requests, passive USB-CDC UART, `led_bar_test` + Undo; `SHT40`/`SGP41` absent from kit). [Partner](docs/partners/AIRGRADIENT.md) · [Evidence](docs/evidence/airgradient-one-10dec.md)
 - `2026-12-09 13:25` **Heltec WiFi LoRa 32 V4R8 (868 MHz LoRa + Meshtastic preset)** — Dual USB (`COM13`) and Wi-Fi STA TCP `v5 sealed` (`X25519 + HKDF-SHA256 + XChaCha20-Poly1305`) hardware verification on [Heltec Automation](https://heltec.cn/)'s [WiFi LoRa 32 V4](https://heltec.org/project/wifi-lora-32-v4/), with `SX1262` + `KCT8103L` FEM 868 MHz control, Meshtastic EU868 LongFast preset (`869.525 MHz SF11 BW250`, `0x24B4`) + 16-byte OTA header helpers, `heltec_lora_emulator`, `heltec_lora_ingest`, and `TECHNICAL_FEEDBACK.md` for Heltec R&D (Day 1 of >=2 UTC days verified; 2nd 868 MHz node OTA RX pending). [Partner](docs/partners/HELTEC.md) · [Tutorial](docs/tutorials/07-heltec-wifi-lora-v4.md)
 - `2026-12-09 04:48` **Tuya local: schema-2 profile selector.** New links store schema 2 and a required profile; legacy links keep `tuya-vacuum-v1`, and unknown or incomplete profiles are refused before any device call. [Guide](docs/TUYA_LOCAL.md)
 - `2026-12-09 04:31` **Tuya local: InvalidKey shows the local re-link steps.** A rejected key or protocol version now raises `TuyaInvalidKey` with the `--no-cloud` re-link command, restart and rediscover steps. [Troubleshooting](docs/TROUBLESHOOTING.md)
 - `2026-12-09 03:36` **Partner pack: one permanent gate for links, prices, counters and key mentions.** `python scripts/check_partner_pack.py` checks the sellable dossier, and the normal test suite and CI run it.
-- `2026-12-09 03:20` **Site assets: brief PDF and social preview come from HTML.** The build renders both, stamps each with the SHA-256 of its HTML source, and tests reject a stale PDF, a stale social image, or an old partner promise.
 
 <!-- whatsnew:end -->
 

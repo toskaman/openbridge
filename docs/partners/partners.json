@@ -109,11 +109,22 @@
    "url": "https://www.airgradient.com",
    "products": [
     {
-     "name": "AirGradient ONE Indoor Monitor I-9PSL (Kit)",
+     "name": "AirGradient ONE Indoor Monitor I-9PSL-DE (Kit, SKU #I-9PSL-DE_kit), kept on the test bench",
+     "sku": "I-9PSL-DE_kit",
      "url": "https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501"
     }
    ],
    "page": "docs/partners/AIRGRADIENT.md",
+   "test_bench_status": "kept on the test bench (permanent Long-Term Evaluation Loan for R&D); received and assembled 2026-12-10",
+   "shipment": {
+    "order_id": "#AG-ENRWY",
+    "agreed_date": "2026-11-25",
+    "shipped_date": "2026-11-26",
+    "carrier": "Thai Post DDP",
+    "tracking_number": "LE000174602TH",
+    "received_date": "2026-12-10",
+    "support_ticket": "#1404"
+   },
    "credit_required_in": [
     "README.md",
     "docs/QUICKSTART.md",
@@ -125,7 +136,51 @@
     "README.md",
     "docs/QUICKSTART.md",
     "docs/HARDWARE_TEST_MATRIX.md"
-   ]
+   ],
+   "deliverables": [
+    {
+     "id": "airgradient-native-driver",
+     "what": "Native OpenBridge driver (local REST /measures/current read-only by default + offline local MQTT)",
+     "file": "docs/partners/AIRGRADIENT.md",
+     "status": "in_progress"
+    },
+    {
+     "id": "airgradient-pinout-docs",
+     "what": "Hardware pinout documentation for the AirGradient ONE I-9PSL-DE (ESP32-C3) kit",
+     "file": "docs/partners/AIRGRADIENT.md",
+     "status": "planned"
+    },
+    {
+     "id": "airgradient-stress-reliability-tests",
+     "what": "UART, local REST and offline MQTT stress tests plus long-term reliability testing on the test bench",
+     "file": "docs/partners/AIRGRADIENT.md",
+     "status": "planned"
+    },
+    {
+     "id": "airgradient-milestone-1-report",
+     "what": "Full first-milestone report to Altair (customer-support@airgradient.com, Ticket #1404)",
+     "file": "docs/partners/AIRGRADIENT.md",
+     "status": "planned"
+    },
+    {
+     "id": "airgradient-github-logo-links",
+     "what": "Partner logo and link on https://github.com/toskaman and https://github.com/toskaman/openbridge",
+     "file": "README.md",
+     "status": "in_progress"
+    },
+    {
+     "id": "airgradient-demos-and-hackathons",
+     "what": "AirGradient ONE featured on real hardware in demo videos and physical hackathons",
+     "file": "docs/partners/AIRGRADIENT.md",
+     "status": "planned"
+    }
+   ],
+   "media_permission": {
+    "granted": false,
+    "status": "pending_written_confirmation",
+    "policy": "docs/partners/CO_MARKETING.md",
+    "scope": "Logo (docs/assets/readme/partner-airgradient.svg) and partner page published as part of the open-source hardware kit; formal written confirmation from Altair requested at the next exchange (tracked under CO_MARKETING.md)."
+   }
   },
   {
    "id": "chinapc",
