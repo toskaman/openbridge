@@ -55,6 +55,11 @@ it cannot see the sensor instead of claiming the air is good.
    The answer appears in words, without numbers, and is said if the voice is on.
 6. Leave the page open. Alerts are spoken while OpenBridge runs, whichever page you are on.
 
+For a full check, run `python scripts/verify/airquality_ask_bench.py --port 18765` while OpenBridge runs. The
+[bench script](../scripts/verify/airquality_ask_bench.py) asks 24 questions through the local API, in French and
+English, and prints the intent, language, level and answer of each one. It fails when an answer shows a number
+and the question did not ask for the thresholds. It only reads: nothing is written to the monitor.
+
 ## Voices
 
 The PC uses **Piper**, a small neural model that runs on the CPU, with one voice per language:
