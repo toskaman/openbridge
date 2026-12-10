@@ -586,5 +586,11 @@ FR.put("Uses more battery; keeps the relay reachable with the screen off.", "Con
         FR.put("Direct sync requested by OpenBridge…", "Synchronisation directe demandée par OpenBridge…");
         FR.put("Direct sync completed with OpenBridge.", "Synchronisation directe terminée avec OpenBridge.");
         FR.put("Direct sync enabled: click Sync without code in OpenBridge on your PC.", "Synchro sans code activée : cliquez sur Synchroniser sans code dans OpenBridge sur votre PC.");
+        FR.put("Air quality voice", "Voix de la qualité de l'air");
+        FR.put("Speak the air quality alerts", "Dire les alertes de qualité de l'air");
+        FR.put("Auto", "Auto");
+        FR.put("Volume", "Volume");
+        FR.put("Test the voice", "Tester la voix");
+        FR.put("The PC decides when a threshold is crossed and sends the sentence. This phone speaks it at the volume above; the switch and the volume stay on this phone.", "Le PC décide quand un seuil est dépassé et envoie la phrase. Ce téléphone la dit au volume ci-dessus ; l'interrupteur et le volume restent sur ce téléphone.");
     }
 }

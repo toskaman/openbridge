@@ -1075,3 +1075,30 @@ button.danger{background:#e2545e;color:#fff;box-shadow:none}
 .cx-crowpanel #cx-crow-input{flex:1 1 280px;min-width:200px}
 .cx-crow-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .cx-crow-dev{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:10px;background:rgba(255,255,255,.02)}
+/* Air quality (AirGradient ONE) and the spoken alerts on this PC. */
+.air-banner{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid var(--line);border-left:4px solid #2fbf71;border-radius:10px;background:var(--surface);margin:0 0 16px}
+.air-banner strong{font-size:15px}
+.air-banner span{color:var(--text-2)}
+.air-banner.air-warn{border-left-color:#e0a326}
+.air-banner.air-danger{border-left-color:#e0483a;background:rgba(224,72,58,.10)}
+.air-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.air-stats .air-danger strong{color:#ff8a80}
+.air-stats .air-warn strong{color:#f0b64a}
+.air-stats .stat strong small{font-size:12px;color:var(--muted)}
+.air-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:16px;margin-bottom:16px}
+@media (max-width:900px){.air-grid{grid-template-columns:1fr}}
+.air-row{display:flex;align-items:center;gap:12px;margin:10px 0;flex-wrap:wrap}
+.air-row input[type=range]{flex:1 1 180px;max-width:320px;min-height:24px;padding:0}
+.air-row output{font-variant-numeric:tabular-nums;color:var(--text-2);min-width:48px}
+.air-tests{margin:12px 0 6px;display:flex;gap:8px;flex-wrap:wrap}
+.air-table{width:100%;border-collapse:collapse;font-size:13px}
+.air-table th,.air-table td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.air-table th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.air-voice .toggle-row+.toggle-row{margin-top:6px}
+.air-ask{margin-bottom:16px}
+.air-ask-form{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.air-ask-form input{flex:1 1 320px;min-width:200px}
+.air-chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.air-chips button{white-space:normal;text-align:left}
+.air-answer{margin:0;padding:12px 14px;border-left:3px solid #2fbf71;border-radius:8px;background:rgba(255,255,255,.03);min-height:1.4em}
+.air-answer:empty{display:none}

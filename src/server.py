@@ -35,7 +35,8 @@ ASSETS = {'/': ('index.html', 'text/html; charset=utf-8'), '/style.css': ('style
           '/motion/motion_controller.js': ('motion/motion_controller.js', 'text/javascript'), '/motion/motion_state.js': ('motion/motion_state.js', 'text/javascript'),
           '/views/studio_view.js': ('views/studio_view.js', 'text/javascript'), '/views/settings_view.js': ('views/settings_view.js', 'text/javascript'),
           '/views/workflows_view.js': ('views/workflows_view.js', 'text/javascript'), '/views/controls_view.js': ('views/controls_view.js', 'text/javascript'),
-          '/i18n.js': ('i18n.js', 'text/javascript'), '/i18n/fr.json': ('i18n/fr.json', 'application/json; charset=utf-8')}
+          '/i18n.js': ('i18n.js', 'text/javascript'), '/airquality.js': ('airquality.js', 'text/javascript'),
+          '/i18n/fr.json': ('i18n/fr.json', 'application/json; charset=utf-8')}
 
 # Campaign One §3.6 HTTP hardening: request size caps and client patience.
 MAX_URL_BYTES = 8192            # request-target ceiling (stdlib guards the 64 KiB line; this is the app boundary)
@@ -80,6 +81,39 @@ def _query_params(path):
         return None
 
 
+def _push_air_alert(server, alerts):
+    """Speak a due air-quality alert on every paired, reachable Companion.
+
+    The PC page speaks too, but only while OpenBridge is open; the phone keeps talking when the window is
+    closed. The phone applies its own on/off switch and its own volume, and never speaks a sentence it did
+    not receive from a signed PC command.
+    """
+    config = getattr(getattr(server, 'airquality', None), 'config', None) or {}
+    if not config.get('phone_alerts', True):
+        return
+    relays = getattr(getattr(server, 'relays', None), 'relays', None) or {}
+    if not relays:
+        return
+    lang = config.get('lang', 'fr')
+    # Both languages travel: each phone reads the sentence in its own language setting.
+    texts = {code: ' '.join(a.get('say', {}).get(code) or a.get('text', {}).get(code) or '' for a in alerts)[:480]
+             for code in ('fr', 'en')}
+    if not texts['fr'].strip() and not texts['en'].strip():
+        return
+    params = {'text': texts[lang], 'text_fr': texts['fr'], 'text_en': texts['en'], 'lang': lang}
+    def push():
+        for rid, relay in list(relays.items()):
+            if not isinstance(relay, dict) or not relay.get('online'):
+                continue
+            try:
+                relay['send'](relay, fabric_relay.command(relay['key'], rid, 'say', dict(params)))
+            except (fabric_relay.RelayError, OSError, ValueError, KeyError):
+                continue      # the next alert tries again; a failed push never marks the relay offline
+
+    # A Companion that stopped answering must not hold the reader thread for its 25 s timeout.
+    threading.Thread(target=push, name='openbridge-airquality-phone', daemon=True).start()
+
+
 def _read_body(rfile, length):
     """Read exactly length bytes or raise. A monotonic total deadline bounds slow-drip bodies.
 
@@ -114,6 +148,10 @@ class LocalServer(GuardedServerMixin, ThreadingHTTPServer):
             try:cp.stop()
             except Exception:pass
             self.crowpanel_bridge=None
+        air=getattr(self,'airquality',None)
+        if air is not None:
+            try:air.stop()
+            except Exception:pass
         wb=getattr(self,'windows_bridge',None)
         if wb is not None:wb.close()
         monitor=getattr(self,'android_events',None)
@@ -183,7 +221,8 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Referrer-Policy', 'no-referrer')
-        self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+        # media-src blob: lets the page play the WAV returned by /api/tts as a local object URL.
+        self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
         self.end_headers()
         self.wfile.write(data)
 
@@ -211,6 +250,81 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
             return self.reply(400, {'error': 'Invalid request'})
         return self.reply(*api_v2.post(self.server, self.path, body))
 
+    def air_quality(self, body):
+        """Air quality settings, a forced local read, a labelled voice test, and the local speech engine."""
+        from src import airquality, tts
+        monitor = getattr(self.server, 'airquality', None)
+        if monitor is None:
+            return self.reply(503, {'error': 'Air quality monitor is not running'})
+        if self.path == '/api/airquality/ask':
+            # One question in words, one plain answer. The question is not logged and never leaves this PC.
+            from src import airquality_qa
+            text = body.get('text')
+            if not isinstance(text, str) or not text.strip() or len(text) > 300:
+                return self.reply(400, {'error': 'text must be 1 to 300 characters'})
+            snap = monitor.snapshot()
+            poll = max(15, int(snap.get('config', {}).get('poll_s', 15)))
+            age = snap.get('age_s')
+            stale = age is None or age > poll * airquality_qa.STALE_FACTOR
+            answer = airquality_qa.answer(text, snap.get('metrics') or {}, lang=body.get('lang'),
+                                          online=bool(snap.get('online')), stale=stale)
+            return self.reply(200, answer)
+        if self.path == '/api/airquality/read':
+            result = monitor.read(force=True)
+            snap = monitor.snapshot()
+            if not result.get('ok'):
+                snap['error'] = result.get('error')
+            return self.reply(200, snap)
+        if self.path == '/api/airquality/settings':
+            patch = {k: body[k] for k in ('host', 'enabled', 'poll_s', 'repeat_s', 'lang', 'phone_alerts') if k in body}
+            try:
+                monitor.update_config(patch)
+            except ValueError as error:
+                return self.reply(400, {'error': str(error)})
+            return self.reply(200, monitor.snapshot())
+        if self.path == '/api/airquality/test':
+            # Explicit owner press in the page: fixed sample values, never written to the device and never
+            # counted as a measurement. The page labels this TEST and the response says simulated: true.
+            samples = {'pm25': {'pm02': 560.0}, 'co2': {'rco2': 1650.0}, 'co2_danger': {'rco2': 1925.0}}
+            scenario = body.get('scenario')
+            if scenario not in samples:
+                return self.reply(400, {'error': 'scenario must be pm25, co2 or co2_danger'})
+            alerts, _ = airquality.evaluate(samples[scenario], set())
+            if not alerts:
+                return self.reply(409, {'error': 'No alert for this sample'})
+            return self.reply(200, {'simulated': True, 'test': scenario, 'alert': alerts[0],
+                                    'note': 'TEST sentence with fixed sample values; the device was not read.'})
+        if self.path == '/api/tts/install':
+            lang = body.get('lang', 'fr')
+            if lang not in tts.LANGS:
+                return self.reply(400, {'error': 'lang must be fr or en'})
+            try:
+                done = tts.download_voice(lang)
+            except tts.TTSError as error:
+                return self.reply(409, {'error': str(error)})
+            return self.reply(200, dict(done, status=tts.status()))
+        # /api/tts: text to a WAV file with a local voice. Nothing leaves this PC.
+        lang = body.get('lang', monitor.config.get('lang', 'fr'))
+        if lang not in tts.LANGS:
+            return self.reply(400, {'error': 'lang must be fr or en'})
+        try:
+            result = tts.synthesize(body.get('text'), lang)
+        except tts.TTSError as error:
+            return self.reply(409, {'error': str(error)})
+        headers = {'X-Speech-Engine': result['engine'], 'X-Speech-Cached': '1' if result['cached'] else '0'}
+        self.reply_audio(result['wav'], headers)
+
+    def reply_audio(self, data, headers=None):
+        self.send_response(200)
+        self.send_header('Content-Type', 'audio/wav')
+        self.send_header('Content-Length', str(len(data)))
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        for key, value in (headers or {}).items():
+            self.send_header(key, value)
+        self.end_headers()
+        self.wfile.write(data)
+
     def host_allowed(self):
         hosts = _header_all(self.headers, 'Host')
         return len(hosts) == 1 and hosts[0] == f'127.0.0.1:{self.server.server_port}'
@@ -224,6 +338,16 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
         if path.startswith('/api/v2/'):
             from src.runtime import api_v2
             return self.reply(*api_v2.get(self.server, path, urlsplit(self.path).query))
+        if path == '/api/airquality':
+            monitor = getattr(self.server, 'airquality', None)
+            if monitor is None:
+                return self.reply(503, {'error': 'Air quality monitor is not running'})
+            if os.environ.get('OPENBRIDGE_AIRQUALITY', '1') != '0':
+                monitor.start()      # the page may be the first thing that asks, whatever launched the server
+            return self.reply(200, monitor.snapshot())
+        if path == '/api/tts/status':
+            from src import tts
+            return self.reply(200, tts.status())
         if path == '/api/device-events':
             params = _query_params(self.path)
             if params is None or params.get('source') != ['android']:
@@ -367,7 +491,9 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
             return self.reply(414, {'error': 'Request-target too long'})
         if self.path.startswith('/api/v2/'):
             return self.v2_post()
-        if self.path not in ('/api/inspect', '/api/recommend', '/api/demo-transaction', '/api/agent-plan', '/api/agent-execute', '/api/agent-undo', '/api/agent-recover', '/api/fabric-discover', '/api/freebox-authorize', '/api/relay-pair-start', '/api/relay-pair-confirm', '/api/relay-pair-poll', '/api/relay-scan', '/api/companion-install', '/api/fabric-advise', '/api/tv-adb-connect', '/api/session-restore', '/api/watch-pair'):
+        if self.path not in ('/api/inspect', '/api/recommend', '/api/demo-transaction', '/api/agent-plan', '/api/agent-execute', '/api/agent-undo', '/api/agent-recover', '/api/fabric-discover', '/api/freebox-authorize', '/api/relay-pair-start', '/api/relay-pair-confirm', '/api/relay-pair-poll', '/api/relay-scan', '/api/companion-install', '/api/fabric-advise', '/api/tv-adb-connect', '/api/session-restore', '/api/watch-pair',
+                          '/api/airquality/read', '/api/airquality/settings', '/api/airquality/test',
+                          '/api/airquality/ask', '/api/tts', '/api/tts/install'):
             return self.reply(404, {'error': 'Operation unavailable'})
         if _header_one(self.headers, 'Content-Type') != 'application/json':
             return self.reply(415, {'error': 'JSON required'})
@@ -384,6 +510,9 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
             body = json.loads(_read_body(self.rfile, length))
             if not isinstance(body, dict) or not isinstance(body.get('device_id'), str):
                 raise ValueError()
+            if self.path in ('/api/airquality/read', '/api/airquality/settings', '/api/airquality/test',
+                             '/api/airquality/ask', '/api/tts', '/api/tts/install'):
+                return self.air_quality(body)
             source = body.get('source', 'demo')
             if self.path == '/api/demo-transaction':
                 if source != 'demo' or body['device_id'] != 'demo-android' or not isinstance(body.get('transaction_id'),str):
@@ -683,6 +812,12 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
     server.start_freebox_authorization = start_freebox_authorization
     server.fabric_registry = None
     server.relays = fabric_relay.RelayManager(lambda relay, msg: relay['send'](relay, msg))
+    # Air quality: the AirGradient ONE is read locally on a background thread; alerts are spoken on this PC
+    # (the page plays them) and pushed to paired Companions through the existing signed relay channel.
+    # The polling thread is started by `owner_server` (the normal `openbridge serve`) or on the first page
+    # request, so unit tests that build a throwaway server never touch the network.
+    from src.airquality import AirQualityMonitor
+    server.airquality = AirQualityMonitor(on_alert=lambda due: _push_air_alert(server, due))
     from src.runtime.relay_health import RelayLedger
     server.relay_ledger = RelayLedger()
     server.relay_pending = {}          # device handle -> pairing in progress (isolated per device)
@@ -1095,8 +1230,12 @@ def owner_server(port=18765, broker=None, agent=False, host='127.0.0.1'):
         print('No OS vault: Companion pairings stay in memory (re-pair after a restart).', flush=True)
     from src.fabric.pc_consent import PcConsentStore
     pc_consent = PcConsentStore(private_root / 'pc_full_control.json')
-    return create_server(port, model_broker=broker, demo_engine=demo_engine, agent_dir=agent_dir, relay_store=relay_store,
-                         pc_consent=pc_consent, adb_remember=private_root / 'adb_known.json', host=host)
+    server = create_server(port, model_broker=broker, demo_engine=demo_engine, agent_dir=agent_dir, relay_store=relay_store,
+                           pc_consent=pc_consent, adb_remember=private_root / 'adb_known.json', host=host)
+    # Air quality alerts start with the owner's server, so a threshold is spoken even when no page is open.
+    if os.environ.get('OPENBRIDGE_AIRQUALITY', '1') != '0':
+        server.airquality.start()
+    return server
 
 
 def banner(server):

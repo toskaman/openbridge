@@ -131,7 +131,7 @@ class AssetsServedAndWired(unittest.TestCase):
     def test_five_primary_sections_and_legacy_routes(self):
         index = text(UI / 'index.html')
         nav = index[index.index('<nav class="nav nav-v2"'):index.index('</nav>', index.index('<nav class="nav nav-v2"'))]
-        self.assertEqual(re.findall(r'<span>([^<]+)</span>', nav), ['Home', 'Devices', 'Controls', 'Capabilities', 'Workflows', 'Activity'])
+        self.assertEqual(re.findall(r'<span>([^<]+)</span>', nav), ['Home', 'Devices', 'Controls', 'Air quality', 'Capabilities', 'Workflows', 'Activity'])
         self.assertEqual(index.count('id="ask-nav"'), 1)
         shell = text(UI / 'shell.js')
         for legacy in ('skills', 'fabric', 'automations', 'explore', 'advanced', 'replay'):

@@ -14,6 +14,7 @@
 <script defer src="/app.js"></script>
 <script defer src="/explorer.js"></script>
 <script defer src="/replay.js"></script>
+<script defer src="/airquality.js"></script>
 <script defer src="/views/studio_view.js"></script>
 <script defer src="/views/settings_view.js"></script>
 <script defer src="/views/workflows_view.js"></script>
@@ -59,6 +60,7 @@
       <a href="#/home" data-nav="home" data-section="home"><svg aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></a>
       <a href="#/devices" data-nav="devices" data-section="devices"><svg aria-hidden="true"><use href="#i-devices"/></svg><span>Devices</span><b class="nav-count" id="nav-count-devices-v2"></b></a>
       <a href="#/controls" data-nav="controls" data-section="controls"><svg aria-hidden="true"><use href="#i-remote"/></svg><span>Controls</span></a>
+      <a href="#/air" data-nav="air" data-section="air"><svg aria-hidden="true"><use href="#i-activity"/></svg><span>Air quality</span></a>
       <a href="#/capabilities" data-nav="skills" data-section="capabilities"><svg aria-hidden="true"><use href="#i-skills"/></svg><span>Capabilities</span></a>
       <a href="#/workflows" data-nav="automations" data-section="workflows"><svg aria-hidden="true"><use href="#i-auto"/></svg><span>Workflows</span></a>
       <a href="#/activity" data-nav="activity" data-section="activity"><svg aria-hidden="true"><use href="#i-activity"/></svg><span>Activity</span></a>
@@ -68,6 +70,7 @@
       <a href="#/explore" data-nav="explore"><svg aria-hidden="true"><use href="#i-search"/></svg><span>Explore</span></a>
       <a href="#/devices" data-nav="devices"><svg aria-hidden="true"><use href="#i-devices"/></svg><span>My Devices</span><b class="nav-count" id="nav-count-devices"></b></a>
       <a href="#/controls" data-nav="controls"><svg aria-hidden="true"><use href="#i-remote"/></svg><span>Custom controls</span></a>
+      <a href="#/air" data-nav="air"><svg aria-hidden="true"><use href="#i-activity"/></svg><span>Air quality</span></a>
       <a href="#/skills" data-nav="skills"><svg aria-hidden="true"><use href="#i-skills"/></svg><span>Learned Skills</span></a>
       <a href="#/fabric" data-nav="fabric"><svg aria-hidden="true"><use href="#i-fabric"/></svg><span>Device Fabric</span></a>
       <a href="#/automations" data-nav="automations"><svg aria-hidden="true"><use href="#i-auto"/></svg><span>Automations</span></a>
@@ -250,6 +253,15 @@
           <section class="panel" aria-labelledby="flows-title"><div class="panel-head"><h2 id="flows-title">Cross-device ideas</h2><span class="tag">status per idea</span></div><div id="flows"></div></section>
           <section class="panel" aria-labelledby="compute-title"><div class="panel-head"><h2 id="compute-title">Compute nodes</h2></div><div id="compute"></div></section>
         </div>
+      </section>
+
+      <!-- AIR QUALITY -->
+      <section class="view" data-view="air" aria-labelledby="air-title">
+        <div class="view-head">
+          <div><h1 id="air-title">Air quality</h1><p class="sub">Live readings from your AirGradient ONE, read on your own network. The voice says a sentence when PM2.5 goes above 500 µg/m³, CO2 above 1500 ppm, or CO2 reaches 1800 ppm.</p></div>
+          <div class="view-actions"><button class="secondary" type="button" id="air-read">Read now</button></div>
+        </div>
+        <div id="air-root"></div>
       </section>
 
       <!-- ACTIVITY & RECOVERY -->

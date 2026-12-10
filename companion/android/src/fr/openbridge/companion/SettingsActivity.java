@@ -21,6 +21,7 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import org.json.JSONArray;
@@ -186,6 +187,53 @@ public class SettingsActivity extends Activity {
         Look.add(stc, rka, 12);
         Look.add(stc, Look.text(this, L.t("Uses more battery; keeps the relay reachable with the screen off."), 12, false, Look.FAINT), 8);
         cards.add(stc);
+
+        // ---- air quality voice ----
+        LinearLayout vc = Look.card(this);
+        vc.addView(Look.section(this, L.t("Air quality voice")));
+        Button sayAlerts = Look.toggle(this, L.t("Speak the air quality alerts"), Voice.enabled(this));
+        sayAlerts.setOnClickListener(v -> {
+            boolean on = !(Boolean) v.getTag();
+            Voice.setEnabled(this, on);
+            Look.setToggle(sayAlerts, L.t("Speak the air quality alerts"), on);
+        });
+        Look.add(vc, sayAlerts, Look.HUD ? 8 : 0);
+        final String[] langValues = {Voice.LANG_AUTO, "fr", "en"};
+        final String[] langLabels = {L.t("Auto"), "Français", "English"};
+        Button[] langRow = new Button[3];
+        for (int i = 0; i < 3; i++) {
+            langRow[i] = Look.button(this, langLabels[i], Look.CYAN, Voice.lang(this).equals(langValues[i]));
+            final String value = langValues[i];
+            langRow[i].setOnClickListener(v -> {
+                Voice.setLang(this, value);
+                recreate();
+            });
+        }
+        Look.add(vc, Look.row(this, langRow), 8);
+        final TextView volLabel = Look.text(this, L.t("Volume") + ": " + Voice.volume(this) + " %", 13, false, Look.MUTED);
+        SeekBar vol = new SeekBar(this);
+        vol.setMax(100);
+        vol.setProgress(Voice.volume(this));
+        vol.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
+                Voice.setVolume(SettingsActivity.this, value);
+                volLabel.setText(L.t("Volume") + ": " + value + " %");
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) { }
+            @Override public void onStopTrackingTouch(SeekBar bar) { }
+        });
+        Look.add(vc, volLabel, 10);
+        Look.add(vc, vol, 2);
+        Button testVoice = Look.button(this, L.t("Test the voice"), Look.CYAN, false);
+        testVoice.setOnClickListener(v -> {
+            String speech = "fr".equals(Voice.resolvedLang(this))
+                    ? "Ceci est un test. Quelqu'un vape ou fume. Il faut aérer."
+                    : "This is a test. Someone is vaping or smoking. Open the windows.";
+            Voice.sayNow(this, speech, Voice.resolvedLang(this));
+        });
+        Look.add(vc, testVoice, 10);
+        Look.add(vc, Look.text(this, L.t("The PC decides when a threshold is crossed and sends the sentence. This phone speaks it at the volume above; the switch and the volume stay on this phone."), 12, false, Look.FAINT), 8);
+        cards.add(vc);
 
         // ---- pairing ----
         pairingCard = Look.card(this);

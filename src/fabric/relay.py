@@ -22,7 +22,7 @@ OPERATIONS = ('discover_capabilities', 'start_discovery', 'stop_discovery', 'rep
               'get_permissions', 'revoke_access', 'set_controls', 'get_requests', 'report_result',
               'get_commands', 'report_command', 'update_status', 'get_notifications',
               'glasses_connect', 'glasses_write', 'glasses_events', 'glasses_info', 'glasses_disconnect', 'set_modules',
-              'set_cards', 'get_sensors', 'get_sessions', 'set_palette',
+              'set_cards', 'get_sensors', 'get_sessions', 'set_palette', 'say',
               'bt_audio_status', 'bt_audio_scan', 'bt_audio_connect', 'audio_stream_start', 'audio_stream_stop')
 # Optional Companion modules (0.15: all six; 0.14 knows only the Oracle and refuses the others).
 COMPANION_MODULES = ('oracle', 'messages', 'sport', 'tv', 'vacuum', 'sensors')

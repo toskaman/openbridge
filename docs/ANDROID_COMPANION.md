@@ -11,6 +11,15 @@ Native Android app in Java (companion/android), no third-party libraries, built 
 Status: REAL_HARDWARE_VERIFIED on the bench Xiaomi (Android 14): install, pairing, refused scan before owner consent, real BLE scans. Android TV companion: REAL_HARDWARE_VERIFIED (BLE relay over the LAN, 5 advertisers, consumed by Forge; EVIDENCE_LEDGER 27 Oct).
 
 
+## 0.38.0 (10 December 2026): spoken air quality alerts
+
+- **The phone says the air quality alert.** New signed op `say {text, lang}`: the PC sends the sentence it already
+  uses for its own voice (PM2.5 above 500 µg/m³, CO2 above 1500 ppm, CO2 at 1800 ppm or more; French or English).
+  The phone speaks it with the Android engine already installed. Nothing is recorded and nothing is sent back.
+- **Settings → Air quality voice:** on/off (on by default), volume 0–100 % (`KEY_PARAM_VOLUME`, no system mixer
+  change), language Auto / Français / English, and a test button. The switch and the volume stay on the phone.
+- Older Companions answer `unknown op`; the PC ignores it and keeps its own voice. [Air quality guide](AIR_QUALITY.md)
+
 ## 0.17.0 (29 November 2026): QR-code pairing
 
 - **Pair without typing.** **Pair the Companion** on the PC now shows a QR code. On the phone, **Scan the QR code**

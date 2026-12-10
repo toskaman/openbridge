@@ -1119,6 +1119,19 @@ final class RelayServer {
                 ui.cardsChanged();
                 params.put("cards", out.length()); break;
             }
+            case "say": {                 // spoken air-quality alert from the PC; the switch and the volume stay here
+                JSONObject p = cmd.optJSONObject("params");
+                String text = p == null ? "" : p.optString("text", "");
+                String phoneLang = Voice.resolvedLang(ctx);
+                String own = p == null ? "" : p.optString("en".equals(phoneLang) ? "text_en" : "text_fr", "");
+                if (!own.isEmpty()) text = own;      // this phone's language wins over the PC's
+                if (text.isEmpty() || text.length() > Voice.MAX_TEXT) throw new SecurityException("bounds");
+                Voice.init(ctx);
+                Voice.say(ctx, text, phoneLang);
+                params.put("spoken", Voice.enabled(ctx));
+                params.put("lang", phoneLang);
+                break;
+            }
             case "get_sessions":          // sport sessions recorded in standalone mode, handed over once
                 params.put("sessions", StandaloneHub.get(ctx).takeSessions()); break;
             case "get_sensors":           // the phone's own sensors, only when the owner switched the Sensors module on

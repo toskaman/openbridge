@@ -117,10 +117,10 @@
   }
 
   // ---------------- router ----------------
-  const VIEWS = { home: 'Home', devices: 'Devices', fabric: 'Network', skills: 'Capabilities', explore: 'Explore capabilities', studio: 'Create a capability', controls: 'Custom controls', automations: 'Workflows', activity: 'Activity', replay: 'Demo replay', settings: 'Settings', advanced: 'Diagnostics' };
+  const VIEWS = { home: 'Home', devices: 'Devices', fabric: 'Network', skills: 'Capabilities', explore: 'Explore capabilities', studio: 'Create a capability', controls: 'Custom controls', air: 'Air quality', automations: 'Workflows', activity: 'Activity', replay: 'Demo replay', settings: 'Settings', advanced: 'Diagnostics' };
   // V2 information architecture: five primary sections; legacy routes stay valid (#/skills, #/fabric, #/automations…).
   const ALIASES = { capabilities: 'skills', network: 'fabric', workflows: 'automations', create: 'studio', diagnostics: 'advanced', demo: 'replay' };
-  const SECTION = { home: 'home', devices: 'devices', fabric: 'devices', skills: 'capabilities', explore: 'capabilities', studio: 'capabilities', controls: 'controls', automations: 'workflows', activity: 'activity', replay: 'replay', settings: 'settings', advanced: 'advanced' };
+  const SECTION = { home: 'home', devices: 'devices', fabric: 'devices', skills: 'capabilities', explore: 'capabilities', studio: 'capabilities', controls: 'controls', air: 'air', automations: 'workflows', activity: 'activity', replay: 'replay', settings: 'settings', advanced: 'advanced' };
   const SUBNAV = { devices: [['devices', 'Devices'], ['fabric', 'Network']], capabilities: [['skills', 'Overview'], ['explore', 'Explore'], ['studio', 'Create']] };
   const SECTION_HOME = { home: 'home', devices: 'devices', capabilities: 'skills', workflows: 'automations', activity: 'activity' };
   const classic = () => !document.body.classList.contains('ui-v2');
@@ -162,6 +162,7 @@
     if (view === 'studio' && window.OBViews) window.OBViews.studio.render(arg, { snap: st.snap, events: st.events, go });
     if (view === 'settings' && window.OBViews) window.OBViews.settings.render();
     if (view === 'controls' && window.OBViews && window.OBViews.controls) window.OBViews.controls.render(arg, { go });
+    if (view === 'air' && window.OBAirQuality) window.OBAirQuality.render();
     if (view === 'explore' && typeof renderExplore === 'function') renderExplore();
     if (view === 'devices') { renderDevices(); if (arg) selectDevice(decodeURIComponent(arg)); }
     if (view === 'skills') renderSkills();

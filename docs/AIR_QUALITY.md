@@ -1,0 +1,96 @@
+# Air quality alerts, said out loud (AirGradient ONE)
+
+> 🇫🇷 [Lire en français](AIR_QUALITY.fr.md)
+
+OpenBridge reads the AirGradient ONE on your own network and says a sentence when the air is not safe. The monitor
+is only read, never changed: no LED, no setting, no firmware.
+
+## Thresholds
+
+| Reading | Level | Français (said) | English (said) |
+| :--- | :--- | :--- | :--- |
+| PM2.5 **above 500 µg/m³** | warning | Quelqu'un vape ou fume. Les particules fines atteignent 721 microgrammes par mètre cube, au-dessus du seuil de 500. Il faut aérer. | Someone is vaping or smoking. Fine particles reached 721 micrograms per cubic metre, above the limit of 500. Open the windows. |
+| CO2 **above 1500 ppm** | warning | Beaucoup de CO2 dans la pièce et pas assez d'aération. Le CO2 atteint 1683 parties par million, au-dessus du seuil de 1500. Il faut aérer. | There is a lot of CO2 in the room and not enough fresh air. Carbon dioxide reached 1683 parts per million, above the limit of 1500. Open the windows. |
+| CO2 **1800 ppm or more** | danger | C'est dangereux. Il y a beaucoup trop de CO2 dans la pièce. Le CO2 atteint 1925 parties par million. Ouvrez tout de suite. Des maux de tête et des confusions peuvent survenir. | This is dangerous. There is far too much CO2 in the room. Carbon dioxide reached 1925 parts per million. Open everything right now. Headaches and confusion can follow. |
+
+The numbers in a sentence are the measured values. The default delay between two sentences for the same alert is
+one minute; the alert ends 5 % below its threshold, so a value sitting on the limit does not repeat itself.
+
+## Ask in your own words
+
+The same page has an **Ask about the air** box. Type a question, or press one of the four examples. The answer says
+if the air is **bon**, **moyen** or **mauvais** and what to do. It does not give a measurement: only a question that
+explicitly asks for the thresholds states numbers.
+
+| You ask (French or English) | What you get |
+| :--- | :--- |
+| Quelle est la qualité de l'air ? · How is the air? | The level, the cause and the action. |
+| Y a-t-il des particules ? · Are there particles? | Yes or no, then what to do. |
+| Quelqu'un fume ? · Is there smoke? | The particle answer, with the smoke or vaping cause. |
+| Y a-t-il trop de CO2 ? · Is there too much CO2? | Yes or no, with the danger sentence when it applies. |
+| Faut-il aérer ? · Should I open the windows? | The action for the current level. |
+| Pourquoi l'air est mauvais ? · Why is the air bad? | The cause, without a number. |
+| Mon bébé peut rester ? · Is it safe for my baby? | A prudent answer for a fragile person. |
+| Quel capteur ? · Which sensor? | The AirGradient ONE, read on your own network. |
+| Quels sont les seuils ? · What are the limits? | The three thresholds (this is the only answer with numbers). |
+
+Accents, punctuation, missing apostrophes and word order do not matter. Synonyms are accepted (*particules*,
+*poussière*, *fumée*, *vapote*; *CO2*, *dioxyde de carbone*; *aérer*, *ouvrir*, *fenêtre*). The language is detected
+from the question itself, so an English question gets an English answer even on a French page. The understanding is
+local and deterministic: no model download and no cloud call. **62 phrasings** are checked in
+`tests/unit/test_airquality_qa.py`.
+
+If the voice is on, the answer is said with the same Piper voice. When the monitor cannot be read, the answer says
+it cannot see the sensor instead of claiming the air is good.
+
+## Test it on the PC
+
+1. Start OpenBridge: `python -m src.cli serve`, then open <http://127.0.0.1:18765>.
+2. Open **Air quality** in the sidebar. The page shows the last PM2.5, CO2, the read time and the address of the
+   monitor. Leave the address empty to find it through mDNS (`_airgradient._tcp`), or type its IP and press Save.
+3. Switch on **Speak the air quality alerts**, set the volume with the slider, choose **Français** or **English**.
+4. Press **Test PM2.5**, **Test CO2 1 500** or **Test CO2 1 800**. Each button plays the exact sentence with fixed
+   sample values. The test is labelled TEST: it never replaces the live reading and never touches the device.
+5. In **Ask about the air**, type a question such as `Quelle est la qualité de l'air ?` or press an example.
+   The answer appears in words, without numbers, and is said if the voice is on.
+6. Leave the page open. Alerts are spoken while OpenBridge runs, whichever page you are on.
+
+## Voices
+
+The PC uses **Piper**, a small neural model that runs on the CPU, with one voice per language:
+`fr_FR-siwis-medium` (61 MB) and `en_US-amy-medium` (63 MB). They live in
+`%LOCALAPPDATA%/OpenBridge/tts/voices` (Linux: `~/.local/share/OpenBridge/tts/voices`). The English voice is
+installed from the page with one button; nothing is downloaded without that press.
+
+If Piper is not installed, Windows speech (SAPI: Hortense in French, Zira in English) speaks the sentence, and the
+browser voice is the last resort. Generated audio is cached in `%LOCALAPPDATA%/OpenBridge/tts/cache`, so a repeated
+sentence starts at once. No voice service is called: synthesis happens on this PC.
+
+## On Android
+
+The paired Companion speaks the sentence the PC sends, over the signed relay channel (`say` op). Its own
+**Settings → Air quality voice** card holds the on/off switch, the volume and the language (Auto, Français,
+English) plus a test button. The phone uses the Android speech engine already installed, so nothing is downloaded.
+Requires Companion **0.38.0** or newer; older Companions answer `unknown op` and the PC simply keeps its own voice.
+
+## API
+
+| Route | What it does |
+| :--- | :--- |
+| `GET /api/airquality` | Last reading, alerts, settings and voice status. |
+| `POST /api/airquality/read` | Read the monitor now (blocking, bounded to 5 s). |
+| `POST /api/airquality/settings` | `host`, `enabled`, `poll_s`, `repeat_s`, `lang`, `phone_alerts`. |
+| `POST /api/airquality/test` | `scenario: pm25 \| co2 \| co2_danger`: fixed sample sentence, `simulated: true`. |
+| `POST /api/airquality/ask` | `text` (1 to 300 characters), optional `lang`: intent, plain answer, spoken form and examples. |
+| `POST /api/tts` | `text` and `lang`: returns a WAV file (`audio/wav`) from the local voice. |
+| `GET /api/tts/status` | Installed voices, engine per language, cache size. |
+| `POST /api/tts/install` | `lang: fr \| en`: download that Piper voice (explicit owner press). |
+
+Every POST needs the page's CSRF token and the exact origin. Settings and readings stay on this PC.
+
+## Limits
+
+- One monitor per OpenBridge instance.
+- The PC page must be open for this PC to speak; the phone speaks while the Companion runs.
+- Piper is clear and light, not a studio voice. The slider changes the alert voice only, not the Windows mixer.
+- There is no long-term air quality log yet: the page shows the last reading.

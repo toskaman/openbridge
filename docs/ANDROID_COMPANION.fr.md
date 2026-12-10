@@ -12,6 +12,17 @@ Application Android native en Java (companion/android), sans bibliothèque tierc
 Statut : REAL_HARDWARE_VERIFIED sur le Xiaomi du banc (Android 14) : installation, appairage, scan refusé avant le consentement du propriétaire, vrais scans BLE. Companion Android TV : REAL_HARDWARE_VERIFIED (relais BLE sur le LAN, 5 annonceurs, consommé par Forge ; EVIDENCE_LEDGER 27 Oct).
 
 
+## 0.38.0 (10 décembre 2026) : alertes de qualité de l'air dites à voix haute
+
+- **Le téléphone dit l'alerte de qualité de l'air.** Nouvelle opération signée `say {text, lang}` : le PC envoie la
+  phrase qu'il utilise déjà pour sa propre voix (PM2.5 au-dessus de 500 µg/m³, CO2 au-dessus de 1500 ppm, CO2 à
+  partir de 1800 ppm ; français ou anglais). Le téléphone la dit avec le moteur Android déjà installé. Rien n'est
+  enregistré et rien n'est renvoyé.
+- **Réglages → Voix de la qualité de l'air :** interrupteur (actif par défaut), volume 0–100 %
+  (`KEY_PARAM_VOLUME`, sans toucher au mixeur système), langue Auto / Français / English, et un bouton de test.
+  L'interrupteur et le volume restent sur le téléphone.
+- Un Companion plus ancien répond `unknown op` ; le PC l'ignore et garde sa propre voix. [Guide qualité de l'air](AIR_QUALITY.fr.md)
+
 ## 0.17.0 (29 novembre 2026) : appairage par QR code
 
 - **Appairer sans taper.** **Pair the Companion** sur le PC affiche désormais un QR code. Sur le téléphone, **Scan the QR code**
