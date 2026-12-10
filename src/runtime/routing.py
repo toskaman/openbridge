@@ -112,6 +112,21 @@ SKILLS = {
                'plain': 'Run one owner-confirmed command on this Windows PC via its agent. Use inside an approval-gated workflow.'},
 }
 ANDROID = ('phone', 'tv', 'android', 'watch')
+MEDIA_CATS = {'media', 'media_player', 'tv', 'speaker'}
+
+
+def _media_params(skill_id, params):
+    """home_* params -> media_* params, refusing to invent a value the owner did not give."""
+    if skill_id == 'home_undo':
+        return {}
+    if skill_id == 'home_command':
+        return {'action': params['action']}
+    setting = {'set_volume': 'volume', 'set_mute': 'mute'}.get(params.get('action'))
+    value = params.get('value')
+    if setting is None or isinstance(value, bool) or not isinstance(value, int):
+        # media_set's schema rejects this (value must be an integer): fail closed, never 0.
+        return {'setting': setting or str(params.get('action') or ''), 'value': None}
+    return {'setting': setting, 'value': value}
 
 
 class RouteError(Exception):
@@ -415,23 +430,31 @@ class Router:
         if skill_id in ('home_set', 'home_command', 'home_undo'):
             reg = self.server.fabric_registry
             dev = (reg.devices.get(target, {}) if reg else {})
-            backing = 'ha' if 'ha_entity' in dev else ('mqtt' if 'mqtt' in dev else None)
+            backing = 'ha' if 'ha_entity' in dev else ('mqtt' if 'mqtt' in dev else
+                                                       ('cast' if dev.get('cast') else ('dlna' if dev.get('dlna') else None)))
             if backing is None:
                 return out
+            media_cats = MEDIA_CATS
             allowed = {('ha', 'home_set'): {'light', 'plug', 'fan', 'thermostat', 'media_player'},
                        ('ha', 'home_command'): {'media_player', 'cover', 'lock', 'robot'},
                        ('mqtt', 'home_set'): {'plug', 'light'},
                        ('mqtt', 'home_command'): {'plug', 'light'},
+                       ('cast', 'home_set'): media_cats,
+                       ('cast', 'home_command'): media_cats,
+                       ('dlna', 'home_set'): media_cats,
+                       ('dlna', 'home_command'): media_cats,
                        ('ha', 'home_undo'): {'light', 'plug', 'fan', 'thermostat', 'media_player'},
-                       ('mqtt', 'home_undo'): {'plug', 'light'}}[(backing, skill_id)]
+                       ('mqtt', 'home_undo'): {'plug', 'light'},
+                       ('cast', 'home_undo'): media_cats,
+                       ('dlna', 'home_undo'): media_cats}[(backing, skill_id)]
             if d.get('category') not in allowed:
                 return out
-            want = 'ha_control' if backing == 'ha' else 'mqtt_control'
+            want = {'ha': 'ha_control', 'mqtt': 'mqtt_control', 'cast': 'media_control', 'dlna': 'media_control'}[backing]
             caps = [c for c in d.get('capabilities', [])
                     if c.get('name') == want and c.get('level') == 'write']
-            prim = {'home_set': {'ha': 'ha_set', 'mqtt': 'mqtt_set'},
-                    'home_command': {'ha': 'ha_command', 'mqtt': 'mqtt_command'},
-                    'home_undo': {'ha': 'ha_undo', 'mqtt': 'mqtt_undo'}}[skill_id][backing]
+            prim = {'home_set': {'ha': 'ha_set', 'mqtt': 'mqtt_set', 'cast': 'media_set', 'dlna': 'media_set'},
+                    'home_command': {'ha': 'ha_command', 'mqtt': 'mqtt_command', 'cast': 'media_command', 'dlna': 'media_command'},
+                    'home_undo': {'ha': 'ha_undo', 'mqtt': 'mqtt_undo', 'cast': 'media_undo', 'dlna': 'media_undo'}}[skill_id][backing]
             hops = [{'device_key': target, 'transport': tr, 'primitive_id': prim, 'grant': g, 'required_grant': 'control'}]
             reason = detail = None
             if link is None:
@@ -446,6 +469,8 @@ class Router:
                             LEASE_S.get(tr, 300), 'home discovery', reason, detail)
             if skill_id == 'home_undo':
                 r['_params'] = lambda p: {}
+            elif backing in ('cast', 'dlna'):
+                r['_params'] = lambda p: _media_params(skill_id, p)
             elif backing == 'ha':
                 r['_params'] = lambda p: {'action': p['action'], **({'value': p['value']} if 'value' in p else {}),
                                           **({'mode': p['mode']} if 'mode' in p else {})}

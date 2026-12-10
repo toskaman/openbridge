@@ -7,6 +7,8 @@ from pathlib import Path
 from src.fabric.contracts import DeviceObservation, Identifier, Capability, Link, opaque, mac_is_randomized, now
 from src.fabric.registry import Registry
 from src.fabric import mdns
+from src.fabric.cast_ingest import attach_cast
+from src.fabric.dlna_ingest import attach_dlna
 
 MDNS_LABEL_KEYS = ('fn', 'friendly_name', 'md', 'box_model_name', 'manufacturer', 'model', 'name')
 COMPANION_SERVICE = '_openbridge-relay._tcp'
@@ -112,6 +114,8 @@ def ingest_mdns(registry, result, salt):
             cap = ('shelly_ht_g3_status', 'observe', 'IMPLEMENTED_UNVERIFIED')
         if cap:
             registry.capability(key, Capability(cap[0], cap[1], cap[2], 'MDNS', inst['service']))
+        if inst['service'] == '_googlecast._tcp':
+            attach_cast(registry, key, inst)          # hidden 8009 endpoint + media_control link
         out['ingested'] += 1
     return out
 
@@ -394,6 +398,8 @@ def ingest_ssdp(registry, result, salt):
                 registry.capability(key, Capability('igd_status', 'read', 'IMPLEMENTED_UNVERIFIED', 'UPNP_IGD',
                                                     'allowlisted read-only IGD queries; external IP masked'))
                 registry.link(Link('pc', key, 'LAN', ('observe', 'read'), 'UPNP_IGD'))
+        if category in ('media', 'tv') and desc.get('services'):
+            attach_dlna(registry, key, desc, d.get('location') or '')   # hidden SOAP endpoints + media_control link
         out['ingested'] += 1
     return out
 

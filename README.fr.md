@@ -128,7 +128,7 @@ Documentation : [index français](docs/README.fr.md), [démarrage rapide](docs/Q
 
 - `2026-12-10 23:05` **Clip complet de l'éditeur :** la fenêtre Ajouter un bouton du README montre maintenant toute la section Type et apparence, y compris la rangée Icône, et n'est plus coupée en bas.
 - `2026-12-10 22:28` **Thème clair dans le README :** la fenêtre Ajouter un bouton de l'application PC apparaît maintenant en thème clair, et les tests du poste de travail passent sous Ubuntu, Windows et macOS.
-- `2026-12-10 20:22` **Qualité de l'air : le relevé MQTT local de l'AirGradient alimente maintenant le graphe, et le garde-fou d'hôtes est strict.** Le sujet MQTT local de l'AirGradient ONE est lu en lecture seule et son numéro de série reste haché ; le garde-fou refuse maintenant les adresses non spécifiées, de diffusion, lien-local et multicast. [Guide](docs/partners/AIRGRADIENT.fr.md) · [Tests](tests/fabric/test_mqtt_airgradient.py)
+- `2026-12-10 21:58` **Contrôle Google Cast et DLNA :** OpenBridge lance, met en pause, arrête, passe à la piste suivante ou précédente et règle le volume exact des appareils Chromecast, Google TV, Nest Audio et DLNA du réseau local, avec relecture, annulation exacte, boutons CrowPanel et commandes vocales de lecture en français et en anglais (le volume reste sur les boutons), pour l'instant testé sur émulateur seulement. [Tests](tests/unit/test_cast_adapter.py) · [Routage](tests/runtime/test_media_routing_cast_dlna.py)
 
 <!-- whatsnew:end -->
 

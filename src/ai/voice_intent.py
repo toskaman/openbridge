@@ -250,7 +250,7 @@ def _resolved_device_reply(transcript, norm, parsed, target, action, from_prior)
 def _matches_qualifiers(device, qualifiers):
     if not qualifiers:
         return True
-    hay = set(_TOKEN_RX.findall(VN.fold(f"{device.get('label', '')} {device.get('key', '')}")))
+    hay = set(_TOKEN_RX.findall(VN.fold(f"{device.get('label', '')} {device.get('key', '')} {device.get('room', '')}")))
     for q in qualifiers:
         if q in hay:
             continue
@@ -305,6 +305,85 @@ def _compile_device_control(transcript, norm, devices, prior_device):
     msg = ('Aucun appareil compatible trouvé : lequel voulez-vous commander ?'
            if lang == 'fr' else 'No compatible device matched: which device do you want to control?')
     return _needs_target_reply(transcript, norm, parsed, msg)
+
+
+_MEDIA_CATS = ('media', 'media_player', 'tv', 'speaker')
+_MEDIA_VERBS = (
+    ('previous', re.compile(r'\b(previous|precedent|precedente|piste precedente|chanson precedente)\b')),
+    ('next', re.compile(r'\b(next|suivant|suivante|piste suivante|chanson suivante|skip)\b')),
+    ('stop', re.compile(r'\b(stop|stoppe|stopper|arrete|arretes|arreter)\b')),
+    ('pause', re.compile(r'\b(pause|mets(?: .{0,40})? en pause|put(?: .{0,40})? on pause)\b')),
+    ('play', re.compile(r'\b(play|joue|jouer|reprends|reprend|reprendre|resume)\b')),
+)
+_MEDIA_WORDS = frozenset({
+    'musique', 'music', 'son', 'audio', 'chanson', 'chansons', 'song', 'songs', 'lecture',
+    'playback', 'media', 'player', 'lecteur', 'enceinte', 'enceintes', 'speaker', 'speakers',
+    'tv', 'tele', 'television', 'televiseur', 'film', 'video', 'track', 'tracks', 'piste',
+    'pistes', 'morceau', 'morceaux',
+})
+_MEDIA_EXTRA_FILLER = frozenset({'dans', 'sur', 'en', 'mets', 'met', 'mettre', 'put', 'the', 'a'})
+_MEDIA_SAYS = {
+    'play': ('Lancer la lecture sur {label}', 'Play on {label}'),
+    'pause': ('Mettre {label} en pause', 'Pause {label}'),
+    'stop': ('Arreter la lecture sur {label}', 'Stop playback on {label}'),
+    'next': ('Passer a la piste suivante sur {label}', 'Play the next track on {label}'),
+    'previous': ('Revenir a la piste precedente sur {label}', 'Play the previous track on {label}'),
+}
+
+
+def _compile_media(transcript, norm, devices):
+    """Deterministic media transport proposals, French and English, resolved by device name.
+
+    Two-pass rule: a transcript that needs a repaired token never becomes a media proposal here.
+    Volume stays out: the existing volume screen keeps asking for an explicit on-screen choice.
+    """
+    if norm['repairs']:
+        return None
+    text = norm['folded']
+    action = next((name for name, rx in _MEDIA_VERBS if rx.search(text)), None)
+    if action is None:
+        return None
+    lang = norm['lang']
+    drop = set()
+    for name, rx in _MEDIA_VERBS:
+        if name != action:
+            continue
+        for match in rx.finditer(text):
+            drop.update(_TOKEN_RX.findall(match.group(0)))
+    tokens = _TOKEN_RX.findall(text)
+    qualifiers = [w for w in tokens
+                  if w not in drop and w not in _FILLER_TOKENS and w not in _MEDIA_WORDS
+                  and w not in _MEDIA_EXTRA_FILLER]
+    if any(w in _ANAPHORIC for w in qualifiers):
+        qualifiers = [w for w in qualifiers if w not in _ANAPHORIC]
+    cands = [d for d in (devices or ())
+             if isinstance(d, dict) and d.get('key') and d.get('category') in _MEDIA_CATS
+             and _matches_qualifiers(d, qualifiers)]
+    media_word = any(w in _MEDIA_WORDS for w in tokens)
+    if not cands and qualifiers and not media_word:
+        # "stop the vacuum", "pause le robot": a generic verb about another device is not ours.
+        return None
+    if len(cands) == 1:
+        target = cands[0]
+        label = target.get('label') or target['key']
+        says = _MEDIA_SAYS[action][0 if lang == 'fr' else 1].format(label=label)
+        return {'intent': action, 'outcome': 'proposal', 'primitive_id': 'media_command',
+                'params': {'action': action}, 'device_key': target['key'],
+                'device_category': target.get('category'), 'device_label': label,
+                'requires_consent': True, 'says': says, 'transcript': transcript,
+                'also_matched': [], 'clarifying_question': None, 'lang': lang,
+                'normalization': _meta(norm),
+                'note': 'Proposal only: review the transcript; nothing runs until you press Run and consent.'}
+    if len(cands) > 1:
+        labels = ', '.join(d.get('label') or d['key'] for d in cands[:4])
+        question = (f'Plusieurs appareils media correspondent ({labels}) : lequel voulez-vous commander ?'
+                    if lang == 'fr' else f'Multiple media devices match ({labels}): which one do you mean?')
+    else:
+        question = ('Aucun appareil media compatible trouve : lequel voulez-vous commander ?'
+                    if lang == 'fr' else 'No compatible media device matched: which device do you mean?')
+    return {'intent': action, 'outcome': 'needs_clarification', 'reason': question,
+            'clarifying_question': question, 'transcript': transcript, 'needs_target': True,
+            'lang': lang, 'normalization': _meta(norm)}
 
 
 def _norm(t):
@@ -387,6 +466,9 @@ def compile_intent(transcript, devices=(), lang_hint=None, prior_device=None):
                 'says': spec['says'], 'transcript': transcript, 'also_matched': hits[1:],
                 'clarifying_question': None, 'lang': lang, 'normalization': _meta(norm),
                 'note': 'Proposal only: review the transcript; nothing runs until you press Run' + (' and consent' if spec['consent'] else '') + '.'}
+    media = _compile_media(transcript, norm, devices)
+    if media is not None:
+        return media
     dev_ctrl = _compile_device_control(transcript, norm, devices, prior_device)
     if dev_ctrl is not None:
         return dev_ctrl

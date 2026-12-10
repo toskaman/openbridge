@@ -18,6 +18,11 @@ KNOWN = {
     'lan_inventory': (True, False, ReversibilityClass.NONE, ('read_facts',), {}, ('read-only Freebox API',)),
     'windows_diagnostics': (True, False, ReversibilityClass.NONE, ('read_facts',), {}, ('owner-run BridgeWindows agent', 'allowlisted read methods only')),
     'freebox_api': (True, False, ReversibilityClass.NONE, ('read_facts',), {}, ('public endpoints',)),
+    'media_control': (True, True, ReversibilityClass.EXACT, ('media_set', 'media_command', 'media_undo'),
+                      {'setting': {'type': 'string', 'enum': ['volume', 'mute']},
+                       'action': {'type': 'string', 'enum': ['play', 'pause', 'stop', 'next', 'previous']}},
+                      ('local Cast or DLNA device only', 'volume and mute are exact and undoable',
+                       'transport commands are momentary', 'no real device run yet')),
 }
 
 
@@ -59,6 +64,8 @@ def describe(snapshot, relay_permissions=None):
                          CapabilityPermission('pairing', bool(p), 'pairing_code'))
                 if available and not all(x.granted for x in perms):
                     available = False; lim = lim + ('missing permission or not paired',)
+            if c['name'] == 'media_control':
+                perms = (CapabilityPermission('owner_consent', False, 'consent'),)   # granted per transaction only
             if c['name'] == 'optional_app_state':
                 perms = (CapabilityPermission('owner_consent', False, 'consent'),)   # granted per transaction only
             if c['level'] == 'write' and status == 'BLOCKED':

@@ -106,6 +106,9 @@ ALLOWED_CROWPANEL_PRIMITIVES = frozenset(
         "ha_set",
         "ha_command",
         "ha_undo",
+        "media_set",
+        "media_command",
+        "media_undo",
         "home_set",
         "home_command",
         "home_undo",
@@ -468,7 +471,12 @@ def _device_actions(dev: dict[str, Any]) -> list[dict[str, Any]]:
                 {"label": "Stop", "primitive_id": "ha_command", "params": {"action": "stop"}},
             ], ha_allowed))
     else:
-        if category == "tv":
+        if "media_control" in caps_set:
+            actions.append({"label": "Play", "primitive_id": "media_command", "params": {"action": "play"}})
+            actions.append({"label": "Pause", "primitive_id": "media_command", "params": {"action": "pause"}})
+            actions.append({"label": "Stop", "primitive_id": "media_command", "params": {"action": "stop"}})
+            actions.append({"label": "Undo", "primitive_id": "media_undo", "params": {}})
+        elif category == "tv":
             actions.append({"label": "Wake", "primitive_id": "tv_wake", "params": {}})
             actions.append({"label": "Sleep", "primitive_id": "tv_sleep", "params": {}})
 
@@ -588,7 +596,8 @@ def _device_matches_family(dev: dict[str, Any], family: str) -> bool:
     if family == "vacuum":
         return category in ("vacuum", "robot") or ha_dom == "vacuum" or "robot" in name or "aspir" in name
     if family == "tv":
-        return category in ("tv", "media_player") or ha_dom == "media_player" or "tv" in name or "webos" in name
+        return (category in ("tv", "media_player", "media", "speaker") or ha_dom == "media_player"
+                or "tv" in name or "webos" in name)
     if family == "pc":
         return key == "pc" or (
             category in ("pc", "computer") and "crowpanel" not in name and "esphome" not in name
@@ -1128,7 +1137,8 @@ class CrowPanelBridge:
         all_devs = self._get_devices()
         intent_res = voice_intent.compile_intent(
             transcript,
-            [{"key": d.get("key", ""), "category": d.get("category", "")} for d in all_devs],
+            [{"key": d.get("key", ""), "category": d.get("category", ""), "label": d.get("label", "")}
+             for d in all_devs],
             lang_hint=lang,
         )
         outcome = intent_res.get("outcome")

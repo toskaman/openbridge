@@ -9,6 +9,8 @@ from src.fabric.mdns import default_scope, in_scope, lan_interface_ip
 
 GROUP = ('239.255.255.250', 1900)
 MAX_REPLIES = 200
+MAX_SERVICES = 8
+SERVICE_FIELD_MAX = 200
 NS = '{urn:schemas-upnp-org:device-1-0}'
 
 
@@ -31,6 +33,31 @@ def parse_reply(data):
     return headers
 
 
+def parse_description(raw):
+    """Parse one already-fetched UPnP device description. Returns None when unusable.
+
+    The service list is bounded (count and field length) because it feeds the DLNA control
+    endpoint: an embedded sub-device may advertise many services, and control URLs are
+    untrusted strings from the LAN.
+    """
+    if not isinstance(raw, (bytes, bytearray)) or len(raw) > 65536 or b'<!DOCTYPE' in raw or b'<!ENTITY' in raw:
+        return None                                  # no DTD/entity expansion
+    root = ET.fromstring(raw)
+    dev = root.find(f'{NS}device')
+    if dev is None:
+        return None
+    get = lambda tag: (dev.findtext(f'{NS}{tag}') or '').strip()[:80]
+    def field(service, tag):
+        return (service.findtext(f'{NS}{tag}') or '').strip()[:SERVICE_FIELD_MAX]
+
+    services = []
+    for service in dev.findall(f'{NS}serviceList/{NS}service')[:MAX_SERVICES]:
+        services.append({'service_type': field(service, 'serviceType'),
+                         'control_url': field(service, 'controlURL')})
+    return {'friendly_name': get('friendlyName'), 'manufacturer': get('manufacturer'), 'model': get('modelName'),
+            'device_type': get('deviceType'), 'udn': get('UDN'), 'services': services}
+
+
 def fetch_description(location, scope, timeout=2.0):
     parts = urlsplit(location)
     if parts.scheme != 'http' or not parts.hostname or not in_scope(parts.hostname, scope):
@@ -38,15 +65,7 @@ def fetch_description(location, scope, timeout=2.0):
     req = Request(location, headers={'Accept': 'text/xml'}, method='GET')
     with build_opener(ProxyHandler({})).open(req, timeout=timeout) as r:
         raw = r.read(65537)
-    if len(raw) > 65536 or b'<!DOCTYPE' in raw or b'<!ENTITY' in raw:   # no DTD/entity expansion
-        return None
-    root = ET.fromstring(raw)
-    dev = root.find(f'{NS}device')
-    if dev is None:
-        return None
-    get = lambda tag: (dev.findtext(f'{NS}{tag}') or '').strip()[:80]
-    return {'friendly_name': get('friendlyName'), 'manufacturer': get('manufacturer'), 'model': get('modelName'),
-            'device_type': get('deviceType'), 'udn': get('UDN')}
+    return parse_description(raw)
 
 
 def discover(timeout=3.0, scope=None, sock_factory=None, describe=True, fetch=fetch_description):

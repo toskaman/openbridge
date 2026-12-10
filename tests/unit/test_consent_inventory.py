@@ -46,8 +46,8 @@ CONSENT_SITES = {
 
 # The panel acts with implied consent (a touch on the owner's own panel): keep it to home controls.
 CROWPANEL_ALLOWED = {'esphome_light_setting', 'esphome_light_command', 'esphome_light_undo', 'ha_set', 'ha_command',
-                     'ha_undo', 'home_set', 'home_command', 'home_undo', 'tv_wake', 'tv_sleep', 'wake_on_lan',
-                     'fan_speed', 'read_facts'}
+                     'ha_undo', 'media_set', 'media_command', 'media_undo', 'home_set', 'home_command', 'home_undo',
+                     'tv_wake', 'tv_sleep', 'wake_on_lan', 'fan_speed', 'read_facts'}
 
 
 def _value(schema):

@@ -177,6 +177,23 @@ PRIMITIVES = {p.primitive_id: p for p in (
                      ('esphome_light_setting',), ('a prior esphome_light_setting recorded a before value',),
                      ('light setting equals the recorded before value',), 'independent state read through the ESPHome local HTTP API', '', R.EXACT.value,
                      ('NOT_LINKED', 'NOTHING_TO_UNDO', 'RESTORE_NOT_EXACT'), 15, 'single-per-device', True),
+    ActionDescriptor('media_set', 'Set the exact volume or mute state of one local Cast or DLNA media device, read back, with exact Undo',
+                     {'type': 'object', 'properties': {'setting': _s('string', enum=['volume', 'mute']), 'value': _s('integer', minimum=0, maximum=100)},
+                      'required': ['setting', 'value'], 'additionalProperties': False},
+                     ('owner consent',), ('Cast or DLNA media device linked on the local network', 'no pending Undo on that setting'),
+                     ('the media setting equals the requested value',), 'independent state read through the Cast or DLNA adapter', 'media_undo', R.EXACT.value,
+                     ('NOT_LINKED', 'BLOCKED', 'READBACK_MISMATCH'), 20, 'single-per-device', True),
+    ActionDescriptor('media_command', 'Send one transport command to a local Cast or DLNA media device (play, pause, stop, next, previous)',
+                     {'type': 'object', 'properties': {'action': _s('string', enum=['play', 'pause', 'stop', 'next', 'previous'])},
+                      'required': ['action'], 'additionalProperties': False},
+                     ('owner consent for this command',), ('the device is a linked Cast or DLNA media device', 'a media session is running'),
+                     ('the device acted on the command',), 'state read after the command; momentary commands report EXECUTED_UNVERIFIED', '',
+                     R.IRREVERSIBLE.value, ('NOT_LINKED', 'BLOCKED'), 20, 'single-per-device', True),
+    ActionDescriptor('media_undo', 'Restore the volume or mute value recorded before the last Cast or DLNA change',
+                     {'type': 'object', 'properties': {'setting': _s('string', enum=['volume', 'mute'])}, 'additionalProperties': False},
+                     ('owner consent',), ('a media_set change recorded a before value',),
+                     ('the setting equals the recorded before value',), 'independent read-back equals the recorded before value', '', R.EXACT.value,
+                     ('NOT_LINKED', 'NOTHING_TO_UNDO', 'RESTORE_NOT_EXACT'), 20, 'single-per-device', True),
     ActionDescriptor('airgradient_one_read', 'Read local air quality measurements from an AirGradient ONE monitor (/measures/current)',
                      {'type': 'object', 'properties': {}, 'additionalProperties': False},
                      ('read grant on a local AirGradient ONE link',), ('AirGradient ONE adapter or _airgradient._tcp endpoint linked',),
@@ -535,6 +552,14 @@ class Executor:
             facts = diagnostics.freebox(session)
         elif dev.get('ha_entity'):
             facts = [diagnostics.finding(f['name'], f['value'], f['unit'], 'Home Assistant API') for f in self._ha().facts(dev['ha_entity'])]
+        elif dev.get('cast') or dev.get('dlna'):
+            source = 'Google Cast' if dev.get('cast') else 'DLNA'
+            try:
+                facts = [diagnostics.finding(f['name'], f['value'], f['unit'], source) for f in self._media(key).facts()]
+            except PrimitiveError:
+                raise
+            except Exception as e:
+                raise PrimitiveError('NOT_READABLE', '%s read failed: %s' % (source, type(e).__name__)) from None
         elif dev.get('category') == 'lamp' or any(
             (c[0] if isinstance(c, (tuple, list)) else str(c)).startswith('esphome_light')
             for c in (dev.get('capabilities') or ())
@@ -907,6 +932,83 @@ class Executor:
         with self._guard:
             if stacks.get(mkey):
                 stacks[mkey].pop()
+        return 'REVERTED', None, r['restored'], True, r
+
+    def _media(self, key):
+        """One adapter instance per device key, kept on the server context so a pending Undo survives calls."""
+        dev = self._device(key)
+        backing = 'cast' if dev.get('cast') else 'dlna' if dev.get('dlna') else None
+        if backing is None:
+            raise PrimitiveError('NOT_LINKED', f'{key!r} is not a linked Cast or DLNA media device')
+        cache = getattr(self.ctx, 'media_adapters', None)
+        if cache is None:
+            cache = {}
+            try:
+                setattr(self.ctx, 'media_adapters', cache)
+            except Exception:
+                pass
+        adapter = cache.get(key)
+        if adapter is not None:
+            return adapter
+        get_adapters = getattr(self.ctx, 'fabric_adapters', None)
+        injected = (get_adapters((backing,)) if callable(get_adapters) else None) or {}
+        adapter = injected.get(key) if isinstance(injected, dict) else None
+        if adapter is None and isinstance(injected, dict):
+            adapter = injected.get(backing)
+        if adapter is None:
+            endpoint = dev.get(backing) or {}
+            try:
+                if backing == 'cast':
+                    from src.adapters.cast import Cast, CastTransport
+                    adapter = Cast(CastTransport(endpoint['host'], port=endpoint.get('port', 8009)))
+                else:
+                    from src.adapters.dlna import Dlna, DlnaTransport
+                    adapter = Dlna(DlnaTransport(endpoint['av_control'], endpoint.get('rc_control')))
+            except (KeyError, TypeError, ValueError) as e:
+                raise PrimitiveError('NOT_LINKED', f'invalid {backing} endpoint for {key!r}: {e}') from None
+        cache[key] = adapter
+        return adapter
+
+    def _media_set(self, key, params):
+        setting, value = params['setting'], params['value']
+        if setting == 'mute':
+            if value not in (0, 1):
+                raise PrimitiveError('BLOCKED', 'mute must be 0 (off) or 1 (on)')
+            value = 'on' if value else 'off'
+        elif not 0 <= value <= 100:
+            raise PrimitiveError('BLOCKED', 'volume must be an integer 0..100')
+        try:
+            r = self._media(key).set_reversible(setting, value)
+        except PrimitiveError:
+            raise
+        except PermissionError as e:          # refused before anything was sent
+            raise PrimitiveError('BLOCKED', str(e)) from None
+        # Any other adapter failure may have reached the device: it propagates and becomes FAILED.
+        if not r.get('verified'):
+            # The write may have landed: report FAILED with both values, never a refusal or a success.
+            return 'FAILED', r.get('before'), r.get('after'), False, r
+        return 'VERIFIED', r.get('before'), r.get('after'), True, r
+
+    def _media_command(self, key, params):
+        try:
+            r = self._media(key).command(params['action'])
+        except PrimitiveError:
+            raise
+        except PermissionError as e:          # refused before anything was sent
+            raise PrimitiveError('BLOCKED', str(e)) from None
+        return ('VERIFIED' if r.get('verified') else 'EXECUTED_UNVERIFIED'), None, None, False, r
+
+    def _media_undo(self, key, params):
+        try:
+            r = self._media(key).undo(params.get('setting'))
+        except PrimitiveError:
+            raise
+        except PermissionError as e:          # nothing recorded, or refused before the write
+            raise PrimitiveError('NOTHING_TO_UNDO', str(e)) from None
+        # A transport failure during a restore may have applied in part: FAILED, outside a refusal.
+        if not r['exact']:
+            result = dict(r, error='RESTORE_NOT_EXACT: restored %r, expected the recorded before value' % (r['restored'],))
+            return 'FAILED', None, r['restored'], False, result
         return 'REVERTED', None, r['restored'], True, r
 
     def _esphome_light(self, key):
@@ -1978,7 +2080,8 @@ class Executor:
             'relay_id': rid, 'mode': mode, 'readings': readings, 'display': values_map, 'summary': summary,
         }
 
-    RUNNERS = {'wake_on_lan': _wake_on_lan, 'esphome_light_setting': _esphome_light_setting, 'esphome_light_undo': _esphome_light_undo, 'airgradient_one_read': _airgradient_one_read, 'airgradient_one_setting': _airgradient_one_setting, 'airgradient_one_undo': _airgradient_one_undo, 'shelly_ht_g3_read': _shelly_ht_g3_read, 'companion_show_sensors': _companion_show_sensors, 'ha_set': _ha_act, 'ha_command': _ha_act, 'ha_undo': _ha_undo, 'mqtt_set': _mqtt_act, 'mqtt_command': _mqtt_act, 'mqtt_undo': _mqtt_undo, 'device_capabilities': _device_capabilities, 'device_action': _device_action, 'device_macro': _device_macro, 'tuya_command': _tuya_command, 'pc_job': _pc_job, 'pc_open_url': _pc_open_url, 'pc_place_file': _pc_place_file, 'pc_wallpaper': _pc_wallpaper, 'tuya_setting': _tuya_setting, 'tuya_undo': _tuya_undo, 'visual_readback': _visual, 'diagnostic_probe': _probe, 'diagnostic_report': _report, 'watch_start': _watch_start, 'watch_stop': _watch_stop,'read_facts': _read_facts, 'bounded_discovery': _bounded_discovery, 'relay_ble_scan': _relay_ble_scan,
+    RUNNERS = {'media_set': _media_set, 'media_command': _media_command, 'media_undo': _media_undo,
+               'wake_on_lan': _wake_on_lan, 'esphome_light_setting': _esphome_light_setting, 'esphome_light_undo': _esphome_light_undo, 'airgradient_one_read': _airgradient_one_read, 'airgradient_one_setting': _airgradient_one_setting, 'airgradient_one_undo': _airgradient_one_undo, 'shelly_ht_g3_read': _shelly_ht_g3_read, 'companion_show_sensors': _companion_show_sensors, 'ha_set': _ha_act, 'ha_command': _ha_act, 'ha_undo': _ha_undo, 'mqtt_set': _mqtt_act, 'mqtt_command': _mqtt_act, 'mqtt_undo': _mqtt_undo, 'device_capabilities': _device_capabilities, 'device_action': _device_action, 'device_macro': _device_macro, 'tuya_command': _tuya_command, 'pc_job': _pc_job, 'pc_open_url': _pc_open_url, 'pc_place_file': _pc_place_file, 'pc_wallpaper': _pc_wallpaper, 'tuya_setting': _tuya_setting, 'tuya_undo': _tuya_undo, 'visual_readback': _visual, 'diagnostic_probe': _probe, 'diagnostic_report': _report, 'watch_start': _watch_start, 'watch_stop': _watch_stop,'read_facts': _read_facts, 'bounded_discovery': _bounded_discovery, 'relay_ble_scan': _relay_ble_scan,
                'relay_revoke': _relay_revoke, 'android_optional_app_state': _app_state, 'undo_transaction': _undo,
                'session_cleanup': _session_cleanup, 'screen_capture': _screen_capture, 'capture_send': _capture_send,
                'capture_montage': _capture_montage, 'file_pull': _file_pull, 'file_push': _file_push,
