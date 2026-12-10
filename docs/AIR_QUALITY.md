@@ -7,14 +7,19 @@ is only read, never changed: no LED, no setting, no firmware.
 
 ## Thresholds
 
-| Reading | Level | Français (said) | English (said) |
-| :--- | :--- | :--- | :--- |
-| PM2.5 **above 500 µg/m³** | warning | Quelqu'un vape ou fume. Les particules fines atteignent 721 microgrammes par mètre cube, au-dessus du seuil de 500. Il faut aérer. | Someone is vaping or smoking. Fine particles reached 721 micrograms per cubic metre, above the limit of 500. Open the windows. |
-| CO2 **above 1500 ppm** | warning | Beaucoup de CO2 dans la pièce et pas assez d'aération. Le CO2 atteint 1683 parties par million, au-dessus du seuil de 1500. Il faut aérer. | There is a lot of CO2 in the room and not enough fresh air. Carbon dioxide reached 1683 parts per million, above the limit of 1500. Open the windows. |
-| CO2 **1800 ppm or more** | danger | C'est dangereux. Il y a beaucoup trop de CO2 dans la pièce. Le CO2 atteint 1925 parties par million. Ouvrez tout de suite. Des maux de tête et des confusions peuvent survenir. | This is dangerous. There is far too much CO2 in the room. Carbon dioxide reached 1925 parts per million. Open everything right now. Headaches and confusion can follow. |
+| Reading | Level | What the voice says |
+| :--- | :--- | :--- |
+| PM2.5 **above 500 µg/m³** | warning | That someone is vaping or smoking, and that the room must be aired. |
+| CO2 **above 1500 ppm** | warning | That there is a lot of CO2 and not enough fresh air, and that the room must be aired. |
+| CO2 **1800 ppm or more** | danger | That it is dangerous, to open everything at once, and that headaches and confusion can follow. |
 
-The numbers in a sentence are the measured values. The default delay between two sentences for the same alert is
-one minute; the alert ends 5 % below its threshold, so a value sitting on the limit does not repeat itself.
+The exact sentences have one owner: `src/airquality.py`. `GET /api/airquality` returns the three sample
+sentences in `examples`, and the page builds its table from that answer. This guide describes them in words
+instead of copying them, so the page, the voice, the phone and the tests cannot drift apart.
+
+The numbers in a sentence are the measured values. A persisting alert is said again at most once every five
+minutes, so it does not repeat on every read; the alert ends 5 % below its threshold, so a value sitting on the
+limit does not repeat itself.
 
 ## Ask in your own words
 
@@ -37,7 +42,7 @@ explicitly asks for the thresholds states numbers.
 Accents, punctuation, missing apostrophes and word order do not matter. Synonyms are accepted (*particules*,
 *poussière*, *fumée*, *vapote*; *CO2*, *dioxyde de carbone*; *aérer*, *ouvrir*, *fenêtre*). The language is detected
 from the question itself, so an English question gets an English answer even on a French page. The understanding is
-local and deterministic: no model download and no cloud call. **62 phrasings** are checked in
+local and deterministic: no model download and no cloud call. **65 phrasings** are checked in
 `tests/unit/test_airquality_qa.py`.
 
 If the voice is on, the answer is said with the same Piper voice. When the monitor cannot be read, the answer says
@@ -48,7 +53,11 @@ it cannot see the sensor instead of claiming the air is good.
 1. Start OpenBridge: `python -m src.cli serve`, then open <http://127.0.0.1:18765>.
 2. Open **Air quality** in the sidebar. The page shows the last PM2.5, CO2, the read time and the address of the
    monitor. Leave the address empty to find it through mDNS (`_airgradient._tcp`), or type its IP and press Save.
-3. Switch on **Speak the air quality alerts**, set the volume with the slider, choose **Français** or **English**.
+3. Switch on **Speak the air quality alerts** and set the volume with the slider. The PC voice follows the
+   interface language (FR / EN in the top bar); there is no second voice-language setting.
+   The **Mute voice** button at the top of the page cuts the voice at any time and stops the sentence that is
+   playing; press it again to turn the voice back on. While the voice is on, the same mute is in the app top
+   bar, so an alert can be stopped from any page.
 4. Press **Test PM2.5**, **Test CO2 1 500** or **Test CO2 1 800**. Each button plays the exact sentence with fixed
    sample values. The test is labelled TEST: it never replaces the live reading and never touches the device.
 5. In **Ask about the air**, type a question such as `Quelle est la qualité de l'air ?` or press an example.
@@ -68,8 +77,9 @@ The PC uses **Piper**, a small neural model that runs on the CPU, with one voice
 `%LOCALAPPDATA%/OpenBridge/tts/voices` (Linux: `~/.local/share/OpenBridge/tts/voices`). The English voice is
 installed from the page with one button; nothing is downloaded without that press.
 
-If Piper is not installed, Windows speech (SAPI: Hortense in French, Zira in English) speaks the sentence, and the
-browser voice is the last resort. Generated audio is cached in `%LOCALAPPDATA%/OpenBridge/tts/cache`, so a repeated
+The PC speaks in the interface language: switch FR / EN in the top bar. The paired phone keeps its own language
+setting, independent of the PC. If Piper is not installed, Windows speech (SAPI: Hortense in French, Zira in
+English) speaks the sentence, and the browser voice is the last resort. Generated audio is cached in `%LOCALAPPDATA%/OpenBridge/tts/cache`, so a repeated
 sentence starts at once. No voice service is called: synthesis happens on this PC.
 
 ## On Android
@@ -83,11 +93,11 @@ Requires Companion **0.38.0** or newer; older Companions answer `unknown op` and
 
 | Route | What it does |
 | :--- | :--- |
-| `GET /api/airquality` | Last reading, alerts, settings and voice status. |
+| `GET /api/airquality` | Last reading, alerts, threshold examples, settings and voice status. |
 | `POST /api/airquality/read` | Read the monitor now (blocking, bounded to 5 s). |
-| `POST /api/airquality/settings` | `host`, `enabled`, `poll_s`, `repeat_s`, `lang`, `phone_alerts`. |
+| `POST /api/airquality/settings` | `host`, `enabled`, `poll_s`, `repeat_s` (300 to 3600 s), `phone_alerts`. |
 | `POST /api/airquality/test` | `scenario: pm25 \| co2 \| co2_danger`: fixed sample sentence, `simulated: true`. |
-| `POST /api/airquality/ask` | `text` (1 to 300 characters), optional `lang`: intent, plain answer, spoken form and examples. |
+| `POST /api/airquality/ask` | `text` (1 to 300 characters), optional language hint: intent, plain answer and spoken form. |
 | `POST /api/tts` | `text` and `lang`: returns a WAV file (`audio/wav`) from the local voice. |
 | `GET /api/tts/status` | Installed voices, engine per language, cache size. |
 | `POST /api/tts/install` | `lang: fr \| en`: download that Piper voice (explicit owner press). |

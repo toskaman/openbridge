@@ -94,13 +94,13 @@ def _push_air_alert(server, alerts):
     relays = getattr(getattr(server, 'relays', None), 'relays', None) or {}
     if not relays:
         return
-    lang = config.get('lang', 'fr')
-    # Both languages travel: each phone reads the sentence in its own language setting.
+    # Both languages travel: each phone reads the sentence in its own language setting. The PC language is not
+    # sent, so there is no second language owner here; `text` stays French for an older Companion.
     texts = {code: ' '.join(a.get('say', {}).get(code) or a.get('text', {}).get(code) or '' for a in alerts)[:480]
              for code in ('fr', 'en')}
     if not texts['fr'].strip() and not texts['en'].strip():
         return
-    params = {'text': texts[lang], 'text_fr': texts['fr'], 'text_en': texts['en'], 'lang': lang}
+    params = {'text': texts['fr'], 'text_fr': texts['fr'], 'text_en': texts['en']}
     def push():
         for rid, relay in list(relays.items()):
             if not isinstance(relay, dict) or not relay.get('online'):
@@ -276,7 +276,7 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
                 snap['error'] = result.get('error')
             return self.reply(200, snap)
         if self.path == '/api/airquality/settings':
-            patch = {k: body[k] for k in ('host', 'enabled', 'poll_s', 'repeat_s', 'lang', 'phone_alerts') if k in body}
+            patch = {k: body[k] for k in ('host', 'enabled', 'poll_s', 'repeat_s', 'phone_alerts') if k in body}
             try:
                 monitor.update_config(patch)
             except ValueError as error:
@@ -303,8 +303,9 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
             except tts.TTSError as error:
                 return self.reply(409, {'error': str(error)})
             return self.reply(200, dict(done, status=tts.status()))
-        # /api/tts: text to a WAV file with a local voice. Nothing leaves this PC.
-        lang = body.get('lang', monitor.config.get('lang', 'fr'))
+        # /api/tts: text to a WAV file with a local voice. Nothing leaves this PC. The caller names the
+        # language of the sentence it sends (the page uses the interface language).
+        lang = body.get('lang', 'fr')
         if lang not in tts.LANGS:
             return self.reply(400, {'error': 'lang must be fr or en'})
         try:

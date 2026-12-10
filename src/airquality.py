@@ -12,7 +12,7 @@ read-only). Three thresholds matter to the owner:
 it returns the alerts with their bilingual sentences plus the keys to hold for the next round (hysteresis, so a
 value sitting on a threshold does not flap and repeat itself every few seconds).
 
-`AirQualityMonitor` polls the device on a background thread, keeps a short history for the page, and calls
+`AirQualityMonitor` polls the device on a background thread, keeps the last reading and the alerts, and calls
 `on_alert()` when a sentence must be spoken (new alert, worse level, or the repeat delay elapsed). It never
 writes to the device.
 """
@@ -30,11 +30,10 @@ DEFAULT_CONFIG = {
     'host': '',                   # empty: mDNS discovery of `_airgradient._tcp`
     'enabled': True,              # poll the device while OpenBridge runs
     'poll_s': 15,                 # one local read every 15 s
-    'repeat_s': 60,               # say a persisting alert again after one minute
-    'lang': 'fr',                 # language used for the spoken sentence on the PC and the phone
+    'repeat_s': 300,              # anti-spam: a persisting alert is said again after five minutes
     'phone_alerts': True,         # also speak on paired Companions
 }
-LIMITS = {'poll_s': (5, 120), 'repeat_s': (20, 900)}
+LIMITS = {'poll_s': (5, 120), 'repeat_s': (300, 3600)}
 
 
 def _config_path() -> Path:
@@ -58,8 +57,6 @@ def load_config(path=None) -> dict:
         config['enabled'] = stored['enabled']
     if isinstance(stored.get('phone_alerts'), bool):
         config['phone_alerts'] = stored['phone_alerts']
-    if stored.get('lang') in ('fr', 'en'):
-        config['lang'] = stored['lang']
     for key, (low, high) in LIMITS.items():
         value = stored.get(key)
         if isinstance(value, int) and not isinstance(value, bool) and low <= value <= high:
@@ -78,8 +75,6 @@ def save_config(config: dict, path=None) -> dict:
     for key in ('enabled', 'phone_alerts'):
         if isinstance(config.get(key), bool):
             clean[key] = config[key]
-    if config.get('lang') in ('fr', 'en'):
-        clean['lang'] = config['lang']
     for key, (low, high) in LIMITS.items():
         value = config.get(key)
         if isinstance(value, int) and not isinstance(value, bool):
@@ -193,6 +188,33 @@ def _alert(key, level, metric, value, threshold) -> dict:
         'text': {'fr': build(value, 'fr', False), 'en': build(value, 'en', False)},
         'say': {'fr': build(value, 'fr', True), 'en': build(value, 'en', True)},
     }
+
+
+def threshold_examples() -> list:
+    """The three example sentences shown by the page, built by the same code as a live alert.
+
+    One owner for the wording: the page, the API and the tests read these instead of copying sentences. The
+    values are fixed samples, labelled as examples, never a reading.
+    """
+    labels = {
+        'pm25': {'fr': 'PM2.5 · au-dessus de %s µg/m³' % number(THRESHOLDS['pm25']),
+                 'en': 'PM2.5 · above %s µg/m³' % number(THRESHOLDS['pm25'])},
+        'co2': {'fr': 'CO2 · au-dessus de %s ppm' % number(THRESHOLDS['co2']),
+                'en': 'CO2 · above %s ppm' % number(THRESHOLDS['co2'])},
+        'co2_danger': {'fr': 'CO2 · à partir de %s ppm' % number(THRESHOLDS['co2_danger']),
+                       'en': 'CO2 · from %s ppm' % number(THRESHOLDS['co2_danger'])},
+    }
+    samples = (('pm25', {'pm02': 721.0}), ('co2', {'rco2': 1683.0}), ('co2_danger', {'rco2': 1925.0}))
+    examples = []
+    for scenario, metrics in samples:
+        alerts, _ = evaluate(metrics, set())
+        if not alerts:
+            continue
+        example = dict(alerts[0])
+        example['label'] = labels[scenario]
+        example['example'] = True
+        examples.append(example)
+    return examples
 
 
 def evaluate(metrics, held=None):
@@ -314,6 +336,10 @@ class AirQualityMonitor:
                         or now - last[1] >= self.config['repeat_s']:
                     due.append(alert)
                     self._spoken[alert['key']] = (alert['level'], now)
+                elif last[0] != alert['level']:
+                    # The level moved without a repeat (danger -> warning): remember it, keep the clock,
+                    # so danger coming back speaks at once instead of waiting for the five-minute window.
+                    self._spoken[alert['key']] = (alert['level'], last[1])
             active = {a['key'] for a in self.alerts}
             for key in list(self._spoken):
                 if key not in active:
@@ -383,6 +409,7 @@ class AirQualityMonitor:
                 'thresholds': dict(THRESHOLDS),
                 'state': overall_state(self.alerts),
                 'alerts': [dict(a) for a in self.alerts],
+                'examples': threshold_examples(),
                 'config': dict(self.config),
                 'tts': tts.status(),
             }

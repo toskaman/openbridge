@@ -2,16 +2,21 @@
 /* Air quality and spoken alerts (PC view).
    Reads the local AirGradient ONE through this PC's server (`/api/airquality`), shows the last measurements and
    speaks the alert sentences with a voice generated on this PC (`/api/tts`, Piper or Windows speech). The voice
-   switch, the volume and the language are per-browser conveniences (localStorage); the server keeps the device
-   address and whether paired Companions also speak. Nothing here writes to the sensor. */
+   switch and the volume are per-browser conveniences (localStorage); the voice language is the interface language,
+   and the server keeps the device address and whether paired Companions also speak. Nothing here writes to the
+   sensor, and the sentences come from the server (`examples`), never from a copy in this file. */
 (function (global) {
   const $ = (s, r = document) => r.querySelector(s);
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch { /* private window: this page only */ } },
   };
-  const KEYS = { on: 'ob.airvoice.on', vol: 'ob.airvoice.volume', lang: 'ob.airvoice.lang', auto: 'ob.airvoice.auto', spoken: 'ob.airvoice.spoken' };
-  const state = { snap: null, csrf: null, built: false, queue: [], playing: false, audio: null, timer: null, unlocked: false };
+  const KEYS = { on: 'ob.airvoice.on', vol: 'ob.airvoice.volume', auto: 'ob.airvoice.auto', spoken: 'ob.airvoice.spoken' };
+  const state = { snap: null, csrf: null, built: false, queue: [], playing: false, audio: null, audioUrl: null,
+    playToken: 0, timer: null, unlocked: false };
+  // One owner for the PC language: the interface language. There is no second voice-language setting.
+  function lang() { return (global.OBI18N && global.OBI18N.lang) === 'en' ? 'en' : 'fr'; }
+  function english() { return lang() === 'en'; }
 
   function h(tag, props, ...kids) {
     const n = document.createElement(tag);
@@ -48,7 +53,6 @@
   function enabled() { return store.get(KEYS.on, '0') === '1'; }
   function auto() { return store.get(KEYS.auto, '1') === '1'; }
   function volume() { return Math.max(0, Math.min(100, Number(store.get(KEYS.vol, '80')) || 0)) / 100; }
-  function lang() { const l = store.get(KEYS.lang, ''); return l === 'en' || l === 'fr' ? l : ((global.OBI18N && global.OBI18N.lang) === 'en' ? 'en' : 'fr'); }
 
   function unlock() {
     if (state.unlocked) return;
@@ -89,23 +93,47 @@
     state.queue.push({ text, lang: language_, force: !!options.force });
     if (!state.playing) drain();
   }
+
+  function stopSpeaking() {
+    // The mute button must stop the sentence that is playing, not only the next one.
+    state.playToken += 1;
+    state.queue.length = 0;
+    state.playing = false;
+    if (state.audio) { try { state.audio.pause(); } catch { /* already stopped */ } state.audio = null; }
+    if (state.audioUrl) { try { URL.revokeObjectURL(state.audioUrl); } catch { /* gone */ } state.audioUrl = null; }
+    if ('speechSynthesis' in global) { try { speechSynthesis.cancel(); } catch { /* no browser voice */ } }
+  }
+
   async function drain() {
     const item = state.queue.shift();
     if (!item) { state.playing = false; return; }
     state.playing = true;
+    const token = state.playToken;
     try {
       const r = await postJson('/api/tts', { device_id: 'air', text: item.text, lang: item.lang });
       const blob = await r.blob();
+      if (token !== state.playToken) return;                // muted while the WAV was being made
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
       audio.volume = volume();
       state.audio = audio;
-      audio.addEventListener('ended', () => { URL.revokeObjectURL(url); drain(); }, { once: true });
-      audio.addEventListener('error', () => { URL.revokeObjectURL(url); drain(); }, { once: true });
+      state.audioUrl = url;
+      const done = () => {
+        try { URL.revokeObjectURL(url); } catch { /* gone */ }
+        if (state.audio === audio) state.audio = null;
+        if (state.audioUrl === url) state.audioUrl = null;
+        drain();
+      };
+      audio.addEventListener('ended', done, { once: true });
+      audio.addEventListener('error', done, { once: true });
       const played = audio.play();
-      if (played && played.catch) played.catch(() => { URL.revokeObjectURL(url); deviceVoice(item.text, item.lang); drain(); });
+      if (played && played.catch) played.catch(() => {
+        if (token !== state.playToken) { done(); return; }
+        done(); deviceVoice(item.text, item.lang);
+      });
       return;
     } catch (error) {
+      if (token !== state.playToken) return;                // muted: no browser fallback either
       // No local engine for this language, or the request was refused: the browser voice is the fallback.
       deviceVoice(item.text, item.lang);
     }
@@ -127,16 +155,30 @@
   function levelClass(level) { return level === 'danger' ? 'air-danger' : level === 'warning' ? 'air-warn' : 'air-ok'; }
 
   function announce(snap) {
-    if (!enabled() || !auto() || !snap || !Array.isArray(snap.alerts) || !snap.alerts.length) return;
-    if (snap.age_s === null || snap.age_s > Math.max(180, (snap.config.poll_s || 15) * 4)) return;   // stale: stay quiet
+    if (!enabled() || !auto() || !snap || !Array.isArray(snap.alerts)) return;
     const marks = spokenMarks();
+    const active = new Set(snap.alerts.map(a => a.key));
+    let dropped = false;
+    for (const key of Object.keys(marks)) {
+      if (!active.has(key)) { delete marks[key]; dropped = true; }   // released: the next episode speaks at once
+    }
+    // No sound and no mark while the volume is at zero: raising it later must not be swallowed by a mark.
+    if (!snap.alerts.length || volume() <= 0 || snap.age_s === null
+        || snap.age_s > Math.max(180, (snap.config.poll_s || 15) * 4)) {
+      if (dropped) saveMarks(marks);
+      return;
+    }
     const now = Date.now();
-    const repeat = Math.max(20, Number(snap.config.repeat_s) || 60) * 1000;
+    // Anti-spam: a persisting alert is said at most once every five minutes, even with an old stored value.
+    const repeat = Math.max(300, Number(snap.config.repeat_s) || 300) * 1000;
     for (const alert of snap.alerts) {
       const mark = marks[alert.key];
       const worse = alert.level === 'danger' && (!mark || mark.level !== 'danger');
       const due = !mark || worse || now - mark.at >= repeat;
-      if (!due) continue;
+      if (!due) {
+        if (mark && mark.level !== alert.level) marks[alert.key] = { level: alert.level, at: mark.at };
+        continue;
+      }
       marks[alert.key] = { level: alert.level, at: now };
       speak((alert.say || alert.text)[lang()], lang());
     }
@@ -171,22 +213,61 @@
     const stats = h('div', { class: 'stats air-stats', id: 'air-stats' });
     const voiceCard = voicePanel();
     const thresholdCard = h('section', { class: 'panel' }, h('h2', { text: 'Thresholds' }),
-      h('p', { class: 'muted', text: 'The voice says these sentences when a reading crosses them. The first one repeats while it stays high.' }),
-      h('table', { class: 'air-table' }, h('thead', {}, h('tr', {}, h('th', { text: 'Metric' }), h('th', { text: 'Threshold' }), h('th', { text: 'What you hear (français)' }), h('th', { text: 'English' }))),
-        h('tbody', {},
-          h('tr', {}, h('td', { text: 'PM2.5' }), h('td', { text: '> 500 µg/m³' }),
-            h('td', { text: "Quelqu'un vape ou fume. Il faut aérer." }), h('td', { text: 'Someone is vaping or smoking. Open the windows.' })),
-          h('tr', {}, h('td', { text: 'CO2' }), h('td', { text: '> 1500 ppm' }),
-            h('td', { text: "Beaucoup de CO2 dans la pièce et pas assez d'aération. Il faut aérer." }), h('td', { text: 'A lot of CO2 in the room and not enough fresh air. Open the windows.' })),
-          h('tr', {}, h('td', { text: 'CO2 danger' }), h('td', { text: '≥ 1800 ppm' }),
-            h('td', { text: "C'est dangereux. Ouvrez tout de suite : maux de tête et confusion possibles." }), h('td', { text: 'This is dangerous. Open everything at once: headaches and confusion can follow.' })))));
+      h('p', { class: 'muted', text: 'The voice says these sentences when a reading crosses them. They come from the server; the values are examples, not a reading.' }),
+      h('table', { class: 'air-table' },
+        h('thead', {}, h('tr', {},
+          h('th', { text: english() ? 'Example (fixed value)' : 'Exemple (valeur fixe)' }),
+          h('th', { text: 'Français' }), h('th', { text: 'English' }))),
+        h('tbody', { id: 'air-examples' },
+          h('tr', {}, h('td', { colspan: '3', text: english() ? 'Loading the examples…' : 'Chargement des exemples…' })))));
     const deviceCard = devicePanel();
-    host.replaceChildren(banner, stats, askPanel(), h('div', { class: 'air-grid' }, voiceCard, deviceCard), thresholdCard);
+    host.replaceChildren(voiceBar(), banner, stats, askPanel(), h('div', { class: 'air-grid' }, voiceCard, deviceCard), thresholdCard);
+    syncVoiceUI();
     update();
   }
 
+  function voiceBar() {
+    const button = h('button', { class: 'secondary small', id: 'air-voice-toggle', type: 'button' });
+    button.addEventListener('click', () => setVoice(!enabled()));
+    return h('div', { class: 'air-voicebar', id: 'air-voicebar', role: 'group',
+      'aria-label': english() ? 'Voice on this PC' : 'Voix sur ce PC' },
+      h('span', { class: 'air-voicebar-state' }, h('span', { class: 'air-dot' }), h('span', { id: 'air-voice-state' })),
+      button);
+  }
+
+  function syncVoiceUI() {
+    const on = enabled();
+    const box = $('#air-voice-on');
+    if (box) box.checked = on;
+    const bar = $('#air-voicebar');
+    if (bar) bar.classList.toggle('on', on);
+    const label = $('#air-voice-state');
+    if (label) label.textContent = on ? (english() ? 'Voice on' : 'Voix active') : (english() ? 'Voice off' : 'Voix coupée');
+    const button = $('#air-voice-toggle');
+    if (button) {
+      button.textContent = on ? (english() ? 'Mute voice' : 'Couper la voix') : (english() ? 'Turn voice on' : 'Activer la voix');
+      button.title = on ? (english() ? 'Mute the air quality voice now' : "Couper la voix de la qualité de l'air maintenant")
+        : (english() ? 'Turn the air quality voice on' : "Activer la voix de la qualité de l'air");
+    }
+    try { document.dispatchEvent(new CustomEvent('ob:airvoice', { detail: { on } })); } catch { /* old browser */ }
+  }
+
+  function setVoice(on) {
+    const changed = enabled() !== on;
+    store.set(KEYS.on, on ? '1' : '0');
+    if (!on) stopSpeaking();           // the button also silences the sentence already playing
+    syncVoiceUI();
+    updateVoiceStatus();
+    if (on && changed) {
+      unlock();
+      // A neutral sentence, never a sample alert: the owner just asked to hear the voice again.
+      speak(english() ? 'Voice on. The air quality alerts will be spoken.'
+        : "Voix activée. Les alertes de qualité de l'air seront dites.", lang(), { force: true });
+    }
+  }
+
   function askPanel() {
-    const english = (global.OBI18N && global.OBI18N.lang) === 'en';
+    const english = lang() === 'en';
     const examples = english
       ? ['How is the air?', 'Are there particles?', 'Is there too much CO2?', 'Should I open the windows?']
       : ["Quelle est la qualité de l'air ?", 'Y a-t-il des particules ?', 'Y a-t-il trop de CO2 ?', 'Faut-il aérer ?'];
@@ -207,8 +288,7 @@
       askBtn.disabled = true;
       out.textContent = english ? 'Reading the last measurement…' : 'Je lis le dernier relevé…';
       try {
-        const r = await postJson('/api/airquality/ask', { device_id: 'air', text,
-          lang: (global.OBI18N && global.OBI18N.lang) || lang() });
+        const r = await postJson('/api/airquality/ask', { device_id: 'air', text, lang: lang() });
         last = await r.json();
         out.textContent = last.text;
         out.dataset.intent = last.intent || '';
@@ -230,7 +310,7 @@
   function voicePanel() {
     const on = h('input', { type: 'checkbox', id: 'air-voice-on' });
     on.checked = enabled();
-    on.addEventListener('change', () => { unlock(); store.set(KEYS.on, on.checked ? '1' : '0'); if (on.checked) speakTest('pm25'); updateVoiceStatus(); });
+    on.addEventListener('change', () => setVoice(on.checked));
     const autoBox = h('input', { type: 'checkbox', id: 'air-voice-auto' });
     autoBox.checked = auto();
     autoBox.addEventListener('change', () => { store.set(KEYS.auto, autoBox.checked ? '1' : '0'); updateVoiceStatus(); });
@@ -239,10 +319,6 @@
     const out = h('output', { id: 'air-volume-out', text: `${slider.value} %` });
     slider.addEventListener('input', () => { out.textContent = `${slider.value} %`; store.set(KEYS.vol, slider.value); if (state.audio) state.audio.volume = volume(); });
     slider.addEventListener('change', () => { unlock(); store.set(KEYS.vol, slider.value); });
-    const sel = h('select', { id: 'air-voice-lang' });
-    for (const [v, t] of [['fr', 'Français'], ['en', 'English']]) { const o = h('option', { value: v, text: t }); sel.append(o); }
-    sel.value = lang();
-    sel.addEventListener('change', () => { store.set(KEYS.lang, sel.value); saveSettings({ lang: sel.value }).catch(() => {}); });
     const status = h('p', { class: 'muted small', id: 'air-voice-status', role: 'status' });
     const install = h('button', { class: 'ghost small', type: 'button', id: 'air-install-en', hidden: true }, 'Install the English voice (63 MB)');
     install.addEventListener('click', async () => {
@@ -254,21 +330,21 @@
     });
     const tests = h('div', { class: 'row wrap air-tests' },
       h('button', { class: 'secondary small', type: 'button', onclick: () => speakTest('pm25') }, 'Test PM2.5'),
-      h('button', { class: 'secondary small', type: 'button', onclick: () => speakTest('co2') }, 'Test CO2 1 500'),
-      h('button', { class: 'secondary small', type: 'button', onclick: () => speakTest('co2_danger') }, 'Test CO2 1 800'));
+      h('button', { class: 'secondary small', type: 'button', id: 'air-test-co2', onclick: () => speakTest('co2') }, 'Test CO2'),
+      h('button', { class: 'secondary small', type: 'button', id: 'air-test-danger', onclick: () => speakTest('co2_danger') }, 'Test CO2 danger'));
     const testOut = h('p', { class: 'muted small', id: 'air-test-out', role: 'status' });
     return h('section', { class: 'panel air-voice', 'aria-labelledby': 'air-voice-title' },
       h('h2', { id: 'air-voice-title', text: 'Voice alerts on this PC' }),
       h('p', { class: 'muted', text: 'The sentence is generated on this PC (Piper, a small neural voice). Nothing is sent to a cloud. On Android, the paired Companion speaks with its own engine and its own volume.' }),
-      h('label', { class: 'toggle-row', for: 'air-voice-on' }, on, h('span', {}, h('strong', { text: 'Speak the air quality alerts' }), h('small', { text: 'A sentence only when a threshold is crossed, then at most once a minute while it lasts.' }))),
+      h('label', { class: 'toggle-row', for: 'air-voice-on' }, on, h('span', {}, h('strong', { text: 'Speak the air quality alerts' }), h('small', { text: 'A sentence only when a threshold is crossed, then at most once every five minutes while it lasts.' }))),
       h('label', { class: 'toggle-row', for: 'air-voice-auto' }, autoBox, h('span', {}, h('strong', { text: 'Automatic announcements' }), h('small', { text: 'Off: alerts and answers stay silent. Test and Listen still speak.' }))),
       h('div', { class: 'air-row' }, h('label', { for: 'air-volume', text: 'Volume' }), slider, out),
-      h('div', { class: 'air-row' }, h('label', { for: 'air-voice-lang', text: 'Language' }), sel),
+      h('p', { class: 'muted small', text: 'The PC voice follows the interface language (FR / EN at the top). Each phone keeps its own language.' }),
       tests, testOut, status, install);
   }
 
   function devicePanel() {
-    const english = (global.OBI18N && global.OBI18N.lang) === 'en';
+    const english = lang() === 'en';
     const host = h('input', { id: 'air-host', placeholder: '192.168.1.50 or airgradient_xxx.local', autocomplete: 'off', spellcheck: 'false' });
     const save = h('button', { class: 'secondary small', type: 'button' }, 'Save');
     const poll = h('input', { id: 'air-poll', type: 'number', min: '5', max: '120', step: '5' });
@@ -374,16 +450,47 @@
       const m = snap.metrics || {};
       const card = (label, value, unit, sub, cls) => h('div', { class: `stat ${cls || ''}` }, h('span', { class: 'stat-label', text: label }), h('strong', {}, h('span', { text: value }), unit ? h('small', { text: ' ' + unit }) : null), h('small', { text: sub }));
       const pm = m.pm02, co2 = m.rco2;
+      // The numbers come from the server snapshot, not from a second copy in this page.
+      const t = snap.thresholds || {};
+      const pmLimit = Number(t.pm25) || 500, co2Limit = Number(t.co2) || 1500, dangerLimit = Number(t.co2_danger) || 1800;
       stats.replaceChildren(
-        card('PM2.5', format(pm, lang(), 1), 'µg/m³', pm === undefined ? (english ? 'not read yet' : 'pas encore lu') : (Number(pm) > 500 ? (english ? 'above 500: vape or smoke' : 'au-dessus de 500 : vape ou fumée') : (english ? 'limit 500' : 'seuil 500')), Number(pm) > 500 ? 'air-danger' : ''),
-        card('CO2', format(co2, lang(), 0), 'ppm', co2 === undefined ? (english ? 'not read yet' : 'pas encore lu') : (Number(co2) >= 1800 ? (english ? 'danger: open everything' : 'danger : ouvrez tout') : Number(co2) > 1500 ? (english ? 'above 1500: air the room' : 'au-dessus de 1500 : aérez') : (english ? 'limit 1500' : 'seuil 1500')), Number(co2) >= 1800 ? 'air-danger' : Number(co2) > 1500 ? 'air-warn' : ''),
+        card('PM2.5', format(pm, lang(), 1), 'µg/m³', pm === undefined ? (english ? 'not read yet' : 'pas encore lu') : (Number(pm) > pmLimit ? (english ? `above ${pmLimit}: vape or smoke` : `au-dessus de ${pmLimit} : vape ou fumée`) : (english ? `limit ${pmLimit}` : `seuil ${pmLimit}`)), Number(pm) > pmLimit ? 'air-danger' : ''),
+        card('CO2', format(co2, lang(), 0), 'ppm', co2 === undefined ? (english ? 'not read yet' : 'pas encore lu') : (Number(co2) >= dangerLimit ? (english ? 'danger: open everything' : 'danger : ouvrez tout') : Number(co2) > co2Limit ? (english ? `above ${co2Limit}: air the room` : `au-dessus de ${co2Limit} : aérez`) : (english ? `limit ${co2Limit}` : `seuil ${co2Limit}`)), Number(co2) >= dangerLimit ? 'air-danger' : Number(co2) > co2Limit ? 'air-warn' : ''),
         card(english ? 'Read' : 'Relevé', snap.age_s === null || snap.age_s === undefined ? '—' : `${Math.round(snap.age_s)} s`, '', snap.online ? (english ? 'AirGradient ONE online' : 'AirGradient ONE en ligne') : (snap.error || (english ? 'offline' : 'hors ligne'))));
+      const co2Button = $('#air-test-co2');
+      if (co2Button) co2Button.textContent = `${english ? 'Test' : 'Tester'} CO2 ${co2Limit}`;
+      const dangerButton = $('#air-test-danger');
+      if (dangerButton) dangerButton.textContent = `${english ? 'Test' : 'Tester'} CO2 ${dangerLimit}`;
     }
     const host = $('#air-host'); if (host && document.activeElement !== host) host.value = snap.config.host || '';
     const poll = $('#air-poll'); if (poll && document.activeElement !== poll) poll.value = String(snap.config.poll_s);
     const phone = $('#air-phone'); if (phone) phone.checked = snap.config.phone_alerts !== false;
-    const sel = $('#air-voice-lang'); if (sel) sel.value = lang();
+    renderExamples();
     updateVoiceStatus();
+  }
+
+  function renderExamples() {
+    // The page renders the sentences the server builds, so the voice, the page and the docs cannot drift.
+    const body = $('#air-examples');
+    if (!body) return;
+    const examples = state.snap && state.snap.examples;
+    if (!Array.isArray(examples) || !examples.length) {
+      if (body.dataset.missing !== '1') {
+        body.replaceChildren(h('tr', {}, h('td', { colspan: '3', text: lang() === 'en'
+          ? 'The server did not send the examples. Update OpenBridge and reload this page.'
+          : 'Le serveur n’a pas envoyé les exemples. Mettez OpenBridge à jour et rechargez cette page.' })));
+        body.dataset.missing = '1';
+      }
+      return;
+    }
+    delete body.dataset.missing;
+    const signature = JSON.stringify(examples.map(e => [e.label && e.label[lang()], e.say && e.say.fr, e.say && e.say.en]));
+    if (body.dataset.signature === signature) return;
+    body.dataset.signature = signature;
+    body.replaceChildren(...examples.map(e => h('tr', {},
+      h('td', { text: (e.label && e.label[lang()]) || e.key }),
+      h('td', { text: (e.say && e.say.fr) || '' }),
+      h('td', { text: (e.say && e.say.en) || '' }))));
   }
 
   function wire() {
@@ -401,5 +508,5 @@
     schedule();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  global.OBAirQuality = { render, refresh, speak, speakTest, announce, start, state };
+  global.OBAirQuality = { render, refresh, speak, speakTest, announce, setVoice, voiceOn: enabled, start, state };
 })(window);

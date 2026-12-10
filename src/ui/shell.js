@@ -1185,4 +1185,34 @@
       if (current === generation) host.replaceChildren(node('p', error.name === 'AbortError' ? 'Route request timed out. Refresh to try again.' : 'Route evidence unavailable. No route status is assumed.'));
     } finally { clearTimeout(timer); refresh.disabled = false; host.removeAttribute('aria-busy'); }
   });
+
+  /* Global mute for the air-quality voice: alerts can be spoken while another view is shown. The button only
+     appears while the PC voice is on; the Air quality page keeps its own full control. */
+  (function installAirMute() {
+    const right = document.querySelector('.topbar-right');
+    if (!right || document.getElementById('air-global-mute')) return;
+    const french = !window.OBI18N || window.OBI18N.lang === 'fr';
+    const label = french ? "Couper la voix de la qualité de l'air" : 'Mute the air quality voice';
+    const button = document.createElement('button');
+    button.className = 'icon-btn';
+    button.id = 'air-global-mute';
+    button.type = 'button';
+    button.hidden = true;
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.innerHTML = '<svg aria-hidden="true"><use href="#i-mute"/></svg>';
+    const refresh = () => {
+      let on = false;
+      try { on = localStorage.getItem('ob.airvoice.on') === '1'; } catch { /* private window */ }
+      button.hidden = !on;
+    };
+    button.addEventListener('click', () => {
+      try { localStorage.setItem('ob.airvoice.on', '0'); } catch { /* private window */ }
+      if (window.OBAirQuality && window.OBAirQuality.setVoice) window.OBAirQuality.setVoice(false);
+      refresh();
+    });
+    document.addEventListener('ob:airvoice', refresh);
+    right.insertBefore(button, right.querySelector('[data-action="notifications"]'));
+    refresh();
+  })();
 })();

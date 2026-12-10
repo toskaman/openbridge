@@ -14,17 +14,18 @@ from __future__ import annotations
 import re
 import unicodedata
 
-from src.airquality import THRESHOLDS
+from src.airquality import THRESHOLDS, number
 
 # Bands used by the answers only. The spoken alerts keep their own strict thresholds above.
 PM_MEDIUM = 250.0
 CO2_MEDIUM = 1000.0
 STALE_FACTOR = 3          # a reading older than three polls is not trusted for an answer
+RANK = {'good': 1, 'medium': 2, 'bad': 3, 'danger': 4}
 
 FR_WORDS = frozenset('quel quelle quels quelles est sont cest c est il elle y a t til dans de du des la le les '
                      'une un pour pourquoi comment faut dois doit je mon ma mes piece chambre fenetre ouvrir '
                      'aere aerer bonjour merci salut svp stp peux peut puis vraiment beaucoup trop trop il ya '
-                     'air sain respire respirer bébé bebe enfant'.split())
+                     'air sain respire respirer bebe enfant'.split())
 EN_WORDS = frozenset('the is are what how should do does there my room window windows open air particles smoke '
                      'safe baby child can i you your thanks hello hi please tell me isnt it'.split())
 
@@ -76,15 +77,17 @@ def classify(text: str, hint=None) -> tuple:
         return 'health', lang
 
     pm = _has(tokens, ('particul', 'poussier', 'fum', 'vap', 'smoke', 'dust', 'particle', 'vape'))
-    co2 = 'co2' in exact or _has(tokens, ('dioxyd', 'carbone', 'carbon')) or 'co' in exact and '2' in exact
+    co2 = 'co2' in exact or _has(tokens, ('dioxyd', 'carbone', 'carbon'))
     if pm and co2:
         return 'both', lang
     if co2:
         return 'co2', lang
     if pm:
         return 'pm', lang
-    if _has(tokens, ('aerer', 'aere', 'aeration', 'ventil', 'ouvrir', 'open', 'window', 'fenetr', 'faire', 'faut',
-                     'do', 'should', 'conseil', 'advice', 'action', 'améliorer', 'ameliorer', 'improve')):
+    # 'do' and 'does' are whole words only: a prefix would catch "dormir" and "dog".
+    if exact & {'do', 'does'} or _has(tokens, ('aerer', 'aere', 'aeration', 'ventil', 'ouvrir', 'ouvre', 'open',
+                                               'window', 'fenetr', 'faire', 'faut', 'should', 'conseil', 'advice',
+                                               'action', 'ameliorer', 'improve')):
         return 'action', lang
     if _has(tokens, ('qualit', 'quality', 'respir', 'breathe', 'sain', 'healthy', 'dangereu', 'dangerous')) or \
             exact & {'air', 'bon', 'bonne', 'mauvais', 'mauvaise', 'moyen', 'moyenne', 'ok', 'safe', 'good', 'bad'}:
@@ -92,28 +95,39 @@ def classify(text: str, hint=None) -> tuple:
     return 'unclear', lang
 
 
+def _value(metrics, key):
+    value = (metrics or {}).get(key)
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
 def assess(metrics, online=True, stale=False) -> dict:
-    """bon / moyen / mauvais from the last reading, plus what causes it. No numbers leave here."""
-    pm = (metrics or {}).get('pm02')
-    co2 = (metrics or {}).get('rco2')
-    pm = pm if isinstance(pm, (int, float)) and not isinstance(pm, bool) else None
-    co2 = co2 if isinstance(co2, (int, float)) and not isinstance(co2, bool) else None
-    if stale or not online or (pm is None and co2 is None):
-        return {'quality': 'unknown', 'causes': [], 'offline': True, 'stale': bool(stale)}
-    causes, quality = [], 'good'
+    """bon / moyen / mauvais from the last reading, what causes it, and what is not measured."""
+    pm, co2 = _value(metrics, 'pm02'), _value(metrics, 'rco2')
+    missing = [name for name, value in (('pm', pm), ('co2', co2)) if value is None]
+    if stale or not online or len(missing) == 2:
+        return {'quality': 'unknown', 'causes': [], 'levels': {}, 'missing': missing,
+                'offline': True, 'stale': bool(stale)}
+    causes, levels, quality = [], {}, 'good'
     if pm is not None:
-        if pm > THRESHOLDS['pm25']:
-            quality = 'bad'; causes.append('pm')
-        elif pm >= PM_MEDIUM and quality == 'good':
-            quality = 'medium'; causes.append('pm')
+        levels['pm'] = 'bad' if pm > THRESHOLDS['pm25'] else ('medium' if pm >= PM_MEDIUM else 'good')
+        if levels['pm'] != 'good':
+            causes.append('pm')
     if co2 is not None:
         if co2 >= THRESHOLDS['co2_danger']:
-            quality = 'danger'; causes.append('co2')
+            levels['co2'] = 'danger'
         elif co2 > THRESHOLDS['co2']:
-            quality = 'bad'; causes.append('co2')
-        elif co2 >= CO2_MEDIUM and quality == 'good':
-            quality = 'medium'; causes.append('co2')
-    return {'quality': quality, 'causes': causes, 'offline': False, 'stale': False}
+            levels['co2'] = 'bad'
+        elif co2 >= CO2_MEDIUM:
+            levels['co2'] = 'medium'
+        else:
+            levels['co2'] = 'good'
+        if levels['co2'] != 'good':
+            causes.append('co2')
+    for level in levels.values():
+        if RANK[level] > RANK[quality]:
+            quality = level
+    return {'quality': quality, 'causes': causes, 'levels': levels, 'missing': missing,
+            'offline': False, 'stale': False}
 
 
 _CANNOT = {
@@ -124,22 +138,54 @@ _STALE = {
     'fr': "Ma dernière lecture est ancienne. Je ne peux pas dire si l'air est bon maintenant. Vérifiez le capteur.",
     'en': 'My last reading is old. I cannot say if the air is good now. Check the sensor.',
 }
+_NO_PM = {
+    'fr': "Je ne vois pas la mesure des particules fines. Je ne peux pas dire s'il y en a.",
+    'en': 'I cannot see the particle measurement. I cannot say if there are any.',
+}
+_NO_CO2 = {
+    'fr': "Je ne vois pas la mesure du CO2. Je ne peux pas dire s'il y en a trop.",
+    'en': 'I cannot see the CO2 measurement. I cannot say if there is too much.',
+}
+
+
+def _missing_note(state, lang) -> str:
+    """One honest sentence about what the sensor did not report. A partial reading is never an all-clear."""
+    parts = []
+    if 'pm' in state['missing']:
+        parts.append('la mesure des particules fines' if lang == 'fr' else 'the particle measurement')
+    if 'co2' in state['missing']:
+        parts.append('la mesure du CO2' if lang == 'fr' else 'the CO2 measurement')
+    if not parts:
+        return ''
+    if lang == 'fr':
+        return 'Je ne vois pas ' + ' ni '.join(parts) + '.'
+    return 'I cannot see ' + ' or '.join(parts) + '.'
 
 
 def _quality_answer(state, lang) -> str:
-    q, causes = state['quality'], set(state['causes'])
+    q, causes, levels = state['quality'], set(state['causes']), state['levels']
+    if q == 'unknown':
+        return _STALE[lang]
     both = 'pm' in causes and 'co2' in causes
     if q == 'danger':
-        return {
-            'fr': "L'air est mauvais. Il y a beaucoup trop de CO2 dans la pièce. Ouvrez tout de suite les fenêtres : "
-                  "des maux de tête et des confusions sont possibles.",
-            'en': 'The air is bad. There is far too much CO2 in the room. Open the windows right now: '
-                  'headaches and confusion are possible.',
-        }[lang]
+        if lang == 'fr':
+            text = ("L'air est mauvais. Il y a beaucoup trop de CO2 dans la pièce. Ouvrez tout de suite les fenêtres : "
+                    "des maux de tête et des confusions sont possibles.")
+        else:
+            text = ('The air is bad. There is far too much CO2 in the room. Open the windows right now: '
+                    'headaches and confusion are possible.')
+        if 'pm' in causes:
+            text += ' Il y a aussi des particules fines.' if lang == 'fr' else ' There are also fine particles.'
+        return text
     if q == 'bad' and both:
+        if levels.get('co2') == 'bad':
+            return {
+                'fr': "L'air est mauvais. Il y a des particules fines et trop de CO2. Ouvrez les fenêtres tout de suite.",
+                'en': 'The air is bad. There are fine particles and too much CO2. Open the windows right now.',
+            }[lang]
         return {
-            'fr': "L'air est mauvais. Il y a des particules fines et trop de CO2. Ouvrez les fenêtres tout de suite.",
-            'en': 'The air is bad. There are fine particles and too much CO2. Open the windows right now.',
+            'fr': "L'air est mauvais. Il y a des particules fines, et le CO2 monte aussi. Ouvrez les fenêtres tout de suite.",
+            'en': 'The air is bad. There are fine particles, and CO2 is rising too. Open the windows right now.',
         }[lang]
     if q == 'bad' and 'pm' in causes:
         return {
@@ -168,6 +214,12 @@ def _quality_answer(state, lang) -> str:
             'fr': "L'air est moyen. Le CO2 commence à monter et l'aération n'est pas suffisante. Aérez un peu.",
             'en': 'The air is medium. CO2 is rising and the room is not ventilated enough. Air it a little.',
         }[lang]
+    if state['missing']:
+        # One pollutant is not measured: say only what this reading supports.
+        return {
+            'fr': "Pour ce que je mesure, l'air est bon. L'aération est suffisante.",
+            'en': 'For what I measure, the air is good. The room is ventilated enough.',
+        }[lang]
     return {
         'fr': "L'air est bon. Je ne vois ni particules fines ni excès de CO2. Vous pouvez laisser la pièce comme elle est.",
         'en': 'The air is good. I see no fine particles and no excess CO2. You can leave the room as it is.',
@@ -175,6 +227,8 @@ def _quality_answer(state, lang) -> str:
 
 
 def _pm_answer(state, lang) -> str:
+    if 'pm' in state['missing']:
+        return _NO_PM[lang]
     q, causes = state['quality'], set(state['causes'])
     if 'pm' not in causes:
         return {
@@ -195,6 +249,8 @@ def _pm_answer(state, lang) -> str:
 
 
 def _co2_answer(state, lang) -> str:
+    if 'co2' in state['missing']:
+        return _NO_CO2[lang]
     q, causes = state['quality'], set(state['causes'])
     if 'co2' not in causes:
         return {
@@ -238,6 +294,11 @@ def _action_answer(state, lang) -> str:
             'fr': "Aérez quelques minutes, puis laissez la pièce respirer.",
             'en': 'Air the room for a few minutes, then let it breathe.',
         }[lang]
+    if state['missing']:
+        return {
+            'fr': "Pour ce que je mesure, rien à faire. L'aération est suffisante.",
+            'en': 'For what I measure, nothing to do. The room is ventilated enough.',
+        }[lang]
     return {
         'fr': "Rien à faire. L'air est bon et l'aération est suffisante.",
         'en': 'Nothing to do. The air is good and the room is ventilated enough.',
@@ -247,20 +308,29 @@ def _action_answer(state, lang) -> str:
 def _why_answer(state, lang) -> str:
     causes = set(state['causes'])
     if not causes:
+        if state['missing']:
+            return {
+                'fr': "Je ne vois pas de cause pour ce que je mesure.",
+                'en': 'I see no cause in what I measure.',
+            }[lang]
         return {
             'fr': "L'air est bon : l'aération est suffisante et je ne vois pas de particules.",
             'en': 'The air is good: the room is ventilated enough and I see no particles.',
         }[lang]
-    parts_fr, parts_en = [], []
-    if 'pm' in causes:
-        parts_fr.append("Il y a des particules fines, sans doute de la fumée ou du vapotage")
-        parts_en.append('there are fine particles, probably smoke or vaping')
-    if 'co2' in causes:
-        parts_fr.append("le CO2 monte parce que la pièce est fermée et l'aération insuffisante")
-        parts_en.append('CO2 is rising because the room is closed and not ventilated enough')
+    pm, co2 = 'pm' in causes, 'co2' in causes
     if lang == 'fr':
-        return 'Je pense que ' + ' et '.join(parts_fr) + '. Ouvrez les fenêtres.'
-    return 'I think ' + ' and '.join(parts_en) + '. Open the windows.'
+        if pm and co2:
+            return ("Il y a des particules fines, sans doute de la fumée ou du vapotage, et le CO2 monte parce que "
+                    "la pièce est fermée et l'aération insuffisante. Ouvrez les fenêtres.")
+        if pm:
+            return "Il y a des particules fines, sans doute de la fumée ou du vapotage. Ouvrez les fenêtres."
+        return "Le CO2 monte parce que la pièce est fermée et l'aération insuffisante. Ouvrez les fenêtres."
+    if pm and co2:
+        return ('Fine particles are in the air, probably smoke or vaping, and CO2 is rising because the room is '
+                'closed and not ventilated enough. Open the windows.')
+    if pm:
+        return 'Fine particles are in the air, probably smoke or vaping. Open the windows.'
+    return 'CO2 is rising because the room is closed and not ventilated enough. Open the windows.'
 
 
 def _health_answer(state, lang) -> str:
@@ -275,6 +345,11 @@ def _health_answer(state, lang) -> str:
         return {
             'fr': "L'air est moyen. Une personne fragile peut rester, mais aérez la pièce quelques minutes.",
             'en': 'The air is medium. A fragile person can stay, but air the room for a few minutes.',
+        }[lang]
+    if state['missing']:
+        return {
+            'fr': "Pour ce que je mesure, l'air est bon pour une personne fragile.",
+            'en': 'For what I measure, the air is good for a fragile person.',
         }[lang]
     return {
         'fr': "L'air est bon. Une personne fragile peut rester dans la pièce.",
@@ -297,11 +372,15 @@ def _thanks(lang) -> str:
 
 
 def _threshold(lang) -> str:
+    # The numbers come from the same constants as the alerts, never a second copy in this answer.
+    pm = number(THRESHOLDS['pm25'])
+    co2 = number(THRESHOLDS['co2'])
+    danger = number(THRESHOLDS['co2_danger'])
     return {
-        'fr': "La voix vous prévient au-dessus de 500 microgrammes par mètre cube pour les particules fines, "
-              "au-dessus de 1500 parties par million pour le CO2, et à partir de 1800 pour le danger.",
-        'en': 'The voice warns above 500 micrograms per cubic metre for fine particles, above 1500 parts per million '
-              'for CO2, and from 1800 for danger.',
+        'fr': "La voix vous prévient au-dessus de %s microgrammes par mètre cube pour les particules fines, "
+              "au-dessus de %s parties par million pour le CO2, et à partir de %s pour le danger." % (pm, co2, danger),
+        'en': 'The voice warns above %s micrograms per cubic metre for fine particles, above %s parts per million '
+              'for CO2, and from %s for danger.' % (pm, co2, danger),
     }[lang]
 
 
@@ -321,13 +400,6 @@ def _unclear(lang) -> str:
     }[lang]
 
 
-def examples(lang='fr') -> list:
-    if lang == 'en':
-        return ['How is the air?', 'Are there particles?', 'Is there too much CO2?', 'Should I open the windows?']
-    return ["Quelle est la qualité de l'air ?", 'Y a-t-il des particules ?', 'Y a-t-il trop de CO2 ?',
-            'Faut-il aérer ?']
-
-
 def _spoken(text: str, lang: str) -> str:
     """The voice says 'dioxyde de carbone' instead of the letters and digit of CO2."""
     return text.replace('CO2', 'dioxyde de carbone' if lang == 'fr' else 'carbon dioxide')
@@ -337,7 +409,7 @@ def answer(text, metrics=None, lang=None, online=True, stale=False) -> dict:
     """One question in, one plain answer out. `text` and `say` carry no measurement."""
     intent, question_lang = classify(text, lang)
     state = assess(metrics, online=online, stale=stale)
-    if state['offline'] and intent not in ('device', 'threshold', 'greeting', 'thanks'):
+    if state['offline'] and intent not in ('device', 'threshold', 'greeting', 'thanks', 'unclear'):
         body = _STALE[question_lang] if state['stale'] else _CANNOT[question_lang]
     else:
         body = {
@@ -354,15 +426,18 @@ def answer(text, metrics=None, lang=None, online=True, stale=False) -> dict:
             'status': lambda: _quality_answer(state, question_lang),
             'unclear': lambda: _unclear(question_lang),
         }.get(intent, lambda: _unclear(question_lang))()
+        note = _missing_note(state, question_lang)
+        if note and intent in ('status', 'both', 'action', 'why', 'health'):
+            body = body + ' ' + note
     return {
         'ok': True,
         'intent': intent,
         'lang': question_lang,
         'quality': state['quality'],
         'causes': list(state['causes']),
+        'missing': list(state['missing']),
         'offline': state['offline'],
         'stale': state['stale'],
         'text': body,
         'say': _spoken(body, question_lang),
-        'examples': examples(question_lang),
     }

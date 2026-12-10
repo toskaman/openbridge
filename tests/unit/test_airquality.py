@@ -91,14 +91,23 @@ class ConfigTests(unittest.TestCase):
             config = airquality.load_config(path)
             self.assertEqual(config['poll_s'], 15)
             saved = airquality.save_config({'host': ' 192.168.1.50 ', 'poll_s': 1, 'repeat_s': 9999,
-                                            'lang': 'en', 'phone_alerts': False, 'bogus': 1}, path)
+                                            'phone_alerts': False, 'bogus': 1}, path)
             self.assertEqual(saved['host'], '192.168.1.50')
             self.assertEqual(saved['poll_s'], 5)       # clamped to the allowed range
-            self.assertEqual(saved['repeat_s'], 900)
-            self.assertEqual(saved['lang'], 'en')
+            self.assertEqual(saved['repeat_s'], 3600)
+            self.assertNotIn('lang', saved)             # the PC language has one owner: the interface
             self.assertFalse(saved['phone_alerts'])
             self.assertNotIn('bogus', saved)
             self.assertEqual(airquality.load_config(path)['host'], '192.168.1.50')
+
+    def test_five_minute_antispam_is_the_floor(self):
+        self.assertEqual(airquality.DEFAULT_CONFIG['repeat_s'], 300)
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / 'airquality.json'
+            path.write_text('{"repeat_s": 60}', encoding='utf8')
+            self.assertEqual(airquality.load_config(path)['repeat_s'], 300)   # old stored value raised
+            self.assertEqual(airquality.save_config({'repeat_s': 60}, path)['repeat_s'], 300)
+            self.assertEqual(airquality.save_config({'repeat_s': 1200}, path)['repeat_s'], 1200)
 
     def test_bad_host_is_refused(self):
         with TemporaryDirectory() as folder:
@@ -107,7 +116,7 @@ class ConfigTests(unittest.TestCase):
 
 
 class MonitorTests(unittest.TestCase):
-    def monitor(self, values):
+    def monitor(self, values, repeat=60):
         now = {'t': 1000.0}
 
         def reader(host):
@@ -120,7 +129,7 @@ class MonitorTests(unittest.TestCase):
         mon = airquality.AirQualityMonitor(config_path=None, reader=reader, discover=lambda: '192.168.1.50',
                                            on_alert=lambda due: sent.append((now['t'], [a['key'] for a in due])),
                                            clock=clock)
-        mon.config = dict(airquality.DEFAULT_CONFIG, repeat_s=60)
+        mon.config = dict(airquality.DEFAULT_CONFIG, repeat_s=repeat)
         mon.now = now
         mon.sent = sent
         now['i'] = 0
@@ -140,6 +149,19 @@ class MonitorTests(unittest.TestCase):
         mon._speak_due()                       # one minute later: said again
         self.assertEqual(len(mon.sent), 2)
 
+    def test_danger_again_within_the_window_speaks_at_once(self):
+        # danger -> warning -> danger in under five minutes: the last step must not wait, and the
+        # stored level must follow the warning in between.
+        mon = self.monitor([{'rco2': 1900}, {'rco2': 1600}, {'rco2': 1900}], repeat=300)
+        mon.read(); mon._speak_due()
+        self.assertEqual(len(mon.sent), 1)
+        mon.now['t'] += 100; mon.now['i'] = 1
+        mon.read(); mon._speak_due()
+        self.assertEqual(len(mon.sent), 1)
+        mon.now['t'] += 100; mon.now['i'] = 2
+        mon.read(); mon._speak_due()
+        self.assertEqual(len(mon.sent), 2)
+
     def test_escalation_to_danger_speaks_at_once(self):
         mon = self.monitor([{'rco2': 1650}, {'rco2': 1900}])
         mon.read(); mon._speak_due()
@@ -148,7 +170,9 @@ class MonitorTests(unittest.TestCase):
         mon.now['i'] = 1
         mon.read(); mon._speak_due()
         self.assertEqual(len(mon.sent), 2)
-        self.assertEqual(mon.snapshot()['state'], 'danger')
+        snap = mon.snapshot()
+        self.assertEqual(snap['state'], 'danger')
+        self.assertEqual(len(snap['examples']), 3)     # the page builds its table from these
 
     def test_released_alert_speaks_again_on_the_next_episode(self):
         mon = self.monitor([{'pm02': 600}, {'pm02': 400}, {'pm02': 700}])
@@ -169,6 +193,33 @@ class MonitorTests(unittest.TestCase):
         self.assertIn('timed out', snap['error'])
 
 
+class ExampleTests(unittest.TestCase):
+    def test_examples_use_the_live_sentences(self):
+        examples = airquality.threshold_examples()
+        self.assertEqual([e['key'] for e in examples], ['pm25', 'co2', 'co2'])
+        self.assertEqual([e['level'] for e in examples], ['warning', 'warning', 'danger'])
+        samples = [({'pm02': 721.0}, 0), ({'rco2': 1683.0}, 1), ({'rco2': 1925.0}, 2)]
+        for metrics, index in samples:
+            live, _ = airquality.evaluate(metrics, set())
+            self.assertEqual(examples[index]['say'], live[0]['say'])
+            self.assertEqual(examples[index]['text'], live[0]['text'])
+        self.assertTrue(all(e['example'] for e in examples))
+        self.assertIn('500', examples[0]['label']['fr'])
+        self.assertEqual(examples[2]['label']['en'], 'CO2 · from 1800 ppm')
+        for example in examples:
+            self.assertEqual(set(example['say']), {'fr', 'en'})
+
+    def test_docs_do_not_copy_the_alert_sentences(self):
+        root = Path(__file__).resolve().parents[2]
+        docs = (root / 'docs/AIR_QUALITY.md').read_text(encoding='utf8') \
+            + (root / 'docs/AIR_QUALITY.fr.md').read_text(encoding='utf8')
+        for example in airquality.threshold_examples():
+            for lang in ('fr', 'en'):
+                # Both the spoken sentence and the written one; the guide must stay in words.
+                self.assertNotIn(example['say'][lang], docs)
+                self.assertNotIn(example['text'][lang], docs)
+
+
 class PhonePushTests(unittest.TestCase):
     """The PC sends the same sentence to paired Companions, through the signed relay channel."""
 
@@ -177,7 +228,7 @@ class PhonePushTests(unittest.TestCase):
         sent = []
         relay = {'key': b'k' * 64, 'online': online, 'send': lambda r, msg: sent.append(msg)}
         server = SimpleNamespace(
-            airquality=SimpleNamespace(config={'phone_alerts': phone_alerts, 'lang': 'fr'}),
+            airquality=SimpleNamespace(config={'phone_alerts': phone_alerts}),
             relays=SimpleNamespace(relays={'relay-0123456789ab': relay}))
         return server, sent
 
@@ -198,7 +249,8 @@ class PhonePushTests(unittest.TestCase):
         self.assertEqual(sent[0]['op'], 'say')
         self.assertIn('dangereux', sent[0]['params']['text_fr'])
         self.assertIn('dangerous', sent[0]['params']['text_en'])
-        self.assertEqual(sent[0]['params']['lang'], 'fr')
+        self.assertNotIn('lang', sent[0]['params'])    # each phone picks its own language
+        self.assertEqual(sent[0]['params']['text'], sent[0]['params']['text_fr'])
 
     def test_switch_off_or_offline_sends_nothing(self):
         from src.server import _push_air_alert

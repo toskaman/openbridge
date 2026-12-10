@@ -53,6 +53,9 @@ PHRASES = [
     ("Comment améliorer l'air ?", 'action', 'fr'),
     ("Comment aérer la pièce ?", 'action', 'fr'),
     ("Ouvre la fenêtre", 'action', 'fr'),
+    ("Ouvre la porte", 'action', 'fr'),
+    ("Puis-je dormir ici ?", 'unclear', 'fr'),
+    ("Can my dog stay?", 'unclear', 'en'),
     ("Il faut aérer ?", 'action', 'fr'),
     ("Je dois ouvrir les fenêtres ?", 'action', 'fr'),
     ("La pièce est bien aérée ?", 'action', 'fr'),
@@ -149,6 +152,14 @@ class Answers(unittest.TestCase):
                     out = self.ask(text, metrics)
                     self.assertIsNone(digits_outside_co2(out['text']), out['text'])
                     self.assertIsNone(digits_outside_co2(out['say']), out['say'])
+        # A partial reading must stay number-free too.
+        for metrics in ({'rco2': 700.0}, {'pm02': 120.0}):
+            for text, intent, _ in PHRASES:
+                if intent == 'threshold':
+                    continue
+                with self.subTest(text=text, metrics=metrics):
+                    out = self.ask(text, metrics)
+                    self.assertIsNone(digits_outside_co2(out['text']), out['text'])
 
     def test_threshold_question_states_the_thresholds(self):
         out = self.ask('Quels sont les seuils ?')
@@ -221,11 +232,25 @@ class Answers(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertTrue(self.ask(text)['say'].strip())
 
-    def test_examples_follow_the_language(self):
-        self.assertIn('air', airquality_qa.examples('en')[0])
-        self.assertIn('air', airquality_qa.examples('fr')[0])
-        self.assertEqual(len(airquality_qa.examples('en')), 4)
-        self.assertIn('particules', airquality_qa.examples('fr')[1])
+    def test_missing_measurement_never_gives_an_all_clear(self):
+        # The bench saw a real reading with CO2 and no PM2.5: it must not say the air has no particles.
+        only_co2 = {'rco2': 700.0}
+        out = self.ask("Quelle est la qualité de l'air ?", only_co2)
+        self.assertIn('ne vois pas la mesure des particules', out['text'])
+        self.assertNotIn("L'air est bon. Je ne vois ni", out['text'])
+        self.assertEqual(out['missing'], ['pm'])
+        self.assertIn('ne peux pas dire', self.ask('Y a-t-il des particules ?', only_co2)['text'])
+        out = self.ask('Y a-t-il trop de CO2 ?', {'pm02': 120.0})
+        self.assertIn('ne vois pas la mesure du CO2', out['text'])
+        self.assertEqual(out['missing'], ['co2'])
+        out = self.ask('How is the air?', {})
+        self.assertIn('cannot see the sensor', out['text'])
+
+    def test_bad_particles_keep_a_rising_co2_cause(self):
+        out = self.ask("Quelle est la qualité de l'air ?", {'pm02': 700.0, 'rco2': 1100.0})
+        self.assertIn('particules', out['text'])
+        self.assertIn('CO2 monte', out['text'])
+        self.assertEqual(out['causes'], ['pm', 'co2'])
 
 
 if __name__ == '__main__':
