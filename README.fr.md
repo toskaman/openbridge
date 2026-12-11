@@ -126,9 +126,9 @@ Documentation : [index français](docs/README.fr.md), [démarrage rapide](docs/Q
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-11 12:52` **Images du README vérifiées par empreinte :** les quatre captures encadrées du README se reconstruisent à l'octet près depuis leurs sources versionnées, et `python dev/build_readme_frames.py --check` le prouve. Les six clips filmés au téléphone et les deux affiches n'ont pas de générateur ; le nouveau `dev/check_readme_media.py` verrouille leur SHA-256. [Générateur](dev/build_readme_frames.py) · [Contrôle](dev/check_readme_media.py)
 - `2026-12-11 01:22` **Capture de l'éditeur reproductible :** le dialogue « Ajouter un bouton » du README vient maintenant de `dev/capture_readme_editor.py`, qui lance la démo, passe en thème clair, sélectionne l'aspirateur robot et régénère le cadre ; toute la section Type and look reste visible. [Script](dev/capture_readme_editor.py)
 - `2026-12-11 01:21` **Racine du dépôt allégée :** les documents communautaires passent dans `.github/`, la feuille de route et les notices tierces dans `docs/`, et les dépendances sont regroupées dans `pyproject.toml`.
-- `2026-12-11 01:20` **Écran capteur AirGradient dans le Studio, avec état et seuils :** le Studio trouve maintenant l'AirGradient par sa capacité `airgradient_status` et propose un seul contrôle en lecture, « Afficher le capteur », lié à `companion_show_sensors`. L'aperçu montre le PM2.5, le CO2, l'état et les seuils ; le contrôle installé crée l'écran capteur réel sur le Companion appairé, et le mode répétition contient un AirGradient simulé. L'écran capteur ajoute une tuile « État » (Bon / À surveiller / Mauvais / Inconnu, mêmes seuils que la page Qualité de l'air) et une tuile « Seuils » (PM2.5 500, CO2 1500/1800) ; il n'écrit rien. [Studio](src/ui/views/studio_view.js) · [Tests](tests/unit/test_companion_show_sensors.py)
 
 <!-- whatsnew:end -->
 

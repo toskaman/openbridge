@@ -72,12 +72,18 @@ mark ships inside the packaged app without an extra request.
 ## Screenshots
 
 README clips use one frame: 600 × 1066, background `#0b1020`, image inside 552 × 981, radius 22, 1 px border,
-soft shadow. Regenerate them with:
+soft shadow. The frames are deterministic. Regenerate and check them with:
 
 ```sh
-python dev/build_readme_frames.py    # rebuild every frame
-python dev/capture_readme_editor.py  # recapture the Add a button dialog, then rebuild its frame
+python dev/build_readme_frames.py          # rebuild every frame
+python dev/build_readme_frames.py --check  # rebuild in memory and compare each SHA-256
+python dev/capture_readme_editor.py        # recapture the Add a button dialog, then rebuild its frame
+python dev/check_readme_media.py           # check the phone clips and posters (no generator)
 ```
+
+The six demo clips are phone footage of the real devices, and the two posters are stills from the
+YouTube videos. No script can film or draw them again. `check_readme_media.py` locks their SHA-256,
+so an accidental edit fails the check. A new recording needs a new hash in that file.
 
 ## Changing the styles
 

@@ -126,9 +126,9 @@ Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/READ
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-11 12:52` **Hash-checked README images:** the four framed captures in the README rebuild byte for byte from their committed sources, and `python dev/build_readme_frames.py --check` proves it. The six phone clips and two posters have no generator; new `dev/check_readme_media.py` locks their SHA-256. [Builder](dev/build_readme_frames.py) · [Checker](dev/check_readme_media.py)
 - `2026-12-11 01:22` **Reproducible editor screenshot:** the README's Add a button dialog now comes from `dev/capture_readme_editor.py`, which starts the demo, uses the light theme, selects the robot vacuum and rebuilds the frame; the full Type and look section stays visible. [Script](dev/capture_readme_editor.py)
 - `2026-12-11 01:21` **Cleaner repository root:** moved community health docs to `.github/`, moved roadmap and third-party notices to `docs/`, updated internal links (including `docs/partners/sellable/_FACTS.md` and `_REVIEW.md` to `.github/SECURITY.fr.md`), and consolidated dependencies into `pyproject.toml`. [Roadmap](docs/ROADMAP.md)
-- `2026-12-11 01:20` **AirGradient sensor screen in the Studio, with state and thresholds:** the Capability Studio now finds the AirGradient by its `airgradient_status` capability and proposes one read-only "Afficher le capteur" control, bound to `companion_show_sensors`. The preview shows PM2.5, CO2, state and thresholds; the installed control creates the live sensor screen on the paired Companion, and the rehearsal includes a simulated AirGradient. The sensor screen adds an "État" tile (Bon / À surveiller / Mauvais / Inconnu, same thresholds as the Air quality page) and a "Seuils" tile (PM2.5 500, CO2 1500/1800); it writes nothing. [Studio](src/ui/views/studio_view.js) · [Tests](tests/unit/test_companion_show_sensors.py)
 
 <!-- whatsnew:end -->
 
