@@ -102,9 +102,9 @@ Détails et engagements : [page partenaire SSK Technology](SSK.fr.md).
   <a href="https://sawatell.shop/"><img src="../assets/readme/partner-sawatell.svg" width="100%" alt="Partenaire matériel officiel : Sawatell, capteurs Shelly H&amp;T Gen3, SONOFF SNZB-02LD et SNZB-06P pour le banc de test OpenBridge"></a>
 </p>
 
-**[Sawatell](https://sawatell.shop/)** (Poitiers, France) conçoit et installe des solutions de domotique, de sécurité connectée et d’IoT. Sawatell envoie à OpenBridge un **Shelly H&T Gen3** (température et humidité en Wi-Fi, écran e-paper), une **SONOFF SNZB-02LD** (sonde de température Zigbee étanche avec écran LCD) et un **SONOFF SNZB-06P** (capteur de présence humaine Zigbee, radar 5,8 GHz) : un capteur Wi-Fi lu localement sans hub, deux capteurs Zigbee sur l’hôte Home Assistant du banc. Aucun résultat revendiqué avant l’arrivée du matériel.
+**[Sawatell](https://sawatell.shop/)** (Poitiers, France) conçoit et installe des solutions de domotique, de sécurité connectée et d’IoT. Sawatell a envoyé à OpenBridge un **Shelly H&T Gen3** (température et humidité en Wi-Fi, écran e-paper), une **SONOFF SNZB-02LD** (sonde de température Zigbee étanche avec écran LCD) et un **SONOFF SNZB-06P** (capteur de présence humaine Zigbee, radar 5,8 GHz). Le Shelly est sur le banc et **vérifié sur matériel réel** : 18,6 °C / 58,6 % HR en Bluetooth LE, 20,8 °C / 52,5 % HR en HTTP local avec découverte mDNS. La cible du banc est une remontée toutes les 5 minutes sur alimentation USB-C, plus les remontées déclenchées par un changement. Les capteurs SONOFF attendent un coordinateur Zigbee 3.0 : si l’envoi attendu n’arrive pas d’ici le 18 déc. 2026, OpenBridge en achète un à ses frais.
 
-Détails et engagements : [page partenaire Sawatell](SAWATELL.fr.md).
+Détails, guide et engagements : [page partenaire Sawatell](SAWATELL.fr.md) · [guide complet Shelly H&T Gen3](shelly_ht_g3/README.fr.md) · [plan de banc](sawatell/BENCH_PLAN.fr.md) · [backlog d’améliorations](shelly_ht_g3/IMPROVEMENTS.fr.md).
 
 ## Kalea Informatique
 

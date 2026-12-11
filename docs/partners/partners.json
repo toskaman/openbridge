@@ -252,7 +252,7 @@
    "products": [
     {
      "name": "Shelly H&T Gen3 (Wi-Fi temperature and humidity sensor, e-paper display)",
-     "url": null
+     "url": "https://sawatell.shop/products/shelly-plus-gen3-h-t-capteur-temperature-humidite"
     },
     {
      "name": "SONOFF SNZB-02LD (Zigbee waterproof temperature probe with LCD)",
@@ -270,7 +270,32 @@
     "site/index.html",
     "site/compatibility.html"
    ],
-   "deliverables": []
+   "deliverables": [
+    {
+     "id": "sawatell-shelly-integration-guide",
+     "what": "Complete Shelly H&T Gen3 integration guide (install, discovery, BLE, Wi-Fi commissioning, HTTP, 5-minute USB cadence, MQTT, BTHome, runtime, CI/CD, troubleshooting, security)",
+     "file": "docs/partners/shelly_ht_g3/README.md",
+     "status": "done"
+    },
+    {
+     "id": "sawatell-shelly-improvement-backlog",
+     "what": "Prioritized improvement and optimization backlog for the Shelly H&T Gen3 integration, with acceptance checks and a not-planned list",
+     "file": "docs/partners/shelly_ht_g3/IMPROVEMENTS.md",
+     "status": "done"
+    },
+    {
+     "id": "sawatell-test-bench-plan",
+     "what": "Sawatell test bench plan: 5-minute USB-C cadence protocol, local HTTP and MQTT collection, CI/CD, Zigbee coordinator sourcing and SONOFF integration",
+     "file": "docs/partners/sawatell/BENCH_PLAN.md",
+     "status": "in progress: plan published; cadence run, real MQTT broker and Zigbee hardware are pending"
+    },
+    {
+     "id": "sawatell-shelly-real-hardware-evidence",
+     "what": "Real-hardware evidence for the Shelly H&T Gen3 over BLE GATT, Wi-Fi HTTP RPC and mDNS",
+     "file": "docs/evidence/shelly-wifi-11dec.md",
+     "status": "done"
+    }
+   ]
   },
   {
    "id": "kalea",

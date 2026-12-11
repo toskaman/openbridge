@@ -124,9 +124,9 @@ Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/READ
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-11 16:10` **Sawatell bench dossier:** the Shelly H&T Gen3 now has a complete integration guide, a 5-minute USB-power cadence protocol, a Zigbee/SONOFF bench plan and a prioritized improvement backlog, with Sawatell credited and linked. [Guide](docs/partners/shelly_ht_g3/README.md) · [Bench plan](docs/partners/sawatell/BENCH_PLAN.md) · [Backlog](docs/partners/shelly_ht_g3/IMPROVEMENTS.md)
+- `2026-12-11 13:50` **README image paths are checked:** `python -m dev.check_docs` now reads every `<img src>` and every `srcset` in `README.md` and `README.fr.md`, so a renamed or missing picture fails the documentation check; remote badges are skipped. [Checker](dev/check_docs.py)
 - `2026-12-11 12:52` **Hash-checked README images:** the four framed captures in the README rebuild byte for byte from their committed sources, and `python dev/build_readme_frames.py --check` proves it. The six phone clips and two posters have no generator; new `dev/check_readme_media.py` locks their SHA-256. [Builder](dev/build_readme_frames.py) · [Checker](dev/check_readme_media.py)
-- `2026-12-11 01:22` **Reproducible editor screenshot:** the README's Add a button dialog now comes from `dev/capture_readme_editor.py`, which starts the demo, uses the light theme, selects the robot vacuum and rebuilds the frame; the full Type and look section stays visible. [Script](dev/capture_readme_editor.py)
-- `2026-12-11 01:21` **Cleaner repository root:** moved community health docs to `.github/`, moved roadmap and third-party notices to `docs/`, updated internal links (including `docs/partners/sellable/_FACTS.md` and `_REVIEW.md` to `.github/SECURITY.fr.md`), and consolidated dependencies into `pyproject.toml`. [Roadmap](docs/ROADMAP.md)
 
 <!-- whatsnew:end -->
 

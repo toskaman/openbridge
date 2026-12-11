@@ -19,8 +19,10 @@ Read-only by default (`allow_writes=False`). Raw device identifiers (`id`, `mac`
 exposed in `facts()`; read the identifier separately via `read_device_id()` for salted pseudonymization
 in ingest only.
 
-Status: SIMULATED_VERIFIED (emulator and loopback HTTP round-trip). Record real-hardware runs in
-docs/DEVICE_EVIDENCE.json before claiming hardware verification.
+Status: REAL_HARDWARE_VERIFIED for the BLE GATT read path, the local HTTP RPC path and mDNS discovery
+over Wi-Fi (see docs/DEVICE_EVIDENCE.json); passive BTHome v2 and MQTT remain emulator-validated. The adapter
+stays read-only; first-time Wi-Fi provisioning is the separate opt-in command in
+`shelly_ht_g3_commission.py`.
 """
 import datetime as dt
 import http.client
@@ -63,7 +65,7 @@ POLICY = {
     ('reset', '*'): 'Factory reset is never triggered by OpenBridge.',
     ('factory_reset', '*'): 'Factory reset is never triggered by OpenBridge.',
     ('reboot', '*'): 'OpenBridge never reboots the device.',
-    ('wifi', '*'): 'Wi-Fi configuration is never changed by OpenBridge.',
+    ('wifi', '*'): 'The read-only adapter never changes Wi-Fi; use the separate opt-in commissioning command.',
     ('mqtt', '*'): 'MQTT broker configuration is never changed by OpenBridge.',
     ('cloud', '*'): 'Cloud connectivity is never changed by OpenBridge.',
     ('auth', '*'): 'Device authentication is never changed by OpenBridge.',
@@ -773,17 +775,17 @@ class ShellyHtG3BleRpcTransport:
             raise ShellyHtG3Error('bleak is not installed; BLE GATT RPC unavailable') from None
         return BleakClient
 
-    async def _rpc_async(self, method):
+    async def _rpc_async(self, method, params=None):
         import asyncio
         import struct
 
         factory = self._resolve_client_factory()
         self._next_id += 1
         req_id = self._next_id
-        payload = json.dumps(
-            {'id': req_id, 'src': 'openbridge', 'method': method},
-            separators=(',', ':'),
-        ).encode('utf-8')
+        request = {'id': req_id, 'src': 'openbridge', 'method': method}
+        if params is not None:
+            request['params'] = params
+        payload = json.dumps(request, separators=(',', ':')).encode('utf-8')
 
         client = factory(self.address, timeout=self.timeout)
         async with client:
@@ -830,7 +832,7 @@ class ShellyHtG3BleRpcTransport:
             raise ShellyHtG3Error('BLE RPC %s missing result object' % (method,))
         return result
 
-    def _rpc(self, method):
+    def _rpc(self, method, params=None):
         import asyncio
         import concurrent.futures
 
@@ -838,7 +840,7 @@ class ShellyHtG3BleRpcTransport:
             raise ShellyHtG3Blocked('refusing unexpected Shelly BLE RPC method %r' % (method,))
 
         async def _guarded():
-            return await asyncio.wait_for(self._rpc_async(method), timeout=self.timeout)
+            return await asyncio.wait_for(self._rpc_async(method, params), timeout=self.timeout)
 
         try:
             try:

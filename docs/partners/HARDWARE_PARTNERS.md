@@ -101,9 +101,9 @@ Details and commitments: [SSK Technology partner page](SSK.md).
   <a href="https://sawatell.shop/"><img src="../assets/readme/partner-sawatell.svg" width="100%" alt="Official hardware partner: Sawatell, Shelly H&amp;T Gen3, SONOFF SNZB-02LD and SNZB-06P sensors for the OpenBridge test bench"></a>
 </p>
 
-**[Sawatell](https://sawatell.shop/)** (Poitiers, France) designs and installs home automation, connected security and IoT solutions. Sawatell is sending OpenBridge a **Shelly H&T Gen3** (Wi-Fi temperature and humidity, e-paper display), a **SONOFF SNZB-02LD** (Zigbee waterproof temperature probe with LCD) and a **SONOFF SNZB-06P** (Zigbee human presence sensor, 5.8 GHz radar): one Wi-Fi sensor read locally with no hub, two Zigbee sensors on the bench's Home Assistant host. No results claimed before the hardware arrives.
+**[Sawatell](https://sawatell.shop/)** (Poitiers, France) designs and installs home automation, connected security and IoT solutions. Sawatell sent OpenBridge a **Shelly H&T Gen3** (Wi-Fi temperature and humidity, e-paper display), a **SONOFF SNZB-02LD** (Zigbee waterproof temperature probe with LCD) and a **SONOFF SNZB-06P** (Zigbee human presence sensor, 5.8 GHz radar). The Shelly is on the bench and **verified on real hardware**: 18.6 °C / 58.6 % RH over Bluetooth LE, 20.8 °C / 52.5 % RH over local HTTP with mDNS discovery. The bench target is one report every 5 minutes on USB-C power, plus change-triggered reports. The SONOFF sensors wait for a Zigbee 3.0 coordinator: if the expected shipment does not arrive by 18 Dec 2026, OpenBridge buys one at its own cost.
 
-Details and commitments: [Sawatell partner page](SAWATELL.md).
+Details, guide and commitments: [Sawatell partner page](SAWATELL.md) · [complete Shelly H&T Gen3 guide](shelly_ht_g3/README.md) · [test bench plan](sawatell/BENCH_PLAN.md) · [improvement backlog](shelly_ht_g3/IMPROVEMENTS.md).
 
 ## Kalea Informatique
 

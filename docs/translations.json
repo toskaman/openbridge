@@ -189,6 +189,10 @@
       "fr": "docs/partners/shelly_ht_g3/README.fr.md"
     },
     {
+      "en": "docs/partners/shelly_ht_g3/IMPROVEMENTS.md",
+      "fr": "docs/partners/shelly_ht_g3/IMPROVEMENTS.fr.md"
+    },
+    {
       "en": "docs/OFFLINE_DEMO.md",
       "fr": "docs/OFFLINE_DEMO.fr.md"
     },
@@ -351,6 +355,10 @@
     {
       "en": "docs/partners/SAWATELL.md",
       "fr": "docs/partners/SAWATELL.fr.md"
+    },
+    {
+      "en": "docs/partners/sawatell/BENCH_PLAN.md",
+      "fr": "docs/partners/sawatell/BENCH_PLAN.fr.md"
     },
     {
       "en": "docs/partners/SSK.md",

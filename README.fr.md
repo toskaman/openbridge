@@ -124,9 +124,9 @@ Documentation : [index français](docs/README.fr.md), [démarrage rapide](docs/Q
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-11 16:10` **Dossier banc Sawatell :** le Shelly H&T Gen3 dispose maintenant d'un guide d'intégration complet, d'un protocole de cadence de 5 minutes sur USB, d'un plan Zigbee/SONOFF et d'un backlog d'améliorations priorisées, avec Sawatell crédité et lié. [Guide](docs/partners/shelly_ht_g3/README.fr.md) · [Plan de banc](docs/partners/sawatell/BENCH_PLAN.fr.md) · [Backlog](docs/partners/shelly_ht_g3/IMPROVEMENTS.fr.md)
+- `2026-12-11 13:50` **Chemins des images du README vérifiés :** `python -m dev.check_docs` lit maintenant chaque `<img src>` et chaque `srcset` de `README.md` et `README.fr.md`, donc une image renommée ou absente fait échouer le contrôle ; les badges distants sont ignorés. [Contrôle](dev/check_docs.py)
 - `2026-12-11 12:52` **Images du README vérifiées par empreinte :** les quatre captures encadrées du README se reconstruisent à l'octet près depuis leurs sources versionnées, et `python dev/build_readme_frames.py --check` le prouve. Les six clips filmés au téléphone et les deux affiches n'ont pas de générateur ; le nouveau `dev/check_readme_media.py` verrouille leur SHA-256. [Générateur](dev/build_readme_frames.py) · [Contrôle](dev/check_readme_media.py)
-- `2026-12-11 01:22` **Capture de l'éditeur reproductible :** le dialogue « Ajouter un bouton » du README vient maintenant de `dev/capture_readme_editor.py`, qui lance la démo, passe en thème clair, sélectionne l'aspirateur robot et régénère le cadre ; toute la section Type and look reste visible. [Script](dev/capture_readme_editor.py)
-- `2026-12-11 01:21` **Racine du dépôt allégée :** les documents communautaires passent dans `.github/`, la feuille de route et les notices tierces dans `docs/`, et les dépendances sont regroupées dans `pyproject.toml`.
 
 <!-- whatsnew:end -->
 
