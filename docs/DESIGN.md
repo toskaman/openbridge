@@ -75,7 +75,8 @@ README clips use one frame: 600 × 1066, background `#0b1020`, image inside 552 
 soft shadow. Regenerate them with:
 
 ```sh
-python dev/build_readme_frames.py
+python dev/build_readme_frames.py    # rebuild every frame
+python dev/capture_readme_editor.py  # recapture the Add a button dialog, then rebuild its frame
 ```
 
 ## Changing the styles
