@@ -3,16 +3,17 @@
 
 # 4. Garder le Companion à jour
 
-Les nouvelles fonctionnalités d’OpenBridge ont souvent besoin de la nouvelle application Companion. Le PC vous prévient quand un écran
-est en retard et installe la mise à jour pour vous.
+Les nouvelles fonctionnalités d’OpenBridge ont souvent besoin de la nouvelle application Companion. OpenBridge garde tout seul chaque Companion appairé à jour.
 
-1. Connectez le téléphone au PC (USB ou débogage Wi-Fi) et appuyez sur **Devices > Discover**.
-2. Sur **Home**, **Update the Companion to 0.16.0** apparaît quand un écran utilise une version plus ancienne. Dans **Custom
-   controls**, le même écran affiche **Companion 0.16.0 is ready** avec **Update now**.
-3. Appuyez sur **Update now**, confirmez. L’application est installée par USB (`adb install -r`) et redémarre une fois.
+1. Connectez le téléphone au PC (USB ou débogage Wi-Fi). Le serveur vérifie chaque minute ; **Devices > Discover** n’est
+   utile que si vous voulez voir l’appareil tout de suite.
+2. Quand un écran utilise une version plus ancienne et qu’il est branché, le PC installe l’APK signé automatiquement
+   par USB (`adb install -r`). L’application redémarre une fois.
+3. **Controls** garde **Update now** pour une reprise manuelle.
 
-L’appairage et vos écrans sont conservés. Un Companion antérieur à 0.16 n’indique pas sa version : il est affiché comme
-« an older version » et peut être mis à jour de la même façon.
+L’appairage et vos écrans sont conservés. Cette mise à jour de maintenance est la seule installation que le PC lance
+sans nouvelle confirmation. Un Companion antérieur à 0.16 n’indique pas sa version : il est affiché comme « an older
+version » et n’est pas mis à jour automatiquement, car le PC ne peut pas savoir s’il est en retard ; utilisez **Update now**.
 
 Si vous compilez OpenBridge vous-même : `python -m dev.build_companion` construit l’APK et écrit sa version à côté ;
 c’est ce que le PC propose.

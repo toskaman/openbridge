@@ -97,7 +97,7 @@
     'home.pa.h': 'Vous fabriquez des appareils. Nous les faisons fonctionner avec le cœur supporté.',
     'home.pa.p': 'En devenant partenaire, votre produit cesse d’être une île : de nouvelles fonctionnalités sans nouveau firmware, l’interopérabilité avec le cœur supporté, et un banc de test qui ne dort jamais.',
     'home.pa.first': 'Nos partenaires matériel',
-    'home.pa.heltec': 'Heltec Automation nous envoie une carte WiFi LoRa 32 V4 : l’agent ESP32 passe de QEMU au vrai matériel.',
+    'home.pa.heltec': 'La carte <a href="https://heltec.org/project/wifi-lora-32-v4/" rel="noopener">Heltec Automation WiFi LoRa 32 V4</a> est sur le banc : 4 exécutions sur un jour UTC sont vérifiées. Le badge Verified by OpenBridge reste en attente tant qu’un second jour UTC n’a pas de vérification indépendante.',
     'home.why.h': 'Ce qui le rend différent.',
     'home.w1.h': 'L’IA crée, elle ne se contente pas de choisir',
     'home.w1.p': 'La plupart des applis domotiques n’offrent que des intégrations prévues d’avance. OpenBridge compose de nouvelles commandes à partir de ce que vos appareils savent vraiment faire, sur l’écran de votre choix.',

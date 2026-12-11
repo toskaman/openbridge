@@ -13,7 +13,7 @@ Pixel-exact emulator for ActiveLook® / ENGO MicroOLED glasses (304 × 256), bui
 ## Quick start
 
 ```powershell
-cd Z:\Hackatons\OpenBridge\OpenBridge
+cd E:\Hackatons\OpenBridge\OpenBridge
 powershell -NoProfile -ExecutionPolicy Bypass -File dev\launch_hud_studio.ps1      # detached, adb reverse included
 # or, attached to the console:
 python -m src.adapters.hud_studio --model "ENGO 2"

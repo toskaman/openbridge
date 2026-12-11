@@ -10,6 +10,8 @@ Native Android app in Java (companion/android), no third-party libraries, built 
 - Server: TCP 47800, `POST /ob`, 16 KB request cap. Canonical JSON matches Python `json.dumps(sort_keys=True, separators=(',', ':'))`.
 Status: REAL_HARDWARE_VERIFIED on the bench Xiaomi (Android 14): install, pairing, refused scan before owner consent, real BLE scans. Android TV companion: REAL_HARDWARE_VERIFIED (BLE relay over the LAN, 5 advertisers, consumed by Forge; EVIDENCE_LEDGER 27 Oct).
 
+- **Paired Companions stay current.** The server checks every minute; when a paired screen reports an older `version_code`, or an attached phone has an older Companion installed (read over adb), and it is reachable over USB or Wi-Fi debugging, the PC installs the signed APK it built (`adb install -r`), keeping the pairing and the screens. This is the only install the PC starts without a new confirmation. The Controls page keeps **Update now** for a manual retry.
+
 
 ## 0.38.0 (10 December 2026): spoken air quality alerts
 
@@ -45,7 +47,8 @@ Status: REAL_HARDWARE_VERIFIED on the bench Xiaomi (Android 14): install, pairin
   has a newer APK (`python -m dev.build_companion` also writes `openbridge-companion.json` with its version), the
   Controls page shows "Companion 0.16.0 is ready" on that screen with **Update now**: one confirmation, then
   `adb install -r` over USB or Wi-Fi debugging (same install path, retries and guidance as the first install). The
-  pairing and the screens are kept. API: `GET /api/v2/companion/updates`, `POST /api/v2/companion/update
+  server now applies this update by itself when the screen is attached (see the note above). The pairing and
+  the screens are kept. API: `GET /api/v2/companion/updates`, `POST /api/v2/companion/update
   {relay_id, consent: true}`. A Companion older than 0.16 does not report its version: it is shown as "older version".
 - **Result lines in the screen's language** (French or English), from the PC.
 

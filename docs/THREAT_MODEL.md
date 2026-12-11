@@ -30,6 +30,8 @@ The tables below review seven boundaries using STRIDE: Spoofing (S), Tampering (
 
 ### 2. Companion relay over USB, Wi-Fi, and LAN
 
+The one consent exception: a Companion installed on an attached device (paired or not) that is behind is updated to the signed Companion built on this PC without a new prompt; the update keeps the pairing and the app data. Every other install still needs consent.
+
 | Threat (STRIDE letter + plain words) | What protects it today | Residual risk / gap |
 |---|---|---|
 | **S:** LAN attacker impersonates a paired phone, TV, or watch. | On-screen pairing code with 5-attempt limit ([src/server.py](../src/server.py)); CPace PAKE in Companion 0.13.0 ([src/fabric/cpace.py](../src/fabric/cpace.py), [RISK_REGISTER.md](RISK_REGISTER.md)); HMAC-signed messages with expiring nonces; PC polls device and nothing listens on PC for it ([RELAY_SECURITY.md](RELAY_SECURITY.md)). | CPace is required by default: legacy PBKDF2 pairing (offline guessing of a recorded 6-digit code) is refused unless the owner sets `OPENBRIDGE_PAIRING_ALLOW_LEGACY=1` for a Companion too old for CPace ([src/fabric/relay.py](../src/fabric/relay.py)). Relays paired before that change keep their keys. |

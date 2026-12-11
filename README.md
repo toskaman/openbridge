@@ -124,9 +124,9 @@ Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/READ
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
-- `2026-12-11 16:10` **Sawatell bench dossier:** the Shelly H&T Gen3 now has a complete integration guide, a 5-minute USB-power cadence protocol, a Zigbee/SONOFF bench plan and a prioritized improvement backlog, with Sawatell credited and linked. [Guide](docs/partners/shelly_ht_g3/README.md) · [Bench plan](docs/partners/sawatell/BENCH_PLAN.md) · [Backlog](docs/partners/shelly_ht_g3/IMPROVEMENTS.md)
-- `2026-12-11 13:50` **README image paths are checked:** `python -m dev.check_docs` now reads every `<img src>` and every `srcset` in `README.md` and `README.fr.md`, so a renamed or missing picture fails the documentation check; remote badges are skipped. [Checker](dev/check_docs.py)
-- `2026-12-11 12:52` **Hash-checked README images:** the four framed captures in the README rebuild byte for byte from their committed sources, and `python dev/build_readme_frames.py --check` proves it. The six phone clips and two posters have no generator; new `dev/check_readme_media.py` locks their SHA-256. [Builder](dev/build_readme_frames.py) · [Checker](dev/check_readme_media.py)
+- `2026-12-11 18:32` **CrowPanel hub `ok` follows health:** `/crowpanel/hub` now returns `ok = health.ok`, so it is false for `NO_PANEL` and `NO_LISTENER` and true when the panel is ready; a unit test checks both values agree in all three states. [Test](tests/runtime/test_crowpanel_bridge.py) · [API](docs/api/HTTP.md)
+- `2026-12-11 18:30` **Heltec status and evidence figures are current:** the site source now says the WiFi LoRa 32 V4 is on the test bench with 4 verified runs on one UTC day; the Verified by OpenBridge badge stays pending until a second UTC day has an independent check. The known limitations and changelog use the current 56 verified entries (46 real hardware, 7 virtual machines, 3 official emulators). No new hardware run. [Partner](docs/partners/HELTEC.md) · [Limits](docs/KNOWN_LIMITATIONS.md)
+- `2026-12-11 18:07` **CrowPanel has one health object:** `/api/v2/crowpanel/status` and `/crowpanel/hub` now share `health` with `crowpanel_ip`, the last scan, `NO_PANEL` reason and listener state; a no-panel push returns 409 `NO_PANEL`. A second process cannot bind the bridge port. [Test](tests/runtime/test_crowpanel_bridge.py) · [Guide](docs/partners/ELECROW.md)
 
 <!-- whatsnew:end -->
 
@@ -212,11 +212,11 @@ More detail: [why OpenBridge, and what is already built](docs/WHY_OPENBRIDGE.md)
 | Windows XP, Windows 7, Linux | Small agent | virtual machines |
 | ESP32, Pixel 6, PICO OS 6 | Native agent and companion app | official emulators |
 | Elecrow CrowPanel Advance 4.3 | Touch control panel, live hub actions (2 Day-1 runs verified; 2nd-day badge run + ESP32-H2 pending) | the real device ([evidence](docs/evidence/elecrow-crowpanel-43-04dec.md)) |
-| [Heltec WiFi LoRa 32 V4](https://heltec.org/project/wifi-lora-32-v4/) (V4R8) | 868 MHz LoRa (`SX1262` + `KCT8103L` FEM) + Meshtastic EU868 LongFast preset over USB (`COM13`) & Wi-Fi STA TCP `v5 sealed` (Day 1 of >=2 UTC days verified; 2nd 868 MHz node OTA RX pending) | the real device ([partner](docs/partners/HELTEC.md) · [tutorial](docs/tutorials/07-heltec-wifi-lora-v4.md)) |
+| [Heltec WiFi LoRa 32 V4](https://heltec.org/project/wifi-lora-32-v4/) (V4R8) | 868 MHz LoRa (`SX1262` + `KCT8103L` FEM) + Meshtastic EU868 LongFast preset over USB (`COM13`) & Wi-Fi STA TCP `v5 sealed` (4 runs on Day 1 UTC verified; the 11 Dec second-day session is not badge-qualifying — no independent oracle; badge pending) | the real device ([partner](docs/partners/HELTEC.md) · [tutorial](docs/tutorials/07-heltec-wifi-lora-v4.md) · [second-day evidence](docs/evidence/heltec-v4r8-wifi-11dec.md)) |
 | AirGradient ONE (I-9PSL) | Air quality readings for alerts and automations, over its local API | integration in progress |
 | ChinaPC W6 with a Zigbee kit | Home Assistant host with a door sensor and a smart plug | hardware on its way |
 
-Each result has a record in the [evidence registry](docs/DEVICE_EVIDENCE.json). The registry currently holds **49 verified entries**: **39 on real hardware**, **7 in full guest-OS virtual machines**, and **3 on official platform emulators**. Emulator runs are marked as such and are not counted as hardware proof. Also see the [known limitations](docs/KNOWN_LIMITATIONS.md).
+Each result has a record in the [evidence registry](docs/DEVICE_EVIDENCE.json). The registry currently holds **56 verified entries**: **46 on real hardware**, **7 in full guest-OS virtual machines**, and **3 on official platform emulators**. Emulator runs are marked as such and are not counted as hardware proof. Also see the [known limitations](docs/KNOWN_LIMITATIONS.md).
 
 ## Hardware partners
 

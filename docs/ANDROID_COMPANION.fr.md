@@ -11,6 +11,8 @@ Application Android native en Java (companion/android), sans bibliothèque tierc
 - Serveur : TCP 47800, `POST /ob`, limite de requête de 16 Ko. Le JSON canonique correspond à `json.dumps(sort_keys=True, separators=(',', ':'))` de Python.
 Statut : REAL_HARDWARE_VERIFIED sur le Xiaomi du banc (Android 14) : installation, appairage, scan refusé avant le consentement du propriétaire, vrais scans BLE. Companion Android TV : REAL_HARDWARE_VERIFIED (relais BLE sur le LAN, 5 annonceurs, consommé par Forge ; EVIDENCE_LEDGER 27 Oct).
 
+- **Les Companions appairés restent à jour.** Le serveur vérifie chaque minute ; quand un écran appairé signale un `version_code` plus ancien, ou qu’un téléphone branché a un Companion plus ancien installé (lu par adb), et qu’il est joignable en USB ou en débogage Wi-Fi, le PC installe l’APK signé qu’il a construit (`adb install -r`), en conservant l’appairage et les écrans. C’est la seule installation que le PC lance sans nouvelle confirmation. La page Controls garde **Update now** pour une reprise manuelle.
+
 
 ## 0.38.0 (10 décembre 2026) : alertes de qualité de l'air dites à voix haute
 
@@ -49,7 +51,8 @@ Statut : REAL_HARDWARE_VERIFIED sur le Xiaomi du banc (Android 14) : installatio
   page Controls affiche « Companion 0.16.0 is ready » sur cet écran avec **Update now** : une confirmation, puis
   `adb install -r` par USB ou débogage Wi-Fi (même chemin d’installation, mêmes nouvelles tentatives et mêmes conseils que la première installation). L’
   appairage et les écrans sont conservés. API : `GET /api/v2/companion/updates`, `POST /api/v2/companion/update
-  {relay_id, consent: true}`. Un Companion antérieur à 0.16 ne signale pas sa version : il est affiché comme « older version ».
+  {relay_id, consent: true}`. Désormais, le serveur applique cette mise à jour tout seul quand l’écran est branché
+  (voir la note en haut de page). Un Companion antérieur à 0.16 ne signale pas sa version : il est affiché comme « older version ».
 - **Lignes de résultat dans la langue de l’écran** (français ou anglais), fournies par le PC.
 
 ### Installer, mettre à jour, appairer : les trois voies

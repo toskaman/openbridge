@@ -1,4 +1,4 @@
-"""The bilingual documentation contract: pairs, links, encoding and defaults."""
+"""The bilingual documentation contract: pairs, links, images, encoding and defaults."""
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,6 +9,7 @@ from dev.check_docs import (
     anchors,
     check_all,
     check_default_language,
+    check_html_media,
     check_links,
     check_manifest_coverage,
     check_pairs,
@@ -21,6 +22,51 @@ class Documentation(unittest.TestCase):
 
     def test_links(self):
         self.assertEqual(check_links(), [])
+
+    def test_images(self):
+        self.assertEqual(check_html_media(), [])
+
+    def test_missing_readme_image(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "assets").mkdir()
+            (root / "assets" / "logo.svg").write_text("<svg/>", encoding="utf-8")
+            (root / "README.md").write_text(
+                '<img src="assets/logo.svg" alt="Logo">\n'
+                '<img src="https://img.shields.io/badge/x" alt="Badge">\n'
+                '<picture><source srcset="assets/logo.svg 1x, assets/logo-dark.svg 2x">'
+                '<img src="assets/logo.svg" alt="Logo"></picture>\n',
+                encoding="utf-8",
+            )
+            with mock.patch("dev.check_docs.ROOT", root):
+                errors = check_html_media()
+        self.assertEqual(errors, ["README.md: broken image assets/logo-dark.svg"])
+
+    def test_readme_image_parsing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "assets").mkdir()
+            (root / "assets" / "logo.svg").write_text("<svg/>", encoding="utf-8")
+            (root / "assets" / "logo dark.svg").write_text("<svg/>", encoding="utf-8")
+            (root / "README.md").write_text(
+                '<img alt="a > b" src="assets/gone-header.png">\n'
+                '<img src=assets/gone.png>\n'
+                '<img srcset="https://cdn.example/a,b.png 1x">\n'
+                '<picture><source srcset="assets/logo.svg 1x, assets/logo%20dark.svg 2x">'
+                '<img srcset="data:image/png;base64,AAAA, assets/gone-data.png 2x"></picture>\n'
+                '```html\n<img src="assets/gone-fenced.png">\n```\n',
+                encoding="utf-8",
+            )
+            with mock.patch("dev.check_docs.ROOT", root):
+                errors = check_html_media()
+        self.assertEqual(
+            errors,
+            [
+                "README.md: broken image assets/gone-header.png",
+                "README.md: broken image assets/gone.png",
+                "README.md: broken image assets/gone-data.png",
+            ],
+        )
 
     def test_language_pairs(self):
         self.assertEqual(check_pairs(), [])

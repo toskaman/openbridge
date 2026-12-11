@@ -1,4 +1,4 @@
-"""Documentation quality gate: language pairs, links, encoding and defaults.
+"""Documentation quality gate: language pairs, links, images, encoding and defaults.
 
 Run ``python -m dev.check_docs`` after changing documentation. The same checks
 run in ``tests.unit.test_docs_bilingual``. English is the canonical language;
@@ -10,9 +10,11 @@ import json
 import re
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
+GITHUB = ROOT / ".github"
 MANIFEST = DOCS / "translations.json"
 
 # Historical evidence and generated/archival material keep their original
@@ -33,6 +35,16 @@ EXCLUDED_PARTS = {
 }
 
 LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+# Tags may hold a '>' inside a quoted attribute value, and HTML allows
+# unquoted attribute values, so the tag scan is quote-aware.
+TAG = re.compile(r"<(?:[a-zA-Z][\w:-]*)(?:\"[^\"]*\"|'[^']*'|[^>\"'])*>", re.I)
+TAG_NAME = re.compile(r"<([a-zA-Z][\w:-]*)")
+SRC_ATTR = re.compile(
+    r"(?<![\w:-])src\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'=<>`]+))", re.I
+)
+SRCSET_ATTR = re.compile(
+    r"(?<![\w:-])srcset\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'=<>`]+))", re.I
+)
 FENCE = re.compile(r"^```", re.M)
 HEADING = re.compile(r"^(#{1,6})\s+", re.M)
 MOJIBAKE = ("Ã", "Â", "â€", "�")
@@ -61,6 +73,11 @@ def current_docs() -> list[Path]:
     """Markdown pages whose links are checked in the normal documentation set."""
     paths = [p for p in DOCS.rglob("*.md") if not (set(p.parts) & EXCLUDED_PARTS)]
     paths += [p for p in ROOT.glob("*.md") if p.is_file()]
+    if GITHUB.is_dir():
+        paths += [
+            p for p in GITHUB.glob("*.md")
+            if p.is_file() and p.name != "PULL_REQUEST_TEMPLATE.md"
+        ]
     return sorted(set(paths))
 
 
@@ -106,6 +123,62 @@ def check_links() -> list[str]:
             known = anchor_cache.setdefault(destination, anchors(destination))
             if fragment not in known:
                 errors.append(f"{page.relative_to(ROOT)}: broken anchor {target}")
+    return errors
+
+
+def attribute(match: re.Match[str]) -> str:
+    return next(group for group in match.groups() if group is not None)
+
+
+def srcset_urls(value: str) -> list[str]:
+    """Split a srcset like HTML does: a comma inside a URL stays in the URL."""
+    urls: list[str] = []
+    position = 0
+    while position < len(value):
+        while position < len(value) and (value[position].isspace() or value[position] == ","):
+            position += 1
+        start = position
+        while position < len(value) and not value[position].isspace():
+            position += 1
+        token = value[start:position]
+        url = token.rstrip(",")
+        if url:
+            urls.append(url)
+        if token.endswith(","):
+            continue
+        while position < len(value) and value[position] != ",":
+            position += 1
+    return urls
+
+
+def check_html_media() -> list[str]:
+    """Check local ``<img src>`` and ``srcset`` paths in both root READMEs."""
+    errors: list[str] = []
+    for page in (ROOT / "README.md", ROOT / "README.fr.md"):
+        if not page.exists():
+            continue
+        text = re.sub(r"```.*?```", "", read(page), flags=re.S)
+        sources: list[str] = []
+        for tag in TAG.finditer(text):
+            name = TAG_NAME.match(tag.group(0))
+            if name and name.group(1).lower() == "img":
+                src = SRC_ATTR.search(tag.group(0))
+                if src:
+                    sources.append(attribute(src))
+            sources += [
+                url
+                for match in SRCSET_ATTR.finditer(tag.group(0))
+                for url in srcset_urls(attribute(match))
+            ]
+        for source in sources:
+            target = source.strip().strip("<>")
+            if target.startswith("//") or re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:", target):
+                continue
+            target = unquote(target.split("#", 1)[0].split("?", 1)[0])
+            if not target:
+                continue
+            if not (page.parent / target).resolve().is_file():
+                errors.append(f"{page.relative_to(ROOT)}: broken image {source}")
     return errors
 
 
@@ -192,6 +265,7 @@ def check_default_language() -> list[str]:
 def check_all() -> list[str]:
     return (
         check_links()
+        + check_html_media()
         + check_pairs()
         + check_manifest_coverage()
         + check_default_language()
@@ -205,7 +279,10 @@ def main() -> int:
         for error in errors:
             print(" -", error)
         return 1
-    print(f"Documentation OK: {len(pairs())} English/French pairs, links and defaults checked.")
+    print(
+        f"Documentation OK: {len(pairs())} English/French pairs, links, images "
+        "and defaults checked."
+    )
     return 0
 
 

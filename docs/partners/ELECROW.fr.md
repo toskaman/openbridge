@@ -23,6 +23,44 @@
 
 Comme pour chaque appareil, rien n’est revendiqué avant d’être vérifié sur le matériel réel. Les résultats d’émulateur, s’il y en a, sont étiquetés comme résultats d’émulateur.
 
+## Note de banc : 11 décembre 2026 (aucune nouvelle vérification du panneau)
+
+La CrowPanel a participé à un banc Wi-Fi multi-appareils le 11 décembre 2026, mais aucune session avec le panneau
+n’a été établie. Il s’agit d’une note de banc et d’environnement ; elle ne confirme ni n’infirme les résultats des
+5–6 décembre.
+
+| Contrôle | Observé |
+|---|---|
+| COM7 (CH340) | Présent sur le PC |
+| Jeton CrowPanelBridge | Configuré ; écoute LAN sur 18799 |
+| `crowpanel_ip` | `null` |
+| Hub via l’API de statut 18765 | 2 appareils (Companion + émulateur hors ligne) ; aucune session du panneau |
+| `/crowpanel/hub` sur 18799 | 0 appareil |
+| `/crowpanel/scan` | Délai dépassé après 30 s |
+| `/crowpanel/push_message` | `400` ; aucune IP de panneau connue |
+| IP du panneau | Non confirmée. Un hôte visible en ARP mais ne répondant ni au ping ni en HTTP n’a pas été identifié comme le panneau |
+
+Le reçu complet est dans [la preuve croisée](../evidence/wifi-cross-device-11dec.md). La dernière preuve réelle du
+panneau reste [USB jour 1](../evidence/crowpanel-43-05dec.md),
+[fonctionnalités](../evidence/crowpanel-43-features-05dec.md) et
+[double transport Wi-Fi](../evidence/crowpanel-43-wifi-06dec.md).
+
+### Ce qui faciliterait le prochain banc
+
+1. **Un seul objet de santé.** C’est maintenant implémenté et testé unitairement : `/api/v2/crowpanel/status` et
+   `/crowpanel/hub` exposent le même objet `health` avec `crowpanel_ip`, `last_scan`, `last_scan_at`, `state` et
+   `reason` (`NO_PANEL` quand aucune adresse de panneau n’est connue). Le champ `ok` du hub reflète `health.ok` : false
+   pour `NO_PANEL` ou `NO_LISTENER`, true pour `READY`. Un envoi sans panneau renvoie `409 NO_PANEL` au lieu d’un `400`
+   générique. L’écouteur refuse aussi une deuxième écoute sur son port. Ce n’est pas rejoué sur le panneau physique.
+2. **Une passerelle série prise en charge.** Le chemin USB natif utilise `serial_gateway.py` du dépôt
+   BridgeWindows-v4 ; packager une commande supportée dans OpenBridge, ou épingler la version et le chemin exacts.
+3. **Découverte.** Annoncer le panneau natif en mDNS, ou documenter l’IP statique / la réservation DHCP attendue
+   par `OPENBRIDGE_CROWPANEL_IP`, pour ne pas avoir à deviner l’adresse.
+4. **Un seul écouteur par port.** Deux processus serveur écoutaient sur 18799 pendant le banc et exposaient des
+   comptes de hub différents (2 contre 0). Échouer vite sur un second bind, ou indiquer quel processus possède le port.
+5. **Garder le jeton.** Le contrôle par jeton a fonctionné ; restez obligatoire et affichez la source du jeton dans
+   la console sans imprimer sa valeur.
+
 ## Comment fonctionne le panneau
 
 La CrowPanel exécute l’agent ESP32 d’OpenBridge avec un écran tactile allant jusqu’à 8 tuiles, une liste allant jusqu’à 12 appareils et une boîte de dialogue Approve / Reject, sur une liaison chiffrée avec le PC ([firmware](https://github.com/toskaman/BridgeWindows-v4/tree/main/agents/esp32-ob/crowpanel), [guide d’installation](../tutorials/06-crowpanel-control-panel.fr.md)). Elle prend en charge deux transports : branchement USB (`serial_gateway.py`) ou provisionnement NVS du Wi-Fi une fois via `panel.set_wifi`, pour que le panneau se connecte directement à OpenBridge en TCP LAN lorsqu’il est débranché et alimenté par un chargeur USB. Dans OpenBridge, `src/adapters/crowpanel.py` envoie les tuiles et lit les taps, et `PanelLoop` lie chaque tuile à une fonction Python, afin qu’un tap sur le panneau puisse piloter n’importe quel appareil contrôlé par OpenBridge. Le panneau ne peut qu’afficher des tuiles et signaler des taps : les commandes, les fichiers et les autres méthodes de l’agent sont refusés à la fois par l’adaptateur et par le firmware. `src/adapters/crowpanel_emulator.py` parle le même protocole pour les tests sans la carte.

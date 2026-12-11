@@ -168,6 +168,37 @@ class SiteBuildTests(unittest.TestCase):
         check_social.check()
         check_social.check(ROOT / 'docs' / 'assets' / 'readme' / 'social-preview.png')
 
+    def test_heltec_note_matches_the_pending_badge(self):
+        home = (ROOT / 'site' / 'index.html').read_text(encoding='utf-8')
+        french = (ROOT / 'site' / 'js' / 'i18n.js').read_text(encoding='utf-8')
+        self.assertNotIn('is sending', home)
+        self.assertIn('4 runs on one UTC day', home)
+        self.assertIn('badge is pending', home)
+        self.assertIn('4 exécutions sur un jour UTC', french)
+        self.assertIn('badge Verified by OpenBridge reste en attente', french)
+
+    def test_public_evidence_counts_match_the_registry(self):
+        counts = evidence_facts.load()
+        total, real, vms, emulators = counts['total'], counts['real'], counts['vm'], counts['emulators']
+        english = {
+            'README.md': (ROOT / 'README.md').read_text(encoding='utf-8'),
+            'docs/KNOWN_LIMITATIONS.md': (ROOT / 'docs' / 'KNOWN_LIMITATIONS.md').read_text(encoding='utf-8'),
+            'CHANGELOG.md': (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8'),
+        }
+        french = {
+            'README.fr.md': (ROOT / 'README.fr.md').read_text(encoding='utf-8'),
+            'docs/KNOWN_LIMITATIONS.fr.md': (ROOT / 'docs' / 'KNOWN_LIMITATIONS.fr.md').read_text(encoding='utf-8'),
+            'CHANGELOG.fr.md': (ROOT / 'CHANGELOG.fr.md').read_text(encoding='utf-8'),
+        }
+        for name, text in english.items():
+            self.assertIn('%d verified entries' % total, text, name)
+        for name, text in french.items():
+            self.assertIn('%d entrées vérifiées' % total, text, name)
+        for name, text in list(english.items()) + list(french.items()):
+            for stale in ('49/39', '49 verified entries', '39 real hardware', '49 rows',
+                          '49 entrées vérifiées', '49 lignes'):
+                self.assertNotIn(stale, text, name)
+
     def test_support_status_is_explicit_and_broad_claims_are_gone(self):
         home = (ROOT / 'site' / 'index.html').read_text(encoding='utf-8')
         french = (ROOT / 'site' / 'js' / 'i18n.js').read_text(encoding='utf-8')

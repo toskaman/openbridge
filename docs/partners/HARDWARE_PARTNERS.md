@@ -31,7 +31,7 @@
 
 - 🔧 **Real-hardware ESP32-S3R8 integration:** running over **USB** and **Wi-Fi STA (`v5 sealed`)**, moving OpenBridge's ESP32 agent from QEMU onto physical hardware ([tutorial](../tutorials/07-heltec-wifi-lora-v4.md)).
 - 📶 **Sub-GHz LoRa RF (`SX1262` + `KCT8103L` FEM):** configured for **EU868 (868 MHz)** with the **Meshtastic EU868 LongFast** RF preset.
-- ✅ **Verification status:** **Day 1 verified** on real hardware ([evidence](../evidence/heltec-v4r8-09dec.md), [technical feedback](heltec/TECHNICAL_FEEDBACK.md)); **Day 2 UTC pending** for the green badge.
+- ✅ **Verification status:** **4 runs on Day 1 verified** on real hardware ([evidence](../evidence/heltec-v4r8-09dec.md), [technical feedback](heltec/TECHNICAL_FEEDBACK.md)); the **11 Dec second-day session is not badge-qualifying** (same-channel Wi-Fi read-back, no independent observation); **badge pending** ([second-day evidence](../evidence/heltec-v4r8-wifi-11dec.md)).
 
 <p align="center">
   <a href="https://heltec.cn/"><img src="https://img.shields.io/badge/Discover_Heltec-heltec.cn-0b5fa5?style=for-the-badge" alt="Discover Heltec Automation"></a>
@@ -162,7 +162,7 @@ If you build or sell connected devices (smart-home products, robot vacuums, TVs 
 
 **ENGO** (Grenoble) a rejoint le projet comme **partenaire matériel** : ses lunettes à affichage tête haute, basées sur la plateforme ActiveLook de Microoled, affichent désormais l'état de vos appareils et les réponses de l'Oracle directement dans votre champ de vision (testé sur une vraie paire ENGO 3, via le Bluetooth du téléphone).
 
-**[Heltec Automation](https://heltec.cn/)** a aussi rejoint le projet comme **partenaire matériel** : Heltec a fourni une carte de développement **Heltec WiFi LoRa 32 V4R8** (`ESP32-S3R8` + `SX1262` + `KCT8103L` FEM, Wi-Fi, Bluetooth LE, écran OLED), intégrée sur matériel réel en USB et Wi-Fi STA (`v5 sealed`) avec la radio EU868 868 MHz et le préréglage RF Meshtastic EU868 LongFast — Jour 1 vérifié, Jour 2 UTC en attente pour le badge vert ([page partenaire](HELTEC.md), [tutoriel](../tutorials/07-heltec-wifi-lora-v4.md), [rapport de preuve](../evidence/heltec-v4r8-09dec.md), [retour technique](heltec/TECHNICAL_FEEDBACK.md)). Merci Heltec !
+**[Heltec Automation](https://heltec.cn/)** a aussi rejoint le projet comme **partenaire matériel** : Heltec a fourni une carte de développement **Heltec WiFi LoRa 32 V4R8** (`ESP32-S3R8` + `SX1262` + `KCT8103L` FEM, Wi-Fi, Bluetooth LE, écran OLED), intégrée sur matériel réel en USB et Wi-Fi STA (`v5 sealed`) avec la radio EU868 868 MHz et le préréglage RF Meshtastic EU868 LongFast — Jour 1 vérifié ; la session du 11 déc. sur un 2e jour UTC n’est pas qualifiante (oracle Wi-Fi de même canal, aucune observation indépendante) ; badge en attente ([page partenaire](HELTEC.md), [tutoriel](../tutorials/07-heltec-wifi-lora-v4.md), [rapport de preuve](../evidence/heltec-v4r8-09dec.md), [retour technique](heltec/TECHNICAL_FEEDBACK.md)). Merci Heltec !
 
 **Vous fabriquez ou distribuez des appareils connectés ?** Rejoignez ENGO. Je cherche des partenaires pour du **matériel à conserver** (don ou prêt permanent, jamais de prêt limité dans le temps, pour que les tests et benchmarks tournent à chaque version) et un accès à vos **API / SDK**. En échange : une **intégration native** dans OpenBridge, des **scripts dédiés**, de **nouvelles fonctionnalités**, des **centaines voire milliers de tests et benchmarks sur le matériel réel**, un **rapport de compatibilité public et vérifié**, et un retour technique détaillé sur votre API.
 

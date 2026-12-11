@@ -17,10 +17,11 @@ Seul 127.0.0.1 avec le port configuré est un Host accepté. Les ressources stat
 - GET /api/fabric · POST /api/fabric-discover {device_id:'fabric', providers?} (single-flight)
 - GET /api/freebox-authorization · POST /api/freebox-authorize {device_id:'freebox-local'}
 - POST /api/tv-adb-connect {device_id:<device key>} (une connexion vers l’IPv4 privée de cette TV:5555)
-- POST /api/companion-install {device_id:<adb handle>} · GET /api/companion-install
+- POST /api/companion-install {device_id:<série ADB | clé du graphe | handle ADB>} · GET /api/companion-install. La cible est résolue vers le handle ADB attaché ; une cible inconnue renvoie 404 et une clé du graphe non attachée renvoie 409, sans guide de débogage USB.
 - POST /api/relay-pair-start / relay-pair-confirm {code} / relay-scan {relay_id, seconds}
 - POST /api/fabric-advise {device_id:'fabric', goal}
 - GET /api/session-changes · POST /api/session-restore {device_id:'session', restore:[ids]}
+- GET /api/v2/crowpanel/status renvoie un seul objet `health` avec `crowpanel_ip`, le dernier scan (`last_scan` et `last_scan_at`), `state` et `reason` (`NO_PANEL` quand aucune adresse de panneau n’est connue). `/crowpanel/hub` intègre le même objet et son champ `ok` de premier niveau reflète `health.ok` : false pour `NO_PANEL` ou `NO_LISTENER`, true pour `READY`. POST /crowpanel/push_message renvoie 409 `NO_PANEL` quand ni le bridge ni la requête ne nomment un panneau.
 Toutes les routes POST exigent un Host, une Origin et le jeton CSRF propre au processus exacts.
 
 ## Runtime v2 (contrat v1) — loopback uniquement

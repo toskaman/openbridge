@@ -28,7 +28,7 @@ Ce qui rend OpenBridge facile à démarrer et agréable à utiliser au quotidien
 |---|---|---|
 | 📱 | **Écrans personnalisés sur le Companion** (onglets, sections, interrupteurs, curseurs, thème) et **modification depuis le téléphone** | 🟢 livré, exécution sur téléphone réel ([preuves](evidence/companion-layout-v3-28nov.md)) |
 | 💬 | **Messages clairs dans la langue de l’écran** (FR/EN) au lieu de codes de route ; appareils inactifs revérifiés au lieu d’être refusés | 🟢 livré |
-| ⬆️ | **Mises à jour du Companion depuis le PC** (version signalée, `adb install -r` en un clic) | 🟢 livré |
+| ⬆️ | **Mises à jour du Companion depuis le PC** (version signalée, `adb install -r` automatique quand l’appareil est branché) | 🟢 livré |
 | 🔎 | **Sonde automatique en lecture seule après la découverte** (plage de volume, applications, écran) : les fonctionnalités sont prêtes sans étape manuelle | 🟢 livré |
 | 📚 | **Tutoriels par tâche** avec de vraies captures ([docs/tutorials](tutorials/README.fr.md)) | 🟢 quatre premiers |
 | 🧪 | **Banc matériel nocturne** : installer l’APK, appliquer un écran, appuyer, prendre une capture, comparer, sur un vrai téléphone via le pont Windows | 🟡 script livré, planification ensuite |

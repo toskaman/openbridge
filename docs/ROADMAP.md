@@ -27,7 +27,7 @@ What makes OpenBridge easy to start and pleasant to live with. Tracked as GitHub
 |---|---|---|
 | 📱 | **Custom screens on the Companion** (tabs, sections, switches, sliders, theme) and **editing them on the phone** | 🟢 shipped, real phone run ([evidence](evidence/companion-layout-v3-28nov.md)) |
 | 💬 | **Plain messages in the screen's language** (FR/EN) instead of route codes; idle devices re-checked instead of refused | 🟢 shipped |
-| ⬆️ | **Companion updates from the PC** (version reported, one-click `adb install -r`) | 🟢 shipped |
+| ⬆️ | **Companion updates from the PC** (version reported, automatic `adb install -r` when attached) | 🟢 shipped |
 | 🔎 | **Automatic read-only probe after discovery** (volume range, apps, screen): features are ready without a manual step | 🟢 shipped |
 | 📚 | **Task tutorials** with real screenshots ([docs/tutorials](tutorials/README.md)) | 🟢 first four |
 | 🧪 | **Nightly hardware bench**: install the APK, apply a screen, press, screenshot, compare, on a real phone through the Windows bridge | 🟡 script shipped, schedule next |

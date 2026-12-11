@@ -1,0 +1,14 @@
+# Redacted from /tmp/heltec_ob.log (LAN addresses replaced)
+Listening on <lan-host>:9876 (v5 sealed required)...
+CONNECTED: {'channel': 'sealed', 'hello': {'version': '4.0.0', 'arch': 'xtensa-e', 'agent_id': 'HELTEC-V4R8', 'channel': 'sealed'}}
+PING: {'n': 10, 'p50_ms': 5.54, 'max_ms': 22.19, 'uptime_ms': 232}
+DIAG: {'hostname': 'HELTEC-V4R8', 'version': '4.0.0', 'architecture': 'xtensa-esp32', 'cpu_cores': 2, 'ram_total_bytes': 327680, 'ram_avail_bytes': 200000}
+INFO: {'board': 'heltec_wifi_lora_32_v4_r8', 'chip': 'esp32s3', 'psram': '8MB_OPI', 'flash': '16MB', 'fw': 'ob-heltec-0.1', 'transport': 'wifi', 'v5_selftest': 0, 'sx1262_ok': True, 'fem_chip': 'KCT8103L', 'led': False, 'vbat_mv': 3660, 'uptime_ms': 2512924, 'wifi_configured': True, 'wifi_sta': True, 'wifi_ready': True, 'wifi_ip': '<board-ip>', 'features': ['lora868', 'oled', 'led', 'wifi', 'sealed_v5']}
+LORA_STATUS: {'ok': True, 'sx1262_ok': True, 'fem_chip': 'KCT8103L', 'freq_hz': 868000000, 'sf': 9, 'bw_khz': 125, 'cr': 5, 'sx_power_dbm': 10, 'sync_mode': 'private', 'sync_word_hex': '0x1424', 'preamble_len': 8, 'tx_count': 0, 'rx_count': 0, 'crc_err_count': 0, 'last_rssi_dbm': 0, 'last_snr_x4': 0, 'rx_pending': 0, 'device_errors': 0, 'chip_status': 82}
+LED_ON: {'setting': 'led', 'before': 'off', 'after': 'on', 'verified': True, 'reversible': True}
+LED_UNDO: {'setting': 'led', 'restored': 'off', 'exact': True}
+OLED: {'ok': True}
+LORA_SF10: {'setting': 'sf', 'before': 9, 'after': 10, 'verified': True, 'reversible': True}
+LORA_SF_UNDO: {'setting': 'sf', 'restored': 9, 'exact': True}
+LORA_POLL: []
+DISALLOWED_REFUSED: BridgeUnavailable method not allowed: exec.run

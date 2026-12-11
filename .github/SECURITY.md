@@ -68,6 +68,9 @@ attested).
 ## Security design, in short
 
 - **Consent first:** privileged actions need the owner's explicit approval, and every grant can be revoked.
+- **Companion maintenance exception:** a Companion installed on an attached device (paired or not) whose version is
+  older, reported by its relay or read over adb, is updated by the PC without a new prompt. It installs the signed
+  APK built on this PC and keeps the pairing and app data. Every other installation still needs consent.
 - **Verified outcomes:** the device is read back after each action; unconfirmed results are labelled *unverified*.
 - **Signed relay messages:** pairing uses an on-device code; messages are sealed (AEAD), expire, and are protected
   against replay.

@@ -24,6 +24,43 @@ open hardware for makers and product teams, including the CrowPanel range of ESP
 As for every device, nothing is claimed before it is verified on the real hardware. Emulator results, if
 any, are labelled as emulator results.
 
+## Bench note: 11 December 2026 (no new panel verification)
+
+The CrowPanel was part of a multi-vendor Wi-Fi bench on 11 December 2026, but no panel session was established.
+This is a bench and environment note; it neither confirms nor invalidates the 5–6 December results.
+
+| Check | Observed |
+|---|---|
+| COM7 (CH340) | Present on the PC |
+| CrowPanelBridge token | Configured; LAN listener on 18799 |
+| `crowpanel_ip` | `null` |
+| Hub from the 18765 status API | 2 devices (Companion + offline emulator); no panel session |
+| `/crowpanel/hub` on 18799 | 0 devices |
+| `/crowpanel/scan` | Timed out after 30 s |
+| `/crowpanel/push_message` | `400`; no panel IP was known |
+| Panel IP | Not confirmed. An ARP host that did not answer ping or HTTP was not identified as the panel |
+
+The complete receipt is in [the cross-device evidence](../evidence/wifi-cross-device-11dec.md). The last real panel
+evidence remains [USB day 1](../evidence/crowpanel-43-05dec.md),
+[features](../evidence/crowpanel-43-features-05dec.md) and
+[Wi-Fi dual transport](../evidence/crowpanel-43-wifi-06dec.md).
+
+### What would make the next bench easier
+
+1. **One health object.** This is now implemented and unit-tested: `/api/v2/crowpanel/status` and `/crowpanel/hub`
+   expose the same `health` object with `crowpanel_ip`, `last_scan`, `last_scan_at`, `state` and `reason`
+   (`NO_PANEL` when no panel address is known). The hub's top-level `ok` mirrors `health.ok`: false for `NO_PANEL`
+   or `NO_LISTENER`, true for `READY`. A no-panel push returns `409 NO_PANEL` instead of a generic `400`.
+   The listener also refuses a second bind on its port. It was not re-run on the physical panel.
+2. **A supported serial gateway.** The native USB path uses `serial_gateway.py` from the BridgeWindows-v4
+   repository; package a supported command in OpenBridge, or pin the exact external version and path.
+3. **Discovery.** Advertise the native panel over mDNS, or document the static IP / DHCP reservation expected by
+   `OPENBRIDGE_CROWPANEL_IP`, so an operator does not have to infer the address.
+4. **One listener per port.** Two server processes were listening on 18799 during the bench and exposed different
+   hub counts (2 vs 0). Fail fast on a second bind, or expose which process owns the port.
+5. **Keep the token path.** The token gate worked as intended; keep it mandatory and show the token source in the
+   console without printing the value.
+
 ## How the panel works
 
 The CrowPanel runs the OpenBridge ESP32 agent with a touch screen of up to 8 tiles, a list of up to 12 devices and

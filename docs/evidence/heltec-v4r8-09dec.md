@@ -64,4 +64,8 @@ Two physical Heltec WiFi LoRa 32 V4R8 boards communicated directly over the air 
 
 ## Pending & Notes
 
-- **Day 2 UTC real-hardware run (ONLY pending requirement for green badge):** Per [VERIFIED.md](../partners/VERIFIED.md), the `Verified by OpenBridge` badge requires at least 3 `VERIFIED` real-hardware runs across at least 2 distinct UTC days. With Runs A, B, C, and D all verified on Day 1 (`2026-12-09`, 1 UTC day), **only a Day 2 distinct-UTC-day run remains pending** before displaying the green badge.
+- **Second UTC-day session:** A sealed Wi-Fi control-plane session was recorded on `2026-12-11` in
+  [heltec-v4r8-wifi-11dec.md](heltec-v4r8-wifi-11dec.md). It is a second UTC date, but it is **not badge-qualifying**:
+  its oracle is the same OpenBridge Wi-Fi read-back, with no independent observation. The registry keeps it
+  `UNVERIFIED`; `verified_label.py` still sees 4 qualifying runs on 1 UTC day. No LoRa TX was made; that is not the
+  blocker. See [HELTEC.md](../partners/HELTEC.md).

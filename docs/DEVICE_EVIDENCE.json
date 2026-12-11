@@ -1686,6 +1686,40 @@
   "test_utc": "2026-12-09T14:15:00Z"
  },
  {
+  "commit_sha": "94791f3122db86d085e4bf1addee9372e2e3ead1",
+  "device_alias": "Heltec WiFi LoRa 32 V4R8 (ESP32-S3 + SX1262 LoRa 868 MHz + KCT8103L FEM)",
+  "environment": "REAL_HARDWARE",
+  "evidence": [
+   "docs/evidence/heltec-v4r8-wifi-11dec.md",
+   "docs/partners/HELTEC.md"
+  ],
+  "firmware": "ob-heltec-0.1 (ESP-IDF 5.5.6, v5 sealed)",
+  "independent_oracle": "NONE: the same PC-side OpenBridge Wi-Fi listener and the board's own read-back; no independent observation (no photo, serial console, second node, RF receipt or power meter)",
+  "integration": "PROTOCOL_ENDPOINT",
+  "limitations": [
+   "Not badge-qualifying: the 2026-12-11 session is a second UTC date but has no independent oracle, so it is not counted as Day 2 under VERIFIED.md",
+   "No LoRa RF transmission in this run; RF TX coverage comes from the 2026-12-09 runs",
+   "Single board; dual-node OTA and official Meshtastic interop were not repeated",
+   "commit_sha is the branch base HEAD prior to committing this evidence",
+   "n=1 board"
+  ],
+  "operations": [
+   "Wi-Fi STA TCP v5 sealed session on LAN port 9876, no serial gateway, sys.ping n=10 p50=5.54 ms max=22.19 ms",
+   "sys.diag and heltec.info read ESP32-S3, 2 cores, 327680 B RAM, fw ob-heltec-0.1, flash 16 MB, PSRAM 8 MB OPI, vbat 3660 mV",
+   "Onboard LED off -> on verified with reversible true, then Undo restored off with exact true",
+   "LoRa spreading factor 9 -> 10 verified, then Undo restored 9 with exact true",
+   "SSD1306 OLED text update returned ok true",
+   "lora.status read back 868.000 MHz, SF9, BW125, CR5, 10 dBm, private sync, tx_count 0, device_errors 0",
+   "exec.run refused before the wire with BridgeUnavailable",
+   "lora.poll returned an empty queue"
+  ],
+  "platform": "ESP32-S3 + SX1262 LoRa 868 MHz + KCT8103L FEM over Wi-Fi STA TCP (no USB data; 5 V power only)",
+  "public_device_id": "heltec-v4r8-01",
+  "status": "UNVERIFIED",
+  "test_id": "heltec-v4r8-wifi-11dec",
+  "test_utc": "2026-12-11T16:04:01Z"
+ },
+ {
   "commit_sha": "471d40bad90c765ab857f0e5efc77212a460a0fd",
   "device_alias": "AirGradient ONE Indoor Monitor I-9PSL-DE (Kit)",
   "environment": "REAL_HARDWARE",

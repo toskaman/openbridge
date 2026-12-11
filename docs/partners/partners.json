@@ -58,7 +58,7 @@
      "id": "heltec-v4-real-hardware-evidence",
      "what": "Real-hardware evidence for Heltec WiFi LoRa 32 V4R8 (USB COM13 + Wi-Fi STA TCP v5 sealed, 868 MHz TX, Meshtastic EU868 LongFast, LED/SF Undo)",
      "file": "docs/evidence/heltec-v4r8-09dec.md",
-     "status": "in progress: Day 1 of >=2 distinct UTC days completed (2026-12-09); Day 2 UTC run and 2nd 868 MHz node OTA RX / mesh tests pending"
+     "status": "in progress: 4 qualifying runs on 2026-12-09 (1 UTC day); the 2026-12-11 second-day session is not badge-qualifying (no independent oracle); green badge pending"
     }
    ]
   },
