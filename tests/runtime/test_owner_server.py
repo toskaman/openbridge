@@ -30,6 +30,37 @@ class OwnerServer(unittest.TestCase):
         self.assertIn('paired Companion', line)
         self.assertNotIn('read-only', line)
 
+    def test_banner_names_the_local_model_only_when_it_is_ready(self):
+        S, srv = self.owner()
+        srv.model_broker = mock.Mock()
+        srv.model_broker.ready.return_value = True
+        self.assertIn('local model on', S.banner(srv))
+        srv.model_broker.ready.return_value = False
+        line = S.banner(srv)
+        self.assertNotIn('local model on', line)
+        self.assertIn('local model configured; not ready (fallback active)', line)
+
+    def test_serve_can_use_the_pinned_local_model(self):
+        from src import cli
+        parser = cli.build_parser()
+        self.assertIsNone(cli._serve_model_broker(parser.parse_args(['serve'])))
+        args = parser.parse_args(['serve', '--local-meta'])
+        self.assertTrue(args.local_meta)
+        with mock.patch('src.server.LocalMetaBroker') as broker_cls, \
+                mock.patch('src.ai.registry.require') as require:
+            broker = cli._serve_model_broker(args)
+        self.assertIs(broker, broker_cls.return_value)
+        require.assert_called_once_with(broker_cls.return_value.model_id,
+                                        broker_cls.return_value.endpoint)
+
+    def test_owner_server_keeps_the_local_broker(self):
+        from src import server as S
+        broker = mock.Mock()
+        with mock.patch.dict(os.environ, {'LOCALAPPDATA': tempfile.mkdtemp()}):
+            srv = S.owner_server(0, broker=broker)
+        self.addCleanup(srv.server_close)
+        self.assertIs(srv.model_broker, broker)
+
     def test_presence_is_reproved_only_for_an_attached_device(self):
         S, srv = self.owner()
         reg = Registry()

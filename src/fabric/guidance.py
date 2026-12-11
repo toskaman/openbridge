@@ -117,7 +117,8 @@ def guide(issue, manufacturer=None, sdk=None, television=False, tried=()):
 
 
 INSTALL_ERRORS = {'INSTALL_FAILED_USER_RESTRICTED': 'companion_install_blocked', 'INSTALL_FAILED_VERIFICATION_FAILURE': 'companion_install_blocked',
-                  'INSTALL_FAILED_OLDER_SDK': None, 'INSTALL_FAILED_INSUFFICIENT_STORAGE': None, 'INSTALL_FAILED_UPDATE_INCOMPATIBLE': None}
+                  'INSTALL_FAILED_OLDER_SDK': None, 'INSTALL_FAILED_INSUFFICIENT_STORAGE': None, 'INSTALL_FAILED_UPDATE_INCOMPATIBLE': None,
+                  'device unauthorized': 'usb_authorization_pending'}
 
 
 def classify_install(output):

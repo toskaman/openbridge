@@ -38,6 +38,14 @@ class ThresholdTests(unittest.TestCase):
         self.assertEqual(airquality.overall_state(alerts), 'danger')
         self.assertEqual(airquality.overall_state([]), 'ok')
 
+    def test_state_for_metrics_matches_the_thresholds(self):
+        self.assertEqual(airquality.state_for_metrics({'pm02': 5, 'rco2': 600}), 'ok')
+        self.assertEqual(airquality.state_for_metrics({'rco2': 1600}), 'warning')
+        self.assertEqual(airquality.state_for_metrics({'rco2': 1900}), 'danger')
+        self.assertEqual(airquality.state_for_metrics({'pm02': 800}), 'warning')
+        self.assertEqual(airquality.state_for_metrics({}), 'unknown')
+        self.assertEqual(airquality.state_for_metrics({'pm02': None, 'rco2': True}), 'unknown')
+
     def test_missing_or_invalid_measurements_never_alert(self):
         self.assertEqual(airquality.evaluate({})[0], [])
         self.assertEqual(airquality.evaluate({'pm02': None, 'rco2': 'high'})[0], [])

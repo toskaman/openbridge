@@ -256,6 +256,81 @@ class TestCrowPanelBridge(unittest.TestCase):
         status, _, _ = self._request("GET", "/crowpanel/hub", headers={"X-OpenBridge-Token": self.TOKEN})
         self.assertEqual(status, 200)
 
+    def test_health_single_object_no_panel_and_push_no_panel(self) -> None:
+        from src.runtime import api_v2
+
+        health = self.bridge.health()
+        self.assertEqual(health["state"], "NO_PANEL")
+        self.assertEqual(health["reason"], "NO_PANEL")
+        self.assertIsNone(health["crowpanel_ip"])
+        self.assertIsNone(health["last_scan"]["at"])
+
+        status, _, hub = self._request(
+            "GET", "/crowpanel/hub", headers={"X-OpenBridge-Token": self.TOKEN}
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(hub["health"], health)
+
+        self.ctx.crowpanel_bridge = self.bridge
+        st, api = api_v2.get(self.ctx, "/api/v2/crowpanel/status", {})
+        self.assertEqual(st, 200)
+        self.assertEqual(api["health"], health)
+        self.assertIsNone(api["crowpanel_ip"])
+
+        with patch.object(crowpanel_bridge, "push_message_to_crowpanel") as push:
+            code, _, payload = self._request(
+                "POST",
+                "/crowpanel/push_message",
+                headers={"X-OpenBridge-Token": self.TOKEN},
+                body={"message": "hello"},
+            )
+        self.assertEqual(code, 409)
+        self.assertEqual(payload.get("error"), "NO_PANEL")
+        self.assertEqual(payload["health"]["reason"], "NO_PANEL")
+        push.assert_not_called()
+        self.assertEqual(
+            crowpanel_bridge.push_message_to_crowpanel("", "hello").get("error"),
+            "NO_PANEL",
+        )
+
+    def test_hub_ok_matches_health_in_no_panel_ready_and_no_listener(self) -> None:
+        status, _, hub = self._request(
+            "GET", "/crowpanel/hub", headers={"X-OpenBridge-Token": self.TOKEN}
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(hub["health"]["state"], "NO_PANEL")
+        self.assertFalse(hub["ok"])
+        self.assertEqual(hub["ok"], hub["health"]["ok"])
+
+        # _authenticate() calls note_client_ip() before hub_summary(); exercise that path.
+        self.bridge.note_client_ip("192.168.1.50")
+        status, _, hub = self._request(
+            "GET", "/crowpanel/hub", headers={"X-OpenBridge-Token": self.TOKEN}
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(hub["health"]["state"], "READY")
+        self.assertTrue(hub["ok"])
+        self.assertEqual(hub["ok"], hub["health"]["ok"])
+
+        # A configured panel address without a listener must not claim success either.
+        self.bridge.stop()
+        hub = self.bridge.hub_summary()
+        self.assertEqual(hub["health"]["state"], "NO_LISTENER")
+        self.assertFalse(hub["ok"])
+        self.assertEqual(hub["ok"], hub["health"]["ok"])
+
+    def test_health_records_last_scan(self) -> None:
+        self.bridge.crowpanel_ip = "192.168.1.50"
+        with patch.object(self.bridge, "_get_executor", side_effect=RuntimeError("no executor")), \
+                patch.object(self.bridge, "_get_devices", return_value=[]), \
+                patch.object(self.ctx, "fabric_adapters", side_effect=RuntimeError("no adapters")):
+            self.bridge.handle_scan()
+        health = self.bridge.health()
+        self.assertEqual(health["state"], "READY")
+        self.assertIsNotNone(health["last_scan"]["at"])
+        self.assertFalse(health["last_scan"]["ok"])
+        self.assertTrue(health["last_scan"]["message"].startswith("Scan err"))
+
     def test_hub_payload_size_devices_and_packs(self) -> None:
         status, raw, payload = self._request(
             "GET",
@@ -360,51 +435,15 @@ class TestCrowPanelBridge(unittest.TestCase):
             mock_srv.server_close()
             mock_thread.join(timeout=2)
 
-    def test_read_and_probe_crowpanel_h2_lan_guard_and_loopback(self) -> None:
+    def test_h2_read_and_probe_reject_non_lan_targets(self) -> None:
         for forbidden_host in ("", "example.com", "169.254.169.254", "127.0.0.1"):
-            res_read = crowpanel_bridge.read_crowpanel_h2(forbidden_host)
-            self.assertFalse(res_read.get("ok"))
-            self.assertEqual(res_read.get("error"), "invalid_lan_target")
+            with self.subTest(host=forbidden_host):
+                for call in (crowpanel_bridge.read_crowpanel_h2, crowpanel_bridge.probe_crowpanel_h2):
+                    res = call(forbidden_host)
+                    self.assertFalse(res.get("ok"))
+                    self.assertEqual(res.get("error"), "invalid_lan_target")
 
-            res_probe = crowpanel_bridge.probe_crowpanel_h2(forbidden_host)
-            self.assertFalse(res_probe.get("ok"))
-            self.assertEqual(res_probe.get("error"), "invalid_lan_target")
-
-        _MockH2ESPHomeHandler.events.clear()
-        _MockH2ESPHomeHandler.online = False
-        _MockH2ESPHomeHandler.firmware = ""
-        _MockH2ESPHomeHandler.press_at = 0.0
-        mock_srv = ThreadingHTTPServer(("127.0.0.1", 0), _MockH2ESPHomeHandler)
-        mock_port = mock_srv.server_address[1]
-        mock_thread = threading.Thread(target=mock_srv.serve_forever, daemon=True)
-        mock_thread.start()
-        try:
-            target = f"127.0.0.1:{mock_port}"
-            before = crowpanel_bridge.read_crowpanel_h2(target, allow_loopback=True)
-            self.assertTrue(before.get("ok"))
-            self.assertFalse(before.get("online"))
-            self.assertEqual(before.get("firmware"), "")
-
-            _MockH2ESPHomeHandler.events.clear()
-            probed = crowpanel_bridge.probe_crowpanel_h2(target, allow_loopback=True)
-            self.assertTrue(probed.get("ok"))
-            self.assertTrue(probed.get("probed"))
-            self.assertTrue(probed.get("online"))
-            self.assertEqual(probed.get("firmware"), "h2-zigbee-ncp-1.4.2")
-            self.assertEqual(
-                _MockH2ESPHomeHandler.events,
-                [
-                    ("POST", "/button/Probe%20ESP32-H2/press"),
-                    ("GET", "/binary_sensor/ESP32-H2%20Online"),
-                    ("GET", "/text_sensor/ESP32-H2%20Firmware"),
-                ],
-            )
-        finally:
-            mock_srv.shutdown()
-            mock_srv.server_close()
-            mock_thread.join(timeout=2)
-
-    def _run_h2_probe(self, handler: type[_MockH2ESPHomeHandler], settle_s: float) -> tuple[dict[str, Any], float, type[_MockH2ESPHomeHandler]]:
+    def _run_h2_probe(self, handler: type[_MockH2ESPHomeHandler], settle_s: float | None) -> tuple[dict[str, Any], float, type[_MockH2ESPHomeHandler]]:
         handler.events = []
         handler.online = False
         handler.firmware = ""
@@ -415,8 +454,9 @@ class TestCrowPanelBridge(unittest.TestCase):
         mock_thread.start()
         try:
             started = time.monotonic()
+            extra = {} if settle_s is None else {"settle_s": settle_s}
             probed = crowpanel_bridge.probe_crowpanel_h2(
-                f"127.0.0.1:{mock_port}", allow_loopback=True, settle_s=settle_s
+                f"127.0.0.1:{mock_port}", allow_loopback=True, **extra
             )
             return probed, time.monotonic() - started, handler
         finally:
@@ -474,7 +514,8 @@ class TestCrowPanelBridge(unittest.TestCase):
             online_delay = 5.0
             firmware_delay = 5.0
 
-        for settle_s in (0.0, -1.0):
+        # None keeps the default: the CHANGELOG promises 0 means exactly one read pair.
+        for settle_s in (None, 0.0, -1.0):
             with self.subTest(settle_s=settle_s):
                 probed, elapsed, handler = self._run_h2_probe(_OfflineH2Handler, settle_s)
                 self.assertTrue(probed.get("ok"), probed)
@@ -822,6 +863,50 @@ class TestCrowPanelBridgeHardening(unittest.TestCase):
             self.assertTrue(bridge.listening)
         finally:
             bridge.stop()
+
+    def test_second_bridge_cannot_bind_the_same_port(self):
+        from types import SimpleNamespace as NS
+
+        first = crowpanel_bridge.CrowPanelBridge(
+            NS(), host="127.0.0.1", port=0, token="first-token-0123456789"
+        ).start()
+        try:
+            second = crowpanel_bridge.CrowPanelBridge(
+                NS(), host="127.0.0.1", port=first.port, token="second-token-012345"
+            )
+            with self.assertRaises(OSError):
+                second.start()
+        finally:
+            first.stop()
+
+    def test_second_process_cannot_bind_the_same_port(self):
+        import subprocess
+        import sys
+
+        first = crowpanel_bridge.CrowPanelBridge(
+            SimpleNamespace(), host="127.0.0.1", port=0, token="first-token-0123456789"
+        ).start()
+        script = (
+            "import sys\n"
+            "from types import SimpleNamespace\n"
+            "from src.runtime.crowpanel_bridge import CrowPanelBridge\n"
+            "b = CrowPanelBridge(SimpleNamespace(), host='127.0.0.1', "
+            "port=int(sys.argv[1]), token='second-token-0123456789')\n"
+            "try:\n"
+            "    b.start()\n"
+            "except OSError:\n"
+            "    sys.exit(0)\n"
+            "b.stop()\n"
+            "sys.exit(2)\n"
+        )
+        try:
+            result = subprocess.run(
+                [sys.executable, "-c", script, str(first.port)],
+                cwd=os.getcwd(), capture_output=True, text=True, timeout=20,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+        finally:
+            first.stop()
 
     def test_configured_ip_locks_clients(self):
         from types import SimpleNamespace as NS

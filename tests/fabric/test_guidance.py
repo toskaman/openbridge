@@ -22,6 +22,8 @@ class GuidanceTests(unittest.TestCase):
     def test_unknown_issue_and_install_classification(self):
         with self.assertRaises(ValueError):guide('root_device')
         self.assertEqual(classify_install('Failure [INSTALL_FAILED_USER_RESTRICTED: Install canceled by user]'),('INSTALL_FAILED_USER_RESTRICTED','companion_install_blocked'))
+        self.assertEqual(classify_install('error: device unauthorized'),('device unauthorized','usb_authorization_pending'))
+        self.assertEqual(classify_install('error: service unauthorized'),('UNKNOWN_FAILURE',None))
         self.assertEqual(classify_install('Performing Streamed Install\nSuccess')[0],'SUCCESS')
 
 
@@ -36,7 +38,7 @@ class ServerGuidanceTests(unittest.TestCase):
         server=create_server(0,fabric_salt=b's',session_journal=__import__('src.fabric.session',fromlist=['x']).SessionJournal(__import__('tempfile').mkdtemp()+'/s.json'))
         try:
             reg=Registry();k=reg.upsert([],category='phone',observations=[DeviceObservation('manufacturer','Xiaomi','ADB','USB',now(),True),DeviceObservation('sdk','34','ADB','USB',now(),True)])
-            reg.devices[k]['handles']={'USB':'h'};server.fabric_registry=reg
+            reg.devices[k]['handles']={'USB':'h'};server.fabric_registry=reg;server.android._handles={'serial-h':'h'}
             with tempfile.NamedTemporaryFile(suffix='.apk',delete=False) as f:server.companion_apk=Path(f.name)
             outputs=iter(['Failure [INSTALL_FAILED_USER_RESTRICTED: Install canceled by user]','Success'])
             with patch.object(server.android,'install_companion',side_effect=lambda h,a:next(outputs)):

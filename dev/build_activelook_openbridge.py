@@ -7,7 +7,7 @@ import pathlib
 import subprocess
 import zipfile
 
-PROJECT_ROOT = pathlib.Path(r"Z:\Hackatons\OpenBridge")
+PROJECT_ROOT = pathlib.Path(r"E:\Hackatons\OpenBridge")
 SDK = pathlib.Path(r"D:\Android\sdk\build-tools\34.0.0")
 KEYDIR = pathlib.Path(os.environ["LOCALAPPDATA"]) / "OpenBridge" / "companion-signing"
 PW = (KEYDIR / "pass.txt").read_text(encoding="utf-8").strip()

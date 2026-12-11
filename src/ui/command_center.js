@@ -324,7 +324,7 @@
   }
   /* Requests that ask for a new control surface ("put X controls on my Y") are capability creation: they go to the
      Studio, which previews and asks approval before anything is installed. Deterministic, shown as such. */
-  const CREATE_RX = /\b(create|make|build|put|add|cr[ée]e[rz]?|fais|mets|ajoute)\b.*\b(control|controls|panel|button|buttons|remote|dashboard|commandes?|panneau|boutons?|t[ée]l[ée]commande)\b/i;
+  const CREATE_RX = /\b(create|make|build|put|add|cr[ée]e[rz]?|fais|mets|met|mettre|ajoute|affiche)\b.*\b(control|controls|panel|button|buttons|remote|dashboard|screen|écran|ecran|interface|commandes?|panneau|boutons?|t[ée]l[ée]commande|tableau de bord)\b|\b(put|mets|met|mettre)\b.*\b(on|sur)\b.*\b(my|ma|mon)\b.*\b(watch|montre|phone|t[ée]l[ée]phone|tv|t[ée]l[ée]|screen|écran)\b|\b(want|veux|voudrais)\b.*\b(button|bouton|controls?|commandes?)\b/i;
   function studioLink(text) { return '#/studio/' + encodeURIComponent(text.trim()); }
   function friendly(box, message, text) {
     const card = el('div', undefined, 'ask-card warn');

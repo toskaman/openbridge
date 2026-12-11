@@ -285,6 +285,24 @@ def overall_state(alerts) -> str:
     return 'danger' if 'danger' in levels else 'warning' if 'warning' in levels else 'ok'
 
 
+def state_for_metrics(metrics) -> str:
+    """Current air state from measurements: ok, warning, danger, or unknown when neither value exists.
+
+    One owner for the state and the thresholds: the sensor screen and the Studio preview call this instead of
+    copying the numbers. An offline snapshot has no measurements, so it is unknown, never a false all-clear.
+    """
+    metrics = metrics if isinstance(metrics, dict) else {}
+
+    def _valid(key):
+        value = metrics.get(key)
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+    if not (_valid('pm02') or _valid('rco2')):
+        return 'unknown'
+    alerts, _ = evaluate(metrics)
+    return overall_state(alerts)
+
+
 class AirQualityMonitor:
     """Polls one AirGradient ONE locally and turns its readings into spoken alerts."""
 

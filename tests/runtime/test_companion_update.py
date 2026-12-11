@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 from src.runtime import companion_update as CU
 
@@ -22,6 +23,7 @@ def server(tmp, version_code=16, relays=None, attached=('android-h1',)):
     srv = SimpleNamespace(companion_apk=apk, relays=SimpleNamespace(relays=relays or {}),
                           android=SimpleNamespace(_handles={'SER1': h for h in attached}), start_companion_install=install,
                           companion_install={'state': 'IDLE'})
+    srv.android.discover = lambda: setattr(srv.android, '_handles', {'SER1': h for h in attached}) or {}
     return srv, calls
 
 
@@ -67,6 +69,78 @@ class Updates(unittest.TestCase):
         self.assertRegex(name, r'^\d+\.\d+\.\d+$')
         self.assertGreaterEqual(code, 16)
         self.assertEqual(int(name.split('.')[1]), code)                            # 0.16.0 <-> 16: one number to bump
+
+
+class AutoUpdate(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+
+    def relays(self):
+        return {'r-old': {'device_key': 'android-h1', 'version_code': 15, 'app_version': '0.15.0', 'online': True},
+                'r-new': {'device_key': 'android-h2', 'version_code': 16, 'app_version': '0.16.0', 'online': True},
+                'r-quiet': {'device_key': 'android-h3', 'online': False}}
+
+    def test_installs_one_outdated_attached_screen_and_remembers_it(self):
+        srv, calls = server(self.tmp, relays=self.relays())
+        out = CU.auto_update(srv)
+        self.assertEqual(calls, ['android-h1'])
+        self.assertEqual(out[0]['relay_id'], 'r-old')
+        self.assertEqual(CU.auto_update(srv), [])
+        self.assertEqual(calls, ['android-h1'])                                   # no retry storm for the same version
+
+    def test_skips_current_unattached_and_in_progress(self):
+        srv, calls = server(self.tmp, relays=self.relays(), attached=())
+        self.assertEqual(CU.auto_update(srv), [])
+        self.assertEqual(calls, [])
+        srv, calls = server(self.tmp, relays=self.relays())
+        srv.companion_install = {'state': 'RETRYING'}
+        self.assertEqual(CU.auto_update(srv), [])
+        self.assertEqual(calls, [])
+
+    def test_refreshes_adb_handles_before_giving_up(self):
+        srv, calls = server(self.tmp, relays=self.relays())
+        srv.android._handles = {}
+        out = CU.auto_update(srv)
+        self.assertEqual(calls, ['android-h1'])
+        self.assertTrue(out)
+
+    def test_no_apk_means_no_auto_update(self):
+        srv, calls = server(self.tmp, version_code=None, relays=self.relays())
+        self.assertEqual(CU.auto_update(srv), [])
+        self.assertEqual(calls, [])
+
+    def test_reads_the_installed_version_over_adb_for_an_old_companion(self):
+        srv, calls = server(self.tmp, relays={'r-old': {'device_key': 'android-h1', 'app_version': '0.15.0', 'online': True}},
+                            attached=('android-h1',))
+        srv.android._run = lambda args: 'versionCode=15 minSdk=26 targetSdk=34'
+        out = CU.auto_update(srv)
+        self.assertEqual(calls, ['android-h1'])
+        self.assertEqual(srv.relays.relays['r-old']['version_code'], 15)
+        self.assertTrue(out)
+
+    def test_a_finished_install_is_not_queued_again(self):
+        srv, calls = server(self.tmp, relays=self.relays())
+        self.assertTrue(CU.auto_update(srv))
+        srv.companion_install = {'state': 'INSTALLED'}
+        with mock.patch.object(CU.time, 'monotonic', return_value=10 ** 9):
+            self.assertEqual(CU.auto_update(srv), [])
+        self.assertEqual(calls, ['android-h1'])
+
+    def test_updates_an_outdated_attached_companion_without_a_relay_entry(self):
+        srv, calls = server(self.tmp, relays={}, attached=('android-h1',))
+        srv.android._run = lambda args: 'versionCode=15 minSdk=26'
+        out = CU.auto_update(srv)
+        self.assertEqual(calls, ['android-h1'])
+        self.assertEqual(out[0]['relay_id'], 'adb:android-h1')
+
+    def test_start_auto_update_starts_one_daemon_and_stops(self):
+        srv, calls = server(self.tmp)
+        thread = CU.start_auto_update(srv, interval=0.01)
+        self.assertTrue(thread.daemon)
+        self.assertIs(CU.start_auto_update(srv), None)
+        srv._companion_auto_stop.set()
+        thread.join(timeout=2)
+        self.assertFalse(thread.is_alive())
 
 
 if __name__ == '__main__':

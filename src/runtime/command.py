@@ -9,6 +9,7 @@ one device per command; groups arrive later.
 import inspect
 import re
 import threading
+import time
 import unicodedata
 
 from src.runtime import conversation_context as CC
@@ -493,7 +494,38 @@ def _is_short_elliptical(text):
     return 1 <= len(words) <= 4
 
 
-def _call_nl_parse(N, text, lang, quality, low, cloud, medium, allowed, before_cloud, devs, context_hint):
+# A local command model that just refused to answer is not retried on every phrase: the next minute uses the
+# deterministic rules. The first request still waits for the model timeout once, as before.
+LOCAL_DOWN_S = 60
+
+
+def _local_down(server) -> bool:
+    return time.monotonic() < getattr(server, 'command_local_down_until', 0.0)
+
+
+def _local_down_doc(text, lang, devs):
+    """Best effort without a model: a useful device question from the rules, never a guessed action."""
+    from src.ai import voice_intent
+    devices = [{'key': key, 'category': (dev or {}).get('category'), 'label': (dev or {}).get('label')}
+               for key, dev in (devs or {}).items() if isinstance(dev, dict)]
+    legacy = voice_intent.compile_intent(text, devices, lang)
+    question = legacy.get('clarifying_question')
+    doc = I.new_intent(text, lang)
+    if legacy.get('outcome') == 'needs_clarification' and question:
+        return dict(doc, status='needs_clarification', clarifying_question=question, ambiguities=[question])
+    if legacy.get('outcome') == 'refusal':
+        reason = ('Cette action demande une confirmation manuelle. Je ne la lance pas.' if lang == 'fr'
+                  else 'This action needs a manual confirmation. I do not start it.')
+        return dict(doc, status='unsupported', ambiguities=[reason])
+    return dict(doc, status='escalation_required',
+                ambiguities=['no local command model is running on this PC; connect one in Settings, '
+                             'or use the buttons on the device page'])
+
+
+def _call_nl_parse(N, text, lang, quality, low, cloud, medium, allowed, before_cloud, devs, context_hint,
+                   server=None):
+    if server is not None and cloud is None and _local_down(server):
+        return _local_down_doc(text, lang, devs)
     kwargs = {'cloud_allowed': allowed, 'before_cloud': before_cloud}
     try:
         params = inspect.signature(N.parse).parameters
@@ -505,7 +537,10 @@ def _call_nl_parse(N, text, lang, quality, low, cloud, medium, allowed, before_c
     except (TypeError, ValueError):
         kwargs['devices'] = devs
         kwargs['context_hint'] = context_hint
-    return N.parse(text, lang, quality, low, cloud, medium, **kwargs)
+    doc = N.parse(text, lang, quality, low, cloud, medium, **kwargs)
+    if server is not None and 'all local tiers failed' in ' '.join(doc.get('ambiguities') or ()):
+        server.command_local_down_until = time.monotonic() + LOCAL_DOWN_S
+    return doc
 
 
 def _build_parse_response(doc, cloud, session_id, store, candidates=None):
@@ -691,7 +726,7 @@ def parse_request(server, body):
                 cand_doc = _call_nl_parse(
                     N, text_clean, lang, quality, _low(server), cloud, _medium(server),
                     allowed, gate if quality in ('high', 'auto') else None,
-                    devs, None,
+                    devs, None, server=server,
                 )
                 if (
                     cand_doc.get('status') == 'needs_clarification'
@@ -720,7 +755,7 @@ def parse_request(server, body):
     doc = _call_nl_parse(
         N, text_clean, lang, quality, _low(server), cloud, _medium(server),
         allowed, gate if quality in ('high', 'auto') else None,
-        devs, context_hint,
+        devs, context_hint, server=server,
     )
     cands = []
     if doc.get('status') == 'resolved':

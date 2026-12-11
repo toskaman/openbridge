@@ -64,20 +64,22 @@ def is_engo3(alias):
     return bool(ENGO_ALIAS_RE.search(' '.join(str(alias or '').split()).casefold()))
 
 
-def phone_path_runs(records):
-    """Select the only records that count as phone-path: real, verified ENGO 3 Companion runs."""
+def _verified_runs(records, integrations):
+    """Verified REAL_HARDWARE ENGO 3 runs, limited to the given integrations."""
     return [r for r in records if r.get('environment') == 'REAL_HARDWARE'
             and r.get('status') == 'VERIFIED'
-            and r.get('integration') == PHONE_PATH_INTEGRATION
+            and r.get('integration') in integrations
             and is_engo3(r.get('device_alias'))]
+
+
+def phone_path_runs(records):
+    """Select the only records that count as phone-path: real, verified ENGO 3 Companion runs."""
+    return _verified_runs(records, (PHONE_PATH_INTEGRATION,))
 
 
 def pc_path_runs(records):
     """Real ENGO 3 runs from the PC side. They never count as phone-path runs."""
-    return [r for r in records if r.get('environment') == 'REAL_HARDWARE'
-            and r.get('status') == 'VERIFIED'
-            and r.get('integration') in PC_PATH_INTEGRATIONS
-            and is_engo3(r.get('device_alias'))]
+    return _verified_runs(records, PC_PATH_INTEGRATIONS)
 
 
 def _validation_prefix(c):

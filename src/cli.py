@@ -3243,6 +3243,14 @@ def cmd_demo(args):
     return cmd_judge_demo(args)
 
 
+def _serve_model_broker(args):
+    """Pinned local Meta model for `openbridge serve --local-meta`; None keeps it off."""
+    if not getattr(args, 'local_meta', False):
+        return None
+    from src.server import local_model_broker
+    return local_model_broker()
+
+
 def cmd_serve(args):
     import src.server as server_mod
     port = int(getattr(args, 'port', None) or 18765)
@@ -3261,9 +3269,15 @@ def cmd_serve(args):
     from contextlib import nullcontext
     factory = server_mod.create_server if os.environ.get('OPENBRIDGE_SERVE_EPHEMERAL') == '1' else server_mod.owner_server
     _crowpanel_lifecycle = getattr(server_mod, '_crowpanel_lifecycle', None) or (lambda _srv: nullcontext())
-    with factory(port) as server, _crowpanel_lifecycle(server):
+    broker = _serve_model_broker(args)
+    server_ctx = (factory(port, broker=broker) if factory is server_mod.owner_server
+                  else factory(port, model_broker=broker))
+    with server_ctx as server, _crowpanel_lifecycle(server):
         from src.runtime import command_drain
         command_drain.start(server)   # Companion typed/spoken orders -> parse -> report back
+        if factory is server_mod.owner_server:
+            from src.runtime import companion_update
+            companion_update.start_auto_update(server)   # an outdated attached Companion is always updated
         sys.stderr.write('%s (headless=%s)\n' % (server_mod.banner(server), bool(getattr(args, 'headless', False))))
         thread = threading.Thread(target=server.serve_forever, kwargs={'poll_interval': 0.2},
                                   daemon=True)
@@ -3946,6 +3960,8 @@ def build_parser():
     serve_parser = leaf(subs, 'serve', cmd_serve, 'serve')
     serve_parser.add_argument('--port', type=int, default=18765)
     serve_parser.add_argument('--headless', action='store_true')
+    serve_parser.add_argument('--local-meta', action='store_true',
+                              help='Use the pinned local Llama 3.2 3B Meta model (Ollama 127.0.0.1:11437); no cloud fallback')
 
     page = leaf(subs, 'install-page', cmd_install_page, 'install-page')
     page.add_argument('--minutes', type=int, default=30, help='closes by itself after this many minutes (1-120)')

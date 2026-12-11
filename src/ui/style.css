@@ -797,6 +797,10 @@ body.ui-v2 .card-row{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
 .watch-row{display:flex;gap:4px;align-items:center}
 .watch-btn{display:inline-flex;align-items:center;justify-content:center;min-width:110px;min-height:40px;padding:6px 14px;border-radius:999px;background:#202b42;color:var(--v2-fg);font-weight:600;font-size:13px;border:1px dashed #3b4d72}
 .watch-face.installed .watch-btn{border-style:solid;border-color:rgba(56,219,205,.6)}
+.sensor-preview{margin:10px 0 0;padding:12px 14px;border:1px solid var(--v2-line);border-radius:var(--v2-r2);background:#0d1422;display:grid;gap:6px}
+.sensor-preview h3{margin:0;font-size:14px}
+.sensor-line{display:grid;grid-template-columns:64px minmax(0,1fr);gap:1px 10px;align-items:baseline;margin:0;font-size:13px}
+.sensor-line strong{font-weight:650;overflow-wrap:anywhere}.sensor-line small{grid-column:2;color:var(--v2-fg-3);font-size:12px}
 .icon-btn.tiny{width:26px;height:26px;min-height:26px;font-size:12px}
 
 /* ---------- Settings, Workflows, Activity ---------- */

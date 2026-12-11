@@ -38,27 +38,32 @@ class EvidenceNoteTests(unittest.TestCase):
         return matrix.render(REG, evidence=self.path)
 
     def _note(self, path=None):
-        """The strict note builder that main() uses: it refuses to guess."""
+        """The strict note builder behind render(strict=True): it refuses to guess."""
         return matrix._real_hardware_note({'VALIDATED_REAL': 0}, evidence=path or self.path)
 
-    def test_two_phone_runs_plus_one_pc_run_counts_two(self):
+    def _evidence_file(self, content):
+        """Path to a missing file for None, or to a file holding content."""
+        if content is None:
+            return self.dir / 'missing.json'
+        self.path.write_text(content, encoding='utf-8')
+        return self.path
+
+    def test_pc_runs_never_count_as_phone_runs(self):
         page = self._render([_record(), _record(day='2026-11-27'),
                              _record(integration='HOST_APP_ADAPTER', day='2026-11-28')])
         self.assertIn('2 VERIFIED phone-path runs', page)
         self.assertIn('26–27 Nov 2026', page)
+        self.assertIn('PC-Bluetooth runs are recorded separately.', page)
         self.assertNotIn('3 VERIFIED', page)
 
-    def test_phone_run_next_to_a_pc_run_counts_one(self):
         page = self._render([_record(), _record(integration='HOST_APP_ADAPTER', day='2026-11-27')])
         self.assertIn('1 VERIFIED phone-path run', page)
         self.assertNotIn('2 VERIFIED', page)
-        self.assertNotIn('pair has not arrived', page)
 
     def test_pc_only_record_is_not_a_phone_path_run(self):
         page = self._render([_record(integration='HOST_APP_ADAPTER')])
         self.assertIn('No NATIVE_COMPANION REAL_HARDWARE run', page)
         self.assertNotIn('VERIFIED phone-path run', page)
-        self.assertNotIn('PC-Bluetooth validation remains pending', page)
 
     def test_only_verified_real_hardware_counts(self):
         page = self._render([_record(status='OBSERVED'), _record(environment='EMULATOR', day='2026-11-27')])
@@ -85,40 +90,26 @@ class EvidenceNoteTests(unittest.TestCase):
         page = self._render([_record(day='2026-11-26'), _record(day='2026-12-02')])
         self.assertIn('(26 Nov 2026, 2 Dec 2026)', page)
 
-    def test_missing_evidence_says_unavailable(self):
-        page = matrix.render(REG, evidence=self.dir / 'missing.json')
-        self.assertIn('Hardware evidence is unavailable', page)
-        self.assertNotIn('has not arrived', page)
-        self.assertNotIn('No NATIVE_COMPANION', page)
+    def test_unusable_evidence_says_unavailable(self):
+        cases = {
+            'missing': None,
+            'malformed_json': '{not json',
+            'not_a_list': '{"records": []}',
+            'invalid_date': json.dumps([_record(day='not-a-date')]),
+        }
+        for name, content in cases.items():
+            with self.subTest(case=name):
+                page = matrix.render(REG, evidence=self._evidence_file(content))
+                self.assertIn('Hardware evidence is unavailable', page)
+                self.assertNotIn('has not arrived', page)
+                self.assertNotIn('No NATIVE_COMPANION', page)
 
-    def test_malformed_evidence_says_unavailable(self):
-        self.path.write_text('{not json', encoding='utf-8')
-        page = matrix.render(REG, evidence=self.path)
-        self.assertIn('Hardware evidence is unavailable', page)
-        self.assertNotIn('has not arrived', page)
-
-    def test_non_list_evidence_says_unavailable(self):
-        self.path.write_text('{"records": []}', encoding='utf-8')
-        page = matrix.render(REG, evidence=self.path)
-        self.assertIn('Hardware evidence is unavailable', page)
-
-    def test_invalid_date_says_unavailable(self):
-        page = self._render([_record(day='not-a-date')])
-        self.assertIn('Hardware evidence is unavailable', page)
-
-    def test_missing_evidence_strict_note_raises(self):
-        with self.assertRaises(matrix.EvidenceError):
-            self._note(self.dir / 'missing.json')
-
-    def test_invalid_json_strict_note_raises(self):
-        self.path.write_text('{not json', encoding='utf-8')
-        with self.assertRaises(matrix.EvidenceError):
-            self._note()
-
-    def test_non_list_evidence_strict_note_raises(self):
-        self.path.write_text('{"records": []}', encoding='utf-8')
-        with self.assertRaises(matrix.EvidenceError):
-            self._note()
+    def test_unusable_evidence_strict_note_raises(self):
+        for name, content in (('missing', None), ('malformed_json', '{not json'),
+                              ('not_a_list', '{"records": []}')):
+            with self.subTest(case=name):
+                with self.assertRaises(matrix.EvidenceError):
+                    self._note(self._evidence_file(content))
 
     def test_check_mode_reports_an_out_of_date_page(self):
         self.path.write_text(json.dumps([_record()]), encoding='utf-8')

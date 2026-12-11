@@ -1163,6 +1163,24 @@ class Executor:
         return text[:40]
 
     @staticmethod
+    def _air_state_from_facts(facts):
+        """The air state code from the metrics, using airquality.evaluate as the only owner of the thresholds."""
+        from src.airquality import state_for_metrics
+        m = Executor._facts_map(facts)
+
+        def _num(*keys):
+            for k in keys:
+                v = m.get(k)
+                if isinstance(v, (int, float)) and not isinstance(v, bool):
+                    return float(v)
+            return None
+
+        return state_for_metrics({
+            'pm02': _num('pm25_ug_m3', 'pm25', 'pm2_5', 'pm02_compensated', 'pm02', 'pm02Compensated'),
+            'rco2': _num('co2_ppm', 'co2', 'rco2'),
+        })
+
+    @staticmethod
     def _format_shelly_summary(facts, sleep_state=None, freshness=None):
         m = Executor._facts_map(facts)
         parts = []
@@ -1963,11 +1981,13 @@ class Executor:
                 st, _, _, ver, res = self._airgradient_one_read(dk, {})
                 summary = (res.get('summary') or self._format_airgradient_summary(res.get('facts')))[:40]
                 readings.append({'control_id': cid, 'sensor': 'airgradient', 'device_key': dk, 'label': lbl[:40],
-                                 'state': st, 'verified': bool(ver), 'freshness': 'fresh', 'summary': summary})
+                                 'state': st, 'verified': bool(ver), 'freshness': 'fresh', 'summary': summary,
+                                 'quality': self._air_state_from_facts(res.get('facts'))})
             except PrimitiveError as e:
                 readings.append({'control_id': cid, 'sensor': 'airgradient', 'device_key': dk, 'label': lbl[:40],
                                  'state': 'PARTIAL', 'verified': False, 'freshness': 'error',
-                                 'summary': f'Erreur: {e.code}'[:40], 'error': str(e)[:120]})
+                                 'summary': f'Erreur: {e.code}'[:40], 'error': str(e)[:120],
+                                 'quality': 'Inconnu · pas de mesure'})
 
         if not ag_keys and _matches_sensor('airgradient', 'AirGradient ONE', 'airgradient'):
             aq = getattr(self.ctx, 'airquality', None)
@@ -1980,7 +2000,8 @@ class Executor:
                         'control_id': 'ui-sensor-airgradient', 'sensor': 'airgradient', 'device_key': 'airquality',
                         'label': 'AirGradient ONE', 'state': 'VERIFIED' if online else 'PARTIAL',
                         'verified': online, 'freshness': 'fresh' if online else 'stale',
-                        'summary': self._format_airgradient_summary(metrics)[:40],
+                                                         'summary': self._format_airgradient_summary(metrics)[:40],
+                        'quality': self._air_state_from_facts(metrics) if online else 'unknown',
                     })
 
         for idx, (dk, lbl) in enumerate(sh_keys):
@@ -1999,12 +2020,33 @@ class Executor:
         if not readings:
             raise PrimitiveError('DEVICE_UNKNOWN', 'No AirGradient ONE or Shelly H&T Gen3 sensor found')
 
+        # The AirGradient screen keeps the four fields the Studio template promises: the sensor readings,
+        # the air state (same thresholds as the Air quality page), and those thresholds. They are display
+        # tiles, not actions: nothing here can write to the sensor.
+        ag = next((r for r in readings if r['sensor'] == 'airgradient'), None)
+        extras = []
+        if ag is not None:
+            from src.airquality import THRESHOLDS
+            words = {'ok': 'Bon · air sain', 'warning': 'À surveiller · aérer', 'danger': 'Mauvais · aérer'}
+            state_word = words.get(ag.get('quality'))
+            if state_word is None:
+                offline = ag.get('state') != 'VERIFIED' or ag.get('freshness') != 'fresh'
+                state_word = 'Inconnu · capteur hors ligne' if offline else 'Inconnu · pas de mesure'
+            extras = [
+                {'control_id': 'ui-sensor-state', 'kind': 'status', 'label': 'État',
+                 'value': state_word[:40]},
+                {'control_id': 'ui-sensor-thresholds', 'kind': 'status', 'label': 'Seuils',
+                 'value': 'PM2.5 %g · CO2 %g/%g' % (THRESHOLDS['pm25'], THRESHOLDS['co2'],
+                                                     THRESHOLDS['co2_danger'])},
+            ]
+
         rc = getattr(self.ctx, 'remote_controls', None)
         if rc is None:
             from src.runtime.api_v2 import remote_controls
             rc = remote_controls(self.ctx)
 
         values_map = {r['control_id']: r['summary'][:40] for r in readings}
+        values_map.update({e['control_id']: e['value'] for e in extras})
         existing_display = ((rc.layouts.get(rid) or {}).get('display') or {})
         already_present = all(
             cid in existing_display and existing_display[cid].get('kind') == 'status'
@@ -2018,9 +2060,19 @@ class Executor:
             else:
                 v3 = rc.supports_v3(rid)
                 max_total = fabric_relay.MAX_CONTROLS_V3 if v3 else fabric_relay.MAX_CONTROLS
+                display_rows = []
+                placed_extras = False
+                for r in readings:
+                    if r['sensor'] != 'airgradient' and not placed_extras:
+                        display_rows.extend(extras)
+                        placed_extras = True
+                    display_rows.append({'control_id': r['control_id'], 'kind': 'status',
+                                         'label': r['label'][:40], 'value': r['summary'][:40]})
+                if not placed_extras:
+                    display_rows.extend(extras)
                 display_items = []
-                for r in readings[:max_total]:
-                    item = {'control_id': r['control_id'], 'kind': 'status', 'label': r['label'][:40], 'value': r['summary'][:40]}
+                for row in display_rows[:max_total]:
+                    item = dict(row)
                     if v3:
                         item['section'] = 'Capteurs'
                         item['size'] = 'wide'

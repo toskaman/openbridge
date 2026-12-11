@@ -396,7 +396,8 @@ def test_executor_companion_show_sensors_awake_then_sleeping():
         assert r1['state'] == 'VERIFIED'
         assert r1['verified'] is True
         assert r1['result']['mode'] == 'set_controls'
-        assert set(r1['result']['display']) == {'ui-sensor-airgradient', 'ui-sensor-shelly'}
+        assert set(r1['result']['display']) == {'ui-sensor-airgradient', 'ui-sensor-shelly',
+                                                  'ui-sensor-state', 'ui-sensor-thresholds'}
         assert len(sent) == 1
         op1, p1 = sent[0]
         assert op1 == 'set_controls'
@@ -406,6 +407,10 @@ def test_executor_companion_show_sensors_awake_then_sleeping():
         assert '640' in by_id['ui-sensor-airgradient']['value']
         assert by_id['ui-sensor-shelly']['kind'] == 'status'
         assert '20.8' in by_id['ui-sensor-shelly']['value']
+        assert by_id['ui-sensor-state']['kind'] == 'status'
+        assert by_id['ui-sensor-state']['value'] == 'Bon · air sain'
+        assert by_id['ui-sensor-thresholds']['kind'] == 'status'
+        assert by_id['ui-sensor-thresholds']['value'] == 'PM2.5 500 · CO2 1500/1800'
         assert any(c.get('kind', 'button') == 'button' and c['label'] == 'Rafraîchir capteurs' for c in p1['controls'])
 
         # Second run: Shelly enters deep sleep -> in-place update_status, honest PARTIAL
@@ -421,7 +426,60 @@ def test_executor_companion_show_sensors_awake_then_sleeping():
         _assert_relay_server_bounds(op2, p2)
         assert '710' in p2['values']['ui-sensor-airgradient']
         assert 'ui-sensor-shelly' in p2['values']
+        assert p2['values']['ui-sensor-state'] == 'Bon · air sain'
+        assert p2['values']['ui-sensor-thresholds'] == 'PM2.5 500 · CO2 1500/1800'
         assert len(p2['values']['ui-sensor-shelly']) <= 40
+
+        # Third run: the same screen updates in place; a danger CO2 changes the state, not the tile set.
+        ag_emu.co2 = 1900
+        sh_emu.set_sleeping(False)
+        r3 = ex.execute('companion_show_sensors', 'fabric', {}, consent=True)
+        assert r3['state'] == 'VERIFIED'
+        assert r3['result']['mode'] == 'update_status'
+        op3, p3 = sent[2]
+        assert op3 == 'update_status'
+        _assert_relay_server_bounds(op3, p3)
+        assert '1900' in p3['values']['ui-sensor-airgradient']
+        assert p3['values']['ui-sensor-state'] == 'Mauvais · aérer'
+    finally:
+        rc_mgr.close()
+        server.server_close()
+
+
+def test_companion_show_sensors_airgradient_filter_ignores_shelly():
+    server, ex, rc_mgr, sent, _ag, _sh = _build_sensor_server(with_relay=True, relay_online=True, v3=True)
+    try:
+        r = ex.execute('companion_show_sensors', 'fabric', {'sensors': ['AirGradient ONE']}, consent=True)
+        assert r['state'] == 'VERIFIED'
+        assert set(r['result']['display']) == {'ui-sensor-airgradient', 'ui-sensor-state', 'ui-sensor-thresholds'}
+        assert 'ui-sensor-shelly' not in r['result']['display']
+        op, p = sent[0]
+        assert op == 'set_controls'
+        _assert_relay_server_bounds(op, p)
+        ids = {c['control_id'] for c in p['controls']}
+        assert 'ui-sensor-airgradient' in ids and 'ui-sensor-shelly' not in ids
+        assert 'ui-sensor-state' in ids and 'ui-sensor-thresholds' in ids
+    finally:
+        rc_mgr.close()
+        server.server_close()
+
+
+def test_offline_airquality_fallback_never_says_the_air_is_good():
+    server, ex, rc_mgr, sent, _ag, _sh = _build_sensor_server(with_relay=True, relay_online=True, v3=True)
+    try:
+        server.fabric_registry.devices.pop('dev-ag-1', None)
+        server.fabric_snapshot['devices'] = [d for d in server.fabric_snapshot['devices'] if d['key'] != 'dev-ag-1']
+        server.airquality = type('AQ', (), {
+            'snapshot': lambda self: {'online': False, 'device': 'AirGradient ONE', 'host': '192.168.1.50',
+                                      'metrics': {'pm02': 5, 'rco2': 600}, 'state': 'ok'},
+        })()
+        r = ex.execute('companion_show_sensors', 'fabric', {'sensors': ['AirGradient ONE']}, consent=True)
+        assert r['result']['display']['ui-sensor-state'] == 'Inconnu · capteur hors ligne'
+        assert 'ui-sensor-thresholds' in r['result']['display']
+        op, p = sent[0]
+        _assert_relay_server_bounds(op, p)
+        by_id = {c['control_id']: c for c in p['controls']}
+        assert by_id['ui-sensor-state']['value'] == 'Inconnu · capteur hors ligne'
     finally:
         rc_mgr.close()
         server.server_close()

@@ -11,6 +11,8 @@ from src.fabric.cast_ingest import attach_cast
 from src.fabric.dlna_ingest import attach_dlna
 
 MDNS_LABEL_KEYS = ('fn', 'friendly_name', 'md', 'box_model_name', 'manufacturer', 'model', 'name')
+MAC_TOKEN = re.compile(r'(?i)(?<![0-9a-f])(?:[0-9a-f]{12}|(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2})(?![0-9a-f])')
+SHELLY_MAC_LABEL = re.compile(r'(?i)shelly(?:htg3)?[-_ ][0-9a-f]{6,}')
 COMPANION_SERVICE = '_openbridge-relay._tcp'
 # Store-compatible relay ids (relay_store.RID): 6-32 hex. Companions emit
 # exactly 12 today, but ingest must not drop store-valid ids.
@@ -30,17 +32,24 @@ def _capped_counter():
     return {'ingested': 0, 'capped': 0}
 
 
-def _is_shelly_ht_g3_mdns(inst, txt):
-    tokens = (
+def _shelly_mdns_kind(inst, txt):
+    """Return a safe label for any Shelly mDNS service, or None when this is not a Shelly."""
+    tokens = [
         str(inst.get('instance') or '').lower(),
+        str(inst.get('host') or '').lower(),
         str(txt.get('app') or '').lower(),
         str(txt.get('id') or '').lower(),
         str(txt.get('model') or '').lower(),
-    )
-    return any(
-        'shellyhtg3' in tok or 's3sn-0u12a' in tok or 's3htg3' in tok or tok == 'htg3'
-        for tok in tokens
-    )
+    ]
+    if any('shellyhtg3' in tok or 's3sn-0u12a' in tok or 's3htg3' in tok or tok == 'htg3' for tok in tokens):
+        return 'Shelly H&T Gen3'
+    if any(tok.startswith('shelly') for tok in tokens):
+        return 'Shelly device'
+    return None
+
+
+def _is_shelly_ht_g3_mdns(inst, txt):
+    return _shelly_mdns_kind(inst, txt) == 'Shelly H&T Gen3'
 
 
 def ingest_mdns(registry, result, salt):
@@ -69,11 +78,14 @@ def ingest_mdns(registry, result, salt):
         companion = inst['service'] == COMPANION_SERVICE
         if companion and COMPANION_RELAY_ID.fullmatch(txt.get('relay') or ''):
             ids.append(Identifier('companion_relay', opaque('companion_relay', txt['relay'].lower(), salt), True))
-        label = next((txt[k] for k in MDNS_LABEL_KEYS if txt.get(k)), inst['instance'])[:60]
-        if inst['service'] == '_shelly._tcp':
+        mdns_label = next((txt[k] for k in MDNS_LABEL_KEYS if txt.get(k)), None)
+        label = (mdns_label or inst['instance'])[:60]
+        shelly_kind = _shelly_mdns_kind(inst, txt)
+        if shelly_kind:
             raw_sid = (txt.get('id') or '').lower()
-            if (raw_sid and raw_sid in label.lower()) or (is_shelly_ht_g3 and not any(txt.get(k) for k in MDNS_LABEL_KEYS)):
-                label = 'Shelly H&T Gen3' if is_shelly_ht_g3 else 'Shelly device'
+            if ((not mdns_label) or (raw_sid and raw_sid in label.lower())
+                    or MAC_TOKEN.search(label) or SHELLY_MAC_LABEL.search(label)):
+                label = shelly_kind
         if companion and txt.get('label'):
             label = txt['label'][:60]
         obs = []

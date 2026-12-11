@@ -11,7 +11,7 @@ import sys
 import zipfile
 
 HERE = pathlib.Path(__file__).resolve().parent
-ROOT = HERE.parent.parent                      # Z:\\Hackatons\\OpenBridge
+ROOT = HERE.parent.parent                      # E:\\Hackatons\\OpenBridge
 SRC = ROOT / "ActiveLook-OpenBridge-NoSplit.apk"
 UNALIGNED = ROOT / "ActiveLook-OpenBridge-NoSplit-v6.unaligned.apk"
 ALIGNED = ROOT / "ActiveLook-OpenBridge-NoSplit-v6.aligned.apk"

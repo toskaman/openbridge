@@ -45,6 +45,20 @@ class ReplyShapeValidation(unittest.TestCase):
         doc = _parse(_reply(targets=None))
         self.assertEqual(doc['status'], 'escalation_required')
 
+    def test_invalid_target_becomes_a_plain_refusal_without_devices(self):
+        doc = _parse(_reply(targets=[{'kind': 'device'}]))
+        self.assertEqual(doc['status'], 'escalation_required')
+        self.assertFalse(any('$' in a or 'validation' in a.lower() for a in doc['ambiguities']))
+        self.assertIn('device', doc['ambiguities'][0].lower())
+
+    def test_invalid_target_with_devices_asks_a_plain_question(self):
+        from src.runtime import nl_router as N
+        doc = N.parse('probe text', 'en', 'low', lambda prompt: _reply(targets=[{'kind': 'device'}]),
+                      devices={'light-1': {'category': 'light', 'label': 'Lamp'}})
+        self.assertEqual(doc['status'], 'needs_clarification')
+        self.assertEqual(doc['clarifying_question'], 'Which device and action exactly?')
+        self.assertFalse(any('$' in a for a in doc['ambiguities']))
+
     def test_clarify_with_string_ambiguities_coerces(self):
         doc = _parse(_reply(skill_id=None, targets=[], confidence=0.0,
                             clarifying_question='Which one?',

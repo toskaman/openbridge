@@ -21,12 +21,14 @@ import json
 import os
 import re
 import secrets
+import socket
 import threading
 import time
 import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
@@ -165,6 +167,8 @@ def push_message_to_crowpanel(
 ) -> dict[str, Any]:
     """Push a short status message to CrowPanel's ESPHome text entity."""
     target = (ip or "").strip()
+    if not target:
+        return {"ok": False, "ip": "", "error": "NO_PANEL", "state": "NO_PANEL"}
     if not _is_valid_lan_target(target, allow_loopback=allow_loopback):
         return {"ok": False, "ip": target, "error": "invalid_lan_target"}
 
@@ -315,27 +319,24 @@ def probe_crowpanel_h2(
 
     settle_limit = min(max(float(settle_s), 0.0), 5.0)
     deadline = time.monotonic() + settle_limit
-    while True:
+    # The online sensor is the readiness signal: one GET per poll, and the firmware pair is read only
+    # once the module answers. A healthy H2 costs three GETs; settle_s=0 skips the loop entirely.
+    while time.monotonic() < deadline:
         remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            # Last attempt, and the only one for settle_s=0: the full pair with its normal timeout,
-            # so an offline module still reports online=false plus any firmware value it published.
-            last = read_crowpanel_h2(target, timeout=timeout, allow_loopback=allow_loopback)
-            last["probed"] = True
-            return last
-        # The online sensor is the readiness signal: one GET per poll, and the firmware pair is read
-        # only once the module answers. A healthy H2 costs three GETs, not the whole settle window.
-        ok_on, st_on, data_on = _esphome_get_json(
+        ok_on, _, data_on = _esphome_get_json(
             f"http://{target}/binary_sensor/ESP32-H2%20Online",
             timeout=min(timeout, max(0.01, remaining / 2.0)),
         )
         if ok_on and isinstance(data_on, dict) and _parse_esphome_binary(data_on):
-            last = read_crowpanel_h2(target, timeout=timeout, allow_loopback=allow_loopback)
-            last["probed"] = True
-            return last
+            break
         pause = deadline - time.monotonic()
         if pause > 0:
             time.sleep(min(H2_SETTLE_POLL_S, pause))
+    # The full pair with its normal timeout, so an offline module still reports online=false plus any
+    # firmware value it published.
+    last = read_crowpanel_h2(target, timeout=timeout, allow_loopback=allow_loopback)
+    last["probed"] = True
+    return last
 
 
 def _normalize_devices(raw: Any) -> list[dict[str, Any]]:
@@ -672,10 +673,21 @@ def _normalize_exec_result(res: Any) -> dict[str, Any]:
 
 
 class _CrowPanelHTTPServer(GuardedServerMixin, ThreadingHTTPServer):
-    allow_reuse_address = True
+    # One owner per port: a second process must fail its bind, not share the listener.
+    # SO_EXCLUSIVEADDRUSE is the Windows guard; it must be set before bind.
+    allow_reuse_address = False
     daemon_threads = True
     max_connections = 16         # one panel needs 2-3; the rest is a flood
     header_deadline_s = 5.0
+
+    def server_bind(self) -> None:
+        exclusive = getattr(socket, "SO_EXCLUSIVEADDRUSE", None)
+        if os.name == "nt" and exclusive is not None:
+            try:
+                self.socket.setsockopt(socket.SOL_SOCKET, exclusive, 1)
+            except OSError:
+                pass
+        super().server_bind()
 
     def __init__(self, server_address: tuple[str, int], handler_cls: type[BaseHTTPRequestHandler], bridge: "CrowPanelBridge"):
         self.bridge = bridge
@@ -796,6 +808,10 @@ class _CrowPanelHandler(GuardedHandlerMixin, BaseHTTPRequestHandler):
             if not message:
                 self._send_json(400, {"ok": False, "error": "message_required"})
                 return
+            if not ip:
+                self._send_json(409, {"ok": False, "error": "NO_PANEL", "state": "NO_PANEL",
+                                      "reason": "NO_PANEL", "health": bridge.health()})
+                return
             res = push_message_to_crowpanel(ip, message)
             self._send_json(200 if res.get("ok") else 400, res)
             return
@@ -832,6 +848,9 @@ class CrowPanelBridge:
         self.crowpanel_ip: str | None = env_ip if _is_valid_lan_target(env_ip) else None
         self.client_ip_locked = self.crowpanel_ip is not None
         self._last_result = "Ready"
+        self._last_scan_at: str | None = None
+        self._last_scan_ok: bool | None = None
+        self._last_scan_result: str | None = None
         self._pinned_families: list[str] | None = None
         self._state_lock = threading.Lock()
         self._httpd: _CrowPanelHTTPServer | None = None
@@ -846,6 +865,46 @@ class CrowPanelBridge:
     def _set_last_result(self, text: str) -> None:
         with self._state_lock:
             self._last_result = _truncate(text, MAX_LAST_RESULT_LEN)
+
+    def _record_scan(self, ok: bool, text: str) -> None:
+        message = _truncate(text, MAX_LAST_RESULT_LEN)
+        with self._state_lock:
+            self._last_result = message
+            self._last_scan_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            self._last_scan_ok = bool(ok)
+            self._last_scan_result = message
+
+    def health(self) -> dict[str, Any]:
+        """One status object shared by the LAN hub and the local API."""
+        with self._state_lock:
+            ip = self.crowpanel_ip
+            last_result = self._last_result
+            last_scan_at = self._last_scan_at
+            last_scan_ok = self._last_scan_ok
+            last_scan_result = self._last_scan_result
+        if not ip:
+            state, reason = "NO_PANEL", "NO_PANEL"
+        elif not self.listening:
+            state, reason = "NO_LISTENER", "NO_LISTENER"
+        else:
+            state, reason = "READY", None
+        return {
+            "ok": state == "READY",
+            "state": state,
+            "reason": reason,
+            "crowpanel_ip": ip,
+            "crowpanel_ip_locked": self.client_ip_locked,
+            "lan_listener": self.listening,
+            "port": self.port if self.listening else None,
+            "last_scan": {
+                "at": last_scan_at,
+                "ok": last_scan_ok,
+                "message": last_scan_result,
+            },
+            "last_scan_at": last_scan_at,
+            "last_scan_ok": last_scan_ok,
+            "last_result": last_result,
+        }
 
     def handle_h2_status(self, ip: str | None = None, *, allow_loopback: bool = False) -> dict[str, Any]:
         target = str(ip or self.crowpanel_ip or "").strip()
@@ -994,12 +1053,14 @@ class CrowPanelBridge:
         with self._state_lock:
             last_result = self._last_result
 
+        health = self.health()
         payload: dict[str, Any] = {
-            "ok": True,
+            "ok": health["ok"],
             "device_count": len(all_devices),
             "devices": compact_devices,
             "packs": self._get_packs(),
             "last_result": last_result,
+            "health": health,
         }
         return self._fit_budget(payload)
 
@@ -1028,6 +1089,13 @@ class CrowPanelBridge:
             payload["packs"].pop()
         if size_of(payload) > MAX_HUB_BYTES:
             payload["last_result"] = _truncate(payload["last_result"], 24)
+        if size_of(payload) > MAX_HUB_BYTES:
+            health = payload.get("health")
+            if isinstance(health, dict):
+                health["last_result"] = _truncate(health.get("last_result"), 16)
+                last_scan = health.get("last_scan")
+                if isinstance(last_scan, dict):
+                    last_scan["message"] = _truncate(last_scan.get("message"), 16)
         return payload
 
     def _sync_hub_async(self) -> None:
@@ -1296,7 +1364,7 @@ class CrowPanelBridge:
             except Exception as exc:
                 msg = f"Scan err: {_truncate(exc, 48)}"
 
-        self._set_last_result(msg)
+        self._record_scan(bool(scanned) and not msg.startswith(("Scan err", "Scan skipped")), msg)
         return self.hub_summary()
 
     def handle_execute(self, body: dict[str, Any]) -> dict[str, Any]:

@@ -289,6 +289,78 @@ class IngestMdnsShellyHtG3(unittest.TestCase):
         self.assertNotIn(raw_id, snap_json)
         self.assertNotIn('192.168.1.28', snap_json)
 
+    def test_http_shelly_mdns_cannot_put_mac_in_graph_label(self):
+        from src.fabric.discovery import ingest_mdns
+        from src.fabric.registry import Registry
+
+        raw_id = 'shellyhtg3-f85b1b014744'
+        registry = Registry()
+        result = {
+            'status': 'OK',
+            'packets': 1,
+            'instances': [
+                {
+                    'service': '_http._tcp',
+                    'instance': raw_id,
+                    'host': raw_id + '.local',
+                    'category': 'iot',
+                    'addresses': ['192.168.1.28'],
+                    'port': 80,
+                    'txt': {'path': '/'},
+                },
+                {
+                    'service': '_shelly._tcp',
+                    'instance': raw_id,
+                    'host': raw_id + '.local',
+                    'category': 'iot',
+                    'addresses': ['192.168.1.28'],
+                    'port': 80,
+                    'txt': {'id': raw_id, 'gen': '3', 'app': 'S3HTG3'},
+                },
+            ],
+        }
+
+        out = ingest_mdns(registry, result, b'\x44' * 32)
+        self.assertEqual(out, {'ingested': 2, 'capped': 0})
+        self.assertEqual(len(registry.devices), 1)
+        dev = next(iter(registry.devices.values()))
+        self.assertEqual(dev['label'], 'Shelly H&T Gen3')
+        dumped = json.dumps(registry.snapshot())
+        self.assertNotIn(raw_id, dumped)
+        self.assertNotIn('shellyhtg3-', dumped)
+
+    def test_shelly_txt_mac_labels_and_reverse_merge_order_are_opaque(self):
+        from src.fabric.discovery import ingest_mdns
+        from src.fabric.registry import Registry
+
+        raw_id = 'shellyhtg3-f85b1b014744'
+
+        def instance(service, txt):
+            return {
+                'service': service,
+                'instance': raw_id,
+                'host': raw_id + '.local',
+                'category': 'iot',
+                'addresses': ['192.168.1.28'],
+                'port': 80,
+                'txt': txt,
+            }
+
+        mac_labels = ('F85B1B014744', 'F8:5B:1B:01:47:44', 'F8-5B-1B-01-47-44')
+        for http_first in (True, False):
+            for mac_label in mac_labels:
+                with self.subTest(http_first=http_first, mac_label=mac_label):
+                    http = instance('_http._tcp', {'path': '/', 'name': mac_label})
+                    shelly = instance('_shelly._tcp', {'id': raw_id, 'gen': '3', 'app': 'S3HTG3', 'name': mac_label})
+                    registry = Registry()
+                    ingest_mdns(registry, {'instances': [http, shelly] if http_first else [shelly, http]}, b'\x55' * 32)
+                    self.assertEqual(len(registry.devices), 1)
+                    dev = next(iter(registry.devices.values()))
+                    self.assertEqual(dev['label'], 'Shelly H&T Gen3')
+                    dumped = json.dumps(registry.snapshot())
+                    self.assertNotIn(raw_id, dumped)
+                    self.assertNotIn(mac_label.replace(':', '').replace('-', ''), dumped)
+
     def test_discovery_run_shelly_probe_handles_sleeping_and_awake_non_blocking(self):
         from src.adapters.shelly_ht_g3 import ShellyHtG3
         from src.adapters.shelly_ht_g3_emulator import ShellyHtG3Emulator

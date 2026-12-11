@@ -428,15 +428,19 @@ def get(server, path, query):
     if path == '/api/v2/crowpanel/status':
         bridge = getattr(server, 'crowpanel_bridge', None)
         if bridge is None:
-            return 200, {'enabled': False, 'port': None, 'crowpanel_ip': None, 'hub': None}
+            return 200, {'enabled': False, 'port': None, 'crowpanel_ip': None, 'hub': None, 'health': None}
         hub = bridge.hub_summary()
-        listening = getattr(bridge, 'listening', True)
+        # The hub already carries the one health snapshot; do not build a second one.
+        health = hub.get('health') if isinstance(hub, dict) else None
+        if not isinstance(health, dict):
+            health = bridge.health()
         return 200, {
             'enabled': True,
-            'lan_listener': bool(listening),
-            'port': bridge.port if listening else None,
-            'crowpanel_ip': bridge.crowpanel_ip,
+            'lan_listener': health['lan_listener'],
+            'port': health['port'],
+            'crowpanel_ip': health['crowpanel_ip'],
             'hub': hub,
+            'health': health,
         }
     if path == '/api/v2/audio/status':
         from src.fabric import pc_audio as PA

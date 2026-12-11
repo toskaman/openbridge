@@ -28,7 +28,7 @@
   const DEFAULT_REQUEST = 'Put my TV volume controls on my watch';
   const S = {
     sim: false, text: DEFAULT_REQUEST, step: 0, error: '', question: null,
-    devices: [], relays: [], skills: {}, source: '', relay: '', proposal: null, origin: 'template',
+    devices: [], relays: [], skills: {}, air: null, limits: null, source: '', relay: '', proposal: null, origin: 'template',
     checks: [], consent: false, published: null, presses: [], revoked: false, busy: false,
   };
   let root;
@@ -86,12 +86,17 @@
       { label: 'Pause', skill_id: 'vacuum_command', target: v, params: { command: 'pause' } },
       { label: 'Back to dock', skill_id: 'vacuum_command', target: v, params: { command: 'dock' } }],
     words: 'robot vacuum → vacuum_command (start / pause / dock, one typed command per press)' });
+  TEMPLATES.push({ id: 'sensors', test: /airgradient|air quality|qualit[ée] de l'air|\bpm2\.5\b|\bcapteur\b|\bsensor\b/i, source: 'any',
+    make: key => { const d = S.devices.find(x => x.key === key) || {}; return [{ label: 'Afficher le capteur', skill_id: 'companion_show_sensors', params: { sensors: [d.label || 'AirGradient'] } }]; },
+    words: 'AirGradient sensor screen → companion_show_sensors (PM2.5, CO2, state, thresholds; live read, no write)' });
   function pickTemplate(text) {
-    const vac = TEMPLATES[4];
+    const T = Object.fromEntries(TEMPLATES.map(t => [t.id, t]));
+    const vac = T.vacuum;
     if (vac.test.test(text)) return { t: vac, m: null };     // "…on my TV so I can operate my robot vacuum": the vacuum is the device controlled
-    const exact = TEMPLATES[1].test.exec(text);
-    if (exact) return { t: TEMPLATES[1], m: exact };
-    for (const t of [TEMPLATES[0], TEMPLATES[2], TEMPLATES[3]]) if (t.test.test(text)) return { t, m: null };
+    const exact = T.setvol.test.exec(text);
+    if (exact) return { t: T.setvol, m: exact };
+    if (T.sensors.test.test(text)) return { t: T.sensors, m: null };
+    for (const t of [T.volume, T.ble, T.facts]) if (t.test.test(text)) return { t, m: null };
     return null;
   }
   /* Destination named in the request ("on my TV", "sur ma montre"): prefer a paired Companion running on that kind of device. */
@@ -144,17 +149,29 @@
   async function discover() {
     S.busy = true; S.error = ''; paint();
     if (S.sim) {
-      S.devices = [{ key: 'sim-tv', label: 'Living room TV (SIMULATED)', category: 'tv' }, { key: 'sim-vacuum', label: 'Robot vacuum (SIMULATED)', category: 'vacuum' }];
+      S.devices = [{ key: 'sim-tv', label: 'Living room TV (SIMULATED)', category: 'tv' }, { key: 'sim-vacuum', label: 'Robot vacuum (SIMULATED)', category: 'vacuum' },
+        { key: 'sim-airgradient', label: 'AirGradient ONE (SIMULATED)', category: 'iot', capabilities: [{ name: 'airgradient_status', grant: 'observe' }] }];
       S.relays = [{ relay_id: 'sim-watch', label: 'Watch (SIMULATED)', category: 'watch', online: true }, { relay_id: 'sim-tv-companion', label: 'TV Companion (SIMULATED)', category: 'tv', online: true }];
+      S.air = null;
+      try { const air = await get('/api/airquality'); if (air && air.thresholds) S.limits = air.thresholds; } catch (e) { /* thresholds are optional in a rehearsal */ }
       S.skills = { tv_volume_step: { targeted: true, reversibility: 'IRREVERSIBLE', input: { type: 'object', properties: { direction: { type: 'string', enum: ['up', 'down'] } }, required: ['direction'], additionalProperties: false } },
         tv_volume_set: { targeted: true, reversibility: 'EXACT', input: { type: 'object', properties: { value: { type: 'integer', minimum: 0, maximum: 100 } }, required: ['value'], additionalProperties: false } },
         ble_scan_room: { targeted: false, reversibility: 'SESSION_CLEANUP', input: { type: 'object', properties: { seconds: { type: 'integer', minimum: 1, maximum: 15 } }, additionalProperties: false } },
         device_facts: { targeted: true, reversibility: 'NONE', input: { type: 'object', properties: {}, additionalProperties: false } },
+        companion_show_sensors: { targeted: false, reversibility: 'NONE', input: { type: 'object', properties: { relay_id: { type: 'string', maxLength: 64 }, sensors: { type: 'array', items: { type: 'string', maxLength: 64 } }, target_name: { type: 'string', maxLength: 64 } }, additionalProperties: false } },
         vacuum_command: { targeted: true, reversibility: 'IRREVERSIBLE', input: { type: 'object', properties: { command: { type: 'string', enum: ['start', 'pause', 'mode', 'dock', 'move', 'seek', 'empty_dust', 'reset_side_brush', 'reset_main_brush', 'reset_filter', 'water_level', 'work_mode'] }, value: { type: 'string', maxLength: 16 }, move_s: { type: 'number' } }, required: ['command'], additionalProperties: false } } };
     } else {
       try {
-        const [fab, routes, skills] = await Promise.all([get('/api/fabric'), get('/api/v2/routes'), get('/api/v2/skills')]);
+        const [fab, routes, skills, air] = await Promise.all([get('/api/fabric'), get('/api/v2/routes'), get('/api/v2/skills'), get('/api/airquality').catch(() => null)]);
         S.devices = (fab.devices || []).filter(d => d.category !== 'ble');
+        S.air = air || null;
+        if (S.air && S.air.thresholds) S.limits = S.air.thresholds;
+        const hasSensor = S.devices.some(d => /airgradient|air quality/i.test(d.label || '') ||
+          (Array.isArray(d.capabilities) && d.capabilities.some(c => (c && (c.name || c)) === 'airgradient_status')));
+        if (!hasSensor && S.air && (S.air.device || S.air.host)) {
+          S.devices.push({ key: 'airquality', label: S.air.device || 'AirGradient ONE', category: 'iot',
+            capabilities: [{ name: 'airgradient_status', grant: 'observe' }], virtual: true });
+        }
         const byKey = Object.fromEntries(S.devices.map(d => [d.key, d]));
         S.relays = (routes.routes || []).map(r => ({ relay_id: r.relay_id, label: byKey[r.target_device] ? devLabel(byKey[r.target_device]) : r.relay_id, category: (byKey[r.target_device] || byKey[r.relay_device] || {}).category || '', online: !!r.online, status: r.status }));
         S.skills = Object.fromEntries((skills.skills || []).map(k => [k.skill_id, k]));
@@ -178,6 +195,15 @@
       S.step = 2; paint(); return;
     }
     const { t, m } = pick;
+    if (t.id === 'sensors') {                  // pick the local sensor by capability or label, not the first IoT device
+      const sensor = S.devices.find(d => /airgradient|air quality/i.test(d.label || '') ||
+        (Array.isArray(d.capabilities) && d.capabilities.some(c => (c && (c.name || c)) === 'airgradient_status')));
+      if (!sensor) {
+        S.proposal = null; S.question = 'No AirGradient sensor has been discovered yet. Discover it first (Devices → Discover), then come back.';
+        S.step = 2; paint(); return;
+      }
+      S.source = sensor.key;
+    }
     if (t.source && t.source !== 'any') {      // the template names the kind of device it controls
       const cur = S.devices.find(d => d.key === S.source);
       if (!cur || cur.category !== t.source) { const want = S.devices.find(d => d.category === t.source); S.source = want ? want.key : ''; }
@@ -224,7 +250,8 @@
       await new Promise(r => setTimeout(r, 700));
       M() && M().signal('transport_inbound', { origin: 'simulated', label: 'receipt', bytes: 128, corr: 'sim-rc' });
       S.presses.unshift({ control_id: c.control_id, label: c.label, state: 'EXECUTED', reason: `${c.label}: done (SIMULATED · not verified)`, origin: 'simulated', at: new Date().toISOString() });
-      M() && M().signal('outcome_uncertain', { origin: 'simulated', text: 'Sent · no read-back for a volume step' });
+      const note = c.skill_id === 'companion_show_sensors' ? 'Sent · the sensor screen is read on the PC' : 'Sent · no read-back for a volume step';
+      M() && M().signal('outcome_uncertain', { origin: 'simulated', text: note });
     } else {
       try {
         const e = await post('/api/v2/remote_controls/invoke', { relay_id: S.relay, control_id: c.control_id, consent: true });
@@ -278,7 +305,7 @@
     ta.addEventListener('input', () => { S.text = ta.value; });
     const go = h('button', { class: 'primary', type: 'button', disabled: S.busy, onclick: () => { S.text = ta.value.trim() || DEFAULT_REQUEST; S.step = 1; discover(); } }, S.step ? 'Update proposal' : 'Find devices & propose');
     return h('section', { class: 'panel studio-block' }, h('h2', { text: '1 · Request' }), ta,
-      h('div', { class: 'row' }, go), h('p', { class: 'muted small', text: 'Examples: “TV volume on my watch”, “volume to 12 on my watch”, “Bluetooth scan button”.' }));
+      h('div', { class: 'row' }, go), h('p', { class: 'muted small', text: 'Examples: “TV volume on my watch”, “volume to 12 on my watch”, “Bluetooth scan button”, “AirGradient sensor on my watch”.' }));
   }
   function devicesPanel() {
     if (S.step < 1) return null;
@@ -301,7 +328,7 @@
     const box = h('section', { class: 'panel studio-block' }, h('h2', { text: '3 · Proposal & checks' }));
     if (S.question) {
       box.append(h('p', {}, h('strong', { text: 'Needs clarification: ' }), S.question));
-      const opts = [['Volume up / down', 'TV volume on my watch'], ['Set an exact volume', 'TV volume to 10'], ['Robot vacuum', 'Robot vacuum controls on my TV'], ['Bluetooth scan', 'Bluetooth scan button'], ['Device status (read-only)', 'device status']];
+      const opts = [['Volume up / down', 'TV volume on my watch'], ['Set an exact volume', 'TV volume to 10'], ['Robot vacuum', 'Robot vacuum controls on my TV'], ['AirGradient sensor screen', 'Affiche le capteur AirGradient sur ma montre'], ['Bluetooth scan', 'Bluetooth scan button'], ['Device status (read-only)', 'device status']];
       if (S.question.startsWith('Which')) box.append(h('div', { class: 'row wrap' }, ...opts.map(([t, q]) => h('button', { class: 'ghost small', type: 'button', onclick: () => { S.text = q; propose(); } }, t))));
       return box;
     }
@@ -345,6 +372,38 @@
     if (!S.revoked) box.append(h('button', { class: 'secondary', type: 'button', id: 'studio-revoke', disabled: S.busy, onclick: revoke }, 'Revoke these controls'));
     return box;
   }
+  function sensorPreview() {
+    if (!S.proposal || S.proposal.template !== 'sensors') return null;
+    const installed = !!S.published && !S.revoked;
+    const air = S.sim ? null : S.air;
+    const online = S.sim || !!(air && air.online);
+    const m = S.sim ? { pm02: 8.2, rco2: 640 } : (online && air && air.metrics) ? air.metrics : null;
+    const num = v => {
+      const n = Number(v);
+      return v === null || v === undefined || v === '' || !Number.isFinite(n) ? null : n;
+    };
+    const pm = num(m && m.pm02), co2 = num(m && m.rco2);
+    const pmText = pm === null ? '—' : `${Number.isInteger(pm) ? String(pm) : pm.toFixed(1)} µg/m³`;
+    const co2Text = co2 === null ? '—' : `${Math.round(co2)} ppm`;
+    const t = S.limits || {};
+    const hasT = [t.pm25, t.co2, t.co2_danger].every(v => Number.isFinite(Number(v)));
+    const thresholdText = hasT ? `PM2.5 ${Number(t.pm25)} · CO2 ${Number(t.co2)}/${Number(t.co2_danger)}` : '—';
+    const stateCode = S.sim ? 'ok' : (online && air ? air.state : 'unknown');
+    const stateWord = { ok: 'Bon · air sain', warning: 'À surveiller · aérer', danger: 'Mauvais · aérer' }[stateCode] || 'Inconnu · capteur hors ligne';
+    const stateNote = S.sim ? 'example' : online ? 'current reading' : 'no current reading';
+    const tag = installed
+      ? (S.sim ? 'SIMULATED · installed; the control would read the sensor' : 'INSTALLED · the control reads the sensor and creates this screen')
+      : S.sim ? 'SIMULATED · example values; the installed control reads the real sensor'
+      : online ? 'LIVE · current reading; the installed control creates this screen'
+      : 'OFFLINE · no current reading; the control reports no sensor until it answers';
+    return h('div', { class: 'sensor-preview', 'aria-label': 'AirGradient sensor screen preview' },
+      h('p', { class: 'tag warn', text: tag }),
+      h('h3', { text: 'AirGradient ONE' }),
+      h('p', { class: 'sensor-line' }, h('span', { text: 'PM2.5' }), h('strong', { text: pmText }), h('small', { class: 'muted', text: hasT ? `seuil ${Number(t.pm25)}` : 'seuil —' })),
+      h('p', { class: 'sensor-line' }, h('span', { text: 'CO2' }), h('strong', { text: co2Text }), h('small', { class: 'muted', text: hasT ? `seuil ${Number(t.co2)} / ${Number(t.co2_danger)}` : 'seuil —' })),
+      h('p', { class: 'sensor-line' }, h('span', { text: 'État' }), h('strong', { text: stateWord }), h('small', { class: 'muted', text: stateNote })),
+      h('p', { class: 'sensor-line' }, h('span', { text: 'Seuils' }), h('strong', { text: thresholdText }), h('small', { class: 'muted', text: 'Air quality page' })));
+  }
   function targetPreview() {
     const r = S.relays.find(x => x.relay_id === S.relay);
     const installed = S.published && !S.revoked;
@@ -362,7 +421,7 @@
     const badge = S.revoked ? h('p', { class: 'tag', text: 'REVOKED · drawn controls no longer run' }) : installed ? h('p', { class: 'tag ok', text: S.sim ? 'SIMULATED · installed on a simulated watch' : 'INSTALLED · acknowledged by the Companion' }) : h('p', { class: 'tag warn', text: 'PREVIEW ONLY — nothing installed' });
     const tune = installed && !S.sim && !S.revoked && S.relay ? h('a', { class: 'button ghost small', href: '#/controls/' + encodeURIComponent(S.relay) }, 'Customize these buttons') : null;
     return h('section', { class: 'panel target-panel', 'aria-label': 'Destination preview' }, h('h2', { text: 'Destination' }), h('p', { class: 'muted small', text: r ? r.label : S.sim ? 'Watch (SIMULATED)' : 'No Companion selected' }),
-      h('div', { class: 'target-device ' + ((r && r.category) || (S.sim && S.relay === 'sim-tv-companion' ? 'tv' : 'watch')) }, face), badge, tune);
+      h('div', { class: 'target-device ' + ((r && r.category) || (S.sim && S.relay === 'sim-tv-companion' ? 'tv' : 'watch')) }, face), sensorPreview(), badge, tune);
   }
   function paint() {
     if (!root) return;
@@ -372,8 +431,8 @@
       h('div', { class: 'orb-status', 'data-orb-status': '' }, h('strong', { class: 'orb-state' }), h('span', { class: 'orb-note' })),
       h('p', { class: 'orb-legend' }, h('span', { class: 'lg-out', text: '↑ sent' }), h('span', { class: 'flow-counts', 'data-flow-counts': '' }), h('span', { class: 'lg-in', text: '↓ received' })),
       h('p', { class: 'muted small', text: 'Comets show real messages only. A comet is never proof of a physical effect.' }));
-    const banner = S.sim ? h('p', { class: 'mode-banner sim', role: 'status' }, h('strong', { text: 'SIMULATED REHEARSAL' }), ' No request reaches the runtime or a device. Nothing is written to Activity.') : null;
-    const modeBtn = h('button', { class: 'ghost small', type: 'button', onclick: () => { Object.assign(S, { sim: !S.sim, step: 0, proposal: null, published: null, presses: [], revoked: false, consent: false, error: '', question: null, source: '', relay: '' }); paint(); } }, S.sim ? 'Leave rehearsal' : 'Rehearse without hardware (SIMULATED)');
+    const banner = S.sim ? h('p', { class: 'mode-banner sim', role: 'status' }, h('strong', { text: 'SIMULATED REHEARSAL' }), ' No control reaches the runtime or a device. Nothing is written to Activity.') : null;
+    const modeBtn = h('button', { class: 'ghost small', type: 'button', onclick: () => { Object.assign(S, { sim: !S.sim, step: 0, proposal: null, published: null, presses: [], revoked: false, consent: false, error: '', question: null, source: '', relay: '', air: null }); paint(); } }, S.sim ? 'Leave rehearsal' : 'Rehearse without hardware (SIMULATED)');
     root.replaceChildren(...[
       h('div', { class: 'studio-top' }, stepper(), modeBtn),
       banner,

@@ -175,6 +175,14 @@ class StudioHonesty(unittest.TestCase):
         self.assertIn("'Sent · effect not verified'", src)
         self.assertNotIn('confirm(', src.replace('ask(', '').replace("'Confirm'", '').replace('Confirm', ''))
 
+    def test_airgradient_sensor_screen_template_is_real(self):
+        src = text(UI / 'views/studio_view.js')
+        for token in ("id: 'sensors'", 'companion_show_sensors', 'sim-airgradient', 'sensor-preview',
+                      'PM2.5', 'État', 'Seuils', 'example values', 'Inconnu · capteur hors ligne'):
+            self.assertIn(token, src)
+        self.assertIn("skill_id: 'companion_show_sensors'", src)
+        self.assertIn('sensors: [d.label', src)
+
     def test_rehearsal_never_reaches_the_runtime(self):
         src = text(UI / 'views/studio_view.js')
         for fn in ('async function install()', 'async function runFromPc(c)', 'async function revoke()'):

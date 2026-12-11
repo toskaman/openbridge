@@ -938,6 +938,56 @@ class CompanionChannel(unittest.TestCase):
         self.assertEqual(d['skill_id'], 'fabric.status')
         self.assertEqual(d['targets'], [{'kind': 'category', 'ref': 'fabric'}])
 
+    def test_local_model_down_uses_the_rules_not_the_router(self):
+        import time
+        from types import SimpleNamespace
+        from src.runtime import command as C
+
+        class NoRouter:
+            @staticmethod
+            def parse(*args, **kwargs):
+                raise AssertionError('the router must not run while the local model is down')
+
+        srv = SimpleNamespace(command_local_down_until=time.monotonic() + 60)
+        doc = C._call_nl_parse(NoRouter, 'allume la lumière du salon', 'fr', 'low', None, None, None,
+                               False, None, {}, None, server=srv)
+        self.assertEqual(doc['status'], 'needs_clarification')
+        self.assertTrue(doc['clarifying_question'])
+        self.assertEqual(validate_intent(doc), [])
+
+    def test_local_model_down_refuses_an_unsafe_action(self):
+        import time
+        from types import SimpleNamespace
+        from src.runtime import command as C
+
+        class NoRouter:
+            @staticmethod
+            def parse(*args, **kwargs):
+                raise AssertionError('the router must not run while the local model is down')
+
+        srv = SimpleNamespace(command_local_down_until=time.monotonic() + 60)
+        doc = C._call_nl_parse(NoRouter, 'déverrouille la porte', 'fr', 'low', None, None, None,
+                               False, None, {}, None, server=srv)
+        self.assertEqual(doc['status'], 'unsupported')
+        self.assertIn('confirmation manuelle', ' '.join(doc['ambiguities']))
+
+    def test_a_failed_local_tier_is_remembered_for_a_minute(self):
+        import time
+        from types import SimpleNamespace
+        from src.runtime import command as C, intent as I
+
+        class Failing:
+            @staticmethod
+            def parse(text, lang, quality, low, cloud, medium, **kwargs):
+                return dict(I.new_intent(text, lang), status='escalation_required',
+                            ambiguities=['all local tiers failed'])
+
+        srv = SimpleNamespace()
+        doc = C._call_nl_parse(Failing, 'allume la lumière', 'fr', 'low', None, None, None,
+                               False, None, {}, None, server=srv)
+        self.assertEqual(doc['status'], 'escalation_required')
+        self.assertGreater(srv.command_local_down_until, time.monotonic())
+
     def test_api_lists_and_polls(self):
         from src.runtime.api_v2 import get
         srv, comp = cmd_server()

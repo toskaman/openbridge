@@ -936,8 +936,10 @@
     if (C.demo || !C.crowpanel || !C.crowpanel.enabled) return null;
     const hub = C.crowpanel.hub || { devices: [], device_count: 0 };
     const devs = (hub.devices || []).slice(0, 6);
-    const meta = C.crowpanel.crowpanel_ip ? `CrowPanel ${C.crowpanel.crowpanel_ip} · Port ${C.crowpanel.port} · ${hub.device_count || 0} devices`
-      : `Bridge port ${C.crowpanel.port} · ${hub.device_count || 0} devices`;
+    const health = C.crowpanel.health || {};
+    const scan = health.last_scan_at ? ` · last scan ${health.last_scan_at}` : ' · no scan yet';
+    const state = health.state === 'NO_PANEL' ? 'NO_PANEL · ' : '';
+    const meta = `${state}${health.crowpanel_ip || C.crowpanel.crowpanel_ip ? `CrowPanel ${health.crowpanel_ip || C.crowpanel.crowpanel_ip}` : 'Bridge'} · Port ${C.crowpanel.port} · ${hub.device_count || 0} devices${scan}`;
     return h('section', { class: 'panel cx-crowpanel', 'data-crowpanel-hub': '1' },
       h('div', { class: 'cx-preview-head' },
         h('div', {}, h('h2', { text: 'Elecrow CrowPanel 4.3" Hub' }), h('p', { class: 'muted small', text: 'Push custom buttons or answers directly to your CrowPanel touchscreen.' })),

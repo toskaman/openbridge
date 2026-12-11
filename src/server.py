@@ -2,6 +2,7 @@
 import argparse
 import hmac
 import json
+import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import secrets
@@ -147,6 +148,10 @@ class LocalServer(GuardedServerMixin, ThreadingHTTPServer):
     header_deadline_s = HEADER_DEADLINE_S
 
     def server_close(self):
+        stop=getattr(self,'_companion_auto_stop',None)
+        if stop is not None:
+            try:stop.set()
+            except Exception:pass
         ab=getattr(self,'audio_bridge',None)
         if ab is not None:
             try:ab.stop()
@@ -1227,25 +1232,113 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
     server.companion_install = {'state': 'IDLE'}
     server.companion_apk = Path(os.environ.get('OPENBRIDGE_COMPANION_APK', 'artifacts/companion/openbridge-companion.apk'))
     server.agent_dir = Path(os.environ.get('OPENBRIDGE_AGENT_DIR', 'artifacts/agent'))
-    def start_companion_install(handle, attempts=40, delay=15):
+    def resolve_companion_target(value):
+        """Resolve an ADB serial, a fabric graph key or an existing ADB handle to an attached handle.
+
+        Returns (handle, None), or (None, 'DEVICE_UNKNOWN'|'DEVICE_UNAVAILABLE') without guessing.
+        """
+        android = getattr(server, 'android', None)
+        if not isinstance(value, str) or not 1 <= len(value) <= 256 or not value.strip():
+            return None, 'DEVICE_UNKNOWN'
+        target = value.strip()
+        reg = getattr(server, 'fabric_registry', None)
+        graph_dev = reg.devices.get(target) if reg is not None else None
+        states = {}
+
+        def refresh():
+            nonlocal states
+            discover = getattr(android, 'discover', None)
+            if not callable(discover):
+                return
+            try:
+                inventory = discover() or {}
+            except (OSError, ValueError, subprocess.SubprocessError):
+                return
+            states = {d.get('id'): d.get('state') for d in inventory.get('devices', [])
+                      if isinstance(d, dict) and isinstance(d.get('id'), str)}
+
+        def lookup():
+            handles = dict(getattr(android, '_handles', None) or {})
+            if target in handles.values():
+                return target
+            handle = handles.get(target)
+            if handle:
+                return handle
+            if graph_dev is None:
+                return None
+            known = graph_dev.get('handles') or {}
+            candidates = []
+            for transport in ('USB', 'WIFI', 'EMULATOR'):
+                handle = known.get(transport)
+                if handle and handle in handles.values() and handle not in candidates:
+                    candidates.append(handle)
+            if not candidates:
+                return None
+            if states:
+                # Prefer the transport Android currently reports as usable. An unauthorized
+                # handle can still carry the real trust prompt; an offline one cannot install.
+                for wanted in ('device', 'unauthorized'):
+                    for handle in candidates:
+                        if states.get(handle) == wanted:
+                            return handle
+                return None
+            return candidates[0]
+
+        refreshed = False
+        if graph_dev is not None:
+            refresh()
+            refreshed = True
+        handle = lookup()
+        if handle is None and not refreshed and re.fullmatch(r'[A-Za-z0-9_.:-]{1,128}', target):
+            refresh()
+            handle = lookup()
+        if handle:
+            return handle, None
+        if graph_dev is not None:
+            return None, 'DEVICE_UNAVAILABLE'
+        return None, 'DEVICE_UNKNOWN'
+    server.resolve_companion_target = resolve_companion_target
+    def start_companion_install(target, attempts=40, delay=15):
         from src.fabric.guidance import classify_install, guide
         from src.fabric.session import SessionError
-        if server.companion_install.get('state') == 'RETRYING':
-            return 409, {'error': 'Installation already in progress'}
-        if not server.companion_apk.exists():
-            return 409, {'error': 'Companion APK not built. Run: python -m dev.build_companion'}
-        serial0 = next((k for k, v in server.android._handles.items() if v == handle), None)
-        try:
-            was_installed = bool(serial0) and 'package:fr.openbridge.companion' in server.android._run(['-s', serial0, 'shell', 'pm', 'list', 'packages', 'fr.openbridge.companion']).split()
-        except (ValueError, OSError):
-            was_installed = False
+        lock = getattr(server, 'companion_install_lock', None)
+        if lock is None:
+            lock = threading.Lock()
+            server.companion_install_lock = lock
+        with lock:
+            if server.companion_install.get('state') == 'RETRYING':
+                return 409, {'error': 'Installation already in progress'}
+            handle, resolution = resolve_companion_target(target)
+            if resolution == 'DEVICE_UNKNOWN':
+                return 404, {'error': 'Unknown Android device: pass an ADB serial, a graph key or a handle',
+                             'code': resolution}
+            if resolution == 'DEVICE_UNAVAILABLE':
+                return 409, {'error': 'This Android device is not attached over ADB', 'code': resolution}
+            if not server.companion_apk.exists():
+                return 409, {'error': 'Companion APK not built. Run: python -m dev.build_companion'}
+            serial0 = next((k for k, v in server.android._handles.items() if v == handle), None)
+            try:
+                was_installed = bool(serial0) and 'package:fr.openbridge.companion' in server.android._run(['-s', serial0, 'shell', 'pm', 'list', 'packages', 'fr.openbridge.companion']).split()
+            except (ValueError, OSError, subprocess.SubprocessError):
+                was_installed = False
+            server.companion_install = {'state': 'RETRYING', 'attempts': 0}
         def worker():
             import time
             for attempt in range(attempts):
                 try:
                     code, issue = classify_install(server.android.install_companion(handle, server.companion_apk))
                 except (ValueError, OSError, subprocess.SubprocessError):
-                    code, issue = 'DEVICE_UNAVAILABLE', 'usb_authorization_pending'
+                    code, issue = 'DEVICE_UNAVAILABLE', None
+                    # Only an actual unauthorized ADB state gets the USB trust guide. A missing adb,
+                    # an offline device or a stale target must not tell the owner to approve USB debugging.
+                    try:
+                        inventory = server.android.discover()
+                        current = next((d for d in (inventory or {}).get('devices', [])
+                                        if d.get('id') == handle), None)
+                        if current is not None and current.get('state') == 'unauthorized':
+                            issue = 'usb_authorization_pending'
+                    except (ValueError, OSError, subprocess.SubprocessError):
+                        pass
                 if code == 'SUCCESS':
                     serial = next((k for k, v in server.android._handles.items() if v == handle), None)
                     journal_error = None
@@ -1259,12 +1352,14 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
                         server.companion_install['journal_error'] = journal_error
                     return
                 g = guide(issue, tried=[f'adb install attempt {attempt + 1}: {code}'], **device_profile(handle)) if issue else None
-                server.companion_install = {'state': 'RETRYING' if issue else 'FAILED', 'code': code, 'attempts': attempt + 1, 'guide': g}
+                state = {'state': 'RETRYING' if issue else 'FAILED', 'code': code, 'attempts': attempt + 1}
+                if g is not None:
+                    state['guide'] = g
+                server.companion_install = state
                 if not issue:
                     return
                 time.sleep(delay)
             server.companion_install = dict(server.companion_install, state='GAVE_UP')
-        server.companion_install = {'state': 'RETRYING', 'attempts': 0}
         threading.Thread(target=worker, daemon=True).start()
         return 202, server.companion_install
     server.start_companion_install = start_companion_install
@@ -1326,13 +1421,32 @@ def owner_server(port=18765, broker=None, agent=False, host='127.0.0.1'):
     return server
 
 
+def _model_state(server):
+    """What the start line may claim about the model: on only when it really answers."""
+    broker = getattr(server, 'model_broker', None)
+    if broker is None:
+        return 'no local model'
+    try:
+        ready = broker.ready() is True
+    except Exception:
+        ready = False
+    return 'local model on' if ready else 'local model configured; not ready (fallback active)'
+
+
 def banner(server):
     """One honest start line: real devices are controlled; the sandbox and the AI model are said as they are."""
     paired = len(server.relay_store.load()) if getattr(server, 'relay_store', None) is not None else 0
-    model = 'local model on' if getattr(server, 'model_broker', None) is not None else 'no local model'
+    model = _model_state(server)
     from src.runtime import edition
     return (f'OpenBridge: http://127.0.0.1:{server.server_port} ({edition.current()} edition; real devices, owner-approved actions; '
             f'{paired} paired Companion(s); {model}; demo sandbox SIMULATED)')
+
+
+def local_model_broker(glimmer=False):
+    """The pinned private local Meta model; no cloud fallback."""
+    broker = GlimmerBroker() if glimmer else LocalMetaBroker()
+    registry.require(broker.model_id, broker.endpoint)
+    return broker
 
 
 def main():
@@ -1352,8 +1466,7 @@ def main():
     args = parser.parse_args()
     broker = None
     if args.local_meta:
-        broker=GlimmerBroker() if args.glimmer else LocalMetaBroker()
-        registry.require(broker.model_id,broker.endpoint)
+        broker = local_model_broker(glimmer=args.glimmer)
     if args.host not in ('127.0.0.1', 'localhost'):
         print(f'Listening on {args.host}:{args.port}. Only requests addressed to 127.0.0.1:{args.port} are answered; '
               'publish the port on the host loopback only (docker run -p 127.0.0.1:18765:18765).', flush=True)
@@ -1363,6 +1476,8 @@ def main():
             server.windows_bridge=start_windows_bridge()
         from src.runtime import command_drain
         command_drain.start(server)   # Companion typed/spoken orders -> parse -> report back
+        from src.runtime import companion_update
+        companion_update.start_auto_update(server)   # an outdated attached Companion is always updated
         from src.ai import oracle as Oracle
         threading.Thread(target=Oracle.warmup, name='oracle-warmup', daemon=True).start()
         print(banner(server), flush=True)

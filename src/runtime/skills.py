@@ -122,6 +122,7 @@ _HOME = (
            'mets le robot en pause', 'robot en pause', 'pause le robot', 'robovac pause', 'robot')),
     _home('home.undo', 'Undo the last change', 'Put a device back exactly as it was before the last change', 'ha_undo', None,
           ['any'], (), 'low', ('undo', 'annule', 'revert', 'remets comme avant', 'put it back')),
+
     {'skill_id': 'links.create', 'version': 1, 'display_name': 'Create a device link',
      'description': ('Create a new automation: WHEN device 1 reaches when_state THEN device 2 does then_action (optional value). '
                      'targets = [trigger device, target device]. Inactive until the owner approves it.'),

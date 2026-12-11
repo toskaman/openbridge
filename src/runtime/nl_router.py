@@ -590,6 +590,18 @@ def _hesitation_guard(resolved, devices=None):
                 ambiguities=['device not mentioned: %s (model proposed %s)' % (fam, resolved['skill_id'])])
 
 
+def _invalid_model_doc(doc, devices=None):
+    """A model document that fails the contract becomes a plain question or refusal, never a schema dump."""
+    fr = doc.get('lang') == 'fr'
+    if not devices:
+        return dict(doc, status='escalation_required',
+                    ambiguities=[("Aucun appareil n'est connecté : je ne peux pas lancer cette action." if fr
+                                  else 'No device is connected: I cannot run this action.')])
+    question = 'Quel appareil et quelle action exactement ?' if fr else 'Which device and action exactly?'
+    return dict(doc, status='needs_clarification', clarifying_question=question,
+                ambiguities=['the model target was incomplete'])
+
+
 def _interpret(doc, reply, parser, model_id, devices=None):
     doc = dict(doc, provenance={'parser': parser, 'model_id': model_id})
     if (not isinstance(reply, dict) or set(reply) !=
@@ -625,11 +637,9 @@ def _interpret(doc, reply, parser, model_id, devices=None):
                         ambiguities=[str(a)[:200] for a in reply['ambiguities']][:8])
         S.resolve(sid, reply['params'] if isinstance(reply['params'], dict) else {'!': 1})
     except (S.SkillError, ValueError, TypeError, AttributeError):
-        return dict(doc, status='escalation_required',
-                    ambiguities=['resolved document failed validation'])
+        return _invalid_model_doc(doc, devices)
     if I.validate_intent(resolved):
-        return dict(doc, status='escalation_required',
-                    ambiguities=I.validate_intent(resolved)[:4])
+        return _invalid_model_doc(doc, devices)
     return resolved
 
 
