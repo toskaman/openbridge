@@ -6,7 +6,7 @@ Inventory reviewed 27 October 2026. No model weights, third-party fonts, downloa
 
 ## OpenBridge's own code license (effective for newly licensed revisions)
 
-The OpenBridge repository's own source code is offered under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`) since 30 November 2026, except the integration kit (`src/partner_kit.py` and the files it generates, plus `docs/INTEGRATE_YOUR_DEVICE.md`), which is under the [Apache License 2.0](LICENSES/Apache-2.0.txt). A commercial licence is available as an alternative to the AGPL ([licensing](docs/LICENSING.md)). This does **not** replace the separate terms below for dependencies, model weights, SDKs, hosted services, and other third-party assets. See [licensing](docs/LICENSING.md).
+The OpenBridge repository's own source code is offered under the [GNU Affero General Public License v3.0](../LICENSE) (`AGPL-3.0-only`) since 30 November 2026, except the integration kit (`src/partner_kit.py` and the files it generates, plus `docs/INTEGRATE_YOUR_DEVICE.md`), which is under the [Apache License 2.0](../LICENSES/Apache-2.0.txt). A commercial licence is available as an alternative to the AGPL ([licensing](LICENSING.md)). This does **not** replace the separate terms below for dependencies, model weights, SDKs, hosted services, and other third-party assets. See [licensing](LICENSING.md).
 
 ## Runtime, tools and optional packages
 
@@ -25,7 +25,7 @@ The OpenBridge repository's own source code is offered under the [GNU Affero Gen
 | Android SDK command-line tools, build-tools 34.0.0, android-34, ADB | Optional Companion build/device tooling | SDK agreement: https://developer.android.com/studio/terms; Android platform-tools distribution includes its own notices. SDK/tools are not redistributed. Companion uses Android framework APIs without third-party libraries. |
 | actions/checkout v4, actions/setup-python v5 | CI only | MIT: https://github.com/actions/checkout/blob/v4/LICENSE and https://github.com/actions/setup-python/blob/v5/LICENSE |
 
-Development pins are in `requirements-dev.txt`; optional runtime pins (`bleak`, `tinytuya`) are in `requirements-optional.txt`. These version declarations do not pin all transitive wheel artifacts or browser binaries. If those are bundled later, collect their exact licenses/notices and hashes from the actual distribution rather than treating this source inventory as a binary manifest.
+Development pins are in `pyproject.toml` (`[dependency-groups].dev`); optional runtime pins (`bleak`, `tinytuya`, `pillow`) are in `pyproject.toml` (`[project.optional-dependencies]`). These version declarations do not pin all transitive wheel artifacts or browser binaries. If those are bundled later, collect their exact licenses/notices and hashes from the actual distribution rather than treating this source inventory as a binary manifest.
 
 Re-audited 1 November 2026 (Frontier 90): `requirements*.txt` unchanged since the F30 base, application runtime still standard-library-only, and all F90 additions (`src/ai/voice_normalize.py`, `src/fabric/diagnostics.py`, `src/fabric/route_intel.py`, `src/forge/meta_result.py`, `src/forge/transplant.py`, `src/runtime/composer.py`, `src/runtime/dashboard_port.py`, `src/runtime/migrate.py`, `src/runtime/nl_followup.py`) import only the standard library and intra-repository modules. This re-audit added the previously missing `tinytuya` row above; no other gaps found.
 

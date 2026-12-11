@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Thanks for the suggestion. Describe the problem first, then the solution.
-        Read [CONTRIBUTING.md](https://github.com/toskaman/openbridge/blob/main/CONTRIBUTING.md)
+        Read [CONTRIBUTING.md](https://github.com/toskaman/openbridge/blob/main/.github/CONTRIBUTING.md)
         before you start a large change.
 
   - type: checkboxes

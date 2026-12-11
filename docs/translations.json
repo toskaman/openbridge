@@ -9,28 +9,28 @@
       "fr": "docs/AIR_QUALITY.fr.md"
     },
     {
-      "en": "CODE_OF_CONDUCT.md",
-      "fr": "CODE_OF_CONDUCT.fr.md"
+      "en": ".github/CODE_OF_CONDUCT.md",
+      "fr": ".github/CODE_OF_CONDUCT.fr.md"
     },
     {
-      "en": "CONTRIBUTING.md",
-      "fr": "CONTRIBUTING.fr.md"
+      "en": ".github/CONTRIBUTING.md",
+      "fr": ".github/CONTRIBUTING.fr.md"
     },
     {
       "en": "README.md",
       "fr": "README.fr.md"
     },
     {
-      "en": "ROADMAP.md",
-      "fr": "ROADMAP.fr.md"
+      "en": "docs/ROADMAP.md",
+      "fr": "docs/ROADMAP.fr.md"
     },
     {
-      "en": "SECURITY.md",
-      "fr": "SECURITY.fr.md"
+      "en": ".github/SECURITY.md",
+      "fr": ".github/SECURITY.fr.md"
     },
     {
-      "en": "THIRD_PARTY.md",
-      "fr": "THIRD_PARTY.fr.md"
+      "en": "docs/THIRD_PARTY.md",
+      "fr": "docs/THIRD_PARTY.fr.md"
     },
     {
       "en": "docs/AI_PROVIDERS.md",

@@ -95,7 +95,7 @@ OpenBridge est une couche d’information. Elle ne remplace jamais les systèmes
 
 ## Lacunes connues et prochaines étapes
 
-- **Pas encore de revue de sécurité externe :** aucune revue de sécurité externe n’a encore été réalisée. Des contrôles automatisés (CodeQL, OpenSSF Scorecard, attestations de build Sigstore) et des revues internes bornées du code existent ([SECURITY.md](../SECURITY.fr.md), [release/THREAT_REVIEW.md](release/THREAT_REVIEW.md)), mais ils ne remplacent pas un audit indépendant ni un test d’intrusion.
+- **Pas encore de revue de sécurité externe :** aucune revue de sécurité externe n’a encore été réalisée. Des contrôles automatisés (CodeQL, OpenSSF Scorecard, attestations de build Sigstore) et des revues internes bornées du code existent ([SECURITY.md](../.github/SECURITY.fr.md), [release/THREAT_REVIEW.md](release/THREAT_REVIEW.md)), mais ils ne remplacent pas un audit indépendant ni un test d’intrusion.
 - **Appairage Companion hérité :** CPace est obligatoire par défaut ; mettez à jour les anciens Companions restants vers 0.13.0 ou plus pour que `OPENBRIDGE_PAIRING_ALLOW_LEGACY` ne soit jamais nécessaire ([src/fabric/relay.py](../src/fabric/relay.py)).
 - **Transport BridgeWindows :** le canal v5 sealed est exigé par défaut depuis le 6 décembre 2026 ; restent à faire : les agents Arduino ESP32 (v4 uniquement, nécessitent `OPENBRIDGE_ALLOW_PLAIN=1`), la couverture MAC de l’offre sealed dans une future version du protocole, et un soak de 24 h ([RISK_REGISTER.md](RISK_REGISTER.fr.md)).
 - **Pont LAN CrowPanel ESPHome (port 18799) :** HTTP en clair avec un jeton partagé dans l’en-tête `X-OpenBridge-Token`, car le client HTTP d’ESPHome ne sait pas utiliser le canal sealed ; toute personne sur le réseau local peut lire le jeton et rejouer les actions du panneau (contrôles domestiques uniquement). Il ne s’ouvre que lorsqu’un jeton est configuré, et `OPENBRIDGE_CROWPANEL_IP` refuse toute autre adresse client ([src/runtime/crowpanel_bridge.py](../src/runtime/crowpanel_bridge.py)). Le firmware ESP-IDF de la CrowPanel (BridgeWindows-v4) utilise le canal sealed.
@@ -106,4 +106,4 @@ OpenBridge est une couche d’information. Elle ne remplace jamais les systèmes
 
 ## Comment signaler
 
-N’ouvrez pas d’issue ni de discussion publique pour un problème de sécurité. Suivez [SECURITY.md](../SECURITY.fr.md) et écrivez à `info@lepcpro.fr` avec l’objet `[SECURITY] OpenBridge`. Les accusés de réception arrivent normalement sous 3 jours ouvrés.
+N’ouvrez pas d’issue ni de discussion publique pour un problème de sécurité. Suivez [SECURITY.md](../.github/SECURITY.fr.md) et écrivez à `info@lepcpro.fr` avec l’objet `[SECURITY] OpenBridge`. Les accusés de réception arrivent normalement sous 3 jours ouvrés.

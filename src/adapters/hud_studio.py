@@ -1683,7 +1683,7 @@ def main(argv=None):
         print(json.dumps(send_control(json.loads(a.send), a.control_port), indent=2, ensure_ascii=False))
         return 0
     if Image is None:
-        print("HUD Studio needs Pillow (optional dependency): python -m pip install -r requirements-optional.txt",
+        print('HUD Studio needs Pillow (optional [hud] extra in pyproject.toml): python -m pip install -e ".[hud]"',
               file=sys.stderr)
         return 2
     eng = StudioEngine(model=a.model, phone_port=a.phone_port, control_port=a.control_port)

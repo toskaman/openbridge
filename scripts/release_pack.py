@@ -28,6 +28,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 import zipfile
 from pathlib import Path
 
@@ -41,9 +42,9 @@ SECRET_PATTERNS = (re.compile(rb'OPENBRIDGE_META_' + rb'KEY=\S+'),
 APP_EXCLUDE_DIRS = {'.git', '__pycache__', '.xbuild', '.pytest_cache', '.venv',
                     'node_modules', '.idea', '.vscode'}
 APP_EXCLUDE_SUFFIXES = {'.pyc', '.pyo'}
-APP_REQUIRED = ('src/server.py', 'src/cli.py', 'requirements.txt', 'docs/QUICKSTART.md',
+APP_REQUIRED = ('src/server.py', 'src/cli.py', 'pyproject.toml', 'docs/QUICKSTART.md',
                 'docs/TROUBLESHOOTING.md', 'docs/PLATFORMS.md', 'docs/OFFLINE_DEMO.md',
-                'README.md', 'LICENSE', 'THIRD_PARTY.md',
+                'README.md', 'LICENSE', 'docs/THIRD_PARTY.md',
                 'scripts/verify/clean_install_check.py')
 
 EVIDENCE_DOCS = [('README.md', 'README.md'),
@@ -58,7 +59,7 @@ EVIDENCE_DOCS = [('README.md', 'README.md'),
                  ('docs/HEADLESS_DEPLOYMENT.md', 'HEADLESS_DEPLOYMENT.md'),
                  ('docs/KNOWN_LIMITATIONS.md', 'KNOWN_LIMITATIONS.md'),
                  ('docs/release/COMPANION_0_12_0.md', 'COMPANION_0_12_0.md'),
-                 ('THIRD_PARTY.md', 'THIRD_PARTY.md'),
+                 ('docs/THIRD_PARTY.md', 'THIRD_PARTY.md'),
                  ('LICENSE', 'LICENSE')]
 
 COMPANION_APK_DEFAULT = Path('artifacts/companion/openbridge-companion.apk')
@@ -156,10 +157,19 @@ def build_evidence(staging, args):
         '- RELEASE_MANIFEST.json + sha256sums.txt: every file, hashed.\n',
         encoding='utf-8')
     reqs = []
-    for name in ('requirements.txt', 'requirements-dev.txt', 'requirements-optional.txt'):
-        origin = ROOT / name
-        if origin.exists():
-            reqs.append('## %s\n\n```\n%s\n```\n' % (name, origin.read_text(encoding='utf-8')))
+    pyproject_path = ROOT / 'pyproject.toml'
+    if pyproject_path.exists():
+        pyp = tomllib.loads(pyproject_path.read_text(encoding='utf-8'))
+        runtime_deps = pyp.get('project', {}).get('dependencies', [])
+        runtime_body = '\n'.join(runtime_deps) if runtime_deps else '# Runtime: Python standard library only. No third-party packages.'
+        reqs.append('## Runtime (`project.dependencies`)\n\n```\n%s\n```\n' % runtime_body)
+        opt_deps = pyp.get('project', {}).get('optional-dependencies', {})
+        if opt_deps:
+            opt_lines = ['%s = %s' % (group, ', '.join(pkgs)) for group, pkgs in opt_deps.items()]
+            reqs.append('## Optional (`project.optional-dependencies`)\n\n```\n%s\n```\n' % '\n'.join(opt_lines))
+        dev_deps = pyp.get('dependency-groups', {}).get('dev', [])
+        if dev_deps:
+            reqs.append('## Development (`dependency-groups.dev`)\n\n```\n%s\n```\n' % '\n'.join(dev_deps))
     (staging / 'REQUIREMENTS.md').write_text('# Requirements\n\n' + '\n'.join(reqs), encoding='utf-8')
     (staging / 'MODELS_AND_PROVIDERS.md').write_text(
         '# Models and providers\n\nNo paid model is built in. Local Meta models (config/runtime_models.json):\n'

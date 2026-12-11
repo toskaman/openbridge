@@ -40,12 +40,12 @@ classifiers = [
 dependencies = []  # standard library only
 
 [project.optional-dependencies]
-# Same pins as requirements-optional.txt.
 ble = ["bleak==3.0.2"]
 tuya = ["tinytuya==1.20.0"]
 hud = ["pillow==12.2.0"]
+voice = ["piper-tts==1.8.0"]
 fast = ["cryptography>=42"]
-all = ["bleak==3.0.2", "tinytuya==1.20.0", "pillow==12.2.0", "cryptography>=42"]
+all = ["bleak==3.0.2", "tinytuya==1.20.0", "pillow==12.2.0", "piper-tts==1.8.0", "cryptography>=42"]
 
 [project.scripts]
 openbridge = "src.cli:main"
@@ -56,7 +56,16 @@ Homepage = "https://toskaman.github.io/openbridge/"
 Source = "https://github.com/toskaman/openbridge"
 Changelog = "https://github.com/toskaman/openbridge/blob/main/CHANGELOG.md"
 Issues = "https://github.com/toskaman/openbridge/issues"
-Security = "https://github.com/toskaman/openbridge/blob/main/SECURITY.md"
+Security = "https://github.com/toskaman/openbridge/blob/main/.github/SECURITY.md"
+
+[dependency-groups]
+dev = [
+    "playwright==1.63.0",
+    "pypdf==6.21.4",
+    "pyee==13.0.1",
+    "greenlet==3.4.0",
+    "typing_extensions==4.16.0",
+]
 
 [tool.setuptools.dynamic]
 version = { attr = "src.__version__" }

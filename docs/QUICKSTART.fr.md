@@ -14,7 +14,7 @@ d’exécution tiers ; utilisez `python3` sous Linux/macOS là où ce guide écr
 `python`). Facultatif : Android platform-tools (`adb`, https://developer.android.com/tools/releases/platform-tools)
 pour les appareils Android, Ollama (https://ollama.com) pour les modèles Meta locaux,
 `bleak` pour le Bluetooth du PC, `tinytuya` pour les appareils Tuya liés par le propriétaire
-(voir `requirements-optional.txt`).
+(voir `[project.optional-dependencies]` dans `pyproject.toml`).
 
 ```sh
 git clone https://github.com/toskaman/openbridge.git

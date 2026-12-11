@@ -9,7 +9,7 @@ body:
         Thanks for helping improve OpenBridge.
 
         **Security:** do not report a vulnerability in a public issue. Read
-        [SECURITY.md](https://github.com/toskaman/openbridge/blob/main/SECURITY.md)
+        [SECURITY.md](https://github.com/toskaman/openbridge/blob/main/.github/SECURITY.md)
         and email `info@lepcpro.fr` with the subject `[SECURITY] OpenBridge`.
 
   - type: checkboxes

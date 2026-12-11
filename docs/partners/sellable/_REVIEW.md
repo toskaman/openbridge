@@ -238,7 +238,7 @@ Cette table recense les corrections de forme et les points à renvoyer au jurist
 - `../PARTNER_LICENSE.fr.md` — term sheet de la licence commerciale.
 - `../../LICENSING.fr.md` — AGPL-3.0, kit Apache-2.0 et licence commerciale.
 - `../../PRIVACY.fr.md` et `../../GDPR.fr.md` — données locales et rôles RGPD.
-- `../../../SECURITY.fr.md` — politique de sécurité, versions supportées et limites.
+- `../../../.github/SECURITY.fr.md` — politique de sécurité, versions supportées et limites.
 - `../../RISK_REGISTER.fr.md` — registre des risques.
 - `../../THREAT_MODEL.fr.md` — frontières de confiance.
 - `../../../docs/SUPPORT.fr.md` — politique de support.

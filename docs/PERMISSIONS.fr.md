@@ -32,7 +32,7 @@ Ce guide explique ce qu’OpenBridge est autorisé à faire, qui approuve chaque
 **Ce qu’il ne peut pas faire**
 - Écrire lorsque la restauration exacte est impossible (`can_restore` échoue en mode fermé) ou écraser des changements externes ([TRANSACTION_AND_UNDO.md](TRANSACTION_AND_UNDO.fr.md)).
 - Détourner Undo en changeant une liste déroulante de l’interface après un changement vérifié ([release/CONTROL_CONSENT_REVIEW.md](release/CONTROL_CONSENT_REVIEW.md)).
-- Marquer comme vérifié un résultat non confirmé ; les écritures non confirmées sont étiquetées comme non vérifiées ([SECURITY.md](../SECURITY.fr.md)).
+- Marquer comme vérifié un résultat non confirmé ; les écritures non confirmées sont étiquetées comme non vérifiées ([SECURITY.md](../.github/SECURITY.fr.md)).
 - Annuler automatiquement des éléments sans inverse programmatique ; ceux-ci sont affichés comme `MANUAL` avec les étapes exactes ([TRANSACTION_AND_UNDO.md](TRANSACTION_AND_UNDO.fr.md)).
 
 **Comment le désactiver**

@@ -95,4 +95,4 @@ python -m src.cli ha disconnect     # removes the URL and the stored token
 
 ## Matter
 
-Les appareils Matter sont joignables aujourd’hui via l’intégration Matter de Home Assistant. Un contrôleur Matter natif dans OpenBridge est sur la [feuille de route](../ROADMAP.fr.md).
+Les appareils Matter sont joignables aujourd’hui via l’intégration Matter de Home Assistant. Un contrôleur Matter natif dans OpenBridge est sur la [feuille de route](ROADMAP.fr.md).

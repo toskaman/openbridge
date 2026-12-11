@@ -146,7 +146,7 @@ Si vous fabriquez ou vendez des appareils connectés (domotique, aspirateurs rob
 
 **Ce que je demande en retour :** 📦 **du matériel à conserver** (des unités données ou un prêt permanent, jamais un prêt limité dans le temps, pour que les tests et benchmarks continuent à chaque version), la documentation de l’API / du SDK et un contact technique.
 
-🔐 **Votre code et vos données restent à vous.** Le kit d’intégration est sous Apache 2.0 et votre code garde votre licence ; une licence commerciale est disponible si vous ne pouvez pas suivre l’AGPL, et je travaille volontiers sous votre NDA : les documents confidentiels n’arrivent jamais dans ce dépôt. [Licences](../LICENSING.fr.md#licence-commerciale) · [Sécurité](../../SECURITY.fr.md) · [Confidentialité](../PRIVACY.fr.md)
+🔐 **Votre code et vos données restent à vous.** Le kit d’intégration est sous Apache 2.0 et votre code garde votre licence ; une licence commerciale est disponible si vous ne pouvez pas suivre l’AGPL, et je travaille volontiers sous votre NDA : les documents confidentiels n’arrivent jamais dans ce dépôt. [Licences](../LICENSING.fr.md#licence-commerciale) · [Sécurité](../../.github/SECURITY.fr.md) · [Confidentialité](../PRIVACY.fr.md)
 
 <p align="center">
   <a href="README.fr.md"><img src="https://img.shields.io/badge/📘_Partner_program-What_you_gain-1f2a52?style=for-the-badge" alt="Programme partenaire"></a>

@@ -116,4 +116,4 @@ python -m src.cli ha disconnect     # removes the URL and the stored token
 ## Matter
 
 Matter devices are reachable today through Home Assistant's Matter integration. A native Matter controller in
-OpenBridge is on the [roadmap](../ROADMAP.md).
+OpenBridge is on the [roadmap](ROADMAP.md).

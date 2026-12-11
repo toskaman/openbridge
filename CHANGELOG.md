@@ -2,10 +2,11 @@
 
 > 🇫🇷 [Résumé en français](CHANGELOG.fr.md)
 
-The newest changes first. Planned work is in the [roadmap](ROADMAP.md).
+The newest changes first. Planned work is in the [roadmap](docs/ROADMAP.md).
 
 ## Unreleased
 
+- `2026-12-11 01:21` **Cleaner repository root:** moved community health docs to `.github/`, moved roadmap and third-party notices to `docs/`, updated internal links (including `docs/partners/sellable/_FACTS.md` and `_REVIEW.md` to `.github/SECURITY.fr.md`), and consolidated dependencies into `pyproject.toml`. [Roadmap](docs/ROADMAP.md)
 - `2026-12-10 23:05` **Complete editor clip:** the README's Add a button dialog now shows the full Type and look section, including the Icon row, and is no longer cut at the bottom.
 - `2026-12-10 22:28` **Light theme in the README:** the desktop app's Add a button dialog now appears in the light theme, and the device workspace tests run on Ubuntu, Windows and macOS.
 - `2026-12-10 21:58` **Google Cast and DLNA media control:** new stdlib adapters `src/adapters/cast.py` (CASTV2 over TLS 8009) and `src/adapters/dlna.py` (SOAP AVTransport/RenderingControl), with faithful emulators. mDNS `_googlecast._tcp` and SSDP MediaRenderer descriptions now give the graph a hidden endpoint, a `media_control` capability and a control link (`src/fabric/cast_ingest.py`, `src/fabric/dlna_ingest.py`; SSDP descriptions now carry a bounded service list). New `media_set`, `media_command` and `media_undo` primitives read volume and mute back, refuse a second change while an Undo is pending, report a dropped write or a failed restore as `FAILED`, and never invent a missing value; `home_set`/`home_command`/`home_undo` route to them for category `media`, CrowPanel shows Play/Pause/Stop/Undo, a separate Cast/DLNA custom-screen profile has no dead Power switch, and French/English voice resolves the device by name for playback (`pause la musique du salon`, `play music on the kitchen speaker`; volume stays on the buttons). Emulator and unit tests only: a real-device run is still required. [Primitives](tests/runtime/test_media_primitives.py) · [Ingest](tests/fabric/test_media_ingest.py)
@@ -68,7 +69,7 @@ AirGradient, ChinaPC, SSK Technology, Sawatell, LattePanda by DFRobot.
 
 - 📥 **Install in one command, demo edition:** `scripts/install/install.ps1` (Windows: the zip with Python included, SHA-256 checked), `scripts/install/install.sh` (Linux and macOS, Python 3.12+), a Docker image (`ghcr.io/toskaman/openbridge`, published on the host loopback only) and `pyproject.toml` (`pip install -e .` adds `openbridge` and `openbridge-server`). The downloads run the **demo edition** (`src/runtime/edition.py`): public models only (Llama 3.2 3B when installed, else no model), never OpenBridge's own trained command model; a clone is the full edition. `openbridge edition`, `openbridge version` (now 0.6.0) and the offline demo say which edition runs. `install.yml` installs it on fresh Windows, Ubuntu and macOS runners and in Docker on every pull request; `docker.yml` publishes the image for each release. `python -m src.server --host` exists for the container; requests are still only answered on `127.0.0.1:<port>`.
 - 🛡️ **Threat model and permissions:** [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) (STRIDE per trust boundary, what protects it, known gaps; no external review yet) and [docs/PERMISSIONS.md](docs/PERMISSIONS.md) (what OpenBridge may do, who approves it, how to turn it off). The industrial HUD answer callback (`--webhook-callback`) is now limited to the local network, with no proxy and no redirect.
-- 🤝 **Contributor docs:** [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) (Contributor Covenant 2.1) and a one-page [architecture](docs/ARCHITECTURE.md).
+- 🤝 **Contributor docs:** [CONTRIBUTING.md](.github/CONTRIBUTING.md), [CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md) (Contributor Covenant 2.1) and a one-page [architecture](docs/ARCHITECTURE.md).
 - 🧹 **Docs clean-up:** a current / history split in [docs/README.md](docs/README.md); hackathon-era pages moved to `docs/archive/`; ROADMAP, support policy (0.6.x supported, 0.5.x critical fixes until 3 March 2027) and risk register brought up to date (CPace pairing is required by default).
 - ✅ **Tests that depended on the machine:** the `pc_place_file` tests no longer need a LAN interface and the Meta-only network trace no longer breaks behind an HTTPS proxy; the full suite passes in sandboxes and containers too.
 - 📰 README "What's new" (EN/FR) trimmed to the 5 newest entries; older history stays in this CHANGELOG.
@@ -325,8 +326,8 @@ AirGradient, ChinaPC, SSK Technology, Sawatell, LattePanda by DFRobot.
 ### Project
 - 🧪 **CI:** the HUD renderer tests run in a dedicated job; the main suite stays dependency-free on Linux,
   Windows and macOS.
-- 🔐 [Security policy](SECURITY.md), [privacy note](docs/PRIVACY.md), commercial and partner
-  [licensing](docs/LICENSING.md), [roadmap](ROADMAP.md) and this changelog.
+- 🔐 [Security policy](.github/SECURITY.md), [privacy note](docs/PRIVACY.md), commercial and partner
+  [licensing](docs/LICENSING.md), [roadmap](docs/ROADMAP.md) and this changelog.
 - 🌐 New project website and a one-page partner brief (PDF).
 - 💡 Concept published: [OpenBridge without a PC](docs/concepts/PC_LESS_OPENBRIDGE.md) (description only, not
   integrated).

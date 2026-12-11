@@ -201,7 +201,7 @@ Le crédit est calculé sur la redevance mensuelle du service concerné, plafonn
 - `../PARTNER_LICENSE.fr.md` — term sheet de la licence commerciale.
 - `../../LICENSING.fr.md` — AGPL-3.0, kit Apache-2.0, licence commerciale.
 - `../../PRIVACY.fr.md` et `../../GDPR.fr.md` — données locales, rôles RGPD.
-- `../../../SECURITY.fr.md` — politique de sécurité, versions supportées, limites.
+- `../../../.github/SECURITY.fr.md` — politique de sécurité, versions supportées, limites.
 - `../../RISK_REGISTER.fr.md` — risques et atténuations.
 - `../../THREAT_MODEL.fr.md` — frontières de confiance.
 - `../../../docs/SUPPORT.fr.md` — politique de support.

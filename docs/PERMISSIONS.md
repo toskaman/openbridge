@@ -31,7 +31,7 @@ This guide explains what OpenBridge is allowed to do, who approves each action, 
 **What it cannot do**
 - Write when exact restoration is impossible (`can_restore` fails closed) or overwrite external changes ([TRANSACTION_AND_UNDO.md](TRANSACTION_AND_UNDO.md)).
 - Redirect Undo by changing a UI dropdown after a verified change ([release/CONTROL_CONSENT_REVIEW.md](release/CONTROL_CONSENT_REVIEW.md)).
-- Mark an unconfirmed result as verified; unconfirmed writes are labelled unverified ([SECURITY.md](../SECURITY.md)).
+- Mark an unconfirmed result as verified; unconfirmed writes are labelled unverified ([SECURITY.md](../.github/SECURITY.md)).
 - Automatically undo items without a programmatic inverse; those are shown as `MANUAL` with exact steps ([TRANSACTION_AND_UNDO.md](TRANSACTION_AND_UNDO.md)).
 
 **How to turn it off**

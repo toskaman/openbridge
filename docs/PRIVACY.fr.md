@@ -37,4 +37,4 @@ Qui est responsable de quoi, quels fichiers contiennent quoi et comment les effa
 
 ## Questions
 
-Écrivez à **[info@lepcpro.fr](mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Privacy)**. Les problèmes de sécurité suivent la [politique de sécurité](../SECURITY.fr.md).
+Écrivez à **[info@lepcpro.fr](mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Privacy)**. Les problèmes de sécurité suivent la [politique de sécurité](../.github/SECURITY.fr.md).

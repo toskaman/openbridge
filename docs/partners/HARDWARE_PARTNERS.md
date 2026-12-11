@@ -145,7 +145,7 @@ If you build or sell connected devices (smart-home products, robot vacuums, TVs 
 
 **What I ask in return:** 📦 **hardware to keep** (donated units or a permanent loan, never a time-limited one, so tests and benchmarks keep running on every release), API / SDK documentation, and a technical contact.
 
-🔐 **Your code and data stay yours.** The integration kit is Apache 2.0 and your own code keeps your licence; a commercial licence is available if you cannot follow the AGPL, and I gladly work under your NDA: confidential material never reaches this repository. [Licensing](../LICENSING.md#commercial-licensing) · [Security](../../SECURITY.md) · [Privacy](../PRIVACY.md)
+🔐 **Your code and data stay yours.** The integration kit is Apache 2.0 and your own code keeps your licence; a commercial licence is available if you cannot follow the AGPL, and I gladly work under your NDA: confidential material never reaches this repository. [Licensing](../LICENSING.md#commercial-licensing) · [Security](../../.github/SECURITY.md) · [Privacy](../PRIVACY.md)
 
 <p align="center">
   <a href="README.md"><img src="https://img.shields.io/badge/📘_Partner_program-What_you_gain-1f2a52?style=for-the-badge" alt="Partner program"></a>

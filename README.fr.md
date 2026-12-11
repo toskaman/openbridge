@@ -89,9 +89,9 @@ python -m src.server        # puis ouvrir http://127.0.0.1:18765
 ```
 
 `python -m pip install -e .` ajoute les commandes `openbridge` et `openbridge-server`. Pour contribuer :
-[CONTRIBUTING.fr.md](CONTRIBUTING.fr.md).
+[CONTRIBUTING.fr.md](.github/CONTRIBUTING.fr.md).
 
-Documentation : [index français](docs/README.fr.md), [démarrage rapide](docs/QUICKSTART.fr.md), [tutoriels](docs/tutorials/README.fr.md), [brancher votre propre appareil](docs/INTEGRATE_YOUR_DEVICE.fr.md), [sécurité](SECURITY.fr.md), [confidentialité](docs/PRIVACY.fr.md), [RGPD](docs/GDPR.fr.md), [index anglais](docs/README.md).
+Documentation : [index français](docs/README.fr.md), [démarrage rapide](docs/QUICKSTART.fr.md), [tutoriels](docs/tutorials/README.fr.md), [brancher votre propre appareil](docs/INTEGRATE_YOUR_DEVICE.fr.md), [sécurité](.github/SECURITY.fr.md), [confidentialité](docs/PRIVACY.fr.md), [RGPD](docs/GDPR.fr.md), [index anglais](docs/README.md).
 
 <!-- partners:start (promised to partners, checked in CI: see docs/partners/COMMITMENTS.md) -->
 <p align="center">
@@ -126,9 +126,9 @@ Documentation : [index français](docs/README.fr.md), [démarrage rapide](docs/Q
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-11 01:21` **Racine du dépôt allégée :** les documents communautaires passent dans `.github/`, la feuille de route et les notices tierces dans `docs/`, et les dépendances sont regroupées dans `pyproject.toml`.
 - `2026-12-10 23:05` **Clip complet de l'éditeur :** la fenêtre Ajouter un bouton du README montre maintenant toute la section Type et apparence, y compris la rangée Icône, et n'est plus coupée en bas.
 - `2026-12-10 22:28` **Thème clair dans le README :** la fenêtre Ajouter un bouton de l'application PC apparaît maintenant en thème clair, et les tests du poste de travail passent sous Ubuntu, Windows et macOS.
-- `2026-12-10 21:58` **Contrôle Google Cast et DLNA :** OpenBridge lance, met en pause, arrête, passe à la piste suivante ou précédente et règle le volume exact des appareils Chromecast, Google TV, Nest Audio et DLNA du réseau local, avec relecture, annulation exacte, boutons CrowPanel et commandes vocales de lecture en français et en anglais (le volume reste sur les boutons), pour l'instant testé sur émulateur seulement. [Tests](tests/unit/test_cast_adapter.py) · [Routage](tests/runtime/test_media_routing_cast_dlna.py)
 
 <!-- whatsnew:end -->
 
@@ -275,4 +275,4 @@ Je suis développeur indépendant (AMD ROCm Certified Associate) et je travaille
 
 ---
 
-<sub>« OpenBridge » est un nom provisoire ; le projet sera renommé plus tard. Licence : open source sous [GNU AGPL-3.0](LICENSE). Le kit d'intégration est sous [Apache 2.0](LICENSES/Apache-2.0.txt). Les entreprises qui ne peuvent pas suivre l'AGPL peuvent obtenir une [licence commerciale](docs/partners/PARTNER_LICENSE.md#version-française). [Licences](docs/LICENSING.md) · [Composants tiers](THIRD_PARTY.md) · [Journal des changements](CHANGELOG.md) · [Anciennes versions du README](docs/archive/README_HISTORY.md)</sub>
+<sub>« OpenBridge » est un nom provisoire ; le projet sera renommé plus tard. Licence : open source sous [GNU AGPL-3.0](LICENSE). Le kit d'intégration est sous [Apache 2.0](LICENSES/Apache-2.0.txt). Les entreprises qui ne peuvent pas suivre l'AGPL peuvent obtenir une [licence commerciale](docs/partners/PARTNER_LICENSE.md#version-française). [Licences](docs/LICENSING.md) · [Composants tiers](docs/THIRD_PARTY.fr.md) · [Journal des changements](CHANGELOG.md) · [Anciennes versions du README](docs/archive/README_HISTORY.md)</sub>

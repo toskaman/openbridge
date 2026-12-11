@@ -9,7 +9,7 @@ récents et le chemin vers le détail, sans réécrire l’historique.
 
 Le journal complet reste la source de vérité. Pour les changements de fond, consultez aussi le
 [README français](README.fr.md), l’[index de la documentation](docs/README.fr.md) et la
-[feuille de route](ROADMAP.fr.md).
+[feuille de route](docs/ROADMAP.fr.md).
 
 ## Décembre 2026
 

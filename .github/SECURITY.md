@@ -21,7 +21,7 @@ What happens next:
 1. You get an acknowledgement, normally within **3 working days**.
 2. The report is reproduced and assessed, and you are kept informed of progress.
 3. A fix is prepared privately, tested, and released. Advisories are published once users can update.
-4. With your permission, you are credited in the advisory and the [changelog](CHANGELOG.md).
+4. With your permission, you are credited in the advisory and the [changelog](../CHANGELOG.md).
 
 Reports in English or French are both welcome. Good-faith research that respects the rules below will not be
 pursued.
@@ -53,16 +53,16 @@ own network.
 ## Supported versions
 
 Security fixes land on the `main` branch first, then in a patch release of the supported versions listed in the
-[support policy](docs/SUPPORT.md) (today: 0.6.x; critical fixes for 0.5.x until 3 March 2027 and for 0.4.x until 23 February 2027). Each release
+[support policy](../docs/SUPPORT.md) (today: 0.6.x; critical fixes for 0.5.x until 3 March 2027 and for 0.4.x until 23 February 2027). Each release
 download comes with a Sigstore build attestation and a CycloneDX SBOM (`OpenBridge-Windows-x64.cdx.json`, also
 attested).
 
 ## Threat model and permissions
 
-- [Threat model](docs/THREAT_MODEL.md): assets, trust boundaries (local web UI, Companion relay, industrial site feeds,
+- [Threat model](../docs/THREAT_MODEL.md): assets, trust boundaries (local web UI, Companion relay, industrial site feeds,
   Bluetooth to the glasses, Home Assistant and MQTT, local and connected AI), what protects each one today, and the
   known gaps. An external security review has not been done yet.
-- [Permissions and approvals](docs/PERMISSIONS.md): what OpenBridge may do, who approves it, and how to turn each part
+- [Permissions and approvals](../docs/PERMISSIONS.md): what OpenBridge may do, who approves it, and how to turn each part
   off or revoke a device.
 
 ## Security design, in short
@@ -72,7 +72,7 @@ attested).
 - **Signed relay messages:** pairing uses an on-device code; messages are sealed (AEAD), expire, and are protected
   against replay.
 - **Local by default:** the AI runs on the owner's machine and nothing is sent to a cloud unless the owner connects
-  a remote AI by hand. See the [privacy note](docs/PRIVACY.md).
+  a remote AI by hand. See the [privacy note](../docs/PRIVACY.md).
 
-Details: [relay security](docs/RELAY_SECURITY.md) · [transactions and undo](docs/TRANSACTION_AND_UNDO.md) ·
-[known limitations](docs/KNOWN_LIMITATIONS.md).
+Details: [relay security](../docs/RELAY_SECURITY.md) · [transactions and undo](../docs/TRANSACTION_AND_UNDO.md) ·
+[known limitations](../docs/KNOWN_LIMITATIONS.md).

@@ -35,7 +35,7 @@ versions it ships, for the agreed period (see [Plans](partners/PLANS.md)).
 | Channel | For | Response |
 |---|---|---|
 | [GitHub issues](https://github.com/toskaman/openbridge/issues) | bugs, questions, device requests | best effort |
-| [Security policy](../SECURITY.md) | vulnerabilities (private reporting) | acknowledged within 72 hours |
+| [Security policy](../.github/SECURITY.md) | vulnerabilities (private reporting) | acknowledged within 72 hours |
 | [info@lepcpro.fr](mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Support) | companies using OpenBridge | best effort, by email |
 | Agreed channel | partner and OEM plans | response times set in the agreement |
 

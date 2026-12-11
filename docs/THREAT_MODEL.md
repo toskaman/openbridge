@@ -94,7 +94,7 @@ OpenBridge is an information layer. It never replaces certified safety systems s
 
 ## Known gaps and next steps
 
-- **No external security review yet:** an external security review has not been done yet. Automated checks (CodeQL, OpenSSF Scorecard, Sigstore build attestations) and bounded internal source reviews exist ([SECURITY.md](../SECURITY.md), [release/THREAT_REVIEW.md](release/THREAT_REVIEW.md)), but they do not replace an independent audit or penetration test.
+- **No external security review yet:** an external security review has not been done yet. Automated checks (CodeQL, OpenSSF Scorecard, Sigstore build attestations) and bounded internal source reviews exist ([SECURITY.md](../.github/SECURITY.md), [release/THREAT_REVIEW.md](release/THREAT_REVIEW.md)), but they do not replace an independent audit or penetration test.
 - **Legacy Companion pairing:** CPace is mandatory by default; update the remaining older Companions to 0.13.0+ so `OPENBRIDGE_PAIRING_ALLOW_LEGACY` is never needed ([src/fabric/relay.py](../src/fabric/relay.py)).
 - **BridgeWindows transport:** v5 sealed is required by default since 6 Dec 2026; still to do: the Arduino ESP32 agents (v4 only, need `OPENBRIDGE_ALLOW_PLAIN=1`), MAC-covering the sealed offer in a future protocol version, and a 24 h soak ([RISK_REGISTER.md](RISK_REGISTER.md)).
 - **CrowPanel ESPHome LAN bridge (port 18799):** plain HTTP with a shared token in the `X-OpenBridge-Token` header, because ESPHome's HTTP client cannot do the sealed channel; anyone on the LAN can read the token and replay panel actions (home controls only). It opens only when a token is configured, and `OPENBRIDGE_CROWPANEL_IP` refuses every other client address ([src/runtime/crowpanel_bridge.py](../src/runtime/crowpanel_bridge.py)). The ESP-IDF CrowPanel firmware (BridgeWindows-v4) uses the sealed link instead.
@@ -105,4 +105,4 @@ OpenBridge is an information layer. It never replaces certified safety systems s
 
 ## How to report
 
-Do not open a public issue or discussion for a security problem. Follow [SECURITY.md](../SECURITY.md) and email `info@lepcpro.fr` with the subject `[SECURITY] OpenBridge`. Acknowledgements normally arrive within 3 working days.
+Do not open a public issue or discussion for a security problem. Follow [SECURITY.md](../.github/SECURITY.md) and email `info@lepcpro.fr` with the subject `[SECURITY] OpenBridge`. Acknowledgements normally arrive within 3 working days.

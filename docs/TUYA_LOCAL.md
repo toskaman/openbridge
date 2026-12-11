@@ -156,7 +156,7 @@ The main compatibility limits are:
 
 Prerequisites:
 
-1. Install the optional dependency: `pip install -r requirements-optional.txt`
+1. Install the optional dependency: `pip install -e ".[tuya]"`
    (or install `tinytuya==1.20.0`).
 2. Link the robot with `python -m dev.tuya_link --config "<config>.json" --no-cloud`
    first. The config must contain a supported `profile` id, for example

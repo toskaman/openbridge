@@ -13,7 +13,7 @@ runtime packages; use `python3` on Linux/macOS where this guide writes
 `python`). Optional: Android platform-tools (`adb`, https://developer.android.com/tools/releases/platform-tools)
 for Android devices, Ollama (https://ollama.com) for local Meta models,
 `bleak` for PC Bluetooth, `tinytuya` for owner-linked Tuya devices
-(see `requirements-optional.txt`).
+(see `[project.optional-dependencies]` in `pyproject.toml`).
 
 ```sh
 git clone https://github.com/toskaman/openbridge.git

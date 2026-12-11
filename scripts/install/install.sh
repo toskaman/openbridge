@@ -76,9 +76,10 @@ fi
 mkdir -p "$OB_HOME"
 rm -rf "$OB_HOME/app.new"
 mkdir -p "$OB_HOME/app.new"
-for item in src config LICENSE LICENSES README.md README.fr.md CHANGELOG.md SECURITY.md pyproject.toml; do
+for item in src config LICENSE LICENSES README.md README.fr.md CHANGELOG.md pyproject.toml; do
     if [ -e "$SRC/$item" ]; then cp -R "$SRC/$item" "$OB_HOME/app.new/"; fi
 done
+if [ -f "$SRC/.github/SECURITY.md" ]; then cp "$SRC/.github/SECURITY.md" "$OB_HOME/app.new/SECURITY.md"; fi
 mkdir -p "$OB_HOME/app.new/docs/evidence"
 if [ -d "$SRC/docs/schemas" ]; then cp -R "$SRC/docs/schemas" "$OB_HOME/app.new/docs/"; fi
 if [ -f "$SRC/docs/evidence/demo-replay-s5-s5b.json" ]; then

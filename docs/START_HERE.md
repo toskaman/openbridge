@@ -25,8 +25,8 @@ OpenBridge has a lot of documentation. You don't need most of it. Pick the path 
    [benchmarks](https://toskaman.github.io/openbridge/benchmarks.html), unfavourable results included.
 4. **Check the terms.** [Commercial licensing](LICENSING.md#commercial-licensing): your code and
    data stay yours, NDA on request. [Privacy](PRIVACY.md): nothing leaves the machine by default.
-   [Security policy](../SECURITY.md).
-5. **See where it is going.** [Roadmap](../ROADMAP.md) and [what's new](../CHANGELOG.md). What does not work yet is
+   [Security policy](../.github/SECURITY.md).
+5. **See where it is going.** [Roadmap](ROADMAP.md) and [what's new](../CHANGELOG.md). What does not work yet is
    written down too: [known limitations](KNOWN_LIMITATIONS.md).
 
 Something to forward internally: the [one-page partner brief (PDF)](../site/OpenBridge-Partner-Brief.pdf).

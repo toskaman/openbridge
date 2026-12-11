@@ -28,8 +28,8 @@ OpenBridge a beaucoup de documentation. Vous n’avez pas besoin de la plupart. 
    [mesures de performance](https://toskaman.github.io/openbridge/benchmarks.html), résultats défavorables inclus.
 4. **Vérifiez les conditions.** [Licence commerciale](LICENSING.fr.md#licence-commerciale) : votre code et
    vos données restent les vôtres, NDA sur demande. [Confidentialité](PRIVACY.fr.md) : rien ne quitte la machine par défaut.
-   [Politique de sécurité](../SECURITY.fr.md).
-5. **Voyez où le projet va.** [Feuille de route](../ROADMAP.fr.md) et [résumé des nouveautés](../CHANGELOG.fr.md). Ce qui ne fonctionne pas encore est
+   [Politique de sécurité](../.github/SECURITY.fr.md).
+5. **Voyez où le projet va.** [Feuille de route](ROADMAP.fr.md) et [résumé des nouveautés](../CHANGELOG.fr.md). Ce qui ne fonctionne pas encore est
    aussi documenté : [limites connues](KNOWN_LIMITATIONS.fr.md).
 
 Quelque chose à transmettre en interne : la [note de présentation partenaire d’une page (PDF)](../site/OpenBridge-Partner-Brief.pdf).

@@ -26,7 +26,8 @@ COPY src ./src
 COPY config ./config
 COPY docs/schemas ./docs/schemas
 COPY docs/evidence/demo-replay-s5-s5b.json ./docs/evidence/demo-replay-s5-s5b.json
-COPY LICENSE README.md CHANGELOG.md SECURITY.md pyproject.toml ./
+COPY LICENSE README.md CHANGELOG.md pyproject.toml ./
+COPY .github/SECURITY.md ./SECURITY.md
 COPY LICENSES ./LICENSES
 RUN printf 'demo\n' > EDITION \
  && printf '#!/bin/sh\nPYTHONPATH=/app exec python -P -m src.cli "$@"\n' > /usr/local/bin/openbridge \

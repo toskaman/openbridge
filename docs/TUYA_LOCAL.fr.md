@@ -171,7 +171,7 @@ Les principales limites de compatibilité sont :
 
 Prérequis :
 
-1. Installez la dépendance facultative : `pip install -r requirements-optional.txt`
+1. Installez la dépendance facultative : `pip install -e ".[tuya]"`
    (ou installez `tinytuya==1.20.0`).
 2. Liez d’abord le robot avec
    `python -m dev.tuya_link --config "<config>.json" --no-cloud`. La config doit

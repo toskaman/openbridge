@@ -22,7 +22,7 @@ Ce qui se passe ensuite :
 1. Vous recevez un accusé de réception, normalement sous **3 jours ouvrés**.
 2. Le rapport est reproduit et évalué, et vous êtes tenu informé de son avancement.
 3. Un correctif est préparé en privé, testé, puis publié. Les avis de sécurité sont publiés dès que les utilisateurs peuvent mettre à jour.
-4. Avec votre permission, vous êtes crédité dans l’avis et le [changelog](CHANGELOG.md).
+4. Avec votre permission, vous êtes crédité dans l’avis et le [changelog](../CHANGELOG.md).
 
 Les rapports en anglais ou en français sont les bienvenus. Une recherche de bonne foi qui respecte les règles ci-dessous ne fera pas l’objet de poursuites.
 
@@ -52,16 +52,16 @@ problème touche les utilisateurs d’OpenBridge, un court message nous aide aus
 ## Versions prises en charge
 
 Les correctifs de sécurité arrivent d’abord sur la branche `main`, puis dans une version corrective des versions prises en charge listées dans la
-[politique de support](docs/SUPPORT.fr.md) (aujourd’hui : 0.6.x ; correctifs critiques pour 0.5.x jusqu’au 3 mars 2027 et pour 0.4.x jusqu’au 23 février 2027). Chaque téléchargement
+[politique de support](../docs/SUPPORT.fr.md) (aujourd’hui : 0.6.x ; correctifs critiques pour 0.5.x jusqu’au 3 mars 2027 et pour 0.4.x jusqu’au 23 février 2027). Chaque téléchargement
 de version est fourni avec une attestation de build Sigstore et un SBOM CycloneDX (`OpenBridge-Windows-x64.cdx.json`, également
 attesté).
 
 ## Modèle de menaces et permissions
 
-- [Modèle de menaces](docs/THREAT_MODEL.fr.md) : actifs, frontières de confiance (interface web locale, relais Companion, flux de sites industriels,
+- [Modèle de menaces](../docs/THREAT_MODEL.fr.md) : actifs, frontières de confiance (interface web locale, relais Companion, flux de sites industriels,
   Bluetooth vers les lunettes, Home Assistant et MQTT, IA locale et connectée), ce qui protège chacun aujourd’hui, et les
   lacunes connues. Une revue de sécurité externe n’a pas encore été réalisée.
-- [Permissions et approbations](docs/PERMISSIONS.fr.md) : ce qu’OpenBridge peut faire, qui l’approuve, et comment désactiver chaque partie
+- [Permissions et approbations](../docs/PERMISSIONS.fr.md) : ce qu’OpenBridge peut faire, qui l’approuve, et comment désactiver chaque partie
   ou révoquer un appareil.
 
 ## Conception de sécurité, en bref
@@ -71,7 +71,7 @@ attesté).
 - **Messages de relais signés :** l’appairage utilise un code sur l’appareil ; les messages sont scellés (AEAD), expirent et sont protégés
   contre le rejeu.
 - **Local par défaut :** l’IA tourne sur la machine du propriétaire et rien n’est envoyé à un cloud, sauf si le propriétaire connecte
-  une IA distante à la main. Voir la [note de confidentialité](docs/PRIVACY.fr.md).
+  une IA distante à la main. Voir la [note de confidentialité](../docs/PRIVACY.fr.md).
 
-Détails : [sécurité du relais](docs/RELAY_SECURITY.fr.md) · [transactions et annulation](docs/TRANSACTION_AND_UNDO.fr.md) ·
-[limites connues](docs/KNOWN_LIMITATIONS.fr.md).
+Détails : [sécurité du relais](../docs/RELAY_SECURITY.fr.md) · [transactions et annulation](../docs/TRANSACTION_AND_UNDO.fr.md) ·
+[limites connues](../docs/KNOWN_LIMITATIONS.fr.md).

@@ -10,10 +10,10 @@ from src.adapters.activelook_emulator import parse_frames, HUDCanvas
 
 
 
-# The HUD renderer needs Pillow, an optional dependency (requirements-optional.txt). The core suite runs
+# The HUD renderer needs Pillow, an optional dependency ([hud] extra in pyproject.toml). The core suite runs
 # dependency-free in CI, so these tests skip there and run in the dedicated "engo-emulator" job.
 requires_pillow = unittest.skipUnless(__import__('importlib').util.find_spec('PIL') is not None,
-                                      'Pillow required: HUD emulator renderer (requirements-optional.txt)')
+                                      'Pillow required: HUD emulator renderer (python -m pip install -e ".[hud]")')
 
 class ActiveLookTests(unittest.TestCase):
     def test_clear_frame_exact_binary(self):

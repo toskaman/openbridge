@@ -110,7 +110,7 @@ and is never bundled in the release zips; see the release's
 
 ## Bluetooth / Tuya optionals missing
 
-- PC Bluetooth needs `bleak==3.0.2` (`pip install -r requirements-optional.txt`),
+- PC Bluetooth needs `bleak==3.0.2` (`pip install -e ".[ble]"`),
   or use an Android Companion relay instead — no PC adapter required.
 - Tuya devices need `tinytuya==1.20.0` plus owner linking first
   (`python -m dev.tuya_link`). Unlinked devices are refused.

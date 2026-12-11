@@ -130,4 +130,4 @@ only what you approve is published.
   <a href="../../site/OpenBridge-Partner-Brief.pdf"><img src="https://img.shields.io/badge/📄_Partner_brief-PDF,_1_page-1f2a52?style=for-the-badge" alt="Partner brief (PDF)"></a>
   <a href="https://toskaman.github.io/openbridge/"><img src="https://img.shields.io/badge/🌐_Website-openbridge-0d1330?style=for-the-badge" alt="Project website"></a>
 </p>
-<p align="center"><sub>Replies in English and French. [Security](../../SECURITY.md) · [Privacy](../PRIVACY.md) · <a href="../../README.md">Back to the project</a>.</sub></p>
+<p align="center"><sub>Replies in English and French. [Security](../../.github/SECURITY.md) · [Privacy](../PRIVACY.md) · <a href="../../README.md">Back to the project</a>.</sub></p>

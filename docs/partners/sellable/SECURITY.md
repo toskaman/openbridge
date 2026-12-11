@@ -20,7 +20,7 @@ Elle ne couvre pas :
 - les usages industriels critiques nécessitant une certification de sûreté ;
 - les installations modifiées par le partenaire sans validation écrite.
 
-Le document de référence du projet reste la [politique de sécurité du projet](../../../SECURITY.fr.md). En cas d'écart, la présente annexe prévaut pour les engagements contractuels souscrits par le partenaire.
+Le document de référence du projet reste la [politique de sécurité du projet](../../../.github/SECURITY.fr.md). En cas d'écart, la présente annexe prévaut pour les engagements contractuels souscrits par le partenaire.
 
 ## 2. Responsabilités partagées
 
@@ -100,7 +100,7 @@ Une revue des accès doit être réalisée **au moins une fois par an** et aprè
 ### 5.2 Pratiques de développement
 
 - Revue du code par le mainteneur avant fusion ; la revue à quatre yeux formalisée n'est pas garantie sur tous les changements.
-- Les dépendances sont inventoriées dans [THIRD_PARTY.md](../../../THIRD_PARTY.md) et vérifiées lors des mises à jour.
+- Les dépendances sont inventoriées dans [THIRD_PARTY.md](../../THIRD_PARTY.md) et vérifiées lors des mises à jour.
 - Les fonctionnalités sensibles (consentement, appairage, relais, transactions) font l'objet de tests dédiés et de documents de conception.
 - Les secrets sont exclus du dépôt ; les workflows utilisent les secrets GitHub.
 - Les releases Windows sont construites en CI, testées au démarrage et publiées avec leur empreinte SHA-256.
@@ -300,7 +300,7 @@ Après confirmation, au plus tard sous 48 heures pour un incident affectant vos 
 Le cœur est publié sous **AGPL-3.0**. Le kit d'intégration est sous **Apache-2.0**. Les intégrations spécifiques et les éléments sous NDA peuvent rester privés.
 
 **11. Comment gérez-vous les dépendances ?**
-Inventaire dans [THIRD_PARTY.md](../../../THIRD_PARTY.md), tests en CI, CodeQL et SBOM pour les releases. Il n'y a pas de bot de mise à jour dédié documenté ; les mises à jour sont suivies manuellement.
+Inventaire dans [THIRD_PARTY.md](../../THIRD_PARTY.md), tests en CI, CodeQL et SBOM pour les releases. Il n'y a pas de bot de mise à jour dédié documenté ; les mises à jour sont suivies manuellement.
 
 **12. L'IA peut-elle envoyer nos données à un tiers ?**
 Pas par défaut. Les modèles tournent en local. Une IA distante n'est utilisée que si vous la configurez, avec consentement par requête et HTTPS hors réseau local.

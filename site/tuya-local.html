@@ -194,7 +194,7 @@
     <div class="tuya-grid">
       <div>
         <ol class="tuya-steps">
-          <li data-i18n="tuya.dump.s1">Install <code>tinytuya==1.20.0</code> with <code>python -m pip install -r requirements-optional.txt</code>.</li>
+          <li data-i18n="tuya.dump.s1">Install <code>tinytuya==1.20.0</code> with <code>python -m pip install -e ".[tuya]"</code>.</li>
           <li data-i18n="tuya.dump.s2">Link the robot with <code>python -m dev.tuya_link --config &lt;config&gt;.json --no-cloud</code>. The config must name a supported <code>profile</code>, for example <code>"profile": "tuya-vacuum-v1"</code>. The link file is outside the repository and holds the local key. If you use the Tuya cloud, omit <code>--no-cloud</code>.</li>
           <li data-i18n="tuya.dump.s3">Run the script. It prints only <code>dps</code>, <code>Err</code> and <code>Error</code>.</li>
         </ol>
@@ -316,11 +316,11 @@ print(json.dumps({
       <a href="tuya-local.html" data-i18n="foot.tuya">Tuya local</a>
       <a href="benchmarks.html" data-i18n="nav.bench">Benchmarks</a>
       <a href="https://github.com/toskaman/openbridge/blob/main/docs/START_HERE.md" data-i18n="foot.start">Start here</a>
-      <a href="https://github.com/toskaman/openbridge/blob/main/SECURITY.md" data-i18n="foot.security">Security</a>
+      <a href="https://github.com/toskaman/openbridge/blob/main/.github/SECURITY.md" data-i18n="foot.security">Security</a>
       <a href="https://github.com/toskaman/openbridge/blob/main/docs/PRIVACY.md" data-i18n="foot.privacy">Privacy</a>
       <a href="https://github.com/toskaman/openbridge/blob/main/docs/LICENSING.md" data-i18n="foot.licensing">Licensing</a>
       <a href="https://github.com/toskaman/openbridge/blob/main/CHANGELOG.md" data-i18n="foot.new">What's new</a>
-      <a href="https://github.com/toskaman/openbridge/blob/main/ROADMAP.md" data-i18n="foot.roadmap">Roadmap</a>
+      <a href="https://github.com/toskaman/openbridge/blob/main/docs/ROADMAP.md" data-i18n="foot.roadmap">Roadmap</a>
     </nav>
     <span data-i18n="foot.notrack">Open source under the GNU AGPL-3.0. No trackers on this site. The video loads from YouTube only when you press play.</span>
   </div>

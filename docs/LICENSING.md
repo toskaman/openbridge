@@ -35,7 +35,7 @@ can get a commercial licence instead. Versions published before that date keep t
 ## Other terms and third parties
 
 - Third-party dependencies, SDKs, model weights and services keep their own terms: see the
-  [third-party inventory](../THIRD_PARTY.md). Model weights are not covered by the AGPL.
+  [third-party inventory](THIRD_PARTY.md). Model weights are not covered by the AGPL.
 - No licence above grants trademark or branding rights in the OpenBridge name, logo or identity.
 - “OpenBridge” is a working name, not the final one; the project will be renamed later.
 
@@ -61,4 +61,4 @@ The exact terms are set in a written agreement signed by both parties. This page
 offers; it is not itself a licence grant. Nothing here is legal advice.
 
 Contact: **[info@lepcpro.fr](mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Commercial%20licensing)** ·
-[Partner program](partners/README.md) · [Security policy](../SECURITY.md) · [Privacy note](PRIVACY.md)
+[Partner program](partners/README.md) · [Security policy](../.github/SECURITY.md) · [Privacy note](PRIVACY.md)

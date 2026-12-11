@@ -8,6 +8,6 @@
 !LICENSES/
 !README.md
 !CHANGELOG.md
-!SECURITY.md
+!.github/SECURITY.md
 !pyproject.toml
 **/__pycache__

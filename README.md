@@ -89,9 +89,9 @@ python -m src.server        # then open http://127.0.0.1:18765
 ```
 
 `python -m pip install -e .` adds the `openbridge` and `openbridge-server` commands. How to contribute:
-[CONTRIBUTING.md](CONTRIBUTING.md).
+[CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
-Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/README.md), [connect your own device](docs/INTEGRATE_YOUR_DEVICE.md), [security](SECURITY.md), [privacy](docs/PRIVACY.md), [everything else](docs/README.md).
+Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/README.md), [connect your own device](docs/INTEGRATE_YOUR_DEVICE.md), [security](.github/SECURITY.md), [privacy](docs/PRIVACY.md), [everything else](docs/README.md).
 
 <!-- partners:start (promised to partners, checked in CI: see docs/partners/COMMITMENTS.md) -->
 <p align="center">
@@ -126,9 +126,9 @@ Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/READ
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-11 01:21` **Cleaner repository root:** moved community health docs to `.github/`, moved roadmap and third-party notices to `docs/`, updated internal links (including `docs/partners/sellable/_FACTS.md` and `_REVIEW.md` to `.github/SECURITY.fr.md`), and consolidated dependencies into `pyproject.toml`. [Roadmap](docs/ROADMAP.md)
 - `2026-12-10 23:05` **Complete editor clip:** the README's Add a button dialog now shows the full Type and look section, including the Icon row, and is no longer cut at the bottom.
 - `2026-12-10 22:28` **Light theme in the README:** the desktop app's Add a button dialog now appears in the light theme, and the device workspace tests run on Ubuntu, Windows and macOS.
-- `2026-12-10 21:58` **Google Cast and DLNA media control:** new stdlib adapters `src/adapters/cast.py` (CASTV2 over TLS 8009) and `src/adapters/dlna.py` (SOAP AVTransport/RenderingControl), with faithful emulators. mDNS `_googlecast._tcp` and SSDP MediaRenderer descriptions now give the graph a hidden endpoint, a `media_control` capability and a control link (`src/fabric/cast_ingest.py`, `src/fabric/dlna_ingest.py`; SSDP descriptions now carry a bounded service list). New `media_set`, `media_command` and `media_undo` primitives read volume and mute back, refuse a second change while an Undo is pending, report a dropped write or a failed restore as `FAILED`, and never invent a missing value; `home_set`/`home_command`/`home_undo` route to them for category `media`, CrowPanel shows Play/Pause/Stop/Undo, a separate Cast/DLNA custom-screen profile has no dead Power switch, and French/English voice resolves the device by name for playback (`pause la musique du salon`, `play music on the kitchen speaker`; volume stays on the buttons). Emulator and unit tests only: a real-device run is still required. [Primitives](tests/runtime/test_media_primitives.py) · [Ingest](tests/fabric/test_media_ingest.py)
 
 <!-- whatsnew:end -->
 
@@ -276,4 +276,4 @@ I'm an independent developer (AMD ROCm Certified Associate) and I work on OpenBr
 
 ---
 
-<sub>"OpenBridge" is a working name; the project will be renamed later. License: open source under the [GNU AGPL-3.0](LICENSE). The integration kit is [Apache 2.0](LICENSES/Apache-2.0.txt). Companies that cannot follow the AGPL can get a [commercial licence](docs/partners/PARTNER_LICENSE.md). [Licensing details](docs/LICENSING.md) · [Third-party notices](THIRD_PARTY.md) · [Changelog](CHANGELOG.md) · [Previous README versions](docs/archive/README_HISTORY.md)</sub>
+<sub>"OpenBridge" is a working name; the project will be renamed later. License: open source under the [GNU AGPL-3.0](LICENSE). The integration kit is [Apache 2.0](LICENSES/Apache-2.0.txt). Companies that cannot follow the AGPL can get a [commercial licence](docs/partners/PARTNER_LICENSE.md). [Licensing details](docs/LICENSING.md) · [Third-party notices](docs/THIRD_PARTY.md) · [Changelog](CHANGELOG.md) · [Previous README versions](docs/archive/README_HISTORY.md)</sub>

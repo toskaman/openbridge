@@ -14,14 +14,16 @@ import hashlib
 import json
 import re
 import time
+import tomllib
 import uuid
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 REPO = 'https://github.com/toskaman/openbridge'
-LICENSES = {'bleak': 'MIT', 'tinytuya': 'MIT', 'pillow': 'MIT-CMU', 'playwright': 'Apache-2.0', 'pyee': 'MIT',
-            'greenlet': 'MIT', 'typing_extensions': 'PSF-2.0'}
+LICENSES = {'bleak': 'MIT', 'tinytuya': 'MIT', 'pillow': 'MIT-CMU', 'piper-tts': 'MIT',
+            'cryptography': 'Apache-2.0 OR BSD-3-Clause', 'playwright': 'Apache-2.0', 'pypdf': 'BSD-3-Clause',
+            'pyee': 'MIT', 'greenlet': 'MIT', 'typing_extensions': 'PSF-2.0'}
 FONTS = (('Bricolage Grotesque', 'site/fonts/BricolageGrotesque.woff2'), ('Instrument Sans', 'site/fonts/InstrumentSans.woff2'))
 
 
@@ -33,13 +35,25 @@ def sha256(path):
     return h.hexdigest()
 
 
-def requirements(name):
-    out = []
-    for line in (ROOT / name).read_text(encoding='utf-8').splitlines():
-        m = re.match(r'^\s*([A-Za-z0-9_.-]+)==([A-Za-z0-9_.+-]+)', line)
+def _parse_specs(specs):
+    out, seen = [], set()
+    for spec in specs:
+        if not isinstance(spec, str):
+            continue
+        m = re.match(r'^\s*([A-Za-z0-9_.-]+)\s*(==|>=)\s*([A-Za-z0-9_.+-]+)', spec)
         if m:
-            out.append((m.group(1).lower(), m.group(2)))
+            name = m.group(1).lower()
+            if name not in seen:
+                seen.add(name)
+                out.append((name, m.group(2), m.group(3)))
     return out
+
+
+def pyproject_requirements():
+    data = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))
+    opt_specs = [spec for group in data.get('project', {}).get('optional-dependencies', {}).values() for spec in group]
+    dev_specs = data.get('dependency-groups', {}).get('dev', [])
+    return _parse_specs(opt_specs), _parse_specs(dev_specs)
 
 
 def _lic(spdx=None, name=None, url=None):
@@ -85,13 +99,18 @@ def build(version, bundle=None, now=None):
     if build_info.get('python_embed_sha256'):
         python['hashes'] = [{'alg': 'SHA-256', 'content': build_info['python_embed_sha256']}]
     comps.append(python)
-    for name, ver in requirements('requirements-optional.txt'):
-        comps.append({'type': 'library', 'bom-ref': 'pypi-%s' % name, 'name': name, 'version': ver, 'scope': 'optional',
-                      'purl': 'pkg:pypi/%s@%s' % (name, ver), 'licenses': lic_for(name),
+    opt_reqs, dev_reqs = pyproject_requirements()
+    for name, op, ver in opt_reqs:
+        purl = 'pkg:pypi/%s@%s' % (name, ver) if op == '==' else 'pkg:pypi/%s' % name
+        comps.append({'type': 'library', 'bom-ref': 'pypi-%s' % name, 'name': name,
+                      'version': ver if op == '==' else op + ver, 'scope': 'optional',
+                      'purl': purl, 'licenses': lic_for(name),
                       'properties': [{'name': 'openbridge:bundled', 'value': 'false'}]})
-    for name, ver in requirements('requirements-dev.txt'):
-        comps.append({'type': 'library', 'bom-ref': 'pypi-dev-%s' % name, 'name': name, 'version': ver, 'scope': 'excluded',
-                      'purl': 'pkg:pypi/%s@%s' % (name, ver), 'licenses': lic_for(name),
+    for name, op, ver in dev_reqs:
+        purl = 'pkg:pypi/%s@%s' % (name, ver) if op == '==' else 'pkg:pypi/%s' % name
+        comps.append({'type': 'library', 'bom-ref': 'pypi-dev-%s' % name, 'name': name,
+                      'version': ver if op == '==' else op + ver, 'scope': 'excluded',
+                      'purl': purl, 'licenses': lic_for(name),
                       'description': 'development and CI only'})
     for name, rel in FONTS:
         if (ROOT / rel).exists():

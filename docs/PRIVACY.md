@@ -47,4 +47,4 @@ Who is responsible for what, which files hold what, and how to erase them: [Pers
 ## Questions
 
 Write to **[info@lepcpro.fr](mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Privacy)**. Security problems
-follow the [security policy](../SECURITY.md).
+follow the [security policy](../.github/SECURITY.md).

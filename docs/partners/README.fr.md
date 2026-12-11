@@ -132,4 +132,4 @@ seul ce que vous approuvez est publié.
   <a href="../../site/OpenBridge-Partner-Brief.pdf"><img src="https://img.shields.io/badge/📄_Partner_brief-PDF,_1_page-1f2a52?style=for-the-badge" alt="Brief partenaire (PDF)"></a>
   <a href="https://toskaman.github.io/openbridge/"><img src="https://img.shields.io/badge/🌐_Website-openbridge-0d1330?style=for-the-badge" alt="Site du projet"></a>
 </p>
-<p align="center"><sub>Réponses en anglais et en français. [Sécurité](../../SECURITY.fr.md) · [Confidentialité](../PRIVACY.fr.md) · <a href="../../README.md">Retour au projet</a>.</sub></p>
+<p align="center"><sub>Réponses en anglais et en français. [Sécurité](../../.github/SECURITY.fr.md) · [Confidentialité](../PRIVACY.fr.md) · <a href="../../README.md">Retour au projet</a>.</sub></p>

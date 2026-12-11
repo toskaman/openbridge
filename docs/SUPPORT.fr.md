@@ -34,7 +34,7 @@ Les correctifs arrivent d’abord sur `main`, puis dans une version de correctif
 | Canal | Pour | Réponse |
 |---|---|---|
 | [Issues GitHub](https://github.com/toskaman/openbridge/issues) | bogues, questions, demandes d’appareils | au mieux |
-| [Politique de sécurité](../SECURITY.fr.md) | vulnérabilités (signalement privé) | accusé de réception sous 72 heures |
+| [Politique de sécurité](../.github/SECURITY.fr.md) | vulnérabilités (signalement privé) | accusé de réception sous 72 heures |
 | [info@lepcpro.fr](mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Support) | entreprises utilisant OpenBridge | au mieux, par e-mail |
 | Canal convenu | offres partenaire et OEM | délais de réponse fixés dans l’accord |
 

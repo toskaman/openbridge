@@ -17,9 +17,9 @@ REQUIRED_EVIDENCE = ('START_HERE.md', 'QUICKSTART.md', 'README.md', 'REQUIREMENT
                      'THIRD_PARTY.md', 'JURY_START_HERE.md', 'OFFLINE_DEMO.md', 'PLATFORMS.md',
                      'TROUBLESHOOTING.md', 'COMPANION_0_12_0.md', 'COMPANION_STATUS.md',
                      'RELEASE_MANIFEST.json', 'sha256sums.txt')
-REQUIRED_APP = ('src/server.py', 'src/cli.py', 'requirements.txt', 'docs/QUICKSTART.md',
+REQUIRED_APP = ('src/server.py', 'src/cli.py', 'pyproject.toml', 'docs/QUICKSTART.md',
                 'docs/TROUBLESHOOTING.md', 'docs/PLATFORMS.md', 'docs/OFFLINE_DEMO.md',
-                'README.md', 'LICENSE', 'THIRD_PARTY.md', 'BUILD.json',
+                'README.md', 'LICENSE', 'docs/THIRD_PARTY.md', 'BUILD.json',
                 'RELEASE_MANIFEST.json', 'sha256sums.txt')
 REQUIRED_MEDIA = ('MEDIA_MANIFEST.json', 'RELEASE_MANIFEST.json', 'sha256sums.txt')
 REQUIRED = REQUIRED_EVIDENCE

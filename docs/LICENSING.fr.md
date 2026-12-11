@@ -26,7 +26,7 @@ Depuis le 30 novembre 2026, OpenBridge est **open source sous GNU AGPL-3.0**. Le
 
 ## Autres conditions et tiers
 
-- Les dépendances, SDK, poids de modèles et services tiers conservent leurs propres conditions : voir l’[inventaire des tiers](../THIRD_PARTY.fr.md). Les poids de modèles ne sont pas couverts par l’AGPL.
+- Les dépendances, SDK, poids de modèles et services tiers conservent leurs propres conditions : voir l’[inventaire des tiers](THIRD_PARTY.fr.md). Les poids de modèles ne sont pas couverts par l’AGPL.
 - Aucune licence ci-dessus n’accorde de droits de marque ou d’image sur le nom, le logo ou l’identité OpenBridge.
 - « OpenBridge » est un nom de travail, pas le nom définitif ; le projet sera renommé plus tard.
 
@@ -46,4 +46,4 @@ L’AGPL couvre toutes les personnes qui peuvent partager leurs modifications. L
 Les conditions exactes figurent dans un accord écrit signé par les deux parties. Cette page décrit ce qu’un tel accord propose ; elle ne constitue pas en elle-même une concession de licence. Rien ici n’est un avis juridique.
 
 Contact : **[info@lepcpro.fr](mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Commercial%20licensing)** ·
-[Programme partenaire](partners/README.fr.md) · [Politique de sécurité](../SECURITY.fr.md) · [Note de confidentialité](PRIVACY.fr.md)
+[Programme partenaire](partners/README.fr.md) · [Politique de sécurité](../.github/SECURITY.fr.md) · [Note de confidentialité](PRIVACY.fr.md)
