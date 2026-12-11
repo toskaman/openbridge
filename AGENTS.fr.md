@@ -5,7 +5,7 @@
 
 ## Partenaires matériel : toujours conserver leurs crédits (non négociable)
 
-OpenBridge a promis des choses à ses partenaires matériel (ENGO, Elecrow, ChinaPC, SSK Technology, Sawatell, LattePanda by DFRobot, Kalea Informatique, et tout partenaire ajouté plus tard).
+OpenBridge a promis des choses à ses partenaires matériel (ENGO, Elecrow, ChinaPC, SSK Technology, Sawatell, Kalea Informatique, et tout partenaire ajouté plus tard).
 Avant de modifier le README, la documentation, le site web ou tout ce qui en est généré :
 
 1. Lisez [docs/partners/COMMITMENTS.md](docs/partners/COMMITMENTS.fr.md) et [docs/partners/partners.json](docs/partners/partners.json).
@@ -15,7 +15,7 @@ Avant de modifier le README, la documentation, le site web ou tout ce qui en est
 4. Ne publiez jamais de résultats partenaires qui n’ont pas été mesurés sur l’appareil réel. « Prévu » reste « prévu ».
 5. Lancez `python -m unittest tests.unit.test_partner_commitments` avant de terminer.
 6. Nommez toujours explicitement les partenaires matériel dans les logs, les étapes et sorties de CI, les benchmarks, les messages de commit et les PR
-   (ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient, ChinaPC, SSK Technology, Sawatell, LattePanda by DFRobot, Kalea Informatique, et tout partenaire dans
+   (ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient, ChinaPC, SSK Technology, Sawatell, Kalea Informatique, et tout partenaire dans
    `docs/partners/partners.json`) afin que les noms des partenaires apparaissent toujours visiblement dans les logs OpenBridge et la CI GitHub.
 
 ## Journal « What’s new » : le mettre à jour à CHAQUE modification (non négociable)

@@ -43,7 +43,6 @@ Pour un fabricant de matériel, cela signifie que votre produit cesse d’être 
 - **[ChinaPC](CHINAPC.fr.md)** ([szboxking.com](https://szboxking.com)) : mini PC W6 (Intel Celeron N3450) avec un Sonoff ZBDongle-E, évalué comme hôte Home Assistant et Zigbee ([plan](https://github.com/toskaman/openbridge/issues/243)).
 - **[SSK Technology](SSK.fr.md)** ([ssk.cn](https://www.ssk.cn/)) : station d’accueil clonatrice double baie NVMe/SATA SSK DK204 pour le stockage du banc de test (modèles, jeux de données, images de test)
 - **[Sawatell](SAWATELL.fr.md)** ([sawatell.shop](https://sawatell.shop/)) : Shelly H&T Gen3 (température et humidité en Wi-Fi), SONOFF SNZB-02LD (sonde de température Zigbee étanche) et SONOFF SNZB-06P (capteur de présence Zigbee) pour le banc de test
-- **[LattePanda by DFRobot](LATTEPANDA.fr.md)** ([lattepanda.com](https://www.lattepanda.com/)) : [LattePanda 3 Delta](https://www.lattepanda.com/lattepanda-3-delta), ordinateur à carte unique x86 (Intel N5105, Bluetooth 5.2, coprocesseur Arduino) pour le banc de test : liaison ENGO via son propre Bluetooth, passerelle de site industriel
 - **[Kalea Informatique](KALEA.fr.md)** ([kalea-informatique.com](https://www.kalea-informatique.com/)) : hub USB 7 ports avec un bouton marche/arrêt par port, pour alimenter et redémarrer un par un les appareils USB du banc de test
 
 Ce qui a été promis à chaque partenaire est suivi dans [partners.json](partners.json) et vérifié en CI ([engagements](COMMITMENTS.fr.md)).

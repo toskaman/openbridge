@@ -17,9 +17,9 @@ jobs:
           python-version: '3.14.4'
       - name: Device evidence registry check
         run: python -m dev.device_registry --check
-      - name: Hardware partners log (ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient, ChinaPC, SSK Technology, Sawatell, LattePanda by DFRobot, Kalea Informatique)
+      - name: Hardware partners log (ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient, ChinaPC, SSK Technology, Sawatell, Kalea Informatique)
         run: python -c "import json; ps=json.load(open('docs/partners/partners.json',encoding='utf8'))['partners']; print('OpenBridge hardware partners:', ', '.join(p['name'] for p in ps)); [print(' -', p['name'], p['url']) for p in ps]"
-      - name: Hardware partners commitments check (ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient, ChinaPC, SSK Technology, Sawatell, LattePanda by DFRobot, Kalea Informatique)
+      - name: Hardware partners commitments check (ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient, ChinaPC, SSK Technology, Sawatell, Kalea Informatique)
         run: python -m unittest -v tests.unit.test_partner_commitments
       - name: Install facts and README blocks are in sync
         run: python scripts/site/install_facts.py --check

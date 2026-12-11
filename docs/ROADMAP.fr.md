@@ -58,7 +58,7 @@ Déjà construit et testé, en attente de davantage de matériel réel : transpl
 |---|---|---|
 | 📡 | **OpenBridge sans PC :** les appareils s’utilisent directement entre eux via un client sur mesure qui se met à jour tout seul et un serveur OpenBridge sur Internet. [Concept](concepts/PC_LESS_OPENBRIDGE.md) | ⚪ concept |
 | 🚗 | Mobilité : bornes de recharge de VE, interfaces automobiles et de vélos électriques | ⚪ |
-| 🏭 | Industrie : passerelles et bancs de test. Première étape livrée : [HUD industriel](INDUSTRIAL_HUD.fr.md) sur lunettes ENGO (MQTT, webhook HTTP, Modbus TCP en lecture seule) ; ensuite : une passerelle de site sur la LattePanda 3 Delta | 🟡 |
+| 🏭 | Industrie : passerelles et bancs de test. Première étape livrée : [HUD industriel](INDUSTRIAL_HUD.fr.md) sur lunettes ENGO (MQTT, webhook HTTP, Modbus TCP en lecture seule) | 🟡 |
 
 ## Ce que les partenaires peuvent influencer
 

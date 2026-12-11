@@ -14,7 +14,6 @@ These companies provide real hardware so OpenBridge can be built and tested on t
 - **[ChinaPC](https://szboxking.com)**: ChinaPC W6 mini PC (Intel Celeron N3450), kept on the test bench, Sonoff ZBDongle-E Zigbee coordinator, Zigbee door sensor and smart plug (evaluation kit). [Partner page](partners/CHINAPC.md)
 - **[SSK Technology](https://www.ssk.cn/)**: SSK DK204 dual-bay NVMe/SATA cloner docking station, kept on the test bench. [Partner page](partners/SSK.md)
 - **[Sawatell](https://sawatell.shop/)**: Shelly H&T Gen3 (Wi-Fi temperature and humidity sensor, e-paper display), SONOFF SNZB-02LD (Zigbee waterproof temperature probe with LCD), SONOFF SNZB-06P (Zigbee human presence sensor, 5.8 GHz radar). [Partner page](partners/SAWATELL.md)
-- **[LattePanda by DFRobot](https://www.lattepanda.com/)**: [LattePanda 3 Delta (x86 single-board computer: Intel Celeron N5105, 8 GB LPDDR4, 64 GB eMMC, Wi-Fi 6, Bluetooth 5.2, ATmega32U4 co-processor)](https://www.lattepanda.com/lattepanda-3-delta). [Partner page](partners/LATTEPANDA.md)
 - **[Kalea Informatique](https://www.kalea-informatique.com/)**: 7-port USB hub with an on/off button per port (model to be confirmed). [Partner page](partners/KALEA.md)
 
 ## Test runs

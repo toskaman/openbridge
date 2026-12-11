@@ -58,7 +58,7 @@ composer, adaptive routing, device diagnostics, portable dashboards (see the [RE
 |---|---|---|
 | 📡 | **OpenBridge without a PC:** devices use each other directly through a made-to-measure, self-updating client and an OpenBridge server over the internet. [Concept](concepts/PC_LESS_OPENBRIDGE.md) | ⚪ concept |
 | 🚗 | Mobility: EV chargers, automotive and e-bike interfaces | ⚪ |
-| 🏭 | Industry: gateways and test benches. First step shipped: [industrial HUD](INDUSTRIAL_HUD.md) on ENGO glasses (MQTT, HTTP webhook, Modbus TCP read-only); next: a site gateway on the LattePanda 3 Delta | 🟡 |
+| 🏭 | Industry: gateways and test benches. First step shipped: [industrial HUD](INDUSTRIAL_HUD.md) on ENGO glasses (MQTT, HTTP webhook, Modbus TCP read-only) | 🟡 |
 
 ## What partners can influence
 

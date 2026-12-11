@@ -106,16 +106,6 @@ Détails et engagements : [page partenaire SSK Technology](SSK.fr.md).
 
 Détails et engagements : [page partenaire Sawatell](SAWATELL.fr.md).
 
-## LattePanda by DFRobot
-
-<p align="center">
-  <a href="https://www.lattepanda.com/"><img src="../assets/readme/partner-lattepanda.svg" width="100%" alt="Partenaire matériel officiel : LattePanda by DFRobot, ordinateur monocarte x86 LattePanda 3 Delta pour le banc de test OpenBridge"></a>
-</p>
-
-**[LattePanda](https://www.lattepanda.com/)**, une marque de **[DFRobot](https://www.dfrobot.com/)** (Shanghai), fabrique des ordinateurs monocarte x86 avec un coprocesseur Arduino sur la carte. L’équipe LattePanda offre à OpenBridge une **[LattePanda 3 Delta](https://www.lattepanda.com/lattepanda-3-delta)** (Intel Celeron N5105, 8 Go, Wi-Fi 6, Bluetooth 5.2), à conserver sur le banc de test : les lunettes ENGO sur son propre Bluetooth au lieu du relais téléphone, une petite passerelle de site pour les écrans industriels, et de vrais boutons et capteurs sur ses broches Arduino. Aucun résultat revendiqué avant l’arrivée du matériel.
-
-Détails et engagements : [page partenaire LattePanda](LATTEPANDA.fr.md).
-
 ## Kalea Informatique
 
 <p align="center">
@@ -128,7 +118,7 @@ Détails et engagements : [page partenaire Kalea Informatique](KALEA.fr.md).
 
 ## Devenez le prochain partenaire
 
-**ENGO, Heltec, Elecrow, AirGradient, ChinaPC, SSK, Sawatell, LattePanda et Kalea Informatique ont fait le premier pas. Vos appareils pourraient être les suivants.**
+**ENGO, Heltec, Elecrow, AirGradient, ChinaPC, SSK, Sawatell et Kalea Informatique ont fait le premier pas. Vos appareils pourraient être les suivants.**
 
 <p align="center">
   <a href="README.fr.md"><img src="../assets/readme/partner-value.svg" width="100%" alt="Devenir partenaire d’OpenBridge : nouvelles fonctionnalités, interopérabilité, tests et benchmarks, compatibilité élargie. Étude de cas ENGO : 38 fonctionnalités HUD, 82 tests, un émulateur professionnel et 19 documents techniques, puis vérifiés sur la paire réelle."></a>
@@ -168,8 +158,6 @@ Si vous fabriquez ou vendez des appareils connectés (domotique, aspirateurs rob
 **[SSK Technology](https://www.ssk.cn/)** a rejoint le projet comme **partenaire matériel** : SSK, spécialiste du stockage depuis plus de 24 ans, a fourni une **station d’accueil et cloneur double baie M.2 NVMe / SATA SSK DK204** (reçue le 6 décembre 2026, sans SSD inclus), conservée sur le banc de test pour les disques des modèles d’IA locaux, des jeux de données et des images de test. Le 6 décembre 2026, les benchmarks et relevés thermiques sur matériel réel ont été mesurés sous Windows UASP (jusqu’à `413,87 MiB/s` en lecture simple baie, `446,79 MiB/s` en lecture double baie, pics à `35 °C / 41 °C`, `0` erreur sur 120 s de charge) et sous Linux en BOT via `usbip` (`134,21 / 133,47 MiB/s` en lecture brute, pics à `33 °C / 40 °C`, `0` erreur), ainsi que la vérification d’identité USB double baie ([rapport de preuve](../evidence/ssk-dk204-06dec.md), [retour technique](ssk/TECHNICAL_FEEDBACK.md)). Les tests de clonage hors ligne et Linux `uas` sur matériel natif restent prévus et n’ont pas encore été exécutés ([page partenaire](SSK.fr.md)).
 
 **[Sawatell](https://sawatell.shop/)** (Poitiers) a rejoint le projet comme **partenaire matériel** : Sawatell, spécialiste de la domotique, de la sécurité connectée et de l’IoT, nous envoie un **Shelly H&T Gen3** (température et humidité en Wi-Fi, écran e-paper), un **SONOFF SNZB-02LD** (sonde de température Zigbee étanche avec écran LCD) et un **SONOFF SNZB-06P** (capteur de présence humaine Zigbee, radar 5,8 GHz) pour le banc de test. Aucun résultat annoncé avant l’arrivée du matériel ([page partenaire](SAWATELL.fr.md)).
-
-**[LattePanda](https://www.lattepanda.com/)**, marque de **[DFRobot](https://www.dfrobot.com/)** (Shanghai), a rejoint le projet comme **partenaire matériel** : l’équipe LattePanda nous offre une **[LattePanda 3 Delta](https://www.lattepanda.com/lattepanda-3-delta)** (Intel Celeron N5105, 8 Go, Wi-Fi 6, Bluetooth 5.2, coprocesseur Arduino), qui restera sur le banc de test : les lunettes ENGO sur son propre Bluetooth au lieu du relais téléphone, une petite passerelle de site pour les écrans industriels, et de vrais boutons et capteurs sur ses broches Arduino. Aucun résultat annoncé avant l’arrivée du matériel.
 
 **[Kalea Informatique](https://www.kalea-informatique.com/)** a rejoint le projet comme **partenaire matériel** : marque française de composants informatiques, de connectivité et d’interfaces électroniques depuis 2006, Kalea Informatique nous envoie un **hub USB 7 ports avec un interrupteur par port**, qui restera sur le banc de test : chaque appareil USB du banc (cartes ESP32, clé Zigbee, téléphones Android en ADB) reste branché et peut être éteint et redémarré seul. Aucun résultat annoncé avant l’arrivée du matériel.
 
