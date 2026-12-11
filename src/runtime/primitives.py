@@ -1915,22 +1915,15 @@ class Executor:
                     raise PrimitiveError('RELAY_UNAVAILABLE', f'No online Companion matches {target_name!r}')
                 if len(hits) == 1:
                     rid = hits[0]
-                elif want in generic_words:
-                    phones = [k for k in hits if _relay_form(relays[k]) == 'phone']
-                    if phones:
-                        rid = phones[0]
-                    else:
-                        raise PrimitiveError('AMBIGUOUS_RELAY', f'Multiple online Companions match {target_name!r}')
                 else:
-                    raise PrimitiveError('AMBIGUOUS_RELAY', f'Multiple online Companions match {target_name!r}')
+                    raise PrimitiveError('AMBIGUOUS_RELAY',
+                                         f'Multiple online Companions match {target_name!r}; specify relay_id')
             elif len(eligible) == 1:
                 rid = eligible[0]
             else:
-                phones = [k for k in eligible if _relay_form(relays[k]) == 'phone']
-                if phones:
-                    rid = phones[0]
-                else:
-                    raise PrimitiveError('AMBIGUOUS_RELAY', 'Multiple online Companions; specify relay_id or target_name')
+                # Never guess a phone. A press supplies relay_id; a direct call must name its destination.
+                raise PrimitiveError('AMBIGUOUS_RELAY',
+                                     'Multiple online Companions; specify relay_id or a specific target_name')
 
         sensors_filter = [_fold(s) for s in (params.get('sensors') or ()) if isinstance(s, str) and s.strip()]
 

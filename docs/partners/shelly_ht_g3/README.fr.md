@@ -308,6 +308,11 @@ primitive runtime `shelly_ht_g3_read`, utilisée par les fonctions capteurs d’
 (`companion_show_sensors`). La découverte peut demander une fenêtre de réveil ; appuyez sur `SEt` si le capteur
 dort. `devices inspect <id>` montre l’enregistrement découvert en cache.
 
+> **Écran Companion :** un appui depuis un Companion fixe maintenant son propre `relay_id`, donc l’écran reste sur ce téléphone.
+> Pour un appel direct, passez un `relay_id` explicite ; avec plusieurs Companions en ligne, OpenBridge refuse avec
+> `AMBIGUOUS_RELAY` au lieu de sélectionner le premier. C’est testé unitairement, pas rejoué sur deux téléphones physiques.
+> L’enregistrement dans le graphe est obligatoire : une lecture directe réussie ne suffit pas.
+
 Exemples d’automatisations que le capteur peut alimenter, avec l’accord du propriétaire :
 
 - Température ambiante au-dessus de 24 °C : afficher une alerte sur le téléphone ou la montre appairés, et proposer de baisser le chauffage.

@@ -943,6 +943,9 @@ class RemoteControls:
             skill_id, target, params = self._effective(grant, req)
         except RemoteControlError as e:
             return 'BLOCKED', f"{grant['label']}: {e}"[:80]
+        if skill_id == 'companion_show_sensors' and not params.get('relay_id'):
+            # A press knows which Companion made it. Pin that phone instead of letting the primitive pick the first one.
+            params = dict(params, relay_id=rid)
         entry['skill_id'] = skill_id
         try:
             doc = self._ready_routes(rt, skill_id, target, actor, req['request_id'])

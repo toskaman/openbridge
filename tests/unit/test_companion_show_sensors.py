@@ -1,5 +1,6 @@
 """End-to-end unit tests for companion_show_sensors (NL -> route -> Executor -> RemoteControls -> RelayServer bounds)."""
 import re
+import secrets
 import unittest
 
 from src.fabric import relay as fabric_relay
@@ -70,8 +71,9 @@ def _signed_ok(key, rid):
     return fabric_relay.command(key, rid, 'get_status', {})
 
 
-def _enroll_fake_relay(server, rid='relay-phone-1', online=True, v3=True, form_factor='phone'):
-    key = b'0123456789abcdef0123456789abcdef'
+def _enroll_fake_relay(server, rid='relay-phone-1', online=True, v3=True, form_factor='phone',
+                       device_key='dev-phone-1', name='Mon Phone', full_control=False):
+    key = secrets.token_hex(32).encode()
     caps = ['remote_controls']
     if v3:
         caps.append(fabric_relay.CONTROLS_V3)
@@ -79,9 +81,15 @@ def _enroll_fake_relay(server, rid='relay-phone-1', online=True, v3=True, form_f
 
     def send(relay, msg):
         sent.append((msg['op'], msg.get('params')))
+        if msg['op'] == 'get_status':
+            reply = fabric_relay.command(key, rid, 'get_status', {})
+            reply['op'] = 'reply'
+            reply['params'] = {'full_control': bool(full_control)}
+            reply['mac'] = fabric_relay.sign(key, {k: v for k, v in reply.items() if k != 'mac'})
+            return reply
         return _signed_ok(key, rid)
 
-    server.relays.enroll(rid, key, 'dev-phone-1', {'capabilities': caps, 'form_factor': form_factor, 'name': 'Mon Phone'})
+    server.relays.enroll(rid, key, device_key, {'capabilities': caps, 'form_factor': form_factor, 'name': name})
     r = server.relays.relays[rid]
     r['capabilities'] = set(caps)
     r['online'] = online
@@ -270,6 +278,107 @@ def test_routing_and_composer_audience_for_companion_show_sensors():
         assert inv['state'] == 'VERIFIED'
         assert inv['result']['mode'] == 'set_controls'
         assert any(op == 'set_controls' for op, _ in sent)
+    finally:
+        rc_mgr.close()
+        server.server_close()
+
+
+def test_multiple_companions_require_explicit_relay_id():
+    server, ex, rc_mgr, sent, _ag, _sh = _build_sensor_server(with_relay=True, relay_online=True, v3=True)
+    sent2 = _enroll_fake_relay(server, rid='relay-phone-2', device_key='dev-phone-2', name='Second Phone')
+    try:
+        blocked = ex.execute('companion_show_sensors', 'fabric', {}, consent=True)
+        assert blocked['state'] == 'BLOCKED'
+        assert any('AMBIGUOUS_RELAY' in e for e in blocked['errors'])
+        assert sent == [] and sent2 == []
+
+        r = ex.execute('companion_show_sensors', 'fabric', {'relay_id': 'relay-phone-2'}, consent=True)
+        assert r['state'] == 'VERIFIED'
+        assert sent == []
+        assert any(op == 'set_controls' for op, _ in sent2)
+    finally:
+        rc_mgr.close()
+        server.server_close()
+
+
+def test_remote_control_press_pins_its_own_companion():
+    server, _ex, rc_mgr, sent, _ag, _sh = _build_sensor_server(with_relay=True, relay_online=True, v3=True)
+    sent2 = _enroll_fake_relay(server, rid='relay-phone-2', device_key='dev-phone-2', name='Second Phone')
+    try:
+        state = rc_mgr.set_controls({
+            'relay_id': 'relay-phone-2',
+            'controls': [{
+                'label': 'Sensors',
+                'skill_id': 'companion_show_sensors',
+                'params': {'sensors': ['AirGradient ONE']},
+            }],
+            'consent': True,
+        })
+        control_id = state['controls'][0]['control_id']
+        before = len(sent2)
+        entry = rc_mgr.process('relay-phone-2', {
+            'request_id': secrets.token_hex(16),
+            'control_id': control_id,
+            'pressed_at': int(rc_mgr.clock() * 1000),
+            'gesture': 'tap',
+        })
+        assert entry['state'] == 'VERIFIED', entry
+        assert sent == []
+        assert any(op == 'set_controls' for op, _ in sent2[before:])
+    finally:
+        rc_mgr.close()
+        server.server_close()
+
+
+def test_invoke_now_pins_its_own_companion():
+    server, _ex, rc_mgr, sent, _ag, _sh = _build_sensor_server(with_relay=True, relay_online=True, v3=True)
+    sent2 = _enroll_fake_relay(server, rid='relay-phone-2', device_key='dev-phone-2',
+                               name='Second Phone', full_control=True)
+    try:
+        state = rc_mgr.set_controls({
+            'relay_id': 'relay-phone-2',
+            'controls': [{
+                'label': 'Sensors',
+                'skill_id': 'companion_show_sensors',
+                'params': {'sensors': ['AirGradient ONE']},
+            }],
+            'consent': True,
+        })
+        control_id = state['controls'][0]['control_id']
+        before = len(sent2)
+        entry = rc_mgr.invoke_now('relay-phone-2', control_id)
+        assert entry['state'] == 'VERIFIED', entry
+        assert sent == []
+        assert any(op == 'set_controls' for op, _ in sent2[before:])
+    finally:
+        rc_mgr.close()
+        server.server_close()
+
+
+def test_control_params_can_pin_an_explicit_other_companion():
+    server, _ex, rc_mgr, sent, _ag, _sh = _build_sensor_server(with_relay=True, relay_online=True, v3=True)
+    sent2 = _enroll_fake_relay(server, rid='relay-phone-2', device_key='dev-phone-2', name='Second Phone')
+    try:
+        state = rc_mgr.set_controls({
+            'relay_id': 'relay-phone-2',
+            'controls': [{
+                'label': 'Sensors on first phone',
+                'skill_id': 'companion_show_sensors',
+                'params': {'sensors': ['AirGradient ONE'], 'relay_id': 'relay-phone-1'},
+            }],
+            'consent': True,
+        })
+        control_id = state['controls'][0]['control_id']
+        before_second = len(sent2)
+        entry = rc_mgr.process('relay-phone-2', {
+            'request_id': secrets.token_hex(16),
+            'control_id': control_id,
+            'pressed_at': int(rc_mgr.clock() * 1000),
+            'gesture': 'tap',
+        })
+        assert entry['state'] == 'VERIFIED', entry
+        assert any(op == 'set_controls' for op, _ in sent)
+        assert not any(op == 'set_controls' for op, _ in sent2[before_second:])
     finally:
         rc_mgr.close()
         server.server_close()

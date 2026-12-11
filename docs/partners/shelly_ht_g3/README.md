@@ -311,6 +311,11 @@ runtime primitive `shelly_ht_g3_read`, which OpenBridge's sensor features and th
 (`companion_show_sensors`). Discovery can need a wake window; press `SEt` if the sensor is asleep. `devices inspect
 <id>` shows the cached discovered record.
 
+> **Companion screen:** a press from a Companion now pins its own `relay_id`, so the screen stays on that phone.
+> For a direct call, pass an explicit `relay_id`; with several online Companions OpenBridge refuses with
+> `AMBIGUOUS_RELAY` instead of selecting the first one. This is unit-tested; it was not re-run on two physical phones.
+> Registration in the fabric graph is required: a successful direct adapter read alone is not enough.
+
 Examples of automations the sensor can feed, with the owner's approval:
 
 - Ambient temperature above 24 °C: show an alert on the paired phone or watch, and propose to lower the heating.
