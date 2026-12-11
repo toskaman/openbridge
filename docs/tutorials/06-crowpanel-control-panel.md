@@ -5,7 +5,7 @@
 **Time:** 20 min the first time. **You need:** an
 [Elecrow CrowPanel Advance 4.3-inch HMI](https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html)
 (ESP32-S3), its USB-C cable, a Windows, Linux or macOS PC with OpenBridge, Python 3 with `pyserial`, and
-ESP-IDF 5.4.1 to build the firmware.
+ESP-IDF 5.5.6 to build the firmware.
 
 The panel shows up to 8 tiles, a list of up to 12 devices, and an Approve / Reject dialog. OpenBridge on the PC decides
 what every tile does; the panel only draws and reports taps. It talks to the PC over its USB cable, nothing goes over
@@ -30,6 +30,12 @@ idf.py build
 ```
 
 On Windows `cmd.exe`, use `set OB_PSK=...`.
+
+The firmware keeps `CONFIG_ESP_CONSOLE_NONE=y`, so the boot is quiet. With that setting, ESP-IDF does
+not route UART0 to its pins: the ROM log still appears, then every application write is dropped.
+`board_uart_init()` calls `uart_set_pin(UART_NUM_0, 43, 44, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE)`
+to put TX on GPIO43 and RX on GPIO44 (the CH340 USB-serial bridge). Keep that call. Without it, the
+panel runs but stays silent and never connects.
 
 ## 3. Flash it
 
@@ -130,6 +136,7 @@ Then unplug USB from the PC (power the panel from any USB-C charger) and start `
 |---|---|
 | Top bar says **PSK not set** | The firmware was built without `OB_PSK`. Build again with it set. |
 | **waiting for bridge** never changes | Check the gateway is running on the right port: the COM number can change when you use another USB socket. |
+| The port shows only the ROM boot log, then nothing | UART0 is not routed. With `CONFIG_ESP_CONSOLE_NONE=y`, keep the `uart_set_pin(UART_NUM_0, 43, 44, ...)` call in `board_uart_init()`. |
 | **Link lost** | The gateway or OpenBridge stopped. With `--forever`, the gateway picks the panel up again by itself. |
 | ESPHome version of the panel: it stopped reaching OpenBridge (port 18799), and the console says `No LAN listener: no token configured` | Since 6 Dec 2026 the PC needs the same token as the panel: put the value of `ob_hub_token` in `OPENBRIDGE_CROWPANEL_TOKEN` or the vault entry `crowpanel-bridge-token`, then restart OpenBridge ([how](../partners/ELECROW.md#esphome-panel-set-the-token-on-the-pc-required-since-6-dec-2026)). |
 | Screen and LEDs stay dark | Put the function switch back to `0 0`. On our test unit any other position kept the board off ([details](../partners/elecrow/TECHNICAL_FEEDBACK.md)). |

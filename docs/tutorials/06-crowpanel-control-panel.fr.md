@@ -6,7 +6,7 @@
 **Durée :** 20 min la première fois. **Il vous faut :** un
 [Elecrow CrowPanel Advance 4.3-inch HMI](https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html)
 (ESP32-S3), son câble USB-C, un PC Windows, Linux ou macOS avec OpenBridge, Python 3 avec `pyserial`, et
-ESP-IDF 5.4.1 pour compiler le firmware.
+ESP-IDF 5.5.6 pour compiler le firmware.
 
 Le panneau affiche jusqu’à 8 tuiles, une liste d’au plus 12 appareils et une boîte de dialogue Approve / Reject. OpenBridge sur le PC décide
 de ce que fait chaque tuile ; le panneau se contente d’afficher et de signaler les appuis. Il parle au PC par son câble USB, rien ne passe
@@ -31,6 +31,13 @@ idf.py build
 ```
 
 Sous Windows `cmd.exe`, utilisez `set OB_PSK=...`.
+
+Le firmware garde `CONFIG_ESP_CONSOLE_NONE=y`, donc le démarrage est silencieux. Avec ce réglage,
+ESP-IDF ne route pas l’UART0 vers ses broches : le log de la ROM apparaît encore, puis chaque
+écriture de l’application est perdue. `board_uart_init()` appelle
+`uart_set_pin(UART_NUM_0, 43, 44, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE)` pour mettre TX sur GPIO43
+et RX sur GPIO44 (le pont USB-série CH340). Gardez cet appel. Sans lui, le panneau tourne mais reste
+muet et ne se connecte jamais.
 
 ## 3. Le flasher
 
@@ -131,6 +138,7 @@ Débranchez ensuite l’USB du PC (alimentez le panneau avec n’importe quel ch
 |---|---|
 | La barre supérieure affiche **PSK not set** | Le firmware a été compilé sans `OB_PSK`. Recompilez avec la variable définie. |
 | **waiting for bridge** ne change jamais | Vérifiez que la passerelle tourne sur le bon port : le numéro COM peut changer si vous utilisez une autre prise USB. |
+| Le port affiche seulement le log de démarrage de la ROM, puis rien | L’UART0 n’est pas routé. Avec `CONFIG_ESP_CONSOLE_NONE=y`, gardez l’appel `uart_set_pin(UART_NUM_0, 43, 44, ...)` dans `board_uart_init()`. |
 | **Link lost** | La passerelle ou OpenBridge s’est arrêté. Avec `--forever`, la passerelle reprend le panneau d’elle-même. |
 | Version ESPHome du panneau : il n’atteint plus OpenBridge (port 18799) et la console affiche `No LAN listener: no token configured` | Depuis le 6 déc. 2026, le PC a besoin du même jeton que le panneau : mettez la valeur de `ob_hub_token` dans `OPENBRIDGE_CROWPANEL_TOKEN` ou dans l’entrée de coffre `crowpanel-bridge-token`, puis redémarrez OpenBridge ([comment](../partners/ELECROW.fr.md#panneau-esphome-configurer-le-jeton-sur-le-pc-obligatoire-depuis-le-6-décembre-2026)). |
 | L’écran et les LED restent éteints | Remettez le sélecteur de fonction sur `0 0`. Sur notre exemplaire de test, toute autre position laissait la carte éteinte ([détails](../partners/elecrow/TECHNICAL_FEEDBACK.md)). |
