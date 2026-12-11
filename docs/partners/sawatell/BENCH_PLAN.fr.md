@@ -78,9 +78,10 @@ mesuré.
 
 ### Ce que nous consignons
 
-Un nouveau fichier `docs/evidence/shelly-cadence-<date>.md` avec les horodatages bruts, les écarts calculés, le
-firmware, le commit, l’hôte et le résultat. Une entrée `VERIFIED` correspondante va dans
-`docs/DEVICE_EVIDENCE.json`, puis la matrice matérielle est régénérée. D’ici là, la cadence de 5 minutes est un
+Le repli HTTP est mesuré par `scripts/verify/shelly_cadence.py` ; il compte une remontée par fenêtre de réveil et
+écrit le reçu JSON avec `--out`. Un nouveau fichier `docs/evidence/shelly-cadence-<date>.md` avec les horodatages
+bruts, les écarts calculés, le firmware, le commit, l’hôte et le résultat. Une entrée `VERIFIED` correspondante va
+dans `docs/DEVICE_EVIDENCE.json`, puis la matrice matérielle est régénérée. D’ici là, la cadence de 5 minutes est un
 **comportement firmware documenté**, pas une mesure sur ce banc. Sources : [schémas de réveil Shelly](https://support.shelly.cloud/en/support/solutions/articles/103000226308-wake-up-schemes-and-data-reporting-for-shelly-plus-h-t-and-shelly-gen3-h-t-devices) · [spécifications Shelly H&T Gen3](https://www.shelly.com/products/shelly-h-t-gen3-1).
 
 ## Jalon 2 — Collecte locale et automatisation
@@ -199,7 +200,7 @@ les critères d’acceptation.
 | Preuve Wi-Fi et HTTP réelle | [shelly-wifi-11dec.md](../../evidence/shelly-wifi-11dec.md) | Publiée, `VERIFIED` |
 | Preuve de cadence | `docs/evidence/shelly-cadence-<date>.md` | Prévue |
 | Preuve Zigbee | `docs/evidence/sonoff-zigbee-<date>.md` | Prévue |
-| Générateur de reçu de banc | `scripts/verify/` (à ajouter) | Prévu |
+| Générateur de reçu de banc | [shelly_cadence.py](../../../scripts/verify/shelly_cadence.py) | Publié |
 
 ## Risques
 

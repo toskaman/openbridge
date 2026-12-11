@@ -28,7 +28,7 @@ paramètres remplacés. Chaque statut est étiqueté : **vérifié sur matériel
 |---|---|
 | Appareil | Shelly H&T Gen3, modèle `S3SN-0U12A`, firmware `1.4.5` sur l’unité du banc |
 | Partenaire | [Sawatell](https://sawatell.shop/), fiche produit officielle [Shelly Plus / Gen3 H&T](https://sawatell.shop/products/shelly-plus-gen3-h-t-capteur-temperature-humidite) |
-| Mesuré sur l’unité réelle | BLE GATT : 18,6 °C, 58,6 % HR. Wi-Fi HTTP : 20,8 °C, 52,5 % HR, RSSI -44 dBm. 11 déc. 2026 |
+| Mesuré sur l’unité réelle | BLE GATT : 18,6 °C, 58,6 % HR. Wi-Fi HTTP : 20,8 °C, 52,5 % HR, RSSI -44 dBm (première exécution) ; 20,2 °C, 52,2 % HR, RSSI -46 dBm et un écran Companion `VERIFIED` (exécution croisée). 11 déc. 2026 |
 | Transports | HTTP RPC local, BLE GATT RPC, BTHome v2 passif, MQTT Gen3, découverte mDNS |
 | Écritures | Désactivées par défaut ; un réglage d’affichage réversible (C/F) est en opt-in ; le Wi-Fi passe par une commande séparée |
 | Réseau | Wi-Fi 2,4 GHz uniquement ; aucun compte cloud, aucun hub |
@@ -227,8 +227,7 @@ Sur pile, le comportement diffère : une remontée périodique toutes les 2 heur
 le franchissement d’un seuil. Le banc valide donc la cadence USB ; les remontées sur seuil relèvent d’un test séparé
 sur pile, si nécessaire.
 
-**Statut : comportement documenté ; l’exécution d’acceptation de 60 minutes reste à faire.** Cette section est un
-protocole, pas un résultat mesuré. Sources : [schémas de réveil Shelly](https://support.shelly.cloud/en/support/solutions/articles/103000226308-wake-up-schemes-and-data-reporting-for-shelly-plus-h-t-and-shelly-gen3-h-t-devices) · [spécifications Shelly H&T Gen3](https://www.shelly.com/products/shelly-h-t-gen3-1).
+**Statut : comportement documenté ; l’exécution d’acceptation de 60 minutes a démarré le 11 décembre 2026 à 16 h 49 (heure locale) et était encore en attente au moment de la rédaction. Elle n’a pas produit de PASS.** Cette section est un protocole, pas un résultat mesuré. Sources : [schémas de réveil Shelly](https://support.shelly.cloud/en/support/solutions/articles/103000226308-wake-up-schemes-and-data-reporting-for-shelly-plus-h-t-and-shelly-gen3-h-t-devices) · [spécifications Shelly H&T Gen3](https://www.shelly.com/products/shelly-h-t-gen3-1).
 
 ### Ce que fait le capteur
 
@@ -264,6 +263,19 @@ Consignez le résultat dans un nouveau fichier de preuve et dans `docs/DEVICE_EV
 5 minutes est une cible de banc, pas une vérification. Le protocole complet, avec le volet Zigbee, est dans le
 [plan de banc Sawatell](../sawatell/BENCH_PLAN.md).
 
+### Résultat croisé (11 déc. 2026)
+
+Après une pression sur `SEt`, la lecture HTTP live a renvoyé **20,2 °C / 52,2 % HR / RSSI -46 dBm**, avec
+`fresh/awake` et l’alimentation USB. Une recherche mDNS bornée a trouvé `_shelly._tcp` et enregistré le capteur
+dans le graphe. L’action `companion_show_sensors` a été `BLOCKED` avant cet enregistrement, puis **`VERIFIED`** ;
+le Companion appairé a affiché `20,2°C · 52,2% · USB`. Le reçu complet, avec les autres appareils et les limites
+exactes, est dans [la preuve croisée](../../evidence/wifi-cross-device-11dec.md).
+
+Cette exécution confirme la chaîne locale Wi-Fi Shelly → OpenBridge → Companion. Elle ne confirme **pas** la
+cadence de 5 minutes : le collecteur de 60 minutes était encore en attente, et un sondage HTTP ne peut pas
+réveiller le capteur. Préférez MQTT avec statut retenu pour la cadence Sawatell, et gardez HTTP pour une lecture
+à la demande.
+
 ## 10. MQTT (facultatif)
 
 MQTT est le meilleur collecteur pour une cadence de 5 minutes, car le broker reçoit chaque remontée au lieu de
@@ -295,18 +307,28 @@ deviner quand le chiffrement est actif.
 Le runtime expose la primitive en lecture seule `shelly_ht_g3_read`. Elle renvoie les mêmes faits, le libellé de
 source, les métadonnées de fraîcheur et un résumé court comme `USB · 20.8 C · 52.5 %`.
 
-Lancez le serveur local, puis laissez la découverte trouver le capteur :
+Lancez le serveur local dans un terminal. Il reste actif ; appuyez sur `Ctrl+C` dans ce terminal pour l’arrêter :
 
 ~~~sh
 python -m src.cli serve --port 18765
-python -m src.cli devices discover --providers mdns,ble
-python -m src.cli devices list
 ~~~
 
-Ouvrez `http://127.0.0.1:18765` pour voir les appareils découverts et leurs capacités. La lecture passe par la
-primitive runtime `shelly_ht_g3_read`, utilisée par les fonctions capteurs d’OpenBridge et le Companion appairé
-(`companion_show_sensors`). La découverte peut demander une fenêtre de réveil ; appuyez sur `SEt` si le capteur
-dort. `devices inspect <id>` montre l’enregistrement découvert en cache.
+Ouvrez `http://127.0.0.1:18765` pour la page locale. La lecture passe par la primitive runtime
+`shelly_ht_g3_read`, utilisée par les fonctions capteurs d’OpenBridge et le Companion appairé
+(`companion_show_sensors`). Si le port 18765 est déjà utilisé, ajoutez `--port 18766` et ouvrez l’adresse
+correspondante.
+
+Dans un second terminal, vérifiez la découverte depuis la CLI :
+
+~~~sh
+python -m src.cli devices discover --providers mdns,ble
+python -m src.cli devices list
+python -m src.cli devices inspect "<nom de l’appareil>"
+~~~
+
+Utilisez la valeur `label` affichée par `devices list`, entre guillemets ; la valeur `key` n’est pas acceptée.
+`devices list` lit l’instantané de la CLI écrit par `devices discover`, et la page ne le lit pas. La découverte peut
+demander une fenêtre de réveil ; appuyez sur `SEt` si le capteur dort.
 
 > **Écran Companion :** un appui depuis un Companion fixe maintenant son propre `relay_id`, donc l’écran reste sur ce téléphone.
 > Pour un appel direct, passez un `relay_id` explicite ; avec plusieurs Companions en ligne, OpenBridge refuse avec
@@ -360,7 +382,7 @@ exécution.
 - **Refus de politique :** firmware, OTA, redémarrage, réinitialisation usine, Wi-Fi, MQTT, cloud, auth, BLE, webhooks, scripts, KVS et planifications sont refusés avant tout envoi réseau.
 - **Deux opt-ins explicites :** l’unité d’affichage (C/F) est un réglage réversible qui exige `allow_writes=True`, avec relecture et annulation exacte ; la commande séparée de mise en service Wi-Fi exige `--yes` et n’écrit que le SSID et le mot de passe de la station.
 - **LAN seulement :** les requêtes HTTP vont vers des adresses locales, sans redirection 3xx et avec un délai de 4 s.
-- **Privé par défaut :** l’`id` brut, l’adresse MAC et l’IP LAN n’apparaissent jamais dans `facts()`, les instantanés du graphe ou les preuves publiques. Le graphe utilise une identité salée `opaque('shelly_id', …)`.
+- **Privé par défaut :** l’`id` brut, l’adresse MAC et l’IP LAN sont exclus de `facts()` et des preuves publiques, et le graphe utilise une identité salée `opaque('shelly_id', …)`. **Corrigé le 11 déc. 2026 :** quand un label mDNS exposerait le nom d’hôte ou la MAC (`shellyhtg3-<mac>`, MAC de 12 hexadécimaux seule, ou forme avec deux-points/tirets), il est remplacé par `Shelly H&T Gen3` ; un nom TXT convivial non identifiant est conservé. L’hôte est haché dans le graphe ; l’`id`/la MAC bruts ne sont pas stockés. Test de régression : `tests/unit/test_discovery.py` couvre les deux ordres de fusion et les trois formes de MAC. Ce correctif est testé unitairement, pas rejoué sur le capteur réel.
 - **Secrets :** le mot de passe Wi-Fi est lu à l’invite ou sur stdin, utilisé une fois, et jamais journalisé ni stocké.
 
 ## 16. Preuves
@@ -369,9 +391,11 @@ exécution.
 |---|---|---|
 | BLE GATT, 11 déc. 2026 | 18,6 °C, 58,6 % HR, modèle `S3SN-0U12A`, firmware `1.4.5`, alimentation externe | [shelly-ble-11dec.md](../../evidence/shelly-ble-11dec.md) |
 | Wi-Fi + HTTP + mDNS, 11 déc. 2026 | 20,8 °C, 52,5 % HR, RSSI -44 dBm, `wifi_status: connected`, mDNS `HTG3` | [shelly-wifi-11dec.md](../../evidence/shelly-wifi-11dec.md) |
+| Wi-Fi croisé, 11 déc. 2026 | 20,2 °C, 52,2 % HR, RSSI -46 dBm ; mDNS `_shelly._tcp` ; `companion_show_sensors` `VERIFIED` sur le Companion | [wifi-cross-device-11dec.md](../../evidence/wifi-cross-device-11dec.md) |
 
-Les deux exécutions sont `VERIFIED` dans [DEVICE_EVIDENCE.json](../../DEVICE_EVIDENCE.json) et figurent dans la
-[HARDWARE_TEST_MATRIX.md](../../HARDWARE_TEST_MATRIX.md) générée. BTHome v2 passif et MQTT restent validés sur
+Les exécutions BLE et la première exécution Wi-Fi sont `VERIFIED` dans [DEVICE_EVIDENCE.json](../../DEVICE_EVIDENCE.json)
+et figurent dans la [HARDWARE_TEST_MATRIX.md](../../HARDWARE_TEST_MATRIX.md) générée. L’exécution croisée
+ci-dessus est un reçu de banc et ne modifie pas le registre. BTHome v2 passif et MQTT restent validés sur
 émulateur et sont étiquetés comme tels.
 
 ## 17. Support

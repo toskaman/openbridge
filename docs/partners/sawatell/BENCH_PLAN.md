@@ -77,9 +77,10 @@ MQTT broker and the Zigbee bench are **planned**. No result is claimed before it
 
 ### What we record
 
-A new file `docs/evidence/shelly-cadence-<date>.md` with the raw timestamps, the computed gaps, the firmware, the
-commit, the host and the result. A matching `VERIFIED` entry goes into `docs/DEVICE_EVIDENCE.json`, then the
-hardware matrix is regenerated. Until that exists, the 5-minute cadence is a **documented firmware behaviour**, not
+The HTTP fallback is measured by `scripts/verify/shelly_cadence.py`; it counts one report per wake window and
+writes the JSON receipt with `--out`. A new file `docs/evidence/shelly-cadence-<date>.md` with the raw timestamps,
+the computed gaps, the firmware, the commit, the host and the result. A matching `VERIFIED` entry goes into
+`docs/DEVICE_EVIDENCE.json`, then the hardware matrix is regenerated. Until that exists, the 5-minute cadence is a **documented firmware behaviour**, not
 a measurement on this bench. Sources: [Shelly wake-up schemes](https://support.shelly.cloud/en/support/solutions/articles/103000226308-wake-up-schemes-and-data-reporting-for-shelly-plus-h-t-and-shelly-gen3-h-t-devices) · [Shelly H&T Gen3 specifications](https://www.shelly.com/products/shelly-h-t-gen3-1).
 
 ## Milestone 2 — Local collection and automation
@@ -203,7 +204,7 @@ criteria.
 | Real Wi-Fi and HTTP evidence | [shelly-wifi-11dec.md](../../evidence/shelly-wifi-11dec.md) | Published, `VERIFIED` |
 | Cadence evidence | `docs/evidence/shelly-cadence-<date>.md` | Planned |
 | Zigbee evidence | `docs/evidence/sonoff-zigbee-<date>.md` | Planned |
-| Bench receipt generator | `scripts/verify/` (to add) | Planned |
+| Bench receipt generator | [shelly_cadence.py](../../../scripts/verify/shelly_cadence.py) | Published |
 
 ## Risks
 

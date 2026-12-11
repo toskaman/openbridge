@@ -27,7 +27,7 @@ or **planned**.
 |---|---|
 | Device | Shelly H&T Gen3, model `S3SN-0U12A`, firmware `1.4.5` on the bench unit |
 | Partner | [Sawatell](https://sawatell.shop/), official product page [Shelly Plus / Gen3 H&T](https://sawatell.shop/products/shelly-plus-gen3-h-t-capteur-temperature-humidite) |
-| Measured on the real unit | BLE GATT: 18.6 °C, 58.6 % RH. Wi-Fi HTTP: 20.8 °C, 52.5 % RH, RSSI -44 dBm. 11 Dec 2026 |
+| Measured on the real unit | BLE GATT: 18.6 °C, 58.6 % RH. Wi-Fi HTTP: 20.8 °C, 52.5 % RH, RSSI -44 dBm (first run); 20.2 °C, 52.2 % RH, RSSI -46 dBm and a `VERIFIED` Companion screen (cross-device run). 11 Dec 2026 |
 | Transports | Local HTTP RPC, BLE GATT RPC, passive BLE BTHome v2, Gen3 MQTT, mDNS discovery |
 | Writes | Off by default; one reversible display setting (C/F) is opt-in; Wi-Fi setup is a separate command |
 | Network | 2.4 GHz Wi-Fi only; no cloud account, no hub |
@@ -227,8 +227,7 @@ On battery, the behaviour is different: a periodic report every 2 hours plus rep
 crossed. The bench therefore validates the USB cadence; threshold reporting is a separate battery-mode test if
 needed.
 
-**Status: documented behaviour; the 60-minute acceptance run is still to be done.** This section is a protocol,
-not a measured result. Sources: [Shelly wake-up schemes](https://support.shelly.cloud/en/support/solutions/articles/103000226308-wake-up-schemes-and-data-reporting-for-shelly-plus-h-t-and-shelly-gen3-h-t-devices) · [Shelly H&T Gen3 specifications](https://www.shelly.com/products/shelly-h-t-gen3-1).
+**Status: documented behaviour; the 60-minute acceptance run was started on 11 December 2026 at 16:49 local and was still pending at the time of writing. It has not produced a PASS.** This section is a protocol, not a measured result. Sources: [Shelly wake-up schemes](https://support.shelly.cloud/en/support/solutions/articles/103000226308-wake-up-schemes-and-data-reporting-for-shelly-plus-h-t-and-shelly-gen3-h-t-devices) · [Shelly H&T Gen3 specifications](https://www.shelly.com/products/shelly-h-t-gen3-1).
 
 ### What the sensor does
 
@@ -266,6 +265,18 @@ Record the result in a new evidence file and in `docs/DEVICE_EVIDENCE.json`. Unt
 bench target, not a verification. The full protocol, including the Zigbee work, is in the
 [Sawatell test bench plan](../sawatell/BENCH_PLAN.md).
 
+### Cross-device result (11 Dec 2026)
+
+After one `SEt` press, the live HTTP read returned **20.2 °C / 52.2 % RH / RSSI -46 dBm**, with `fresh/awake` and
+USB power. A bounded mDNS browse found `_shelly._tcp` and registered the sensor in the fabric graph. The
+`companion_show_sensors` action was `BLOCKED` before that registration and **`VERIFIED`** after it; the paired
+Companion displayed `20.2°C · 52.2% · USB`. The full receipt, including the other device results and the exact
+limitations, is in [the cross-device evidence](../../evidence/wifi-cross-device-11dec.md).
+
+This run confirms the end-to-end Shelly → OpenBridge → Companion path over local Wi-Fi. It does **not** confirm
+the 5-minute cadence: the 60-minute collector was still pending, and HTTP polling cannot wake the sensor. Prefer
+MQTT with retained status for the Sawatell cadence, and keep HTTP as an on-demand read.
+
 ## 10. MQTT (optional)
 
 MQTT is the best collector for a 5-minute cadence, because the broker receives each report instead of polling a
@@ -298,18 +309,27 @@ encryption is on.
 The runtime exposes the read-only primitive `shelly_ht_g3_read`. It returns the same facts, the source label,
 the freshness metadata and a short summary such as `USB · 20.8 C · 52.5 %`.
 
-Start the local server, then let discovery find the sensor:
+Start the local server in one terminal. It keeps running; press `Ctrl+C` there to stop it:
 
 ~~~sh
 python -m src.cli serve --port 18765
-python -m src.cli devices discover --providers mdns,ble
-python -m src.cli devices list
 ~~~
 
-Open `http://127.0.0.1:18765` to see the discovered devices and their capabilities. The reading comes from the
-runtime primitive `shelly_ht_g3_read`, which OpenBridge's sensor features and the paired Companion use
-(`companion_show_sensors`). Discovery can need a wake window; press `SEt` if the sensor is asleep. `devices inspect
-<id>` shows the cached discovered record.
+Open `http://127.0.0.1:18765` for the local page. The reading comes from the runtime primitive
+`shelly_ht_g3_read`, which OpenBridge's sensor features and the paired Companion use (`companion_show_sensors`). If
+port 18765 is already used, add `--port 18766` and open the matching address.
+
+In a second terminal, check discovery from the CLI:
+
+~~~sh
+python -m src.cli devices discover --providers mdns,ble
+python -m src.cli devices list
+python -m src.cli devices inspect "<device name>"
+~~~
+
+Use the `label` value shown by `devices list`, in quotes; the `key` value is not accepted. `devices list` reads
+the CLI snapshot written by `devices discover`, and the page does not read it. Discovery can need a wake window;
+press `SEt` if the sensor is asleep.
 
 > **Companion screen:** a press from a Companion now pins its own `relay_id`, so the screen stays on that phone.
 > For a direct call, pass an explicit `relay_id`; with several online Companions OpenBridge refuses with
@@ -365,8 +385,12 @@ lists the planned CI job that measures the 5-minute cadence and stores a receipt
   read-back and an exact Undo; the separate Wi-Fi commissioning command needs `--yes` and writes only the
   station SSID and password.
 - **LAN only:** HTTP requests go to local addresses, with no 3xx redirects and a 4 s timeout.
-- **Private by default:** the raw `id`, the MAC address and the LAN IP never appear in `facts()`, graph snapshots
-  or public evidence. The graph uses a salted `opaque('shelly_id', …)` identity.
+- **Private by default:** the raw `id`, the MAC address and the LAN IP are excluded from `facts()` and public
+  evidence, and the graph uses a salted `opaque('shelly_id', …)` identity. **Fixed 11 Dec 2026:** when an mDNS
+  label would expose the host name or MAC (`shellyhtg3-<mac>`, a bare 12-hex MAC, or colon/hyphen forms), it is
+  replaced by `Shelly H&T Gen3`; a non-identifying friendly TXT name is kept. The host is hashed in the graph;
+  the raw id/MAC is not stored. Regression: `tests/unit/test_discovery.py` covers both merge orders and the three
+  MAC forms. This fix is unit-tested, not re-run against the live sensor.
 - **Secrets:** the Wi-Fi password is read from a prompt or stdin, used once, and never logged or stored.
 
 ## 16. Evidence
@@ -375,9 +399,11 @@ lists the planned CI job that measures the 5-minute cadence and stores a receipt
 |---|---|---|
 | BLE GATT, 11 Dec 2026 | 18.6 °C, 58.6 % RH, model `S3SN-0U12A`, firmware `1.4.5`, external power | [shelly-ble-11dec.md](../../evidence/shelly-ble-11dec.md) |
 | Wi-Fi + HTTP + mDNS, 11 Dec 2026 | 20.8 °C, 52.5 % RH, RSSI -44 dBm, `wifi_status: connected`, mDNS `HTG3` | [shelly-wifi-11dec.md](../../evidence/shelly-wifi-11dec.md) |
+| Cross-device Wi-Fi, 11 Dec 2026 | 20.2 °C, 52.2 % RH, RSSI -46 dBm; mDNS `_shelly._tcp`; `companion_show_sensors` `VERIFIED` on the Companion | [wifi-cross-device-11dec.md](../../evidence/wifi-cross-device-11dec.md) |
 
-Both runs are `VERIFIED` in [DEVICE_EVIDENCE.json](../../DEVICE_EVIDENCE.json) and appear in the generated
-[HARDWARE_TEST_MATRIX.md](../../HARDWARE_TEST_MATRIX.md). Passive BTHome v2 and MQTT remain emulator-validated
+The BLE and first Wi-Fi runs are `VERIFIED` in [DEVICE_EVIDENCE.json](../../DEVICE_EVIDENCE.json) and appear in
+the generated [HARDWARE_TEST_MATRIX.md](../../HARDWARE_TEST_MATRIX.md). The cross-device run above is a bench
+receipt and does not change the registry. Passive BTHome v2 and MQTT remain emulator-validated
 and are labelled as such.
 
 ## 17. Support
