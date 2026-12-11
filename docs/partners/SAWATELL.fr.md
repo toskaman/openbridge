@@ -26,12 +26,13 @@ capteurs SONOFF restent à venir.
 | Shelly H&T Gen3 livré | Reçu sur le banc, 11 déc. 2026 |
 | Lecture BLE GATT | `REAL_HARDWARE_VERIFIED` : 18,6 °C, 58,6 % HR, modèle `S3SN-0U12A`, firmware `1.4.5` |
 | Mise en service Wi-Fi, HTTP RPC et mDNS | `REAL_HARDWARE_VERIFIED` : 20,8 °C, 52,5 % HR, RSSI -44 dBm, `wifi_status: connected` |
-| Remontée toutes les 5 minutes sur USB-C | Mode USB Shelly : une remontée toutes les 5 minutes, quels que soient les seuils ; l’exécution d’acceptation de 60 minutes est prévue |
-| Vrai broker MQTT et BTHome v2 passif | Parseur et ingestion validés sur émulateur ; captures réelles prévues |
-| Coordinateur Zigbee | Pas sur le banc ; attendu du collaborateur de Sawatell, achat de repli par OpenBridge |
-| SONOFF SNZB-02LD et SNZB-06P | Livraison à confirmer |
-| Intégration Zigbee | Prévue, dépend du coordinateur et des capteurs |
-| Documents partenaire | Guide, plan de banc et backlog d’améliorations publiés |
+| Remontée toutes les 5 minutes sur USB-C | **Prévue** (matériel réel) : mode USB Shelly toutes les 5 minutes quels que soient les seuils ; exécution live de 60 minutes en attente sur le banc. `EMULATED / SIMULATED + HA` : cadence simulée de 12 remontées sur 60 min pré-validée (`test_shelly_cadence_simulated.py`) |
+| Vrai broker MQTT et BTHome v2 passif | **Prévus** (matériel réel) : broker Mosquitto physique et captures BTHome réelles en attente. `EMULATED / SIMULATED + HA` : MQTT 3.1.1 TCP en boucle locale + E2E Home Assistant pré-validés (`test_shelly_mqtt_and_ha.py`) |
+| Coordinateur Zigbee | **Prévu** (matériel réel) : pas sur le banc ; attendu dans les prochaines semaines du collaborateur de Sawatell, achat de repli par OpenBridge. `EMULATED / SIMULATED + HA` : émulateur `ZBDongle-E` prêt |
+| SONOFF SNZB-02LD et SNZB-06P | **Prévus** (matériel réel) : attendus dans les prochaines semaines. `EMULATED / SIMULATED + HA` : émulateurs de capteurs et ingestion `Zigbee2MqttSensor` pré-validés |
+| Intégration Zigbee | **Prévue** (matériel réel) : dépend de l’arrivée du coordinateur et des capteurs. `EMULATED / SIMULATED + HA` : MQTT 3.1.1 en boucle locale + E2E Home Assistant `ZHA`/`Zigbee2MQTT` pré-validés (`test_sonoff_zigbee_and_ha.py`) |
+| Pré-validation simulée et Home Assistant | `EMULATED / SIMULATED + HA` (pas du matériel réel) : suites Jalons 1–3, [rapport simulé](../evidence/sawatell-simulated-suite-11dec.fr.md) et [YAML MQTT HA](sawatell/tests/homeassistant/ha_sawatell_mqtt.yaml) publiés, prêts à être rejoués sur matériel physique |
+| Documents partenaire | Guide, plan de banc, backlog d’améliorations et rapport de pré-validation simulée/HA publiés |
 
 Toutes les affirmations sur matériel réel sont consignées dans [DEVICE_EVIDENCE.json](../DEVICE_EVIDENCE.json) et
 dans la [HARDWARE_TEST_MATRIX.md](../HARDWARE_TEST_MATRIX.md) générée. Les résultats émulés restent étiquetés comme
@@ -57,6 +58,8 @@ avant l’exécution matérielle ; les dates sont des cibles, pas des résultats
 | [Plan de banc Sawatell × OpenBridge](sawatell/BENCH_PLAN.fr.md) | Protocole de cadence de 5 minutes, collecte locale, CI/CD, coordinateur Zigbee et intégration SONOFF |
 | [Preuve BLE](../evidence/shelly-ble-11dec.md) | Première lecture réelle, 18,6 °C et 58,6 % HR, avec la procédure |
 | [Preuve Wi-Fi](../evidence/shelly-wifi-11dec.md) | Mise en service, mDNS et lecture HTTP, 20,8 °C et 52,5 % HR, avec les limites |
+| [Suite de pré-validation simulée et Home Assistant (11 déc. 2026)](../evidence/sawatell-simulated-suite-11dec.fr.md) | `EMULATED / SIMULATED + HA` (pas du matériel réel) : cadence simulée Jalons 1–3, MQTT 3.1.1 TCP en boucle locale, émulateurs SONOFF Zigbee et E2E Home Assistant prêts à être rejoués sur matériel physique |
+| [Configuration MQTT Home Assistant (YAML)](sawatell/tests/homeassistant/ha_sawatell_mqtt.yaml) | `EMULATED / SIMULATED + HA` : définitions locales MQTT sensor et binary_sensor pour Shelly H&T Gen3, SONOFF SNZB-02LD et SNZB-06P |
 
 ## Ce à quoi OpenBridge s’est engagé
 

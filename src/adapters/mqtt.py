@@ -16,6 +16,7 @@ Discovery subscribes to `tele/+/STATE`, `shellies/+/relay/+` and `zigbee2mqtt/+`
 time; see `discover()` and `src/fabric/mqtt_ingest.py`. Status: emulator (fake-broker) only.
 """
 import json
+import math
 import socket
 import time
 
@@ -598,6 +599,96 @@ class Zigbee2MqttDevice(_Device):
         self.client.publish('zigbee2mqtt/%s/set' % self.name, {'state': 'TOGGLE'}, qos=1)
 
 
+def _bounded_float(value, low, high, digits=2):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    fval = float(value)
+    if not math.isfinite(fval) or not (low <= fval <= high):
+        return None
+    return round(fval, digits)
+
+
+def _bounded_int(value, low, high):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    fval = float(value)
+    if not math.isfinite(fval) or not (low <= fval <= high):
+        return None
+    return int(round(fval))
+
+
+class Zigbee2MqttSensor(_Device):
+    """Read-only Zigbee2MQTT telemetry sensor (e.g. SNZB-02LD, SNZB-06P): zigbee2mqtt/<name>."""
+
+    READ = {
+        'temperature_c': 'C',
+        'humidity_pct': '%',
+        'occupancy': '',
+        'battery_pct': '%',
+        'linkquality': 'lqi',
+        'voltage_mv': 'mV',
+        'illumination': '',
+    }
+    WRITABLE = {}
+    COMMANDS = {}
+
+    def __init__(self, client, name, max_age=None):
+        super().__init__(client)
+        if not isinstance(name, str) or not name or name == 'bridge' or '/' in name \
+                or '+' in name or '#' in name or len(name) > 64:
+            raise MqttBlocked('bad Zigbee2MQTT sensor name %r' % (name,))
+        self.name = name
+        self.max_age = max_age
+
+    def _ensure_subs(self):
+        if not self._subbed:
+            self.client.subscribe('zigbee2mqtt/%s' % self.name)
+            self._subbed = True
+
+    def _read_state(self):
+        self.client.poll(timeout=0.3)
+        raw = self.client.cached('zigbee2mqtt/%s' % self.name, max_age=self.max_age)
+        doc = _json(raw) if raw is not None else None
+        if not doc:
+            return {}
+        state = {}
+        if 'temperature' in doc:
+            val = _bounded_float(doc['temperature'], -40.0, 115.0, digits=2)
+            if val is not None:
+                state['temperature_c'] = val
+        if 'humidity' in doc:
+            val = _bounded_float(doc['humidity'], 0.0, 100.0, digits=2)
+            if val is not None:
+                state['humidity_pct'] = val
+        for occ_key in ('occupancy', 'presence'):
+            if occ_key in doc and isinstance(doc[occ_key], bool):
+                state['occupancy'] = doc[occ_key]
+                break
+        if 'battery' in doc:
+            val = _bounded_int(doc['battery'], 0, 100)
+            if val is not None:
+                state['battery_pct'] = val
+        if 'linkquality' in doc:
+            val = _bounded_int(doc['linkquality'], 0, 255)
+            if val is not None:
+                state['linkquality'] = val
+        if 'voltage' in doc:
+            val = _bounded_int(doc['voltage'], 0, 10000)
+            if val is not None:
+                state['voltage_mv'] = val
+        if 'illumination' in doc and isinstance(doc['illumination'], str):
+            text = doc['illumination'].strip()
+            if text and len(text) <= 32 and not any(ord(c) < 32 for c in text):
+                state['illumination'] = text
+        return state
+
+    def _write(self, name, value):
+        raise MqttBlocked('Zigbee2MQTT sensor is read-only')
+
+    def _run_command(self, name, value):
+        raise MqttBlocked('Zigbee2MQTT sensor is read-only')
+
+
 class AirgradientMqttDevice(_Device):
     """AirGradient ONE / Open Air publishing to `airgradient/readings/<serialno>` every 60 s.
 
@@ -707,6 +798,25 @@ PATTERNS = ('tele/+/STATE', 'shellies/+/relay/+', 'zigbee2mqtt/+',
             'airgradient/readings/+')
 
 
+_Z2M_SENSOR_KEYS = frozenset(('temperature', 'occupancy', 'presence', 'humidity'))
+_Z2M_ACTUATOR_KEYS = frozenset(('state', 'brightness', 'color'))
+
+
+def _is_z2m_sensor_msg(payload):
+    """Return True when a zigbee2mqtt/<name> payload carries sensor telemetry and no actuator keys."""
+    if isinstance(payload, dict):
+        doc = payload
+    elif isinstance(payload, str):
+        doc = _json(payload.encode('utf-8'))
+    else:
+        doc = _json(payload)
+    if not doc:
+        return False
+    if any(k in doc for k in _Z2M_ACTUATOR_KEYS):
+        return False
+    return any(k in doc for k in _Z2M_SENSOR_KEYS)
+
+
 def _is_shelly_gen3_sensor_msg(parts, payload):
     doc = _json(payload)
     if not doc:
@@ -724,7 +834,7 @@ def _is_shelly_gen3_sensor_msg(parts, payload):
 def discover(client, seconds=5.0):
     """Bounded discovery: subscribes to the supported conventions, returns device descriptors.
 
-    Each: {family: 'tasmota' | 'shelly' | 'z2m' | 'shelly_gen3_sensor' | 'airgradient', label, ...ids}.
+    Each: {family: 'tasmota' | 'shelly' | 'z2m' | 'z2m_sensor' | 'shelly_gen3_sensor' | 'airgradient', label, ...ids}.
     Bridge/availability/set topics are ignored; nothing is published. Only topics observed
     during this call are reported (older cache entries are ignored).
     """
@@ -747,7 +857,11 @@ def discover(client, seconds=5.0):
                             {'family': 'shelly', 'shelly_id': parts[1], 'index': int(parts[3]),
                              'label': 'Shelly %s relay %s' % (parts[1], parts[3])})
         elif topic.startswith('zigbee2mqtt/') and len(parts) == 2 and parts[1] not in ('bridge',):
-            seen.setdefault(('z2m', parts[1]), {'family': 'z2m', 'name': parts[1], 'label': parts[1]})
+            if _is_z2m_sensor_msg(payload):
+                seen.setdefault(('z2m_sensor', parts[1]),
+                                {'family': 'z2m_sensor', 'name': parts[1], 'label': parts[1]})
+            else:
+                seen.setdefault(('z2m', parts[1]), {'family': 'z2m', 'name': parts[1], 'label': parts[1]})
         elif len(parts) == 3 and ((parts[1] == 'status' and parts[2] in ('temperature:0', 'humidity:0'))
                                   or (parts[1] == 'events' and parts[2] == 'rpc')):
             if _is_shelly_gen3_sensor_msg(parts, payload):
@@ -774,6 +888,8 @@ def open_device(client, descriptor):
         return ShellyRelay(client, descriptor['shelly_id'], descriptor.get('index', 0))
     if fam == 'z2m':
         return Zigbee2MqttDevice(client, descriptor['name'])
+    if fam == 'z2m_sensor':
+        return Zigbee2MqttSensor(client, descriptor['name'])
     if fam == 'shelly_gen3_sensor':
         return ShellyGen3Sensor(client, descriptor.get('prefix') or descriptor['shelly_id'])
     if fam == 'airgradient':

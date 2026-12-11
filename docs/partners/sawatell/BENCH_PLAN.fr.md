@@ -24,9 +24,13 @@ réussite. Il couvre les deux points demandés par Sawatell :
 2. **Un coordinateur Zigbee et les capteurs SONOFF** : le coordinateur est attendu d’un collaborateur ; s’il
    n’arrive pas à temps, OpenBridge en achète un à ses frais.
 
-Le statut est honnête : le Shelly est sur le banc et deux exécutions réelles sont vérifiées. L’exécution de cadence
-de 5 minutes, le vrai broker MQTT et le banc Zigbee sont **prévus**. Aucun résultat n’est revendiqué avant d’être
-mesuré.
+Le statut est honnête : le Shelly est sur le banc et deux exécutions réelles sont vérifiées. L’exécution live de
+cadence USB-C de 60 minutes, l’exécution sur broker Mosquitto physique et le banc Zigbee physique (coordinateur et
+capteurs SONOFF attendus dans les prochaines semaines) restent **prévus**. En parallèle, les jalons 1 à 3 disposent
+de suites de pré-validation en boucle locale `EMULATED / SIMULATED + HA` et d’une configuration YAML MQTT Home
+Assistant documentées dans [sawatell-simulated-suite-11dec.fr.md](../../evidence/sawatell-simulated-suite-11dec.fr.md)
+— prêtes à être rejouées sur le matériel physique dès son arrivée sans modifier aucun critère d’acceptation
+matériel réel. Aucun résultat physique n’est revendiqué avant d’être mesuré.
 
 ## Objectif
 
@@ -84,6 +88,12 @@ bruts, les écarts calculés, le firmware, le commit, l’hôte et le résultat.
 dans `docs/DEVICE_EVIDENCE.json`, puis la matrice matérielle est régénérée. D’ici là, la cadence de 5 minutes est un
 **comportement firmware documenté**, pas une mesure sur ce banc. Sources : [schémas de réveil Shelly](https://support.shelly.cloud/en/support/solutions/articles/103000226308-wake-up-schemes-and-data-reporting-for-shelly-plus-h-t-and-shelly-gen3-h-t-devices) · [spécifications Shelly H&T Gen3](https://www.shelly.com/products/shelly-h-t-gen3-1).
 
+**Pré-validation simulée (`EMULATED / SIMULATED + HA`, pas du matériel réel) :** `tests/unit/test_shelly_cadence_simulated.py`
+exerce `ShellyHtG3Emulator` avec `scripts/verify/shelly_cadence.py` sur une capture USB-C simulée de 60 minutes
+(12 remontées, médiane de 300 s, écart maximal de 300 s <= 600 s, remontées inconditionnelles, honnêteté de veille,
+TTL USB de 15 min, zéro PII) ; voir [sawatell-simulated-suite-11dec.fr.md](../../evidence/sawatell-simulated-suite-11dec.fr.md).
+Les critères d’acceptation sur matériel réel ci-dessus restent inchangés jusqu’à la fin de la capture live sur le banc.
+
 ## Jalon 2 — Collecte locale et automatisation
 
 ### Collecte HTTP
@@ -97,7 +107,7 @@ dans `docs/DEVICE_EVIDENCE.json`, puis la matrice matérielle est régénérée.
 - Le propriétaire active MQTT sur le capteur et le pointe vers le broker local. OpenBridge ne change pas ce réglage.
 - Abonnez-vous à `<prefix>/status/temperature:0`, `status/humidity:0`, `status/devicepower:0`, `status/wifi` et `events/rpc`.
 - Confirmez que les valeurs retenues survivent à une fenêtre de veille et que le parseur accepte les notifications complètes et partielles.
-- Statut aujourd’hui : **validé sur émulateur**. L’exécution sur le vrai broker est le contrôle d’acceptation.
+- Statut aujourd’hui : **validé sur émulateur** (`EMULATED / SIMULATED + HA`). L’ingestion TCP MQTT 3.1.1 en boucle locale avec `ShellyGen3Sensor`, l’E2E Home Assistant en boucle locale (`sensor.shelly_ht_g3_*`) et [ha_sawatell_mqtt.yaml](tests/homeassistant/ha_sawatell_mqtt.yaml) sont pré-validés dans `docs/partners/sawatell/tests/e2e/test_shelly_mqtt_and_ha.py` (voir [sawatell-simulated-suite-11dec.fr.md](../../evidence/sawatell-simulated-suite-11dec.fr.md)). L’exécution sur le broker Mosquitto physique reste le contrôle d’acceptation sur matériel réel.
 
 ### Banc CI/CD
 
@@ -116,8 +126,11 @@ dans `docs/DEVICE_EVIDENCE.json`, puis la matrice matérielle est régénérée.
 | Garde-fou donnée périmée | Capteur endormi plus longtemps que le TTL | La valeur est affichée comme périmée, jamais comme live | Prévu |
 | Flux inter-marques | Une lecture Shelly pilote un autre appareil partenaire | Consentement, action, relecture et annulation exacte sur l’autre appareil | Prévu |
 
-Chaque scénario a besoin de l’autre appareil sur le banc. D’ici là, il reste `Prévu`, sans capture présentée comme
-preuve.
+Chaque scénario a besoin de l’autre appareil sur le banc. D’ici là, son statut sur banc physique reste `Prévu`, sans
+capture présentée comme preuve sur matériel réel. En boucle locale `EMULATED / SIMULATED + HA`, les flux
+inter-appareils Home Assistant pièce chaude (`> 24 °C`) et pièce humide (`> 65 %`) (consentement explicite,
+relecture vérifiée, Undo exact et lecture seule capteur) sont pré-validés dans `docs/partners/sawatell/tests/e2e/test_shelly_mqtt_and_ha.py`
+et documentés dans [sawatell-simulated-suite-11dec.fr.md](../../evidence/sawatell-simulated-suite-11dec.fr.md).
 
 ## Jalon 3 — Banc Zigbee (SONOFF)
 
@@ -169,6 +182,16 @@ Ce calendrier est une proposition, pas un engagement de Sawatell.
 | Confidentialité | La présence est réduite à un booléen ; aucun radar brut, aucune caméra, aucun cloud, aucune rétention longue |
 | Preuves | Un fichier de preuve daté, une entrée au registre, une matrice régénérée et un rapport partenaire |
 
+**Pré-validation simulée + Home Assistant (`EMULATED / SIMULATED + HA`, pas du matériel réel) :** En attendant
+l’arrivée du matériel physique dans les prochaines semaines, `src/adapters/sonoff_zigbee_emulator.py` (`SNZB-02LD`,
+`SNZB-06P`, `ZBDongle-E`), `Zigbee2MqttSensor` (`tests/fabric/test_mqtt_z2m_sensors.py`), l’E2E MQTT 3.1.1 TCP en
+boucle locale + Home Assistant `ZHA`/`Zigbee2MQTT` (`docs/partners/sawatell/tests/e2e/test_sonoff_zigbee_and_ha.py`) et
+[ha_sawatell_mqtt.yaml](tests/homeassistant/ha_sawatell_mqtt.yaml) pré-valident `sensor.snzb02ld_temperature`,
+`binary_sensor.snzb06p_occupancy`, les flux consentement/relecture/Undo sur présence et sonde froide, le garde-fou
+faux positifs pièce vide et le filtrage confidentialité radar/IEEE (voir
+[sawatell-simulated-suite-11dec.fr.md](../../evidence/sawatell-simulated-suite-11dec.fr.md)). Chaque critère
+d’acceptation physique ci-dessus reste inchangé et obligatoire dès l’arrivée du matériel réel.
+
 ### Confidentialité
 
 Le SNZB-06P mesure la présence, une donnée sensible dans un logement. OpenBridge garde la valeur en local, la
@@ -198,9 +221,12 @@ les critères d’acceptation.
 | Page partenaire Sawatell | [SAWATELL.fr.md](../SAWATELL.fr.md) | Publiée |
 | Preuve BLE réelle | [shelly-ble-11dec.md](../../evidence/shelly-ble-11dec.md) | Publiée, `VERIFIED` |
 | Preuve Wi-Fi et HTTP réelle | [shelly-wifi-11dec.md](../../evidence/shelly-wifi-11dec.md) | Publiée, `VERIFIED` |
-| Preuve de cadence | `docs/evidence/shelly-cadence-<date>.md` | Prévue |
-| Preuve Zigbee | `docs/evidence/sonoff-zigbee-<date>.md` | Prévue |
+| Preuve de cadence | `docs/evidence/shelly-cadence-<date>.md` | Prévue (matériel réel) |
+| Preuve Zigbee | `docs/evidence/sonoff-zigbee-<date>.md` | Prévue (matériel réel) |
 | Générateur de reçu de banc | [shelly_cadence.py](../../../scripts/verify/shelly_cadence.py) | Publié |
+| Rapport de pré-validation simulée et HA | [sawatell-simulated-suite-11dec.fr.md](../../evidence/sawatell-simulated-suite-11dec.fr.md) | Publié (`EMULATED / SIMULATED + HA`, pas du matériel réel) |
+| Configuration YAML MQTT Home Assistant | [ha_sawatell_mqtt.yaml](tests/homeassistant/ha_sawatell_mqtt.yaml) | Publiée (`EMULATED / SIMULATED + HA`, prête pour le banc physique) |
+| Suites de tests simulées et HA | `tests/unit/test_shelly_cadence_simulated.py`, `tests/fabric/test_mqtt_z2m_sensors.py`, `docs/partners/sawatell/tests/e2e/test_shelly_mqtt_and_ha.py`, `docs/partners/sawatell/tests/e2e/test_sonoff_zigbee_and_ha.py` | Publiées (`EMULATED / SIMULATED + HA`) |
 
 ## Risques
 

@@ -23,8 +23,13 @@ a pass. It covers the two points Sawatell asked for:
 2. **A Zigbee coordinator and the SONOFF sensors**: the coordinator is expected from a collaborator; if it does not
    arrive in time, OpenBridge buys one at its own cost.
 
-Status is honest: the Shelly is on the bench and two real runs are verified. The 5-minute cadence run, the real
-MQTT broker and the Zigbee bench are **planned**. No result is claimed before it is measured.
+Status is honest: the Shelly is on the bench and two real runs are verified. The 60-minute live USB-C cadence run,
+the physical Mosquitto broker run, and the physical Zigbee bench (coordinator and SONOFF sensors expected in the
+coming weeks) remain **planned**. In parallel, Milestones 1–3 have `EMULATED / SIMULATED + HA` loopback
+pre-validation suites and a Home Assistant MQTT YAML config documented in
+[sawatell-simulated-suite-11dec.md](../../evidence/sawatell-simulated-suite-11dec.md) — ready to be re-executed on
+physical hardware upon arrival without altering any real-hardware pass/fail gate. No physical result is claimed
+before it is measured.
 
 ## Purpose
 
@@ -83,6 +88,12 @@ the computed gaps, the firmware, the commit, the host and the result. A matching
 `docs/DEVICE_EVIDENCE.json`, then the hardware matrix is regenerated. Until that exists, the 5-minute cadence is a **documented firmware behaviour**, not
 a measurement on this bench. Sources: [Shelly wake-up schemes](https://support.shelly.cloud/en/support/solutions/articles/103000226308-wake-up-schemes-and-data-reporting-for-shelly-plus-h-t-and-shelly-gen3-h-t-devices) · [Shelly H&T Gen3 specifications](https://www.shelly.com/products/shelly-h-t-gen3-1).
 
+**Simulated pre-validation (`EMULATED / SIMULATED + HA`, not real hardware):** `tests/unit/test_shelly_cadence_simulated.py`
+exercises `ShellyHtG3Emulator` with `scripts/verify/shelly_cadence.py` across a simulated 60-minute USB-C capture
+(12 reports, 300 s median, max gap 300 s <= 600 s, unconditional reporting, sleep honesty, 15-min USB TTL, zero
+PII); see [sawatell-simulated-suite-11dec.md](../../evidence/sawatell-simulated-suite-11dec.md). The real-hardware
+pass/fail criteria above remain unchanged until the live capture completes on the bench.
+
 ## Milestone 2 — Local collection and automation
 
 ### HTTP collection
@@ -97,7 +108,7 @@ a measurement on this bench. Sources: [Shelly wake-up schemes](https://support.s
 - Subscribe to `<prefix>/status/temperature:0`, `status/humidity:0`, `status/devicepower:0`, `status/wifi`
   and `events/rpc`.
 - Confirm retained values survive a sleep window and that the parser accepts both full and partial notifications.
-- Status today: **emulator-validated**. The real broker run is the acceptance check.
+- Status today: **emulator-validated** (`EMULATED / SIMULATED + HA`). Loopback TCP MQTT 3.1.1 ingest with `ShellyGen3Sensor`, Home Assistant loopback E2E (`sensor.shelly_ht_g3_*`), and [ha_sawatell_mqtt.yaml](tests/homeassistant/ha_sawatell_mqtt.yaml) are pre-validated in `docs/partners/sawatell/tests/e2e/test_shelly_mqtt_and_ha.py` (see [sawatell-simulated-suite-11dec.md](../../evidence/sawatell-simulated-suite-11dec.md)). The physical Mosquitto broker run remains the real-hardware acceptance check.
 
 ### CI/CD bench
 
@@ -117,8 +128,11 @@ a measurement on this bench. Sources: [Shelly wake-up schemes](https://support.s
 | Stale data guard | Sensor asleep for longer than the TTL | The value is shown as stale, never as live | Planned |
 | Cross-brand flow | Shelly reading drives another partner device | Consent, action, read-back and exact Undo on the other device | Planned |
 
-Each scenario needs the other device on the bench. Until then, it stays `Planned`, with no screenshot presented as
-proof.
+Each scenario needs the other device on the bench. Until then, its physical bench status stays `Planned`, with no
+screenshot presented as real-hardware proof. In `EMULATED / SIMULATED + HA` loopback, the warm (`> 24 °C`) and
+humid (`> 65 %`) Home Assistant cross-device flows (explicit consent, read-back verification, exact Undo, and
+read-only sensor enforcement) are pre-validated in `docs/partners/sawatell/tests/e2e/test_shelly_mqtt_and_ha.py` and documented in
+[sawatell-simulated-suite-11dec.md](../../evidence/sawatell-simulated-suite-11dec.md).
 
 ## Milestone 3 — Zigbee bench (SONOFF)
 
@@ -173,6 +187,16 @@ This is a proposed schedule, not a commitment made by Sawatell.
 | Privacy | Presence is reduced to a boolean; no raw radar data, no camera, no cloud, no long retention |
 | Evidence | A dated evidence file, a registry entry, a regenerated matrix, and a partner report |
 
+**Simulated + Home Assistant pre-validation (`EMULATED / SIMULATED + HA`, not real hardware):** Ahead of physical
+hardware delivery in the coming weeks, `src/adapters/sonoff_zigbee_emulator.py` (`SNZB-02LD`, `SNZB-06P`,
+`ZBDongle-E`), `Zigbee2MqttSensor` (`tests/fabric/test_mqtt_z2m_sensors.py`), loopback TCP MQTT 3.1.1 + Home
+Assistant `ZHA`/`Zigbee2MQTT` E2E (`docs/partners/sawatell/tests/e2e/test_sonoff_zigbee_and_ha.py`), and
+[ha_sawatell_mqtt.yaml](tests/homeassistant/ha_sawatell_mqtt.yaml) pre-validate `sensor.snzb02ld_temperature`,
+`binary_sensor.snzb06p_occupancy`, presence-driven and cold-probe consent/read-back/Undo flows, the empty-room
+false-positive guard, and radar/IEEE privacy stripping (see
+[sawatell-simulated-suite-11dec.md](../../evidence/sawatell-simulated-suite-11dec.md)). Every physical acceptance
+criterion above remains untouched and mandatory once the real hardware arrives.
+
 ### Privacy
 
 The SNZB-06P measures presence, which is sensitive in a home. OpenBridge keeps the presence value local, reduces it
@@ -202,9 +226,12 @@ criteria.
 | Sawatell partner page | [SAWATELL.md](../SAWATELL.md) | Published |
 | Real BLE evidence | [shelly-ble-11dec.md](../../evidence/shelly-ble-11dec.md) | Published, `VERIFIED` |
 | Real Wi-Fi and HTTP evidence | [shelly-wifi-11dec.md](../../evidence/shelly-wifi-11dec.md) | Published, `VERIFIED` |
-| Cadence evidence | `docs/evidence/shelly-cadence-<date>.md` | Planned |
-| Zigbee evidence | `docs/evidence/sonoff-zigbee-<date>.md` | Planned |
+| Cadence evidence | `docs/evidence/shelly-cadence-<date>.md` | Planned (real hardware) |
+| Zigbee evidence | `docs/evidence/sonoff-zigbee-<date>.md` | Planned (real hardware) |
 | Bench receipt generator | [shelly_cadence.py](../../../scripts/verify/shelly_cadence.py) | Published |
+| Simulated & HA pre-validation report | [sawatell-simulated-suite-11dec.md](../../evidence/sawatell-simulated-suite-11dec.md) | Published (`EMULATED / SIMULATED + HA`, not real hardware) |
+| Home Assistant MQTT YAML config | [ha_sawatell_mqtt.yaml](tests/homeassistant/ha_sawatell_mqtt.yaml) | Published (`EMULATED / SIMULATED + HA`, ready for physical bench) |
+| Simulated & HA verification test suites | `tests/unit/test_shelly_cadence_simulated.py`, `tests/fabric/test_mqtt_z2m_sensors.py`, `docs/partners/sawatell/tests/e2e/test_shelly_mqtt_and_ha.py`, `docs/partners/sawatell/tests/e2e/test_sonoff_zigbee_and_ha.py` | Published (`EMULATED / SIMULATED + HA`) |
 
 ## Risks
 

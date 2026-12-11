@@ -4,8 +4,8 @@ from src.fabric.contracts import Capability, DeviceObservation, Identifier, Link
 
 EVIDENCE = 'MQTT gateway (Tasmota / Shelly Gen1 / Shelly Gen2+/Gen3 / Zigbee2MQTT / AirGradient ONE conventions); emulator-validated against a loopback broker, real broker not yet tested'
 
-CATEGORY = {'tasmota': 'plug', 'shelly': 'plug', 'z2m': 'light', 'shelly_gen3_sensor': 'sensor',
-            'airgradient': 'sensor'}
+CATEGORY = {'tasmota': 'plug', 'shelly': 'plug', 'z2m': 'light', 'z2m_sensor': 'sensor',
+            'shelly_gen3_sensor': 'sensor', 'airgradient': 'sensor'}
 
 
 def ingest_mqtt(registry, client, salt, seconds=5.0):
@@ -53,7 +53,8 @@ def ingest_mqtt(registry, client, salt, seconds=5.0):
                                                 'allowed: ' + ', '.join(acts) + '; consent per action, read back after'))
         else:
             cap_name = {'shelly_gen3_sensor': 'shelly_ht_g3_status',
-                        'airgradient': 'airgradient_status'}.get(d['family'], 'mqtt_sensor')
+                        'airgradient': 'airgradient_status',
+                        'z2m_sensor': 'z2m_sensor_status'}.get(d['family'], 'mqtt_sensor')
             registry.capability(key, Capability(cap_name, 'read', 'IMPLEMENTED_UNVERIFIED', 'MQTT', EVIDENCE))
         count += 1
     return {'status': 'OK', 'devices': count, 'capped': capped}

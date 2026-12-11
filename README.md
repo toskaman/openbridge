@@ -124,9 +124,9 @@ Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/READ
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-12 00:35` **Sawatell simulated & Home Assistant pre-validation suite (emulated / simulated):** added deterministic pre-validation covering the 60-min USB-C Shelly H&T Gen3 cadence, a loopback MQTT 3.1.1 broker, SONOFF `SNZB-02LD` / `SNZB-06P` + `ZBDongle-E` emulators, Home Assistant read-only + cross-device Undo E2E, and `ha_sawatell_mqtt.yaml`. All results are **emulated / simulated** (no new hardware proof claimed); physical SONOFF/Zigbee hardware and live USB-C cadence runs remain pending in the coming weeks. [Evidence](docs/evidence/sawatell-simulated-suite-11dec.md) · [Partner](docs/partners/SAWATELL.md) · [Bench plan](docs/partners/sawatell/BENCH_PLAN.md)
 - `2026-12-11 18:32` **CrowPanel hub `ok` follows health:** `/crowpanel/hub` now returns `ok = health.ok`, so it is false for `NO_PANEL` and `NO_LISTENER` and true when the panel is ready; a unit test checks both values agree in all three states. [Test](tests/runtime/test_crowpanel_bridge.py) · [API](docs/api/HTTP.md)
 - `2026-12-11 18:30` **Heltec status and evidence figures are current:** the site source now says the WiFi LoRa 32 V4 is on the test bench with 4 verified runs on one UTC day; the Verified by OpenBridge badge stays pending until a second UTC day has an independent check. The known limitations and changelog use the current 56 verified entries (46 real hardware, 7 virtual machines, 3 official emulators). No new hardware run. [Partner](docs/partners/HELTEC.md) · [Limits](docs/KNOWN_LIMITATIONS.md)
-- `2026-12-11 18:07` **CrowPanel has one health object:** `/api/v2/crowpanel/status` and `/crowpanel/hub` now share `health` with `crowpanel_ip`, the last scan, `NO_PANEL` reason and listener state; a no-panel push returns 409 `NO_PANEL`. A second process cannot bind the bridge port. [Test](tests/runtime/test_crowpanel_bridge.py) · [Guide](docs/partners/ELECROW.md)
 
 <!-- whatsnew:end -->
 

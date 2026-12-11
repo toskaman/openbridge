@@ -288,7 +288,11 @@ sleeping HTTP port.
    `<prefix>/status/devicepower:0`, `<prefix>/status/wifi` and `<prefix>/events/rpc`.
 3. Retained readings survive sleep; the adapter keeps cached values with `max_age=None`.
 
-Status: parser and ingest are **validated on the emulator**. A real Mosquitto broker run is planned; see the
+Status: parser, loopback TCP MQTT 3.1.1 ingest, and Home Assistant loopback E2E (`sensor.shelly_ht_g3_*`) are
+**emulated / simulated** (`EMULATED / SIMULATED + HA`, not real hardware) — see
+[sawatell-simulated-suite-11dec.md](../../evidence/sawatell-simulated-suite-11dec.md) and the companion Home
+Assistant MQTT config [ha_sawatell_mqtt.yaml](../sawatell/tests/homeassistant/ha_sawatell_mqtt.yaml). Both the live
+60-minute USB-C cadence run and the physical Mosquitto broker run remain **planned**; see the
 [Sawatell test bench plan](../sawatell/BENCH_PLAN.md). The generic setup is in the [MQTT guide](../../MQTT.md).
 
 ## 11. Passive BTHome v2 (optional)
@@ -353,6 +357,15 @@ Focused tests for this integration:
 python -m pytest tests/partners/test_shelly_ht_g3.py tests/partners/test_shelly_ht_g3_commission.py tests/runtime/test_primitives.py tests/fabric/test_ble_discovery.py tests/fabric/test_mqtt.py -v
 ~~~
 
+Simulated & Home Assistant loopback pre-validation suites (`EMULATED / SIMULATED + HA` — not real hardware, pending
+the live 60-minute USB-C cadence and physical Mosquitto broker runs; documented in
+[sawatell-simulated-suite-11dec.md](../../evidence/sawatell-simulated-suite-11dec.md) with
+[ha_sawatell_mqtt.yaml](../sawatell/tests/homeassistant/ha_sawatell_mqtt.yaml)):
+
+~~~sh
+python -m pytest tests/unit/test_shelly_cadence_simulated.py tests/fabric/test_mqtt_z2m_sensors.py docs/partners/sawatell/tests/e2e/test_shelly_mqtt_and_ha.py docs/partners/sawatell/tests/e2e/test_sonoff_zigbee_and_ha.py -v
+~~~
+
 Repository-wide checks used by CI:
 
 ~~~sh
@@ -400,11 +413,13 @@ lists the planned CI job that measures the 5-minute cadence and stores a receipt
 | BLE GATT, 11 Dec 2026 | 18.6 °C, 58.6 % RH, model `S3SN-0U12A`, firmware `1.4.5`, external power | [shelly-ble-11dec.md](../../evidence/shelly-ble-11dec.md) |
 | Wi-Fi + HTTP + mDNS, 11 Dec 2026 | 20.8 °C, 52.5 % RH, RSSI -44 dBm, `wifi_status: connected`, mDNS `HTG3` | [shelly-wifi-11dec.md](../../evidence/shelly-wifi-11dec.md) |
 | Cross-device Wi-Fi, 11 Dec 2026 | 20.2 °C, 52.2 % RH, RSSI -46 dBm; mDNS `_shelly._tcp`; `companion_show_sensors` `VERIFIED` on the Companion | [wifi-cross-device-11dec.md](../../evidence/wifi-cross-device-11dec.md) |
+| Simulated & HA loopback pre-validation, 11 Dec 2026 (`EMULATED / SIMULATED + HA` — NOT real hardware) | 60-min simulated cadence (12 reports, 300 s median), loopback TCP MQTT 3.1.1, HA E2E + [ha_sawatell_mqtt.yaml](../sawatell/tests/homeassistant/ha_sawatell_mqtt.yaml) (pending live 60-min & physical Mosquitto runs) | [sawatell-simulated-suite-11dec.md](../../evidence/sawatell-simulated-suite-11dec.md) |
 
 The BLE and first Wi-Fi runs are `VERIFIED` in [DEVICE_EVIDENCE.json](../../DEVICE_EVIDENCE.json) and appear in
 the generated [HARDWARE_TEST_MATRIX.md](../../HARDWARE_TEST_MATRIX.md). The cross-device run above is a bench
-receipt and does not change the registry. Passive BTHome v2 and MQTT remain emulator-validated
-and are labelled as such.
+receipt and does not change the registry. Passive BTHome v2, loopback MQTT, the 60-minute simulated cadence, and
+the Home Assistant loopback suite remain **emulated / simulated** (they do not alter the registry) pending the live
+60-minute USB-C and physical Mosquitto runs.
 
 ## 17. Support
 

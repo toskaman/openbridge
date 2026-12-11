@@ -1,0 +1,163 @@
+# Sawatell -> Home Assistant over MQTT: manual configuration for bench & pending Zigbee hardware.
+# Target: Home Assistant 2026.12.x MQTT integration (`configuration.yaml` or included package).
+#
+# Hardware scope
+#   1. Sawatell bench hardware (available):
+#      - Shelly H&T Gen3 (model S3SN-0U12A): native Gen3 MQTT status topics
+#        (`<prefix>/status/temperature:0`, `humidity:0`, `devicepower:0`).
+#        Replace `sawatell-bench-ht` with the device's configured MQTT topic prefix.
+#   2. Pending Zigbee hardware (paired via SONOFF ZBDongle-E + Zigbee2MQTT):
+#      - SONOFF SNZB-02LD waterproof temperature probe (`zigbee2mqtt/snzb02ld_probe`).
+#      - SONOFF SNZB-06P mmWave presence sensor (`zigbee2mqtt/snzb06p_presence`).
+#        Replace friendly names (`snzb02ld_probe`, `snzb06p_presence`) if renamed in Zigbee2MQTT.
+#
+# Notes on sleep & availability
+#   - Shelly H&T Gen3 enters deep sleep between wake cycles (~2 h on battery, ~10 min on USB-C
+#     or on threshold delta). Configure the device with retained status notifications so Home
+#     Assistant recovers the last reading across restarts; `expire_after: 7500` (~2 h 05 m) avoids
+#     marking a sleeping sensor unavailable prematurely while still catching dead batteries.
+#   - SONOFF Zigbee sensors track Zigbee2MQTT bridge health via `zigbee2mqtt/bridge/state`.
+#   - All entities below are read-only sensors (`sensor` / `binary_sensor`); OpenBridge enforces
+#     strict read-only policy against these domains and acts only on separate consented actuators.
+
+mqtt:
+  sensor:
+    # --- Sawatell bench hardware: Shelly H&T Gen3 (S3SN-0U12A) ---
+    - name: Shelly H&T Gen3 Temperature
+      unique_id: sawatell_shelly_ht_g3_temperature
+      state_topic: sawatell-bench-ht/status/temperature:0
+      value_template: "{{ value_json.tC }}"
+      unit_of_measurement: "°C"
+      device_class: temperature
+      state_class: measurement
+      suggested_display_precision: 1
+      expire_after: 7500
+      device:
+        identifiers: [sawatell_shelly_ht_g3]
+        name: Shelly H&T Gen3
+        manufacturer: Shelly
+        model: S3SN-0U12A
+
+    - name: Shelly H&T Gen3 Humidity
+      unique_id: sawatell_shelly_ht_g3_humidity
+      state_topic: sawatell-bench-ht/status/humidity:0
+      value_template: "{{ value_json.rh }}"
+      unit_of_measurement: "%"
+      device_class: humidity
+      state_class: measurement
+      suggested_display_precision: 1
+      expire_after: 7500
+      device:
+        identifiers: [sawatell_shelly_ht_g3]
+        name: Shelly H&T Gen3
+        manufacturer: Shelly
+        model: S3SN-0U12A
+
+    - name: Shelly H&T Gen3 Battery
+      unique_id: sawatell_shelly_ht_g3_battery
+      state_topic: sawatell-bench-ht/status/devicepower:0
+      value_template: "{{ value_json.battery.percent }}"
+      unit_of_measurement: "%"
+      device_class: battery
+      state_class: measurement
+      entity_category: diagnostic
+      suggested_display_precision: 0
+      expire_after: 7500
+      device:
+        identifiers: [sawatell_shelly_ht_g3]
+        name: Shelly H&T Gen3
+        manufacturer: Shelly
+        model: S3SN-0U12A
+
+    - name: Shelly H&T Gen3 External Power
+      unique_id: sawatell_shelly_ht_g3_external_power
+      state_topic: sawatell-bench-ht/status/devicepower:0
+      value_template: "{{ 'on' if value_json.external.present else 'off' }}"
+      icon: mdi:power-plug
+      entity_category: diagnostic
+      expire_after: 7500
+      device:
+        identifiers: [sawatell_shelly_ht_g3]
+        name: Shelly H&T Gen3
+        manufacturer: Shelly
+        model: S3SN-0U12A
+
+    # --- Pending Zigbee hardware (ZBDongle-E / Zigbee2MQTT): SONOFF SNZB-02LD ---
+    - name: SONOFF SNZB-02LD Temperature
+      unique_id: sawatell_snzb02ld_temperature
+      state_topic: zigbee2mqtt/snzb02ld_probe
+      value_template: "{{ value_json.temperature }}"
+      unit_of_measurement: "°C"
+      device_class: temperature
+      state_class: measurement
+      suggested_display_precision: 2
+      availability:
+        - topic: zigbee2mqtt/bridge/state
+          value_template: "{{ value_json.state }}"
+          payload_available: "online"
+          payload_not_available: "offline"
+      device:
+        identifiers: [sawatell_sonoff_snzb02ld]
+        name: SONOFF SNZB-02LD
+        manufacturer: SONOFF
+        model: SNZB-02LD
+
+    - name: SONOFF SNZB-02LD Battery
+      unique_id: sawatell_snzb02ld_battery
+      state_topic: zigbee2mqtt/snzb02ld_probe
+      value_template: "{{ value_json.battery }}"
+      unit_of_measurement: "%"
+      device_class: battery
+      state_class: measurement
+      entity_category: diagnostic
+      suggested_display_precision: 0
+      availability:
+        - topic: zigbee2mqtt/bridge/state
+          value_template: "{{ value_json.state }}"
+          payload_available: "online"
+          payload_not_available: "offline"
+      device:
+        identifiers: [sawatell_sonoff_snzb02ld]
+        name: SONOFF SNZB-02LD
+        manufacturer: SONOFF
+        model: SNZB-02LD
+
+    - name: SONOFF SNZB-02LD Linkquality
+      unique_id: sawatell_snzb02ld_linkquality
+      state_topic: zigbee2mqtt/snzb02ld_probe
+      value_template: "{{ value_json.linkquality }}"
+      unit_of_measurement: "lqi"
+      icon: mdi:signal
+      state_class: measurement
+      entity_category: diagnostic
+      suggested_display_precision: 0
+      availability:
+        - topic: zigbee2mqtt/bridge/state
+          value_template: "{{ value_json.state }}"
+          payload_available: "online"
+          payload_not_available: "offline"
+      device:
+        identifiers: [sawatell_sonoff_snzb02ld]
+        name: SONOFF SNZB-02LD
+        manufacturer: SONOFF
+        model: SNZB-02LD
+
+  binary_sensor:
+    # --- Pending Zigbee hardware (ZBDongle-E / Zigbee2MQTT): SONOFF SNZB-06P ---
+    - name: SONOFF SNZB-06P Occupancy
+      unique_id: sawatell_snzb06p_occupancy
+      state_topic: zigbee2mqtt/snzb06p_presence
+      value_template: "{{ 'ON' if value_json.occupancy else 'OFF' }}"
+      payload_on: "ON"
+      payload_off: "OFF"
+      device_class: occupancy
+      availability:
+        - topic: zigbee2mqtt/bridge/state
+          value_template: "{{ value_json.state }}"
+          payload_available: "online"
+          payload_not_available: "offline"
+      device:
+        identifiers: [sawatell_sonoff_snzb06p]
+        name: SONOFF SNZB-06P
+        manufacturer: SONOFF
+        model: SNZB-06P

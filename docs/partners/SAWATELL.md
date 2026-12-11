@@ -24,12 +24,13 @@ test bench. The Shelly H&T Gen3 is on the bench and verified on real hardware; t
 | Shelly H&T Gen3 delivered | Received on the bench, 11 Dec 2026 |
 | BLE GATT read | `REAL_HARDWARE_VERIFIED`: 18.6 °C, 58.6 % RH, model `S3SN-0U12A`, firmware `1.4.5` |
 | Wi-Fi commissioning, HTTP RPC and mDNS | `REAL_HARDWARE_VERIFIED`: 20.8 °C, 52.5 % RH, RSSI -44 dBm, `wifi_status: connected` |
-| 5-minute reporting on USB-C power | Shelly USB mode: one report every 5 minutes, regardless of thresholds; the 60-minute acceptance run is planned |
-| Real MQTT broker and passive BTHome v2 | Parser and ingest emulator-validated; real captures planned |
-| Zigbee coordinator | Not on the bench; expected from Sawatell's collaborator, fallback purchase by OpenBridge |
-| SONOFF SNZB-02LD and SNZB-06P | Delivery to confirm |
-| Zigbee integration | Planned, depends on the coordinator and the sensors |
-| Partner documents | Guide, test bench plan and improvement backlog published |
+| 5-minute reporting on USB-C power | **Planned** (real hardware): Shelly USB mode reports every 5 minutes regardless of thresholds; 60-minute live acceptance run pending on the bench. `EMULATED / SIMULATED + HA`: 60-min 12-report cadence pre-validated (`test_shelly_cadence_simulated.py`) |
+| Real MQTT broker and passive BTHome v2 | **Planned** (real hardware): physical Mosquitto broker and real BTHome captures pending. `EMULATED / SIMULATED + HA`: loopback TCP MQTT 3.1.1 + Home Assistant E2E pre-validated (`test_shelly_mqtt_and_ha.py`) |
+| Zigbee coordinator | **Planned** (real hardware): not on the bench; expected in the coming weeks from Sawatell's collaborator, fallback purchase by OpenBridge. `EMULATED / SIMULATED + HA`: `ZBDongle-E` emulator ready |
+| SONOFF SNZB-02LD and SNZB-06P | **Planned** (real hardware): expected in the coming weeks. `EMULATED / SIMULATED + HA`: sensor emulators and `Zigbee2MqttSensor` ingest pre-validated |
+| Zigbee integration | **Planned** (real hardware): awaits coordinator and sensors. `EMULATED / SIMULATED + HA`: loopback MQTT 3.1.1 + Home Assistant `ZHA`/`Zigbee2MQTT` E2E pre-validated (`test_sonoff_zigbee_and_ha.py`) |
+| Simulated & Home Assistant pre-validation | `EMULATED / SIMULATED + HA` (not real hardware): Milestones 1–3 suites, [simulated report](../evidence/sawatell-simulated-suite-11dec.md) and [HA MQTT YAML](sawatell/tests/homeassistant/ha_sawatell_mqtt.yaml) published, ready to re-run on physical hardware |
+| Partner documents | Guide, test bench plan, improvement backlog and simulated/HA pre-validation report published |
 
 All real-hardware claims are recorded in [DEVICE_EVIDENCE.json](../DEVICE_EVIDENCE.json) and in the generated
 [HARDWARE_TEST_MATRIX.md](../HARDWARE_TEST_MATRIX.md). Emulated results stay labelled as emulated.
@@ -60,6 +61,8 @@ run exists; the dates are targets, not results.
 | [Sawatell × OpenBridge test bench plan](sawatell/BENCH_PLAN.md) | 5-minute cadence protocol, local collection, CI/CD, Zigbee coordinator and SONOFF integration |
 | [BLE evidence](../evidence/shelly-ble-11dec.md) | First real read, 18.6 °C and 58.6 % RH, with the procedure |
 | [Wi-Fi evidence](../evidence/shelly-wifi-11dec.md) | Commissioning, mDNS and HTTP read, 20.8 °C and 52.5 % RH, with the limitations |
+| [Simulated & Home Assistant pre-validation suite (11 Dec 2026)](../evidence/sawatell-simulated-suite-11dec.md) | `EMULATED / SIMULATED + HA` (not real hardware): Milestones 1–3 simulated cadence, loopback TCP MQTT 3.1.1, SONOFF Zigbee emulators, and Home Assistant E2E ready to re-run on physical hardware |
+| [Home Assistant MQTT configuration (YAML)](sawatell/tests/homeassistant/ha_sawatell_mqtt.yaml) | `EMULATED / SIMULATED + HA`: local MQTT sensor and binary_sensor definitions for Shelly H&T Gen3, SONOFF SNZB-02LD and SNZB-06P |
 
 ## What OpenBridge committed to
 

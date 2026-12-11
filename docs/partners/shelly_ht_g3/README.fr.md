@@ -285,8 +285,12 @@ sonder un port HTTP endormi.
 2. OpenBridge s’abonne en lecture seule à `<prefix>/status/temperature:0`, `<prefix>/status/humidity:0`, `<prefix>/status/devicepower:0`, `<prefix>/status/wifi` et `<prefix>/events/rpc`.
 3. Les lectures retenues survivent à la veille ; l’adaptateur garde les valeurs en cache avec `max_age=None`.
 
-Statut : le parseur et l’ingestion sont **validés sur l’émulateur**. Une exécution sur un vrai broker Mosquitto est
-prévue ; voir le [plan de banc Sawatell](../sawatell/BENCH_PLAN.md). La configuration générique est dans le
+Statut : le parseur, l’ingestion TCP MQTT 3.1.1 en boucle locale et l’E2E Home Assistant en boucle locale
+(`sensor.shelly_ht_g3_*`) sont **émulés / simulés** (`EMULATED / SIMULATED + HA`, pas du matériel réel) — voir
+[sawatell-simulated-suite-11dec.fr.md](../../evidence/sawatell-simulated-suite-11dec.fr.md) et la configuration YAML
+MQTT compagnon pour Home Assistant [ha_sawatell_mqtt.yaml](../sawatell/tests/homeassistant/ha_sawatell_mqtt.yaml).
+L’exécution live de cadence USB-C de 60 minutes et l’exécution sur un broker Mosquitto physique restent **prévues** ;
+voir le [plan de banc Sawatell](../sawatell/BENCH_PLAN.fr.md). La configuration générique est dans le
 [guide MQTT](../../MQTT.fr.md).
 
 ## 11. BTHome v2 passif (facultatif)
@@ -352,6 +356,15 @@ Tests ciblés de cette intégration :
 python -m pytest tests/partners/test_shelly_ht_g3.py tests/partners/test_shelly_ht_g3_commission.py tests/runtime/test_primitives.py tests/fabric/test_ble_discovery.py tests/fabric/test_mqtt.py -v
 ~~~
 
+Suites de pré-validation simulées et Home Assistant en boucle locale (`EMULATED / SIMULATED + HA` — pas du matériel
+réel, en attente des exécutions live de cadence USB-C de 60 minutes et sur broker Mosquitto physique ; documentées
+dans [sawatell-simulated-suite-11dec.fr.md](../../evidence/sawatell-simulated-suite-11dec.fr.md) avec
+[ha_sawatell_mqtt.yaml](../sawatell/tests/homeassistant/ha_sawatell_mqtt.yaml)) :
+
+~~~sh
+python -m pytest tests/unit/test_shelly_cadence_simulated.py tests/fabric/test_mqtt_z2m_sensors.py docs/partners/sawatell/tests/e2e/test_shelly_mqtt_and_ha.py docs/partners/sawatell/tests/e2e/test_sonoff_zigbee_and_ha.py -v
+~~~
+
 Contrôles du dépôt utilisés par la CI :
 
 ~~~sh
@@ -392,11 +405,13 @@ exécution.
 | BLE GATT, 11 déc. 2026 | 18,6 °C, 58,6 % HR, modèle `S3SN-0U12A`, firmware `1.4.5`, alimentation externe | [shelly-ble-11dec.md](../../evidence/shelly-ble-11dec.md) |
 | Wi-Fi + HTTP + mDNS, 11 déc. 2026 | 20,8 °C, 52,5 % HR, RSSI -44 dBm, `wifi_status: connected`, mDNS `HTG3` | [shelly-wifi-11dec.md](../../evidence/shelly-wifi-11dec.md) |
 | Wi-Fi croisé, 11 déc. 2026 | 20,2 °C, 52,2 % HR, RSSI -46 dBm ; mDNS `_shelly._tcp` ; `companion_show_sensors` `VERIFIED` sur le Companion | [wifi-cross-device-11dec.md](../../evidence/wifi-cross-device-11dec.md) |
+| Pré-validation simulée et boucle locale HA, 11 déc. 2026 (`EMULATED / SIMULATED + HA` — PAS du matériel réel) | Cadence simulée 60 min (12 remontées, médiane 300 s), MQTT 3.1.1 TCP en boucle locale, E2E HA + [ha_sawatell_mqtt.yaml](../sawatell/tests/homeassistant/ha_sawatell_mqtt.yaml) (en attente des exécutions live 60 min et Mosquitto physique) | [sawatell-simulated-suite-11dec.fr.md](../../evidence/sawatell-simulated-suite-11dec.fr.md) |
 
 Les exécutions BLE et la première exécution Wi-Fi sont `VERIFIED` dans [DEVICE_EVIDENCE.json](../../DEVICE_EVIDENCE.json)
 et figurent dans la [HARDWARE_TEST_MATRIX.md](../../HARDWARE_TEST_MATRIX.md) générée. L’exécution croisée
-ci-dessus est un reçu de banc et ne modifie pas le registre. BTHome v2 passif et MQTT restent validés sur
-émulateur et sont étiquetés comme tels.
+ci-dessus est un reçu de banc et ne modifie pas le registre. BTHome v2 passif, le MQTT en boucle locale, la
+cadence simulée de 60 minutes et la suite Home Assistant en boucle locale restent **émulés / simulés** (sans
+modifier le registre) en attente des exécutions live USB-C de 60 minutes et sur Mosquitto physique.
 
 ## 17. Support
 
