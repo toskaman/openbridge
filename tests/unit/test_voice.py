@@ -1,6 +1,9 @@
 """The PC voice player: settings, volume scaling, queue and the local speaker call (no audio hardware)."""
 import array
 import io
+import json
+import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -46,7 +49,7 @@ class FakeSynth:
 
     def __call__(self, text, lang):
         self.calls.append((text, lang))
-        return {'wav': self.wav, 'engine': 'fake', 'lang': lang, 'text': text, 'cached': False}
+        return {'wav': self.wav, 'engine': 'piper', 'lang': lang, 'text': text, 'cached': False}
 
 
 class FakePlayer:
@@ -116,6 +119,32 @@ class VoiceTests(unittest.TestCase):
         self.assertFalse(self.voice.speak('Bonjour.'))
         self.assertGreaterEqual(self.player.stops, 1)
 
+    def test_a_labelled_test_plays_while_the_voice_is_off(self):
+        self.voice.set_settings({'enabled': False})
+        self.assertFalse(self.voice.status()['owner'])
+        self.assertTrue(self.voice.speak('Test. Attention.', kind='test'))
+        self.assertTrue(wait_until(lambda: len(self.player.played) == 1))
+        status = self.voice.status()
+        self.assertEqual(status['last_text'], 'Test. Attention.')
+        self.assertFalse(status['enabled'])                 # the switch never moved
+        self.assertTrue(wait_until(lambda: self.voice.status()['owner'] is False))
+
+    def test_a_muted_test_at_zero_volume_does_not_take_the_lease(self):
+        self.voice.set_settings({'enabled': False, 'volume': 0})
+        self.assertFalse(self.voice.speak('Test. Attention.', kind='test'))
+        self.assertFalse(self.voice.status()['owner'])
+
+    def test_a_muted_manual_call_does_not_release_a_playing_test(self):
+        self.voice.set_settings({'enabled': False})
+        self.player.release.clear()
+        self.assertTrue(self.voice.speak('Test. Attention.', kind='test'))
+        self.assertTrue(wait_until(self.player.started.is_set))
+        self.assertFalse(self.voice.speak('Ne doit pas sortir.'))
+        self.assertTrue(self.voice.status()['owner'])       # the test still owns the speaker
+        self.player.release.set()
+        self.assertTrue(wait_until(lambda: len(self.player.played) == 1))
+        self.assertTrue(wait_until(lambda: self.voice.status()['owner'] is False))
+
     def test_auto_off_keeps_alerts_silent_but_manual_words_work(self):
         self.voice.set_settings({'auto': False})
         self.assertFalse(self.voice.speak('Alerte.', kind='alert'))
@@ -149,6 +178,174 @@ class VoiceTests(unittest.TestCase):
         self.assertTrue(wait_until(lambda: len(self.player.played) == 1))
         self.assertEqual(self.voice.status()['last_text'], 'Hello.')
         self.assertEqual(self.voice.status()['last_lang'], 'en')
+
+    def test_only_one_process_owns_the_speaker(self):
+        self.voice.set_settings({'auto': True})
+        second_player = FakePlayer()
+        second = voice.VoicePlayer(config_path=self.path, synth=self.synth, player=second_player)
+        try:
+            self.assertFalse(second.status()['owner'])
+            self.assertFalse(second.speak('Deuxième processus.'))
+            self.assertTrue(self.voice.speak('Premier processus.'))
+            self.assertTrue(wait_until(lambda: len(self.player.played) == 1))
+            self.assertEqual(second_player.played, [])
+        finally:
+            second.close()
+
+    def test_a_settings_change_from_another_process_is_seen(self):
+        self.assertTrue(self.voice.status()['owner'])
+        self.voice.set_settings({'enabled': True, 'auto': False})
+        # Another server writes the same file: the mute must win before the next sentence, not at restart.
+        stored = voice.load_config(self.path)
+        stored['enabled'] = False
+        voice.save_config(stored, self.path)
+        self.assertFalse(self.voice.speak('Ne doit pas sortir.'))
+        self.assertEqual(self.player.played, [])
+        self.assertFalse(self.voice.status()['enabled'])
+
+    def test_a_muted_owner_releases_the_speaker(self):
+        self.voice.set_settings({'enabled': False})
+        self.assertFalse(self.voice.status()['owner'])
+        second_player = FakePlayer()
+        second = voice.VoicePlayer(config_path=self.path, synth=self.synth, player=second_player)
+        try:
+            self.assertFalse(second.status()['owner'])          # muted at startup: no lease
+            second.set_settings({'enabled': True})
+            self.assertTrue(second.status()['owner'])           # unmuting takes the free lease
+            self.voice.set_settings({'enabled': True})
+            self.assertFalse(self.voice.status()['owner'])      # no stealing from the live owner
+            self.assertFalse(self.voice.speak('Ne doit pas sortir.'))
+        finally:
+            second.close()
+        self.assertTrue(self.voice.status()['owner'] is False)
+        self.assertTrue(self.voice.speak('Après la libération.'))
+        self.assertTrue(wait_until(lambda: len(self.player.played) == 1))
+
+    def test_another_servers_settings_write_keeps_the_mute(self):
+        self.voice.set_settings({'enabled': False})
+        second = voice.VoicePlayer(config_path=self.path, synth=self.synth, player=FakePlayer())
+        try:
+            second.set_settings({'volume': 50})
+            self.assertFalse(voice.load_config(self.path)['enabled'])
+            self.assertFalse(second.status()['enabled'])
+            self.assertFalse(second.status()['owner'])
+        finally:
+            second.close()
+
+    def test_settings_wait_for_a_lock_held_by_another_server(self):
+        root = Path(__file__).resolve().parents[2]
+        script = (
+            "import sys, time\n"
+            "sys.path.insert(0, %r)\n"
+            "from src import voice\n"
+            "lock = voice.SettingsLock(voice.settings_lock_path(%r))\n"
+            "assert lock.acquire(), 'lock not acquired'\n"
+            "print('held', flush=True)\n"
+            "time.sleep(0.8)\n"
+            "lock.release()\n"
+        ) % (str(root), str(self.path))
+        proc = subprocess.Popen([sys.executable, '-c', script], cwd=str(root), stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, text=True)
+        try:
+            self.assertEqual(proc.stdout.readline().strip(), 'held')
+            started = time.monotonic()
+            self.voice.set_settings({'volume': 45})
+            self.assertGreaterEqual(time.monotonic() - started, 0.4)
+            self.assertEqual(voice.load_config(self.path)['volume'], 45)
+        finally:
+            proc.wait(timeout=5)
+            stderr = proc.stderr.read()
+            proc.stdout.close()
+            proc.stderr.close()
+            if proc.returncode != 0:
+                self.fail(stderr)
+
+    def test_two_servers_cannot_lose_the_mute(self):
+        second = voice.VoicePlayer(config_path=self.path, synth=self.synth, player=FakePlayer())
+        errors = []
+        try:
+            for _ in range(20):
+                self.voice.set_settings({'enabled': True})
+                barrier = threading.Barrier(2)
+
+                def mute():
+                    try:
+                        barrier.wait(timeout=5)
+                        self.voice.set_settings({'enabled': False})
+                    except Exception as error:  # noqa: BLE001 - reported below
+                        errors.append(error)
+
+                def change_volume():
+                    try:
+                        barrier.wait(timeout=5)
+                        second.set_settings({'volume': 55})
+                    except Exception as error:  # noqa: BLE001 - reported below
+                        errors.append(error)
+
+                threads = [threading.Thread(target=mute), threading.Thread(target=change_volume)]
+                for thread in threads:
+                    thread.start()
+                for thread in threads:
+                    thread.join(10)
+                stored = voice.load_config(self.path)
+                self.assertFalse(stored['enabled'], 'the mute was overwritten')
+                self.assertEqual(stored['volume'], 55)
+            self.assertEqual(errors, [])
+        finally:
+            second.close()
+
+    def test_two_writer_processes_keep_the_mute(self):
+        root = Path(__file__).resolve().parents[2]
+        script = (
+            "import json, sys\n"
+            "sys.path.insert(0, %r)\n"
+            "from src import voice\n"
+            "class P:\n"
+            "    name = 'none'\n"
+            "    def available(self): return False\n"
+            "    def play(self, wav): pass\n"
+            "    def stop(self): pass\n"
+            "p = voice.VoicePlayer(config_path=%r, "
+            "synth=lambda *a: {'wav': b'', 'engine': 'piper'}, player=P())\n"
+            "try:\n"
+            "    p.set_settings(json.loads(%r))\n"
+            "finally:\n"
+            "    p.close()\n"
+        )
+
+        def launch(patch):
+            code = script % (str(root), str(self.path), json.dumps(patch))
+            return subprocess.Popen([sys.executable, '-c', code], cwd=str(root),
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+
+        for _ in range(5):
+            self.voice.set_settings({'enabled': True})
+            mute = launch({'enabled': False})
+            volume = launch({'volume': 55})
+            _, mute_error = mute.communicate(timeout=20)
+            _, volume_error = volume.communicate(timeout=20)
+            self.assertEqual(mute.returncode, 0, mute_error)
+            self.assertEqual(volume.returncode, 0, volume_error)
+            stored = voice.load_config(self.path)
+            self.assertFalse(stored['enabled'], 'the mute was overwritten by another process')
+            self.assertEqual(stored['volume'], 55)
+
+    @unittest.skipUnless(voice.tts.piper_available('fr'), 'Piper French voice is not installed')
+    def test_the_server_path_really_uses_piper(self):
+        real = voice.VoicePlayer(config_path=Path(self.folder.name) / 'real.json', player=self.player)
+        try:
+            self.assertTrue(real.speak('Bonjour.'))
+            self.assertTrue(wait_until(lambda: real.status()['last_engine'] is not None, timeout=15))
+            self.assertEqual(real.status()['last_engine'], 'piper')
+            self.assertEqual(real.status()['last_voice'], 'fr_FR-siwis-medium')
+        finally:
+            real.close()
+
+    def test_status_reports_the_synthesis_engine(self):
+        self.assertTrue(self.voice.speak('Bonjour.'))
+        self.assertTrue(wait_until(lambda: self.voice.status()['last_text'] == 'Bonjour.'))
+        self.assertEqual(self.voice.status()['last_engine'], 'piper')
+        self.assertEqual(self.voice.status()['last_voice'], 'fr_FR-siwis-medium')
 
     def test_mute_during_synthesis_drops_the_sentence(self):
         class BlockingSynth(FakeSynth):
@@ -214,6 +411,10 @@ class PageIsOnlyTheRemoteTests(unittest.TestCase):
         self.assertNotIn("postJson('/api/tts'", source)   # voice download (/api/tts/install) is not playback
         self.assertIn('/api/voice', source)
         self.assertIn('/api/voice/say', source)
+        # A test must use the server's spoken sentence ("Test. …"), never the unlabeled written one.
+        self.assertIn('/api/voice/test', source)
+        self.assertIn('alert.say', source)
+        self.assertNotIn('alert.text', source)
 
 
 class StatusShapeTests(unittest.TestCase):

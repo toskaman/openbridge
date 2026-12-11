@@ -210,16 +210,31 @@ class ExampleTests(unittest.TestCase):
         examples = airquality.threshold_examples()
         self.assertEqual([e['key'] for e in examples], ['pm25', 'co2', 'co2'])
         self.assertEqual([e['level'] for e in examples], ['warning', 'warning', 'danger'])
-        samples = [({'pm02': 721.0}, 0), ({'rco2': 1683.0}, 1), ({'rco2': 1925.0}, 2)]
-        for metrics, index in samples:
+        # One source for the three fixed samples: the page table and the Test buttons read the same values.
+        self.assertEqual(list(airquality.SAMPLES), ['pm25', 'co2', 'co2_danger'])
+        for index, metrics in enumerate(airquality.SAMPLES.values()):
             live, _ = airquality.evaluate(metrics, set())
             self.assertEqual(examples[index]['say'], live[0]['say'])
             self.assertEqual(examples[index]['text'], live[0]['text'])
+            self.assertEqual((examples[index]['metric'], examples[index]['value']),
+                             (live[0]['metric'], live[0]['value']))
+        self.assertEqual([e['value'] for e in examples], [721.0, 1683.0, 1925.0])
         self.assertTrue(all(e['example'] for e in examples))
         self.assertIn('500', examples[0]['label']['fr'])
         self.assertEqual(examples[2]['label']['en'], 'CO2 · from 1800 ppm')
         for example in examples:
             self.assertEqual(set(example['say']), {'fr', 'en'})
+
+    def test_test_alerts_label_both_forms_and_keep_the_sample(self):
+        for scenario, metrics in airquality.SAMPLES.items():
+            alert = airquality.test_alert(scenario)
+            self.assertIsNotNone(alert)
+            self.assertEqual(alert['value'], next(iter(metrics.values())))
+            for lang in ('fr', 'en'):
+                self.assertTrue(alert['say'][lang].startswith('Test. '))
+                self.assertTrue(alert['text'][lang].startswith('Test. '))
+        with self.assertRaises(ValueError):
+            airquality.test_alert('nope')
 
     def test_docs_do_not_copy_the_alert_sentences(self):
         root = Path(__file__).resolve().parents[2]

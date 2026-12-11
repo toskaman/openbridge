@@ -25,6 +25,13 @@ import time
 from pathlib import Path
 
 THRESHOLDS = {'pm25': 500.0, 'co2': 1500.0, 'co2_danger': 1800.0}
+# One fixed example per threshold. The page table and the Test buttons both read these, so a spoken test can
+# never use a different number from the example it is compared with. They are samples, never a measurement.
+SAMPLES = {
+    'pm25': {'pm02': 721.0},
+    'co2': {'rco2': 1683.0},
+    'co2_danger': {'rco2': 1925.0},
+}
 RELEASE_RATIO = 0.95              # an alert is released only 5 % below its threshold
 DEFAULT_CONFIG = {
     'host': '',                   # empty: mDNS discovery of `_airgradient._tcp`
@@ -190,6 +197,26 @@ def _alert(key, level, metric, value, threshold) -> dict:
     }
 
 
+TEST_PREFIX = 'Test. '
+
+
+def test_alert(scenario):
+    """One fixed sample alert, labelled in both the spoken and the written form.
+
+    The page speaks `say`; other clients may read `text`. Both start with "Test", so a sample can never be
+    mistaken for a live reading, whichever field a client uses. Returns None when the sample raises no alert.
+    """
+    if scenario not in SAMPLES:
+        raise ValueError('unknown scenario')
+    alerts, _ = evaluate(SAMPLES[scenario], set())
+    if not alerts:
+        return None
+    alert = dict(alerts[0])
+    for field in ('say', 'text'):
+        alert[field] = {code: TEST_PREFIX + sentence for code, sentence in alert[field].items()}
+    return alert
+
+
 def threshold_examples() -> list:
     """The three example sentences shown by the page, built by the same code as a live alert.
 
@@ -204,9 +231,8 @@ def threshold_examples() -> list:
         'co2_danger': {'fr': 'CO2 · à partir de %s ppm' % number(THRESHOLDS['co2_danger']),
                        'en': 'CO2 · from %s ppm' % number(THRESHOLDS['co2_danger'])},
     }
-    samples = (('pm25', {'pm02': 721.0}), ('co2', {'rco2': 1683.0}), ('co2_danger', {'rco2': 1925.0}))
     examples = []
-    for scenario, metrics in samples:
+    for scenario, metrics in SAMPLES.items():
         alerts, _ = evaluate(metrics, set())
         if not alerts:
             continue

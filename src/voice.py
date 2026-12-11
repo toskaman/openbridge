@@ -40,6 +40,130 @@ def _config_path() -> Path:
     return Path(base) / 'OpenBridge' / 'voice.json'
 
 
+def settings_lock_path(path=None) -> Path:
+    """Lock file for the voice.json read-modify-write, next to the settings file."""
+    target = Path(path) if path else _config_path()
+    return target.with_name(target.name + '.settings.lock')
+
+
+class _FileByteLock:
+    """One byte in a lock file, held across processes.
+
+    OwnerLease takes it once (non-blocking); SettingsLock waits for the current writer. Keeping the platform
+    lock in one place means the speaker and the settings cannot drift apart.
+    """
+
+    def __init__(self, path, timeout=0.0):
+        self.path = Path(path)
+        self.timeout = max(0.0, float(timeout))
+        self._handle = None
+
+    def acquire(self) -> bool:
+        if self._handle is not None:
+            return True
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            handle = open(self.path, 'a+b')
+        except OSError:
+            return False
+        deadline = time.monotonic() + self.timeout
+        while True:
+            try:
+                handle.seek(0, 2)
+                if handle.tell() == 0:      # Windows cannot lock past an empty file
+                    handle.write(b'0')
+                    handle.flush()
+                handle.seek(0)
+                if sys.platform == 'win32':
+                    import msvcrt
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                if time.monotonic() >= deadline:
+                    handle.close()
+                    return False
+                time.sleep(0.02)
+                continue
+            self._handle = handle
+            return True
+
+    def release(self) -> None:
+        handle, self._handle = self._handle, None
+        if handle is None:
+            return
+        try:
+            handle.seek(0)
+            if sys.platform == 'win32':
+                import msvcrt
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        except OSError:
+            pass
+        finally:
+            handle.close()
+
+    def __enter__(self):
+        if not self.acquire():
+            raise TimeoutError('lock is busy')
+        return self
+
+    def __exit__(self, *exc_info):
+        self.release()
+
+
+class OwnerLease(_FileByteLock):
+    """One OpenBridge process at a time speaks on this PC.
+
+    Two servers can run side by side (a leftover one, a second port). They share the settings file and the
+    speaker; without one owner, both announce the same sensor and the last one to write wins. The first process
+    that opens the lock file owns the voice; the next one waits until it exits. The lock follows the settings
+    file, so tests with a temporary settings path never contend with each other.
+    """
+
+    def __init__(self, path):
+        super().__init__(path, timeout=0.0)
+
+
+class SettingsLock(_FileByteLock):
+    """Cross-process lock around one voice.json read-modify-write.
+
+    The owner lease keeps one speaker, but two servers can still save settings at the same time. Without
+    this lock, a volume write can read `enabled: true`, then save it back after another server muted the
+    voice. Every writer now reads and writes while holding the same OS file lock, so a mute cannot be lost.
+    """
+
+    def __init__(self, path, timeout=5.0):
+        super().__init__(path, timeout=timeout)
+
+
+def _clean_settings_patch(patch) -> dict:
+    """Validate the four settings before the file is touched."""
+    if not isinstance(patch, dict):
+        raise ValueError('settings must be an object')
+    clean = {}
+    for key in ('enabled', 'auto', 'volume', 'lang'):
+        if key not in patch:
+            continue
+        value = patch[key]
+        if key in ('enabled', 'auto'):
+            if not isinstance(value, bool):
+                raise ValueError('%s must be true or false' % key)
+            clean[key] = value
+        elif key == 'volume':
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 100:
+                raise ValueError('volume must be between 0 and 100')
+            clean['volume'] = int(value)
+        else:
+            if value not in tts.LANGS:
+                raise ValueError('lang must be fr or en')
+            clean['lang'] = value
+    return clean
+
+
 def load_config(path=None) -> dict:
     """Stored settings, completed with defaults; an unreadable file never silences the voice."""
     config = dict(DEFAULT_CONFIG)
@@ -191,7 +315,15 @@ class VoicePlayer:
         self.config_path = Path(config_path) if config_path else _config_path()
         self._configured = self.config_path.exists()
         self.config = load_config(self.config_path)
+        self._stamp = self._mtime()
+        self._settings_lock = SettingsLock(settings_lock_path(self.config_path))
+        self._lease = OwnerLease(self.config_path.with_name(self.config_path.name + '.lock'))
+        # A muted player holds no lease, except while an explicit test sample plays, so another server
+        # can take over for alerts.
+        self._owner = self._lease.acquire() if self.config['enabled'] else False
+        self._test_active = False
         self._synth = synth or tts.synthesize
+        self._warm_enabled = synth is None      # a test fake must not load the real 70 MB voice
         self._player = player or SystemPlayer()
         self._clock = clock
         self._lock = threading.RLock()
@@ -203,25 +335,82 @@ class VoicePlayer:
         self.last_text = None
         self.last_lang = None
         self.last_at = None
+        self.last_engine = None
+        self.last_voice = None
         self.last_error = None
+        self._warm_lang = None
         self._worker = threading.Thread(target=self._run, name='openbridge-voice', daemon=True)
         self._worker.start()
+        if self._owner:
+            self._warm_voice()
 
     # ---- speaking ----
+    def _mtime(self):
+        try:
+            return self.config_path.stat().st_mtime_ns
+        except OSError:
+            return None
+
+    def _reload(self):
+        """Adopt a settings change made by another process (the page server, a second instance)."""
+        stamp = self._mtime()
+        if stamp is None or stamp == self._stamp:
+            return
+        self._stamp = stamp
+        config = load_config(self.config_path)
+        with self._lock:
+            self.config = config
+
+    def _claim(self) -> bool:
+        """Retry the owner lease: the previous owner may have exited since the last sentence."""
+        if not self._owner:
+            self._owner = self._lease.acquire()
+        return self._owner
+
+    def _warm_voice(self) -> None:
+        """Load the neural voice in the background; the first alert then starts at once, not after 2 s."""
+        if not self._owner or not self._warm_enabled:
+            return
+        language = self.config['lang']
+        if self._warm_lang == language:
+            return
+        self._warm_lang = language
+        threading.Thread(target=tts.warm, args=(language,), name='openbridge-voice-warm', daemon=True).start()
+
     def speak(self, text, lang=None, kind='manual') -> bool:
-        """Queue one sentence. Alerts also need `auto`; every sentence needs the voice on and a volume."""
+        """Queue one sentence. Alerts also need `auto`; a test may speak while the voice is off.
+
+        A test is the owner's explicit press. It keeps the main switch off, takes the speaker only for the
+        labelled sample, and gives the lease back when the sample ends. Every other sentence needs the voice on.
+        """
         try:
             text = tts.clean_text(text)
         except tts.TTSError:
             return False
+        self._reload()
         with self._condition:
             if self._closed:
                 return False
             # The queue lock makes the mute and this check one step: a mute cannot slip in between.
             with self._lock:
                 config = dict(self.config)
-            if not config['enabled'] or config['volume'] <= 0 or (kind == 'alert' and not config['auto']):
+            if not config['enabled'] and kind != 'test':
+                # A test that is queued or playing owns the lease. A muted manual/alert call must not
+                # take it away from that sample.
+                with self._lock:
+                    release = self._owner and not self._test_active
+                if release:
+                    self._lease.release()
+                    with self._lock:
+                        self._owner = False
                 return False
+            if config['volume'] <= 0 or (kind == 'alert' and not config['auto']):
+                return False
+            if not self._claim():
+                return False    # another OpenBridge process owns the speaker on this PC
+            if kind == 'test':
+                with self._lock:
+                    self._test_active = True
             language = lang if lang in tts.LANGS else config['lang']
             self._queue.append((text, language, kind))
             self._condition.notify()
@@ -229,6 +418,7 @@ class VoicePlayer:
 
     def speak_alerts(self, alerts) -> bool:
         """Speak the sentences of the alerts that the monitor just marked as due."""
+        self._reload()
         language = self.config['lang']
         queued = False
         for alert in alerts or ():
@@ -247,6 +437,7 @@ class VoicePlayer:
                     return
                 text, language, kind = self._queue.popleft()
                 generation = self._generation
+            self._reload()
             try:
                 result = self._synth(text, language)
                 with self._lock:
@@ -255,7 +446,8 @@ class VoicePlayer:
                     if self._closed or generation != self._generation:
                         continue
                 # A mute during synthesis (or a volume set to zero) drops the sentence before any sound.
-                if not config['enabled'] or config['volume'] <= 0 or (kind == 'alert' and not config['auto']):
+                if (not config['enabled'] and kind != 'test') or config['volume'] <= 0 \
+                        or (kind == 'alert' and not config['auto']):
                     continue
                 wav = scale_wav(result['wav'], config['volume'])
                 with self._lock:
@@ -263,6 +455,9 @@ class VoicePlayer:
                     self.last_text = text
                     self.last_lang = language
                     self.last_at = self._clock()
+                    self.last_engine = result.get('engine')
+                    self.last_voice = (tts.VOICES.get(language) or {}).get('id') \
+                        if result.get('engine') == 'piper' else result.get('engine')
                 self._player.play(wav)
                 with self._lock:
                     self.last_error = None
@@ -272,6 +467,17 @@ class VoicePlayer:
             finally:
                 with self._lock:
                     self._speaking = False
+                # A test may speak while the main switch is off. It takes the lease for its own sample and
+                # gives it back here, so a muted server never keeps the speaker away from another one.
+                with self._condition:
+                    if not self._queue and not self._closed:
+                        with self._lock:
+                            self._test_active = False
+                            release = not self.config['enabled'] and self._owner
+                        if release:
+                            self._lease.release()
+                            with self._lock:
+                                self._owner = False
 
     def stop(self) -> None:
         with self._condition:
@@ -288,36 +494,35 @@ class VoicePlayer:
             self._condition.notify_all()
         self._player.stop()
         self._worker.join(timeout=2)
+        self._lease.release()
+        self._owner = False
 
     # ---- settings ----
     def set_settings(self, patch) -> dict:
-        if not isinstance(patch, dict):
-            raise ValueError('settings must be an object')
+        clean = _clean_settings_patch(patch)
+        # One OS file lock for the whole read-modify-write: another server cannot read the old mute and save
+        # it back after this write. The file is read again under the lock, never from this process's copy.
         with self._lock:
-            merged = dict(self.config)
-            for key in ('enabled', 'auto', 'volume', 'lang'):
-                if key not in patch:
-                    continue
-                value = patch[key]
-                if key in ('enabled', 'auto'):
-                    if not isinstance(value, bool):
-                        raise ValueError('%s must be true or false' % key)
-                    merged[key] = value
-                elif key == 'volume':
-                    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 100:
-                        raise ValueError('volume must be between 0 and 100')
-                    merged['volume'] = int(value)
-                else:
-                    if value not in tts.LANGS:
-                        raise ValueError('lang must be fr or en')
-                    merged['lang'] = value
             try:
-                self.config = save_config(merged, self.config_path)
+                with self._settings_lock:
+                    merged = dict(load_config(self.config_path))
+                    merged.update(clean)
+                    self.config = save_config(merged, self.config_path)
+                    self._configured = True
+                    self._stamp = self._mtime()
+            except TimeoutError:
+                raise ValueError('another OpenBridge server is saving the voice settings; try again') from None
             except OSError as error:
                 raise ValueError('could not save the voice settings: %s' % error) from None
-            self._configured = True
         if not merged['enabled']:
             self.stop()
+            self._lease.release()
+            with self._lock:
+                self._owner = False
+                self._test_active = False
+        else:
+            if self._claim():
+                self._warm_voice()
         return self.status()
 
     def status(self) -> dict:
@@ -328,12 +533,15 @@ class VoicePlayer:
                 'volume': self.config['volume'],
                 'lang': self.config['lang'],
                 'configured': self._configured,
+                'owner': self._owner,
                 'available': self._player.available(),
                 'backend': self._player.name,
                 'speaking': self._speaking,
                 'last_text': self.last_text,
                 'last_lang': self.last_lang,
                 'last_at': self.last_at,
+                'last_engine': self.last_engine,
+                'last_voice': self.last_voice,
                 'error': self.last_error,
                 'voices': tts.status(),
             }

@@ -63,10 +63,16 @@ good.
    interface language (FR / EN in the top bar), and the PC remembers the last language for alerts with the page
    closed; there is no second voice-language setting. The **Mute voice** button at the top of the page cuts the
    voice at any time and stops the sentence that is playing; press it again to turn the voice back on. While the
-   voice is on, the same mute is in the app top bar, so an alert can be stopped from any page.
+   voice is on, the same mute is in the app top bar, so an alert can be stopped from any page. Only one OpenBridge
+   process speaks on a PC: a second server reports that another process has the voice instead of talking over it,
+   every server reads the saved settings before the next sentence, and a server muted in the page releases the
+   speaker so another one can take it. The settings file has its own lock: a mute and a volume change sent to two
+   servers at the same time cannot erase each other. The status line names the engine: **Piper**, a local neural
+   voice, or **Windows voice** only as a fallback when Piper is unavailable.
 4. Press **Test PM2.5**, **Test CO2 1500** or **Test CO2 1800**. Each button plays the exact sentence with fixed
    sample values through the PC player. The test is labelled TEST: it never replaces the live reading and never
-   touches the device.
+   touches the device. The voice starts with the word "Test", and the values are the same fixed samples shown in
+   the page table, so a test number is never mistaken for a measurement.
 5. In **Ask about the air**, type a question such as `Quelle est la qualité de l'air ?` or press an example.
    The answer appears in words, without numbers, and is said if the voice and automatic announcements are on;
    **Listen** says it again.

@@ -13,7 +13,7 @@
   };
   // Old browser settings, read once to migrate them to the PC. After that the server is the only owner.
   const LEGACY = { on: 'ob.airvoice.on', vol: 'ob.airvoice.volume', auto: 'ob.airvoice.auto', spoken: 'ob.airvoice.spoken' };
-  const state = { snap: null, csrf: null, built: false, voice: null, voiceError: null, timer: null };
+  const state = { snap: null, csrf: null, built: false, voice: null, voiceError: null, voiceLoading: false, timer: null };
   // One owner for the PC language: the interface language. There is no second voice-language setting.
   function lang() { return (global.OBI18N && global.OBI18N.lang) === 'en' ? 'en' : 'fr'; }
   function english() { return lang() === 'en'; }
@@ -198,8 +198,9 @@
     // The settings endpoint stops the current sentence when enabled becomes false.
     syncVoiceUI();
     updateVoiceStatus();
-    if (on && !was) {
-      // A neutral sentence, never a sample alert: the owner just asked to hear the voice again.
+    // A neutral sentence only when this server owns the speaker. When another process owns it, the status
+    // already says so and a failed sentence must not look like a settings error.
+    if (on && !was && (!state.voice || state.voice.owner !== false)) {
       speak(english() ? 'Voice on. The air quality alerts will be spoken by this PC.'
         : "Voix activée. Les alertes de qualité de l'air seront dites par ce PC.", lang());
     }
@@ -322,17 +323,26 @@
 
   async function speakTest(scenario) {
     const out = $('#air-test-out');
-    if (!enabled()) {
-      if (out) out.textContent = english() ? 'The PC voice is off. Turn it on to hear the test.' : "La voix du PC est coupée. Activez-la pour entendre le test.";
-      return;
-    }
     try {
-      const r = await postJson('/api/airquality/test', { device_id: 'air', scenario });
+      // The server plays a fixed, labelled sample. A test is the owner's explicit press, so it works while
+      // the main voice stays off; it never changes the switch, the volume or the language.
+      const r = await postJson('/api/voice/test', { device_id: 'air', scenario, lang: lang() });
       const doc = await r.json();
-      const alert = doc.alert;
-      const sentence = (alert.say || alert.text)[lang()];
-      const played = await speak(sentence, lang());
-      if (out) out.textContent = `TEST · ${alert.title[lang()]} : « ${sentence} »${played ? '' : ` (${state.voiceError || 'voice not played'})`}`;
+      const alert = doc.alert || {};
+      const sentence = (alert.say || {})[lang()];
+      if (!sentence) throw new Error(english() ? 'The server sent no spoken sentence.' : "Le serveur n'a pas envoyé de phrase parlée.");
+      if (doc.voice) state.voice = doc.voice;
+      syncVoiceUI();
+      updateVoiceStatus();
+      const title = (alert.title || {})[lang()] || scenario;
+      const shown = sentence.replace(/^Test\.\s*/, '');   // the spoken sentence keeps its "Test" label
+      const reason = doc.voice && doc.voice.error ? doc.voice.error
+        : (doc.voice && doc.voice.owner === false ? (english() ? 'another OpenBridge process controls the voice' : 'un autre processus OpenBridge contrôle la voix')
+          : (english() ? 'voice is off or the volume is zero' : 'voix coupée ou volume à zéro'));
+      const note = doc.queued
+        ? (enabled() ? '' : (english() ? ' The test is on its way; alerts stay off.' : ' Le test part sur le PC ; les alertes restent coupées.'))
+        : ` (${reason})`;
+      if (out) out.textContent = `TEST · ${title} : « ${shown} »${note}`;
     } catch (error) { if (out) out.textContent = `Test not played: ${error.message}`; }
   }
 
@@ -346,15 +356,20 @@
     parts.push(enabled() ? (auto() ? (fr ? 'Voix active, automatique.' : 'Voice on, automatic.') : (fr ? 'Voix active, test et réponses seulement.' : 'Voice on, tests and answers only.'))
       : (fr ? 'Voix désactivée.' : 'Voice off.'));
     if (!enabled()) parts.push(fr ? 'Les réponses restent écrites.' : 'Answers stay written.');
+    if (voice && voice.owner === false && enabled()) parts.push(fr ? 'Un autre processus OpenBridge contrôle la voix sur ce PC.' : 'Another OpenBridge process controls the voice on this PC.');
     if (voice && !voice.available) parts.push(fr ? 'Aucune sortie audio trouvée sur ce PC.' : 'No audio output found on this PC.');
     if (voice && voice.speaking) parts.push(fr ? 'Phrase en cours.' : 'Speaking now.');
     if (voice && voice.error) parts.push(`${fr ? 'Erreur du lecteur' : 'Player error'} : ${voice.error}`);
-    if (state.voiceError) parts.push(`${fr ? 'Réglage non enregistré' : 'Setting not saved'} : ${state.voiceError}`);
+    if (voice && voice.last_engine) {
+      parts.push(fr ? `Dernière phrase : ${voice.last_engine === 'piper' ? 'Piper' : 'voix Windows'}`
+        : `Last sentence: ${voice.last_engine === 'piper' ? 'Piper' : 'Windows voice'}`);
+    }
+    if (state.voiceError) parts.push(`${fr ? 'Erreur de voix' : 'Voice error'} : ${state.voiceError}`);
     if (tts && tts.languages) {
       for (const [code, info] of Object.entries(tts.languages)) {
         const name = fr ? (code === 'fr' ? 'Français' : 'Anglais') : (code === 'fr' ? 'French' : 'English');
         const size = `${Math.round(info.bytes / 1048576)} ${fr ? 'Mo' : 'MB'}`;
-        const engine = info.installed ? `${info.label} (Piper, ${size})` : info.engine === 'sapi' ? (fr ? 'voix Windows' : 'Windows voice') : (fr ? 'non installée' : 'not installed');
+        const engine = info.installed ? `${info.label} (Piper, ${size}, ${fr ? 'voix neuronale locale' : 'local neural voice'})` : info.engine === 'sapi' ? (fr ? 'voix Windows' : 'Windows voice') : (fr ? 'non installée' : 'not installed');
         parts.push(`${name}${fr ? ' : ' : ': '}${engine}`);
       }
     }
@@ -423,6 +438,12 @@
     const phone = $('#air-phone'); if (phone) phone.checked = snap.config.phone_alerts !== false;
     renderExamples();
     updateVoiceStatus();
+    // A test or another server changes the player while this page stays open. Refresh the voice card so
+    // "speaking" and "owner" do not stay stale after a sample ends.
+    if (!state.voiceLoading) {
+      state.voiceLoading = true;
+      loadVoice().finally(() => { state.voiceLoading = false; });
+    }
   }
 
   function renderExamples() {

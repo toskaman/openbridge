@@ -127,8 +127,8 @@ Documentation: [quickstart](docs/QUICKSTART.md), [tutorials](docs/tutorials/READ
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
 - `2026-12-11 01:21` **Cleaner repository root:** moved community health docs to `.github/`, moved roadmap and third-party notices to `docs/`, updated internal links (including `docs/partners/sellable/_FACTS.md` and `_REVIEW.md` to `.github/SECURITY.fr.md`), and consolidated dependencies into `pyproject.toml`. [Roadmap](docs/ROADMAP.md)
-- `2026-12-10 23:05` **Complete editor clip:** the README's Add a button dialog now shows the full Type and look section, including the Icon row, and is no longer cut at the bottom.
-- `2026-12-10 22:28` **Light theme in the README:** the desktop app's Add a button dialog now appears in the light theme, and the device workspace tests run on Ubuntu, Windows and macOS.
+- `2026-12-11 01:00` **Test while the voice stays off, and an accurate second-server note:** the Air quality Test buttons now ask the server to play the fixed labelled samples (721/1683/1925) even when the main voice is off; the switch, volume and language do not change, and the sample holds the speaker only while it plays. The page names a second server only when that server controls an active voice, says "controls" instead of "speaks", no longer shows a false "setting not saved" error, and refreshes the voice state after a sample. [Tests](tests/unit/test_voice.py) · [Page](src/ui/airquality.js)
+- `2026-12-11 00:40` **Leaner voice path and bench:** the Test button now refuses a missing spoken sentence instead of falling back to the written one, and the test API labels both the spoken and written forms, so a sample can never sound live; the two lock classes share one byte-lock primitive; and the 2,000-phrase bench runs only the simulated states that can change an answer (6,850 checks instead of 8,820, 0 failures; 2,000 live calls, 0 hard failures and 0 warnings with the local model stopped for the run) and drops the copied Studio regex. [Tests](tests/unit/test_voice.py) · [Bench](scripts/verify/newuser_2000.py)
 
 <!-- whatsnew:end -->
 

@@ -223,6 +223,19 @@ def _prune_cache() -> None:
             pass
 
 
+def warm(lang: str) -> str:
+    """Load the Piper voice now, so the first alert does not pay the model load (about 2 s on a CPU)."""
+    if lang not in VOICES:
+        return ''
+    try:
+        if piper_available(lang):
+            _PIPER.voice(lang)
+            return 'piper'
+    except Exception:  # noqa: BLE001 - a broken model must not block the server at startup
+        return ''
+    return 'sapi' if sys.platform == 'win32' else ''
+
+
 def synthesize(text, lang='fr') -> dict:
     """Return {'wav': bytes, 'engine': 'piper'|'sapi', 'lang', 'text', 'cached': bool} for one short sentence."""
     text = clean_text(text)

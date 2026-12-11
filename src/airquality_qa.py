@@ -90,17 +90,25 @@ def classify(text: str, hint=None) -> tuple:
 
     # A product question (air conditioning, purifier, filter, freshener) is not a room complaint and must not
     # get an air all-clear. "The room needs air conditioning" is not "the room needs air".
-    if exact & {'purifier', 'conditioner', 'conditioning', 'freshener', 'filter'}:
+    if exact & {'purifier', 'conditioner', 'conditioning', 'freshener', 'filter', 'filtre', 'purificateur',
+                'climatisation', 'climatiseur', 'clim', 'rafraichisseur', 'humidificateur',
+                'deshumidificateur', 'acheter', 'achete', 'achat', 'buy', 'purchase'}:
+        return 'unclear', lang
+    # A heater that dries the air is not a sensor question: the sensor measures neither dryness nor comfort.
+    if (_has(tokens, ('chauffage', 'radiateur', 'heater', 'radiator'))
+            and _has(tokens, ('seche', 'dries', 'dry', 'sec'))):
         return 'unclear', lang
 
-    if _has(tokens, ('bonjour', 'salut', 'hello', 'coucou')) and len(tokens) <= 5:
-        return 'greeting', lang
-    if _has(tokens, ('merci', 'thanks', 'thank')) and len(tokens) <= 6:
-        return 'thanks', lang
     if _has(tokens, ('pourquoi', 'why')):
         return 'why', lang
-    if _has(tokens, ('seuil', 'limite', 'threshold', 'limits')):
+    if _has(tokens, ('seuil', 'limit', 'threshold')) \
+            or (_has(tokens, ('quand', 'when', 'partir', 'preven', 'previ', 'warn'))
+                and _has(tokens, ('dangereu', 'dangerous', 'preven', 'previ', 'warn'))):
         return 'threshold', lang
+    # "Where does the reading come from?" is a device question, not a status one.
+    if _has(tokens, ('ou', 'where')) and _has(tokens, ('lecture', 'reading', 'releve', 'relevé', 'mesure',
+                                                       'measure', 'donnee', 'data', 'vient', 'come', 'source')):
+        return 'device', lang
     if _has(tokens, ('capteur', 'sonde', 'airgradient', 'sensor', 'device', 'appareil', 'mesure', 'measure',
                      'donnee', 'data', 'source')):
         return 'device', lang
@@ -108,7 +116,7 @@ def classify(text: str, hint=None) -> tuple:
         return 'health', lang
 
     pm = _has(tokens, ('particul', 'poussier', 'fum', 'vap', 'smok', 'dust', 'particle', 'vape')) \
-        or ('cigarette' in exact and 'odeur' in exact) or 'cigarette smell' in norm
+        or ('cigarette' in exact and _has(tokens, ('odeur', 'sent', 'smell'))) or 'cigarette smell' in norm
     co2 = 'co2' in exact or _has(tokens, ('dioxyd', 'carbone', 'carbon'))
     if pm and co2:
         return 'both', lang
@@ -125,8 +133,9 @@ def classify(text: str, hint=None) -> tuple:
     damp_context = _has(tokens, ('smell', 'sent', 'odeur')) \
         or bool(exact & {'air', 'room', 'piece', 'chambre', 'ici', 'here', 'inside'})
     stuffy = _has(tokens, ('renferm', 'etouff', 'moisi', 'vici', 'confin', 'stuffy', 'musty',
-                           'suffoc', 'airless', 'fusty')) \
+                           'suffoc', 'airless', 'fusty', 'humidite', 'moite', 'etroit')) \
         or (_has(tokens, ('damp', 'moist', 'mould', 'mold', 'wet')) and damp_context) \
+        or 'feels damp' in norm or 'il fait humide' in norm or 'c est humide' in norm \
         or 'manque d air' in norm or 'pas d air' in norm or 'no air' in norm or 'no fresh air' in norm \
         or 'needs air' in norm or 'need air' in norm or 'needs some air' in norm or 'need some air' in norm \
         or 'needs fresh air' in norm or 'need fresh air' in norm \
@@ -138,13 +147,22 @@ def classify(text: str, hint=None) -> tuple:
     if stuffy:
         return 'stuffy', lang
     # 'do' and 'does' are whole words only: a prefix would catch "dormir" and "dog".
-    if exact & {'do', 'does'} or _has(tokens, ('aerer', 'aere', 'aeration', 'ventil', 'ouvrir', 'ouvre', 'open',
-                                               'window', 'fenetr', 'faire', 'faut', 'should', 'conseil', 'advice',
-                                               'action', 'ameliorer', 'improve')):
+    if exact & {'do', 'does'} or _has(tokens, ('aerer', 'aere', 'aeration', 'ventil', 'ouvrir', 'ouvre', 'ouver', 'open',
+                                               'faire', 'fais', 'faut', 'should',
+                                               'conseil', 'advice', 'action', 'ameliorer', 'improve')):
         return 'action', lang
+    if ('keep' in exact and 'closed' in exact) \
+            or (_has(tokens, ('garder', 'garde')) and _has(tokens, ('ferme', 'closed', 'shut'))):
+        return 'status', lang
     if _has(tokens, ('qualit', 'quality', 'respir', 'breathe', 'sain', 'healthy', 'dangereu', 'dangerous')) or \
             exact & {'air', 'bon', 'bonne', 'mauvais', 'mauvaise', 'moyen', 'moyenne', 'ok', 'safe', 'good', 'bad'}:
         return 'status', lang
+    # A greeting or a thank you only when the sentence asks nothing else: "when is CO2 dangerous, thanks"
+    # is a threshold question, not a thank you.
+    if _has(tokens, ('bonjour', 'salut', 'hello', 'coucou')) and len(tokens) <= 5:
+        return 'greeting', lang
+    if _has(tokens, ('merci', 'thanks', 'thank')) and len(tokens) <= 6:
+        return 'thanks', lang
     return 'unclear', lang
 
 

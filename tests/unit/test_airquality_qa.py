@@ -93,6 +93,46 @@ class Understanding(unittest.TestCase):
         self.assertEqual(airquality_qa.detect_lang("Quelle est la qualité de l'air ?", 'en'), 'fr')
         self.assertEqual(airquality_qa.detect_lang('How is the air?', 'fr'), 'en')
 
+    def test_a_polite_suffix_does_not_hide_the_question(self):
+        # "when is CO2 dangerous, thanks" is a question, not a thank you.
+        for text in ('when is CO2 dangerous thanks', 'quelle limite pour les particules merci',
+                     'please, what are the thresholds thanks'):
+            with self.subTest(text=text):
+                self.assertNotIn(airquality_qa.classify(text)[0], ('greeting', 'thanks'))
+        self.assertEqual(airquality_qa.classify('when is CO2 dangerous thanks'), ('threshold', 'en'))
+        self.assertEqual(airquality_qa.classify('à partir de combien le CO2 est dangereux'),
+                         ('threshold', 'fr'))
+
+    def test_a_greeting_or_thanks_alone_still_works(self):
+        self.assertEqual(airquality_qa.classify('Bonjour')[0], 'greeting')
+        self.assertEqual(airquality_qa.classify('hello, thanks')[0], 'greeting')
+        self.assertEqual(airquality_qa.classify('merci beaucoup')[0], 'thanks')
+        self.assertEqual(airquality_qa.classify("bonjour, quelle est la qualité de l'air")[0], 'status')
+
+    def test_a_product_question_never_gets_an_air_all_clear(self):
+        for text in ('il faut un filtre', 'je veux un purificateur', 'la climatisation est allumée',
+                     'il faut un déshumidificateur'):
+            with self.subTest(text=text):
+                self.assertEqual(airquality_qa.classify(text)[0], 'unclear')
+                out = airquality_qa.answer(text, GOOD, lang='fr', online=True)
+                self.assertNotIn("L'air est bon", out['text'])
+
+    def test_damp_and_cramped_rooms_are_stuffy(self):
+        for text in ("ça sent l'humidité", 'la chambre est moite', 'on se sent à l’étroit'):
+            with self.subTest(text=text):
+                self.assertEqual(airquality_qa.classify(text)[0], 'stuffy')
+
+    def test_advice_questions_are_actions_and_cigarette_smoke_is_particles(self):
+        self.assertEqual(airquality_qa.classify("qu'est-ce que je fais pour l'air")[0], 'action')
+        self.assertEqual(airquality_qa.classify('la pièce sent la cigarette merci')[0], 'pm')
+        self.assertEqual(airquality_qa.classify('quand est-ce que la voix prévient')[0], 'threshold')
+
+    def test_where_the_reading_comes_from_is_a_device_question(self):
+        for text in ('Where does the reading come from?', "D'où vient la lecture ?",
+                     'where is the sensor data from?'):
+            with self.subTest(text=text):
+                self.assertEqual(airquality_qa.classify(text)[0], 'device')
+
 
 class Answers(unittest.TestCase):
     def ask(self, text, metrics=None, **kw):
@@ -139,6 +179,12 @@ class Answers(unittest.TestCase):
                 with self.subTest(text=text, metrics=metrics):
                     out = self.ask(text, metrics)
                     self.assertIsNone(digits_outside_co2(out['text']), out['text'])
+
+    def test_no_reading_at_all_is_not_an_old_reading(self):
+        out = self.ask("Quelle est la qualité de l'air ?", {}, online=False)
+        self.assertEqual(out['quality'], 'unknown')
+        self.assertIn("Je ne vois pas le capteur", out['text'])
+        self.assertNotIn('ancienne', out['text'])
 
     def test_threshold_question_states_the_thresholds(self):
         out = self.ask('Quels sont les seuils ?')

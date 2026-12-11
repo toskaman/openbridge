@@ -277,7 +277,8 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
             snap = monitor.snapshot()
             poll = max(15, int(snap.get('config', {}).get('poll_s', 15)))
             age = snap.get('age_s')
-            stale = age is None or age > poll * airquality_qa.STALE_FACTOR
+            # No reading at all is "I cannot see the sensor", not "my last reading is old".
+            stale = age is not None and age > poll * airquality_qa.STALE_FACTOR
             answer = airquality_qa.answer(text, snap.get('metrics') or {}, lang=body.get('lang'),
                                           online=bool(snap.get('online')), stale=stale)
             return self.reply(200, answer)
@@ -297,14 +298,15 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
         if self.path == '/api/airquality/test':
             # Explicit owner press in the page: fixed sample values, never written to the device and never
             # counted as a measurement. The page labels this TEST and the response says simulated: true.
-            samples = {'pm25': {'pm02': 560.0}, 'co2': {'rco2': 1650.0}, 'co2_danger': {'rco2': 1925.0}}
             scenario = body.get('scenario')
-            if scenario not in samples:
+            try:
+                alert = airquality.test_alert(scenario)
+            except ValueError:
                 return self.reply(400, {'error': 'scenario must be pm25, co2 or co2_danger'})
-            alerts, _ = airquality.evaluate(samples[scenario], set())
-            if not alerts:
+            if alert is None:
                 return self.reply(409, {'error': 'No alert for this sample'})
-            return self.reply(200, {'simulated': True, 'test': scenario, 'alert': alerts[0],
+            # Both fields start with "Test": a sample number can never sound like a live reading.
+            return self.reply(200, {'simulated': True, 'test': scenario, 'alert': alert,
                                     'note': 'TEST sentence with fixed sample values; the device was not read.'})
         if self.path == '/api/tts/install':
             lang = body.get('lang', 'fr')
@@ -341,6 +343,22 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
         if self.path == '/api/voice/stop':
             player.stop()
             return self.reply(200, player.status())
+        if self.path == '/api/voice/test':
+            # An explicit test is allowed while the main voice is off: it plays a fixed, labelled sample only.
+            from src import airquality
+            scenario = body.get('scenario')
+            try:
+                alert = airquality.test_alert(scenario)
+            except ValueError:
+                return self.reply(400, {'error': 'scenario must be pm25, co2 or co2_danger'})
+            if alert is None:
+                return self.reply(409, {'error': 'No alert for this sample'})
+            lang = body.get('lang', player.config.get('lang', 'fr'))
+            if lang not in ('fr', 'en'):
+                return self.reply(400, {'error': 'lang must be fr or en'})
+            queued = player.speak(alert['say'][lang], lang, kind='test')
+            return self.reply(200, {'ok': queued, 'queued': queued, 'scenario': scenario,
+                                    'alert': alert, 'voice': player.status()})
         text = body.get('text')
         if not isinstance(text, str) or not text.strip() or len(text) > 400:
             return self.reply(400, {'error': 'text must be 1 to 400 characters'})
@@ -348,9 +366,18 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
         if lang not in ('fr', 'en'):
             return self.reply(400, {'error': 'lang must be fr or en'})
         queued = player.speak(text, lang, kind='manual')
+        status = player.status()
         if not queued:
-            return self.reply(409, {'error': 'Voice is off or the volume is zero', 'voice': player.status()})
-        return self.reply(200, {'queued': True, 'voice': player.status()})
+            if not status['enabled']:
+                error = 'Voice is off'
+            elif status['volume'] <= 0:
+                error = 'The volume is zero'
+            elif not status['owner']:
+                error = 'Another OpenBridge process controls the voice'
+            else:
+                error = 'The voice did not start'
+            return self.reply(409, {'error': error, 'voice': status})
+        return self.reply(200, {'queued': True, 'voice': status})
 
     def reply_audio(self, data, headers=None):
         self.send_response(200)
@@ -537,7 +564,7 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
         if self.path not in ('/api/inspect', '/api/recommend', '/api/demo-transaction', '/api/agent-plan', '/api/agent-execute', '/api/agent-undo', '/api/agent-recover', '/api/fabric-discover', '/api/freebox-authorize', '/api/relay-pair-start', '/api/relay-pair-confirm', '/api/relay-pair-poll', '/api/relay-scan', '/api/companion-install', '/api/fabric-advise', '/api/tv-adb-connect', '/api/session-restore', '/api/watch-pair',
                           '/api/airquality/read', '/api/airquality/settings', '/api/airquality/test',
                           '/api/airquality/ask', '/api/tts', '/api/tts/install',
-                          '/api/voice/settings', '/api/voice/say', '/api/voice/stop'):
+                          '/api/voice/settings', '/api/voice/say', '/api/voice/stop', '/api/voice/test'):
             return self.reply(404, {'error': 'Operation unavailable'})
         if _header_one(self.headers, 'Content-Type') != 'application/json':
             return self.reply(415, {'error': 'JSON required'})
@@ -557,7 +584,7 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
             if self.path in ('/api/airquality/read', '/api/airquality/settings', '/api/airquality/test',
                              '/api/airquality/ask', '/api/tts', '/api/tts/install'):
                 return self.air_quality(body)
-            if self.path in ('/api/voice/settings', '/api/voice/say', '/api/voice/stop'):
+            if self.path in ('/api/voice/settings', '/api/voice/say', '/api/voice/stop', '/api/voice/test'):
                 return self.voice(body)
             source = body.get('source', 'demo')
             if self.path == '/api/demo-transaction':

@@ -67,10 +67,16 @@ que l'air est bon.
    est fermée ; il n'y a pas de deuxième réglage de langue pour la voix. Le bouton **Couper la voix** en haut de la
    page coupe la voix à tout moment et arrête la phrase en cours ; appuyez de nouveau dessus pour la rallumer. Tant
    que la voix est active, le même bouton est dans la barre du haut, donc une alerte peut être coupée depuis
-   n'importe quelle page.
+   n'importe quelle page. Un seul processus OpenBridge parle sur un PC : un second serveur indique qu'un autre
+   processus a la voix au lieu de parler par-dessus, chaque serveur relit les réglages enregistrés avant la
+   phrase suivante, et un serveur coupé dans la page libère le haut-parleur pour qu'un autre puisse le prendre.
+   Le fichier de réglages a son propre verrou : une coupure et un changement de volume envoyés à deux serveurs en
+   même temps ne peuvent pas s'effacer. La ligne d'état nomme le moteur : **Piper**, une voix neuronale locale, ou
+   **voix Windows** seulement en secours quand Piper n'est pas disponible.
 4. Appuyer sur **Test PM2.5**, **Test CO2 1500** ou **Test CO2 1800**. Chaque bouton joue la phrase exacte avec
    des valeurs d'exemple fixes, par le lecteur du PC. Le test est marqué TEST : il ne remplace jamais le relevé
-   réel et ne touche pas l'appareil.
+   réel et ne touche pas l'appareil. La voix commence par le mot « Test », et les valeurs sont les mêmes
+   échantillons fixes que le tableau de la page : un chiffre de test ne peut pas être pris pour une mesure.
 5. Dans **Demander à propos de l'air**, taper une question comme `Quelle est la qualité de l'air ?` ou appuyer
    sur un exemple. La réponse s'affiche en mots, sans chiffres, et est dite si la voix et les annonces automatiques
    sont actives ; **Écouter** la redit.
