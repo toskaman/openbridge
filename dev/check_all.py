@@ -24,6 +24,7 @@ def gates(with_tests: bool) -> list[tuple[str, list[str]]]:
         ('README install blocks match INSTALL_FACTS.json', [PY, 'scripts/site/install_facts.py', '--check']),
         ('Website theme compiled assets', [PY, '-m', 'dev.build_web_theme', '--check']),
         ('README media bytes', [PY, 'dev/check_readme_media.py']),
+        ('Site icons', [PY, '-m', 'dev.build_brand_icons', '--check']),
         ('Hardware registry and test matrix', [PY, '-m', 'dev.device_registry', '--check']),
     ]
     if with_tests:
