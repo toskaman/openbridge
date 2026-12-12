@@ -176,6 +176,10 @@ class DlnaWireEmulator:
         path = urllib.parse.urlsplit(handler.path).path
         length = int(handler.headers.get('Content-Length') or 0)
         raw = handler.rfile.read(min(length, 65536)) if length else b''
+        head = raw[:4096].upper()
+        if b'<!DOCTYPE' in head or b'<!ENTITY' in head:
+            self._soap_fault(handler, 501, 'bad SOAP body')
+            return
         try:
             root = ET.fromstring(raw)
         except ET.ParseError:
