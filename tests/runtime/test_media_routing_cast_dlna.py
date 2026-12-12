@@ -30,9 +30,12 @@ class MediaBacking(unittest.TestCase):
         self.server.fabric_snapshot = reg.snapshot()
         self.calls = []
         ex = executor(self.server)
-        for name in ('media_set', 'media_command', 'media_undo'):
-            ex.RUNNERS[name] = (lambda captured: lambda self_, key, params:
-                                (captured.append((key, params)), ('VERIFIED', None, None, True, {'ok': True}))[1])(self.calls)
+        # Instance-level RUNNERS dict (like test_routing_media): mutating Executor.RUNNERS itself
+        # would leak these spies into every later Executor in the process.
+        spies = {name: (lambda captured: lambda self_, key, params:
+                        (captured.append((key, params)), ('VERIFIED', None, None, True, {'ok': True}))[1])(self.calls)
+                 for name in ('media_set', 'media_command', 'media_undo')}
+        ex.RUNNERS = dict(ex.RUNNERS, **spies)
         self.router = router(self.server)
         self.router.clock = self.clock
 
