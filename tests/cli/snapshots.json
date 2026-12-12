@@ -109,6 +109,7 @@
         "tuya_undo",
         "tv_sleep",
         "tv_wake",
+        "ui_generate",
         "undo_transaction",
         "visual_readback",
         "wake_on_lan",
