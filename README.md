@@ -58,9 +58,10 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-12 18:52` **The README device numbers follow the evidence registry:** the dropdown summary and the paragraph now say 58 verified results (48 on real hardware, 7 in virtual machines, 3 on emulators) instead of 56 and 46, and the changelog no longer links the local `readme-review/` folder, so the documentation check passes on a clean clone. [Registry](docs/DEVICE_EVIDENCE.json)
 - `2026-12-12 18:48` **The site icons can be rebuilt, and a gate checks them:** `python -m dev.build_brand_icons` regenerates `mark-180/192/512.png` from `mark.png` on the site colour; `--check`, now part of `dev.check_all`, verifies that each file exists, is a square PNG of the right size and has no alpha channel, and prints SKIP when Pillow is absent. [Script](dev/build_brand_icons.py)
 - `2026-12-12 18:44` **CI now runs where a real adb exists:** a new `adb` job installs the Android platform tools on Ubuntu and runs `scripts/verify/adb_smoke.py`, which checks that `adb version` answers, that discovery waits for a device instead of failing, that `adb devices -l` is read, and that a capture on an absent serial is refused. Until now the unit tests only ran without adb. [Job](.github/workflows/verify.yml) · [Check](scripts/verify/adb_smoke.py)
-- `2026-12-12 18:40` **The README leads with one request, start to finish:** the page opens with a plain promise and a "Work in progress" line, adds a four-step example with what can and cannot be undone, states that a device lends the Bluetooth or Wi-Fi another one lacks, puts the 9 partner logos in a 3 × 3 grid, and hides the install commands and the 13-device table behind three dropdowns; `README.fr.md` follows the same order, and the CI blocks for install facts, partners and "What's new" are unchanged. [README](README.md)
+ with one request, start to finish:** the page opens with a plain promise and a "Work in progress" line, adds a four-step example with what can and cannot be undone, states that a device lends the Bluetooth or Wi-Fi another one lacks, puts the 9 partner logos in a 3 × 3 grid, and hides the install commands and the 13-device table behind three dropdowns; `README.fr.md` follows the same order, and the CI blocks for install facts, partners and "What's new" are unchanged. [README](README.md)
  lists the new `ui_generate` primitive:** the v5 corpus change added `ui.generate` to `capabilities list` but did not regenerate `tests/cli/snapshots.json`, so the matrix test failed on Windows, Linux and macOS; the snapshot is regenerated and the only changed line is that primitive. [Snapshot](tests/cli/snapshots.json)
  a home-screen icon and a web manifest:** `site/manifest.webmanifest` lists `mark-192.png` and `mark-512.png`, generated from `docs/assets/brand/mark.png` on the site colour, and all six pages link `mark-180.png` as the iOS icon and the manifest itself; a site test checks the three files exist. [Manifest](site/manifest.webmanifest)
  every local gate:** `python -m dev.check_all` starts the documentation, "What's new", install-facts, web-theme, README-media and device-registry checks as separate processes, names each result, adds the unit tests with `--tests`, and says when the pre-commit hook is not installed. The anchor-regression test now builds its page in a temporary folder, so a failed run leaves no file in `docs/`. [Gate](dev/check_all.py)
@@ -198,7 +199,7 @@ More detail: [why OpenBridge, and what is already built](docs/WHY_OPENBRIDGE.md)
 I build it alone and test it on my own devices. This is what works today.
 
 <details>
-<summary><b>Open the device list</b> — 13 devices, 56 verified results (46 on real hardware, 7 in virtual machines, 3 on emulators)</summary>
+<summary><b>Open the device list</b> — 13 devices, 58 verified results (48 on real hardware, 7 in virtual machines, 3 on emulators)</summary>
 
 | Device | What works | Tested on |
 |---|---|---|
@@ -216,7 +217,7 @@ I build it alone and test it on my own devices. This is what works today.
 | AirGradient ONE | Air quality readings for alerts and automations, over its local API | in progress |
 | ChinaPC W6 with a Zigbee kit | Home Assistant host with a door sensor and a smart plug | hardware on its way |
 
-Each result has a record in the [evidence registry](docs/DEVICE_EVIDENCE.json): **56 verified entries** — **46 on real hardware**, **7 in full guest-OS virtual machines**, **3 on official platform emulators**. Emulator runs are marked as such and never counted as hardware proof. See also the [known limitations](docs/KNOWN_LIMITATIONS.md).
+Each result has a record in the [evidence registry](docs/DEVICE_EVIDENCE.json): **58 verified entries** — **48 on real hardware**, **7 in full guest-OS virtual machines**, **3 on official platform emulators**. Emulator runs are marked as such and never counted as hardware proof. See also the [known limitations](docs/KNOWN_LIMITATIONS.md).
 
 </details>
 
