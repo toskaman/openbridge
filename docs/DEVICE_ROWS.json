@@ -1,0 +1,191 @@
+{
+  "version": 1,
+  "rows": [
+    {
+      "id": "android-tv",
+      "device_en": "Android TV",
+      "device_fr": "TV Android",
+      "what_en": "Control panels made on request, voice requests, volume",
+      "what_fr": "Panneaux de commande créés à la demande, requêtes vocales, volume",
+      "tested_en": "real device",
+      "tested_fr": "le vrai appareil",
+      "evidence": [
+        "tv-companion-01",
+        "tv-vacuum-s4-01",
+        "tv-vacuum-s5-01",
+        "tv-vacuum-s5b-01"
+      ],
+      "state": null
+    },
+    {
+      "id": "galaxy-watch7",
+      "device_en": "Samsung Galaxy Watch7",
+      "device_fr": "Samsung Galaxy Watch7",
+      "what_en": "Voice requests, buttons added and removed live",
+      "what_fr": "Requêtes vocales, boutons ajoutés et retirés en direct",
+      "tested_en": "real device",
+      "tested_fr": "le vrai appareil",
+      "evidence": [
+        "watch-sm-l310-01",
+        "watch-tv-s6-01"
+      ],
+      "state": null
+    },
+    {
+      "id": "android-phones",
+      "device_en": "Android phones (Xiaomi, Blackview)",
+      "device_fr": "Téléphones Android (Xiaomi, Blackview)",
+      "what_en": "Companion app, pairing, Bluetooth relay",
+      "what_fr": "Application compagnon, appairage, relais Bluetooth",
+      "tested_en": "real devices",
+      "tested_fr": "les vrais appareils",
+      "evidence": [
+        "phone-companion-01",
+        "phone-bv9300-01",
+        "phone-bv9300-01-avd-ob-pixel",
+        "phone-bv9300-companion",
+        "phone-s7-media-01"
+      ],
+      "state": null
+    },
+    {
+      "id": "tuya-vacuum",
+      "device_en": "[Tuya robot vacuum](docs/TUYA_LOCAL.md)",
+      "device_fr": "[Aspirateur robot Tuya](docs/TUYA_LOCAL.fr.md)",
+      "what_en": "Start, pause, back to base, with its state checked",
+      "what_fr": "Démarrer, pause, retour à la base, avec vérification de son état",
+      "tested_en": "real device",
+      "tested_fr": "le vrai appareil",
+      "evidence": [
+        "vacuum-tuya-01"
+      ],
+      "state": null
+    },
+    {
+      "id": "freebox-delta",
+      "device_en": "Freebox Delta",
+      "device_fr": "Freebox Delta",
+      "what_en": "List of devices on the network (read only)",
+      "what_fr": "Liste des appareils du réseau (lecture seule)",
+      "tested_en": "real device",
+      "tested_fr": "le vrai appareil",
+      "evidence": [
+        "freebox-delta-01"
+      ],
+      "state": null
+    },
+    {
+      "id": "windows-pcs",
+      "device_en": "Windows PCs",
+      "device_fr": "PC Windows",
+      "what_en": "Remote agent; each job needs your OK",
+      "what_fr": "Agent à distance ; chaque tâche demande votre accord",
+      "tested_en": "real devices",
+      "tested_fr": "les vrais appareils",
+      "evidence": [
+        "pc2-windows-agent",
+        "pc1-retroarch-01",
+        "kalea-vl822-hub-01"
+      ],
+      "state": null
+    },
+    {
+      "id": "engo3-glasses",
+      "device_en": "ENGO 3 glasses",
+      "device_fr": "Lunettes ENGO 3",
+      "what_en": "Menus and messages in the glasses, through the phone",
+      "what_fr": "Menus et messages dans les lunettes, via le téléphone",
+      "tested_en": "real device",
+      "tested_fr": "le vrai appareil",
+      "evidence": [
+        "engo3-glasses-01"
+      ],
+      "state": null
+    },
+    {
+      "id": "elecrow-crowpanel-43",
+      "device_en": "[Elecrow CrowPanel Advance 4.3](docs/evidence/elecrow-crowpanel-43-04dec.md)",
+      "device_fr": "[Elecrow CrowPanel Advance 4.3](docs/evidence/elecrow-crowpanel-43-04dec.md)",
+      "what_en": "Touch panel, live hub actions (2 runs on day 1; second-day badge run and ESP32-H2 pending)",
+      "what_fr": "Panneau tactile, actions hub en direct (2 essais le jour 1 ; essai du jour 2 pour le badge et ESP32-H2 à faire)",
+      "tested_en": "real device",
+      "tested_fr": "le vrai appareil",
+      "evidence": [
+        "crowpanel-advance-43-01",
+        "elecrow-crowpanel43-01"
+      ],
+      "state": null
+    },
+    {
+      "id": "heltec-wifi-lora-32-v4",
+      "device_en": "[Heltec WiFi LoRa 32 V4](docs/partners/HELTEC.md)",
+      "device_fr": "[Heltec WiFi LoRa 32 V4](docs/partners/HELTEC.fr.md)",
+      "what_en": "868 MHz LoRa and Meshtastic EU868, over USB and Wi-Fi (4 runs on day 1; badge pending)",
+      "what_fr": "LoRa 868 MHz et Meshtastic EU868, par USB et Wi-Fi (4 essais le jour 1 ; badge en attente)",
+      "tested_en": "real device",
+      "tested_fr": "le vrai appareil",
+      "evidence": [
+        "heltec-v4r8-01"
+      ],
+      "state": null
+    },
+    {
+      "id": "virtual-machines",
+      "device_en": "Windows XP, Windows 7, Linux",
+      "device_fr": "Windows XP, Windows 7, Linux",
+      "what_en": "Small agent",
+      "what_fr": "Petit agent",
+      "tested_en": "virtual machines",
+      "tested_fr": "machines virtuelles",
+      "evidence": [
+        "vm-deb1-01",
+        "vm-deb2-01",
+        "vm-deb12-01",
+        "vm-ub22-01",
+        "vm-arm64-01",
+        "vm-winxp-01",
+        "vm-win7-01"
+      ],
+      "state": null
+    },
+    {
+      "id": "official-emulators",
+      "device_en": "ESP32, Pixel 6, PICO OS 6",
+      "device_fr": "ESP32, Pixel 6, PICO OS 6",
+      "what_en": "Native agent and companion app",
+      "what_fr": "Agent natif et application compagnon",
+      "tested_en": "official emulators",
+      "tested_fr": "émulateurs officiels",
+      "evidence": [
+        "esp32-idf-qemu-01",
+        "avd-ob-pixel-01",
+        "pico-os6-emu-01"
+      ],
+      "state": null
+    },
+    {
+      "id": "airgradient-one",
+      "device_en": "AirGradient ONE",
+      "device_fr": "AirGradient ONE",
+      "what_en": "Air quality readings for alerts and automations, over its local API",
+      "what_fr": "Qualité de l'air pour des alertes et des automatisations, via son API locale",
+      "tested_en": "in progress",
+      "tested_fr": "intégration en cours",
+      "evidence": [
+        "airgradient-one-01"
+      ],
+      "state": "in_progress"
+    },
+    {
+      "id": "chinapc-w6-zigbee",
+      "device_en": "ChinaPC W6 with a Zigbee kit",
+      "device_fr": "ChinaPC W6 avec un kit Zigbee",
+      "what_en": "Home Assistant host with a door sensor and a smart plug",
+      "what_fr": "Hôte Home Assistant avec un capteur d'ouverture et une prise connectée",
+      "tested_en": "hardware on its way",
+      "tested_fr": "matériel en route",
+      "evidence": [],
+      "state": "on_its_way"
+    }
+  ]
+}

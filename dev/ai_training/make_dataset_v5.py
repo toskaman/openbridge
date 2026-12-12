@@ -15,17 +15,31 @@ The output is a superset of v4: `train`, `test`, `novel`, the v4 reporting sets,
 reporting sets for this release (`v5_test`, `v5_novel`, `discovery_novel`, `share_novel`,
 `care_novel`, `power_novel`, `ui_novel`, `probe_novel`, `help_novel`).
 
+The folder carries its own fingerprint: `manifest.json` holds the SHA-256 and line count of every
+corpus file plus one fingerprint over the set, computed from the text with line endings normalised,
+so a Windows build and a Linux build of the same corpus agree. `--check` rebuilds the corpus in a
+temporary folder and compares it with the folder on disk, so a stale folder (built before a family
+existed, or hand-copied) can no longer pass for a fresh one.
+
     python dev/ai_training/make_dataset_v5.py --out E:/OpenBridgeAI/data_v5
+    python dev/ai_training/make_dataset_v5.py --check --out E:/OpenBridgeAI/data_v5
 """
 import argparse
+import contextlib
+import hashlib
 import json
 import random
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import make_dataset as V2  # noqa: E402
 import make_dataset_v4 as V4  # noqa: E402
+
+SEED, K_TRAIN, K_TEST = 53, 8, 3
+MANIFEST = 'manifest.json'
+MANIFEST_FORMAT = 1
 
 # canonical ref -> spoken names per dialect. The ref is what the router resolves later.
 NAMES = {
@@ -338,7 +352,7 @@ def _sentences(dialect, templates, refs, rng):
     return out
 
 
-def build_v5(seed=53, k_train=8, k_test=3):
+def build_v5(seed=SEED, k_train=K_TRAIN, k_test=K_TEST):
     rng = random.Random(seed)
     train, test = [], []
     for family, (sid, ref, refs, by_dialect) in sorted(FAMILIES.items()):
@@ -446,16 +460,12 @@ def _echoes(text, index):
                for other in seen.values())
 
 
-def main(argv=None):
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--out', default='E:/OpenBridgeAI/data_v5')
-    ap.add_argument('--v4', default=None, help='existing v4 data folder to reuse (default: rebuild it)')
-    a = ap.parse_args(argv)
-    out = Path(a.out)
+def build_folder(out, v4=None):
+    """Write the whole corpus into `out` and return its summary; manifest.json is written last."""
+    out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    v4dir = Path(a.v4) if a.v4 else out / 'v4'
-    if not a.v4:
-        import contextlib
+    v4dir = Path(v4) if v4 else out / 'v4'
+    if not v4:
         with contextlib.redirect_stdout(sys.stderr):      # keep stdout to our own one-line summary
             V4.main(['--out', str(v4dir)])
     load = lambda name: [json.loads(line) for line in open(v4dir / ('%s.jsonl' % name), encoding='utf-8') if line.strip()]
@@ -526,9 +536,126 @@ def main(argv=None):
                 'families': sorted(list(FAMILIES) + ['v5.share_link', 'v5.help']),
                 'train_v5': len(v5_train) - dropped, 'test_v5': len(v5_test), 'novel_v5': len(v5_novel),
                 'dropped_for_leakage': dropped, 'dropped_v4_train_held_out': len(v4['train']) - kept_v4}
-    (out / 'coverage.json').write_text(json.dumps(coverage, indent=1), encoding='utf-8')
-    print(json.dumps(dict({k: len(v) for k, v in sets.items()}, **coverage), ensure_ascii=False))
+    with open(out / 'coverage.json', 'w', encoding='utf-8', newline='\n') as f:
+        f.write(json.dumps(coverage, indent=1))
+    write_manifest(out)
+    return dict({k: len(v) for k, v in sets.items()}, **coverage)
+
+
+# ---------------------------------------------------------------- fingerprint and freshness check
+def _text_sha(path):
+    """SHA-256 of a file's text with line endings normalised, so Windows CRLF and LF agree."""
+    return hashlib.sha256(Path(path).read_text(encoding='utf-8').encode('utf-8')).hexdigest()
+
+
+def corpus_files(folder):
+    """The files that make the corpus: every split, plus coverage.json."""
+    folder = Path(folder)
+    names = sorted(p.name for p in folder.glob('*.jsonl'))
+    if (folder / 'coverage.json').is_file():
+        names.append('coverage.json')
+    return names
+
+
+def fingerprint(folder):
+    """(fingerprint, files) of a corpus folder: one hash and one line count per file, hashed in name order."""
+    folder = Path(folder)
+    files = {}
+    for name in corpus_files(folder):
+        path = folder / name
+        lines = sum(1 for _ in open(path, encoding='utf-8')) if name.endswith('.jsonl') else 0
+        files[name] = {'lines': lines, 'sha256': _text_sha(path)}
+    seed = ['v5-corpus/%d' % MANIFEST_FORMAT] + ['%s %s' % (n, files[n]['sha256']) for n in sorted(files)]
+    return hashlib.sha256('\n'.join(seed).encode('utf-8')).hexdigest(), files
+
+
+def write_manifest(folder):
+    """Write manifest.json for the folder's current content and return it."""
+    fp, files = fingerprint(folder)
+    manifest = {'builder': 'dev/ai_training/make_dataset_v5.py', 'format': MANIFEST_FORMAT,
+                'seed': SEED, 'k_train': K_TRAIN, 'k_test': K_TEST,
+                'fingerprint': fp, 'files': files}
+    with open(Path(folder) / MANIFEST, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(json.dumps(manifest, indent=1, sort_keys=True) + '\n')
+    return manifest
+
+
+def compare_folders(out, fresh):
+    """Problems between a corpus folder and a freshly built one: missing, extra or different files."""
+    problems = []
+    _, files_out = fingerprint(out)
+    _, files_new = fingerprint(fresh)
+    for name in sorted(set(files_out) | set(files_new)):
+        a, b = files_out.get(name), files_new.get(name)
+        if a is None:
+            problems.append('%s: missing from the folder (the builder writes %d lines)' % (name, b['lines']))
+        elif b is None:
+            problems.append('%s: the builder does not write it any more (%d lines on disk)' % (name, a['lines']))
+        elif a['sha256'] != b['sha256']:
+            problems.append('%s: %d lines on disk, %d from the builder (content differs)'
+                            % (name, a['lines'], b['lines']))
+    return problems
+
+
+def check_folder(folder, build=None):
+    """Problems between `folder` and what this builder writes now; empty only when the folder is fresh.
+
+    The corpus is rebuilt in a temporary folder with the same seeds, so the answer does not depend on
+    when the folder was built or on who copied it: a folder missing a family (the first `data_v5` had no
+    `help.tutorial` line at all) is reported file by file. A folder without a fingerprint is reported too,
+    because nothing then proves it came from this builder."""
+    folder = Path(folder)
+    if not folder.is_dir():
+        return ['%s: not a folder' % folder]
+    problems = []
+    manifest_path = folder / MANIFEST
+    if not manifest_path.is_file():
+        problems.append('%s: missing, so the folder carries no fingerprint' % MANIFEST)
+    else:
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+        except ValueError:
+            manifest = None
+        fp, files = fingerprint(folder)
+        if not isinstance(manifest, dict) or manifest.get('fingerprint') != fp or manifest.get('files') != files:
+            problems.append('%s: does not describe this folder (a file changed after the build)' % MANIFEST)
+    with tempfile.TemporaryDirectory() as tmp:
+        (build or (lambda d: build_folder(d)))(tmp)
+        problems += compare_folders(folder, tmp)
+    return problems
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--out', default='E:/OpenBridgeAI/data_v5')
+    ap.add_argument('--v4', default=None, help='existing v4 data folder to reuse (default: rebuild it)')
+    ap.add_argument('--check', action='store_true',
+                    help='rebuild in a temporary folder and compare it with --out; exit 1 on any difference')
+    ap.add_argument('--write-manifest', action='store_true',
+                    help='stamp --out with a fingerprint after the check finds its content fresh')
+    a = ap.parse_args(argv)
+    if a.check or a.write_manifest:
+        problems = check_folder(a.out)
+        stale = [p for p in problems if not p.startswith(MANIFEST + ': missing')]
+        for p in stale:
+            print('STALE', p)
+        if a.write_manifest and not stale:
+            manifest = write_manifest(a.out)
+            print('Fingerprint written: %s' % manifest['fingerprint'])
+            return 0
+        if problems and not stale and not a.write_manifest:
+            print('The content matches the builder, but the folder has no fingerprint: '
+                  'add one with --write-manifest.')
+            return 1
+        if problems:
+            print('Corpus DOES NOT match the builder: rebuild it with --out %s.' % a.out)
+            return 1
+        print('Corpus matches the builder: %s' % fingerprint(a.out)[0])
+        return 0
+    summary = build_folder(a.out, a.v4)
+    print(json.dumps(summary, ensure_ascii=False))
+    return 0
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

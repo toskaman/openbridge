@@ -21,7 +21,8 @@ def answer(reply):
     return json.dumps(reply, ensure_ascii=False, separators=(', ', ': '))
 
 
-def encode(tok, row, max_len, system=None, no_think=False):
+def pieces(tok, row, system=None, no_think=False):
+    """(prompt ids, answer ids) of one row, exactly as the model sees them in production."""
     msgs = [{'role': 'system', 'content': system or SYSTEM}, {'role': 'user', 'content': row['prompt']}]
     kw = {'enable_thinking': False} if no_think else {}
     prefix = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, **kw)
@@ -29,18 +30,35 @@ def encode(tok, row, max_len, system=None, no_think=False):
         prefix += '<think>\n\n</think>\n\n'      # what the phone sends (Qwen3 / 3.5: answer directly, no reasoning)
     p_ids = tok(prefix, add_special_tokens=False)['input_ids']
     a_ids = tok(answer(row['reply']) + tok.eos_token, add_special_tokens=False)['input_ids']
+    return p_ids, a_ids
+
+
+def encode(tok, row, max_len, system=None, no_think=False):
+    p_ids, a_ids = pieces(tok, row, system, no_think)
     ids = (p_ids + a_ids)[:max_len]
     labels = ([-100] * len(p_ids) + a_ids)[:max_len]
     return ids, labels
 
 
+def window_for(tok, rows, system=None, no_think=False, step=64):
+    """The token window that keeps every prompt and its answer whole, rounded up to `step`.
+
+    Measured on the rows this run loads, never announced: the prompt carries the whole skill catalog, so
+    it grows with every registered skill (the v5 catalog, with the 20 topic ids of `help.tutorial`, made
+    lines longer than the 3 072 the guide announced). A window that is too small cuts answers, and an
+    answer cut before its end is worse than no answer. 0 when there is no row."""
+    longest = max((len(p) + len(a) for p, a in (pieces(tok, r, system, no_think) for r in rows)), default=0)
+    return -(-longest // step) * step
+
+
 def unsupervised(rows, eos_id=None):
-    """Indices of encoded examples whose answer --max-len cut, fully or partly.
+    """Indices of encoded examples whose answer the window cut, fully or partly.
 
     `encode` truncates prompt and answer together. When the prompt alone fills the window, every label is
-    -100: the run trains on nothing (the loss is NaN), so a 5-hour job would be wasted. v5 prompts are
-    about 2 700 tokens, so --max-len 2560 truncates every answer; 3 072 keeps prompt and answer whole.
-    A partly cut answer is worse than none: it teaches half a JSON object. Such a row always loses the
+    -100: the run trains on nothing (the loss is NaN), so a 5-hour job would be wasted. v5 prompts fill
+    most of the window already, so the fixed 2 560 cut every answer; the window is measured from the data
+    (window_for) unless --max-len sets it by hand. A partly cut answer is worse than none: it teaches
+    half a JSON object. Such a row always loses the
     end-of-sequence token, so a row whose last supervised token is not EOS was cut.
     """
     lost = []
@@ -60,7 +78,9 @@ def main(argv=None):
     ap.add_argument('--lr', type=float, default=2e-4)
     ap.add_argument('--rank', type=int, default=16)
     ap.add_argument('--accum', type=int, default=8)
-    ap.add_argument('--max-len', type=int, default=2560)
+    ap.add_argument('--max-len', type=int, default=0,
+                    help='token window; 0 (default) measures it from the corpus: the longest prompt plus its '
+                         'answer, rounded up to 64')
     ap.add_argument('--init-adapter', default=None, help='continue training an existing LoRA adapter')
     ap.add_argument('--max-minutes', type=float, default=0, help='stop (and save) after this long')
     ap.add_argument('--limit', type=int, default=0, help='train on the first N examples only (smoke runs)')
@@ -87,11 +107,14 @@ def main(argv=None):
     rows = [json.loads(l) for l in open(Path(a.data) / 'train.jsonl', encoding='utf-8')]
     if a.limit:
         rows = rows[:a.limit]
+    if not a.max_len:
+        a.max_len = window_for(tok, rows, a.system, a.no_think)
+        print(json.dumps({'max_len_measured': a.max_len, 'examples': len(rows)}), flush=True)
     data = [encode(tok, r, a.max_len, a.system, a.no_think) for r in rows]
     lost = unsupervised(data, tok.eos_token_id)
     if lost:
-        sys.exit('%d/%d examples have a cut answer at --max-len %d: the prompt fills the window. Raise --max-len '
-                 '(3 072 for the v5 catalog).' % (len(lost), len(data), a.max_len))
+        sys.exit('%d/%d examples have a cut answer at --max-len %d: the prompt fills the window. Raise --max-len, '
+                 'or leave it at 0 to measure the window from the data.' % (len(lost), len(data), a.max_len))
     model = AutoModelForCausalLM.from_pretrained(a.base, dtype=torch.bfloat16, device_map={'': 0})
     model.gradient_checkpointing_enable()
     model.enable_input_require_grads()
@@ -140,6 +163,7 @@ def main(argv=None):
     model.save_pretrained(out / 'adapter')
     tok.save_pretrained(out / 'adapter')
     meta = {'base': a.base, 'examples': len(data), 'epochs': a.epochs, 'lr': a.lr, 'rank': a.rank, 'accum': a.accum,
+            'max_len': a.max_len,
             'trainable_params': trainable, 'steps': step, 'train_seconds': round(time.time() - t0),
             'gpu': torch.cuda.get_device_name(0), 'vram_fraction': a.vram_fraction or None, 'peak_vram_gb': round(torch.cuda.max_memory_allocated() / 2 ** 30, 2)}
     (out / 'train_meta.json').write_text(json.dumps(meta, indent=1), encoding='utf-8')

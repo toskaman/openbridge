@@ -154,6 +154,96 @@ class ParamGate(unittest.TestCase):
         self.assertTrue(any('deterministic match' in a for a in doc['ambiguities']))
 
 
+class ModelReplyRepair(unittest.TestCase):
+    """Three shapes the trained model really sent, each repaired from the guides, never guessed.
+
+    Recorded on 12 Dec 2026 over the 13 held-out help questions (v4c through the real router): a help reply
+    with no target (3 of them) became a "which device" question, a topic id written with spaces
+    ('adb enable') was unknown, and a guide topic id in place of a skill id ('adb_enable') was refused as
+    an invented skill. Confidence thresholds are unchanged: every reply here carries 0.9.
+    """
+
+    DEVICES = [{'key': 'dev-tv1', 'category': 'tv', 'label': 'Living room TV'}]
+
+    def reply(self, skill_id, targets, params, outcome='help'):
+        return {'outcome': outcome, 'skill_id': skill_id, 'targets': list(targets),
+                'params': dict(params), 'confidence': 0.9, 'ambiguities': [],
+                'clarifying_question': None}
+
+    def test_a_help_reply_with_no_target_gets_the_fixed_fabric_target(self):
+        # No device connected, then one connected: neither may become a question about the device.
+        for devices in (None, self.DEVICES):
+            with self.subTest(devices=bool(devices)):
+                doc = N._interpret(I.new_intent('Comment nommer mes appareils et leur parler ?', 'fr'),
+                                   self.reply('help.tutorial', [], {'topic': 'names_voice'}),
+                                   'local', 'm', devices=devices)
+                self.assertEqual(doc['status'], 'resolved', doc)
+                self.assertIsNone(doc['clarifying_question'])
+                self.assertEqual(doc['targets'], [{'kind': 'category', 'ref': 'fabric'}])
+                self.assertEqual((doc['skill_id'], doc['params']), ('help.tutorial', {'topic': 'names_voice'}))
+                self.assertEqual(I.validate_intent(doc), [])
+                self.assertTrue(any('fabric target' in a for a in doc['ambiguities']))
+
+    def test_a_topic_id_written_with_spaces_is_read_as_its_id(self):
+        for written, topic in (('python version', 'python_version'), ('adb enable', 'adb_enable'),
+                               ('names voice', 'names_voice'), ('port-in-use', 'port_in_use')):
+            with self.subTest(written=written):
+                doc = N._interpret(I.new_intent('how do I do this?', 'en'),
+                                   self.reply('help.tutorial', [], {'topic': written}),
+                                   'local', 'm')
+                self.assertEqual(doc['status'], 'resolved', doc)
+                self.assertEqual(doc['params'], {'topic': topic})
+                self.assertTrue(any(topic in a for a in doc['ambiguities']))
+
+    def test_a_guide_topic_named_as_a_skill_is_read_as_help(self):
+        # "my phone never shows the allow usb debugging prompt, how do i get it": the model wrote the guide
+        # topic id ('adb_enable') as the skill id. That id names a guide, not an action.
+        doc = N._interpret(I.new_intent('my phone never shows the allow usb debugging prompt, how do i get it', 'en'),
+                           self.reply('adb_enable', [{'kind': 'device', 'ref': 'phone'}], {},
+                                      outcome='enable adb on phone'),
+                           'local', 'm')
+        self.assertEqual(doc['status'], 'resolved', doc)
+        self.assertEqual((doc['skill_id'], doc['params']), ('help.tutorial', {'topic': 'adb_enable'}))
+        self.assertEqual(doc['targets'], [{'kind': 'category', 'ref': 'fabric'}])
+        self.assertEqual(I.validate_intent(doc), [])
+        self.assertTrue(any('names a help topic' in a for a in doc['ambiguities']))
+
+    def test_an_order_naming_a_topic_id_is_still_unsupported(self):
+        # No help marker: "enable adb on the phone" is an order, and no guide answers it by itself.
+        doc = N._interpret(I.new_intent('enable adb on the phone', 'en'),
+                           self.reply('adb_enable', [{'kind': 'device', 'ref': 'phone'}], {}),
+                           'local', 'm')
+        self.assertEqual(doc['status'], 'unsupported', doc)
+        self.assertIn('model proposed unknown skill adb_enable', doc['ambiguities'])
+
+    def test_an_unknown_skill_that_is_no_topic_is_still_refused(self):
+        doc = N._interpret(I.new_intent('how do I do this?', 'en'),
+                           self.reply('vacuums.everything', [{'kind': 'device', 'ref': 'phone'}], {}),
+                           'local', 'm')
+        self.assertEqual(doc['status'], 'unsupported', doc)
+        self.assertIn('model proposed unknown skill vacuums.everything', doc['ambiguities'])
+
+    def test_the_recorded_failures_reach_the_validated_answer(self):
+        cases = (
+            ('en', 'how do i sort out the port already in use error', 'help.tutorial', [],
+             {'topic': 'port in use'}, 'port_in_use'),
+            ('fr', 'Comment nommer mes appareils et leur parler ?', 'help.tutorial', [],
+             {'topic': 'names voice'}, 'names_voice'),
+            ('en', 'my phone never shows the allow usb debugging prompt, how do i get it', 'adb_enable',
+             [{'kind': 'device', 'ref': 'phone'}], {}, 'adb_enable'),
+        )
+        for lang, text, sid, targets, params, topic in cases:
+            with self.subTest(text=text):
+                doc = N.parse(text, lang, 'low', Transport(self.reply(sid, targets, params)), None)
+                self.assertEqual(doc['status'], 'resolved', doc)
+                self.assertEqual((doc['skill_id'], doc['params']), ('help.tutorial', {'topic': topic}))
+                prev = CMD.approve(server(), doc)
+                self.assertEqual((prev['primitive_id'], prev['device_keys']), ('help_tutorial', []))
+                ans = CMD.execute(server(), doc, consent=True, preview=prev)['answer']
+                self.assertEqual(ans['topic'], topic)
+                self.assertEqual(H.check(ans), [])
+
+
 class Routing(unittest.TestCase):
     QUESTIONS = (
         ('how do I enable USB debugging?', 'en', 'adb_enable'),

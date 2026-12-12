@@ -192,6 +192,62 @@ class DatasetV5(unittest.TestCase):
         self.assertEqual(self.coverage['novel_v5'], len(self.v5_novel))
         self.assertEqual(self.coverage['test_v5'], len(self.v5_test))
 
+    def test_manifest_matches_built_corpus(self):
+        root = Path(self.tmp.name)
+        manifest = json.loads((root / 'manifest.json').read_text(encoding='utf-8'))
+        self.assertEqual(manifest['fingerprint'], V5.fingerprint(root)[0])
+        self.assertEqual(len(manifest['fingerprint']), 64)
+        self.assertEqual(manifest['files']['train.jsonl']['lines'], len(self.train))
+
+
+def _seed_mini_corpus(folder, train_text='{"text": "a"}\n{"text": "b"}\n', test_text='{"text": "c"}\n'):
+    root = Path(folder)
+    (root / 'train.jsonl').write_text(train_text, encoding='utf-8')
+    (root / 'test.jsonl').write_text(test_text, encoding='utf-8')
+
+
+class CorpusFingerprint(unittest.TestCase):
+    def test_write_manifest_records_sha256_lines_and_fingerprint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _seed_mini_corpus(root)
+            V5.write_manifest(root)
+            manifest = json.loads((root / 'manifest.json').read_text(encoding='utf-8'))
+            self.assertEqual(len(manifest['fingerprint']), 64)
+            self.assertTrue(all(c in '0123456789abcdef' for c in manifest['fingerprint']))
+            self.assertEqual(manifest['fingerprint'], V5.fingerprint(root)[0])
+            self.assertEqual(set(manifest['files']), {'train.jsonl', 'test.jsonl'})
+            self.assertEqual(len(manifest['files']['train.jsonl']['sha256']), 64)
+            self.assertEqual(manifest['files']['train.jsonl']['lines'], 2)
+            self.assertEqual(len(manifest['files']['test.jsonl']['sha256']), 64)
+            self.assertEqual(manifest['files']['test.jsonl']['lines'], 1)
+
+    def test_compare_folders_flags_only_changed_file(self):
+        with tempfile.TemporaryDirectory() as tmp_a, tempfile.TemporaryDirectory() as tmp_b:
+            a, b = Path(tmp_a), Path(tmp_b)
+            _seed_mini_corpus(a)
+            _seed_mini_corpus(b)
+            self.assertEqual(V5.compare_folders(a, b), [])
+            _seed_mini_corpus(b, train_text='{"text": "a"}\n{"text": "changed"}\n')
+            diffs = V5.compare_folders(a, b)
+            self.assertTrue(diffs)
+            self.assertTrue(any('train.jsonl' in str(d) for d in diffs), diffs)
+            self.assertFalse(any('test.jsonl' in str(d) for d in diffs), diffs)
+
+    def test_check_folder_flags_missing_manifest_and_accepts_complete_folder(self):
+        def _build(dest):
+            _seed_mini_corpus(dest)
+            V5.write_manifest(Path(dest))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _seed_mini_corpus(root)
+            missing = V5.check_folder(root, build=_build)
+            self.assertTrue(missing)
+            self.assertTrue(any('manifest' in str(item).lower() for item in missing), missing)
+            V5.write_manifest(root)
+            self.assertEqual(V5.check_folder(root, build=_build), [])
+
 
 if __name__ == '__main__':
     unittest.main()

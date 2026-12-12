@@ -22,6 +22,7 @@ def gates(with_tests: bool) -> list[tuple[str, list[str]]]:
         ('Documentation: pairs, links, images, defaults', [PY, '-m', 'dev.check_docs']),
         ("What's new: entry for every change", [PY, '-m', 'dev.check_whats_new', '--base', 'origin/main']),
         ('README install blocks match INSTALL_FACTS.json', [PY, 'scripts/site/install_facts.py', '--check']),
+        ('README hardware rows match docs/DEVICE_ROWS.json', [PY, 'scripts/site/device_rows.py', '--check']),
         ('Website theme compiled assets', [PY, '-m', 'dev.build_web_theme', '--check']),
         ('README media bytes', [PY, 'dev/check_readme_media.py']),
         ('Site icons', [PY, '-m', 'dev.build_brand_icons', '--check']),

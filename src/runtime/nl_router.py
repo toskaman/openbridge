@@ -374,13 +374,55 @@ _PROBE_RX = re.compile(r'\b(capabilit\w*|capacit\w*|sait faire|peut faire|savent
                        r'what can|que peut|que sait|probe|sonde\w*|teste ce que|test what|mesure ce que|measure what)\b')
 
 
+def _repair_help_reply(reply, text):
+    """Complete a help reply the model shaped wrongly, or return it unchanged.
+
+    Three shapes were measured on the trained model: a topic id written as words ('adb enable'), a guide
+    topic id where a skill id belongs ('adb_enable'), and a help reply with no target, which ended in a
+    "which device" question because a resolved intent needs one. help.tutorial is read-only and its target
+    is the fixed virtual 'fabric' category, so each repair only fixes a name or fills that fixed read: the
+    topic still comes from the guides' own match, no other skill is touched, and an order (no help marker)
+    never becomes a tutorial. Every repair is written in the ambiguities."""
+    from src.runtime import tutorial_help as H
+    sid = reply.get('skill_id')
+    params = reply.get('params') if isinstance(reply.get('params'), dict) else {}
+    notes = []
+    converted = False
+    if sid != 'help.tutorial':
+        real = H.normalise_topic(sid) if isinstance(sid, str) else None
+        if real is None or not H.is_help_question(text):
+            return reply
+        notes.append('unknown skill %r names a help topic; read as help.tutorial with topic %s'
+                     % (sid[:40], real))
+        sid, params, converted = 'help.tutorial', {'topic': real}, True
+    elif set(params) - {'topic'}:
+        return reply        # a field help.tutorial does not take: keep the refusal
+    topic = params.get('topic')
+    if topic is not None:
+        fixed = H.normalise_topic(topic)
+        if fixed is None:
+            fixed = H.match_topic(text) or 'index'
+            notes.append('help topic %r unknown; deterministic match: %s' % (str(topic)[:40], fixed))
+        elif fixed != topic:
+            notes.append('help topic %r written as words; id: %s' % (str(topic)[:40], fixed))
+        params = {'topic': fixed}
+    targets = reply.get('targets')
+    if converted or not targets:
+        targets = [{'kind': 'category', 'ref': 'fabric'}]
+        notes.append('help.tutorial reads the guides: the fixed fabric target is used')
+    if not notes:
+        return reply
+    return dict(reply, skill_id=sid, targets=targets, params=params,
+                ambiguities=list(reply.get('ambiguities') or []) + notes)
+
+
 def _help_params(text, params):
     """help.tutorial params after a deterministic check, or None when the request is not a help question."""
     from src.runtime import tutorial_help as H
     if not H.is_help_question(text):
         return None
-    topic = params.get('topic') if isinstance(params, dict) else None
-    if topic not in H.TOPICS:
+    topic = H.normalise_topic(params.get('topic')) if isinstance(params, dict) else None
+    if topic is None:
         topic = H.match_topic(text) or 'index'
     return {'topic': topic}
 
@@ -700,6 +742,7 @@ def _interpret(doc, reply, parser, model_id, devices=None):
              'ambiguities', 'clarifying_question'}):
         return dict(doc, status='escalation_required',
                     ambiguities=['model reply malformed'])
+    reply = _repair_help_reply(reply, doc.get('raw_text') or '')
     sid = reply['skill_id']
     if sid is None:
         if reply['clarifying_question']:
@@ -721,13 +764,6 @@ def _interpret(doc, reply, parser, model_id, devices=None):
         return dict(doc, status='escalation_required',
                     ambiguities=['model reply shape invalid'])
     folded_tg = _fold_targets(tg)
-    if sid == 'help.tutorial' and isinstance(reply['params'], dict):
-        from src.runtime import tutorial_help as H
-        topic = reply['params'].get('topic')
-        if topic is not None and topic not in H.TOPICS and set(reply['params']) == {'topic'}:
-            fixed = H.match_topic(doc.get('raw_text') or '') or 'index'
-            reply = dict(reply, params={'topic': fixed},
-                         ambiguities=list(amb) + ['help topic %r unknown; deterministic match: %s' % (str(topic)[:40], fixed)])
     try:
         resolved = dict(doc, status='resolved', outcome=str(reply['outcome'])[:300],
                         skill_id=sid, targets=folded_tg, params=reply['params'],

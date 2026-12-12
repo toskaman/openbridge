@@ -54,5 +54,28 @@ class SupervisionGuard(unittest.TestCase):
         self.assertEqual(T.unsupervised([complete, cut, complete], 99), [1])
 
 
+class WindowFor(unittest.TestCase):
+    def test_rounds_up_to_multiple_of_64(self):
+        self.assertEqual(T.window_for(FakeTok(), [ROW]), 128)
+
+    def test_exact_length_with_step_one(self):
+        self.assertEqual(T.window_for(FakeTok(), [ROW], step=1), 110)
+
+    def test_empty_corpus_returns_zero(self):
+        self.assertEqual(T.window_for(FakeTok(), []), 0)
+
+    def test_measured_window_keeps_multiple_rows_supervised(self):
+        tok = FakeTok()
+        rows = [
+            ROW,
+            {'prompt': 'turn off the lamp', 'reply': {'action': 'turn_off'}},
+            {'prompt': 'dim the kitchen light to 20', 'reply': {'action': 'set_brightness'}},
+        ]
+        limit = T.window_for(tok, rows)
+        self.assertEqual(limit, 128)
+        encoded = [T.encode(tok, row, limit) for row in rows]
+        self.assertEqual(T.unsupervised(encoded, tok.eos_token_id), [])
+
+
 if __name__ == '__main__':
     unittest.main()
