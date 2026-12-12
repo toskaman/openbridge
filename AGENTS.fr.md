@@ -3,6 +3,25 @@
 
 # Instructions pour les assistants de programmation travaillant sur OpenBridge
 
+## Journal « What’s new » : le mettre à jour à CHAQUE modification, avant de terminer (non négociable)
+
+Le README contient une section « What’s new » juste au-dessus de « See it in action » (entre `<!-- whatsnew:start` et `<!-- whatsnew:end -->`).
+Chaque modification ajoute une ligne ici, dans la même modification et sans qu’on le demande : fonctionnalité, mise à jour de partenaire,
+correctif que les gens remarquent, test, CI, documentation, traduction ou fichier de règles. Aucune modification n’est trop petite pour avoir une entrée.
+
+1. Format : ``- `YYYY-MM-DD HH:MM` **Titre court :** une phrase simple.`` Heure de Paris, les plus récentes en premier.
+2. Gardez uniquement les 3 entrées les plus récentes dans le README, une phrase chacune ; l’historique plus ancien et le détail restent dans `CHANGELOG.md`.
+3. Ajoutez la même entrée, traduite, dans `README.fr.md` (même date et même heure).
+4. Ajoutez aussi la ligne correspondante dans `CHANGELOG.md`, sous `## Unreleased`.
+5. Mettez à jour les pages et documents des partenaires matériel concernés (`docs/partners/*.md`, `docs/partners/<partner>/README.md`, `docs/GLASSES.md`, `docs/ANDROID_COMPANION.md`), `docs/api/openapi.json` (si l’API change), et lancez `tests.unit.test_whats_new` + `tests.unit.test_partner_commitments` + `python -m dev.device_registry --check` avant de pousser ou de fusionner sur GitHub.
+6. `tests/unit/test_whats_new.py` vérifie le format, l’ordre et la correspondance entre les deux langues.
+7. La CI l’impose : la tâche `whats-new` (`python -m dev.check_whats_new --base origin/main`) fait échouer toute pull request
+   qui n’ajoute pas une entrée datée dans les deux README et une ligne dans le CHANGELOG.
+8. Un commit direct sur `main` suit la même règle qu’une pull request. Ne poussez pas et ne fusionnez pas une modification sans son entrée.
+9. Lancez `python -m dev.check_whats_new --base origin/main` avant de pousser.
+10. Un hook pre-commit local fait le même contrôle sur les modifications indexées (`python -m dev.check_whats_new --staged`).
+    Installez-le une fois avec `sh scripts/git-hooks/install.sh`. `git commit --no-verify` le saute pour un seul commit.
+
 ## Partenaires matériel : toujours conserver leurs crédits (non négociable)
 
 OpenBridge a promis des choses à ses partenaires matériel (ENGO, Elecrow, ChinaPC, SSK Technology, Sawatell, Kalea Informatique, et tout partenaire ajouté plus tard).
@@ -18,13 +37,6 @@ Avant de modifier le README, la documentation, le site web ou tout ce qui en est
    (ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient, ChinaPC, SSK Technology, Sawatell, Kalea Informatique, et tout partenaire dans
    `docs/partners/partners.json`) afin que les noms des partenaires apparaissent toujours visiblement dans les logs OpenBridge et la CI GitHub.
 
-## Journal « What’s new » : le mettre à jour à CHAQUE modification (non négociable)
-
-Le README contient une section « What’s new » juste au-dessus de « See it in action » (entre `<!-- whatsnew:start` et `<!-- whatsnew:end -->`).
-Chaque modification livrée (fonctionnalité, partenaire, documentation, correctif que les gens remarquent) ajoute une ligne ici, dans la même PR :
-
-1. Format : ``- `YYYY-MM-DD HH:MM` **Titre court :** une phrase simple.`` Heure de Paris, les plus récentes en premier.
-2. Gardez uniquement les 5 entrées les plus récentes dans le README ; l’historique plus ancien reste dans `CHANGELOG.md`.
 3. Ajoutez la même entrée, traduite, dans `README.fr.md` (même date et même heure).
 4. Ajoutez aussi la ligne correspondante dans `CHANGELOG.md`, sous `## Unreleased`.
 5. Mettez à jour les pages et documents des partenaires matériel concernés (`docs/partners/*.md`, `docs/partners/<partner>/README.md`, `docs/GLASSES.md`, `docs/ANDROID_COMPANION.md`), `docs/api/openapi.json` (si l’API change), et lancez `tests.unit.test_whats_new` + `tests.unit.test_partner_commitments` + `python -m dev.device_registry --check` avant de pousser ou de fusionner sur GitHub.

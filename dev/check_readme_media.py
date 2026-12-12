@@ -1,8 +1,9 @@
 """Check the README media that no script can recreate.
 
 The six demo clips are phone footage of the real robot vacuum, TV and watch.
-The two posters are stills from the YouTube videos. No script can film or draw
-them again, so this check locks their bytes: an accidental edit shows as CHANGED.
+The demo poster is a still from the demo video. The film poster is a design
+built on a frame of the film, by tools/make_film_poster.html in the film
+project. This check locks their bytes: an accidental edit shows as CHANGED.
 
 After a new phone recording, replace the file and update its hash below.
 
@@ -29,8 +30,8 @@ MEDIA = {
     'demo-watch-companion.webp': 'dc7b9769266f1631f20841362ac54bf220f6a7b849055054a7dc534d5ce9c1ae',
     'demo-return-to-dock.webp': '8084803d5481179b2a6ac568e1734f3d86d11d5f1c1b36facdc20ee06aaa7689',
     'demo-watch-remove-buttons.webp': '9bac26d8a6bb6c1bb905988ba044d13f3a588dd5043ad34fa00b6b7807f9abe7',
-    # Video posters from YouTube.
-    'film-poster.jpg': '7bde3c429faae5b265c3e4cb42915636f5d3480981bd0b62b4e2b48cb5391de4',
+    # Video posters.
+    'film-poster.jpg': '6a9c5d2043beb6bc2d3ecff4234b2bcbde01d0cfeda669ff495b89da13f71686',
     'demo-poster.jpg': '4c76283cbfa13e85e0e8d7c11cfaaf153f5f485e978822aa9773a0860c4ea3cc',
 }
 

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Pre-commit: every change adds a "What's new" entry (AGENTS.md, non-negotiable).
+# Install once with: sh scripts/git-hooks/install.sh
+# One-off bypass: git commit --no-verify
+[ "${OPENBRIDGE_SKIP_WHATS_NEW:-0}" = "1" ] && exit 0
+cd "$(git rev-parse --show-toplevel)" || exit 1
+if command -v python >/dev/null 2>&1; then
+  PY=python
+elif command -v python3 >/dev/null 2>&1; then
+  PY=python3
+else
+  echo 'pre-commit: python not found, cannot check "What'"'"'s new" (AGENTS.md).' >&2
+  exit 1
+fi
+exec "$PY" -m dev.check_whats_new --staged

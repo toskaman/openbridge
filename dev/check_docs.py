@@ -34,6 +34,13 @@ EXCLUDED_PARTS = {
     "release",
 }
 
+# Local working folders that are not part of the published documentation set:
+# drafts under review, preview builders and scratch pages. They have no entry in
+# the translation manifest.
+LOCAL_ONLY_PARTS = {
+    "readme-review",
+}
+
 LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 # Tags may hold a '>' inside a quoted attribute value, and HTML allows
 # unquoted attribute values, so the tag scan is quote-aware.
@@ -234,6 +241,8 @@ def check_manifest_coverage() -> list[str]:
     listed = {entry["fr"] for entry in pairs()}
     for page in sorted(ROOT.rglob("*.fr.md")):
         if ".neon_artifacts" in page.parts or "__pycache__" in page.parts:
+            continue
+        if set(page.parts) & LOCAL_ONLY_PARTS:
             continue
         relative = page.relative_to(ROOT).as_posix()
         if relative in STANDALONE_FRENCH:

@@ -1,5 +1,9 @@
 """The README "What's new" log must exist, sit before the demo, and carry dated, timed entries (newest first)."""
+import os
 import re
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -42,6 +46,60 @@ class WhatsNewGate(unittest.TestCase):
         self.assertEqual(len(missing(base, base, {'src/x.py'})), 3)
         self.assertEqual(missing(base, {'README.md': new, 'README.fr.md': new}, {'src/x.py', 'README.md', 'README.fr.md', 'CHANGELOG.md'}), [])
         self.assertEqual(len(missing(base, {'README.md': new, 'README.fr.md': old}, {'README.md', 'CHANGELOG.md'})), 1)
+
+
+class WhatsNewPreCommit(unittest.TestCase):
+    """dev/check_whats_new.py --staged: the local pre-commit hook blocks a commit with no entry."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.git('init', '-q')
+        self.write('CHANGELOG.md', "# What's new in OpenBridge\n\n## Unreleased\n")
+        self.write_readme('README.md', '- `2026-12-12 10:00` **Old:** x.')
+        self.write_readme('README.fr.md', '- `2026-12-12 10:00` **Ancien :** x.')
+        self.git('add', '-A')
+        self.git('-c', 'user.email=t@e.x', '-c', 'user.name=T', 'commit', '-q', '-m', 'base')
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def git(self, *args):
+        done = subprocess.run(['git', '-c', 'commit.gpgsign=false', *args], cwd=self.root,
+                              capture_output=True, text=True, encoding='utf-8')
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout
+
+    def write(self, name, text):
+        (self.root / name).write_text(text, encoding='utf8')
+
+    def write_readme(self, name, body):
+        self.write(name, "## What's new\n\n<!-- whatsnew:start -->\n\n" + body + '\n\n<!-- whatsnew:end -->\n')
+
+    def hook(self):
+        env = dict(os.environ, PYTHONPATH=str(ROOT))
+        return subprocess.run([sys.executable, '-m', 'dev.check_whats_new', '--staged'], cwd=self.root,
+                              capture_output=True, text=True, encoding='utf-8', env=env)
+
+    def test_staged_change_without_entry_fails(self):
+        self.write('src.py', 'x = 1\n')
+        self.git('add', 'src.py')
+        done = self.hook()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn('README.md: add a dated', done.stdout)
+        self.assertIn('CHANGELOG.md: add the matching line', done.stdout)
+
+    def test_staged_entry_and_changelog_pass(self):
+        self.write('src.py', 'x = 1\n')
+        self.write_readme('README.md', '- `2026-12-12 15:00` **New:** y.\n- `2026-12-12 10:00` **Old:** x.')
+        self.write_readme('README.fr.md', '- `2026-12-12 15:00` **Nouveau :** y.\n- `2026-12-12 10:00` **Ancien :** x.')
+        self.write('CHANGELOG.md', "# What's new in OpenBridge\n\n## Unreleased\n\n- `2026-12-12 15:00` **New:** y.\n")
+        self.git('add', '-A')
+        done = self.hook()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_nothing_staged_passes(self):
+        self.assertEqual(self.hook().returncode, 0)
 
 
 if __name__ == '__main__':

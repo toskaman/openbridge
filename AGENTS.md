@@ -2,6 +2,25 @@
 
 > 🇫🇷 [Lire en français](AGENTS.fr.md)
 
+## "What's new" log: update it on EVERY change, before you finish (non-negotiable)
+
+The README has a "What's new" section just above "See it in action" (between `<!-- whatsnew:start` and `<!-- whatsnew:end -->`).
+Every change adds one line there, in the same change and without being asked: a feature, a partner update, a fix people
+would notice, a test, CI work, documentation, a translation, or a rules file. No change is too small to get an entry.
+
+1. Format: ``- `YYYY-MM-DD HH:MM` **Short title:** one plain sentence.`` Paris time, newest first.
+2. Keep only the 3 newest entries in the README, one sentence each; older history and the detail stay in `CHANGELOG.md`.
+3. Add the same entry, translated, to `README.fr.md` (same date and time).
+4. Also add the matching `CHANGELOG.md` line under `## Unreleased`.
+5. Update affected hardware partner pages/docs (`docs/partners/*.md`, `docs/partners/<partner>/README.md`, `docs/GLASSES.md`, `docs/ANDROID_COMPANION.md`), `docs/api/openapi.json` (if API changed), and run `tests.unit.test_whats_new` + `tests.unit.test_partner_commitments` + `python -m dev.device_registry --check` before pushing/merging to GitHub.
+6. `tests/unit/test_whats_new.py` checks the format, the order and that both languages match.
+7. CI enforces it: the `whats-new` job (`python -m dev.check_whats_new --base origin/main`) fails any pull request
+   that does not add a dated entry to both READMEs and a CHANGELOG line.
+8. A direct commit to `main` follows the same rule as a pull request. Do not push or merge a change without its entry.
+9. Run `python -m dev.check_whats_new --base origin/main` before you push.
+10. A local pre-commit hook runs the same check on staged changes (`python -m dev.check_whats_new --staged`).
+    Install it once with `sh scripts/git-hooks/install.sh`. `git commit --no-verify` skips it for one commit only.
+
 ## Hardware partners: always keep their credits (non-negotiable)
 
 OpenBridge has promised things to its hardware partners (ENGO, Elecrow, ChinaPC, SSK Technology, Sawatell, Kalea Informatique, and any partner added later).
@@ -16,20 +35,6 @@ Before changing the README, the docs, the website or anything generated from the
 6. Always name hardware partners explicitly in logs, CI steps/output, benchmarks, commit messages, and PRs
    (ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient, ChinaPC, SSK Technology, Sawatell, Kalea Informatique, and any partner in
    `docs/partners/partners.json`) so partner names always appear visibly in OpenBridge logs and GitHub CI.
-
-## "What's new" log: update it on EVERY change (non-negotiable)
-
-The README has a "What's new" section just above "See it in action" (between `<!-- whatsnew:start` and `<!-- whatsnew:end -->`).
-Every change that ships (feature, partner, doc, fix people would notice) adds one line there, in the same PR:
-
-1. Format: ``- `YYYY-MM-DD HH:MM` **Short title:** one plain sentence.`` Paris time, newest first.
-2. Keep only the 3 newest entries in the README, one sentence each; older history and the detail stay in `CHANGELOG.md`.
-3. Add the same entry, translated, to `README.fr.md` (same date and time).
-4. Also add the matching `CHANGELOG.md` line under `## Unreleased`.
-5. Update affected hardware partner pages/docs (`docs/partners/*.md`, `docs/partners/<partner>/README.md`, `docs/GLASSES.md`, `docs/ANDROID_COMPANION.md`), `docs/api/openapi.json` (if API changed), and run `tests.unit.test_whats_new` + `tests.unit.test_partner_commitments` + `python -m dev.device_registry --check` before pushing/merging to GitHub.
-6. `tests/unit/test_whats_new.py` checks the format, the order and that both languages match.
-7. CI enforces it: the `whats-new` job (`python -m dev.check_whats_new --base origin/main`) fails any pull request
-   that does not add a dated entry to both READMEs and a CHANGELOG line. Run it locally before pushing.
 
 ## Glasses: what the hardware is missing goes to ENGO (always)
 

@@ -47,3 +47,7 @@ runs/
 # Generated site copies: site/ is the only source. Rebuild with python scripts/site/build_assets.py --out _site
 _site/
 _site_final5/
+
+# Local README preview: generated page and its image cache
+readme-review/index.html
+readme-review/thumbs/

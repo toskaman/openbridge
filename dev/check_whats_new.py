@@ -1,10 +1,11 @@
-"""CI gate: every pull request adds a "What's new" entry (AGENTS.md, non-negotiable).
+"""CI gate and local pre-commit hook: every change adds a "What's new" entry (AGENTS.md, non-negotiable).
 
-A pull request must add at least one new dated line inside the README.md "What's new" block, the same entry in
+A change must add at least one new dated line inside the README.md "What's new" block, the same entry in
 README.fr.md, and touch CHANGELOG.md. tests/unit/test_whats_new.py already checks the format, order and language
 match; this gate checks that the entry exists at all, so it cannot be forgotten.
 
     python -m dev.check_whats_new --base origin/main      # what CI runs on pull requests
+    python -m dev.check_whats_new --staged                # what the pre-commit hook runs on a local commit
 """
 import argparse
 import re
@@ -13,6 +14,7 @@ import sys
 
 ENTRY = re.compile(r'^- `\d{4}-\d{2}-\d{2} \d{2}:\d{2}` \*\*')
 START, END = '<!-- whatsnew:start', '<!-- whatsnew:end'
+READMES = ('README.md', 'README.fr.md')
 
 
 def entries(text):
@@ -28,7 +30,7 @@ def missing(base_files, head_files, changed):
     if not changed:
         return []
     out = []
-    for path in ('README.md', 'README.fr.md'):
+    for path in READMES:
         if not entries(head_files.get(path, '')) - entries(base_files.get(path, '')):
             out.append(f'{path}: add a dated "What\'s new" entry for this change (see AGENTS.md)')
     if 'CHANGELOG.md' not in changed:
@@ -40,26 +42,44 @@ def _git(*args):
     return subprocess.run(['git', *args], capture_output=True, text=True, encoding='utf-8', check=True).stdout
 
 
+def _show(ref, path):
+    """Text of path at ref; '' when it does not exist there. ref '' means the index."""
+    done = subprocess.run(['git', 'show', f'{ref}:{path}'], capture_output=True, text=True, encoding='utf-8')
+    return done.stdout if done.returncode == 0 else ''
+
+
+def for_base(base):
+    """Problems for the commits between base and HEAD (pull request check)."""
+    merge_base = _git('merge-base', base, 'HEAD').strip()
+    changed = {x for x in _git('diff', '--name-only', merge_base, 'HEAD').splitlines() if x}
+    return missing({p: _show(merge_base, p) for p in READMES}, {p: _show('HEAD', p) for p in READMES}, changed)
+
+
+def for_staged():
+    """Problems for what is staged now, HEAD against the index (pre-commit hook)."""
+    changed = {x for x in _git('diff', '--cached', '--name-only').splitlines() if x}
+    return missing({p: _show('HEAD', p) for p in READMES}, {p: _show('', p) for p in READMES}, changed)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument('--base', required=True, help='base ref, e.g. origin/main')
+    g = p.add_mutually_exclusive_group(required=True)
+    g.add_argument('--base', help='base ref, e.g. origin/main (pull request check)')
+    g.add_argument('--staged', action='store_true', help='check what is staged now (pre-commit hook)')
     a = p.parse_args(argv)
-    merge_base = _git('merge-base', a.base, 'HEAD').strip()
-    changed = {x for x in _git('diff', '--name-only', merge_base, 'HEAD').splitlines() if x}
 
-    def show(ref, path):
-        try:
-            return _git('show', f'{ref}:{path}')
-        except subprocess.CalledProcessError:
-            return ''
-    paths = ('README.md', 'README.fr.md')
-    problems = missing({x: show(merge_base, x) for x in paths}, {x: show('HEAD', x) for x in paths}, changed)
+    try:
+        problems = for_staged() if a.staged else for_base(a.base)
+    except subprocess.CalledProcessError as exc:
+        print('check_whats_new: git failed:', (exc.stderr or '').strip() or exc.returncode)
+        return 2
     for line in problems:
         print('MISSING', line)
     if problems:
         print("Every change updates \"What's new\" in README.md and README.fr.md, and CHANGELOG.md (AGENTS.md).")
+        print('One-off bypass: git commit --no-verify (or OPENBRIDGE_SKIP_WHATS_NEW=1).')
         return 1
-    print("What's new updated:", len(changed), 'changed file(s).')
+    print("What's new updated:", a.base or 'staged change')
     return 0
 
 
