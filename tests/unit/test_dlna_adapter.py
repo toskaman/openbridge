@@ -145,6 +145,18 @@ class AdapterTests(unittest.TestCase):
         u = self.adapter.undo()
         self.assertEqual((u['setting'], u['restored'], u['exact']), ('mute', 'off', True))
 
+    def test_load_sets_the_track_and_plays(self):
+        r = self.adapter.command('load', 'https://cdn.example.net/clips/breaking-news.mp4')
+        self.assertIsNone(r['verified'])
+        self.assertEqual(self.emu.state['title'], 'breaking-news')
+        self.assertEqual(self.emu.state['player_state'], 'PLAYING')
+        self.assertIn(('command', 'load', 'https://cdn.example.net/clips/breaking-news.mp4'), self.emu.history)
+
+    def test_load_refuses_bad_urls(self):
+        for bad in ('file:///etc/passwd', 'ftp://x/y.mp3', '', None):
+            with self.subTest(url=bad), self.assertRaises(DlnaBlocked):
+                self.adapter.command('load', bad)
+
     def test_transport_commands_are_executed_never_verified(self):
         for name in COMMANDS:
             with self.subTest(command=name):

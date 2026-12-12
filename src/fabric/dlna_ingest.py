@@ -11,8 +11,10 @@ from src.fabric.contracts import Capability, Link
 
 MAX_URL = 300
 MAX_SERVICES = 8
-EVIDENCE = ('DLNA SOAP AVTransport + RenderingControl: play/pause/stop/next/previous and '
-            'volume/mute, read back after each write, exact Undo; designed and unit-tested, no real device run yet')
+EVIDENCE = ('DLNA SOAP AVTransport + RenderingControl: play/pause/stop/next/previous, load one '
+            'media URL (SetAVTransportURI + Play) and volume/mute, read back after each write, '
+            'exact Undo; verified against a wire-level HTTP SOAP emulator whose description feeds '
+            'the real SSDP parser and this ingest, no real device run yet')
 
 
 def _http_url(url, host=None):

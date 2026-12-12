@@ -183,10 +183,11 @@ PRIMITIVES = {p.primitive_id: p for p in (
                      ('owner consent',), ('Cast or DLNA media device linked on the local network', 'no pending Undo on that setting'),
                      ('the media setting equals the requested value',), 'independent state read through the Cast or DLNA adapter', 'media_undo', R.EXACT.value,
                      ('NOT_LINKED', 'BLOCKED', 'READBACK_MISMATCH'), 20, 'single-per-device', True),
-    ActionDescriptor('media_command', 'Send one transport command to a local Cast or DLNA media device (play, pause, stop, next, previous)',
-                     {'type': 'object', 'properties': {'action': _s('string', enum=['play', 'pause', 'stop', 'next', 'previous'])},
+    ActionDescriptor('media_command', 'Send one transport command to a local Cast or DLNA media device (play, pause, stop, next, previous, or load one media URL)',
+                     {'type': 'object', 'properties': {'action': _s('string', enum=['play', 'pause', 'stop', 'next', 'previous', 'load']),
+                                                        'url': _s('string', maxLength=1000)},
                       'required': ['action'], 'additionalProperties': False},
-                     ('owner consent for this command',), ('the device is a linked Cast or DLNA media device', 'a media session is running'),
+                     ('owner consent for this command',), ('the device is a linked Cast or DLNA media device', 'a media session is running, or load starts one'),
                      ('the device acted on the command',), 'state read after the command; momentary commands report EXECUTED_UNVERIFIED', '',
                      R.IRREVERSIBLE.value, ('NOT_LINKED', 'BLOCKED'), 20, 'single-per-device', True),
     ActionDescriptor('media_undo', 'Restore the volume or mute value recorded before the last Cast or DLNA change',
@@ -1001,7 +1002,13 @@ class Executor:
 
     def _media_command(self, key, params):
         try:
-            r = self._media(key).command(params['action'])
+            if params.get('action') == 'load':
+                url = params.get('url')
+                if not url:
+                    raise PrimitiveError('BLOCKED', 'load needs a url')
+                r = self._media(key).command('load', url)
+            else:
+                r = self._media(key).command(params['action'])
         except PrimitiveError:
             raise
         except PermissionError as e:          # refused before anything was sent

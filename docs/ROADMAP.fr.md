@@ -36,7 +36,7 @@ Ce qui rend OpenBridge facile à démarrer et agréable à utiliser au quotidien
 | 📦 | **Versions signées du Companion** sur GitHub Releases, puis F-Droid | 🟡 workflow de publication livré, F-Droid ensuite |
 | 📺 | **Disposition v3 sur matériel Android TV et Wear OS** (rendu, exécutions avec D-pad et écran rond) | 🔵 suivant, matériel disponible |
 | 🗂️ | **Profils d’appareils en JSON** (recettes par modèle sans Python), proposés par la communauté | 🟢 livré ([guide](DEVICE_PROFILES.fr.md)) |
-| 📡 | **Médias Google Cast et DLNA** pour les TV et enceintes déjà vues par la découverte (SSDP / mDNS) | 🔵 suivant |
+| 📡 | **Médias Google Cast et DLNA** pour les TV et enceintes déjà vues par la découverte (SSDP / mDNS) : lecture/pause/stop/suivant/précédent, chargement d’une URL média, volume/mute avec annulation exacte. Vérifié contre des émulateurs wire (CASTV2 TLS avec codec indépendant, SOAP HTTP avec description via le vrai parseur SSDP), via la pile des primitives et via les entités `media_player` de Home Assistant ([preuves](evidence/cast-dlna-wire-emulation-12dec.md)) ; ensuite : un récepteur et un moteur réels sur le LAN du banc | 🟢 livré, essai matériel en attente |
 | 🆕 | **« Nouveautés » dans l’application** (PC et Companion) | 🟢 livré |
 
 ## Ensuite

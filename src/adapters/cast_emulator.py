@@ -50,9 +50,17 @@ class CastEmulator:
         else:
             self._apply_write(name, value)
 
-    def command(self, name):
-        self.history.append(('command', name, None))
+    def command(self, name, value=None):
+        self.history.append(('command', name, value))
         if self.drop_writes:
+            return
+        if name == 'load':
+            url = str(value or '')
+            stem = url.rsplit('/', 1)[-1].rsplit('.', 1)[0].replace('%20', ' ') or 'Loaded media'
+            self.playlist.append(stem[:80])
+            self.track = len(self.playlist) - 1
+            self.no_media = False
+            self.state.update(player_state='PLAYING', title=stem[:80], position_s=0)
             return
         if self.no_media or self.state.get('player_state') == 'IDLE':
             raise OSError('nothing is playing on this Cast device')

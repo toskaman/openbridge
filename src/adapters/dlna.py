@@ -10,9 +10,11 @@ Reads: transport state, position, duration, track title, volume and mute. Writes
 (0-100) and mute on/off, read back and undoable exactly. Commands: play, pause, stop, next and
 previous: momentary, so they report `verified: None`, never a fake success.
 
-Status: emulator only. The SOAP shapes follow the UPnP AV specifications and parsing stays
-tolerant; a real MediaRenderer must be recorded in docs/DEVICE_EVIDENCE.json before claiming
-support.
+Status: verified against the wire emulator (src/adapters/dlna_wire_emulator.py: HTTP SOAP and a
+device description on loopback, fed through the real SSDP parser and ingest) and through the
+primitives stack; no real renderer run yet. The SOAP shapes follow the UPnP AV specifications and
+parsing stays tolerant; a real MediaRenderer must be recorded in docs/DEVICE_EVIDENCE.json before
+claiming support.
 """
 import re
 import time
@@ -71,6 +73,17 @@ def _check_url(url, what='control URL'):
     from src.fabric import netguard
     if not netguard.local_host(parts.hostname, bare_names=True):
         raise DlnaBlocked('refusing non-local %s %r' % (what, parts.hostname))
+    return url
+
+
+def _check_media_url(url):
+    """A URL the renderer itself will fetch for load: http/https, bounded, no embedded credentials.
+    The host need not be local (media usually comes from a CDN); the owner names the URL."""
+    if not isinstance(url, str) or not url or len(url) > 1000:
+        raise DlnaBlocked('load needs one media URL (max 1000 characters)')
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme not in ('http', 'https') or not parts.hostname or parts.username or parts.password:
+        raise DlnaBlocked('refusing load URL %r' % (url[:60],))
     return url
 
 
@@ -266,6 +279,12 @@ class DlnaTransport:
             raise DlnaBlocked('%s is not writable on a DLNA renderer' % (name,))
 
     def command(self, name, value=None):
+        if name == 'load':
+            url = _check_media_url(value)
+            self._soap(self.av, AV_SERVICE, 'SetAVTransportURI',
+                       {'InstanceID': '0', 'CurrentURI': url, 'CurrentURIMetaData': ''})
+            self._soap(self.av, AV_SERVICE, 'Play', {'InstanceID': '0', 'Speed': '1'})
+            return
         if value is not None:
             raise DlnaBlocked('%s takes no value' % (name,))
         if name not in COMMANDS:
@@ -354,10 +373,14 @@ class Dlna:
         return {'setting': name, 'restored': now, 'exact': exact}
 
     def command(self, name, value=None):
-        if name not in COMMANDS:
-            raise DlnaBlocked('%s is not a DLNA command' % (name,))
-        if value is not None:
+        if name == 'load':
+            _check_media_url(value)
+            self.transport.command('load', value)
+        elif value is not None:
             raise DlnaBlocked('%s takes no value' % (name,))
-        self.transport.command(name)
+        elif name not in COMMANDS:
+            raise DlnaBlocked('%s is not a DLNA command' % (name,))
+        else:
+            self.transport.command(name)
         # Momentary commands leave no lasting state to read back: reported as executed, never as verified.
         return {'command': name, 'value': None, 'verified': None, 'reversible': False}

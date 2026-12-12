@@ -48,10 +48,17 @@ class DlnaEmulator:
 
     def command(self, name, value=None):
         self.history.append(('command', name, value))
-        if self.no_media:
-            raise DlnaError('no media on this renderer')
         if self.drop_writes:
             return
+        if name == 'load':
+            import urllib.parse as _up
+            base = _up.urlsplit(str(value or '')).path.rsplit('/', 1)[-1]
+            self.state.update(player_state='PLAYING',
+                              title=_up.unquote(base).rsplit('.', 1)[0][:120] or 'Loaded media',
+                              position_s=0.0)
+            return
+        if self.no_media:
+            raise DlnaError('no media on this renderer')
         if name == 'play':
             self.state['player_state'] = 'PLAYING'
         elif name == 'pause':

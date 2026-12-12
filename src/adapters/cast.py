@@ -10,14 +10,18 @@ Safety, on top of OpenBridge's consent gate:
 - Only two typed settings exist: volume (0-100) and mute (on/off). Every write is read back from the
   device; an Undo restores the exact recorded value, and a second change of the same setting is
   refused while its Undo is pending.
-- Only five typed commands exist: play, pause, stop, next, previous. They are momentary, so they are
-  never reported as verified state; the device is asked to act once and no command is retried.
+- Only five typed transport commands exist (play, pause, stop, next, previous) plus load, which
+  opens one http/https media URL on the device (LAUNCH of the Default Media Receiver when no
+  session runs, then LOAD). Every command is momentary, so it is never reported as verified state;
+  the device is asked to act once and no command is retried.
 - Unknown settings and commands are refused before anything is sent. Power, launch, input selection,
   firmware and configuration are not exposed.
 
-Status: emulator only. The protocol shapes follow the public CASTV2 documentation; parsing stays
-tolerant and anything unrecognized fails closed with CastError, never as a fake success. Record a
-real-hardware run in docs/DEVICE_EVIDENCE.json before claiming support.
+Status: verified against the wire emulator (src/adapters/cast_wire_emulator.py: TLS CASTV2 on a
+loopback socket, with a protobuf codec written independently from this adapter) and through the
+primitives stack; no real device run yet. The protocol shapes follow the public CASTV2
+documentation; parsing stays tolerant and anything unrecognized fails closed with CastError, never
+as a fake success. Record a real-hardware run in docs/DEVICE_EVIDENCE.json before claiming support.
 """
 import json
 import socket
@@ -54,6 +58,29 @@ class CastError(OSError):
 def _host_allowed(host):
     from src.fabric import netguard
     return netguard.local_host(host, bare_names=True)
+
+
+def _check_media_url(url):
+    """A URL the device itself will fetch for load: http/https, bounded, no embedded credentials.
+    The host need not be local (media usually comes from a CDN); the owner names the URL."""
+    import urllib.parse
+    if not isinstance(url, str) or not url or len(url) > 1000:
+        raise CastBlocked('load needs one media URL (max 1000 characters)')
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme not in ('http', 'https') or not parts.hostname or parts.username or parts.password:
+        raise CastBlocked('refusing load URL %r' % (url[:60],))
+    return url
+
+
+def _content_type(url):
+    path = url.split('?', 1)[0].lower()
+    if path.endswith('.m3u8'):
+        return 'application/x-mpegURL'
+    if path.endswith('.mpd'):
+        return 'application/dash+xml'
+    if path.endswith(('.mp3', '.aac', '.ogg', '.flac', '.wav')):
+        return 'audio/mpeg'
+    return 'video/mp4'
 
 
 def _varint(value):
@@ -359,9 +386,23 @@ class CastTransport:
         self._request(receiver['transport_id'], MEDIA_NS,
                       {'type': COMMANDS[name], 'mediaSessionId': session})
 
+    def load(self, url):
+        """Open one media URL: LAUNCH the Default Media Receiver first when no session runs."""
+        url = _check_media_url(url)
+        receiver = self._receiver()
+        transport_id = receiver['transport_id']
+        if not transport_id:
+            self._request(RECEIVER_ID, RECEIVER_NS, {'type': 'LAUNCH', 'appId': 'CC1AD845'})
+            transport_id = self._receiver()['transport_id']
+        if not transport_id:
+            raise CastError('the Cast device did not start a media session')
+        self._request(transport_id, MEDIA_NS,
+                      {'type': 'LOAD', 'contentId': url, 'contentType': _content_type(url),
+                       'autoplay': True, 'currentTime': 0})
+
 
 class Cast:
-    """Typed Cast control: two reversible settings with exact Undo, five momentary commands."""
+    """Typed Cast control: two reversible settings with exact Undo, five momentary commands plus load."""
 
     def __init__(self, transport, settle_s=None, poll_interval=POLL_INTERVAL_S):
         self.transport = transport
@@ -449,6 +490,19 @@ class Cast:
         return {'setting': name, 'restored': now, 'exact': exact}
 
     def command(self, name, value=None):
+        if name == 'load':
+            _check_media_url(value)
+            loader = getattr(self.transport, 'load', None)
+            try:
+                if loader is not None:
+                    loader(value)
+                else:
+                    self.transport.command('load', value)
+            except (CastBlocked, CastError):
+                raise
+            except (OSError, ValueError) as error:
+                raise CastError(str(error) or type(error).__name__) from None
+            return {'command': 'load', 'value': None, 'verified': None, 'reversible': False}
         if value is not None:
             raise CastBlocked('%s takes no value' % (name,))
         if name not in COMMANDS:
