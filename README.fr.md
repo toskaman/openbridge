@@ -58,9 +58,10 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-12 18:40` **Le README commence par une demande, du début à la fin :** la page ouvre sur une promesse simple et une ligne « en cours de construction », ajoute un exemple en quatre étapes avec ce qui s’annule et ce qui ne s’annule pas, dit qu’un appareil prête le Bluetooth ou le Wi-Fi qui manque à un autre, range les 9 logos partenaires en grille 3 × 3 et cache les commandes d’installation et le tableau des 13 appareils derrière trois menus déroulants ; `README.fr.md` suit le même ordre, et les blocs CI des faits d’installation, des partenaires et de « What’s new » sont inchangés. [README](README.md)
 - `2026-12-12 18:28` **L’instantané CLI en lecture seule liste la nouvelle primitive `ui_generate` :** le changement du corpus v5 a ajouté `ui.generate` à `capabilities list` sans régénérer `tests/cli/snapshots.json`, donc le test de matrice échouait sous Windows, Linux et macOS ; l’instantané est régénéré et la seule ligne modifiée est cette primitive. [Instantané](tests/cli/snapshots.json)
 - `2026-12-12 18:12` **Le site a une icône d’écran d’accueil et un manifeste web :** `site/manifest.webmanifest` liste `mark-192.png` et `mark-512.png`, générés depuis `docs/assets/brand/mark.png` sur la couleur du site, et les six pages lient `mark-180.png` comme icône iOS ainsi que le manifeste ; un test du site vérifie que les trois fichiers existent. [Manifeste](site/manifest.webmanifest)
-- `2026-12-12 18:08` **Une commande lance toutes les vérifications locales :** `python -m dev.check_all` lance en processus séparés les contrôles de documentation, « What’s new », des faits d’installation, du thème web, des médias du README et du registre d’appareils, nomme chaque résultat, ajoute les tests unitaires avec `--tests` et signale quand le hook pre-commit n’est pas installé. Le test de régression d’ancre construit maintenant sa page dans un dossier temporaire, donc une exécution ratée ne laisse aucun fichier dans `docs/`. [Porte](dev/check_all.py)
+ toutes les vérifications locales :** `python -m dev.check_all` lance en processus séparés les contrôles de documentation, « What’s new », des faits d’installation, du thème web, des médias du README et du registre d’appareils, nomme chaque résultat, ajoute les tests unitaires avec `--tests` et signale quand le hook pre-commit n’est pas installé. Le test de régression d’ancre construit maintenant sa page dans un dossier temporaire, donc une exécution ratée ne laisse aucun fichier dans `docs/`. [Porte](dev/check_all.py)
  échoue proprement quand adb manque :** `AndroidAdapter` demande d’abord `_require_executable()`, donc `screencap`, `pull_file`, `push_file`, `shell`, `install_companion` et `forward_companion` lèvent `ADB operation unavailable` au lieu de passer `None` au lanceur ; le point d’entrée d’installation le traduit déjà en `DEVICE_UNAVAILABLE`. [Adaptateur](src/adapters/android.py) · [Test](tests/unit/test_android_no_adb.py)
  reçoit une entrée « What’s new », et un hook pre-commit le fait respecter :** `AGENTS.md` précise que la règle couvre les tests, la CI, la documentation, les traductions et les fichiers de règles, et `scripts/git-hooks/pre-commit` lance `python -m dev.check_whats_new --staged`, donc un commit local sans entrée est bloqué. `dev/check_docs.py` ignore les dossiers de prévisualisation locaux, et l’affiche du film du README est le nouveau visuel. [Hook](scripts/git-hooks/pre-commit)
  répond aux questions d’installation et de dépannage, et teste ce qu’un appareil sait faire :** la nouvelle compétence `help.tutorial` associe une question à l’un des 20 identifiants de sujet et le PC lit la réponse dans les tutoriels, `TROUBLESHOOTING.fr.md` et `INSTALL_FACTS.json`, validée avant affichage ; `capability_probe` rejoint le catalogue vocal, donc « teste ce que la TV sait faire » marche, même sans modèle. [Aide](src/runtime/tutorial_help.py) · [Tests](tests/runtime/test_help_tutorial.py) · [Entraînement](docs/AI_TRAINING.fr.md)
@@ -195,7 +196,7 @@ Plus de détails (en anglais) : [pourquoi OpenBridge, et ce qui existe déjà](d
 Je le développe seul et je le teste sur mes propres appareils. Voici ce qui marche aujourd'hui.
 
 <details>
-<summary><b>Ouvrir la liste des appareils</b> — 14 appareils, 58 résultats vérifiés (48 sur du vrai matériel, 7 en machine virtuelle, 3 sur émulateur)</summary>
+<summary><b>Ouvrir la liste des appareils</b> — 13 appareils, 56 résultats vérifiés (46 sur du vrai matériel, 7 en machine virtuelle, 3 sur émulateur)</summary>
 
 | Appareil | Ce qu'OpenBridge en fait | Testé sur |
 |---|---|---|
@@ -208,13 +209,12 @@ Je le développe seul et je le teste sur mes propres appareils. Voici ce qui mar
 | Lunettes ENGO 3 | Menus et messages dans les lunettes, via le téléphone | le vrai appareil |
 | [Elecrow CrowPanel Advance 4.3](docs/evidence/elecrow-crowpanel-43-04dec.md) | Panneau tactile, actions hub en direct (2 essais le jour 1 ; essai du jour 2 pour le badge et ESP32-H2 à faire) | le vrai appareil |
 | [Heltec WiFi LoRa 32 V4](docs/partners/HELTEC.fr.md) | LoRa 868 MHz et Meshtastic EU868, par USB et Wi-Fi (4 essais le jour 1 ; badge en attente) | le vrai appareil |
-| Kalea Informatique USB DATA3.2 GEN2 HUB 7 Data Ports (`VL822`) | Cascade VL822 4 nœuds (`SS 5G` + `HS 480M`, `individual_ppps`), AirGradient ONE (`COM15`) + CrowPanel-43 `v5 sealed` (`COM18`, `panel.set_devices` `93.6 ms`) simultanés et passthrough WSL2 `usbipd` (Jour 1 sur >=2 jours UTC vérifié ; Linux natif/macOS/stockage 10G prévus) | le vrai appareil ([partenaire](docs/partners/KALEA.fr.md) · [preuve](docs/evidence/kalea-hub-12dec.md)) |
 | Windows XP, Windows 7, Linux | Petit agent | machines virtuelles |
 | ESP32, Pixel 6, PICO OS 6 | Agent natif et application compagnon | émulateurs officiels |
 | AirGradient ONE | Qualité de l'air pour des alertes et des automatisations, via son API locale | intégration en cours |
 | ChinaPC W6 avec un kit Zigbee | Hôte Home Assistant avec un capteur d'ouverture et une prise connectée | matériel en route |
 
-Chaque résultat a sa fiche dans le [registre des preuves](docs/DEVICE_EVIDENCE.json). Le registre contient actuellement **58 entrées vérifiées** : **48 sur du vrai matériel**, **7 dans des machines virtuelles avec OS invité complet** et **3 sur des émulateurs officiels de plateforme**. Les tests sur émulateur sont signalés comme tels et ne comptent pas comme preuve sur matériel. Voir aussi les [limites connues](docs/KNOWN_LIMITATIONS.md).
+Chaque résultat a sa fiche dans le [registre des preuves](docs/DEVICE_EVIDENCE.json) : **56 entrées vérifiées** — **46 sur du vrai matériel**, **7 dans des machines virtuelles avec OS invité complet**, **3 sur des émulateurs officiels**. Les tests sur émulateur sont signalés comme tels et ne comptent jamais comme preuve sur matériel. Voir aussi les [limites connues](docs/KNOWN_LIMITATIONS.md).
 
 </details>
 

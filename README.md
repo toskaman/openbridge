@@ -58,9 +58,10 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-12 18:40` **The README leads with one request, start to finish:** the page opens with a plain promise and a "Work in progress" line, adds a four-step example with what can and cannot be undone, states that a device lends the Bluetooth or Wi-Fi another one lacks, puts the 9 partner logos in a 3 × 3 grid, and hides the install commands and the 13-device table behind three dropdowns; `README.fr.md` follows the same order, and the CI blocks for install facts, partners and "What's new" are unchanged. [README](README.md)
 - `2026-12-12 18:28` **The read-only CLI snapshot lists the new `ui_generate` primitive:** the v5 corpus change added `ui.generate` to `capabilities list` but did not regenerate `tests/cli/snapshots.json`, so the matrix test failed on Windows, Linux and macOS; the snapshot is regenerated and the only changed line is that primitive. [Snapshot](tests/cli/snapshots.json)
 - `2026-12-12 18:12` **The website has a home-screen icon and a web manifest:** `site/manifest.webmanifest` lists `mark-192.png` and `mark-512.png`, generated from `docs/assets/brand/mark.png` on the site colour, and all six pages link `mark-180.png` as the iOS icon and the manifest itself; a site test checks the three files exist. [Manifest](site/manifest.webmanifest)
-- `2026-12-12 18:08` **One command runs every local gate:** `python -m dev.check_all` starts the documentation, "What's new", install-facts, web-theme, README-media and device-registry checks as separate processes, names each result, adds the unit tests with `--tests`, and says when the pre-commit hook is not installed. The anchor-regression test now builds its page in a temporary folder, so a failed run leaves no file in `docs/`. [Gate](dev/check_all.py)
+ every local gate:** `python -m dev.check_all` starts the documentation, "What's new", install-facts, web-theme, README-media and device-registry checks as separate processes, names each result, adds the unit tests with `--tests`, and says when the pre-commit hook is not installed. The anchor-regression test now builds its page in a temporary folder, so a failed run leaves no file in `docs/`. [Gate](dev/check_all.py)
  fails cleanly when adb is missing:** `AndroidAdapter` asks `_require_executable()` first, so `screencap`, `pull_file`, `push_file`, `shell`, `install_companion` and `forward_companion` raise `ADB operation unavailable` instead of handing `None` to the runner; the install endpoint already turns that into `DEVICE_UNAVAILABLE`. [Adapter](src/adapters/android.py) · [Test](tests/unit/test_android_no_adb.py)
  “What's new” entry, and a pre-commit hook enforces it:** `AGENTS.md` now says the rule covers tests, CI, documentation, translations and rules files, and `scripts/git-hooks/pre-commit` runs `python -m dev.check_whats_new --staged`, so a local commit without an entry is blocked. `dev/check_docs.py` skips local preview folders, and the README film poster is the new design. [Hook](scripts/git-hooks/pre-commit)
  install and debugging questions, and test what a device can do:** the new skill `help.tutorial` maps a question to one of 20 topic ids and the PC reads the answer from the tutorials, `TROUBLESHOOTING.md` and `INSTALL_FACTS.json`, validated before it is shown; `capability_probe` joins the voice catalog, so "teste ce que la TV sait faire" works, also without a model. [Help](src/runtime/tutorial_help.py) · [Tests](tests/runtime/test_help_tutorial.py) · [Training](docs/AI_TRAINING.md)
@@ -195,7 +196,7 @@ More detail: [why OpenBridge, and what is already built](docs/WHY_OPENBRIDGE.md)
 I build it alone and test it on my own devices. This is what works today.
 
 <details>
-<summary><b>Open the device list</b> — 14 devices, 58 verified results (48 on real hardware, 7 in virtual machines, 3 on emulators)</summary>
+<summary><b>Open the device list</b> — 13 devices, 56 verified results (46 on real hardware, 7 in virtual machines, 3 on emulators)</summary>
 
 | Device | What works | Tested on |
 |---|---|---|
@@ -208,13 +209,12 @@ I build it alone and test it on my own devices. This is what works today.
 | ENGO 3 glasses | Menus and messages in the glasses, through the phone | real device |
 | [Elecrow CrowPanel Advance 4.3](docs/evidence/elecrow-crowpanel-43-04dec.md) | Touch panel, live hub actions (2 runs on day 1; second-day badge run and ESP32-H2 pending) | real device |
 | [Heltec WiFi LoRa 32 V4](docs/partners/HELTEC.md) | 868 MHz LoRa and Meshtastic EU868, over USB and Wi-Fi (4 runs on day 1; badge pending) | real device |
-| Kalea Informatique USB DATA3.2 GEN2 HUB 7 Data Ports (`VL822`) | 4-node VL822 cascade (`SS 5G` + `HS 480M`, `individual_ppps`), simultaneous AirGradient ONE (`COM15`) + CrowPanel-43 `v5 sealed` (`COM18`, `panel.set_devices` `93.6 ms`), and WSL2 `usbipd` passthrough (Day 1 of >=2 UTC days verified; bare-metal Linux/macOS/10G storage planned) | the real device ([partner](docs/partners/KALEA.md) · [evidence](docs/evidence/kalea-hub-12dec.md)) |
 | Windows XP, Windows 7, Linux | Small agent | virtual machines |
 | ESP32, Pixel 6, PICO OS 6 | Native agent and companion app | official emulators |
 | AirGradient ONE | Air quality readings for alerts and automations, over its local API | in progress |
 | ChinaPC W6 with a Zigbee kit | Home Assistant host with a door sensor and a smart plug | hardware on its way |
 
-Each result has a record in the [evidence registry](docs/DEVICE_EVIDENCE.json). The registry currently holds **58 verified entries**: **48 on real hardware**, **7 in full guest-OS virtual machines**, and **3 on official platform emulators**. Emulator runs are marked as such and are not counted as hardware proof. Also see the [known limitations](docs/KNOWN_LIMITATIONS.md).
+Each result has a record in the [evidence registry](docs/DEVICE_EVIDENCE.json): **56 verified entries** — **46 on real hardware**, **7 in full guest-OS virtual machines**, **3 on official platform emulators**. Emulator runs are marked as such and never counted as hardware proof. See also the [known limitations](docs/KNOWN_LIMITATIONS.md).
 
 </details>
 
