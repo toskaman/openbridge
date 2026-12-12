@@ -65,10 +65,16 @@ class AndroidAdapter:
         self._remember_path = remember_path
         self._reattempted = {}
 
-    def _run(self, args, max_bytes=131072):
+    def _require_executable(self):
+        """The adb path, or the error a failed call gives. Every method that spawns adb asks for it first,
+        so a machine without adb fails cleanly instead of handing None to the runner."""
         if not self.executable:                      # no adb on this machine: same error as a failed call
             raise ValueError('ADB operation unavailable')
-        result = self.runner([self.executable, *args], capture_output=True, text=True,
+        return self.executable
+
+    def _run(self, args, max_bytes=131072):
+        executable = self._require_executable()
+        result = self.runner([executable, *args], capture_output=True, text=True,
                              encoding='utf-8', errors='replace', timeout=8,
                              creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         if result.returncode or len(result.stdout) > min(max_bytes, 2097152):
@@ -79,7 +85,8 @@ class AndroidAdapter:
         """One PNG frame (binary). Read-only; used only by the consent-gated visual read-back."""
         if not re.fullmatch(r'[A-Za-z0-9_.:-]{1,128}', serial):
             raise ValueError('invalid serial')
-        result = self.runner([self.executable, '-s', serial, 'exec-out', 'screencap', '-p'], capture_output=True, timeout=10,
+        executable = self._require_executable()
+        result = self.runner([executable, '-s', serial, 'exec-out', 'screencap', '-p'], capture_output=True, timeout=10,
                              creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         start = result.stdout.find(b'\x89PNG\r\n\x1a\n')      # some TV builds print log lines before the PNG
         if result.returncode or start < 0 or start > 4096 or len(result.stdout) > max_bytes:
@@ -104,7 +111,8 @@ class AndroidAdapter:
         """Read one file under /sdcard/ as bytes (`exec-out cat`, binary-safe). Consent-gated by callers."""
         serial = self._serial_for_handle(handle)
         self._check_pull_path(remote)
-        result = self.runner([self.executable, '-s', serial, 'exec-out', 'cat', remote], capture_output=True,
+        executable = self._require_executable()
+        result = self.runner([executable, '-s', serial, 'exec-out', 'cat', remote], capture_output=True,
                              timeout=30, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         if result.returncode or not isinstance(result.stdout, (bytes, bytearray)) \
                 or len(result.stdout) > max_bytes:
@@ -119,11 +127,12 @@ class AndroidAdapter:
         if not isinstance(data, (bytes, bytearray)) or not data or len(data) > 32 * 1024 * 1024:
             raise ValueError('bad file data')
         remote = '/sdcard/OpenBridge/' + name
+        executable = self._require_executable()
         tmp = tempfile.NamedTemporaryFile(prefix='ob-push-', suffix='.bin', delete=False)
         try:
             tmp.write(bytes(data))
             tmp.close()
-            result = self.runner([self.executable, '-s', serial, 'push', tmp.name, remote], capture_output=True,
+            result = self.runner([executable, '-s', serial, 'push', tmp.name, remote], capture_output=True,
                                  text=True, encoding='utf-8', errors='replace', timeout=60,
                                  creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         finally:
@@ -151,7 +160,8 @@ class AndroidAdapter:
                 or any(not isinstance(a, str) or not a or len(a) > 128
                        or not re.fullmatch(r'[A-Za-z0-9_./:=+-]+', a) for a in argv)):
             raise ValueError('bad shell argv')
-        result = self.runner([self.executable, '-s', serial, 'shell', *argv], capture_output=True,
+        executable = self._require_executable()
+        result = self.runner([executable, '-s', serial, 'shell', *argv], capture_output=True,
                              text=True, encoding='utf-8', errors='replace', timeout=timeout,
                              creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         if result.returncode or len(result.stdout) > max_bytes:
@@ -291,7 +301,8 @@ class AndroidAdapter:
             serial = next((k for k, v in self._handles.items() if v == handle), None)
             if serial is None:
                 raise ValueError('Unknown device')
-            result = self.runner([self.executable, '-s', serial, 'install', '-r', str(apk_path)], capture_output=True, text=True,
+            executable = self._require_executable()
+            result = self.runner([executable, '-s', serial, 'install', '-r', str(apk_path)], capture_output=True, text=True,
                                  encoding='utf-8', errors='replace', timeout=120, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
             output = (result.stdout or '') + (result.stderr or '')
             if 'Success' in output:

@@ -58,9 +58,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-12 18:02` **Every ADB call fails cleanly when adb is missing:** `AndroidAdapter` asks `_require_executable()` first, so `screencap`, `pull_file`, `push_file`, `shell`, `install_companion` and `forward_companion` raise `ADB operation unavailable` instead of handing `None` to the runner; the install endpoint already turns that into `DEVICE_UNAVAILABLE`. [Adapter](src/adapters/android.py) · [Test](tests/unit/test_android_no_adb.py)
 - `2026-12-12 17:22` **Every change gets a “What's new” entry, and a pre-commit hook enforces it:** `AGENTS.md` now says the rule covers tests, CI, documentation, translations and rules files, and `scripts/git-hooks/pre-commit` runs `python -m dev.check_whats_new --staged`, so a local commit without an entry is blocked. `dev/check_docs.py` skips local preview folders, and the README film poster is the new design. [Hook](scripts/git-hooks/pre-commit)
 - `2026-12-12 17:05` **The command model can answer install and debugging questions, and test what a device can do:** the new skill `help.tutorial` maps a question to one of 20 topic ids and the PC reads the answer from the tutorials, `TROUBLESHOOTING.md` and `INSTALL_FACTS.json`, validated before it is shown; `capability_probe` joins the voice catalog, so "teste ce que la TV sait faire" works, also without a model. [Help](src/runtime/tutorial_help.py) · [Tests](tests/runtime/test_help_tutorial.py) · [Training](docs/AI_TRAINING.md)
-- `2026-12-12 17:00` **Voice mute from another process is always seen:** `VoicePlayer._reload` now stamps the settings file with a SHA-256 of its bytes, not its `st_mtime_ns`. Windows moves a file time in steps of about 16 ms, so two writes in one step shared one stamp and a mute stayed unread until the next save; a `test_voice` case now forces an unchanged timestamp to keep that path covered. [Voice](src/voice.py)
 
 <!-- whatsnew:end -->
 
