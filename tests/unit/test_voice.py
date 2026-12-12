@@ -2,6 +2,7 @@
 import array
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -199,6 +200,18 @@ class VoiceTests(unittest.TestCase):
         stored = voice.load_config(self.path)
         stored['enabled'] = False
         voice.save_config(stored, self.path)
+        self.assertFalse(self.voice.speak('Ne doit pas sortir.'))
+        self.assertEqual(self.player.played, [])
+        self.assertFalse(self.voice.status()['enabled'])
+
+    def test_a_mute_is_seen_even_when_the_file_keeps_its_timestamp(self):
+        """Windows moves a file time in steps of ~16 ms: two writes in one step share the same stamp."""
+        self.voice.set_settings({'enabled': True, 'auto': False})
+        stamp = self.path.stat().st_mtime_ns
+        stored = voice.load_config(self.path)
+        stored['enabled'] = False
+        voice.save_config(stored, self.path)
+        os.utime(self.path, ns=(stamp, stamp))          # the file reads as untouched
         self.assertFalse(self.voice.speak('Ne doit pas sortir.'))
         self.assertEqual(self.player.played, [])
         self.assertFalse(self.voice.status()['enabled'])

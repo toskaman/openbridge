@@ -12,6 +12,7 @@ through the Windows standard library (`winsound`) or the usual local command on 
 from __future__ import annotations
 
 import array
+import hashlib
 import io
 import json
 import os
@@ -346,8 +347,13 @@ class VoicePlayer:
 
     # ---- speaking ----
     def _mtime(self):
+        """Stamp of the settings file: a digest of its bytes, not its timestamp.
+
+        Windows moves a file time in steps of about 16 ms, so two writes in the same step share one mtime and a
+        mute could stay unseen until the next write. The file is a hundred bytes; its bytes are the truth.
+        """
         try:
-            return self.config_path.stat().st_mtime_ns
+            return hashlib.sha256(self.config_path.read_bytes()).digest()
         except OSError:
             return None
 
