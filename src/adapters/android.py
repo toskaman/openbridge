@@ -66,6 +66,8 @@ class AndroidAdapter:
         self._reattempted = {}
 
     def _run(self, args, max_bytes=131072):
+        if not self.executable:                      # no adb on this machine: same error as a failed call
+            raise ValueError('ADB operation unavailable')
         result = self.runner([self.executable, *args], capture_output=True, text=True,
                              encoding='utf-8', errors='replace', timeout=8,
                              creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
