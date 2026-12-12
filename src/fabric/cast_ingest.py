@@ -10,8 +10,10 @@ from src.fabric.contracts import Capability, Link
 
 CAST_PORT = 8009
 MAX_PORT = 65535
-EVIDENCE = ('CASTV2 over TLS 8009: play/pause/stop/next/previous and volume/mute, read back after '
-            'each write, exact Undo; designed and unit-tested, no real device run yet')
+EVIDENCE = ('CASTV2 over TLS 8009: play/pause/stop/next/previous, load one media URL and '
+            'volume/mute, read back after each write, exact Undo; verified against a wire-level '
+            'CASTV2 emulator over TLS on loopback (independent codec) and through the primitives '
+            'stack, no real device run yet')
 
 
 def _ipv4(address):

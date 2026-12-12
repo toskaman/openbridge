@@ -116,6 +116,20 @@ class CastTests(unittest.TestCase):
         cast.command('next')
         self.assertEqual(self.emu.state['title'], 'Song two')
 
+    def test_load_opens_a_url_and_reads_back_its_title(self):
+        cast = self.make(playlist=())
+        r = cast.command('load', 'https://cdn.example.net/clips/breaking-news.mp4')
+        self.assertEqual((r['command'], r['verified'], r['reversible']), ('load', None, False))
+        facts = {f['name']: f['value'] for f in cast.facts()}
+        self.assertEqual((facts['title'], facts['player_state']), ('breaking-news', 'PLAYING'))
+        self.assertIn(('command', 'load', 'https://cdn.example.net/clips/breaking-news.mp4'), self.emu.history)
+
+    def test_load_refuses_bad_urls(self):
+        cast = self.make()
+        for bad in ('file:///etc/passwd', 'ftp://x/y.mp3', '', None):
+            with self.subTest(url=bad), self.assertRaises(CastBlocked):
+                cast.command('load', bad)
+
     def test_nothing_playing_refuses_media_commands(self):
         cast = self.make(playlist=())
         with self.assertRaises(CastError):
