@@ -186,6 +186,18 @@ class DlnaWireTests(unittest.TestCase):
         with self.assertRaises(DlnaError):
             dlna.facts()
 
+    def test_doctype_bearing_soap_is_faulted_not_parsed(self):
+        import urllib.error
+        body = (b'<?xml version="1.0"?><!DOCTYPE x [<!ENTITY e "boom">]>'
+                b'<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>'
+                b'<u:GetTransportInfo xmlns:u="urn:schemas-upnp-org:service:AVTransport:1">'
+                b'<InstanceID>&e;</InstanceID></u:GetTransportInfo></s:Body></s:Envelope>')
+        req = urllib.request.Request(self.emu.av_control, data=body, method='POST',
+                                     headers={'Content-Type': 'text/xml'})
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            urllib.request.urlopen(req, timeout=3)
+        self.assertEqual(caught.exception.code, 500)
+
     def test_bad_load_urls_are_refused_before_any_soap_is_sent(self):
         before = len(self.emu.history)
         for bad in ('file:///etc/passwd', 'ftp://x/y.mp3', 'https://user:pw@x/y.mp3', '', None):
