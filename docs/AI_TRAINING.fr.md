@@ -119,14 +119,46 @@ revendiquer un travail qu’il n’a pas fait.
 | « qu’est-ce qui ne va pas avec la télé » | `/api/v2/diagnose`, `fabric_diagnosis`, `diagnostic_report` | aucun : constats fondés sur des preuves | `src/runtime/fabric_diagnosis.py`, `tests/unit/test_ai_device_matrix.py` |
 | « comment installer le Companion / activer ADB », « port déjà utilisé » | `help.tutorial` → `src/runtime/tutorial_help.py` : le modèle nomme un des 20 identifiants de sujet, le PC lit la réponse dans `docs/tutorials/01..07`, `docs/TROUBLESHOOTING.fr.md` et `INSTALL_FACTS.json` et la valide (section présente, même plan qu’en anglais, liens valides, versions de Python conformes aux faits). Sans modèle, une règle trouve le sujet | openbridge-intent (sujet seulement), ou règles | `tests/runtime/test_help_tutorial.py` |
 
+### Empreinte du corpus et fenêtre de jetons mesurée
+
+Chaque dossier de corpus construit porte `manifest.json` : SHA-256 et nombre de lignes par fichier, plus
+une empreinte globale calculée avec fins de ligne normalisées afin que Windows et Linux s’accordent.
+`python dev/ai_training/make_dataset_v5.py --check --out <dossier>` reconstruit le corpus dans un dossier
+temporaire et le compare fichier par fichier ; en cas d’écart ou de manifeste absent, il affiche `STALE`
+et sort avec le code 1. `--write-manifest` appose `manifest.json` quand le contenu du dossier est déjà
+conforme. Ce garde-fou répond à un cas réel : le premier `data_v5`, construit avant l’ajout de la famille
+`help.tutorial`, n’avait aucune ligne `help.tutorial` et passait pour un corpus frais.
+
+`train_lora.py` calcule désormais la fenêtre de jetons depuis le corpus chargé (plus long prompt plus sa
+réponse, arrondi au multiple de 64) au lieu de la longueur 3 072 annoncée dans le guide. Chiffres mesurés
+sur `data_v5b` avec le tokenizer `llama-3.2-3b-instruct` le 12 décembre 2026 :
+
+| Mesure (`data_v5b`, `llama-3.2-3b-instruct`, 12 déc. 2026) | Valeur |
+|---|---|
+| Lignes d’entraînement | 4 738 |
+| Ligne la plus longue (prompt + réponse) | 3 094 jetons |
+| Longueur p99 | 3 081 jetons |
+| Lignes au-delà de 3 072 jetons | 127 |
+| Lignes au-delà de 2 560 jetons | 4 738 / 4 738 (toutes les lignes ; l’ancien défaut 2 560 coupait donc chaque réponse) |
+| Fenêtre mesurée (arrondie à 64) | 3 136 jetons |
+
+`--max-len` fixe encore la fenêtre à la main si un plafond manuel est souhaité, et la garde `unsupervised`
+arrête le run avant le premier pas si une réponse est coupée.
+
 ### Évaluer v5 avant de remplacer le modèle officiel
 
 Lancez d’abord le v4 installé sur les deux nouveaux jeux : c’est la référence. Entraînez ensuite le
 candidat, exportez-le et évaluez-le sur les mêmes jeux. Ne remplacez `openbridge-intent:latest` que si le
 candidat dépasse v4 sur `v5_test` sans régresser sur `home_novel`, `chores_novel` ni `novel`.
 
+Construisez le corpus, puis contrôlez le dossier face au constructeur avant de faire confiance à un
+score : le contrôle reconstruit le corpus dans un dossier temporaire, affiche `STALE` avec chaque fichier
+qui diffère ou manque, et sort avec le code 1. Un dossier périmé arrête le chemin ici, avant un
+entraînement ou un score.
+
 ```
 python dev/ai_training/make_dataset_v5.py --out E:/OpenBridgeAI/data_v5
+python dev/ai_training/make_dataset_v5.py --check --out E:/OpenBridgeAI/data_v5   # doit correspondre au constructeur
 python dev/ai_training/evaluate.py --backend ollama --model openbridge-intent --data E:/OpenBridgeAI/data_v5 --split v5_test --out E:/OpenBridgeAI/runs/v4_v5_test.json
 python dev/ai_training/evaluate.py --backend ollama --model openbridge-intent --data E:/OpenBridgeAI/data_v5 --split v5_novel --out E:/OpenBridgeAI/runs/v4_v5_novel.json
 python dev/ai_training/train_lora.py --base <llama-3.2-3b-instruct> --data E:/OpenBridgeAI/data_v5 \

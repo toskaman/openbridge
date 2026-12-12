@@ -124,6 +124,20 @@ def _has(words, folded):
     return any((' ' + fold(w) + ' ') in hay for w in words)
 
 
+def normalise_topic(topic):
+    """A known topic id, or None. Accepts the id the model wrote with spaces or dashes ('adb enable').
+
+    Only the separator changes: 'adb enable' becomes 'adb_enable'. A name that is still not an id stays
+    unknown, so the caller's deterministic match decides, never a guess at another topic."""
+    if not isinstance(topic, str):
+        return None
+    if topic in TOPICS:
+        return topic
+    key = re.sub(r'[\s\-]+', '_', topic.strip().lower())
+    key = re.sub(r'[^a-z0-9_]+', '', key).strip('_')
+    return key if key in TOPICS else None
+
+
 def is_help_question(text):
     raw = (text or '').strip()
     return raw.endswith('?') or _has(QUESTION_MARKERS, fold(raw))

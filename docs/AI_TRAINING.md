@@ -116,14 +116,45 @@ training it on those requests would teach it to refuse a supported feature or to
 | "what is wrong with the TV" | `/api/v2/diagnose`, `fabric_diagnosis`, `diagnostic_report` | none: evidence-based findings | `src/runtime/fabric_diagnosis.py`, `tests/unit/test_ai_device_matrix.py` |
 | "how do I install the Companion / enable ADB", "port already in use" | `help.tutorial` → `src/runtime/tutorial_help.py`: the model names one of 20 topic ids, the PC reads the answer from `docs/tutorials/01..07`, `docs/TROUBLESHOOTING.md` and `INSTALL_FACTS.json` and validates it (section present, French layout matches, links resolve, Python versions match the facts). Without a model, a rule matches the topic | openbridge-intent (topic only), or rules | `tests/runtime/test_help_tutorial.py` |
 
+### Corpus fingerprint and measured token window
+
+Every built corpus folder carries `manifest.json`: per-file SHA-256 and line count, plus an overall
+fingerprint computed with normalized line endings so Windows and Linux agree.
+`python dev/ai_training/make_dataset_v5.py --check --out <folder>` rebuilds the corpus into a temporary
+folder and compares it file by file; on any mismatch or missing manifest it prints `STALE` and exits
+with code 1. `--write-manifest` stamps `manifest.json` onto a folder whose files already match. This
+exists because of a real incident: the first `data_v5`, built before the `help.tutorial` family was
+added, contained no `help.tutorial` lines yet passed for a fresh corpus.
+
+`train_lora.py` now computes its token window from the loaded corpus (longest prompt plus its answer,
+rounded up to a multiple of 64) instead of relying on the 3 072 length stated in the guide. Measured on
+`data_v5b` with the `llama-3.2-3b-instruct` tokenizer on 12 December 2026:
+
+| Metric (`data_v5b`, `llama-3.2-3b-instruct`, 12 Dec 2026) | Value |
+|---|---|
+| Training rows | 4 738 |
+| Longest row (prompt + answer) | 3 094 tokens |
+| p99 length | 3 081 tokens |
+| Rows beyond 3 072 tokens | 127 |
+| Rows beyond 2 560 tokens | 4 738 / 4 738 (all rows; the old 2 560 default cut every answer) |
+| Measured window (rounded up to 64) | 3 136 tokens |
+
+`--max-len` still sets the window manually when a fixed ceiling is wanted, and the `unsupervised` guard
+stops the run before step 1 if any answer is truncated.
+
 ### Evaluate v5 before replacing the official model
 
 Run the installed v4 on the two new splits first: that is the baseline. Then train, export and evaluate
 the candidate on the same splits. Replace `openbridge-intent:latest` only when the candidate beats v4 on
 `v5_test` and does not regress `home_novel`, `chores_novel` or `novel`.
 
+Build the corpus, then check the folder against the builder before you trust any score: the check
+rebuilds the corpus in a temporary folder, prints `STALE` with every file that differs or is missing,
+and exits with code 1. A stale folder stops the path here, before a training run or a score.
+
 ```
 python dev/ai_training/make_dataset_v5.py --out E:/OpenBridgeAI/data_v5
+python dev/ai_training/make_dataset_v5.py --check --out E:/OpenBridgeAI/data_v5   # must match the builder
 python dev/ai_training/evaluate.py --backend ollama --model openbridge-intent --data E:/OpenBridgeAI/data_v5 --split v5_test --out E:/OpenBridgeAI/runs/v4_v5_test.json
 python dev/ai_training/evaluate.py --backend ollama --model openbridge-intent --data E:/OpenBridgeAI/data_v5 --split v5_novel --out E:/OpenBridgeAI/runs/v4_v5_novel.json
 python dev/ai_training/train_lora.py --base <llama-3.2-3b-instruct> --data E:/OpenBridgeAI/data_v5 \
