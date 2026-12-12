@@ -76,7 +76,7 @@ La version française fait foi. Le contrat est régi par le droit français et p
 | Activité concernée | **LE PC PRO**, activité économique exploitée sous contrat d'appui au projet d'entreprise (CAPE) au sein de CoopConnexion |
 | Produit | **OpenBridge** |
 | Contact RGPD / DPO | contact@coopconnexion.fr — DPO CoopConnexion, 18 rue Victor Picard, 62300 Lens |
-| Preuves de compatibilité | 56 entrées, 46 matériel réel, 7 VM, 3 émulateurs |
+| Preuves de compatibilité | 58 entrées, 48 matériel réel, 7 VM, 3 émulateurs |
 | Langue | Français ; une version anglaise signée devra avoir sa propre clause de langue |
 | Droit et juridiction | Droit français ; tribunal de commerce d'Arras, sous réserve des règles impératives |
 
@@ -242,7 +242,7 @@ Cette table recense les corrections de forme et les points à renvoyer au jurist
 - `../../RISK_REGISTER.fr.md` — registre des risques.
 - `../../THREAT_MODEL.fr.md` — frontières de confiance.
 - `../../../docs/SUPPORT.fr.md` — politique de support.
-- `docs/DEVICE_EVIDENCE.json` — registre public des preuves : 56 entrées, 46 matériel réel, 7 VM, 3 émulateurs.
+- `docs/DEVICE_EVIDENCE.json` — registre public des preuves : 58 entrées, 48 matériel réel, 7 VM, 3 émulateurs.
 
 **Rappel.** La société LPC PRO (SIREN 991 455 791) est une entité distincte. Ne pas la confondre avec CoopConnexion, ne pas l'utiliser comme cocontractante et ne pas la citer comme référence de TVA.
 

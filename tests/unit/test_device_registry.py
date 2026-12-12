@@ -29,7 +29,7 @@ class RegistryGate(unittest.TestCase):
 
     def test_summary_counts_only_verified_runs(self):
         counts = summary(self.records)
-        self.assertEqual(counts, {'total': 56, 'real': 46, 'vm': 7, 'emulators': 3})
+        self.assertEqual(counts, {'total': 58, 'real': 48, 'vm': 7, 'emulators': 3})
         self.assertEqual(counts['total'], sum(1 for r in self.records if r['status'] == 'VERIFIED'))
         extra = dict(self.records[0])
         extra.update({'status': 'UNVERIFIED', 'environment': 'PROTOCOL_SIMULATOR'})

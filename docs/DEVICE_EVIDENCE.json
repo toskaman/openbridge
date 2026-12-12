@@ -1107,7 +1107,7 @@
   "independent_oracle": "PC-side drain log: 3 reported receipts with transcripts plus signed report_command round-trips verified by HMAC; sleep timeouts logged as WinError 10060; self-reported drain log, no second-channel oracle",
   "integration": "NATIVE_COMPANION",
   "limitations": [
-   "STT misheard \u201cmets\u201d as \u201cmas\u201d/\u201cmais\u201d and \u201ct\u00e9l\u00e9\u201d as \u201ctell\u00e9e\u201d (local model, watch mic); row-1 Heard quote hits the 60-char cut, tail unknown; clarification outcomes only, no wrong-skill action",
+   "STT misheard “mets” as “mas”/“mais” and “télé” as “tellée” (local model, watch mic); row-1 Heard quote hits the 60-char cut, tail unknown; clarification outcomes only, no wrong-skill action",
    "no watch screenshots (no watch adb); on-watch captions delivered but not visually confirmed",
    "watch slept near the end of the 6-minute window; tail polls timed out with WinError 10060 (unique error persisted, count 3 from live stderr; known relay-sleeps limitation)",
    "run vehicle .xbuild/v_watch_voice.py is uncommitted session tooling",
@@ -1140,7 +1140,7 @@
   "evidence": [
    "docs/evidence/s5-tv-panel-01nov-manual.md"
   ],
-  "independent_oracle": "Tuya read-back: vacuum_status standby -> goto_charge, battery 83 pct \u2014 return-to-dock behavior proven by oracle, not by video",
+  "independent_oracle": "Tuya read-back: vacuum_status standby -> goto_charge, battery 83 pct — return-to-dock behavior proven by oracle, not by video",
   "integration": "NATIVE_COMPANION",
   "limitations": [
    "no video of physical vacuum motion; motion behavior oracle-proven only",
@@ -1149,7 +1149,7 @@
   ],
   "operations": [
    "31-Oct Glimmer-validated panel set reused verbatim (fresh proposal blocked: Glimmer OOM, Llama PATCH_REJECTED); only the target pointer re-resolved",
-   "attempt 1: owner manual START tap, tx-8abdd1eb, VERIFIED (oracle standby, 95->86 pct); owner manual DOCK tap BLOCKED by device 'lease stale' (60 s WIFI lease expired after ~3.5 min gap) \u2014 adverse preserved",
+   "attempt 1: owner manual START tap, tx-8abdd1eb, VERIFIED (oracle standby, 95->86 pct); owner manual DOCK tap BLOCKED by device 'lease stale' (60 s WIFI lease expired after ~3.5 min gap) — adverse preserved",
    "attempt 2: owner manual DOCK press (TV remote key), tx-63ee07451c4099ce, VERIFIED with 'Dock vacuum: done, verified' on the panel screenshot",
    "controls revoked (0 grants), invoke-after-revoke denied, relay_revoke VERIFIED"
   ],
@@ -1176,13 +1176,13 @@
   "independent_oracle": "dumpsys power (mWakefulness) + dumpsys activity (mFocusedApp) read back over ADB, plus owner eyes on the screen",
   "integration": "NATIVE_COMPANION",
   "limitations": [
-   "this TV drops Wi-Fi ADB in sleep (offline, reconnect refused) \u2014 tv_wake cannot remote power-on; the remote wakes",
+   "this TV drops Wi-Fi ADB in sleep (offline, reconnect refused) — tv_wake cannot remote power-on; the remote wakes",
    "tv_sleep receipt stays UNVERIFIED on this set (effect owner-confirmed, oracle unreadable)",
    "TV idled back to sleep between run and owner check (fast sleep timeout); disable it when filming",
    "n=1 session"
   ],
   "operations": [
-   "tv_sleep: SLEEP keyevent sent from PC; owner confirmed the screen went dark (receipt EXECUTED_UNVERIFIED \u2014 Wi-Fi ADB dropped before read-back)",
+   "tv_sleep: SLEEP keyevent sent from PC; owner confirmed the screen went dark (receipt EXECUTED_UNVERIFIED — Wi-Fi ADB dropped before read-back)",
    "owner woke the TV with the remote; ADB link returned by itself",
    "tv_wake: EXECUTED verified=True (mWakefulness=Awake read back)",
    "companion_foreground: EXECUTED verified=True (mFocusedApp names fr.openbridge.companion); Companion visible on screen, owner-confirmed"
@@ -1808,5 +1808,68 @@
   "status": "VERIFIED",
   "test_id": "shelly-htg3-wifi-http-11dec",
   "test_utc": "2026-12-11T14:02:46Z"
+ },
+ {
+  "commit_sha": "0b49016798fc1c3b007ecd9e30d7880a6b0064e6",
+  "device_alias": "Kalea Informatique USB DATA3.2 GEN2 HUB 7 Data Ports (VIA Labs VL822)",
+  "environment": "REAL_HARDWARE",
+  "evidence": [
+   "docs/evidence/kalea-hub-12dec.md",
+   "docs/partners/KALEA.md"
+  ],
+  "independent_oracle": "Win32 IOCTL_USB_GET_NODE_CONNECTION_INFORMATION_EX_V2 on USB root hub (Port 4 flags 0x3 operating_ss=True, Port 8 flags 0xa) + hub descriptors (wHubCharacteristics 0x00E9/0x0009, individual_ppps=True, Self-Powered) + pnputil 4-node VL822 enumeration (2109:0822 SS 5G + 2109:2822 HS 480M, Present=True) + live CROWPANEL-43 v5 sealed responses (sys.ping p50=31.28 ms, panel.set_devices 6 devices in 93.6 ms, exec.run refused) + AirGradient ONE COM15 telemetry (501 B, 15 lines, CO2/PM) + Windows Event Log audit (0 errors, 0 warnings, 0 unexpected resets)",
+  "integration": "HOST_APP_ADAPTER",
+  "limitations": [
+   "Day 1 verification only (2026-12-12, 1 UTC day); >= 2 distinct UTC days required for Verified by OpenBridge badge",
+   "Host root port negotiated SS 5G (flags 0x3); USB 3.2 Gen 2 10 Gbps storage throughput not yet measured through hub",
+   "Bare-metal Linux (uhubctl), macOS, and upstream VBUS anti-back-powering multimeter check remain planned"
+  ],
+  "operations": [
+   "4-node VIA Labs VL822 cascade enumerated on SuperSpeed root port 4 (2109:0822 SS 5G + 2109:2822 HS 480M, wHubCharacteristics 0x00E9/0x0009 individual_ppps=True Self-Powered)",
+   "Simultaneous AirGradient ONE I-9PSL (303A:1001, COM15, 500 mA, f8:5b:1b:xx:xx:xx) live telemetry capture (501 B, 15 lines, CO2 + PM1/PM2.5/PM10, 0 read errors)",
+   "Simultaneous Elecrow CrowPanel Advance 4.3 (1A86:7522, COM18, 98 mA) OpenBridge v5 sealed session (sys.ping p50=31.28 ms, p95=44.69 ms, exec.run refused)",
+   "Inter-device routing panel.set_devices pushed 6 correlated bench devices over v5 sealed in 93.6 ms with 100% COM15/COM18 retention and 0 Windows Event Log errors"
+  ],
+  "os_version": "Windows 10 x64 build 19045 (Python 3.14.4)",
+  "permissions": [
+   "owner Windows test bench",
+   "non-destructive serial open",
+   "read-only IOCTL/Event Log inspection"
+  ],
+  "platform": "Windows 10 x64 (build 19045, AMD USB 3.10 eXtensible 1.10) + OpenBridge v5 sealed",
+  "public_device_id": "kalea-vl822-hub-01",
+  "status": "VERIFIED",
+  "test_id": "kalea-vl822-hub-win10-12dec",
+  "test_utc": "2026-12-12T14:59:34Z",
+  "validity": "CURRENT"
+ },
+ {
+  "commit_sha": "0b49016798fc1c3b007ecd9e30d7880a6b0064e6",
+  "device_alias": "Kalea Informatique USB DATA3.2 GEN2 HUB 7 Data Ports (VIA Labs VL822)",
+  "environment": "REAL_HARDWARE",
+  "evidence": [
+   "docs/evidence/kalea-hub-12dec.md",
+   "docs/partners/KALEA.md"
+  ],
+  "independent_oracle": "Windows usbipd attach/detach rc=0 for Kalea downstream bus IDs 5-2 and 5-3 + WSL2 lsusb verified 303a:1001 (AirGradient ONE) and 1a86:7522 (CrowPanel-43) under vhci_hcd + WSL2 dmesg verified 0 USB errors + pnputil clean return to Windows host",
+  "integration": "HOST_APP_ADAPTER",
+  "limitations": [
+   "Day 1 verification only (2026-12-12, 1 UTC day); >= 2 distinct UTC days required for Verified by OpenBridge badge",
+   "WSL2 usbipd passes through downstream leaf devices only; native bare-metal Linux xHCI (lsusb -t VL822 controller + uhubctl PPPS) remains planned"
+  ],
+  "operations": [
+   "WSL2 usbipd attach/detach of Kalea hub downstream AirGradient ONE (303A:1001, busid 5-2) verified in lsusb with 0 dmesg USB errors",
+   "WSL2 usbipd attach/detach of Kalea hub downstream CrowPanel-43 (1A86:7522, busid 5-3) verified in lsusb with 0 dmesg USB errors"
+  ],
+  "os_version": "Linux WSL2 6.18.58.1-microsoft-standard-WSL2 x86_64 over Windows 10 x64",
+  "permissions": [
+   "owner Windows host + WSL2 usbipd attach/detach"
+  ],
+  "platform": "Linux WSL2 (kernel 6.18.58.1-microsoft-standard-WSL2) via Windows usbipd vhci_hcd",
+  "public_device_id": "kalea-vl822-hub-01",
+  "status": "VERIFIED",
+  "test_id": "kalea-vl822-hub-wsl2-usbipd-12dec",
+  "test_utc": "2026-12-12T15:05:00Z",
+  "validity": "CURRENT"
  }
 ]

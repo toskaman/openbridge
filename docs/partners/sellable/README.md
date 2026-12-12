@@ -102,7 +102,7 @@ Pour les formules **Partenaire** et **OEM**, le matériel est fourni à titre gr
 
 ## 7. Preuves, sécurité et transparence
 
-OpenBridge applique un principe simple : **une capacité n'est annoncée comme vérifiée que si elle a été exécutée sur le matériel réel**. Le registre public distingue les exécutions sur matériel réel, les machines virtuelles et les émulateurs. À la date du dossier, le registre compte **56 entrées vérifiées : 46 sur matériel réel, 7 en machine virtuelle et 3 sur émulateur officiel**.
+OpenBridge applique un principe simple : **une capacité n'est annoncée comme vérifiée que si elle a été exécutée sur le matériel réel**. Le registre public distingue les exécutions sur matériel réel, les machines virtuelles et les émulateurs. À la date du dossier, le registre compte **58 entrées vérifiées : 48 sur matériel réel, 7 en machine virtuelle et 3 sur émulateur officiel**.
 
 Les points suivants sont explicitement reconnus dans [`SECURITY.md`](SECURITY.md) et ne doivent pas être présentés comme acquis :
 

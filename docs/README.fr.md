@@ -57,10 +57,10 @@ Ces pages sont soit générées, soit des archives ou des preuves de provenance.
 | Sujet | Page |
 |---|---|
 | Matrice matérielle générée | [HARDWARE_TEST_MATRIX.md](HARDWARE_TEST_MATRIX.md) — générée par `python -m dev.device_registry --render` ; ne pas modifier à la main. |
-| Dossiers techniques profonds | [hub ENGO](partners/engo/README.md), [dossier Elecrow](partners/elecrow/), [retours SSK](partners/ssk/), [rapports ChinaPC](partners/chinapc/) (anglais) |
+| Dossiers techniques profonds | [hub ENGO](partners/engo/README.md), [dossier Elecrow](partners/elecrow/), [retours SSK](partners/ssk/), [rapports ChinaPC](partners/chinapc/), [retour technique Kalea](partners/kalea/TECHNICAL_FEEDBACK.md) (anglais) |
 | API et schémas | [OpenAPI](api/openapi.json), [contrats](contracts/) (anglais) |
 | Forge et contrats | [publication vérifiée](forge/VERIFIED_PUBLICATION.md), [architecture Forge](forge/CAPABILITY_FORGE_ARCHITECTURE.md), [contrats](contracts/) (anglais) |
-| Preuves et benchmarks | [registre de preuves](evidence/EVIDENCE_LEDGER.md), [statut des benchmarks](benchmark/STATUS.md), [matrice générée](HARDWARE_TEST_MATRIX.md) |
+| Preuves et benchmarks | [registre de preuves](evidence/EVIDENCE_LEDGER.md), [preuve hub Kalea (12 déc.)](evidence/kalea-hub-12dec.md), [statut des benchmarks](benchmark/STATUS.md), [matrice générée](HARDWARE_TEST_MATRIX.md) |
 | Archives et audits | [archives](archive/), [audits](audits/), [jury](jury/), [release](release/) |
 
 ## Historique (hackathon Meta AI, octobre–novembre 2026)

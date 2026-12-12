@@ -303,7 +303,7 @@
    "url": "https://www.kalea-informatique.com/",
    "products": [
     {
-     "name": "7-port USB hub with an on/off button per port (model to be confirmed)",
+     "name": "Kalea Informatique USB DATA3.2 GEN2 HUB 7 Data Ports (HUB USB 3.2 10G x7 on-off, VIA Labs VL822)",
      "url": null
     }
    ],
@@ -314,7 +314,26 @@
     "site/index.html",
     "site/compatibility.html"
    ],
-   "deliverables": []
+   "deliverables": [
+    {
+     "id": "kalea-hub-technical-feedback",
+     "what": "Engineering & product technical feedback for Kalea Informatique USB DATA3.2 GEN2 HUB 7 Data Ports (VIA Labs VL822, verified strengths + 6 prioritized P0-P2 optimization axes)",
+     "file": "docs/partners/kalea/TECHNICAL_FEEDBACK.md",
+     "status": "delivered"
+    },
+    {
+     "id": "kalea-hub-real-hardware-evidence",
+     "what": "Day 1 real-hardware validation report for Kalea Informatique USB DATA3.2 GEN2 HUB 7 Data Ports (Windows 10 VL822 cascade, EX_V2, live AirGradient ONE + CrowPanel-43 v5 sealed, panel.set_devices, Event Log, WSL2 usbipd)",
+     "file": "docs/evidence/kalea-hub-12dec.md",
+     "status": "delivered"
+    },
+    {
+     "id": "kalea-hub-bench-suite",
+     "what": "Reproducible Windows hub benchmark and topology/IOCTL/serial validation suite for the Kalea Informatique VL822 7-port hub",
+     "file": "dev/kalea_hub_bench.py",
+     "status": "delivered"
+    }
+   ]
   }
  ]
 }

@@ -7,19 +7,34 @@
   <a href="https://www.kalea-informatique.com/"><img src="../assets/readme/partner-kalea.svg" width="100%" alt="Partenaire matériel officiel : Kalea Informatique, hub USB 7 ports avec un interrupteur par port pour le banc de test OpenBridge"></a>
 </p>
 
-**[Kalea Informatique](https://www.kalea-informatique.com/)** est une marque française qui conçoit, sélectionne et distribue des composants informatiques et électroniques depuis 2006 : cartes réseau, contrôleurs et boîtiers de stockage, interfaces USB et série, commutateurs KVM et câbles. Kalea Informatique envoie à OpenBridge un hub USB pour le banc de test.
+**[Kalea Informatique](https://www.kalea-informatique.com/)** est une marque française qui conçoit, sélectionne et distribue des composants informatiques et électroniques depuis 2006 : cartes réseau, contrôleurs et boîtiers de stockage, interfaces USB et série, commutateurs KVM et câbles. Kalea Informatique a fourni à OpenBridge un hub **USB DATA3.2 GEN2 HUB 7 Data Ports** (`HUB USB 3.2 10G x7 on-off`, chipset VIA Labs VL822) pour le banc de test matériel.
 
 | Matériel | Rôle dans OpenBridge |
 |---|---|
-| **Hub USB 7 ports avec un interrupteur par port** (modèle à confirmer) | Garde les appareils USB du banc (cartes ESP32, clé Zigbee, téléphones Android via ADB) branchés en même temps, et permet d’éteindre puis de redémarrer chacun individuellement, sans débrancher les autres. |
+| **USB DATA3.2 GEN2 HUB 7 Data Ports** (`HUB USB 3.2 10G x7 on-off`, chipset VIA Labs VL822, alimentation externe `12V 2A`) | Garde les appareils USB du banc (cartes ESP32, capteurs, écrans HMI, clés Zigbee, téléphones Android via ADB) branchés en même temps, et permet d’éteindre puis de redémarrer chaque port individuellement, sans débrancher les autres. |
 
 ## Statut
 
 | Étape | Statut |
 |---|---|
 | Partenariat confirmé par Kalea Informatique | Terminé, 4 déc. 2026 |
-| Hub reçu | Prévu / en attente de livraison du matériel |
-| Utilisé sur le banc de test | Prévu, après livraison |
+| Hub reçu et testé sur banc (Jour 1) | Terminé, 12 déc. 2026 (Windows 10 hôte réel + passthrough aval WSL2 `usbipd`) |
+| Badge `Verified by OpenBridge` (Jour 2 UTC) | Planifié (Jour 2 UTC distinct ; tests Linux bare-metal, macOS et stockage `10 Gbps` également planifiés) |
+
+## Résultats clés du banc — Jour 1 (12 déc. 2026)
+
+En clair, le hub a fonctionné de manière fiable dès sa mise en service sur notre vrai banc Windows 10 (`AMD USB 3.10 eXtensible 1.10`) et a relayé proprement les périphériques aval vers Linux WSL2 :
+
+- **Cascade VL822 7 ports entièrement active :** les 4 nœuds internes VIA Labs VL822 (`PID_0822` USB 3.x à `SS 5G` et `PID_2822` USB 2.0 à `HS 480M`) ont énuméré en mode auto-alimenté avec commutation d’alimentation individuelle par port (`PPPS`) et protection surintensité individuelle (`wHubCharacteristics` `0x00E9` / `0x0009`).
+- **Deux appareils réels actifs simultanément :** un capteur de qualité d’air **AirGradient ONE I-9PSL** (`COM15`, `500 mA` déclarés) a transmis `501 B` / `15` lignes de télémétrie réelle (`CO2`, `PM 1.0`/`2.5`/`10`) en parallèle d’un écran **Elecrow CrowPanel Advance 4.3"** (`COM18`, `98 mA`) en transport chiffré **OpenBridge `v5 sealed`** (`sys.ping` `p50 = 31.28 ms`, `exec.run` bloqué) avec routage inter-appareils de 6 appareils réels (`panel.set_devices` en `93.6 ms`).
+- **Zéro erreur système et passthrough WSL2 propre :** rétention à `100 %` des ports COM (`COM15`, `COM18`), `0` erreur, avertissement ou reset inopiné dans le journal d’événements Windows, et attachement/détachement WSL2 `usbipd` sans erreur USB dans `dmesg`.
+- **Encore planifié (non revendiqué) :** Linux/Ubuntu bare-metal (`lsusb -t` et `uhubctl`), test macOS sur machine physique, débit stockage USB 3.2 Gen 2 `10 Gbps`, et Jour 2 UTC distinct requis pour le badge `Verified by OpenBridge`.
+
+**Rapports techniques et scripts reproductibles :**
+
+- [Retour d’ingénierie et pistes d’optimisation pour Kalea Informatique (EN)](kalea/TECHNICAL_FEEDBACK.md) (forces vérifiées + 6 axes d’amélioration priorisés)
+- [Rapport complet de preuves matérielles Jour 1 (EN)](../evidence/kalea-hub-12dec.md)
+- [Script reproductible de banc Windows](../../dev/kalea_hub_bench.py)
 
 ## Ce à quoi OpenBridge s’est engagé
 
