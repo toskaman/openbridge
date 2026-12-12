@@ -83,17 +83,20 @@ class Documentation(unittest.TestCase):
         self.assertNotIn("try-it-in-2-minutes-no-hardware-needed", known)
 
     def test_same_page_anchor_is_checked(self):
-        page = ROOT / "docs" / "_anchor_regression.md"
-        page.write_text("# Test\n\n[bad](#ancre-absente)\n", encoding="utf-8")
-        try:
-            with mock.patch("dev.check_docs.current_docs", return_value=[page]):
+        # A temporary root: the check must never leave a page behind in docs/.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            page = root / "docs" / "_anchor_regression.md"
+            page.parent.mkdir()
+            page.write_text("# Test\n\n[bad](#ancre-absente)\n", encoding="utf-8")
+            with mock.patch("dev.check_docs.ROOT", root), mock.patch(
+                "dev.check_docs.current_docs", return_value=[page]
+            ):
                 errors = check_links()
-            self.assertTrue(
-                any("broken anchor" in error and "_anchor_regression" in error for error in errors),
-                errors,
-            )
-        finally:
-            page.unlink()
+                self.assertTrue(
+                    any("broken anchor" in error and "_anchor_regression" in error for error in errors),
+                    errors,
+                )
 
     def test_root_readme_wrong_english_banner_with_html_title_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
