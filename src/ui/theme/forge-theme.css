@@ -13,6 +13,6 @@ nav a:first-child,nav a.active{color:var(--accent-dark)}
 table th,thead th{color:var(--muted)}
 .panel a,.notice a,main a{color:var(--accent-dark)}
 .mark,.dot,.orange{color:var(--accent-dark)}
-.brand::before{width:28px;height:28px;border:0;border-radius:8px;background:url(/brand.svg) center/28px no-repeat;box-shadow:0 6px 18px rgba(45,212,191,.28)}
+.brand::before{width:28px;height:28px;border:0;border-radius:0;background:url(/brand.svg) center/28px no-repeat;box-shadow:none}
 .status-dot{background:var(--green)}
 .intro:after{color:var(--panel-2)}

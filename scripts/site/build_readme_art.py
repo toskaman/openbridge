@@ -23,9 +23,9 @@ FONTS = ROOT / 'site' / 'fonts'
 
 THEMES = {
     'dark': dict(bg='#0d1117', surface='#151b23', border='#2a313c', text='#f0f3f6', muted='#9198a1',
-                 accent='#2dd4bf', accent_ink='#0d1117', soft='#1b2b2e'),
+                 accent='#2dd4bf', accent_ink='#0d1117', soft='#1b2b2e', mark='#5579E7'),
     'light': dict(bg='#ffffff', surface='#f6f8fa', border='#d1d9e0', text='#1f2328', muted='#59636e',
-                  accent='#0f766e', accent_ink='#ffffff', soft='#e6f4f2'),
+                  accent='#0f766e', accent_ink='#ffffff', soft='#e6f4f2', mark='#1F4DDA'),
 }
 
 FACES = {
@@ -55,8 +55,9 @@ def font_face(face, chars):
 
 
 class Svg:
-    def __init__(self, w, h, label, theme):
+    def __init__(self, w, h, label, theme, background=True):
         self.w, self.h, self.label, self.t = w, h, label, THEMES[theme]
+        self.background = background
         self.parts, self.used = [], {k: [] for k in FACES}
 
     def text(self, x, y, s, face='body', size=20, fill='text', anchor='start', spacing=0):
@@ -76,11 +77,12 @@ class Svg:
 
     def render(self):
         css = ''.join(font_face(f, ''.join(v)) for f, v in self.used.items() if v)
+        background = (f'<rect width="{self.w}" height="{self.h}" rx="16" fill="{self.t["bg"]}"/>'
+                      if self.background else '')
         return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.w} {self.h}" width="{self.w}" '
                 f'height="{self.h}" role="img" aria-label="{escape(self.label)}">'
                 f'<title>{escape(self.label)}</title><style>{css}</style>'
-                f'<rect width="{self.w}" height="{self.h}" rx="16" fill="{self.t["bg"]}"/>'
-                + ''.join(self.parts) + '</svg>\n')
+                + background + ''.join(self.parts) + '</svg>\n')
 
 
 def how_it_works(theme):
@@ -147,21 +149,21 @@ def partner_process(theme):
     return s.render()
 
 
-def logo_mark(color, size=64):
-    """Bridge mark: two device nodes joined by an arch and a deck."""
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="{size}" height="{size}">'
-            f'<path d="M11 50 Q32 -12 53 50" fill="none" stroke="{color}" stroke-width="6.5" stroke-linecap="round"/>'
-            f'<path d="M4 50 H60" stroke="{color}" stroke-width="6.5" stroke-linecap="round"/>'
-            f'<circle cx="32" cy="19" r="7" fill="{color}"/></svg>\n')
+MARK_SVG = ROOT / 'docs' / 'assets' / 'brand' / 'mark.svg'
+BRAND = '#1F4DDA'
+
+
+def logo_mark():
+    """The canonical brand mark, docs/assets/brand/mark.svg, unchanged."""
+    return MARK_SVG.read_text(encoding='utf-8').strip() + '\n'
 
 
 def logo_lockup(theme):
-    t = THEMES[theme]
-    s = Svg(420, 96, 'OpenBridge', theme)
-    s.parts.append(logo_mark(t['accent'], 64).replace('<svg ', '<svg x="16" y="14" ', 1))
+    s = Svg(420, 96, 'OpenBridge', theme, background=False)
+    mark = logo_mark().replace(BRAND, s.t['mark'])
+    s.parts.append(mark.replace('<svg ', '<svg x="16" y="14" ', 1))
     s.text(96, 64, 'OpenBridge', 'display', 46)
-    out = s.render()
-    return out.replace(f'<rect width="420" height="96" rx="16" fill="{t["bg"]}"/>', '')
+    return s.render()
 
 
 def main():
@@ -170,9 +172,9 @@ def main():
         for name, fn in [('how-it-works', how_it_works), ('numbers', numbers),
                          ('partner-process', partner_process), ('logo', logo_lockup)]:
             path = OUT / f'{name}-{theme}.svg'
-            path.write_text(fn(theme), encoding='utf-8')
+            path.write_text(fn(theme), encoding='utf-8', newline='\n')
             built.append(path)
-    (OUT / 'logo-mark.svg').write_text(logo_mark('#2dd4bf'), encoding='utf-8')
+    (OUT / 'logo-mark.svg').write_text(logo_mark(), encoding='utf-8', newline='\n')
     built.append(OUT / 'logo-mark.svg')
     for p in built:
         print(f'{p.relative_to(ROOT)}  {p.stat().st_size // 1024} KB')

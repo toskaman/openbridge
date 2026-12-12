@@ -40,7 +40,6 @@ h3{font-size:var(--ob-h3)}
 [data-theme="light"] body.ui-v2{background:var(--body-glow),var(--v2-bg)}
 [data-theme="light"] .sidebar{border-right-color:var(--line)}
 [data-theme="light"] .sidebar.open{background:var(--surface)}
-[data-theme="light"] .brand-mark{box-shadow:0 6px 18px rgba(13,118,110,.18)}
 [data-theme="light"] .ask-hero{background:radial-gradient(520px 320px at 88% 42%,rgba(109,63,212,.08),transparent 70%),radial-gradient(600px 260px at 0% 0%,rgba(13,118,110,.08),transparent 70%),var(--surface);border:1px solid var(--line);box-shadow:0 18px 40px rgba(23,34,42,.07)}
 [data-theme="light"] .lang-btn.active{background:var(--surface-3);color:var(--text)}
 [data-theme="light"] button.primary,[data-theme="light"] button:not([class]),[data-theme="light"] a.button.primary,[data-theme="light"] body.ui-v2 button.primary{background:linear-gradient(135deg,#2dd4bf,#14b8a6);color:#04121a}

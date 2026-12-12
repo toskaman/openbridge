@@ -17,7 +17,7 @@ def main():
     for path,content in builds():
         if a.check:
             if path.read_text(encoding='utf-8')!=content:raise SystemExit('Theme build differs: '+str(path.relative_to(ROOT)))
-        else:path.write_text(content,encoding='utf-8')
+        else:path.write_text(content,encoding='utf-8',newline='\n')
     print('Web theme sources match compiled assets.' if a.check else 'Compiled both web themes.')
 
 if __name__=='__main__':main()

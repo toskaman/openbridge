@@ -1,32 +1,35 @@
-"""Procedural launcher icon for the OpenBridge Companion: the VoiceOrb sphere.
+"""Launcher icon and TV banner for the OpenBridge Companion: the OB monogram.
 
-Generates (deterministic, no network, no assets):
+Generates (deterministic, no network):
   companion/android/res/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png
   companion/android/res/mipmap-{...}/ic_launcher_round.png
   companion/android/res/drawable/ic_launcher_foreground.png   (432px, adaptive)
   companion/android/res/drawable/tv_banner.png               (320x180, leanback)
 plus mipmap-anydpi-v26/ic_launcher.xml + ic_launcher_round.xml (adaptive).
 
-Design: glowing cyan->violet sphere with three satellite dots on deep navy,
-matching the in-app VoiceOrb (CYAN/VIOLET) and the FLOWS glyph language.
+Design: the OB monogram from docs/assets/brand/mark.png, recoloured to #5579E7
+(4.8:1 on the #0B1020 background, 4.1:1 on the bottom of the navy gradient), on
+the same navy gradient as before. This file draws the launcher assets only: the
+in-app VoiceOrb keeps its sphere.
 """
-import math
-import random
 import sys
 from pathlib import Path
 
 try:
-    from PIL import Image, ImageDraw, ImageFont, ImageFilter
+    from PIL import Image, ImageDraw, ImageFont
 except ImportError:
     sys.exit('PIL required: pip install pillow')
 
-RES = Path('companion/android/res')
-NAVY_TOP = (11, 16, 32)
+ROOT = Path(__file__).resolve().parents[1]
+RES = ROOT / 'companion' / 'android' / 'res'
+MARK = ROOT / 'docs' / 'assets' / 'brand' / 'mark.png'
+NAVY_TOP = (11, 16, 32)          # #0B1020, the adaptive background colour
 NAVY_BOT = (24, 30, 58)
-CORE = (255, 255, 255)
+BRAND = (0x55, 0x79, 0xE7)       # #5579E7, the mark on dark surfaces
 CYAN = (34, 211, 238)
-VIOLET = (139, 92, 246)
 DENS = {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}
+ICON_MARK = 0.70                 # share of the icon width taken by the monogram
+ADAPTIVE_SAFE = 0.55             # the artwork stays inside the 66/108 safe zone
 
 
 def lerp(a, b, t):
@@ -43,51 +46,37 @@ def navy_bg(size):
     return img.convert('RGBA')
 
 
-def sphere_layer(size, diameter, glow=1.0):
-    """RGBA layer: glow halo + gradient sphere + 3 satellite dots. Centered."""
-    layer = Image.new('RGBA', (size, size), (0, 0, 0, 0))
-    px = layer.load()
-    c = size / 2
-    r = diameter / 2
-    for y in range(size):
-        for x in range(size):
-            d = math.hypot(x - c + 0.5, y - c + 0.5) / r
-            if d >= 2.2:
-                continue
-            if d <= 1.0:
-                # core -> cyan -> violet rim
-                col = lerp(CORE, CYAN, min(1.0, d * 1.6)) if d < 0.55 else lerp(CYAN, VIOLET, (d - 0.55) / 0.45)
-                a = 255
-            else:
-                t = (d - 1.0) / 1.2  # halo falloff
-                col = lerp(VIOLET, (20, 28, 60), t)
-                a = int(140 * (1 - t) ** 1.8 * glow)
-                if a <= 0:
-                    continue
-            px[x, y] = col + (a,)
-    rng = random.Random(0x0B1D)
-    dr = ImageDraw.Draw(layer)
-    dot_r = max(2.0, size * 0.012)
-    margin = dot_r + 2
-    for _ in range(3):
-        ang = rng.uniform(0, math.tau)
-        dist = r * rng.uniform(1.3, 1.55)
-        x = min(max(c + math.cos(ang) * dist, margin), size - margin)
-        y = min(max(c + math.sin(ang) * dist, margin), size - margin)
-        dr.ellipse([x - dot_r, y - dot_r, x + dot_r, y + dot_r], fill=CYAN + (230,))
-    return layer
+def mark_image(width):
+    """The monogram, cropped to its ink and tinted for dark backgrounds."""
+    source = Image.open(MARK).convert('RGBA')
+    alpha = source.getchannel('A')
+    art = Image.new('RGBA', source.size, BRAND + (0,))
+    art.putalpha(alpha)
+    art = art.crop(alpha.getbbox())
+    height = max(1, round(width * art.height / art.width))
+    return art.resize((width, height), Image.LANCZOS)
+
+
+def centred(img, art):
+    img.alpha_composite(art, ((img.width - art.width) // 2, (img.height - art.height) // 2))
+    return img
 
 
 def legacy_icon(size):
-    return Image.alpha_composite(navy_bg(size), sphere_layer(size, size * 0.62)).convert('RGB')
+    return centred(navy_bg(size), mark_image(round(size * ICON_MARK))).convert('RGB')
 
 
 def round_icon(size):
-    sq = Image.alpha_composite(navy_bg(size), sphere_layer(size, size * 0.62))
+    sq = centred(navy_bg(size), mark_image(round(size * ICON_MARK)))
     mask = Image.new('L', (size, size), 0)
     ImageDraw.Draw(mask).ellipse([0, 0, size, size], fill=255)
     sq.putalpha(mask)
     return sq
+
+
+def adaptive_foreground(size=432):
+    return centred(Image.new('RGBA', (size, size), (0, 0, 0, 0)),
+                   mark_image(round(size * ADAPTIVE_SAFE)))
 
 
 def banner():
@@ -99,8 +88,8 @@ def banner():
         for x in range(w):
             px[x, y] = c
     img = img.convert('RGBA')
-    sph = sphere_layer(180, 92)
-    img.alpha_composite(sph, (2, 0))
+    art = mark_image(96)
+    img.alpha_composite(art, (22, (h - art.height) // 2))
     dr = ImageDraw.Draw(img)
     try:
         size = 40
@@ -134,14 +123,14 @@ def main():
         round_icon(px).save(m / 'ic_launcher_round.png')
     dw = RES / 'drawable'
     dw.mkdir(parents=True, exist_ok=True)
-    sphere_layer(432, 250).save(dw / 'ic_launcher_foreground.png')
+    adaptive_foreground().save(dw / 'ic_launcher_foreground.png')
     banner().save(dw / 'tv_banner.png')
     (RES / 'values').mkdir(exist_ok=True)
-    (RES / 'values' / 'colors.xml').write_text(COLORS, encoding='utf-8')
+    (RES / 'values' / 'colors.xml').write_text(COLORS, encoding='utf-8', newline='\n')
     anydpi = RES / 'mipmap-anydpi-v26'
     anydpi.mkdir(exist_ok=True)
-    (anydpi / 'ic_launcher.xml').write_text(ADAPTIVE, encoding='utf-8')
-    (anydpi / 'ic_launcher_round.xml').write_text(ADAPTIVE, encoding='utf-8')
+    (anydpi / 'ic_launcher.xml').write_text(ADAPTIVE, encoding='utf-8', newline='\n')
+    (anydpi / 'ic_launcher_round.xml').write_text(ADAPTIVE, encoding='utf-8', newline='\n')
     print('icon res written under', RES)
 
 

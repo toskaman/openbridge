@@ -92,7 +92,7 @@ th{color:var(--muted);font-weight:500;font-size:12px}
 .app{display:grid;grid-template-columns:var(--side) minmax(0,1fr);min-height:100vh}
 .sidebar{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:14px;padding:18px 14px;background:var(--side-grad);border-right:1px solid var(--line);z-index:30}
 .brand{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:-.02em;padding:4px 8px}
-.brand-mark{width:28px;height:28px;border-radius:9px;box-shadow:0 6px 18px rgba(45,212,191,.28);flex:none;display:block}
+.brand-mark{width:38px;height:38px;flex:none;display:block}
 .connect-cta{background:var(--surface-2);color:var(--text);border:1px dashed var(--line-2);justify-content:flex-start}
 .connect-cta:hover{border-color:var(--cyan);filter:none}
 .nav,.nav-secondary{display:grid;gap:2px}

@@ -65,9 +65,33 @@ The values live in `src/ui/theme/appearance.css` (`--ob-h1`, `--ob-h2`, `--ob-h3
 
 ## Logo
 
-`docs/assets/brand/mark.svg` is the canonical mark: rounded square, arch, baseline and dot. It ships in the Windows bundle (`docs` is copied) and the site build copies it to `assets/brand/`.
-It is the site favicon and header mark, and the README image. The application draws the same paths inline so the
-mark ships inside the packaged app without an extra request.
+`docs/assets/brand/mark.svg` is the canonical mark: the blue **OB** monogram (`#1F4DDA`) on a transparent
+background, drawn in a 64 × 64 box where the mark takes 87.5 % of the width. It ships in the Windows bundle
+(`docs` is copied) and the site build copies it to `assets/brand/`.
+
+On a dark surface the mark uses a lighter blue, `#5579E7` (`docs/assets/brand/mark-on-dark.svg`: same drawing,
+one colour). `#1F4DDA` on a dark background gives 2.9:1, just under the 3:1 floor for a graphic; `#5579E7` gives
+4.9:1 on the site night `#070b1a` and 4.8:1 on the Companion navy `#0B1020`. Light surfaces (README, documents,
+light theme) keep `#1F4DDA`, which gives 6.7:1 on white. Use the light variant on any colour darker than the mark.
+
+Four files make the brand set:
+
+- `mark.svg` — the master, a vector, sharp at every size. Light surfaces use this one.
+- `mark-on-dark.svg` — the same path in `#5579E7`, for dark surfaces: site header, social preview, partner brief,
+  app shell, Forge shell.
+- `mark.png` — the same drawing at 1024 × 1024, transparent, saved without loss (PNG, no quality setting to lose).
+- `docs/archive/mark-source.webp` — the supplied artwork the vector was traced from, kept for provenance and never
+  served (the site build copies `docs/assets/` only).
+
+It is the site favicon, the site header mark, the social preview, the partner brief and the README image. The
+application draws the same path inline (`src/ui/index.html`, in the dark-surface blue) so the mark ships inside
+the packaged app without an extra request, and `scripts/site/build_readme_art.py` reads the same SVG for the
+generated logo files, so there is one drawing, not five.
+
+The Companion launcher icon, round icon, adaptive foreground and TV banner come from `mark.png` too:
+`dev/make_companion_icon.py` crops the ink, tints it `#5579E7` and centres it on the navy `#0B1020` gradient.
+That script draws the launcher assets only; the in-app VoiceOrb keeps its sphere. The old teal bridge tile is gone; the teal accent stays
+on badges, buttons and partner cards.
 
 ## Screenshots
 

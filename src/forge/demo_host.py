@@ -13,7 +13,7 @@ from src.forge.planner import rules_plan
 UI=Path(__file__).parent/'ui'
 ASSETS={'/':('index.html','text/html; charset=utf-8'),'/forge.css':('forge.css','text/css; charset=utf-8'),'/forge.js':('forge.js','text/javascript; charset=utf-8'),
         '/fonts/BricolageGrotesque.woff2':('../../ui/fonts/BricolageGrotesque.woff2','font/woff2'),'/fonts/InstrumentSans.woff2':('../../ui/fonts/InstrumentSans.woff2','font/woff2'),
-        '/brand.svg':('../../../docs/assets/brand/mark.svg','image/svg+xml')}
+        '/brand.svg':('../../../docs/assets/brand/mark-on-dark.svg','image/svg+xml')}
 
 class ForgeServer(ThreadingHTTPServer):
     daemon_threads=True
