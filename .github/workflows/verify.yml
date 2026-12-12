@@ -31,6 +31,20 @@ jobs:
         run: python -m pip install "cryptography>=42"
       - run: python -m unittest discover -s tests -v
       - run: python -m compileall -q src tests
+  adb:
+    # Real adb on the runner, with no device attached: discovery must wait for a device, not crash.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14.4'
+      - name: Install adb (Android platform tools)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq adb
+          adb version
+      - run: python scripts/verify/adb_smoke.py
   whats-new:
     # AGENTS.md: every change adds a "What's new" entry (README.md + README.fr.md) and a CHANGELOG line.
     if: github.event_name == 'pull_request'
