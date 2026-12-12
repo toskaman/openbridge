@@ -324,19 +324,33 @@ def _fallback_candidate(text, reply, out, devices=None):
     none; every other skill still needs model-provided targets (no guessing)."""
     if not isinstance(reply, dict):
         return None
-    fb = _keyword_fallback(text, reply.get('outcome'))
-    if fb is None:
-        return None
+    from src.runtime import tutorial_help as H
+    params = reply['params'] if isinstance(reply.get('params'), dict) else {}
+    # A help question that names a guide topic is answered from the guides first: the skill keywords of a
+    # debugging question ("the server won't start") would otherwise tie with the skill it is about.
+    topic = H.match_topic(text) if H.is_help_question(text) else None
+    if topic is not None:
+        fb, params = 'help.tutorial', {'topic': topic}
+    else:
+        fb = _keyword_fallback(text, reply.get('outcome'))
+        if fb is None:
+            return None
+        if fb == 'help.tutorial':
+            params = _help_params(text, params)
+            if params is None:
+                return None
     targets = reply.get('targets')
     if not targets:
-        if S.get(fb)['targets'] != ['fabric']:
-            return None
-        targets = [{'kind': 'category', 'ref': 'fabric'}]
+        targets = _infer_read_only_target(fb, text, devices)
+        if targets is None:
+            if S.get(fb)['targets'] != ['fabric']:
+                return None
+            targets = [{'kind': 'category', 'ref': 'fabric'}]
     try:
         cand = dict(out, status='resolved', skill_id=fb,
                     outcome=str(reply.get('outcome') or text)[:300],
                     targets=_fold_targets(targets),
-                    params=reply['params'] if isinstance(reply.get('params'), dict) else {},
+                    params=params,
                     confidence=0.6,
                     ambiguities=['deterministic catalog match after model abstention'])
         S.resolve(fb, cand['params'])
@@ -345,6 +359,83 @@ def _fallback_candidate(text, reply, out, devices=None):
         return _hesitation_guard(cand, devices=devices)
     except (S.SkillError, ValueError, TypeError, AttributeError):
         return None
+
+
+# ---- read-only skills the rules may resolve on their own -------------------------------------------------
+# help.tutorial only reads the guides; capability_probe only measures (consent 'none'). For these two, and only
+# these, a deterministic rule may complete what the model left out: the help topic, or the one device the
+# request names by kind when exactly one such device is known. Every other skill keeps "no guessing".
+_PROBE_KINDS = {
+    'tv': ('tv', 'tele', 'teles', 'television', 'televiseur', 'telly'),
+    'phone': ('phone', 'telephone', 'smartphone', 'portable', 'mobile', 'tablet', 'tablette'),
+    'watch': ('watch', 'montre', 'smartwatch'),
+}
+_PROBE_RX = re.compile(r'\b(capabilit\w*|capacit\w*|sait faire|peut faire|savent faire|peuvent faire|can do|'
+                       r'what can|que peut|que sait|probe|sonde\w*|teste ce que|test what|mesure ce que|measure what)\b')
+
+
+def _help_params(text, params):
+    """help.tutorial params after a deterministic check, or None when the request is not a help question."""
+    from src.runtime import tutorial_help as H
+    if not H.is_help_question(text):
+        return None
+    topic = params.get('topic') if isinstance(params, dict) else None
+    if topic not in H.TOPICS:
+        topic = H.match_topic(text) or 'index'
+    return {'topic': topic}
+
+
+def _infer_read_only_target(skill_id, text, devices):
+    """The single device a read-only probe request names by kind ("la TV"), or None. Never for other skills."""
+    if skill_id != 'capability_probe' or not devices:
+        return None
+    toks = set(re.findall(r'[a-z0-9]+', _fold(text)))
+    kinds = [k for k, words in _PROBE_KINDS.items() if toks & set(words)]
+    if len(kinds) != 1:
+        return None
+    want = {'tv': ('tv',), 'phone': ('phone', 'tablet', 'android'), 'watch': ('watch',)}[kinds[0]]
+    hits = [d for d in _iter_devices(devices) if _fold(str(d.get('category') or '')) in want]
+    if len(hits) != 1:
+        return None
+    key = hits[0].get('key') or hits[0].get('device_key') or hits[0].get('label')
+    if not isinstance(key, str) or not I._INTENT_RE.match(key):
+        return None
+    return [{'kind': 'device', 'ref': key}]
+
+
+def read_only_rules(text, lang, devices=None, doc=None):
+    """A resolved intent for help.tutorial or capability_probe from rules alone (no model), else None.
+
+    Used when no local model answers: help questions are most needed exactly then."""
+    from src.runtime import tutorial_help as H
+    try:
+        base = doc if isinstance(doc, dict) else I.new_intent(text, lang)
+    except I.IntentError:
+        return None
+    base = dict(base, provenance={'parser': 'rules', 'model_id': None})
+    folded = _fold(text)
+    cand = None
+    if _PROBE_RX.search(folded):
+        targets = _infer_read_only_target('capability_probe', text, devices)
+        if targets:
+            cand = dict(base, status='resolved', skill_id='capability_probe', targets=targets, params={},
+                        outcome='measure what the device can do', confidence=0.6,
+                        ambiguities=['deterministic rule: read-only probe of the one device named'])
+    if cand is None and H.is_help_question(text):
+        topic = H.match_topic(text)
+        if topic:
+            cand = dict(base, status='resolved', skill_id='help.tutorial', params={'topic': topic},
+                        targets=[{'kind': 'category', 'ref': 'fabric'}],
+                        outcome='help: %s' % topic, confidence=0.6,
+                        ambiguities=['deterministic rule: help topic matched in the guides'])
+    if cand is None:
+        return None
+    try:
+        S.resolve(cand['skill_id'], cand['params'])
+    except S.SkillError:
+        return None
+    return None if I.validate_intent(cand) else cand
+
 
 
 # Skills that act on one fixed kind of device must be asked about that device. A request that never names it
@@ -630,6 +721,13 @@ def _interpret(doc, reply, parser, model_id, devices=None):
         return dict(doc, status='escalation_required',
                     ambiguities=['model reply shape invalid'])
     folded_tg = _fold_targets(tg)
+    if sid == 'help.tutorial' and isinstance(reply['params'], dict):
+        from src.runtime import tutorial_help as H
+        topic = reply['params'].get('topic')
+        if topic is not None and topic not in H.TOPICS and set(reply['params']) == {'topic'}:
+            fixed = H.match_topic(doc.get('raw_text') or '') or 'index'
+            reply = dict(reply, params={'topic': fixed},
+                         ambiguities=list(amb) + ['help topic %r unknown; deterministic match: %s' % (str(topic)[:40], fixed)])
     try:
         resolved = dict(doc, status='resolved', outcome=str(reply['outcome'])[:300],
                         skill_id=sid, targets=folded_tg, params=reply['params'],
@@ -765,6 +863,9 @@ def parse(text, lang, quality, local_transport, cloud_transport=None,
                         ambiguities=list(doc.get('ambiguities') or [])
                         + ['the connected AI needs explicit authorization (or none is connected)'])
     if doc['status'] == 'draft':
+        ruled = read_only_rules(text, lang, devices, doc)
+        if ruled is not None:
+            return ruled
         doc = dict(doc, status='escalation_required',
                    ambiguities=['all local tiers failed'])
     return doc

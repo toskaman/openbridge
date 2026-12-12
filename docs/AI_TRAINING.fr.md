@@ -67,6 +67,87 @@ gain sur les tâches ménagères et les demandes maison ; v3 reste installé sou
 au lieu d’environ 30 s : le cache de PyTorch grossissait jusqu’à remplir les 16 Go de la carte, et Windows déversait silencieusement le reste dans la RAM partagée.
 `train_lora.py --vram-fraction 0.72` plafonne cette utilisation (9,3 Go utilisés, pleine vitesse) ; utilisez-le dès que d’autres applications partagent le GPU.
 
+## v5 (12 décembre 2026) : toutes les compétences enregistrées, découverte, périphériques et partage
+
+v5 est la **version des données** du prochain adaptateur. Le modèle installé reste v4 tant que le
+propriétaire ne lance pas la commande plus bas : le dépôt fournit le corpus, ses garde-fous et ses jeux
+tenus à l’écart, pas une nouvelle empreinte. `make_dataset_v5.py` poursuit les données v4 et ajoute les
+parties du produit que le modèle de commandes ne connaissait pas encore, avec trois règles strictes :
+
+| Règle | Comment elle est appliquée |
+|---|---|
+| Chaque réponse de référence est exécutable | `tests/unit/test_ai_training_dataset_v5.py` envoie chaque ligne dans `_interpret()` du routeur ; une compétence inconnue, de mauvais paramètres ou une cible refusée font échouer la suite |
+| Chaque compétence enregistrée est couverte | `coverage.json` est construit depuis `src/runtime/skills.py` ; `uncovered` doit rester vide |
+| Rien de tenu à l’écart n’est appris | les lignes de test et les lignes écrites à la main de v5 sont comparées à tout le corpus, v4 compris ; les lignes d’entraînement qui les reprennent (Jaccard de mots ≥ 0,7) sont retirées |
+
+| Famille | Compétence | Ce qu’elle apprend |
+|---|---|---|
+| `v5.tv_wake`, `v5.tv_sleep` | `tv_wake`, `tv_sleep` | écran allumé et écran éteint, distincts de la mise en marche d’un appareil |
+| `v5.pc_wake` | `pc.wake` | Wake-on-LAN pour un ordinateur nommé par le propriétaire |
+| `v5.sensors` | `companion_show_sensors` | afficher des capteurs mesurés sur un Companion appairé |
+| `v5.glasses` | `engo_control` | état des ENGO 3 / ActiveLook |
+| `v5.discover` | `fabric.status` | résumé du réseau : combien d’appareils, ce qui est en ligne (un vrai rescan reste l’intention vocale déterministe `discover` ; une liste complète passe par `device_facts`, appareil par appareil) |
+| `v5.device_state` | `device_facts` | la télé est-elle connectée, état de la montre, fiche d’un appareil |
+| `v5.share_link` | `links.create` | liens entre appareils, avec les deux appareils nommés |
+| `v5.suggest` | `create.suggest` | quelles fonctions les appareils peuvent partager |
+| `v5.learn` | `learn.report` | quels appareils sont fiables |
+| `v5.ui` | `ui.generate` | un écran de contrôle pour le Companion, construit à partir des appareils trouvés |
+| `v5.probe` | `capability_probe` | mesurer ce qu’une TV, un téléphone ou une montre sait faire (lecture seule), distinct de sa fiche enregistrée |
+| `v5.help` | `help.tutorial` | une question d’installation ou de dépannage associée à un identifiant de sujet ; la réponse est lue dans les guides, jamais générée |
+
+Corpus construit sur cette machine : **4 738 lignes d’entraînement (787 nouvelles), 640 de test (87 nouvelles),
+275 tenues à l’écart (48 nouvelles)**, **44 / 44** compétences enregistrées couvertes (`capability_probe` 65 / 7 / 4,
+`help.tutorial` 157 / 8 / 5 sur 20 sujets ; nouveaux jeux de rapport `probe_novel` et `help_novel`). Les lignes de test et les
+lignes écrites à la main sont dédupliquées, les liens sont tenus à l’écart par gabarit entier (un par dialecte)
+pour que la famille « partage » entraîne vraiment, et le constructeur a retiré 12 lignes d’entraînement v4 qui
+dupliquaient une ligne de test v4 : cette fuite plus ancienne ne gonfle plus les scores de v4.
+
+### Quel composant répond à quelle demande
+
+Le modèle de commandes associe une demande à une compétence enregistrée. Il ne possède pas le reste du
+produit : l’entraîner sur ces demandes lui apprendrait à refuser une fonction prise en charge ou à
+revendiquer un travail qu’il n’a pas fait.
+
+| L’utilisateur demande | Répond | Modèle impliqué | Preuve |
+|---|---|---|---|
+| « éteins la lumière de la cuisine », « mets la télé à 20 » | modèle de commandes → compétence enregistrée → primitive typée | openbridge-intent | [jeux d’évaluation](#reproduire), `home_battery.py` |
+| « combien d’appareils sont connectés », « la montre est en ligne » | `fabric.status`, `device_facts` | openbridge-intent | `tests/unit/test_ai_training_dataset_v5.py`, `tests/runtime/test_nl_intent_routing.py` |
+| « scanne le Bluetooth », « trouve mes périphériques » | `ble_scan_room` ; un vrai rescan est l’intention vocale déterministe `discover` | openbridge-intent / règles | `src/ai/voice_intent.py`, `tests/unit/test_ai_device_matrix.py` |
+| « mesure ce que la télé sait faire », « teste ce que la TV sait faire » | `capability_probe` (compétence enregistrée, route `capability_probe`, primitive `device_capabilities`) ; aussi lancé automatiquement par `auto_probe`. Lecture seule : sans modèle, ou si le modèle ne donne pas d’appareil, une règle vise le seul appareil que la demande nomme par son type (jamais avec deux TV) | openbridge-intent, ou règles | `tests/runtime/test_capability_probe_nl.py`, `tests/runtime/test_auto_probe.py`, `tests/runtime/test_routing_media.py` |
+| « fais-moi une télécommande », « crée un écran de contrôle » | `ui.generate` → route et primitive `ui_generate`, adossées à `custom_ui.generate` / `control_profiles` : le modèle demande un écran (format, nom, sauvegarde), le PC choisit le Companion appairé et construit chaque contrôle à partir des routes prêtes | openbridge-intent | `tests/runtime/test_ui_generate_primitive.py`, `tests/runtime/test_ui_generation_matrix.py` |
+| « déplace cette fonction sur mon autre appareil » | transplant de Capability Forge (`/api/v2/transplant/*`) | modèle de planification, validé de façon déterministe | `tests/forge/test_transplant.py` |
+| « qu’est-ce qui ne va pas avec la télé » | `/api/v2/diagnose`, `fabric_diagnosis`, `diagnostic_report` | aucun : constats fondés sur des preuves | `src/runtime/fabric_diagnosis.py`, `tests/unit/test_ai_device_matrix.py` |
+| « comment installer le Companion / activer ADB », « port déjà utilisé » | `help.tutorial` → `src/runtime/tutorial_help.py` : le modèle nomme un des 20 identifiants de sujet, le PC lit la réponse dans `docs/tutorials/01..07`, `docs/TROUBLESHOOTING.fr.md` et `INSTALL_FACTS.json` et la valide (section présente, même plan qu’en anglais, liens valides, versions de Python conformes aux faits). Sans modèle, une règle trouve le sujet | openbridge-intent (sujet seulement), ou règles | `tests/runtime/test_help_tutorial.py` |
+
+### Évaluer v5 avant de remplacer le modèle officiel
+
+Lancez d’abord le v4 installé sur les deux nouveaux jeux : c’est la référence. Entraînez ensuite le
+candidat, exportez-le et évaluez-le sur les mêmes jeux. Ne remplacez `openbridge-intent:latest` que si le
+candidat dépasse v4 sur `v5_test` sans régresser sur `home_novel`, `chores_novel` ni `novel`.
+
+```
+python dev/ai_training/make_dataset_v5.py --out E:/OpenBridgeAI/data_v5
+python dev/ai_training/evaluate.py --backend ollama --model openbridge-intent --data E:/OpenBridgeAI/data_v5 --split v5_test --out E:/OpenBridgeAI/runs/v4_v5_test.json
+python dev/ai_training/evaluate.py --backend ollama --model openbridge-intent --data E:/OpenBridgeAI/data_v5 --split v5_novel --out E:/OpenBridgeAI/runs/v4_v5_novel.json
+python dev/ai_training/train_lora.py --base <llama-3.2-3b-instruct> --data E:/OpenBridgeAI/data_v5 \
+    --out E:/OpenBridgeAI/runs/llama3b_v5 --init-adapter E:/OpenBridgeAI/runs/llama3b_v4c/adapter \
+    --epochs 1 --lr 1e-4 --vram-fraction 0.72
+```
+
+Puis exportez (fusion → GGUF q8_0 → `ollama create`), évaluez le candidat sur `v5_test`, `v5_novel`,
+`home_novel`, `chores_novel` et `novel`, et notez chaque chiffre dans ce fichier. Un candidat qui ne
+progresse que sur `v5_test` n’est pas promu. `dev/ai_training/promote.py` applique la règle mécaniquement :
+
+```
+python dev/ai_training/promote.py --baseline runs/v4_v5_test.json runs/v4_home_novel.json \
+    --candidate runs/v5_v5_test.json runs/v5_home_novel.json --primary v5_test
+# code 0 : PROMOTE   code 1 : garder le modèle officiel   code 2 : fichier inutilisable
+```
+
+**Limite honnête :** aucun score v5 n’existe encore. Le corpus est construit et gardé sur cette machine ;
+le fine-tune n’a pas été lancé, donc v4 reste le modèle officiel et son empreinte dans
+`config/runtime_models.json` ne change pas.
+
 ## Résultats (v3)
 
 Servi par Ollama (GGUF q8_0, 3,4 Go), médiane **0,94 s** par demande sur une RTX 4060 Ti. L’adaptateur PyTorch donne

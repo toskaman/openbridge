@@ -7,6 +7,7 @@ receipt artifact inspected in-repo; README-claimed-but-unreinspected stays
 must refuse unknown and unavailable skills; the model cannot bypass this table.
 """
 from src.runtime.routing import SKILLS as B2_SKILLS
+from src.runtime import tutorial_help as _TH
 
 REGISTRY_VERSION = 1
 VERIFICATION = ('verified_physical', 'claimed', 'simulation_only', 'unavailable')
@@ -218,6 +219,36 @@ for _c in (
      'param_names': (), 'params': {},
      'keywords': ('fabric', 'status', 'how many', 'devices', 'online', 'count', 'summary',
                   'combien', 'appareils', 'etat', 'resume')},
+    # The command model names ui.generate; the B2 route that serves it is ui_generate (no dots in a route id).
+    {'skill_id': 'ui.generate', 'version': 1, 'display_name': 'Generate a control screen',
+     'description': 'Generate a control screen for the paired Companion from the devices OpenBridge found; dry run unless save is true',
+     'capability_id': 'ui.generate', 'targets': ['fabric'], 'permissions': ['route:ui_generate'], 'risk_level': 'low',
+     'idempotent': True, 'verification': 'claimed',
+     'verification_ref': 'tests/runtime/test_ui_generate_primitive.py (generation from ready routes; every control checked)',
+     'provenance': 'builtin', 'primitive_id': 'ui_generate', 'param_names': ('form_factor', 'name', 'save'), 'params': {},
+     'keywords': ('ui', 'screen', 'remote', 'dashboard', 'layout', 'panel', 'telecommande', 'ecran', 'boutons')},
+    # Read-only probe of an Android phone, TV or watch; auto_probe already runs it after discovery, this lets the
+    # owner ask for it ("teste ce que la TV sait faire"). Targets stay 'android' (composer audience), so the
+    # hesitation guard never asks "do you mean the TV?" about a phone.
+    dict(_b2('capability_probe', 'Measure what a device can do', 'device.capabilities', ['android'],
+             'low', 'claimed',
+             'docs/evidence/avd-ob-pixel-30oct.md (capability_probe VERIFIED on the official Android emulator; '
+             'not physical hardware)',
+             ('capabilities', 'capability', 'capacites', 'can do', 'what can', 'sait faire', 'peut faire',
+              'teste ce que', 'test what', 'probe', 'sonde', 'mesure ce que', 'measure what')),
+         param_names=()),
+    # Install and debugging questions: the model names a topic id, the answer is read from docs/tutorials,
+    # docs/TROUBLESHOOTING.md and docs/INSTALL_FACTS.json and validated (src/runtime/tutorial_help.py).
+    {'skill_id': 'help.tutorial', 'version': 1, 'display_name': 'Install and debugging help',
+     'description': ('Answer an install or debugging question from the OpenBridge guides (read-only, no device). '
+                     'Optional topic: ' + _TH.topics_line()),
+     'capability_id': 'help.tutorial', 'targets': ['fabric'], 'permissions': [], 'risk_level': 'low',
+     'idempotent': True, 'verification': 'claimed',
+     'verification_ref': 'tests/runtime/test_help_tutorial.py (every topic built and validated in en and fr)',
+     'provenance': 'builtin', 'primitive_id': _TH.PRIMITIVE_ID, 'param_names': ('topic',), 'params': {},
+     'keywords': ('help', 'aide', 'tutorial', 'tutoriel', 'guide', 'how do i', 'how to', 'comment faire',
+                  'comment installer', 'comment activer', 'troubleshooting', 'depannage', 'debug', 'debogage',
+                  'adb', 'installation', 'install the companion', 'installer le companion')},
 ) + _HOME:
     _REGISTRY[_c['skill_id']] = _c
 del _c
@@ -225,6 +256,10 @@ del _c
 
 class SkillError(ValueError):
     pass
+
+
+# Value checks beyond param names, run by resolve() at parse time (the model's params are never trusted).
+_PARAM_CHECKS = {'help.tutorial': _TH.check_params}
 
 
 def validate_contract(c):
@@ -275,6 +310,12 @@ def resolve(skill_id, params):
         raise SkillError(f'skill unavailable: {skill_id}')
     if not isinstance(params, dict) or any(k not in c['param_names'] for k in params):
         raise SkillError(f'invalid params for {skill_id}: only {c["param_names"]}')
+    check = _PARAM_CHECKS.get(skill_id)
+    if check is not None:
+        try:
+            check(params)
+        except ValueError as e:
+            raise SkillError(f'invalid params for {skill_id}: {e}') from None
     return {'skill_id': skill_id, 'primitive_id': c['primitive_id'],
             'params': {**c['params'], **params}, 'risk_level': c['risk_level'],
             'verification': c['verification']}

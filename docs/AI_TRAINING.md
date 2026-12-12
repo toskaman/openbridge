@@ -66,6 +66,85 @@ gain on chores and home requests; v3 stays installed as `openbridge-intent-v3`.
 instead of ~30 s: PyTorch's cache grew to the whole 16 GB card, and Windows silently spilled the rest into shared RAM.
 `train_lora.py --vram-fraction 0.72` caps it (9.3 GB used, full speed); use it whenever other apps share the GPU.
 
+## v5 (12 December 2026): every registered skill, discovery, peripherals and sharing
+
+v5 is the **data release** for the next adapter. The installed model stays v4 until the owner runs the
+command below: this repository ships the corpus, its guards and its held-out sets, not a new digest.
+`make_dataset_v5.py` continues the v4 data and adds the parts of the product the command model did not
+know yet, under three hard rules:
+
+| Rule | How it is enforced |
+|---|---|
+| Every gold reply is executable | `tests/unit/test_ai_training_dataset_v5.py` sends every line through the router's own `_interpret()`; an unknown skill, bad params or a refused target fails the suite |
+| Every registered skill is covered | `coverage.json` is built from `src/runtime/skills.py`; `uncovered` must stay empty |
+| Nothing held out is trained on | v5 test and novel lines are checked against the whole corpus, v4 included; train lines that echo them (word Jaccard ≥ 0.7) are dropped |
+
+| Family | Skill | What it teaches |
+|---|---|---|
+| `v5.tv_wake`, `v5.tv_sleep` | `tv_wake`, `tv_sleep` | screen on and screen off, distinct from powering a device |
+| `v5.pc_wake` | `pc.wake` | Wake-on-LAN for a computer the owner named |
+| `v5.sensors` | `companion_show_sensors` | show measured sensors on a paired Companion |
+| `v5.glasses` | `engo_control` | ENGO 3 / ActiveLook status |
+| `v5.discover` | `fabric.status` | summary of the fabric: how many devices, what is online (a full rescan stays the deterministic `discover` voice intent; a full list is `device_facts` per device) |
+| `v5.device_state` | `device_facts` | is the TV connected, state of the watch, facts of a device |
+| `v5.share_link` | `links.create` | cross-device links with both devices named |
+| `v5.suggest` | `create.suggest` | which features the devices can share |
+| `v5.learn` | `learn.report` | which devices are reliable |
+| `v5.ui` | `ui.generate` | a control screen for the Companion, built from the devices found |
+| `v5.probe` | `capability_probe` | measure what a TV, phone or watch can do (read-only), distinct from its stored facts |
+| `v5.help` | `help.tutorial` | an install or debugging question mapped to one topic id; the answer is read from the guides, never generated |
+
+Corpus built on this machine: **4 738 train (787 new), 640 test (87 new), 275 novel (48 new)** lines,
+**44 / 44** registered skills covered (`capability_probe` 65 / 7 / 4, `help.tutorial` 157 / 8 / 5 over 20 topics;
+new reporting sets `probe_novel` and `help_novel`). Test and novel lines are deduplicated, links are held out by whole
+template (one per dialect) so the sharing family really trains, and the builder removed 12 v4 training
+lines that duplicated a v4 test line, so the older leak no longer inflates v4's scores.
+
+### Which component answers which request
+
+The command model maps one request to one registered skill. It does not own the rest of the product:
+training it on those requests would teach it to refuse a supported feature or to claim work it never did.
+
+| A user asks | Answered by | Model involved | Proof |
+|---|---|---|---|
+| "turn off the kitchen light", "dim the TV to 20" | command model → registered skill → typed primitive | openbridge-intent | [evaluation sets](#reproduce), `home_battery.py` |
+| "how many devices are connected", "is the watch online" | `fabric.status`, `device_facts` | openbridge-intent | `tests/unit/test_ai_training_dataset_v5.py`, `tests/runtime/test_nl_intent_routing.py` |
+| "scan for Bluetooth", "find my peripherals" | `ble_scan_room`; a full rescan is the deterministic `discover` voice intent | openbridge-intent / rules | `src/ai/voice_intent.py`, `tests/unit/test_ai_device_matrix.py` |
+| "measure what the TV can do", "teste ce que la TV sait faire" | `capability_probe` (registered skill, route `capability_probe`, primitive `device_capabilities`); also run automatically by `auto_probe`. Read-only, so when no model answers, or the model gives no device, a rule targets the one device the request names by kind (never with two TVs) | openbridge-intent, or rules | `tests/runtime/test_capability_probe_nl.py`, `tests/runtime/test_auto_probe.py`, `tests/runtime/test_routing_media.py` |
+| "make me a remote", "build a control screen" | `ui.generate` → route and primitive `ui_generate`, built on `custom_ui.generate` / `control_profiles`: the model asks for a screen (form factor, name, save), the PC picks the paired Companion and builds every control from ready routes | openbridge-intent | `tests/runtime/test_ui_generate_primitive.py`, `tests/runtime/test_ui_generation_matrix.py` |
+| "move this feature to my other device" | Capability Forge transplant (`/api/v2/transplant/*`) | planner model, validated deterministically | `tests/forge/test_transplant.py` |
+| "what is wrong with the TV" | `/api/v2/diagnose`, `fabric_diagnosis`, `diagnostic_report` | none: evidence-based findings | `src/runtime/fabric_diagnosis.py`, `tests/unit/test_ai_device_matrix.py` |
+| "how do I install the Companion / enable ADB", "port already in use" | `help.tutorial` → `src/runtime/tutorial_help.py`: the model names one of 20 topic ids, the PC reads the answer from `docs/tutorials/01..07`, `docs/TROUBLESHOOTING.md` and `INSTALL_FACTS.json` and validates it (section present, French layout matches, links resolve, Python versions match the facts). Without a model, a rule matches the topic | openbridge-intent (topic only), or rules | `tests/runtime/test_help_tutorial.py` |
+
+### Evaluate v5 before replacing the official model
+
+Run the installed v4 on the two new splits first: that is the baseline. Then train, export and evaluate
+the candidate on the same splits. Replace `openbridge-intent:latest` only when the candidate beats v4 on
+`v5_test` and does not regress `home_novel`, `chores_novel` or `novel`.
+
+```
+python dev/ai_training/make_dataset_v5.py --out E:/OpenBridgeAI/data_v5
+python dev/ai_training/evaluate.py --backend ollama --model openbridge-intent --data E:/OpenBridgeAI/data_v5 --split v5_test --out E:/OpenBridgeAI/runs/v4_v5_test.json
+python dev/ai_training/evaluate.py --backend ollama --model openbridge-intent --data E:/OpenBridgeAI/data_v5 --split v5_novel --out E:/OpenBridgeAI/runs/v4_v5_novel.json
+python dev/ai_training/train_lora.py --base <llama-3.2-3b-instruct> --data E:/OpenBridgeAI/data_v5 \
+    --out E:/OpenBridgeAI/runs/llama3b_v5 --init-adapter E:/OpenBridgeAI/runs/llama3b_v4c/adapter \
+    --epochs 1 --lr 1e-4 --vram-fraction 0.72
+```
+
+Then export (merge → GGUF q8_0 → `ollama create`), evaluate the candidate on `v5_test`, `v5_novel`,
+`home_novel`, `chores_novel` and `novel`, and record every number in this file. A candidate that only
+looks better on `v5_test` is not promoted. `dev/ai_training/promote.py` applies the rule mechanically:
+
+```
+python dev/ai_training/promote.py --baseline runs/v4_v5_test.json runs/v4_home_novel.json \
+    --candidate runs/v5_v5_test.json runs/v5_home_novel.json --primary v5_test
+# exit 0: PROMOTE   exit 1: keep the official model   exit 2: a file is unusable
+```
+
+**Honest limit:** no v5 score exists yet. The corpus is built and guarded on this machine; the fine-tune
+has not been run, so v4 remains the official model and its digest in `config/runtime_models.json` is
+unchanged.
+
 ## Results (v3)
 
 Served by Ollama (GGUF q8_0, 3.4 GB), median **0.94 s** per request on an RTX 4060 Ti. The PyTorch adapter gives

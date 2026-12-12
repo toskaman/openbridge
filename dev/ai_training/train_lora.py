@@ -10,6 +10,7 @@ import argparse
 import json
 import math
 import random
+import sys
 import time
 from pathlib import Path
 
@@ -31,6 +32,23 @@ def encode(tok, row, max_len, system=None, no_think=False):
     ids = (p_ids + a_ids)[:max_len]
     labels = ([-100] * len(p_ids) + a_ids)[:max_len]
     return ids, labels
+
+
+def unsupervised(rows, eos_id=None):
+    """Indices of encoded examples whose answer --max-len cut, fully or partly.
+
+    `encode` truncates prompt and answer together. When the prompt alone fills the window, every label is
+    -100: the run trains on nothing (the loss is NaN), so a 5-hour job would be wasted. v5 prompts are
+    about 2 700 tokens, so --max-len 2560 truncates every answer; 3 072 keeps prompt and answer whole.
+    A partly cut answer is worse than none: it teaches half a JSON object. Such a row always loses the
+    end-of-sequence token, so a row whose last supervised token is not EOS was cut.
+    """
+    lost = []
+    for i, (_, labels) in enumerate(rows):
+        kept = [t for t in labels if t != -100]
+        if not kept or (eos_id is not None and kept[-1] != eos_id):
+            lost.append(i)
+    return lost
 
 
 def main(argv=None):
@@ -70,6 +88,10 @@ def main(argv=None):
     if a.limit:
         rows = rows[:a.limit]
     data = [encode(tok, r, a.max_len, a.system, a.no_think) for r in rows]
+    lost = unsupervised(data, tok.eos_token_id)
+    if lost:
+        sys.exit('%d/%d examples have a cut answer at --max-len %d: the prompt fills the window. Raise --max-len '
+                 '(3 072 for the v5 catalog).' % (len(lost), len(data), a.max_len))
     model = AutoModelForCausalLM.from_pretrained(a.base, dtype=torch.bfloat16, device_map={'': 0})
     model.gradient_checkpointing_enable()
     model.enable_input_require_grads()

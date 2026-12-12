@@ -391,6 +391,16 @@ PRIMITIVES = {p.primitive_id: p for p in (
                      ('bytes pushed to /sdcard/OpenBridge/<name> on the target',),
                      'sha256sum on the device equals the stored hash', '',
                      R.MANUAL.value, ('UNKNOWN_TRANSFER', 'DEVICE_UNAVAILABLE', 'PUSH_FAILED', 'HASH_MISMATCH'), 90, 'single-per-device', True),
+    ActionDescriptor('ui_generate', 'Generate a control screen for a paired Companion from the devices found, and save it as a profile',
+                     {'type': 'object', 'properties': {'relay_id': _s('string', maxLength=96),
+                                                       'form_factor': _s('string', enum=['phone', 'tv', 'watch']),
+                                                       'name': _s('string', maxLength=40), 'save': _s('boolean')},
+                      'additionalProperties': False},
+                     ('owner consent', 'paired Companion relay with remote_controls'),
+                     ('at least one device with a ready route',),
+                     ('a screen proposal; with save: true a profile is stored',),
+                     'every proposed control names a registered skill and passed control_profiles.check_buttons; a saved profile is read back from the store',
+                     '', R.SESSION_CLEANUP.value, ('RELAY_UNAVAILABLE', 'NO_READY_CONTROLS', 'PROFILE_INVALID'), 30, 'single-global', True),
 )}
 
 GLOBAL_KEY = 'fabric'
@@ -2125,8 +2135,42 @@ class Executor:
             'relay_id': rid, 'mode': mode, 'readings': readings, 'display': values_map, 'summary': summary,
         }
 
+    def _ui_generate(self, key, params):
+        """A screen for one Companion. custom_ui.generate reads the graph, keeps only controls whose routes are
+        ready, names registered skills and passes the same check_buttons as the editor. Nothing is sent to the
+        screen; save: true stores the proposal as a profile and the store is read back."""
+        from src.runtime import control_profiles as CP
+        from src.runtime import custom_ui as UI
+        relays = getattr(getattr(self.ctx, 'relays', None), 'relays', {}) or {}
+        rid = params.get('relay_id')
+        if rid is not None and rid not in relays:
+            raise PrimitiveError('RELAY_UNAVAILABLE', 'No paired Companion has this relay_id')
+        if rid is None:
+            capable = sorted((r, x) for r, x in relays.items()
+                             if isinstance(x, dict) and 'remote_controls' in (x.get('capabilities') or ()))
+            if not capable:
+                raise PrimitiveError('RELAY_UNAVAILABLE', 'Pair a Companion that supports remote controls first')
+            rid = next((r for r, x in capable if x.get('online')), capable[0][0])
+        body = {'relay_id': rid, 'form_factor': params.get('form_factor', 'phone')}
+        if params.get('name') is not None:
+            body['name'] = params['name']
+        if params.get('save'):
+            body['save'] = True
+        try:
+            out = UI.generate(self.ctx, body)
+        except UI.UIError as e:
+            raise PrimitiveError('NO_READY_CONTROLS' if getattr(e, 'status', 400) == 409 else 'PROFILE_INVALID',
+                                 str(e)[:160]) from None
+        saved = out.get('profile') or {}
+        verified = None
+        if saved:
+            verified = saved.get('id') in [p['id'] for p in CP._store(self.ctx).screen(rid)['profiles']]
+        after = {'name': out['name'], 'controls': len(out['buttons']), 'devices': out['devices'],
+                 'layout_v3': out['layout_v3'], 'profile_id': saved.get('id')}
+        return 'EXECUTED', None, after, verified, out
+
     RUNNERS = {'media_set': _media_set, 'media_command': _media_command, 'media_undo': _media_undo,
-               'wake_on_lan': _wake_on_lan, 'esphome_light_setting': _esphome_light_setting, 'esphome_light_undo': _esphome_light_undo, 'airgradient_one_read': _airgradient_one_read, 'airgradient_one_setting': _airgradient_one_setting, 'airgradient_one_undo': _airgradient_one_undo, 'shelly_ht_g3_read': _shelly_ht_g3_read, 'companion_show_sensors': _companion_show_sensors, 'ha_set': _ha_act, 'ha_command': _ha_act, 'ha_undo': _ha_undo, 'mqtt_set': _mqtt_act, 'mqtt_command': _mqtt_act, 'mqtt_undo': _mqtt_undo, 'device_capabilities': _device_capabilities, 'device_action': _device_action, 'device_macro': _device_macro, 'tuya_command': _tuya_command, 'pc_job': _pc_job, 'pc_open_url': _pc_open_url, 'pc_place_file': _pc_place_file, 'pc_wallpaper': _pc_wallpaper, 'tuya_setting': _tuya_setting, 'tuya_undo': _tuya_undo, 'visual_readback': _visual, 'diagnostic_probe': _probe, 'diagnostic_report': _report, 'watch_start': _watch_start, 'watch_stop': _watch_stop,'read_facts': _read_facts, 'bounded_discovery': _bounded_discovery, 'relay_ble_scan': _relay_ble_scan,
+               'wake_on_lan': _wake_on_lan, 'esphome_light_setting': _esphome_light_setting, 'esphome_light_undo': _esphome_light_undo, 'airgradient_one_read': _airgradient_one_read, 'airgradient_one_setting': _airgradient_one_setting, 'airgradient_one_undo': _airgradient_one_undo, 'shelly_ht_g3_read': _shelly_ht_g3_read, 'companion_show_sensors': _companion_show_sensors, 'ui_generate': _ui_generate, 'ha_set': _ha_act, 'ha_command': _ha_act, 'ha_undo': _ha_undo, 'mqtt_set': _mqtt_act, 'mqtt_command': _mqtt_act, 'mqtt_undo': _mqtt_undo, 'device_capabilities': _device_capabilities, 'device_action': _device_action, 'device_macro': _device_macro, 'tuya_command': _tuya_command, 'pc_job': _pc_job, 'pc_open_url': _pc_open_url, 'pc_place_file': _pc_place_file, 'pc_wallpaper': _pc_wallpaper, 'tuya_setting': _tuya_setting, 'tuya_undo': _tuya_undo, 'visual_readback': _visual, 'diagnostic_probe': _probe, 'diagnostic_report': _report, 'watch_start': _watch_start, 'watch_stop': _watch_stop,'read_facts': _read_facts, 'bounded_discovery': _bounded_discovery, 'relay_ble_scan': _relay_ble_scan,
                'relay_revoke': _relay_revoke, 'android_optional_app_state': _app_state, 'undo_transaction': _undo,
                'session_cleanup': _session_cleanup, 'screen_capture': _screen_capture, 'capture_send': _capture_send,
                'capture_montage': _capture_montage, 'file_pull': _file_pull, 'file_push': _file_push,

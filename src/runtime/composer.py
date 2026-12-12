@@ -55,6 +55,7 @@ SKILL_AUDIENCE = {
     'retro_command': 'fabric',
     'engo_control': 'fabric',
     'companion_show_sensors': 'fabric',
+    'ui_generate': 'fabric',
     'device_facts': 'any linked device',
     'tv_volume_set': 'android',
     'tv_volume_step': 'android',

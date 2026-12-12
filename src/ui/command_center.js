@@ -20,7 +20,7 @@
     stApproval: 'Awaiting approval', stExecute: 'Executing', stVerified: 'Verification completed',
     approve: 'Approve & execute', approved: 'Approved', executing: 'Executing…',
     outcome: 'Outcome', skill: 'Skill', devices: 'Devices', model: 'Model',
-    timeTaken: 'Time taken', evidence: 'Evidence', state: 'State',
+    timeTaken: 'Time taken', evidence: 'Evidence', state: 'State', answer: 'Answer', source: 'Source',
     clarification: 'One question before I act', unsupported: 'Not supported',
     escalation: 'Needs a stronger model or setup step', reasons: 'Reasons',
     suggestions: 'Try', recents: 'Recent', error: 'Request failed',
@@ -632,11 +632,19 @@
           stage('stVerified');
           kv(box, 'state', rc.state || '?');
           kv(box, 'evidence', rc.transaction_id || '?');
+          if (rc.answer) {   // help.tutorial: steps read from the guides on the PC, validated there
+            kv(box, 'answer', rc.answer.title || '');
+            const steps = el('ol', undefined, 'ask-help-steps');
+            for (const step of rc.answer.facts || []) steps.append(el('li', step));
+            for (const step of rc.answer.steps || []) steps.append(el('li', step));
+            box.append(steps);
+            kv(box, 'source', rc.answer.source || '');
+          }
           kv(box, 'timeTaken', `${Math.round(performance.now() - t0)} ms`);
           btn.textContent = t('approved');
           settleStages(false);
           pushRecent(cleanText, d.skill_id, rc.state);
-          if (byVoice) speak(`${t('approved')}. ${rc.state || ''}`);
+          if (byVoice) speak(rc.answer ? rc.answer.spoken : `${t('approved')}. ${rc.state || ''}`);
         } catch (e) {
           settleStages(true);
           kv(box, 'failed', e.message);

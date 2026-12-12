@@ -98,6 +98,13 @@ SKILLS = {
                                                         'target_name': {'type': 'string', 'maxLength': 64}},
                                          'additionalProperties': False},
                                'plain': 'Read local AirGradient ONE and Shelly H&T Gen3 sensors and display their measurements on a paired Companion.'},
+    'ui_generate': {'version': 1, 'reversibility': 'SESSION_CLEANUP', 'idempotent': True, 'consent': 'per_invocation', 'targeted': False,
+                    'input': {'type': 'object',
+                              'properties': {'form_factor': {'type': 'string', 'enum': ['phone', 'tv', 'watch']},
+                                             'name': {'type': 'string', 'maxLength': 40},
+                                             'save': {'type': 'boolean'}},
+                              'additionalProperties': False},
+                    'plain': 'Generate a control screen for the paired Companion from the devices OpenBridge found; dry run unless save is true.'},
     'pc_open_url': {'version': 1, 'reversibility': 'IRREVERSIBLE', 'idempotent': True, 'consent': 'per_invocation', 'targeted': True,
                     'input': {'type': 'object', 'properties': {'url': {'type': 'string', 'maxLength': 300}}, 'required': ['url'], 'additionalProperties': False},
                     'plain': 'Open one http(s) URL in the default browser of this PC. Only process launch is verified, never page load.'},
@@ -366,6 +373,23 @@ class Router:
                             self.clock(), LEASE_S['LAN'], 'paired Companion relay',
                             None if online else 'link_down', None)
             r['_params'] = lambda p: {k: p[k] for k in ('relay_id', 'sensors', 'target_name') if k in p}
+            return [r]
+        if skill_id == 'ui_generate':
+            # The screen is the provider: generation reads the graph and the ready routes, on this PC.
+            relays = getattr(getattr(self.server, 'relays', None), 'relays', {}) or {}
+            capable = sorted(((rid, rel) for rid, rel in relays.items()
+                              if isinstance(rel, dict) and 'remote_controls' in (rel.get('capabilities') or ())),
+                             key=lambda pair: pair[0])
+            if not capable:
+                return out
+            rid, relay = next(((r, x) for r, x in capable if x.get('online')), capable[0])
+            hops = [{'device_key': 'fabric', 'transport': 'LAN', 'primitive_id': 'ui_generate',
+                     'grant': 'read', 'required_grant': 'read'}]
+            r = self._route(skill_id, snap, 'fabric', hops, 'op:ui_generate', 'ui_generate',
+                            self.clock(), LEASE_S['LAN'], 'paired Companion relay',
+                            None if relay.get('online') else 'link_down', None)
+            r['_params'] = lambda p, rid=rid: dict({'relay_id': rid},
+                                                   **{k: p[k] for k in ('form_factor', 'name', 'save') if k in p})
             return [r]
         if target not in devs:
             return out

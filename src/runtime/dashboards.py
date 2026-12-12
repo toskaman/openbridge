@@ -15,7 +15,7 @@ MAX_SAVED = 32
 # Exec-class skills are never one-tap panel buttons: they need the
 # interactive approval path every time. Generated panels bind typed
 # skills only; the forge validator + set_controls schema checks still apply.
-NEVER_BIND = frozenset({'pc_run'})
+NEVER_BIND = frozenset({'pc_run', 'ui_generate'})
 
 
 def _bindable():

@@ -504,10 +504,17 @@ def _local_down(server) -> bool:
 
 
 def _local_down_doc(text, lang, devs):
-    """Best effort without a model: a useful device question from the rules, never a guessed action."""
+    """Best effort without a model: a useful device question from the rules, never a guessed action.
+
+    Two read-only skills resolve by rule (nl_router.read_only_rules): a help question with a matched topic, and a
+    capability probe of the one device the request names by kind. Neither changes a device."""
     from src.ai import voice_intent
+    from src.runtime import nl_router as N
     devices = [{'key': key, 'category': (dev or {}).get('category'), 'label': (dev or {}).get('label')}
                for key, dev in (devs or {}).items() if isinstance(dev, dict)]
+    ruled = N.read_only_rules(text, lang, devices)   # help and the read-only probe still work without a model
+    if ruled is not None:
+        return ruled
     legacy = voice_intent.compile_intent(text, devices, lang)
     question = legacy.get('clarifying_question')
     doc = I.new_intent(text, lang)
@@ -964,6 +971,16 @@ def _execute_claimed(server, doc, preview, dispatched, session_id=CC.DEFAULT_SES
               'summary': summarize(_devices(server), relays)}
         _record_executed(server, doc, prev, session_id)
         return rc
+    if prev['primitive_id'] == 'help_tutorial':
+        # Read-only: the answer is read from the guides and validated; nothing is dispatched.
+        from src.runtime import tutorial_help
+        try:
+            ans = tutorial_help.answer(prev['params'].get('topic'), (doc or {}).get('lang'))
+        except tutorial_help.HelpError as e:
+            raise CommandError(409, 'HELP_UNAVAILABLE: %s' % e) from None
+        rc = {'state': 'READ', 'transaction_id': None, 'answer': ans}
+        _record_executed(server, doc, prev, session_id)
+        return rc
     if prev['primitive_id'].startswith('b2:'):
         from src.runtime.routing import RouteError, SKILLS
         r = router(server)
@@ -1002,9 +1019,9 @@ def _execute_claimed(server, doc, preview, dispatched, session_id=CC.DEFAULT_SES
                     raise CommandError(409, 'DUPLICATE_REQUEST: this intent was already handled')
                 raise CommandError(409, 'UNCERTAIN_OUTCOME: this intent is already running elsewhere or was interrupted; start a fresh intent')
     dispatched[0] = True
+    key = prev['device_keys'][0] if prev['device_keys'] else 'fabric'   # a fabric-scoped skill addresses the registry
     try:
-        rc = executor(server).execute(prev['primitive_id'], prev['device_keys'][0],
-                                      prev['params'], True)
+        rc = executor(server).execute(prev['primitive_id'], key, prev['params'], True)
     except Exception:
         if store is not None:
             try:

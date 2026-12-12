@@ -36,7 +36,7 @@ MAX_SCREENS = 64
 MAX_NAME = 40
 MAX_LABEL = 40
 MAX_BUTTONS = fabric_relay.MAX_CONTROLS_V3
-NEVER_BIND = frozenset({'pc_run'})
+NEVER_BIND = frozenset({'pc_run', 'ui_generate'})   # a screen button never regenerates (and saves) screens
 BUTTON_KEYS = frozenset({'label', 'skill_id', 'device', 'device_key', 'params', 'kind', 'page', 'section', 'icon', 'color',
                          'size', 'slider', 'off'})
 LOOK_KEYS = ('page', 'section', 'icon', 'color', 'size')
