@@ -393,6 +393,18 @@ class SiteBuildTests(unittest.TestCase):
             self.assertIn('class="cta-long" data-i18n="nav.cta"', html, page)
             self.assertIn('class="cta-short" data-i18n="nav.cta_short"', html, page)
 
+    def test_every_page_links_its_home_screen_icon_and_manifest(self):
+        data = json.loads((ROOT / 'site' / 'manifest.webmanifest').read_text(encoding='utf-8'))
+        self.assertEqual(data['theme_color'], '#070b1a')
+        self.assertEqual(data['start_url'], './')
+        for icon in data['icons']:
+            self.assertTrue((ROOT / 'docs' / icon['src']).is_file(), icon['src'])
+        self.assertTrue((ROOT / 'docs' / 'assets' / 'brand' / 'mark-180.png').is_file())
+        for page in PAGES:
+            html = (ROOT / 'site' / page).read_text(encoding='utf-8')
+            self.assertIn('<link rel="apple-touch-icon" href="assets/brand/mark-180.png">', html, page)
+            self.assertIn('<link rel="manifest" href="manifest.webmanifest">', html, page)
+
 
 if __name__ == '__main__':
     unittest.main()
