@@ -26,7 +26,7 @@ class FakeRun:
 
 class WatchPair(unittest.TestCase):
     def adapter(self, outputs):
-        a = AndroidAdapter(runner=FakeRun(outputs))
+        a = AndroidAdapter(executable='adb', runner=FakeRun(outputs))
         return a
 
     def test_validation_refuses_bad_input(self):
