@@ -42,7 +42,10 @@ def parse_description(raw):
     """
     if not isinstance(raw, (bytes, bytearray)) or len(raw) > 65536 or b'<!DOCTYPE' in raw or b'<!ENTITY' in raw:
         return None                                  # no DTD/entity expansion
-    root = ET.fromstring(raw)
+    try:
+        root = ET.fromstring(raw)
+    except ET.ParseError:
+        return None                                  # malformed XML is unusable, not an exception
     dev = root.find(f'{NS}device')
     if dev is None:
         return None
