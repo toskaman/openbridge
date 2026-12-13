@@ -435,6 +435,52 @@ class TestCrowPanelBridge(unittest.TestCase):
             mock_srv.server_close()
             mock_thread.join(timeout=2)
 
+    def test_push_message_to_crowpanel_refuses_redirects(self) -> None:
+        hits = {"evil": 0}
+
+        class EvilHandler(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:
+                hits["evil"] += 1
+                self.send_response(200)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            def log_message(self, *args: Any) -> None:
+                return
+
+        class RedirectHandler(BaseHTTPRequestHandler):
+            def do_POST(self) -> None:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length:
+                    self.rfile.read(length)
+                self.send_response(302)
+                self.send_header("Location", f"http://127.0.0.1:{evil_port}/evil")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            def log_message(self, *args: Any) -> None:
+                return
+
+        evil_srv = ThreadingHTTPServer(("127.0.0.1", 0), EvilHandler)
+        evil_port = evil_srv.server_address[1]
+        panel_srv = ThreadingHTTPServer(("127.0.0.1", 0), RedirectHandler)
+        panel_port = panel_srv.server_address[1]
+        threads = [threading.Thread(target=s.serve_forever, daemon=True) for s in (evil_srv, panel_srv)]
+        for thread in threads:
+            thread.start()
+        try:
+            res = crowpanel_bridge.push_message_to_crowpanel(
+                ip=f"127.0.0.1:{panel_port}", message="bounce", allow_loopback=True)
+            self.assertFalse(res.get("ok"))
+            self.assertEqual(res.get("status"), 302)
+            self.assertEqual(hits["evil"], 0)
+        finally:
+            for srv in (evil_srv, panel_srv):
+                srv.shutdown()
+                srv.server_close()
+            for thread in threads:
+                thread.join(timeout=2)
+
     def test_h2_read_and_probe_reject_non_lan_targets(self) -> None:
         for forbidden_host in ("", "example.com", "169.254.169.254", "127.0.0.1"):
             with self.subTest(host=forbidden_host):
@@ -554,14 +600,15 @@ class TestCrowPanelBridge(unittest.TestCase):
             def read(self, limit: int = -1) -> bytes:
                 return b"{}"
 
-        def fake_urlopen(req: Any, timeout: float | None = None) -> _OkResponse:
-            requests.append(str(getattr(req, "full_url", req)))
-            return _OkResponse()
+        class _FakeOpener:
+            def open(self, req: Any, timeout: float | None = None) -> _OkResponse:
+                requests.append(str(getattr(req, "full_url", req)))
+                return _OkResponse()
 
         offline = {"ok": True, "ip": "192.168.1.50", "online": False, "firmware": "", "online_state": "OFF"}
         with patch.object(crowpanel_bridge.time, "monotonic", fake_monotonic), \
                 patch.object(crowpanel_bridge.time, "sleep", fake_sleep), \
-                patch.object(crowpanel_bridge.urllib.request, "urlopen", fake_urlopen), \
+                patch.object(crowpanel_bridge, "_lan_opener", return_value=_FakeOpener()), \
                 patch.object(crowpanel_bridge, "read_crowpanel_h2", return_value=dict(offline)):
             probed = crowpanel_bridge.probe_crowpanel_h2("192.168.1.50", settle_s=60.0)
 
