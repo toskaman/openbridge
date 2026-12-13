@@ -23,6 +23,7 @@ INVOCATION_DONE_TTL_S = 600          # mirrors InvocationLedger.ttl_s: finished 
 INVOCATION_EXECUTING_TTL_S = 86400   # a leftover EXECUTING row refuses re-execution for a day (ids are single-use)
 MAX_INVOCATIONS = 4096               # mirrors the in-memory caps; beyond this new claims fail closed
 STATE_FAILPOINTS = ('after_temp_write_before_replace',)
+LOCK_TIMEOUT_S = 30  # sibling-process wait; the critical section includes cold lazy imports on slow CI runners
 _LOCKS = {}
 _LOCKS_GUARD = threading.Lock()
 
@@ -55,7 +56,7 @@ class StateStore:
             with self.path.with_suffix('.lock').open('a+b') as handle:
                 if os.fstat(handle.fileno()).st_size == 0:
                     handle.write(b'0'); handle.flush()
-                deadline = time.monotonic() + 5
+                deadline = time.monotonic() + LOCK_TIMEOUT_S
                 while True:
                     try:
                         handle.seek(0)

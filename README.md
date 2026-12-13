@@ -58,7 +58,7 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
-- `2026-12-13 21:36` **Security weekly gates fixed:** pip-audit audits a frozen environment without this unpublished project, lychee ignores loopback examples and archived snapshots, gitleaks ignores eight fake test-fixture keys, and three stale Verify tests match current behavior again. [Workflow](.github/workflows/security-weekly.yml)
+- `2026-12-13 21:36` **Security weekly gates fixed:** pip-audit audits a frozen environment without this unpublished project, lychee ignores loopback examples and archived snapshots, gitleaks ignores eight fake test-fixture keys, and three stale Verify tests match current behavior again, with a wider state-store lock budget. [Workflow](.github/workflows/security-weekly.yml)
 - `2026-12-13 21:26` **Weekly workflows fixed:** evidence paths moved to step env, where `runner.temp` is valid. [HA weekly](.github/workflows/home-assistant-weekly.yml)
 - `2026-12-13 21:21` **Gate QA pass:** attestation read permission, soak now requires all-200 responses, upgrade test rechecks data after boot. [Release verify](.github/workflows/release-verify.yml)
 
