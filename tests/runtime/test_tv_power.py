@@ -77,6 +77,7 @@ class TvSleep(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.c, self.key = ctx(self.tmp)
+        self.c.tv_settle_s = 0.01  # fake android answers instantly; production default is 2 s
         self.c.android = FakeTVAndroid(power="mWakefulness=Asleep\n")
         self.ex = Executor(self.c)
 
@@ -117,6 +118,7 @@ class TvWake(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.c, self.key = ctx(self.tmp)
+        self.c.tv_settle_s = 0.01  # fake android answers instantly; production default is 2 s
         self.c.android = FakeTVAndroid(power="mWakefulness=Awake\n")
         self.ex = Executor(self.c)
 
@@ -170,6 +172,7 @@ class CompanionForeground(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.c, self.key = ctx(self.tmp)
+        self.c.tv_settle_s = 0.01  # fake android answers instantly; production default is 2 s
         self.c.android = FakeForegroundAndroid()
         self.ex = Executor(self.c)
 

@@ -58,8 +58,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 03:52` **TV settle time is a ctx seam (`tv_settle_s`):** production default stays 2 s; fake-device tests now run in milliseconds. [Primitives](src/runtime/primitives.py)
 - `2026-12-13 03:49` **The chaos timeout test stops waiting out its sleeping handler:** threading fake server, 5.00 s → 0.51 s. [Chaos network test](tests/fabric/test_chaos_network.py)
-- `2026-12-13 03:45` **CLI probe tests are hermetic:** models/doctor tests stub the local-model probe instead of dialing a real endpoint (file now 0.53 s). [CLI tests](tests/unit/test_cli.py)
+- **CLI probe tests are hermetic:** models/doctor tests stub the local-model probe instead of dialing a real endpoint (file now 0.53 s). [CLI tests](tests/unit/test_cli.py)
 - **MQTT subscribe waits for its SUBACK:** no more fixed 0.3 s drain per filter (discovery subscribe phase 2.1 s → ~0.4 s locally). [MQTT client](src/adapters/mqtt.py)
 - **The CLI parser tree is built once per process:** in-process invocations no longer rebuild ~150 leaves each time (surface tests 11 s → 0.45 s). [CLI entry point](src/cli.py)
 - **Local-model, custom-provider and MCP calls share the TLS context too:** the last per-call openers no longer rebuild the OS trust store. [Local model client](src/ai/local_meta.py)

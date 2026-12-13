@@ -1794,7 +1794,7 @@ class Executor:
             return 'EXECUTED_UNVERIFIED', None, 'sleep key sent; link dropped before read-back', False, \
                 {'wakefulness': None}
         if state != 'Asleep':
-            time.sleep(2)
+            time.sleep(getattr(self.ctx, 'tv_settle_s', 2))
             try:
                 state = _read_wakefulness(self.ctx.android, handle)
             except ValueError:
@@ -1816,7 +1816,7 @@ class Executor:
             return 'EXECUTED_UNVERIFIED', None, 'wake key sent; link dropped before read-back', False, \
                 {'wakefulness': None}
         if state != 'Awake':
-            time.sleep(2)
+            time.sleep(getattr(self.ctx, 'tv_settle_s', 2))
             try:
                 state = _read_wakefulness(self.ctx.android, handle)
             except ValueError:
@@ -1838,7 +1838,7 @@ class Executor:
             self.ctx.android.shell(handle, ('am', 'start', '-n', 'fr.openbridge.companion/.MainActivity'))
         except ValueError as e:
             raise PrimitiveError('DEVICE_UNAVAILABLE', str(e)[:160]) from None
-        time.sleep(2)
+        time.sleep(getattr(self.ctx, 'tv_settle_s', 2))
         try:
             pkg = _focused_package(self.ctx.android, handle)
         except ValueError:
