@@ -58,8 +58,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 07:38` **Voice settings save survives Windows write contention:** the atomic replace now retries briefly instead of losing the write when another process holds the file. [Voice settings save](src/voice.py)
 - `2026-12-13 06:48` **Oracle urllib openers share the TLS context:** the last implicit HTTPS sites aligned; every opener in `src/` now refuses redirects and shares the verifying context. [Oracle](src/ai/oracle.py)
-- `2026-12-13 06:34` **Endurance leak check fixed to the real invariant:** no surviving extra thread (<= 0), instead of an exact zero that unrelated daemon exits broke. [Endurance test](tests/fabric/test_endurance.py)
+- **Endurance leak check fixed to the real invariant:** no surviving extra thread (<= 0), instead of an exact zero that unrelated daemon exits broke. [Endurance test](tests/fabric/test_endurance.py)
 - **Two AI-matrix mocks realigned:** they now stub the opener factory the oracle code actually calls, instead of a bypassed `urlopen`. [AI device matrix tests](tests/unit/test_ai_device_matrix.py)
 - **Redirect audit closed:** preflight probe and generated partner adapters refuse too; only the credential-free TTS voice download still follows, documented in code. [Preflight](src/runtime/preflight.py) · [Partner kit](src/partner_kit.py)
 - **The oracle refuses redirects on both HTTP transports:** key-bearing cloud calls can no longer be carried off-endpoint by a 302. [Oracle](src/ai/oracle.py)

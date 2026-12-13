@@ -201,7 +201,17 @@ def save_config(config: dict, path=None) -> dict:
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = target.with_suffix(target.suffix + '.tmp')
     temporary.write_text(json.dumps(clean, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    temporary.replace(target)
+    # Windows refuses the replace while another process holds the target open (WinError 5,
+    # observed between two writer processes under load). The contention is brief: retry
+    # briefly before failing the save instead of losing the settings write.
+    for attempt in range(20):
+        try:
+            temporary.replace(target)
+            break
+        except OSError:
+            if attempt == 19:
+                raise
+            time.sleep(0.05)
     return clean
 
 
