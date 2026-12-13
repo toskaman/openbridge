@@ -196,7 +196,7 @@
     <div class="tuya-grid">
       <div>
         <ol class="tuya-steps">
-          <li data-i18n="tuya.dump.s1">Install <code>tinytuya==1.20.0</code> with <code>python -m pip install -e ".[tuya]"</code>.</li>
+          <li data-i18n="tuya.dump.s1">Install <code>tinytuya==1.21.2</code> with <code>python -m pip install -e ".[tuya]"</code>.</li>
           <li data-i18n="tuya.dump.s2">Link the robot with <code>python -m dev.tuya_link --config &lt;config&gt;.json --no-cloud</code>. The config must name a supported <code>profile</code>, for example <code>"profile": "tuya-vacuum-v1"</code>. The link file is outside the repository and holds the local key. If you use the Tuya cloud, omit <code>--no-cloud</code>.</li>
           <li data-i18n="tuya.dump.s3">Run the script. It prints only <code>dps</code>, <code>Err</code> and <code>Error</code>.</li>
         </ol>
@@ -245,7 +245,7 @@ print(json.dumps({
     <ul class="tuya-steps">
       <li data-i18n="tuya.limits.l1">DP numbers, value types and enum values can differ by model and firmware.</li>
       <li data-i18n="tuya.limits.l2">The adapter selects a profile from the link. It ships only <code>tuya-vacuum-v1</code>; a different DP map needs a new profile.</li>
-      <li data-i18n="tuya.limits.l3">The dependency is pinned to <code>tinytuya==1.20.0</code>. The default protocol is <code>3.4</code>; <code>3.3</code> and <code>3.5</code> are not proven.</li>
+      <li data-i18n="tuya.limits.l3">The dependency is pinned to <code>tinytuya==1.21.2</code>. The default protocol is <code>3.4</code>; <code>3.3</code> and <code>3.5</code> are not proven.</li>
       <li data-i18n="tuya.limits.l4">A reachable local device and an owner-linked key are required. OpenBridge never extracts the key from the app, a cache or network traffic.</li>
       <li data-i18n="tuya.limits.l5">A missing DP is skipped for reads, but it blocks reversible settings. A typed command does not check that its DP exists before it sends the command.</li>
       <li data-i18n="tuya.limits.l6">Exact Undo exists for two settings only. It is single-session, single-slot and not a physical undo.</li>

@@ -58,9 +58,10 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 17:25` **Dependabot pip bumps applied together:** tinytuya 1.21.2, pillow 13.0.0 and piper-tts 1.9.0 land in one combined change, preflight pin and current docs aligned. [Project metadata](pyproject.toml) · [Preflight](src/runtime/preflight.py)
 - `2026-12-13 17:20` **Forge installs the Meshtastic crypto dependency like Verify:** its isolated morning failure was a missing `cryptography` package, now installed by the job. [Forge workflow](.github/workflows/forge.yml)
 - `2026-12-13 17:16` **The demo image builds again and Verify queues less:** the trailing comment that broke the Dockerfile parse moved above `FROM`; Verify push runs cover `main` only, superseded PR runs cancel, and every job is time-bounded. [Dockerfile](Dockerfile) · [Verify workflow](.github/workflows/verify.yml)
-- `2026-12-13 09:45` **Pending queue, snapshot and capability lifecycle write atomically:** the last CLI stores join tmp+replace; remaining direct writes are deliberate outputs or a tolerant cache. [CLI](src/cli.py)
+- **Pending queue, snapshot and capability lifecycle write atomically:** the last CLI stores join tmp+replace; remaining direct writes are deliberate outputs or a tolerant cache. [CLI](src/cli.py)
 - **The CLI capability store writes atomically:** staged candidates join tmp+replace like every other store. [CLI](src/cli.py)
 - **Pulled phone sport sessions write atomically:** the glasses phone feed's last direct write joins tmp+replace; the remaining direct writes are deliberate one-shot outputs. [Glasses phone feed](src/glasses/phone_feed.py)
 - **Home Assistant config and glasses heartbeat now write atomically:** the last two direct writes join the tmp+replace protocol; a refined audit also confirms every network open carries an explicit timeout. [Home Assistant adapter](src/adapters/home_assistant.py) · [Glasses transport](src/glasses/transport.py)

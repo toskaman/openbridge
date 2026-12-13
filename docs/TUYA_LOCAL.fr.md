@@ -4,7 +4,7 @@
 # Aspirateur robot Tuya local : profil DP et modèles inconnus
 
 OpenBridge joint un aspirateur robot Tuya lié au propriétaire sur le réseau
-local avec `tinytuya==1.20.0`. L’adaptateur est
+local avec `tinytuya==1.21.2`. L’adaptateur est
 [`src/adapters/tuya_local.py`](../src/adapters/tuya_local.py). Ce n’est pas une
 intégration Tuya Cloud générique et il ne prend pas en charge tous les robots
 Tuya.
@@ -128,7 +128,7 @@ non vérifiée, jamais comme une action physique réussie.
 
 ## Compatibilité et preuves
 
-La dépendance facultative est épinglée à `tinytuya==1.20.0`. `dev.tuya_link`
+La dépendance facultative est épinglée à `tinytuya==1.21.2`. `dev.tuya_link`
 écrit une `version` de protocole, par défaut `3.4`. La page de dépannage
 mentionne aussi `3.3` et `3.5`, mais ces versions ne sont pas prouvées par les
 tests actuels du profil.
@@ -172,7 +172,7 @@ Les principales limites de compatibilité sont :
 Prérequis :
 
 1. Installez la dépendance facultative : `pip install -e ".[tuya]"`
-   (ou installez `tinytuya==1.20.0`).
+   (ou installez `tinytuya==1.21.2`).
 2. Liez d’abord le robot avec
    `python -m dev.tuya_link --config "<config>.json" --no-cloud`. La config doit
    contenir un identifiant `profile` pris en charge, par exemple

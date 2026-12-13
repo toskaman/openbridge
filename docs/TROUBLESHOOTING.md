@@ -112,7 +112,7 @@ and is never bundled in the release zips; see the release's
 
 - PC Bluetooth needs `bleak==3.0.2` (`pip install -e ".[ble]"`),
   or use an Android Companion relay instead — no PC adapter required.
-- Tuya devices need `tinytuya==1.20.0` plus owner linking first
+- Tuya devices need `tinytuya==1.21.2` plus owner linking first
   (`python -m dev.tuya_link`). Unlinked devices are refused.
 
 ## Tuya local key rejected (InvalidKey, Err 904/914)
@@ -137,7 +137,7 @@ model, see [TUYA_LOCAL.md](TUYA_LOCAL.md).
 
    Confirm the command prints `local handshake: OK` before restarting. If you
    used `--no-verify`, the first discovery performs that handshake. If code 2
-   says `tinytuya` is missing, install `tinytuya==1.20.0`. For any other code 2,
+   says `tinytuya` is missing, install `tinytuya==1.21.2`. For any other code 2,
    check `ip_address` and the local network first. If the robot is reachable, or
    discovery still reports InvalidKey, the key or protocol version is wrong.
 3. Stop the running OpenBridge server or desktop app (Ctrl+C, or quit it), start

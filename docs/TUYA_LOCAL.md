@@ -3,7 +3,7 @@
 > 🇫🇷 [Lire en français](TUYA_LOCAL.fr.md)
 
 OpenBridge reaches one owner-linked Tuya robot vacuum over the local network with
-`tinytuya==1.20.0`. The adapter is
+`tinytuya==1.21.2`. The adapter is
 [`src/adapters/tuya_local.py`](../src/adapters/tuya_local.py). It is not a
 generic Tuya cloud integration and it does not support every Tuya robot.
 
@@ -119,7 +119,7 @@ as a successful physical action.
 
 ## Compatibility and evidence
 
-The optional dependency is pinned to `tinytuya==1.20.0`. `dev.tuya_link` writes
+The optional dependency is pinned to `tinytuya==1.21.2`. `dev.tuya_link` writes
 a protocol `version`, defaulting to `3.4`. The troubleshooting page also mentions
 `3.3` and `3.5`, but those versions are not proven by the current profile tests.
 
@@ -157,7 +157,7 @@ The main compatibility limits are:
 Prerequisites:
 
 1. Install the optional dependency: `pip install -e ".[tuya]"`
-   (or install `tinytuya==1.20.0`).
+   (or install `tinytuya==1.21.2`).
 2. Link the robot with `python -m dev.tuya_link --config "<config>.json" --no-cloud`
    first. The config must contain a supported `profile` id, for example
    `"profile": "tuya-vacuum-v1"`. The link file is outside the repository and
