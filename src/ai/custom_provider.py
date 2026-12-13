@@ -27,9 +27,10 @@ import re
 import time
 from pathlib import Path
 from urllib.parse import urlsplit
-from urllib.request import ProxyHandler, Request, build_opener
+from urllib.request import HTTPSHandler, ProxyHandler, Request, build_opener
 
 from src.ai.broker import NoRedirect
+from src.fabric.netguard import shared_tls_context
 
 SCHEMA_VERSION = 1
 KINDS = ('openai', 'ollama')
@@ -275,7 +276,7 @@ class ProviderTransport:
 
     def _http(self, url, payload, headers, timeout):
         req = Request(url, data=json.dumps(payload).encode(), method='POST', headers=headers)
-        with build_opener(ProxyHandler({}), NoRedirect()).open(req, timeout=timeout) as resp:
+        with build_opener(ProxyHandler({}), NoRedirect(), HTTPSHandler(context=shared_tls_context())).open(req, timeout=timeout) as resp:
             data = resp.read(MAX_RESPONSE + 1)
         if len(data) > MAX_RESPONSE:
             raise ProviderError('provider response too large')

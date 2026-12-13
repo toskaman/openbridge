@@ -6,9 +6,10 @@ import math
 import re
 import threading
 import time
-from urllib.request import Request,build_opener,ProxyHandler
+from urllib.request import Request,build_opener,HTTPSHandler,ProxyHandler
 import uuid
 from src.ai.broker import ModelBlocked,NoRedirect,ALLOWED_FACTS
+from src.fabric.netguard import shared_tls_context
 
 MODEL_ID='llama3.2:3b-instruct-q4_K_M'
 MODEL_DIGEST='a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72'
@@ -24,7 +25,7 @@ def local_request(path,payload=None,endpoint=LOCAL_ENDPOINT,timeout=120):
         raise ModelBlocked('Unapproved local model endpoint')
     data=None if payload is None else json.dumps(payload).encode()
     request=Request(endpoint+path,data=data,headers={'Content-Type':'application/json'},method='GET' if data is None else 'POST')
-    with build_opener(ProxyHandler({}),NoRedirect()).open(request,timeout=3 if path=='/api/tags' else timeout) as response:
+    with build_opener(ProxyHandler({}),NoRedirect(),HTTPSHandler(context=shared_tls_context())).open(request,timeout=3 if path=='/api/tags' else timeout) as response:
         body=response.read(131073)
         if len(body)>131072:raise ModelBlocked('Local model response too large')
         return json.loads(body)
