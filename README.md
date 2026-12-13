@@ -58,8 +58,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 05:55` **OpenWrt real transport now has a loopback interop test:** LuCI JSON-RPC over HTTP, lease-file fallback and fail-closed answers pinned. [OpenWrt interop tests](tests/unit/test_openwrt_interop.py)
 - `2026-12-13 05:21` **The guidance retry test polls for its state:** no more fixed 0.15 s sleep before asserting RETRYING. [Guidance tests](tests/fabric/test_guidance.py)
-- `2026-12-13 05:20` **Two tests synchronize on real state instead of fixed sleeps:** primitive hang/concurrency tests wait on events; the HUD phone-feature test polls status with a deadline. [Primitive tests](tests/runtime/test_primitives.py) · [HUD studio tests](tests/unit/test_hud_studio.py)
+- **Two tests synchronize on real state instead of fixed sleeps:** primitive hang/concurrency tests wait on events; the HUD phone-feature test polls status with a deadline. [Primitive tests](tests/runtime/test_primitives.py) · [HUD studio tests](tests/unit/test_hud_studio.py)
 - **SSDP description fetch refuses redirects:** the last opener still following them now refuses like every other adapter. [SSDP fetch](src/fabric/ssdp.py)
 - **HTTP-guard full-server tests de-flaked:** they now synchronize on handler state, not just the connection semaphore (failed only under full-suite load). [HTTP guard tests](tests/unit/test_http_guard.py)
 - **The shared TLS context uses the public SSL API:** same verifying defaults, no private urllib internals. [Shared TLS context](src/fabric/netguard.py)
