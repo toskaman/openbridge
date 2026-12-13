@@ -58,9 +58,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 22:45` **Délai du test HTTP forge élargi :** budget du client de test local de 3 s à 15 s pour les runners CI chargés, et un faux relais de test companion qui ignore les sondes d'arrière-plan. [Test](tests/forge/test_http.py)
 - `2026-12-13 22:25` **Sécurité hebdomadaire, deuxième passe :** pip-audit lance le CLI épinglé sur un environnement gelé sans ce projet, lychee exclut les hôtes de documentation Freebox, et pip freeze --exclude écarte ce projet dans toutes les formes de lignes. [Workflow](.github/workflows/security-weekly.yml)
 - `2026-12-13 21:36` **Portes de sécurité hebdomadaires corrigées :** pip-audit audite un environnement gelé sans ce projet non publié, lychee ignore les exemples loopback et les snapshots archivés, gitleaks ignore huit fausses clés de fixtures de test, et trois tests Verify périmés recollent au comportement actuel, avec un budget de verrou du state-store élargi. [Workflow](.github/workflows/security-weekly.yml)
-- `2026-12-13 21:26` **Workflows hebdomadaires corrigés :** les chemins d’évidence passent dans l’env des steps, où `runner.temp` est valide. [HA hebdo](.github/workflows/home-assistant-weekly.yml)
 
 <!-- whatsnew:end -->
 

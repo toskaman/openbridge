@@ -19,7 +19,7 @@ class ForgeHTTPTests(unittest.TestCase):
         if data is not None:h['Content-Type']='application/json'
         h.update(headers or {})
         req=Request(self.base+path,data=None if data is None else json.dumps(data).encode(),headers=h,method=method)
-        try:r=urlopen(req,timeout=3)
+        try:r=urlopen(req,timeout=15)  # loaded CI runners can exceed 3s
         except HTTPError as e:r=e
         with r:return r.status,json.loads(r.read())
     def test_lifecycle_and_generated_route(self):

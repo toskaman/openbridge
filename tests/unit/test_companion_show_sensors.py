@@ -80,7 +80,11 @@ def _enroll_fake_relay(server, rid='relay-phone-1', online=True, v3=True, form_f
     sent = []
 
     def send(relay, msg):
-        sent.append((msg['op'], msg.get('params')))
+        # Background polls (get_requests, get_status probes) are not recorded:
+        # tests assert exact sequences of server-initiated sends, and a poll
+        # landing mid-test on a slow runner would shift every index.
+        if msg['op'] not in ('get_requests', 'get_status'):
+            sent.append((msg['op'], msg.get('params')))
         if msg['op'] == 'get_status':
             reply = fabric_relay.command(key, rid, 'get_status', {})
             reply['op'] = 'reply'
