@@ -22,20 +22,20 @@ jobs:
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ env.TAG }}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.14.4'
       - name: Build and smoke-test the bundle
         run: python scripts/release/build_windows_bundle.py --out dist/OpenBridge-Windows-x64.zip --smoke
       - name: Software bill of materials (CycloneDX)
         run: python scripts/release/sbom.py --version "$($env:TAG.TrimStart('v'))" --bundle dist/OpenBridge-Windows-x64.zip --out dist/OpenBridge-Windows-x64.cdx.json
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
         with:
           subject-path: dist/OpenBridge-Windows-x64.zip
-      - uses: actions/attest-sbom@v2
+      - uses: actions/attest-sbom@bd218ad0dbcb3e146bd073d1d9c6d78e08aa8a0b # v2
         with:
           subject-path: dist/OpenBridge-Windows-x64.zip
           sbom-path: dist/OpenBridge-Windows-x64.cdx.json
