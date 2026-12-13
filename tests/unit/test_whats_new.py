@@ -21,6 +21,8 @@ class WhatsNew(unittest.TestCase):
         stamps = ENTRY.findall(block)
         self.assertEqual(len(stamps), 3, name + ': keep exactly three dated entries')
         self.assertEqual(stamps, sorted(stamps, reverse=True), name + ': entries must be newest first')
+        items = [line for line in block.splitlines() if line.strip().startswith('- ')]
+        self.assertEqual(len(items), 3, name + ': the block shows three items and no undated history')
         self.assertNotIn('<details>', block, name + ': older history belongs in CHANGELOG.md')
 
     def test_english(self):
@@ -47,6 +49,17 @@ class WhatsNewGate(unittest.TestCase):
         self.assertEqual(missing(base, {'README.md': new, 'README.fr.md': new}, {'src/x.py', 'README.md', 'README.fr.md', 'CHANGELOG.md'}), [])
         self.assertEqual(len(missing(base, {'README.md': new, 'README.fr.md': old}, {'README.md', 'CHANGELOG.md'})), 1)
 
+    def test_gate_keeps_three_items(self):
+        from dev.check_whats_new import missing
+        old = "<!-- whatsnew:start -->\n\n- `2026-11-27 15:55` **Old:** x.\n<!-- whatsnew:end -->"
+        body = ''.join(f'- `2026-11-2{i} 15:5{i}` **E{i}:** x.\n' for i in range(4))
+        new = "<!-- whatsnew:start -->\n\n" + body + "<!-- whatsnew:end -->"
+        problems = missing({'README.md': old, 'README.fr.md': old},
+                           {'README.md': new, 'README.fr.md': new},
+                           {'README.md', 'README.fr.md', 'CHANGELOG.md'})
+        self.assertEqual(len(problems), 2, problems)
+        self.assertTrue(all('3 items' in p for p in problems), problems)
+
     def test_trim_block_keeps_three_newest_dated_first_and_is_idempotent(self):
         from dev.check_whats_new import trim_block
         text = ("# T\n<!-- whatsnew:start -->\n\n"
@@ -59,8 +72,9 @@ class WhatsNewGate(unittest.TestCase):
         out = trim_block(text)
         stamps = re.findall(r'^- `(\d{4}-\d{2}-\d{2} \d{2}:\d{2})`', out, re.M)
         self.assertEqual(stamps, ['2026-12-12 15:00', '2026-12-12 12:00', '2026-12-12 10:00'])
-        self.assertIn('- **Older:** d.', out)
-        self.assertIn('- undated history line', out)
+        self.assertNotIn('Older', out, 'older dated entries go to CHANGELOG.md, not to the block')
+        self.assertNotIn('undated history line', out, 'no undated line stays in the block')
+        self.assertEqual(len(re.findall(r'^- ', out, re.M)), 3, 'the block holds three items only')
         self.assertTrue(out.endswith('# After\n'))
         self.assertEqual(trim_block(out), out)
         self.assertEqual(trim_block('# no markers\n'), '# no markers\n')

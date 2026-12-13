@@ -18,6 +18,7 @@ ENTRY = re.compile(r'^- `\d{4}-\d{2}-\d{2} \d{2}:\d{2}` \*\*')
 STAMP = re.compile(r'^- `(\d{4}-\d{2}-\d{2} \d{2}:\d{2})` ')
 START, END = '<!-- whatsnew:start', '<!-- whatsnew:end'
 READMES = ('README.md', 'README.fr.md')
+MAX_ITEMS = 3
 
 
 def entries(text):
@@ -28,34 +29,43 @@ def entries(text):
     return {line.strip() for line in block.splitlines() if ENTRY.match(line.strip())}
 
 
+def items(text):
+    """Every item of the What's new block, dated or not."""
+    if START not in text:
+        return []
+    block = text[text.index(START):text.index(END) if END in text else len(text)]
+    return [line.strip() for line in block.splitlines() if line.strip().startswith('- ')]
+
+
 def missing(base_files, head_files, changed):
     """Problems for a change set. base_files/head_files: {path: text}; changed: changed paths."""
     if not changed:
         return []
     out = []
     for path in READMES:
-        if not entries(head_files.get(path, '')) - entries(base_files.get(path, '')):
+        head = head_files.get(path, '')
+        if not entries(head) - entries(base_files.get(path, '')):
             out.append(f'{path}: add a dated "What\'s new" entry for this change (see AGENTS.md)')
+        if len(items(head)) > MAX_ITEMS:
+            out.append(f'{path}: keep the "What\'s new" block at {MAX_ITEMS} items, '
+                       f'got {len(items(head))}; older ones go to CHANGELOG.md')
     if 'CHANGELOG.md' not in changed:
         out.append('CHANGELOG.md: add the matching line under "## Unreleased"')
     return out
 
 
-def trim_block(text, keep=3):
-    """Rebuild one README text so its What's new block holds exactly the `keep` newest dated
-    entries, newest first; older dated entries continue as undated history lines."""
+def trim_block(text, keep=MAX_ITEMS):
+    """Rebuild one README text so its What's new block holds only the `keep` newest dated
+    entries, newest first. Older entries and undated lines are dropped: the dated record
+    lives in CHANGELOG.md (AGENTS.md)."""
     lines = text.splitlines()
     starts = [i for i, line in enumerate(lines) if START in line]
     ends = [i for i, line in enumerate(lines) if END in line]
     if not starts or not ends or ends[0] <= starts[0]:
         return text
-    block = [line for line in lines[starts[0] + 1:ends[0]] if line.strip()]
-    stamped = [line for line in block if STAMP.match(line)]
-    undated = [line for line in block if not STAMP.match(line)]
+    stamped = [line for line in lines[starts[0] + 1:ends[0]] if line.strip() and STAMP.match(line)]
     stamped.sort(key=lambda line: STAMP.match(line).group(1), reverse=True)
-    kept = stamped[:keep]
-    demoted = [STAMP.sub('- ', line, count=1) for line in stamped[keep:]]
-    rebuilt = lines[:starts[0] + 1] + [''] + kept + demoted + undated + [''] + lines[ends[0]:]
+    rebuilt = lines[:starts[0] + 1] + [''] + stamped[:keep] + [''] + lines[ends[0]:]
     return '\n'.join(rebuilt) + ('\n' if text.endswith('\n') else '')
 
 

@@ -20,6 +20,23 @@ class InApp(unittest.TestCase):
         self.assertEqual(len(WN.api({'n': ['99'], 'lang': ['fr']})['entries']) <= 20, True)
         self.assertEqual(WN.api({'n': ['x']})['lang'], 'en')
 
+    def test_api_returns_the_readme_block(self):
+        """The API gives the same 3 dated lines as the README block, in both languages, and nothing undated."""
+        import re
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[2]
+        for name in ('README.md', 'README.fr.md'):
+            text = (root / name).read_text(encoding='utf8')
+            block = text.split('<!-- whatsnew:start', 1)[1].split('<!-- whatsnew:end -->', 1)[0]
+            stamps = re.findall(r'^- `(\d{4}-\d{2}-\d{2} \d{2}:\d{2})`', block, re.M)
+            self.assertEqual(len(stamps), 3, name)
+            lang = 'fr' if name.endswith('fr.md') else 'en'
+            for n in ('3', '99', None):
+                query = {'lang': [lang]} if n is None else {'n': [n], 'lang': [lang]}
+                entries = WN.api(query)['entries']
+                self.assertEqual([e['date'] + ' ' + e['time'] for e in entries], stamps, f'{name} n={n}')
+                self.assertTrue(all(e['title'] and e['date'] and e['time'] for e in entries), name)
+
 
 if __name__ == '__main__':
     unittest.main()
