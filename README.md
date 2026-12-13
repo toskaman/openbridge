@@ -58,8 +58,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 03:19` **The CLI parity ask test is hermetic:** it no longer probes a real local Ollama (51.7 s → 5.1 s locally, no 120 s chat risk if a pinned model answers). [Parity test](tests/unit/test_cli_parity.py)
 - `2026-12-13 03:12` **UPnP IGD tested over real HTTP on loopback:** fake gateway description + SOAP, masked external IP, redirect and non-XML refused. [UPnP IGD interop test](tests/unit/test_upnp_igd_interop.py)
-- `2026-12-13 03:10` **ESPHome light transport tested over real HTTP:** loopback fake web_server, typed settings with exact Undo, raw serial kept out of the snapshot. [ESPHome interop test](tests/unit/test_esphome_light_interop.py)
+- **ESPHome light transport tested over real HTTP:** loopback fake web_server, typed settings with exact Undo, raw serial kept out of the snapshot. [ESPHome interop test](tests/unit/test_esphome_light_interop.py)
 - **Freebox ingest tested end to end over real HTTP:** loopback fake Freebox OS API, official app authorization, registry links observe-only, write capabilities BLOCKED. [Freebox interop test](tests/unit/test_freebox_interop.py)
 - **The SBOM test follows pyproject pins dynamically:** bleak/pillow/playwright versions are read from `pyproject.toml`, so Dependabot bumps no longer break the test on stale literals. [SBOM test](tests/unit/test_sbom.py)
 - **Discovery edges pinned by tests:** SSDP USN dedup and scope filtering through the real discover loop, mDNS without an A record yielding no endpoint, and the Cast empty-host refusal. [Tests](tests/unit/test_parser_robustness.py)

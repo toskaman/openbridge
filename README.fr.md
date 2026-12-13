@@ -58,8 +58,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 03:19` **Le test de parité CLI `ask` est hermétique :** il ne sonde plus un vrai Ollama local (51,7 s → 5,1 s ici, sans risque de chat de 120 s si un modèle épinglé répond). [Test de parité](tests/unit/test_cli_parity.py)
 - `2026-12-13 03:12` **L’IGD UPnP testée en HTTP réel sur boucle locale :** fausse passerelle, description et SOAP, IP externe masquée, redirection et non-XML refusés. [Test d’interopérabilité UPnP IGD](tests/unit/test_upnp_igd_interop.py)
-- `2026-12-13 03:10` **Le transport ESPHome Light testé en HTTP réel :** faux web_server en boucle locale, réglages typés avec Undo exact, numéro de série brut hors du snapshot. [Test d’interopérabilité ESPHome](tests/unit/test_esphome_light_interop.py)
+- **Le transport ESPHome Light testé en HTTP réel :** faux web_server en boucle locale, réglages typés avec Undo exact, numéro de série brut hors du snapshot. [Test d’interopérabilité ESPHome](tests/unit/test_esphome_light_interop.py)
 - **L’ingest Freebox testé de bout en bout en HTTP réel :** fausse API Freebox OS en boucle locale, autorisation d’application officielle, liens registre observe-only, capacités d’écriture BLOCKED. [Test d’interopérabilité Freebox](tests/unit/test_freebox_interop.py)
 - **Le test SBOM suit dynamiquement les épingles de pyproject :** les versions de bleak, pillow et playwright sont lues depuis `pyproject.toml`, donc les bumps Dependabot ne cassent plus le test sur des littéraux périmés. [Test SBOM](tests/unit/test_sbom.py)
 - **Les bords de découverte épinglés par des tests :** déduplication USN SSDP et filtrage de portée via la vraie boucle discover, mDNS sans enregistrement A sans point de terminaison, et refus d’hôte vide côté Cast. [Tests](tests/unit/test_parser_robustness.py)
