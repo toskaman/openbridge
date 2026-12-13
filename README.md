@@ -58,7 +58,7 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
-- `2026-12-13 22:25` **Security weekly, second pass:** pip-audit runs the pinned CLI on a frozen environment without this project, lychee excludes the Freebox documentation hosts, and the freeze filter drops both pip line forms for this project. [Workflow](.github/workflows/security-weekly.yml)
+- `2026-12-13 22:25` **Security weekly, second pass:** pip-audit runs the pinned CLI on a frozen environment without this project, lychee excludes the Freebox documentation hosts, and pip freeze --exclude drops this project in every line form. [Workflow](.github/workflows/security-weekly.yml)
 - `2026-12-13 21:36` **Security weekly gates fixed:** pip-audit audits a frozen environment without this unpublished project, lychee ignores loopback examples and archived snapshots, gitleaks ignores eight fake test-fixture keys, and three stale Verify tests match current behavior again, with a wider state-store lock budget. [Workflow](.github/workflows/security-weekly.yml)
 - `2026-12-13 21:26` **Weekly workflows fixed:** evidence paths moved to step env, where `runner.temp` is valid. [HA weekly](.github/workflows/home-assistant-weekly.yml)
 
