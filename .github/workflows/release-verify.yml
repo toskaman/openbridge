@@ -1,0 +1,104 @@
+# Re-verifies a published Windows download from the release assets alone: SHA-256,
+# CycloneDX SBOM, GitHub build-provenance attestation and the embedded offline demo.
+name: Release verify
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to verify (empty = latest release)'
+        required: false
+        default: ''
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+# contents: read covers `gh release view/download`; attestations: read covers the
+# attestation-bundle fetch inside `gh attestation verify`. No id-token: write:
+# minting an OIDC token is needed to create/sign an attestation
+# (release-windows.yml), not to verify one.
+permissions:
+  contents: read
+  attestations: read
+jobs:
+  verify:
+    runs-on: windows-2025 # the bundle carries its own embedded python.exe; nothing is installed
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: toskaman/openbridge
+    steps:
+      - name: Resolve the release tag
+        shell: pwsh
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if (-not [string]::IsNullOrWhiteSpace($env:INPUT_TAG)) {
+            $tag = $env:INPUT_TAG.Trim()
+          } else {
+            $tag = gh release view --repo $env:REPO --json tagName -q .tagName
+            if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($tag)) { throw 'Could not resolve the latest release tag.' }
+            $tag = $tag.Trim()
+          }
+          "TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "Verifying release $tag"
+      - name: Download the release assets
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'release'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          gh release download $env:TAG --repo $env:REPO --dir $dir `
+            --pattern 'OpenBridge-Windows-x64.zip' `
+            --pattern 'OpenBridge-Windows-x64.zip.sha256' `
+            --pattern 'OpenBridge-Windows-x64.cdx.json'
+          if ($LASTEXITCODE -ne 0) { throw "gh release download failed for $env:TAG" }
+          Get-ChildItem $dir | Select-Object Name, Length
+      - name: Verify the SHA-256 of the zip
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'release'
+          $actual = (Get-FileHash (Join-Path $dir 'OpenBridge-Windows-x64.zip') -Algorithm SHA256 -ErrorAction Stop).Hash.ToLower()
+          $expected = ((Get-Content (Join-Path $dir 'OpenBridge-Windows-x64.zip.sha256') -Raw -ErrorAction Stop) -split '\s+')[0].ToLower()
+          if ($expected -notmatch '^[0-9a-f]{64}$') { throw "SHA-256 file does not start with a hash: '$expected'" }
+          if ($actual -ne $expected) { throw "SHA-256 mismatch: expected $expected, got $actual" }
+          "SHA-256 OK: $actual"
+      - name: Check the SBOM (CycloneDX)
+        shell: pwsh
+        run: |
+          $path = Join-Path $env:RUNNER_TEMP 'release\OpenBridge-Windows-x64.cdx.json'
+          $sbom = Get-Content $path -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+          if ($null -eq $sbom.metadata) { throw 'SBOM has no metadata.' }
+          $count = @($sbom.components).Count
+          if ($count -le 0) { throw 'SBOM lists no components.' }
+          "SBOM OK: metadata present, $count components"
+      # `gh attestation verify --help` takes a local file path (or oci:// URI), not a
+      # download URL, so the just-downloaded zip is verified in place. The default
+      # predicate type is the SLSA provenance the release workflow attested.
+      - name: Verify the build-provenance attestation
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'release\OpenBridge-Windows-x64.zip'
+          gh attestation verify $zip --repo $env:REPO
+          if ($LASTEXITCODE -ne 0) { throw 'Attestation verification failed.' }
+      - name: Expand the bundle and run the embedded demo
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'release\OpenBridge-Windows-x64.zip'
+          $extract = Join-Path $env:RUNNER_TEMP 'extract'
+          Expand-Archive -LiteralPath $zip -DestinationPath $extract -Force -ErrorAction Stop
+          # The zip carries a top-level OpenBridge/ folder (see scripts/release/build_windows_bundle.py).
+          $app = if (Test-Path (Join-Path $extract 'OpenBridge')) { Join-Path $extract 'OpenBridge' } else { $extract }
+          $python = Join-Path $app 'python\python.exe'
+          if (-not (Test-Path $python)) { throw "Embedded python.exe not found under $app" }
+          Remove-Item Env:PYTHONPATH -ErrorAction SilentlyContinue
+          $log = Join-Path $env:RUNNER_TEMP 'demo-output.txt'
+          Push-Location $app
+          try {
+            & $python -m src.cli demo *> $log
+            $code = $LASTEXITCODE
+          } finally {
+            Pop-Location
+          }
+          $output = Get-Content $log -Raw -ErrorAction Stop
+          $output | Write-Host
+          if ($code -ne 0) { throw "Embedded demo exited with code $code" }
+          if ($output -notmatch 'DEMO_COMPLETE') { throw 'Embedded demo output does not contain DEMO_COMPLETE.' }
+          'Embedded demo OK: DEMO_COMPLETE'
