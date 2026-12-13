@@ -358,7 +358,9 @@ def pending_load():
 def pending_save(rows):
     path = pending_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(rows, indent=1), encoding='utf-8')
+    tmp = path.with_suffix(path.suffix + '.tmp')
+    tmp.write_text(json.dumps(rows, indent=1), encoding='utf-8')
+    replace_with_retry(tmp, path)
 
 
 def pending_mutate(func):
@@ -1954,7 +1956,9 @@ def snapshot_load():
 def snapshot_save(doc):
     path = snapshot_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(doc, indent=1), encoding='utf-8')
+    tmp = path.with_suffix(path.suffix + '.tmp')
+    tmp.write_text(json.dumps(doc, indent=1), encoding='utf-8')
+    replace_with_retry(tmp, path)
 
 
 def default_providers(args):
@@ -2295,7 +2299,9 @@ def cmd_capabilities_publish(args):
     # document is staged durably and honestly labeled pending-kernel.
     doc.update({'state': 'published-pending-kernel', 'manifest': manifest,
                 'manifest_digest': preview_hash(manifest), 'published_at': time.time()})
-    path.write_text(json.dumps(doc, indent=1), encoding='utf-8')
+    tmp = path.with_suffix(path.suffix + '.tmp')
+    tmp.write_text(json.dumps(doc, indent=1), encoding='utf-8')
+    replace_with_retry(tmp, path)
     return {'id': path.stem, 'state': 'published-pending-kernel',
             'manifest_digest': doc['manifest_digest']}
 
@@ -2304,7 +2310,9 @@ def cmd_capabilities_revoke(args):
     path = _capability_path(getattr(args, 'capability_id', ''))
     doc = json.loads(path.read_text(encoding='utf-8'))
     doc.update({'state': 'revoked', 'revoked_at': time.time()})
-    path.write_text(json.dumps(doc, indent=1), encoding='utf-8')
+    tmp = path.with_suffix(path.suffix + '.tmp')
+    tmp.write_text(json.dumps(doc, indent=1), encoding='utf-8')
+    replace_with_retry(tmp, path)
     return {'id': path.stem, 'state': 'revoked'}
 
 
