@@ -23,13 +23,14 @@ physical devices through Home Assistant not yet tested.
 import json
 import os
 import re
-import ssl
 import time
 from http.client import HTTPException
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit, quote
 from urllib.request import HTTPRedirectHandler, HTTPSHandler, ProxyHandler, Request, build_opener
+
+from src.fabric.netguard import shared_tls_context
 
 SECRET_NAME = 'home-assistant-token'
 DEFAULT_TOKEN_ENV = 'OPENBRIDGE_HA_TOKEN'
@@ -229,24 +230,12 @@ class _NoRedirect(HTTPRedirectHandler):
         raise HAError('Home Assistant answered with a redirect; refused')
 
 
-_SSL_CONTEXT = None
-
-
-def _https_context():
-    # Same reasoning as the DLNA adapter: share one default SSL context instead of letting
-    # every build_opener reload the OS certificate store into a fresh HTTPSHandler context.
-    global _SSL_CONTEXT
-    if _SSL_CONTEXT is None:
-        _SSL_CONTEXT = ssl._create_default_https_context()
-    return _SSL_CONTEXT
-
-
 def _http(method, url, token, body=None, timeout=TIMEOUT_S):
     data = json.dumps(body).encode() if body is not None else None
     req = Request(url, data=data, method=method, headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json',
                                                            'Accept': 'application/json'})
     try:
-        with build_opener(ProxyHandler({}), _NoRedirect(), HTTPSHandler(context=_https_context())).open(req, timeout=timeout) as resp:
+        with build_opener(ProxyHandler({}), _NoRedirect(), HTTPSHandler(context=shared_tls_context())).open(req, timeout=timeout) as resp:
             raw = resp.read(MAX_BYTES + 1)
     except HTTPError as e:
         e.close()

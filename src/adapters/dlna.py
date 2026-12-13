@@ -17,7 +17,6 @@ parsing stays tolerant; a real MediaRenderer must be recorded in docs/DEVICE_EVI
 claiming support.
 """
 import re
-import ssl
 import time
 import urllib.error
 import urllib.parse
@@ -25,6 +24,8 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from http.client import HTTPException
 from xml.sax.saxutils import escape, unescape
+
+from src.fabric.netguard import shared_tls_context
 
 AV_SERVICE = 'urn:schemas-upnp-org:service:AVTransport:1'
 RC_SERVICE = 'urn:schemas-upnp-org:service:RenderingControl:1'
@@ -169,22 +170,9 @@ class _BoundedRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-_SSL_CONTEXT = None
-
-
-def _https_context():
-    # urllib's default HTTPSHandler eagerly builds a fresh default SSL context per opener,
-    # reloading the OS certificate store every time (measured ~0.16 s per build here);
-    # DLNA makes many SOAP calls, so create the default context once and share it.
-    global _SSL_CONTEXT
-    if _SSL_CONTEXT is None:
-        _SSL_CONTEXT = ssl._create_default_https_context()
-    return _SSL_CONTEXT
-
-
 def _http_post(url, body, headers, timeout):
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _BoundedRedirect(),
-                                         urllib.request.HTTPSHandler(context=_https_context()))
+                                         urllib.request.HTTPSHandler(context=shared_tls_context()))
     req = urllib.request.Request(url, data=body, headers=headers, method='POST')
     try:
         with opener.open(req, timeout=timeout) as resp:

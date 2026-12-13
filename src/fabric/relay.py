@@ -617,13 +617,15 @@ def _check_scope(base_url):
 def _opener():
     # No proxy, no redirects: the scope check guards the original URL, and a 302 must
     # never silently carry a signed message or a voice download off-scope (Sol audit).
-    from urllib.request import HTTPRedirectHandler, ProxyHandler, build_opener
+    from urllib.request import HTTPRedirectHandler, HTTPSHandler, ProxyHandler, build_opener
+
+    from src.fabric.netguard import shared_tls_context
 
     class _NoRedirect(HTTPRedirectHandler):
         def redirect_request(self, req, fp, code, msg, headers, newurl):
             raise RelayError('Relay redirected (refused, cross-origin not followed)')
 
-    return build_opener(ProxyHandler({}), _NoRedirect)
+    return build_opener(ProxyHandler({}), _NoRedirect, HTTPSHandler(context=shared_tls_context()))
 
 
 def http_transport(base_url, timeout=25):

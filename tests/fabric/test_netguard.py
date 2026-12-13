@@ -49,6 +49,13 @@ class LocalHost(unittest.TestCase):
         with self.assertRaises(ValueError):
             NG.require_local('8.8.8.8', 'light')
 
+    def test_shared_tls_context_is_one_verifying_context(self):
+        import ssl
+        ctx = NG.shared_tls_context()
+        self.assertIs(ctx, NG.shared_tls_context())  # created once, then shared
+        self.assertEqual(ctx.verify_mode, ssl.CERT_REQUIRED)  # same defaults urllib would build
+        self.assertTrue(ctx.check_hostname)
+
 
 if __name__ == '__main__':
     unittest.main()

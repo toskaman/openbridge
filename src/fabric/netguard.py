@@ -8,8 +8,13 @@ public IPs, public DNS names, URLs with credentials or odd characters — is ref
 Callers add their own extras (a vendor default name) and decide whether bare single-label
 hostnames are acceptable: device adapters allow them (mDNS short names like `lamp`), URL
 validators do not (a bare name could resolve through a search domain to the public internet).
+
+This module also owns the one shared default TLS context (`shared_tls_context`): urllib's
+default HTTPSHandler otherwise rebuilds it — reloading the OS certificate store — for every
+opener an adapter builds per call.
 """
 import ipaddress
+import ssl
 
 TAILNET = ipaddress.ip_network('100.64.0.0/10')   # Tailscale / CGNAT range: reachable only inside the private mesh
 
@@ -53,3 +58,20 @@ def require_local(host, what='host', **kw):
     if not local_host(host, **kw):
         raise ValueError('refusing non-local %s %r' % (what, host))
     return host
+
+
+_SHARED_TLS_CONTEXT = None
+
+
+def shared_tls_context():
+    """The default TLS context, created once per process and shared by every adapter opener.
+
+    `ssl._create_default_https_context()` is the exact context urllib's HTTPSHandler would
+    build by default; sharing it avoids reloading the OS certificate store on every call
+    (measured ~0.16 s per rebuild on Windows). An SSLContext is thread-safe for wrapping
+    sockets once created, so concurrent adapter calls may share it.
+    """
+    global _SHARED_TLS_CONTEXT
+    if _SHARED_TLS_CONTEXT is None:
+        _SHARED_TLS_CONTEXT = ssl._create_default_https_context()
+    return _SHARED_TLS_CONTEXT

@@ -58,8 +58,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 03:33` **One shared TLS context for every adapter opener:** centralized in netguard, now covering Freebox, UPnP IGD, SSDP and relay as well. [Shared TLS context](src/fabric/netguard.py)
 - `2026-12-13 03:30` **DLNA and Home Assistant share one TLS context:** no more OS trust-store reload per call (wire tests 5.4 s → under 0.6 s locally). [DLNA adapter](src/adapters/dlna.py)
-- `2026-12-13 03:27` **Timed-out STT workers are discarded promptly:** terminate first instead of a 5 s grace join (timeout test 12.2 s → 2.4 s locally). [STT worker](src/ai/stt_local.py)
+- **Timed-out STT workers are discarded promptly:** terminate first instead of a 5 s grace join (timeout test 12.2 s → 2.4 s locally). [STT worker](src/ai/stt_local.py)
 - **Voice stop really interrupts playback on Windows:** async winsound playback from a temp file, so stop and shutdown no longer wait out the sentence. [Voice player](src/voice.py)
 - **Training-corpus generation is ~3× faster, byte-identical output:** regex tokenization plus memoization in the dataset builder (15.5 s → 5.4 s locally). [Dataset builder](dev/ai_training/make_dataset.py)
 - **The CLI parity ask test is hermetic:** it no longer probes a real local Ollama (51.7 s → 5.1 s locally, no 120 s chat risk if a pinned model answers). [Parity test](tests/unit/test_cli_parity.py)
