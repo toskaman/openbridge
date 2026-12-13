@@ -58,7 +58,7 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
-- `2026-12-13 22:25` **Sécurité hebdomadaire, deuxième passe :** pip-audit lance le CLI épinglé sur un environnement gelé sans ce projet, lychee exclut les hôtes de documentation Freebox. [Workflow](.github/workflows/security-weekly.yml)
+- `2026-12-13 22:25` **Sécurité hebdomadaire, deuxième passe :** pip-audit lance le CLI épinglé sur un environnement gelé sans ce projet, lychee exclut les hôtes de documentation Freebox, et le filtre du gel écarte les deux formes de lignes pip pour ce projet. [Workflow](.github/workflows/security-weekly.yml)
 - `2026-12-13 21:36` **Portes de sécurité hebdomadaires corrigées :** pip-audit audite un environnement gelé sans ce projet non publié, lychee ignore les exemples loopback et les snapshots archivés, gitleaks ignore huit fausses clés de fixtures de test, et trois tests Verify périmés recollent au comportement actuel, avec un budget de verrou du state-store élargi. [Workflow](.github/workflows/security-weekly.yml)
 - `2026-12-13 21:26` **Workflows hebdomadaires corrigés :** les chemins d’évidence passent dans l’env des steps, où `runner.temp` est valide. [HA hebdo](.github/workflows/home-assistant-weekly.yml)
 

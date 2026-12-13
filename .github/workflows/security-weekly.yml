@@ -30,7 +30,9 @@ jobs:
         run: python -m pip install "pip-audit==2.10.1"
       - name: Audit the frozen environment without this project
         run: |
-          python -m pip freeze | grep -v -i '^openbridge==' > "$RUNNER_TEMP/audit-reqs.txt"
+          # pip freeze emits a direct-URL line (openbridge @ file://...) for this local
+          # install, so the filter must drop both the == and the @ forms.
+          python -m pip freeze | grep -v -i -E '^(openbridge(@|==)|-e .*#egg=openbridge)' > "$RUNNER_TEMP/audit-reqs.txt"
           python -m pip_audit -r "$RUNNER_TEMP/audit-reqs.txt" --strict
   lychee:
     runs-on: ubuntu-24.04
