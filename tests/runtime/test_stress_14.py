@@ -124,13 +124,14 @@ class StoreLimits(unittest.TestCase):
                     s.get(cid)
             finally:
                 Path.read_bytes = real_rb
-            real_wb = Path.write_bytes
-            Path.write_bytes = lambda self, data: (_ for _ in ()).throw(OSError('disk full'))
+            # put() writes through the durable atomic helper; patch that surface.
+            real_wb = C.write_atomic
+            C.write_atomic = lambda p, data: (_ for _ in ()).throw(OSError('disk full'))
             try:
                 with self.assertRaises(C.StoreError):
                     s.put(b'data', kind='cap')
             finally:
-                Path.write_bytes = real_wb
+                C.write_atomic = real_wb
 
 
 if __name__ == '__main__':

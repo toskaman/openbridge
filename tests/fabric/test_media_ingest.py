@@ -8,7 +8,6 @@ import ipaddress
 import json
 import threading
 import unittest
-import urllib.error
 from typing import ClassVar
 
 from src.fabric import cast_ingest, dlna_ingest, ssdp
@@ -245,9 +244,9 @@ class FetchDescriptionTests(unittest.TestCase):
         self.assertIsNone(ssdp.fetch_description(self.base + '/big.xml', self.scope))
 
     def test_fetch_refuses_redirects(self):
-        with self.assertRaises(urllib.error.HTTPError) as e:
-            ssdp.fetch_description(self.base + '/redirect.xml', self.scope)
-        self.assertEqual(e.exception.code, 302)
+        # A redirect is refused fail-closed: fetch_description returns None and
+        # never follows the Location to a second, unvetted URL.
+        self.assertIsNone(ssdp.fetch_description(self.base + '/redirect.xml', self.scope))
 
 
 if __name__ == '__main__':

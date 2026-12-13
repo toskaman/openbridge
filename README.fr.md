@@ -58,9 +58,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 21:36` **Portes de sécurité hebdomadaires corrigées :** pip-audit audite un environnement gelé sans ce projet non publié, lychee ignore les exemples loopback et les snapshots archivés, gitleaks ignore huit fausses clés de fixtures de test, et trois tests Verify périmés recollent au comportement actuel, avec un budget de verrou du state-store élargi. [Workflow](.github/workflows/security-weekly.yml)
 - `2026-12-13 21:26` **Workflows hebdomadaires corrigés :** les chemins d’évidence passent dans l’env des steps, où `runner.temp` est valide. [HA hebdo](.github/workflows/home-assistant-weekly.yml)
 - `2026-12-13 21:21` **Passe QA des portes :** permission de lecture des attestations, soak en 200 uniquement, test de montée revérifié après démarrage. [Release verify](.github/workflows/release-verify.yml)
-- `2026-12-13 21:18` **Le test de montée tourne en CI :** Verify récupère le tag v0.6.0 pour que le contrôle de survie s’exécute sur chaque jambe OS. [Verify](.github/workflows/verify.yml)
 
 <!-- whatsnew:end -->
 

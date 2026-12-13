@@ -33,8 +33,9 @@ REPO_ROOT = os.path.dirname(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 )
 OLD_REF = "v0.6.0"
-RUN_TIMEOUT = 30  # hard timeout for every subprocess, per the design
-SERVER_POLL_S = 30
+RUN_TIMEOUT = 120  # hard timeout for every subprocess; cold CI runners need longer
+# than 30 s for the old-tree demo generation (30 s timed out on macos-latest).
+SERVER_POLL_S = 90
 SERVER_STOP_TIMEOUT = 10
 
 PROBE_ID = "upgrade-path-probe"
