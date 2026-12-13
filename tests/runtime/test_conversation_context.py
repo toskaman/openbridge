@@ -875,6 +875,9 @@ class TestSecondaryEntrypoints(unittest.TestCase):
                     return _FakeHTTPResponse({'message': {'content': json.dumps(reply_obj)}})
                 raise AssertionError(f'Unexpected offline URL call: {url}')
 
+            fake_opener = mock.MagicMock()
+            fake_opener.open.side_effect = fake_urlopen
+
             def _build_args(utterance):
                 return argparse.Namespace(
                     text=utterance,
@@ -888,7 +891,7 @@ class TestSecondaryEntrypoints(unittest.TestCase):
                 )
 
             with contextlib.ExitStack() as stack:
-                stack.enter_context(mock.patch('urllib.request.urlopen', side_effect=fake_urlopen))
+                stack.enter_context(mock.patch.object(cli, 'build_opener', return_value=fake_opener))
                 stack.enter_context(mock.patch.object(cli, '_ha_fabric', return_value=fake_ha_bundle))
                 stack.enter_context(mock.patch.object(cli, '_learned', lambda *a, **k: None))
                 stack.enter_context(mock.patch.dict(os.environ, {
