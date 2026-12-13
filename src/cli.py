@@ -1500,14 +1500,13 @@ def _infer_simple_followup_skill(text, folded_words, active_domain=None):
 
 
 def _ollama_intent(model, prompt, endpoint, timeout=120):
-    from urllib.request import Request, urlopen
     from src.runtime import nl_router as NR
     body = {'model': model, 'stream': False, 'format': NR.INTENT_SCHEMA, 'keep_alive': '15m',
             'options': {'temperature': 0, 'num_ctx': 4096},
             'messages': [{'role': 'system', 'content': 'Reply in English only as compact JSON matching the schema.'},
                          {'role': 'user', 'content': prompt}]}
     req = Request(endpoint.rstrip('/') + '/api/chat', data=json.dumps(body).encode(), headers={'Content-Type': 'application/json'})
-    with urlopen(req, timeout=timeout) as r:
+    with build_opener(ProxyHandler({}), _NoRedirect(), HTTPSHandler(context=shared_tls_context())).open(req, timeout=timeout) as r:
         return json.loads(json.loads(r.read())['message']['content'])
 
 

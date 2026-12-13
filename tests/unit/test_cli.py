@@ -9,6 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
 from unittest import mock
 import threading
+import urllib.error
 
 from src import cli
 
@@ -717,3 +718,42 @@ class ProbeRedirectTests(unittest.TestCase):
         status, _doc = cli.http_call(args, 'GET', '/api/tags', None)
         self.assertEqual(status, 302)
         self.assertNotIn('/redirected', self.hits)
+
+    def test_ollama_intent_refuses_redirect(self):
+        hits = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def _handle(self):
+                hits.append(self.path)
+                length = int(self.headers.get('Content-Length') or 0)
+                if length:
+                    self.rfile.read(length)
+                if self.path == '/redirected':
+                    raw = b'{"message": {"content": "{\\"domain\\": null}"}}'
+                    self.send_response(200)
+                else:
+                    raw = b''
+                    self.send_response(302)
+                    self.send_header('Location', 'http://%s/redirected' % self.headers.get('Host'))
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+
+            do_GET = _handle
+            do_POST = _handle
+
+        srv = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        srv.daemon_threads = True
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            base = 'http://127.0.0.1:%d' % srv.server_port
+            with self.assertRaises(urllib.error.HTTPError):
+                cli._ollama_intent('m', 'turn off the light', base)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+        self.assertNotIn('/redirected', hits)
