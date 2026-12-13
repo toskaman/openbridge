@@ -36,7 +36,8 @@ class CliTests(unittest.TestCase):
         self.assertIn('devices', out)
 
     def test_json_stdout_is_pure(self):
-        code, out, _ = run(['--json', 'models', 'list'])
+        with mock.patch.object(cli, 'tags_probe', return_value=(False, [])):
+            code, out, _ = run(['--json', 'models', 'list'])
         self.assertEqual(code, 0)
         doc = json.loads(out)  # raises if polluted
         self.assertNotIn('muse-spark-1.3', doc['data']['pinned'])
@@ -52,7 +53,9 @@ class CliTests(unittest.TestCase):
         self.assertTrue(names <= set(cli.EXIT), names - set(cli.EXIT))
 
     def test_doctor_json_statuses(self):
-        code, out, _ = run(['--json', 'doctor'])
+        # Hermetic probe: never dial a real local-model endpoint for this status-shape check.
+        with mock.patch.object(cli, 'tags_probe', return_value=(False, [])):
+            code, out, _ = run(['--json', 'doctor'])
         self.assertEqual(code, 0)
         doc = json.loads(out)
         self.assertIn(doc['global'] if 'global' in doc else doc['data']['global'],
@@ -61,10 +64,15 @@ class CliTests(unittest.TestCase):
                        'INSUFFICIENT_RESOURCES', 'API_UNAVAILABLE'])
 
     def test_models_test_local_reports_probe_not_fiction(self):
-        code, out, _ = run(['--json', 'models', 'test', '--provider', 'local'])
-        self.assertIn(code, (0, 8))
+        # Hermetic probe (down): the honest-unavailable path is asserted exactly instead of
+        # depending on whatever happens to listen on the pinned local endpoint.
+        with mock.patch.object(cli, 'tags_probe', return_value=(False, [])):
+            code, out, _ = run(['--json', 'models', 'test', '--provider', 'local'])
+        self.assertEqual(code, 8)  # EXIT['inference']
         doc = json.loads(out)
         self.assertEqual(doc['data']['provider'], 'local')
+        self.assertFalse(doc['data']['reachable'])
+        self.assertFalse(doc['data']['pinned_present'])
 
     def test_paid_meta_cloud_provider_is_gone(self):
         code, out, _ = run(['--json', 'models', 'test', '--provider', 'meta-cloud'])

@@ -21,8 +21,10 @@ import sys
 import threading
 import time
 from pathlib import Path
-from urllib.request import Request, build_opener, ProxyHandler
+from urllib.request import Request, build_opener, HTTPSHandler, ProxyHandler
 from urllib.error import URLError, HTTPError
+
+from src.fabric.netguard import shared_tls_context
 
 CLI_VERSION = 1
 NAME = 'OpenBridge'
@@ -141,7 +143,7 @@ def http_call(args, method, path, body):
     req = Request(url, data=data, headers={'Content-Type': 'application/json'}, method=method)
     timeout = getattr(args, 'timeout', None) or 30
     try:
-        with build_opener(ProxyHandler({})).open(req, timeout=timeout) as resp:
+        with build_opener(ProxyHandler({}), HTTPSHandler(context=shared_tls_context())).open(req, timeout=timeout) as resp:
             return resp.status, json.loads(resp.read().decode('utf-8'))
     except HTTPError as e:
         try:
@@ -195,7 +197,7 @@ def tags_probe(endpoint, timeout=3):
     """Real /api/tags probe. Returns (reachable, [model ids]). Never raises."""
     try:
         req = Request(endpoint + '/api/tags', method='GET')
-        with build_opener(ProxyHandler({})).open(req, timeout=timeout) as resp:
+        with build_opener(ProxyHandler({}), HTTPSHandler(context=shared_tls_context())).open(req, timeout=timeout) as resp:
             doc = json.loads(resp.read().decode('utf-8'))
         models = [m.get('name', '') for m in doc.get('models', [])]
         return True, models
