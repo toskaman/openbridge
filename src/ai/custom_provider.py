@@ -85,6 +85,8 @@ def save(doc: dict, path=None) -> Path:
     p = Path(path) if path else default_path()
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix('.tmp')
+    # codeql[py/clear-text-storage-sensitive-data] Provider documents are validated to never
+    # contain secrets (api_key entries are rejected; env vars and the vault only).
     tmp.write_text(json.dumps(doc, indent=2, ensure_ascii=False), encoding='utf-8')
     os.replace(tmp, p)
     return p

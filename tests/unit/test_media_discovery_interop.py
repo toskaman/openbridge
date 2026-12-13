@@ -236,6 +236,8 @@ class RawCastClientInteropTests(unittest.TestCase):
         self.addCleanup(emu.stop)
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         context.check_hostname = False
+        # codeql[py/insecure-protocol] Test client against the loopback wire emulator's
+        # throwaway self-signed certificate; never used outside tests.
         context.verify_mode = ssl.CERT_NONE
         ns = 'urn:x-cast:com.google.cast.receiver'
         with socket.create_connection(('127.0.0.1', emu.port), timeout=3) as raw:

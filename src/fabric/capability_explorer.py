@@ -329,6 +329,8 @@ def followup(layout, op, args, expected_version, explored=None):
 
 def parse_followup(text):
     t = (text or '').lower().strip().rstrip('.')
+    if len(t) > 500:
+        raise ExplorerError('FOLLOWUP_UNPARSABLE')
     m = re.fullmatch(r'remove everything except (.+)', t)
     if m:
         return 'keep_only', {'match': m[1].strip()}

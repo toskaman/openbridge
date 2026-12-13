@@ -235,6 +235,8 @@ def discover(timeout=2.5, scope=None, services=SERVICE_TYPES, sock_factory=None,
         iface = interface_ip if interface_ip is not None else (None if sock_factory else lan_interface_ip(scope))
         if iface:
             sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(iface))
+        # codeql[py/bind-socket-all-network-interfaces] mDNS listen socket: records are
+        # scope-filtered by in_scope() before assembly into instances.
         sock.bind((iface or '0.0.0.0', 0))
         names = [s + '.local' for s in services]
         for i in range(0, len(names), 8):

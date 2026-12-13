@@ -285,6 +285,8 @@ class CastTransport:
             raw = socket.create_connection((self.host, self.port), timeout=self.timeout)
             context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
             context.check_hostname = False          # Cast devices use self-signed certificates
+            # codeql[py/insecure-protocol] Self-signed receiver certs; the dialled host is
+            # already restricted to private/LAN addresses by _host_allowed.
             context.verify_mode = ssl.CERT_NONE
             self._sock = context.wrap_socket(raw, server_hostname=self.host)
         except (OSError, ssl.SSLError) as error:
