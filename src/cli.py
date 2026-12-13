@@ -25,6 +25,7 @@ from urllib.request import Request, build_opener, HTTPSHandler, HTTPRedirectHand
 from urllib.error import URLError, HTTPError
 
 from src.fabric.netguard import shared_tls_context
+from src.fabric.atomic_write import replace_with_retry
 
 CLI_VERSION = 1
 NAME = 'OpenBridge'
@@ -2179,7 +2180,10 @@ def cmd_capabilities_generate(args):
     stored = {'id': cid, 'state': 'candidate', 'candidate': candidate,
               'target_category': target, 'model_id': decision['model_id'],
               'routing': decision['reasons'], 'usage': usage, 'attempts': attempts}
-    (capabilities_dir() / (cid + '.json')).write_text(json.dumps(stored, indent=1), encoding='utf-8')
+    target = capabilities_dir() / (cid + '.json')
+    tmp = target.with_suffix(target.suffix + '.tmp')
+    tmp.write_text(json.dumps(stored, indent=1), encoding='utf-8')
+    replace_with_retry(tmp, target)
     return {'id': cid, 'state': 'candidate', 'model_id': decision['model_id'],
             'routing': decision['reasons'], 'digest': preview_hash(candidate),
             'attempts': len(attempts)}
