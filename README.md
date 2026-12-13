@@ -58,8 +58,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 05:03` **HTTP-guard full-server tests de-flaked:** they now synchronize on handler state, not just the connection semaphore (failed only under full-suite load). [HTTP guard tests](tests/unit/test_http_guard.py)
 - `2026-12-13 04:30` **The shared TLS context uses the public SSL API:** same verifying defaults, no private urllib internals. [Shared TLS context](src/fabric/netguard.py)
-- `2026-12-13 03:58` **Piper imports follow the piper-tts rename:** `piper_tts` first with `piper` fallback; voice suite verified on 1.8 and 1.9. [TTS](src/tts.py)
+- **Piper imports follow the piper-tts rename:** `piper_tts` first with `piper` fallback; voice suite verified on 1.8 and 1.9. [TTS](src/tts.py)
 - **TV settle time is a ctx seam (`tv_settle_s`):** production default stays 2 s; fake-device tests now run in milliseconds. [Primitives](src/runtime/primitives.py)
 - **The chaos timeout test stops waiting out its sleeping handler:** threading fake server, 5.00 s → 0.51 s. [Chaos network test](tests/fabric/test_chaos_network.py)
 - **CLI probe tests are hermetic:** models/doctor tests stub the local-model probe instead of dialing a real endpoint (file now 0.53 s). [CLI tests](tests/unit/test_cli.py)

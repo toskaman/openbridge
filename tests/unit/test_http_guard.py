@@ -125,6 +125,9 @@ class GuardedServerTests(unittest.TestCase):
     def test_full_server_cuts_the_slowest_header_sender(self):
         held = [self._open(b'GET / HTTP/1.0\r\n') for _ in range(_CountingServer.max_connections)]
         self.assertTrue(_wait(lambda: self.srv._guard()[0]._value == 0, 2))
+        # The semaphore reaching 0 only proves accept; the handler threads may not have armed
+        # their header deadlines yet under load, and eviction needs an armed socket to cut.
+        self.assertTrue(_wait(lambda: len(self.srv._guard()[1]._armed) == _CountingServer.max_connections, 5))
         ok = self._open(b'GET / HTTP/1.0\r\n\r\n')       # a real client gets in at once
         self.assertIn(b'200', ok.recv(100))
         self.assertEqual(self.srv.slow_clients_evicted, 1)
@@ -133,15 +136,20 @@ class GuardedServerTests(unittest.TestCase):
 
     def test_full_server_of_finished_requests_refuses_new_ones(self):
         gate = threading.Event()
+        entered = []
 
         class Blocking(_CountingHandler):
             def do_GET(self):
-                gate.wait(5)                                # past its headers: cannot be evicted
+                entered.append(self)    # past its headers: parse_request already disarmed it
+                gate.wait(30)           # generous: the test sets the gate long before this
                 super().do_GET()
 
         self.srv.RequestHandlerClass = Blocking
         held = [self._open(b'GET / HTTP/1.0\r\n\r\n') for _ in range(_CountingServer.max_connections)]
         self.assertTrue(_wait(lambda: self.srv._guard()[0]._value == 0, 2))
+        # Semaphore 0 precedes handler threads under load: a held handler still armed for its
+        # headers would be evicted to make room instead of the extra connection being refused.
+        self.assertTrue(_wait(lambda: len(entered) == _CountingServer.max_connections, 5))
         extra = self._open()
         self.assertTrue(_ended(extra))
         self.assertEqual(self.srv.connections_refused, 1)
