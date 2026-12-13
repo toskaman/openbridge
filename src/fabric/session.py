@@ -2,13 +2,12 @@
 original state, so the owner is asked before finishing whether to restore it. Restores use fixed commands and are verified."""
 import json
 import os
-import tempfile
 import threading
 import time
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
-from src.fabric.atomic_write import replace_with_retry
+from src.fabric.atomic_write import write_text_atomic
 
 KINDS = {
     'companion_installed': 'OpenBridge Companion app installed',
@@ -88,18 +87,7 @@ class SessionJournal:
         return rows
 
     def _save(self, rows):
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(prefix=self.path.name + '.', suffix='.tmp', dir=str(self.path.parent))
-        try:
-            with os.fdopen(fd, 'w', encoding='utf-8') as f:
-                f.write(json.dumps(rows, indent=1))
-            replace_with_retry(tmp, self.path)
-        except BaseException:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
-            raise
+        write_text_atomic(self.path, json.dumps(rows, indent=1))
 
     def record(self, kind, device_label, target, before, after):
         """target: dict with the fixed parameters needed to undo (serial/ip/package). Duplicate open entries are not repeated."""

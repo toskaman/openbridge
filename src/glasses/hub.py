@@ -26,7 +26,7 @@ from src.glasses import ui
 from src.glasses.events import Scheduler
 from src.glasses.i18n import resolve, t
 from src.glasses.notifications import DEFAULT_ALLOWED, Inbox
-from src.fabric.atomic_write import replace_with_retry
+from src.fabric.atomic_write import write_text_atomic
 
 # What a grant can cover. Each maps to the exact primitive + params pattern it allows.
 GRANTABLE = {
@@ -53,9 +53,7 @@ def load_settings(path=None):
 def save_settings(data, path=None):
     p = Path(path or settings_path())
     p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix('.tmp')
-    tmp.write_text(json.dumps(data, indent=1), encoding='utf-8')
-    replace_with_retry(tmp, p)
+    write_text_atomic(p, json.dumps(data, indent=1))
 
 
 def grant_covers(grant, action: ui.Action):
