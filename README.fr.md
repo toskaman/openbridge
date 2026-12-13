@@ -58,9 +58,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 21:26` **Workflows hebdomadaires corrigés :** les chemins d’évidence passent dans l’env des steps, où `runner.temp` est valide. [HA hebdo](.github/workflows/home-assistant-weekly.yml)
 - `2026-12-13 21:21` **Passe QA des portes :** permission de lecture des attestations, soak en 200 uniquement, test de montée revérifié après démarrage. [Release verify](.github/workflows/release-verify.yml)
 - `2026-12-13 21:18` **Le test de montée tourne en CI :** Verify récupère le tag v0.6.0 pour que le contrôle de survie s’exécute sur chaque jambe OS. [Verify](.github/workflows/verify.yml)
-- `2026-12-13 21:12` **Portes réelles ajoutées :** test de survie v0.6.0 vers actuel, soak hebdomadaire, Home Assistant réel, scans de dépendances, liens et secrets, et vérification des assets de release. [Test de montée](tests/verify/test_upgrade_path.py)
 
 <!-- whatsnew:end -->
 
