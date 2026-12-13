@@ -11,7 +11,9 @@ import json
 import sys
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
-from urllib.request import ProxyHandler, Request, build_opener, HTTPRedirectHandler
+from urllib.request import HTTPSHandler, ProxyHandler, Request, build_opener, HTTPRedirectHandler
+
+from src.fabric.netguard import shared_tls_context
 
 SERVER_INFO = {'name': 'openbridge-mcp', 'version': '0.1.0'}
 SUPPORTED_PROTOCOL_VERSIONS = ('2025-06-18', '2025-03-26', '2024-11-05')
@@ -73,7 +75,7 @@ def _get(base_url, path, query):
     url = base_url.rstrip('/') + path + (('?' + urlencode(query)) if query else '')
     req = Request(url, headers={'Accept': 'application/json'}, method='GET')
     try:
-        with build_opener(ProxyHandler({}), _NoRedirect()).open(req, timeout=HTTP_TIMEOUT) as r:
+        with build_opener(ProxyHandler({}), _NoRedirect(), HTTPSHandler(context=shared_tls_context())).open(req, timeout=HTTP_TIMEOUT) as r:
             raw = r.read(MAX_REPLY + 1)
     except HTTPError as error:
         if 300 <= error.code < 400:   # never follow: a loopback URL must not hand us to another host or port
