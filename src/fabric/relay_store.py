@@ -10,7 +10,6 @@ so two processes sharing one store file can no longer lose pairings.
 import json
 import os
 import re
-import tempfile
 import threading
 import time
 from contextlib import contextmanager

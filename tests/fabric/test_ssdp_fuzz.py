@@ -95,7 +95,7 @@ class SsdpFuzzTests(unittest.TestCase):
         scope = ssdp.default_scope()
         locations = ['http://[::1', 'http://exa mple.com/x', '', ':::', 'http://8.8.8.8:99999/x',
                      'ftp://192.168.1.1/x', 'http://' + 'a' * 300 + '.com/x', '\x00http://x/y',
-                     'http://8.8.8.8/x.xml', 'https://192.168.1.2/x.xml', 'http://[v1.fe80]/x']
+                     'http://8.8.8.8/x.xml', 'https://192.168.1.2/x.xml', 'http://[v1.fe80]/x', 'http://192.168.1.1:99999/x.xml']
         for loc in locations:
             try:
                 result = ssdp.fetch_description(loc, scope)

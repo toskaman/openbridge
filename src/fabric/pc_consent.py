@@ -7,7 +7,6 @@ opaque PC identity hashes (never names); a corrupt file fails closed
 """
 import contextlib
 import json
-import os
 import re
 import tempfile
 import threading

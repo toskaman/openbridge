@@ -2,7 +2,6 @@
 original state, so the owner is asked before finishing whether to restore it. Restores use fixed commands and are verified."""
 import json
 import os
-import tempfile
 import threading
 import time
 import uuid

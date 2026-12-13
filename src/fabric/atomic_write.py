@@ -52,8 +52,11 @@ def write_atomic(target, data):
         replace_with_retry(tmp, target)
         fsync_directory(target.parent)
     finally:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
+        try:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+        except OSError:
+            pass
 
 
 def write_text_atomic(target, text, encoding='utf-8'):
