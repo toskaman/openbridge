@@ -58,8 +58,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 03:08` **Freebox ingest tested end to end over real HTTP:** loopback fake Freebox OS API, official app authorization, registry links observe-only, write capabilities BLOCKED. [Freebox interop test](tests/unit/test_freebox_interop.py)
 - `2026-12-13 02:18` **The SBOM test follows pyproject pins dynamically:** bleak/pillow/playwright versions are read from `pyproject.toml`, so Dependabot bumps no longer break the test on stale literals. [SBOM test](tests/unit/test_sbom.py)
-- `2026-12-13 02:18` **Discovery edges pinned by tests:** SSDP USN dedup and scope filtering through the real discover loop, mDNS without an A record yielding no endpoint, and the Cast empty-host refusal. [Tests](tests/unit/test_parser_robustness.py)
+- **Discovery edges pinned by tests:** SSDP USN dedup and scope filtering through the real discover loop, mDNS without an A record yielding no endpoint, and the Cast empty-host refusal. [Tests](tests/unit/test_parser_robustness.py)
 - `2026-12-13 02:17` **Dependabot PRs no longer fail the What's new gate:** the CI job skips `dependabot[bot]` manifest bumps (full tests still run), mirroring the CLA exemption; the rule is unchanged for human changes. [Workflow](.github/workflows/verify.yml)
 - **Home Assistant ingest-to-control tested over real HTTP:** loopback HA API -> registry ingest (snapshot asserted free of entity ids and URL) -> verified Executor actions and exact Undo through the real adapter. [Tests](tests/unit/test_ha_ingest_interop.py)
 - **Every CI action and the Docker base pinned by SHA/digest:** 83 workflow `uses:` lines and the Python base image now resolve to immutable commits, closing the 93 pinned-dependency alerts; Dependabot keeps the pins current. [Workflows](.github/workflows/verify.yml) · [Dockerfile](Dockerfile)
