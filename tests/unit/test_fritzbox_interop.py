@@ -31,9 +31,10 @@ def _soap(action, service, fields):
 
 class FakeTr064Server:
     def __init__(self):
-        # ok | fault_wlan | http500_wlan | wan_down | bad_xml_info | oversize | bad_auth
+        # ok | fault_wlan | http500_wlan | wan_down | bad_xml_info | oversize | bad_auth | redirect
         self.mode = 'ok'
         self.calls = []
+        self.redirect_hits = 0
         self.lock = threading.Lock()
 
     def record(self, path, soapaction, ctype, authed):
@@ -55,6 +56,14 @@ def _serve(fake):
             self.end_headers()
             self.wfile.write(raw)
 
+        def do_GET(self):
+            if self.path == '/redirected':
+                with fake.lock:
+                    fake.redirect_hits += 1
+                self._send(200, _soap('GetInfo', 'DeviceInfo', INFOS))
+            else:
+                self._send(404, b'not found', 'text/plain')
+
         def do_POST(self):
             length = int(self.headers.get('Content-Length') or 0)
             self.rfile.read(length)
@@ -64,6 +73,10 @@ def _serve(fake):
             if not authed or fake.mode == 'bad_auth':
                 self._send(401, b'authentication required', 'text/plain',
                            {'WWW-Authenticate': CHALLENGE})
+                return
+            if fake.mode == 'redirect' and self.path == '/upnp/control/deviceinfo':
+                self._send(302, b'', 'text/plain',
+                           {'Location': 'http://127.0.0.1:%d/redirected' % self.server.server_port})
                 return
             fields = {
                 '/upnp/control/deviceinfo': ('GetInfo', 'DeviceInfo', INFOS),
@@ -163,6 +176,12 @@ class FritzboxInteropTests(unittest.TestCase):
         self.fake.mode = 'oversize'
         with self.assertRaises(FritzboxRouterError):
             self._dev().facts()
+
+    def test_redirect_on_required_call_is_refused(self):
+        self.fake.mode = 'redirect'
+        with self.assertRaises(FritzboxRouterError):
+            self._dev().facts()
+        self.assertEqual(self.fake.redirect_hits, 0)
 
     def test_writes_and_commands_are_refused_without_traffic(self):
         dev = self._dev()
