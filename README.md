@@ -58,8 +58,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 03:27` **Timed-out STT workers are discarded promptly:** terminate first instead of a 5 s grace join (timeout test 12.2 s → 2.4 s locally). [STT worker](src/ai/stt_local.py)
 - `2026-12-13 03:25` **Voice stop really interrupts playback on Windows:** async winsound playback from a temp file, so stop and shutdown no longer wait out the sentence. [Voice player](src/voice.py)
-- `2026-12-13 03:23` **Training-corpus generation is ~3× faster, byte-identical output:** regex tokenization plus memoization in the dataset builder (15.5 s → 5.4 s locally). [Dataset builder](dev/ai_training/make_dataset.py)
+- **Training-corpus generation is ~3× faster, byte-identical output:** regex tokenization plus memoization in the dataset builder (15.5 s → 5.4 s locally). [Dataset builder](dev/ai_training/make_dataset.py)
 - **The CLI parity ask test is hermetic:** it no longer probes a real local Ollama (51.7 s → 5.1 s locally, no 120 s chat risk if a pinned model answers). [Parity test](tests/unit/test_cli_parity.py)
 - **UPnP IGD tested over real HTTP on loopback:** fake gateway description + SOAP, masked external IP, redirect and non-XML refused. [UPnP IGD interop test](tests/unit/test_upnp_igd_interop.py)
 - **ESPHome light transport tested over real HTTP:** loopback fake web_server, typed settings with exact Undo, raw serial kept out of the snapshot. [ESPHome interop test](tests/unit/test_esphome_light_interop.py)
