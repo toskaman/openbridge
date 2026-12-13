@@ -58,6 +58,7 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 17:20` **Forge installs the Meshtastic crypto dependency like Verify:** its isolated morning failure was a missing `cryptography` package, now installed by the job. [Forge workflow](.github/workflows/forge.yml)
 - `2026-12-13 17:16` **The demo image builds again and Verify queues less:** the trailing comment that broke the Dockerfile parse moved above `FROM`; Verify push runs cover `main` only, superseded PR runs cancel, and every job is time-bounded. [Dockerfile](Dockerfile) · [Verify workflow](.github/workflows/verify.yml)
 - `2026-12-13 09:45` **Pending queue, snapshot and capability lifecycle write atomically:** the last CLI stores join tmp+replace; remaining direct writes are deliberate outputs or a tolerant cache. [CLI](src/cli.py)
 - **The CLI capability store writes atomically:** staged candidates join tmp+replace like every other store. [CLI](src/cli.py)
