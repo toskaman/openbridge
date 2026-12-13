@@ -59,6 +59,14 @@ def _find(doc, *names):
     return None
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuse redirects like every other adapter opener: the host guard covers the router URL
+    itself, and a 302 must not silently carry an authenticated SOAP call off-router."""
+
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
 class FritzboxRouterTransport:
     """Minimal TR-064 client. Only Get actions exist; there is no write method."""
 
@@ -71,7 +79,7 @@ class FritzboxRouterTransport:
         self.timeout = timeout
         mgr = urllib.request.HTTPPasswordMgrWithDefaultRealm()
         mgr.add_password(None, self.base, username, password)
-        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}),
+        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect(),
                                                   urllib.request.HTTPDigestAuthHandler(mgr))
 
     def call(self, service, action, args=None):
