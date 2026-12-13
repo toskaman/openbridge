@@ -58,9 +58,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 19:25` **Resumable trainer hardened:** crash-mid-save promotion and corpus pinning close the two review blockers. [Trainer](dev/ai_training/train_lora.py)
 - `2026-12-13 18:40` **The French contributing guide states the same "What's new" rule as the English one:** it now says the block holds 3 dated items and no undated line, that the test and the gate fail over three, and that `python -m dev.check_whats_new --fix` cuts both READMEs back. [Guide](.github/CONTRIBUTING.fr.md)
 - `2026-12-13 18:30` **The changelog names the commit the work really sits on:** the `18:10` entry cited `8452df907`, from before the second rebase; it now cites `ff40b93a4` and 65 commits, and every other hash in both changelogs was checked to be a commit on `main`. [CHANGELOG](CHANGELOG.md)
-- `2026-12-13 18:30` **The v5 training scripts got a cleanup pass:** `train_lora.py` now refuses a bad corpus and a bad `--resume` before it imports torch, keeps the older checkpoint when a save is cut short, and loads an existing adapter through one code path; `wait_for_run.py` lost two options it did not need and its poll counter; the tests lost the redundant cases and gained the two startup refusals. [Trainer](dev/ai_training/train_lora.py) · [Waiter](dev/ai_training/wait_for_run.py) · [Tests](tests/unit/test_train_lora_encoding.py)
 
 <!-- whatsnew:end -->
 

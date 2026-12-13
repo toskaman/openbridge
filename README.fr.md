@@ -58,9 +58,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 19:25` **Trainer reprenable durci :** la promotion après crash et l’épinglage du corpus ferment les deux bloquants de la relecture. [Trainer](dev/ai_training/train_lora.py)
 - `2026-12-13 18:40` **Le guide de contribution français énonce la même règle « What’s new » que l’anglais :** il dit maintenant que le bloc tient 3 éléments datés sans ligne non datée, que le test et la porte échouent au-delà de trois, et que `python -m dev.check_whats_new --fix` ramène les deux README. [Guide](.github/CONTRIBUTING.fr.md)
 - `2026-12-13 18:30` **Le journal nomme le commit sur lequel le travail repose vraiment :** l’entrée de `18:10` citait `8452df907`, d’avant le second rebase ; elle cite maintenant `ff40b93a4` et 65 commits, et chaque autre empreinte des deux journaux a été vérifiée comme un commit de `main`. [CHANGELOG](CHANGELOG.md)
-- `2026-12-13 18:30` **Les scripts d’entraînement v5 ont eu une passe de simplification :** `train_lora.py` refuse maintenant un corpus et un `--resume` invalides avant d’importer torch, garde l’ancien point de reprise quand une sauvegarde est coupée, et charge un adaptateur existant par un seul chemin de code ; `wait_for_run.py` a perdu deux options inutiles et son compteur de tours ; les tests ont perdu les cas redondants et gagné les deux refus au démarrage. [Entraînement](dev/ai_training/train_lora.py) · [Attente](dev/ai_training/wait_for_run.py) · [Tests](tests/unit/test_train_lora_encoding.py)
 
 <!-- whatsnew:end -->
 

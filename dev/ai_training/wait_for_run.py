@@ -38,6 +38,10 @@ def main(argv=None):
                     help='give up after this much elapsed time')
     ap.add_argument('--interval', type=float, default=120.0, help='seconds between two checks')
     a = ap.parse_args(argv)
+    if a.interval <= 0:
+        ap.error('--interval must be > 0')
+    if a.max_hours < 0:
+        ap.error('--max-hours must be >= 0')
     path = Path(a.out) / DONE
     print(json.dumps({'waiting_for': str(path), 'max_hours': a.max_hours}), flush=True)
     found, waited = wait_for(path, a.max_hours * 3600, a.interval)
