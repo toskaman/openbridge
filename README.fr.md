@@ -58,7 +58,8 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
-- `2026-12-13 09:17` **Les sessions sport tirées du téléphone écrivent de façon atomique :** la dernière écriture directe du flux téléphone des lunettes rejoint tmp+replace ; les écritures directes restantes sont des sorties ponctuelles délibérées. [Flux téléphone des lunettes](src/glasses/phone_feed.py)
+- `2026-12-13 09:30` **Le store de capacités de la CLI écrit de façon atomique :** les candidats préparés rejoignent tmp+replace comme tous les autres stores. [CLI](src/cli.py)
+- **Les sessions sport tirées du téléphone écrivent de façon atomique :** la dernière écriture directe du flux téléphone des lunettes rejoint tmp+replace ; les écritures directes restantes sont des sorties ponctuelles délibérées. [Flux téléphone des lunettes](src/glasses/phone_feed.py)
 - **La config Home Assistant et le heartbeat des lunettes écrivent maintenant de façon atomique :** les deux dernières écritures directes rejoignent le protocole tmp+replace ; un audit affiné confirme aussi que chaque ouverture réseau porte un timeout explicite. [Adaptateur Home Assistant](src/adapters/home_assistant.py) · [Transport des lunettes](src/glasses/transport.py)
 - `2026-12-13 08:38` **Le test CLI conversationnel mocke au nom lié :** il stube maintenant `cli.build_opener`, la fabrique d’opener réellement appelée par le module. [Tests du contexte conversationnel](tests/runtime/test_conversation_context.py)
 - **La preuve de clôture a attrapé un dernier site qui suivait les redirections :** un appel d’intention CLI avec import local de `urlopen` refuse maintenant aussi ; 28 sites vérifiés, le téléchargement TTS seule exception documentée. [CLI](src/cli.py)
