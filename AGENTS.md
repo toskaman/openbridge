@@ -9,7 +9,9 @@ Every change adds one line there, in the same change and without being asked: a 
 would notice, a test, CI work, documentation, a translation, or a rules file. No change is too small to get an entry.
 
 1. Format: ``- `YYYY-MM-DD HH:MM` **Short title:** one plain sentence.`` Paris time, newest first.
-2. Keep only the 3 newest entries in the README, one sentence each; older history and the detail stay in `CHANGELOG.md`.
+2. The README block holds 3 items and no more: the new entry plus the 2 newest, one sentence each, all dated. Do not
+   add undated lines or history there; older entries and the detail stay in `CHANGELOG.md`. When the block has more
+   items, run `python -m dev.check_whats_new --fix`: it cuts both READMEs to the 3 newest dated entries.
 3. Add the same entry, translated, to `README.fr.md` (same date and time).
 4. Also add the matching `CHANGELOG.md` line under `## Unreleased`.
 5. Update affected hardware partner pages/docs (`docs/partners/*.md`, `docs/partners/<partner>/README.md`, `docs/GLASSES.md`, `docs/ANDROID_COMPANION.md`), `docs/api/openapi.json` (if API changed), and run `tests.unit.test_whats_new` + `tests.unit.test_partner_commitments` + `python -m dev.device_registry --check` before pushing/merging to GitHub.

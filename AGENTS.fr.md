@@ -10,7 +10,10 @@ Chaque modification ajoute une ligne ici, dans la même modification et sans qu�
 correctif que les gens remarquent, test, CI, documentation, traduction ou fichier de règles. Aucune modification n’est trop petite pour avoir une entrée.
 
 1. Format : ``- `YYYY-MM-DD HH:MM` **Titre court :** une phrase simple.`` Heure de Paris, les plus récentes en premier.
-2. Gardez uniquement les 3 entrées les plus récentes dans le README, une phrase chacune ; l’historique plus ancien et le détail restent dans `CHANGELOG.md`.
+2. Le bloc du README contient 3 éléments et pas plus : la nouvelle entrée plus les 2 plus récentes, une phrase chacune, toutes datées.
+   N’ajoutez pas de ligne non datée ni d’historique ici ; les entrées plus anciennes et le détail restent dans `CHANGELOG.md`.
+   Quand le bloc contient plus d’éléments, lancez `python -m dev.check_whats_new --fix` : il ramène les deux README
+   aux 3 entrées datées les plus récentes.
 3. Ajoutez la même entrée, traduite, dans `README.fr.md` (même date et même heure).
 4. Ajoutez aussi la ligne correspondante dans `CHANGELOG.md`, sous `## Unreleased`.
 5. Mettez à jour les pages et documents des partenaires matériel concernés (`docs/partners/*.md`, `docs/partners/<partner>/README.md`, `docs/GLASSES.md`, `docs/ANDROID_COMPANION.md`), `docs/api/openapi.json` (si l’API change), et lancez `tests.unit.test_whats_new` + `tests.unit.test_partner_commitments` + `python -m dev.device_registry --check` avant de pousser ou de fusionner sur GitHub.
