@@ -649,8 +649,9 @@ class OracleMatrix(unittest.TestCase):
         self.assertIn(('partial', 'ECOUTE ORACLE'), calls)
 
     def test_vision_model_none_when_unreachable(self):
-        with mock.patch('urllib.request.urlopen',
-                        side_effect=OSError('no ollama')):
+        opener = mock.MagicMock()
+        opener.open.side_effect = OSError('no ollama')
+        with mock.patch('urllib.request.build_opener', return_value=opener):
             self.assertIsNone(ORACLE.vision_model())
 
 
@@ -691,12 +692,14 @@ class MicOracleMatrix(unittest.TestCase):
 
         seen = {}
 
-        def fake_urlopen(req, timeout=None):
+        def fake_open(req, timeout=None):
             seen['url'] = req.full_url
             seen['payload'] = json.loads(req.data.decode())
             return Resp()
 
-        with mock.patch('urllib.request.urlopen', fake_urlopen):
+        opener = mock.MagicMock()
+        opener.open.side_effect = fake_open
+        with mock.patch('urllib.request.build_opener', return_value=opener):
             r = MO.send_to_oracle(transcript='bonjour',
                                   server_url='http://pc:9/')
         self.assertEqual(r, {'answer': 'ok'})
