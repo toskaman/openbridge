@@ -180,5 +180,28 @@ class TransportFailures(unittest.TestCase):
         self.assertIn('RESTORE_NOT_EXACT', r['result']['error'])
 
 
+class RunnersIsolation(unittest.TestCase):
+    """Replacing a runner on one Executor must never leak into other instances or the class."""
+
+    def test_instance_runners_are_a_copy_of_the_class_table(self):
+        tmp = tempfile.mkdtemp()
+        ctx, key = _ctx(tmp, Cast(CastEmulator(), settle_s=0))
+        ex = Executor(ctx)
+        self.assertIsNot(ex.RUNNERS, Executor.RUNNERS)
+        self.assertEqual(set(ex.RUNNERS), set(Executor.RUNNERS))
+
+    def test_mutating_one_executors_runners_leaves_others_intact(self):
+        tmp = tempfile.mkdtemp()
+        ctx, key = _ctx(tmp, Cast(CastEmulator(), settle_s=0))
+        ex = Executor(ctx)
+        original = Executor.RUNNERS['media_set']
+        ex.RUNNERS['media_set'] = lambda self_, k, p: ('VERIFIED', None, None, True, {})
+        self.assertIs(Executor.RUNNERS['media_set'], original)
+        fresh = Executor(ctx)
+        self.assertIs(fresh.RUNNERS['media_set'], original)
+        r = fresh.execute('media_set', key, {'setting': 'volume', 'value': 55}, consent=True)
+        self.assertEqual((r['state'], r['before'], r['after']), ('VERIFIED', 40, 55))
+
+
 if __name__ == '__main__':
     unittest.main()
