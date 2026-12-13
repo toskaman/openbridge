@@ -17,9 +17,13 @@ class Sbom(unittest.TestCase):
         self.assertEqual((bom['bomFormat'], bom['specVersion']), ('CycloneDX', '1.6'))
         self.assertEqual(bom['metadata']['component']['version'], '0.5.0')
         by_purl = {c.get('purl'): c for c in bom['components']}
-        self.assertEqual(by_purl['pkg:pypi/bleak@3.0.2']['scope'], 'optional')
-        self.assertEqual(by_purl['pkg:pypi/playwright@1.63.0']['scope'], 'excluded')
-        self.assertEqual(by_purl['pkg:pypi/pillow@12.2.0']['licenses'][0]['license']['id'], 'MIT-CMU')
+        # Versions come from pyproject.toml (the same source the SBOM is built from), so a
+        # Dependabot pin bump cannot break this test for a stale literal.
+        opt, dev = sbom.pyproject_requirements()
+        pins = {name: version for name, _op, version in opt + dev}
+        self.assertEqual(by_purl[f"pkg:pypi/bleak@{pins['bleak']}"]['scope'], 'optional')
+        self.assertEqual(by_purl[f"pkg:pypi/playwright@{pins['playwright']}"]['scope'], 'excluded')
+        self.assertEqual(by_purl[f"pkg:pypi/pillow@{pins['pillow']}"]['licenses'][0]['license']['id'], 'MIT-CMU')
         kit = next(c for c in bom['components'] if c['bom-ref'] == 'openbridge-integration-kit')
         self.assertEqual(kit['licenses'][0]['license']['id'], 'Apache-2.0')
         json.dumps(bom)
