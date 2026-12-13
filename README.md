@@ -58,8 +58,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 06:20` **Two AI-matrix mocks realigned:** they now stub the opener factory the oracle code actually calls, instead of a bypassed `urlopen`. [AI device matrix tests](tests/unit/test_ai_device_matrix.py)
 - `2026-12-13 06:05` **Redirect audit closed:** preflight probe and generated partner adapters refuse too; only the credential-free TTS voice download still follows, documented in code. [Preflight](src/runtime/preflight.py) · [Partner kit](src/partner_kit.py)
-- `2026-12-13 06:04` **The oracle refuses redirects on both HTTP transports:** key-bearing cloud calls can no longer be carried off-endpoint by a 302. [Oracle](src/ai/oracle.py)
+- **The oracle refuses redirects on both HTTP transports:** key-bearing cloud calls can no longer be carried off-endpoint by a 302. [Oracle](src/ai/oracle.py)
 - **The CLI refuses redirects everywhere too:** all four HTTP sites aligned on the sibling patron, chat calls now on the shared TLS context. [CLI](src/cli.py)
 - **ESPHome and OpenWrt transports refuse redirects:** an exhaustive opener audit found the last bare-`urlopen` sites still following 3xx; both now refuse like every other adapter. [ESPHome transport](src/adapters/esphome_light.py) · [OpenWrt transport](src/adapters/openwrt_router.py)
 - **FRITZ!Box TR-064 refuses redirects:** its Digest opener was the last one still following them; authenticated SOAP calls can no longer be carried off-router. [FRITZ!Box transport](src/adapters/fritzbox_router.py)
