@@ -31,6 +31,7 @@ from urllib.parse import urlsplit, quote
 from urllib.request import HTTPRedirectHandler, HTTPSHandler, ProxyHandler, Request, build_opener
 
 from src.fabric.netguard import shared_tls_context
+from src.fabric.atomic_write import replace_with_retry
 
 SECRET_NAME = 'home-assistant-token'
 DEFAULT_TOKEN_ENV = 'OPENBRIDGE_HA_TOKEN'
@@ -209,7 +210,9 @@ def save_config(url, token_env=None, path=None):
         raise HABlocked('token variable name must be like OPENBRIDGE_HA_TOKEN')
     p = Path(path or config_path())
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(clean, indent=1), encoding='utf-8')
+    tmp = p.with_suffix(p.suffix + '.tmp')
+    tmp.write_text(json.dumps(clean, indent=1), encoding='utf-8')
+    replace_with_retry(tmp, p)
     return clean
 
 
