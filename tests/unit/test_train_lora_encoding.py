@@ -4,13 +4,18 @@ v5 prompts measure ~2 706 tokens (max 2 831 with the answer). `train_lora.py` us
 answer together and train anyway: at `--max-len 2560` every label was -100, so hours of GPU produced
 nothing. A partly cut answer is worse (half a JSON object), so the guard also checks the closing EOS.
 """
+import json
+import random
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'dev' / 'ai_training'))
 
+import make_dataset_v5 as V5  # noqa: E402
 import train_lora as T  # noqa: E402
 
 
@@ -75,6 +80,254 @@ class WindowFor(unittest.TestCase):
         self.assertEqual(limit, 128)
         encoded = [T.encode(tok, row, limit) for row in rows]
         self.assertEqual(T.unsupervised(encoded, tok.eos_token_id), [])
+
+
+class SavingModel:
+    """Writes a marker file where a real adapter would land."""
+
+    def __init__(self, text='v1'):
+        self.text = text
+
+    def save_pretrained(self, folder):
+        Path(folder).mkdir(parents=True, exist_ok=True)
+        (Path(folder) / 'adapter_model.safetensors').write_text(self.text, encoding='utf-8')
+
+
+class SavingTok(SavingModel):
+    def save_pretrained(self, folder):
+        Path(folder).mkdir(parents=True, exist_ok=True)
+        (Path(folder) / 'tokenizer_config.json').write_text('{}', encoding='utf-8')
+
+
+class BrokenModel:
+    """Fails in the middle of a save, like a power cut or a full disk."""
+
+    def save_pretrained(self, folder):
+        raise RuntimeError('power cut')
+
+
+class Checkpoint(unittest.TestCase):
+    """A run must leave something to score and to continue after a crash."""
+
+    def test_writes_the_adapter_and_the_step(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d) / 'checkpoint'
+            T.save_state(SavingModel(), SavingTok(), folder, {'step': 50, 'of': 593, 'elapsed_s': 2, 'log': []})
+            self.assertTrue((folder / 'adapter' / 'adapter_model.safetensors').is_file())
+            self.assertTrue((folder / 'adapter' / 'tokenizer_config.json').is_file())
+            state = json.loads((folder / 'state.json').read_text(encoding='utf-8'))
+            self.assertEqual((state['step'], state['of']), (50, 593))
+            self.assertFalse((Path(d) / 'checkpoint.tmp').exists())
+
+    def test_replaces_the_older_checkpoint(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d) / 'checkpoint'
+            T.save_state(SavingModel('v1'), SavingTok(), folder, {'step': 50})
+            T.save_state(SavingModel('v2'), SavingTok(), folder, {'step': 100})
+            adapter = folder / 'adapter' / 'adapter_model.safetensors'
+            self.assertEqual(adapter.read_text(encoding='utf-8'), 'v2')
+            self.assertEqual(json.loads((folder / 'state.json').read_text(encoding='utf-8'))['step'], 100)
+            self.assertEqual(sorted(p.name for p in Path(d).iterdir()), ['checkpoint'])
+
+    def test_an_interrupted_save_keeps_the_previous_checkpoint(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d) / 'checkpoint'
+            T.save_state(SavingModel('v1'), SavingTok(), folder, {'step': 50})
+            with self.assertRaises(RuntimeError):
+                T.save_state(BrokenModel(), SavingTok(), folder, {'step': 100})
+            adapter = folder / 'adapter' / 'adapter_model.safetensors'
+            self.assertEqual(adapter.read_text(encoding='utf-8'), 'v1')
+            self.assertEqual(json.loads((folder / 'state.json').read_text(encoding='utf-8'))['step'], 50)
+
+    def test_writes_the_optimizer_next_to_the_adapter(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d) / 'checkpoint'
+            T.save_state(SavingModel(), SavingTok(), folder, {'step': 50},
+                         save_optimizer=lambda p: Path(p).write_bytes(b'opt'))
+            self.assertEqual((folder / 'optimizer.pt').read_bytes(), b'opt')
+            self.assertFalse((Path(d) / 'checkpoint.tmp').exists())
+
+    def test_a_failed_optimizer_write_keeps_the_previous_checkpoint(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d) / 'checkpoint'
+            T.save_state(SavingModel('v1'), SavingTok(), folder, {'step': 50},
+                         save_optimizer=lambda p: Path(p).write_bytes(b'opt1'))
+
+            def boom(path):
+                raise RuntimeError('disk full')
+
+            with self.assertRaises(RuntimeError):
+                T.save_state(SavingModel('v2'), SavingTok(), folder, {'step': 100}, save_optimizer=boom)
+            self.assertEqual((folder / 'adapter' / 'adapter_model.safetensors').read_text(encoding='utf-8'), 'v1')
+            self.assertEqual((folder / 'optimizer.pt').read_bytes(), b'opt1')
+
+
+def run_trainer(*args):
+    """The real script in a subprocess: it must stop before it imports torch."""
+    return subprocess.run([sys.executable, str(ROOT / 'dev' / 'ai_training' / 'train_lora.py'), *args],
+                          capture_output=True, text=True, encoding='utf-8', errors='replace')
+
+
+class CorpusFingerprint(unittest.TestCase):
+    """A long run must not start on a folder whose fingerprint does not describe it."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.folder = Path(self.tmp.name) / 'corpus'
+        self.folder.mkdir()
+        for name in ('train.jsonl', 'test.jsonl'):
+            (self.folder / name).write_text('{"prompt": "a", "reply": {"skill_id": "x"}}\n', encoding='utf-8')
+        (self.folder / 'coverage.json').write_text('{}\n', encoding='utf-8')
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def stamp(self):
+        V5.write_manifest(self.folder)
+
+    def test_a_folder_without_a_manifest_is_refused(self):
+        problem = T.corpus_problem(self.folder)
+        self.assertIsNotNone(problem)
+        self.assertIn('manifest.json', problem)
+        self.assertIn('nothing proves', problem)
+
+    def test_a_stamped_folder_passes(self):
+        self.stamp()
+        self.assertIsNone(T.corpus_problem(self.folder, check=lambda folder: []))
+
+    def test_a_corpus_the_builder_no_longer_writes_is_refused(self):
+        self.stamp()
+        stale = lambda folder: ['train.jsonl: 1 lines on disk, 2 from the builder (content differs)']
+        problem = T.corpus_problem(self.folder, check=stale)
+        self.assertIn('the builder writes a different corpus', problem)
+        self.assertIn('train.jsonl', problem)
+
+    def test_a_builder_that_cannot_run_is_refused(self):
+        self.stamp()
+
+        def broken(folder):
+            raise FileNotFoundError('the runtime cannot be imported')
+
+        problem = T.corpus_problem(self.folder, check=broken)
+        self.assertIn('could not check this folder', problem)
+        self.assertIn('the runtime cannot be imported', problem)
+
+    def test_a_file_changed_after_the_build_is_refused(self):
+        self.stamp()
+        with open(self.folder / 'train.jsonl', 'a', encoding='utf-8') as f:
+            f.write('{"prompt": "b", "reply": {"skill_id": "x"}}\n')
+        problem = T.corpus_problem(self.folder)
+        self.assertIn('does not describe this folder', problem)
+        self.assertIn('train.jsonl', problem)
+        self.assertNotIn('test.jsonl', problem)
+
+    def test_a_manifest_of_another_folder_is_refused(self):
+        self.stamp()
+        (self.folder / 'test.jsonl').unlink()
+        self.assertIn('test.jsonl', T.corpus_problem(self.folder))
+
+    def test_an_unreadable_manifest_is_refused(self):
+        (self.folder / 'manifest.json').write_text('{not json', encoding='utf-8')
+        self.assertIn('unreadable', T.corpus_problem(self.folder))
+
+    def test_a_missing_folder_is_refused(self):
+        self.assertIn('not a folder', T.corpus_problem(Path(self.tmp.name) / 'nowhere'))
+
+    def test_the_command_refuses_the_folder(self):
+        done = run_trainer('--base', 'nowhere', '--data', str(self.folder), '--out', str(Path(self.tmp.name) / 'run'))
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn('refusing to train on this corpus', done.stderr)
+        self.assertIn('manifest.json', done.stderr)
+
+    def test_the_command_refuses_a_resume_without_checkpoint(self):
+        self.stamp()
+        done = run_trainer('--base', 'nowhere', '--data', str(self.folder),
+                           '--out', str(Path(self.tmp.name) / 'run'), '--resume', '--allow-unfingerprinted')
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn('nothing to resume', done.stderr)
+        self.assertIn('checkpoint', done.stderr)
+
+
+class FakeTensor:
+    def __init__(self, values):
+        self.values = list(values)
+
+    def tolist(self):
+        return self.values
+
+
+class FakeCuda:
+    def __init__(self, states):
+        self.states = [FakeTensor(s) for s in states]
+        self.restored = None
+
+    def get_rng_state_all(self):
+        return self.states
+
+    def set_rng_state_all(self, states):
+        self.restored = [s.tolist() for s in states]
+
+
+class FakeTorch:
+    """Only the four calls the generator helpers use, so the tests need no torch."""
+
+    uint8 = 'uint8'
+
+    def __init__(self, state=(1, 2, 3), cuda_states=((7, 8),)):
+        self.state = FakeTensor(state)
+        self.cuda = FakeCuda(cuda_states)
+        self.set = None
+
+    def get_rng_state(self):
+        return self.state
+
+    def set_rng_state(self, tensor):
+        self.set = tensor.tolist()
+
+    def tensor(self, values, dtype=None):
+        assert dtype == self.uint8, dtype
+        return FakeTensor(values)
+
+
+class Generators(unittest.TestCase):
+    """A resume must keep the dropout dynamics, so the three generators travel with the checkpoint."""
+
+    def test_python_random_continues_where_it_stopped(self):
+        random.seed(7)
+        state = T.rng_state(FakeTorch())
+        json.dumps(state)                      # plain JSON: no tensor in state.json
+        before = [random.random() for _ in range(3)]
+        T.restore_rng(FakeTorch(), state)
+        self.assertEqual([random.random() for _ in range(3)], before)
+
+    def test_torch_and_cuda_states_round_trip(self):
+        state = T.rng_state(FakeTorch(state=[4, 5], cuda_states=[[9, 10]]))
+        back = FakeTorch()
+        T.restore_rng(back, state)
+        self.assertEqual(back.set, [4, 5])
+        self.assertEqual(back.cuda.restored, [[9, 10]])
+
+class Resume(unittest.TestCase):
+    """--resume must replay the same examples with the same partial loss and stop on a changed job."""
+
+    def test_keeps_the_examples_still_to_do(self):
+        state = T.checkpoint_state(step=2, total_steps=8, elapsed_s=1.4, base='b', max_len=256, examples=4,
+                                   running=0.25, log=[{'step': 2}], order=[3, 1, 0, 2], i=1, rng={'cuda': []})
+        self.assertEqual(state['remaining'], [0, 2])
+        self.assertEqual(state['running'], 0.25)
+        self.assertEqual(json.loads(json.dumps(state))['remaining'], [0, 2])
+
+    def test_the_last_example_leaves_nothing_to_do(self):
+        state = T.checkpoint_state(step=8, total_steps=8, elapsed_s=9, base='b', max_len=256, examples=4,
+                                   running=0.0, log=[], order=[3, 1, 0, 2], i=3, rng={'cuda': []})
+        self.assertEqual(state['remaining'], [])
+
+    def test_a_changed_job_is_named(self):
+        state = {'base': 'b', 'examples': 4, 'max_len': 256, 'of': 8}
+        self.assertIsNone(T.resume_mismatch(state, 'b', 4, 256, 8))
+        self.assertEqual(T.resume_mismatch(state, 'b', 5, 256, 8), ('examples', 5))
+        self.assertEqual(T.resume_mismatch(state, 'b', 4, 320, 8), ('max_len', 320))
+        self.assertEqual(T.resume_mismatch(state, 'b', 4, 256, 6), ('of', 6))
 
 
 if __name__ == '__main__':
