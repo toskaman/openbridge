@@ -71,12 +71,19 @@ def parse_description(raw):
 
 
 def fetch_description(location, scope, timeout=2.0):
-    parts = urlsplit(location)
-    if parts.scheme != 'http' or not parts.hostname or not in_scope(parts.hostname, scope):
+    try:
+        parts = urlsplit(location)
+        scheme, hostname = parts.scheme, parts.hostname
+    except (ValueError, TypeError):
+        return None                                  # untrusted LOCATION: malformed URL is unusable, not an exception
+    if scheme != 'http' or not hostname or not in_scope(hostname, scope):
         return None
     req = Request(location, headers={'Accept': 'text/xml'}, method='GET')
-    with build_opener(ProxyHandler({}), _NoRedirect(), HTTPSHandler(context=shared_tls_context())).open(req, timeout=timeout) as r:
-        raw = r.read(65537)
+    try:
+        with build_opener(ProxyHandler({}), _NoRedirect(), HTTPSHandler(context=shared_tls_context())).open(req, timeout=timeout) as r:
+            raw = r.read(65537)
+    except (OSError, ValueError):
+        return None
     return parse_description(raw)
 
 

@@ -34,7 +34,7 @@ import secrets
 import threading
 import time
 from pathlib import Path
-from src.fabric.atomic_write import replace_with_retry
+from src.fabric.atomic_write import write_text_atomic
 
 FORMAT = 'openbridge-skills/1'
 ALLOWED_PRIMITIVES = ('read_facts', 'ha_set', 'ha_command', 'ha_undo', 'tuya_command', 'tuya_setting', 'tv_wake',
@@ -128,10 +128,7 @@ class Library:
     def _save(self):
         if self.persist:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = self.path.with_suffix('.tmp')
-            tmp.write_text(json.dumps({'version': 1, 'key': self._key.hex(), 'recipes': self.recipes}, indent=1),
-                           encoding='utf-8')
-            replace_with_retry(tmp, self.path)
+            write_text_atomic(self.path, json.dumps({'version': 1, 'key': self._key.hex(), 'recipes': self.recipes}, indent=1))
 
     # ---------- create ----------
     def add(self, proposal, origin_kind='owner', model=None, request=None):
