@@ -1,0 +1,17 @@
+# Dependabot: weekly version updates for CI actions and Python pins.
+# Security updates were already creating PRs without this file (e.g. the Pillow bump);
+# version updates for actions need it declared here.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
