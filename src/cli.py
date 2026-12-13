@@ -3976,8 +3976,17 @@ def build_parser():
     return parser
 
 
+_PARSER = None
+
+
 def main(argv=None):
-    parser = build_parser()
+    # Build the ~150-leaf parser tree once per process: argparse parsers are reusable across
+    # parse_args calls (append actions copy their defaults), and in-process callers invoke
+    # main() repeatedly (each rebuild cost ~0.05 s).
+    global _PARSER
+    if _PARSER is None:
+        _PARSER = build_parser()
+    parser = _PARSER
     try:
         args = parser.parse_args(argv)
     except SystemExit as e:
