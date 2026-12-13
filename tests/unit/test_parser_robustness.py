@@ -1,5 +1,7 @@
 """Discovery parsers fail closed: malformed wire bytes raise ValueError (packets/replies) or
 return None (descriptions), never an unhandled exception or a half-parsed result."""
+import ipaddress
+import socket
 import struct
 import unittest
 
@@ -77,6 +79,75 @@ class MdnsPacketTests(unittest.TestCase):
         from tests.unit.test_media_discovery_interop import _cast_mdns_packet
         records = mdns.parse_packet(_cast_mdns_packet(8009))
         self.assertEqual(len(records), 4)
+
+
+class _FakeSocketQueue:
+    """SSDP socket stub: hands out queued replies, then times out like a quiet network."""
+
+    def __init__(self, replies):
+        self.replies = list(replies)
+
+    def setsockopt(self, *args):
+        pass
+
+    def bind(self, *args):
+        pass
+
+    def sendto(self, data, addr):
+        return len(data)
+
+    def settimeout(self, *args):
+        pass
+
+    def recvfrom(self, size):
+        if self.replies:
+            return self.replies.pop(0)
+        raise socket.timeout()
+
+    def close(self):
+        pass
+
+
+def _reply(location, usn):
+    return ('HTTP/1.1 200 OK\r\nLOCATION: %s\r\n'
+            'ST: urn:schemas-upnp-org:device:MediaRenderer:1\r\nUSN: %s\r\n\r\n'
+            % (location, usn)).encode()
+
+
+class SsdpDiscoverTests(unittest.TestCase):
+    SCOPE = [ipaddress.ip_network('127.0.0.0/8')]
+
+    def test_duplicate_usn_replies_collapse_to_one_device(self):
+        one = (_reply('http://127.0.0.1:1901/desc.xml', 'uuid:one'), ('127.0.0.1', 1900))
+        two = (_reply('http://127.0.0.1:1902/desc.xml', 'uuid:two'), ('127.0.0.1', 1900))
+        fake = _FakeSocketQueue([one, one, two])
+        found = ssdp.discover(timeout=0.5, scope=self.SCOPE, sock_factory=lambda: fake, describe=False)
+        self.assertEqual(found['status'], 'OK')
+        self.assertEqual(sorted(d['location'] for d in found['devices']),
+                         ['http://127.0.0.1:1901/desc.xml', 'http://127.0.0.1:1902/desc.xml'])
+
+    def test_out_of_scope_source_is_ignored(self):
+        reply = (_reply('http://127.0.0.1:1901/desc.xml', 'uuid:one'), ('8.8.8.8', 1900))
+        fake = _FakeSocketQueue([reply])
+        found = ssdp.discover(timeout=0.5, scope=self.SCOPE, sock_factory=lambda: fake, describe=False)
+        self.assertEqual(found['devices'], [])
+
+
+class MdnsAssembleEdgeTests(unittest.TestCase):
+    def test_instance_without_an_a_record_has_no_endpoint(self):
+        from src.fabric.cast_ingest import cast_endpoint
+        from tests.unit.test_media_discovery_interop import INSTANCE, TARGET, _dns_name, _rr
+        txt = b''.join(bytes([len(s)]) + s.encode() for s in ('id=wire-cast-1', 'md=Chromecast'))
+        srv = struct.pack('!HHH', 0, 0, 8009) + _dns_name(TARGET)
+        packet = (struct.pack('!HHHHHH', 0, 0x8400, 0, 3, 0, 0)
+                  + _rr('_googlecast._tcp.local', 12, _dns_name(INSTANCE))
+                  + _rr(INSTANCE, 33, srv)
+                  + _rr(INSTANCE, 16, txt))
+        instances = mdns.assemble(mdns.parse_packet(packet))
+        cast_insts = [i for i in instances if i['service'] == '_googlecast._tcp']
+        self.assertEqual(len(cast_insts), 1)
+        self.assertEqual(cast_insts[0]['addresses'], [])
+        self.assertIsNone(cast_endpoint(cast_insts[0]))
 
 
 class DiagnosticsNumberScanTests(unittest.TestCase):

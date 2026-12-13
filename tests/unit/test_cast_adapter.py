@@ -152,5 +152,15 @@ class CastTests(unittest.TestCase):
         self.assertEqual(emu.state['volume'], 40)
 
 
+class CastHostGuardTests(unittest.TestCase):
+    def test_empty_host_is_refused_at_construction(self):
+        with self.assertRaises(CastBlocked):
+            CastTransport('')
+
+    def test_lan_host_constructs_without_connecting(self):
+        transport = CastTransport('192.168.1.20', port=8009)   # __init__ never dials
+        transport.close()
+
+
 if __name__ == '__main__':
     unittest.main()
