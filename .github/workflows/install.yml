@@ -8,6 +8,10 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+# Same queue hygiene as Verify: superseded pull-request runs cancel; main and release runs never do.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
