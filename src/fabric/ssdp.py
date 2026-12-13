@@ -4,9 +4,17 @@ import socket
 import time
 import xml.etree.ElementTree as ET
 from urllib.parse import urlsplit
-from urllib.request import Request, build_opener, HTTPSHandler, ProxyHandler
+from urllib.request import Request, build_opener, HTTPSHandler, HTTPRedirectHandler, ProxyHandler
 from src.fabric.mdns import default_scope, in_scope, lan_interface_ip
 from src.fabric.netguard import shared_tls_context
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    """Refuse redirects like every other adapter opener: the scope check guards the original
+    LOCATION URL, and a 302 must not silently carry the fetch off-scope."""
+
+    def redirect_request(self, *args, **kwargs):
+        return None
 
 GROUP = ('239.255.255.250', 1900)
 MAX_REPLIES = 200
@@ -67,7 +75,7 @@ def fetch_description(location, scope, timeout=2.0):
     if parts.scheme != 'http' or not parts.hostname or not in_scope(parts.hostname, scope):
         return None
     req = Request(location, headers={'Accept': 'text/xml'}, method='GET')
-    with build_opener(ProxyHandler({}), HTTPSHandler(context=shared_tls_context())).open(req, timeout=timeout) as r:
+    with build_opener(ProxyHandler({}), _NoRedirect(), HTTPSHandler(context=shared_tls_context())).open(req, timeout=timeout) as r:
         raw = r.read(65537)
     return parse_description(raw)
 
