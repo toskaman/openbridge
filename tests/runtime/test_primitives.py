@@ -40,6 +40,8 @@ class FakeAgent:
     def __init__(self):
         self.mode = 'ok'
         self.plans = {'p1': {'handle': 'h1'}, 'p2': {'handle': 'other'}}
+        self.hang_started = threading.Event()
+        self.hang_done = threading.Event()
 
     def _get(self, pid):
         if pid not in self.plans:
@@ -52,7 +54,9 @@ class FakeAgent:
         if self.mode == 'readback':
             raise AgentBlocked('Independent read-back failed')
         if self.mode == 'hang':
+            self.hang_started.set()
             time.sleep(1.5)
+            self.hang_done.set()
         return {'state': 'VERIFIED', 'before_code': 1, 'observed_code': 3, 'verified': True, 'package': 'x'}
 
     def undo(self, pid):
@@ -178,7 +182,8 @@ class Reliability(unittest.TestCase):
         self.c.agent.mode = 'hang'
         out = []
         t = threading.Thread(target=lambda: out.append(self.run_('android_optional_app_state', {'plan_id': 'p1'})))
-        t.start(); time.sleep(0.2)
+        t.start()
+        self.assertTrue(self.c.agent.hang_started.wait(timeout=5), 'hanging write never started')
         second = self.run_('read_facts')
         t.join()
         self.assertIn('CONCURRENT', second['errors'][0])
@@ -192,7 +197,7 @@ class Reliability(unittest.TestCase):
             r = self.run_('android_optional_app_state', {'plan_id': 'p1'})
             self.assertEqual(r['state'], 'UNKNOWN_TIMEOUT'); self.assertFalse(r['verified'])
             self.assertIn('CONCURRENT', self.run_('read_facts')['errors'][0])   # unfinished write still owns the device
-            time.sleep(1.5)
+            self.assertTrue(self.c.agent.hang_done.wait(timeout=5), 'hanging write never finished')
             self.assertEqual(self.run_('read_facts')['state'], 'VERIFIED')
         finally:
             PRIMITIVES['android_optional_app_state'] = old

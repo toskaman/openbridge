@@ -118,7 +118,9 @@ class EngineAndControlTests(unittest.TestCase):
         ph = socket.create_connection(("127.0.0.1", self.phone_port))
         time.sleep(0.2)
         ph.sendall(hs.frame_bytes(OB := hs.OB_FEATURE_CMD, bytes([31])))
-        time.sleep(0.4)
+        deadline = time.time() + 5
+        while time.time() < deadline and self.call(cmd="status")["last_feature"] != "F31":
+            time.sleep(0.02)
         self.assertEqual(self.call(cmd="status")["last_feature"], "F31")
         self.assertEqual(self.call(cmd="gesture")["phones"], 1)
         ph.settimeout(2)
