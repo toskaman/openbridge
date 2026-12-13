@@ -21,7 +21,7 @@ import sys
 import threading
 import time
 from pathlib import Path
-from urllib.request import Request, build_opener, HTTPSHandler, ProxyHandler
+from urllib.request import Request, build_opener, HTTPSHandler, HTTPRedirectHandler, ProxyHandler
 from urllib.error import URLError, HTTPError
 
 from src.fabric.netguard import shared_tls_context
@@ -33,6 +33,14 @@ EXIT = {'ok': 0, 'internal': 1, 'args': 2, 'dep': 3, 'auth': 4, 'permission': 5,
         'cancelled': 11}
 PRIVILEGED = {'approvals approve', 'workflows run', 'capabilities publish',
               'capabilities revoke', 'sessions undo', 'devices pair'}
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    """Refuse redirects like every other adapter opener: endpoints are operator-configured,
+    and a 302 must not silently carry a probe or call to another target."""
+
+    def redirect_request(self, *args, **kwargs):
+        return None
 
 
 class CliError(Exception):
@@ -143,7 +151,7 @@ def http_call(args, method, path, body):
     req = Request(url, data=data, headers={'Content-Type': 'application/json'}, method=method)
     timeout = getattr(args, 'timeout', None) or 30
     try:
-        with build_opener(ProxyHandler({}), HTTPSHandler(context=shared_tls_context())).open(req, timeout=timeout) as resp:
+        with build_opener(ProxyHandler({}), _NoRedirect(), HTTPSHandler(context=shared_tls_context())).open(req, timeout=timeout) as resp:
             return resp.status, json.loads(resp.read().decode('utf-8'))
     except HTTPError as e:
         try:
@@ -197,7 +205,7 @@ def tags_probe(endpoint, timeout=3):
     """Real /api/tags probe. Returns (reachable, [model ids]). Never raises."""
     try:
         req = Request(endpoint + '/api/tags', method='GET')
-        with build_opener(ProxyHandler({}), HTTPSHandler(context=shared_tls_context())).open(req, timeout=timeout) as resp:
+        with build_opener(ProxyHandler({}), _NoRedirect(), HTTPSHandler(context=shared_tls_context())).open(req, timeout=timeout) as resp:
             doc = json.loads(resp.read().decode('utf-8'))
         models = [m.get('name', '') for m in doc.get('models', [])]
         return True, models
@@ -279,7 +287,7 @@ class OllamaClient:
             req = Request(endpoint + '/api/chat', data=json.dumps(payload).encode(),
                           headers={'Content-Type': 'application/json'}, method='POST')
             max_s = (opts or {}).get('max_s', 120)
-            with build_opener(ProxyHandler({})).open(req, timeout=max_s) as resp:
+            with build_opener(ProxyHandler({}), _NoRedirect(), HTTPSHandler(context=shared_tls_context())).open(req, timeout=max_s) as resp:
                 doc = json.loads(resp.read().decode('utf-8'))
         except Exception as e:
             return False, {'status': 'INFERENCE_FAILED', 'reason': str(e)[:120]}
@@ -493,7 +501,7 @@ def _tiny_chat(endpoint, model, prompt, timeout):
     req = Request(endpoint + '/api/chat', data=json.dumps(payload).encode(),
                   headers={'Content-Type': 'application/json'}, method='POST')
     start = time.monotonic()
-    with build_opener(ProxyHandler({})).open(req, timeout=timeout) as resp:
+    with build_opener(ProxyHandler({}), _NoRedirect(), HTTPSHandler(context=shared_tls_context())).open(req, timeout=timeout) as resp:
         doc = json.loads(resp.read().decode('utf-8'))
     elapsed = time.monotonic() - start
     text = (doc.get('message') or {}).get('content', '')

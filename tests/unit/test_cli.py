@@ -5,7 +5,10 @@ import sys
 import unittest
 from argparse import Namespace
 from contextlib import redirect_stdout, redirect_stderr
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from types import SimpleNamespace
 from unittest import mock
+import threading
 
 from src import cli
 
@@ -664,3 +667,53 @@ class CreateSuggestSaveTests(unittest.TestCase):
         out, lib = self.run_cmd(None)
         self.assertNotIn('saved', out)
         self.assertEqual(lib.recipes, {})
+
+
+class ProbeRedirectTests(unittest.TestCase):
+    """Loopback: the CLI model probe and server call refuse redirects like every other opener."""
+
+    def setUp(self):
+        self.hits = []
+        hits = self.hits
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def _handle(self):
+                hits.append(self.path)
+                if self.path == '/redirected':
+                    raw = b'{"models": [{"name": "x"}]}'
+                    self.send_response(200)
+                else:
+                    raw = b''
+                    self.send_response(302)
+                    self.send_header('Location', 'http://%s/redirected' % self.headers.get('Host'))
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+
+            do_GET = _handle
+            do_POST = _handle
+
+        self.srv = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        self.srv.daemon_threads = True
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.base = 'http://127.0.0.1:%d' % self.srv.server_port
+
+    def tearDown(self):
+        self.srv.shutdown()
+        self.srv.server_close()
+
+    def test_tags_probe_refuses_redirect(self):
+        reachable, models = cli.tags_probe(self.base)
+        self.assertFalse(reachable)
+        self.assertEqual(models, [])
+        self.assertNotIn('/redirected', self.hits)
+
+    def test_http_call_refuses_redirect(self):
+        args = SimpleNamespace(server_url=self.base, timeout=5)
+        status, _doc = cli.http_call(args, 'GET', '/api/tags', None)
+        self.assertEqual(status, 302)
+        self.assertNotIn('/redirected', self.hits)

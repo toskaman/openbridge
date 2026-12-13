@@ -58,8 +58,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 06:02` **The CLI refuses redirects everywhere too:** all four HTTP sites aligned on the sibling patron, chat calls now on the shared TLS context. [CLI](src/cli.py)
 - `2026-12-13 06:00` **ESPHome and OpenWrt transports refuse redirects:** an exhaustive opener audit found the last bare-`urlopen` sites still following 3xx; both now refuse like every other adapter. [ESPHome transport](src/adapters/esphome_light.py) · [OpenWrt transport](src/adapters/openwrt_router.py)
-- `2026-12-13 05:58` **FRITZ!Box TR-064 refuses redirects:** its Digest opener was the last one still following them; authenticated SOAP calls can no longer be carried off-router. [FRITZ!Box transport](src/adapters/fritzbox_router.py)
+- **FRITZ!Box TR-064 refuses redirects:** its Digest opener was the last one still following them; authenticated SOAP calls can no longer be carried off-router. [FRITZ!Box transport](src/adapters/fritzbox_router.py)
 - **FRITZ!Box real TR-064 transport now has a loopback interop test:** Digest-auth SOAP over HTTP, optional-service faults and fail-closed answers pinned. [FRITZ!Box interop tests](tests/unit/test_fritzbox_interop.py)
 - **OpenWrt real transport now has a loopback interop test:** LuCI JSON-RPC over HTTP, lease-file fallback and fail-closed answers pinned. [OpenWrt interop tests](tests/unit/test_openwrt_interop.py)
 - **The guidance retry test polls for its state:** no more fixed 0.15 s sleep before asserting RETRYING. [Guidance tests](tests/fabric/test_guidance.py)
