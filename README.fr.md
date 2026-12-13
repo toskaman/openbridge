@@ -58,8 +58,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 03:27` **Les workers STT en timeout sont abandonnés sans délai :** terminaison d’abord au lieu d’un délai de grâce de 5 s (test de timeout 12,2 s → 2,4 s ici). [Worker STT](src/ai/stt_local.py)
 - `2026-12-13 03:25` **L’arrêt vocal interrompt vraiment la lecture sous Windows :** lecture winsound asynchrone depuis un fichier temporaire, donc l’arrêt et la fermeture n’attendent plus la fin de la phrase. [Lecteur vocal](src/voice.py)
-- `2026-12-13 03:23` **La génération du corpus d’entraînement est ~3× plus rapide, sortie identique au bit près :** tokenisation regex et mémoïsation dans le générateur (15,5 s → 5,4 s ici). [Générateur de corpus](dev/ai_training/make_dataset.py)
+- **La génération du corpus d’entraînement est ~3× plus rapide, sortie identique au bit près :** tokenisation regex et mémoïsation dans le générateur (15,5 s → 5,4 s ici). [Générateur de corpus](dev/ai_training/make_dataset.py)
 - **Le test de parité CLI `ask` est hermétique :** il ne sonde plus un vrai Ollama local (51,7 s → 5,1 s ici, sans risque de chat de 120 s si un modèle épinglé répond). [Test de parité](tests/unit/test_cli_parity.py)
 - **L’IGD UPnP testée en HTTP réel sur boucle locale :** fausse passerelle, description et SOAP, IP externe masquée, redirection et non-XML refusés. [Test d’interopérabilité UPnP IGD](tests/unit/test_upnp_igd_interop.py)
 - **Le transport ESPHome Light testé en HTTP réel :** faux web_server en boucle locale, réglages typés avec Undo exact, numéro de série brut hors du snapshot. [Test d’interopérabilité ESPHome](tests/unit/test_esphome_light_interop.py)

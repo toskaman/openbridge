@@ -134,6 +134,19 @@ class SupervisedWorker(unittest.TestCase):
             stt_local.transcribe_pcm(CLIP, 'fr')    # cooldown: no spawn-crashing loop
         self.assertEqual(self.procs(), [])
 
+    def test_shutdown_of_busy_worker_terminates_without_full_grace(self):
+        self._target.stop()
+        sleeper = patch.object(stt_local, '_worker_target', _sleeper)
+        sleeper.start()
+        self.addCleanup(sleeper.stop)
+        worker = stt_local._Worker('/fake/snap', device='cpu')
+        worker.parent.send(('fr', CLIP))   # sleeper wakes, then sleeps 120 s ignoring the pipe
+        time.sleep(0.3)
+        started = time.monotonic()
+        worker.shutdown()
+        self.assertLess(time.monotonic() - started, 4)  # was a 5 s grace join before terminate
+        self.assertFalse(worker.proc.is_alive())
+
     def test_shutdown_is_idempotent_and_kills_worker(self):
         stt_local.transcribe_pcm(CLIP, 'fr')
         proc = stt_local._worker.proc

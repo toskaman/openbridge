@@ -262,7 +262,9 @@ class _Worker:
             self.parent.close()
         except (OSError, EOFError):
             pass
-        self.proc.join(5)
+        # Terminate first: an idle worker needs no grace (its only cleanup is conn.close()),
+        # and a busy one must not hold shutdown for a full grace join before being stopped —
+        # that delayed every timeout discard by 5 s. Kill escalates if terminate is ignored.
         if self.proc.is_alive():
             self.proc.terminate()
             self.proc.join(5)
