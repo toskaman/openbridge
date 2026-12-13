@@ -123,7 +123,7 @@ class EmuHarnessFailFastTest(unittest.TestCase):
             stub = os.path.join(tmp, "adb")
             with open(stub, "w", newline="\n", encoding="utf-8") as fh:
                 fh.write(STUB_ADB)
-            os.chmod(stub, 0o755)
+            os.chmod(stub, 0o700)
             apk = os.path.join(tmp, "dummy.apk")
             open(apk, "wb").close()
             env = dict(

@@ -61,7 +61,7 @@ test('fr.json covers every sentence the module can render before the first readi
 test('the French copy lives in two places: airquality.js and fr.json', { todo: 'AUDIT-F-07: dual ownership of the French wording' }, () => {
   const dict = frDict();
   const js = read(SRC.js);
-  const duplicated = Object.values(dict.strings).filter((fr) => fr.length > 20 && js.includes(fr.replace(/'/g, "'")));
+  const duplicated = Object.values(dict.strings).filter((fr) => fr.length > 20 && js.includes(fr.replace(/[\u2018\u2019']/g, "'")));
   assert.deepEqual(duplicated, []);
 });
 

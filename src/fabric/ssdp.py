@@ -81,6 +81,8 @@ def discover(timeout=3.0, scope=None, sock_factory=None, describe=True, fetch=fe
         iface = None if sock_factory else lan_interface_ip(scope)
         if iface:
             sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(iface))
+        # codeql[py/bind-socket-all-network-interfaces] SSDP receive socket: every reply is
+        # filtered by in_scope() and USN dedup before it can be used.
         sock.bind((iface or '0.0.0.0', 0))
         sock.sendto(search_message(), GROUP)
         deadline = time.monotonic() + timeout

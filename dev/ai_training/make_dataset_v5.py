@@ -520,6 +520,8 @@ def build_folder(out, v4=None):
     for name, rows in sets.items():
         with open(out / ('%s.jsonl' % name), 'w', encoding='utf-8') as f:
             for r in rows:
+                # codeql[py/clear-text-storage-sensitive-data] Training rows are the dataset
+                # product itself (public splits), not credentials.
                 f.write(json.dumps(r, ensure_ascii=False) + '\n')
     from src.runtime import skills as S
     registered = sorted(c['skill_id'] for c in S.all_skills())

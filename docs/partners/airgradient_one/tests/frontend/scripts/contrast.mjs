@@ -10,9 +10,15 @@ const ROOT = normalize(process.env.UI_ROOT || new URL('../../../', import.meta.u
 const css = readFileSync(`${ROOT}/src/ui/style.css`, 'utf8');
 
 const token = (name) => {
-  const m = new RegExp(`${name}\s*:\s*(#[0-9a-fA-F]{3,8})`).exec(css);
-  if (!m) throw new Error(`token ${name} not found`);
-  return m[1];
+  let from = 0;
+  while (from <= css.length) {
+    const at = css.indexOf(name, from);
+    if (at < 0) break;
+    const m = /^\s*:\s*(#[0-9a-fA-F]{3,8})/.exec(css.slice(at + name.length));
+    if (m) return m[1];
+    from = at + name.length;
+  }
+  throw new Error(`token ${name} not found`);
 };
 const hex = (h) => {
   const s = h.replace('#', '');

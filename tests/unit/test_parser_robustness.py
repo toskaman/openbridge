@@ -79,5 +79,20 @@ class MdnsPacketTests(unittest.TestCase):
         self.assertEqual(len(records), 4)
 
 
+class DiagnosticsNumberScanTests(unittest.TestCase):
+    """CodeQL flags _NUMBER_RE as polynomial-redos; pin its linear behaviour on adversarial text."""
+
+    def test_number_regex_is_linear_on_adversarial_input(self):
+        import time
+
+        from src.fabric.diagnostics import _NUMBER_RE
+        text = '9' * 20000 + 'a' + '1.' * 5000 + ' 42 ' + 'x' * 20000
+        start = time.monotonic()
+        hits = _NUMBER_RE.findall(text)
+        self.assertLess(time.monotonic() - start, 2.0)
+        self.assertIn('42', hits)
+        self.assertEqual([h for h in hits if len(h) > 100], [])
+
+
 if __name__ == '__main__':
     unittest.main()

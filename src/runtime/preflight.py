@@ -118,9 +118,12 @@ def ready(results):
 def main():
     res = run_all()
     if '--json' in sys.argv:
+        # codeql[py/clear-text-logging-sensitive-data] Operator diagnostics CLI: check names,
+        # statuses and environment details only; no secret material is ever put in a detail.
         print(json.dumps({'ready': ready(res), 'checks': res}, indent=2))
     else:
         for r in res:
+            # codeql[py/clear-text-logging-sensitive-data] Same operator diagnostics as above.
             print(f"{r['status']:<16} {r['check']:<40} {r['detail']}")
         print('READY' if ready(res) else 'NOT READY (a required check failed)')
     return 0 if ready(res) else 1
