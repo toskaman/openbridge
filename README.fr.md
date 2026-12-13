@@ -58,8 +58,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 05:21` **Le test de réessai guidé interroge son état :** plus de sleep fixe de 0,15 s avant d’affirmer RETRYING. [Tests de guidage](tests/fabric/test_guidance.py)
 - `2026-12-13 05:20` **Deux tests se synchronisent sur l’état réel au lieu d’attentes fixes :** les tests hang/concurrence des primitives attendent des événements ; le test de feature téléphone du HUD interroge le statut avec échéance. [Tests des primitives](tests/runtime/test_primitives.py) · [Tests HUD studio](tests/unit/test_hud_studio.py)
-- `2026-12-13 05:17` **La récupération de description SSDP refuse les redirections :** le dernier opener qui les suivait encore refuse maintenant comme tous les autres adaptateurs. [Fetch SSDP](src/fabric/ssdp.py)
+- **La récupération de description SSDP refuse les redirections :** le dernier opener qui les suivait encore refuse maintenant comme tous les autres adaptateurs. [Fetch SSDP](src/fabric/ssdp.py)
 - **Tests de serveur plein du garde HTTP dé-flakés :** ils se synchronisent maintenant sur l’état des handlers, pas seulement le sémaphore de connexions (échouaient seulement sous charge de suite complète). [Tests du garde HTTP](tests/unit/test_http_guard.py)
 - **Le contexte TLS partagé utilise l’API SSL publique :** mêmes défauts de vérification, sans internes privés d’urllib. [Contexte TLS partagé](src/fabric/netguard.py)
 - **Les imports Piper suivent le renommage de piper-tts :** `piper_tts` d’abord avec repli `piper` ; suite vocale vérifiée sur 1.8 et 1.9. [TTS](src/tts.py)
