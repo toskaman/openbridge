@@ -9,8 +9,10 @@ import json
 import threading
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from unittest import mock
 
 from src import cli
+from src.runtime import nl_router
 
 
 def run(argv):
@@ -44,10 +46,13 @@ class ParityTests(unittest.TestCase):
         self.assertEqual(local['devices'], http['devices'])
 
     def test_ask_dry_run_is_idempotent(self):
-        code1, out1, _ = run(['--json', '--dry-run', '--providers', 'android',
-                              'ask', 'fabric status summary'])
-        code2, out2, _ = run(['--json', '--dry-run', '--providers', 'android',
-                              'ask', 'fabric status summary'])
+        # Hermetic parse: never probe a real local Ollama for the pinned model (a listening
+        # endpoint would stall 3 s per probe here, or answer and parse via LLM there).
+        with mock.patch.object(nl_router.OllamaIntentTransport, 'ready', return_value=False):
+            code1, out1, _ = run(['--json', '--dry-run', '--providers', 'android',
+                                  'ask', 'fabric status summary'])
+            code2, out2, _ = run(['--json', '--dry-run', '--providers', 'android',
+                                  'ask', 'fabric status summary'])
         # Discovery-dependent: both succeed or both fail identically, never diverge.
         self.assertEqual(code1, code2)
         if code1 == 0:
