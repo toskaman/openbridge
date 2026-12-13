@@ -124,6 +124,8 @@ def download_voice(lang: str, timeout=240) -> dict:
         if target.exists() and target.stat().st_size > 0:
             continue
         tmp = target.with_suffix(target.suffix + '.part')
+        # Voice files are downloads, not authenticated API calls. Redirects are followed on
+        # purpose here because voice hosts commonly redirect to a CDN. Every API opener refuses them.
         request = urllib.request.Request(url, headers={'User-Agent': 'OpenBridge/tts'})
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response, open(tmp, 'wb') as out:
