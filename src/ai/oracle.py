@@ -249,6 +249,14 @@ _HTTP_LOCK = threading.Lock()
 _HTTP_CLIENT = None
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuse redirects like every other adapter opener: endpoints are local or owner-configured
+    (the cloud backends carry API keys), and a 302 must not silently carry a call elsewhere."""
+
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
 def _http_post_json(url: str, payload: dict, headers: Optional[dict] = None, timeout: float = 5.0) -> Optional[dict]:
     """POST JSON reusing a persistent HTTP/1.1 keep-alive connection when httpx is available."""
     global _HTTP_CLIENT
@@ -261,11 +269,11 @@ def _http_post_json(url: str, payload: dict, headers: Optional[dict] = None, tim
                 _HTTP_CLIENT = _httpx.Client(
                     limits=_httpx.Limits(max_keepalive_connections=8, max_connections=16),
                 )
-        resp = _HTTP_CLIENT.post(url, json=payload, headers=hdrs, timeout=timeout)
+        resp = _HTTP_CLIENT.post(url, json=payload, headers=hdrs, timeout=timeout, follow_redirects=False)
         resp.raise_for_status()
         return resp.json()
     req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers=hdrs, method="POST")
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect()).open(req, timeout=timeout) as resp:
         return json.loads(resp.read())
 
 ORACLE_SYSTEM_PROMPT = (
@@ -554,7 +562,7 @@ def vision_model(timeout: float = 4.0) -> Optional[str]:
     base = _OLLAMA_URL.rsplit('/api/', 1)[0]
     best = None
     try:
-        with urllib.request.urlopen(base + '/api/tags', timeout=timeout) as r:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect()).open(base + '/api/tags', timeout=timeout) as r:
             models = json.loads(r.read()).get('models', [])
         for m in sorted(models, key=lambda m: m.get('size', 1 << 60)):
             info = _http_post_json(base + '/api/show', {'model': m['name']}, timeout=timeout) or {}
