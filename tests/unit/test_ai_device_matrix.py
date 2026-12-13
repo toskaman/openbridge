@@ -559,6 +559,14 @@ class OracleMatrix(unittest.TestCase):
         self.assertEqual(ORACLE._try_math('5 minus 3'), '2')
         self.assertIsNone(ORACLE._try_math('raconte-moi une histoire'))
 
+    def test_math_evaluator_refuses_out_of_allowlist_input(self):
+        self.assertIsNone(ORACLE._try_math('sqrt(-1)'))
+        self.assertIsNone(ORACLE._try_math('10 / 0'))
+        self.assertIsNone(ORACLE._try_math('9 puissance 9 puissance 9'))
+        self.assertIsNone(ORACLE._try_math('__import__("os")'))
+        self.assertEqual(ORACLE._try_math('7 // 2'), '3')
+        self.assertEqual(ORACLE._try_math('2e3 + 1'), '2001')
+
     def test_hud_format_invariant(self):
         out = ORACLE._format_hud('**Loud** answer with `code` and # hash\n'
                                  'second line is way too long for the display\n'

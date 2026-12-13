@@ -1,7 +1,7 @@
 """OpenBridge Voice AI Oracle — Real-time Q&A via phone microphone → glasses HUD.
 
 Hybrid low-latency pipeline (FR + EN, web-grounded):
-  1. MATH     -> Pure Python eval (< 1 ms)
+  1. MATH     -> Safe AST evaluator, allowlisted operators only (< 1 ms)
   2. LOCATE   -> Curated offline KB (< 1 ms) or live DuckDuckGo + LLM
   3. GENERAL  -> Fast Cloud (Gemini Flash w/ Search Grounding, or Groq + ddgs)
                  OR Warm Local GPU (Ollama qwen2.5:7b-instruct + ddgs, keep_alive=-1)
@@ -11,6 +11,7 @@ It replies with <= 3 short lines (<= 32 chars/line) optimised for 304x256 MicroO
 """
 from __future__ import annotations
 
+import ast
 import base64
 import json
 import math
@@ -64,18 +65,55 @@ def _normalise_expr(text: str) -> str:
     return t
 
 
+def _eval_math(expr):
+    """Evaluate a normalised arithmetic expression without eval: numeric constants, + - * / // % **,
+    unary +/-, and sqrt() only. Anything else (names, calls, attributes) raises ValueError."""
+    def ev(node):
+        if isinstance(node, ast.Constant):
+            if isinstance(node.value, bool) or not isinstance(node.value, (int, float)):
+                raise ValueError('not a number')
+            return node.value
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+            v = ev(node.operand)
+            return +v if isinstance(node.op, ast.UAdd) else -v
+        if isinstance(node, ast.BinOp):
+            a, b = ev(node.left), ev(node.right)
+            if isinstance(node.op, ast.Add):
+                return a + b
+            if isinstance(node.op, ast.Sub):
+                return a - b
+            if isinstance(node.op, ast.Mult):
+                return a * b
+            if isinstance(node.op, ast.Div):
+                return a / b
+            if isinstance(node.op, ast.FloorDiv):
+                return a // b
+            if isinstance(node.op, ast.Mod):
+                return a % b
+            if isinstance(node.op, ast.Pow):
+                if abs(b) > 64 and abs(a) > 1:
+                    raise ValueError('exponent too large')
+                return a ** b
+            raise ValueError('operator not allowed')
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                and node.func.id == 'sqrt' and len(node.args) == 1 and not node.keywords):
+            return math.sqrt(ev(node.args[0]))
+        raise ValueError('expression not allowed')
+    return ev(ast.parse(expr, mode='eval').body)
+
+
 def _try_math(text: str) -> Optional[str]:
     """Return formatted math result or None."""
     expr = _normalise_expr(text)
     if 'sqrt' in expr:
-        expr = re.sub(r'sqrt(\d+(?:\.\d+)?)', r'math.sqrt(\1)', expr)
+        expr = re.sub(r'sqrt(\d+(?:\.\d+)?)', r'sqrt(\1)', expr)
         try:
-            result = eval(expr, {"__builtins__": {}, "math": math})  # noqa: S307
+            result = _eval_math(expr)
         except Exception:
             return None
     elif _SAFE_MATH.match(expr) and expr:
         try:
-            result = eval(expr, {"__builtins__": {}})  # noqa: S307
+            result = _eval_math(expr)
         except Exception:
             return None
     else:

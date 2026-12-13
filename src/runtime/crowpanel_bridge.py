@@ -34,6 +34,27 @@ from typing import Any
 
 from src.runtime.http_guard import GuardedHandlerMixin, GuardedServerMixin, read_body
 
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Panel calls never follow redirects: a LAN target answering 3xx must not bounce the
+    request to an unvalidated address (same refusal as the Home Assistant adapter)."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_LAN_OPENER = None
+
+
+def _lan_opener():
+    # Built once and shared: OpenerDirector.open is stateless here, and rebuilding an opener per
+    # panel call would add measurable latency to the H2 probe polling loop.
+    global _LAN_OPENER
+    if _LAN_OPENER is None:
+        _LAN_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
+    return _LAN_OPENER
+
+
 MAX_HUB_BYTES = 3500
 MAX_DEVICES = 8
 MAX_PACKS = 6
@@ -177,7 +198,7 @@ def push_message_to_crowpanel(
     url = f"http://{target}/text/OpenBridge%20Message/set?value={encoded}"
     req = urllib.request.Request(url, data=b"", method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with _lan_opener().open(req, timeout=timeout) as resp:
             status = getattr(resp, "status", 200)
             return {
                 "ok": 200 <= int(status) < 300,
@@ -204,7 +225,7 @@ def trigger_crowpanel_sync(
     url = f"http://{target}/button/Sync%20OpenBridge%20Hub/press"
     req = urllib.request.Request(url, data=b"", method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with _lan_opener().open(req, timeout=timeout) as resp:
             status = getattr(resp, "status", 200)
             return {"ok": 200 <= int(status) < 300, "ip": target, "status": int(status)}
     except urllib.error.HTTPError as exc:
@@ -216,7 +237,7 @@ def trigger_crowpanel_sync(
 def _esphome_get_json(url: str, timeout: float = 2.0) -> tuple[bool, int, dict[str, Any] | str]:
     req = urllib.request.Request(url, method="GET")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with _lan_opener().open(req, timeout=timeout) as resp:
             status = int(getattr(resp, "status", 200))
             raw = resp.read(8192).decode("utf-8", errors="replace")
             if not (200 <= status < 300):
@@ -308,7 +329,7 @@ def probe_crowpanel_h2(
     url = f"http://{target}/button/Probe%20ESP32-H2/press"
     req = urllib.request.Request(url, data=b"", method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with _lan_opener().open(req, timeout=timeout) as resp:
             status = int(getattr(resp, "status", 200))
             if not (200 <= status < 300):
                 return {"ok": False, "ip": target, "status": status, "error": f"http_{status}"}

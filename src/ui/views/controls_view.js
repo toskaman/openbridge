@@ -875,7 +875,7 @@
     try {
       await post('/api/v2/companion_modules', { relay_id: C.screen, module: name, enabled: on, consent: true });
       const s = ((C.modules || {}).screens || {})[C.screen];
-      if (s) s.modules = Object.assign({}, s.modules || {}, { [name]: on });
+      if (s) s.modules = { ...(s.modules || {}), [name]: on };
       flash(on ? 'Module turned on.' : 'Module turned off.', 'ok');
     } catch (e) { C.error = 'Could not change the module: ' + e.message; }
     paint();
