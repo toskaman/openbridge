@@ -241,6 +241,16 @@ def scale_wav(wav: bytes, volume: int) -> bytes:
     return output.getvalue()
 
 
+def _wav_duration(wav: bytes):
+    """Seconds of audio in a WAV bytestring, or None when it does not parse as one."""
+    try:
+        with wave.open(io.BytesIO(wav), 'rb') as source:
+            rate = source.getframerate()
+            return source.getnframes() / rate if rate else None
+    except (wave.Error, EOFError, TypeError):
+        return None
+
+
 class SystemPlayer:
     """Play one WAV on the PC speaker with a local tool. Blocking; `stop()` is safe from another thread."""
 
@@ -250,6 +260,7 @@ class SystemPlayer:
         self._command = None
         self._process = None
         self._lock = threading.Lock()
+        self._stop_event = threading.Event()
         if sys.platform == 'win32':
             try:
                 import winsound
@@ -274,7 +285,7 @@ class SystemPlayer:
 
     def play(self, wav: bytes) -> None:
         if self._winsound is not None:
-            self._winsound.PlaySound(wav, self._winsound.SND_MEMORY)
+            self._play_winsound(wav)
             return
         if self._command is None:
             raise RuntimeError('no audio player on this system')
@@ -294,7 +305,34 @@ class SystemPlayer:
             except OSError:
                 pass
 
+    def _play_winsound(self, wav: bytes) -> None:
+        # Synchronous SND_MEMORY playback cannot be interrupted: stop() blocks until the sound
+        # ends on its own (measured: 3.2 s on a 4 s WAV). Play the WAV from a temp file with
+        # SND_ASYNC instead (winsound refuses async from memory) and wait out its measured
+        # duration on the stop event, so stop() silences it at once. Unparsable WAVs keep the
+        # previous synchronous behaviour.
+        duration = _wav_duration(wav)
+        if duration is None:
+            self._winsound.PlaySound(wav, self._winsound.SND_MEMORY)
+            return
+        handle, path = tempfile.mkstemp(prefix='openbridge-voice-', suffix='.wav')
+        try:
+            with os.fdopen(handle, 'wb') as target:
+                target.write(wav)
+            with self._lock:
+                self._stop_event.clear()
+            self._winsound.PlaySound(path, self._winsound.SND_ASYNC)
+            self._stop_event.wait(duration + 0.25)
+            if self._stop_event.is_set():
+                self._winsound.PlaySound(None, 0)
+        finally:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+
     def stop(self) -> None:
+        self._stop_event.set()
         if self._winsound is not None:
             try:
                 self._winsound.PlaySound(None, 0)

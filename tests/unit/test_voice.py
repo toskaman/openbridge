@@ -406,12 +406,66 @@ class VoiceTests(unittest.TestCase):
             voice_player.close()
 
 
+class _FakeWinsound:
+    SND_MEMORY = 1
+    SND_ASYNC = 2
+
+    def __init__(self):
+        self.calls = []
+
+    def PlaySound(self, sound, flags):
+        self.calls.append((sound, flags))
+
+
+def _fake_winsound_player():
+    player = voice.SystemPlayer()
+    fake = _FakeWinsound()
+    player._winsound, player._command = fake, None
+    return player, fake
+
+
 class SystemPlayerTests(unittest.TestCase):
     def test_available_backend_is_named(self):
         player = voice.SystemPlayer()
         if not player.available():
             self.skipTest('no local audio backend in this environment')
         self.assertIn(player.name, ('winsound', 'afplay', 'paplay', 'aplay', 'ffplay'))
+
+    def test_stop_interrupts_async_playback_promptly(self):
+        player, fake = _fake_winsound_player()
+        wav = make_wav(samples=[1000] * (8000 * 3), rate=8000)  # 3 s of audio
+        thread = threading.Thread(target=player.play, args=(wav,), daemon=True)
+        thread.start()
+        self.assertTrue(wait_until(lambda: any(f == _FakeWinsound.SND_ASYNC for _s, f in fake.calls)))
+        started = time.monotonic()
+        player.stop()
+        thread.join(timeout=2)
+        self.assertFalse(thread.is_alive(), 'play() kept waiting after stop()')
+        self.assertLess(time.monotonic() - started, 2)  # interrupted, not the full 3 s + tail
+        self.assertIn((None, 0), fake.calls)
+        path = next(s for s, f in fake.calls if f == _FakeWinsound.SND_ASYNC)
+        self.assertFalse(os.path.exists(path), 'temp WAV must be cleaned up')
+
+    def test_natural_end_waits_the_duration_and_never_stops(self):
+        player, fake = _fake_winsound_player()
+        started = time.monotonic()
+        player.play(make_wav(samples=[1000] * (8000 // 5), rate=8000))  # 0.2 s
+        self.assertGreaterEqual(time.monotonic() - started, 0.18)
+        self.assertEqual(len(fake.calls), 1)
+        sound, flags = fake.calls[0]
+        self.assertEqual(flags, _FakeWinsound.SND_ASYNC)
+        self.assertFalse(os.path.exists(sound))
+
+    def test_unparsable_wav_falls_back_to_sync_memory(self):
+        player, fake = _fake_winsound_player()
+        player.play(b'not a wav')
+        self.assertEqual(fake.calls, [(b'not a wav', _FakeWinsound.SND_MEMORY)])
+
+    def test_stop_when_idle_does_not_swallow_the_next_play(self):
+        player, fake = _fake_winsound_player()
+        player.stop()
+        player.play(make_wav(samples=[1000] * 800, rate=8000))
+        self.assertTrue(any(f == _FakeWinsound.SND_ASYNC for _s, f in fake.calls))
 
 
 class PageIsOnlyTheRemoteTests(unittest.TestCase):
