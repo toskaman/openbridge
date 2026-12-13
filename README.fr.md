@@ -58,6 +58,7 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 17:20` **Forge installe la dépendance crypto Meshtastic comme Verify :** son échec isolé du matin venait du paquet `cryptography` manquant, maintenant installé par la tâche. [Workflow Forge](.github/workflows/forge.yml)
 - `2026-12-13 17:16` **L’image de démo se reconstruit et Verify met moins en file :** le commentaire final qui cassait le parse du Dockerfile est passé au-dessus du `FROM` ; les runs Verify sur push couvrent seulement `main`, les runs de PR remplacés s’annulent, et chaque tâche est bornée en durée. [Dockerfile](Dockerfile) · [Workflow Verify](.github/workflows/verify.yml)
 - `2026-12-13 09:45` **La file en attente, le snapshot et le cycle de vie des capacités écrivent de façon atomique :** les derniers stores CLI rejoignent tmp+replace ; les écritures directes restantes sont des sorties délibérées ou un cache tolérant. [CLI](src/cli.py)
 - **Le store de capacités de la CLI écrit de façon atomique :** les candidats préparés rejoignent tmp+replace comme tous les autres stores. [CLI](src/cli.py)
