@@ -7,7 +7,9 @@
 # The image runs the demo edition (public models only, see src/runtime/edition.py). A container cannot see your
 # home network's Bluetooth or multicast discovery by default, so it is meant for trying OpenBridge, the offline demo
 # and the API; for real devices use the Windows download or run from source.
-FROM python:3.14-slim@sha256:03d49e06b761277805c529646a538515c22d7b1e2240fc62b704b0e027a2ae2e # 3.14-slim, digest from Docker Hub 2026-12-11
+# Base image pinned by digest (Docker Hub, 2026-12-11). Keep comments off the FROM line:
+# trailing words parse as extra arguments and Docker rejects the instruction.
+FROM python:3.14-slim@sha256:03d49e06b761277805c529646a538515c22d7b1e2240fc62b704b0e027a2ae2e
 
 LABEL org.opencontainers.image.title="OpenBridge (demo edition)" \
       org.opencontainers.image.source="https://github.com/toskaman/openbridge" \

@@ -58,11 +58,12 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 17:16` **The demo image builds again and Verify queues less:** the trailing comment that broke the Dockerfile parse moved above `FROM`; Verify push runs cover `main` only, superseded PR runs cancel, and every job is time-bounded. [Dockerfile](Dockerfile) · [Verify workflow](.github/workflows/verify.yml)
 - `2026-12-13 09:45` **Pending queue, snapshot and capability lifecycle write atomically:** the last CLI stores join tmp+replace; remaining direct writes are deliberate outputs or a tolerant cache. [CLI](src/cli.py)
 - **The CLI capability store writes atomically:** staged candidates join tmp+replace like every other store. [CLI](src/cli.py)
 - **Pulled phone sport sessions write atomically:** the glasses phone feed's last direct write joins tmp+replace; the remaining direct writes are deliberate one-shot outputs. [Glasses phone feed](src/glasses/phone_feed.py)
 - **Home Assistant config and glasses heartbeat now write atomically:** the last two direct writes join the tmp+replace protocol; a refined audit also confirms every network open carries an explicit timeout. [Home Assistant adapter](src/adapters/home_assistant.py) · [Glasses transport](src/glasses/transport.py)
-- `2026-12-13 08:38` **Conversation CLI test mocks at the bound name:** it now stubs `cli.build_opener`, the opener factory the module actually calls. [Conversation context tests](tests/runtime/test_conversation_context.py)
+- **Conversation CLI test mocks at the bound name:** it now stubs `cli.build_opener`, the opener factory the module actually calls. [Conversation context tests](tests/runtime/test_conversation_context.py)
 - **Closure proof caught one last redirect follower:** a CLI intent call with a local `urlopen` import now refuses too; 28 sites verified, TTS download the only documented exception. [CLI](src/cli.py)
 - **All atomic store writes share the Windows-contention retry:** fifteen sibling sites join the voice save on one bounded-retry helper; persistent refusal still propagates. [Shared atomic replace](src/fabric/atomic_write.py)
 - **Voice settings save survives Windows write contention:** the atomic replace now retries briefly instead of losing the write when another process holds the file. [Voice settings save](src/voice.py)

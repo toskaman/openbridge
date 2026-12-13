@@ -1,5 +1,13 @@
 name: Verify device workspace
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+# Superseded pull-request runs cancel instead of queueing for scarce macOS/Windows runners;
+# main pushes never cancel each other, so every merged commit keeps its full verification.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
@@ -10,6 +18,8 @@ jobs:
         # ubuntu-latest moved to 26.04, which has no Python 3.14.4 build yet.
         os: [windows-latest, ubuntu-24.04, macos-latest]
     runs-on: ${{ matrix.os }}
+    # Bounded runtime: a hung job releases its scarce runner instead of holding it for the 6 h default.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -34,6 +44,7 @@ jobs:
   adb:
     # Real adb on the runner, with no device attached: discovery must wait for a device, not crash.
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -51,6 +62,7 @@ jobs:
     # the full test jobs still run on them (the same bot exemption dev.check_cla already applies).
     if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -63,6 +75,7 @@ jobs:
     # docs/CLA.md: an external pull request needs Signed-off-by on every commit and the CLA sentence in its description.
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -78,6 +91,7 @@ jobs:
   bench:
     # Micro-benchmarks with absolute ceilings (dependency-free); fails on gross regressions only.
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -92,6 +106,7 @@ jobs:
   engo-emulator:
     # HUD renderer tests need Pillow (optional); the dependency-free job above skips them.
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -104,6 +119,7 @@ jobs:
           tests.unit.test_engo_openbridge_neural_integration tests.unit.test_hud_studio
   browser:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -133,6 +149,7 @@ jobs:
       - run: python -m tests.e2e.integrate_page_smoke
   browser-macos:
     runs-on: macos-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
