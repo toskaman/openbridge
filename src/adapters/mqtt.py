@@ -207,6 +207,7 @@ class Client:
         pid = self._next_id()
         self._pending_subs[pid] = filt
         self._send(encode_subscribe(pid, [(filt, qos)]))
+        return pid
 
     def close(self):
         s, self.sock = self.sock, None
@@ -271,8 +272,16 @@ class Client:
             raise MqttBlocked('bad subscribe filter %r' % (filt,))
         self.subs[filt] = qos
         if self.sock is not None:
-            self._resub(filt, qos)
-            self.poll(timeout=0.3)          # drain the SUBACK; the broker applies the sub
+            pid = self._resub(filt, qos)
+            # Drain until this subscription's SUBACK lands (bounded at the previous 0.3 s
+            # window): the broker applies the sub and starts delivering retained messages,
+            # and poll() caches any publish that beats the SUBACK. Waiting the full window
+            # unconditionally cost a fixed 0.3 s per filter even when the SUBACK (and any
+            # retained messages) arrived within milliseconds.
+            for _ in range(6):
+                if pid not in self._pending_subs:
+                    break
+                self.poll(timeout=0.05)
 
     def publish(self, topic, payload, qos=0, timeout=5.0):
         _check_topic(topic)
