@@ -1,0 +1,11 @@
+# Fake keys in test fixtures only: sequential hex strings used as Tuya local keys and
+# relay tokens in tests. Each fingerprint below was verified against the flagged line;
+# no real secret is ignored here.
+e0f61454b6bd656ca2d6f03ad4da93664ff3bb6d:tests/unit/test_tuya_link.py:generic-api-key:87
+e0f61454b6bd656ca2d6f03ad4da93664ff3bb6d:tests/unit/test_tuya_link.py:generic-api-key:102
+e0f61454b6bd656ca2d6f03ad4da93664ff3bb6d:tests/unit/test_tuya_link.py:generic-api-key:148
+2a6abd3eb9dba5e71b1923e814b516fba9577c57:tests/unit/test_tuya_link.py:generic-api-key:208
+2a6abd3eb9dba5e71b1923e814b516fba9577c57:tests/unit/test_tuya_link.py:generic-api-key:209
+2a6abd3eb9dba5e71b1923e814b516fba9577c57:tests/unit/test_tuya_link.py:generic-api-key:216
+2c9b8eedde692908b3546def33ef71591aedc28d:tests/runtime/test_relay_direct_sync.py:generic-api-key:24
+dfee8017d991db5d8ea8d1ec01ad63d8411f21d4:tests/unit/test_broker_allowance.py:generic-api-key:34
