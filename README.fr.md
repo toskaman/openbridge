@@ -58,9 +58,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 21:01` **Les vecteurs de test Matter sont officiels :** un bug de format filaire du codec sur les chaînes UTF-8 et Null est corrigé, avec vecteurs CHIP et CSA vendorisés. [Codec](src/fabric/matter_tlv.py)
 - `2026-12-13 19:45` **Les installateurs évitent l’API GitHub :** la recherche de la dernière release suit maintenant la redirection web, après un 403 qui a cassé la jambe macOS. [install.sh](scripts/install/install.sh)
 - `2026-12-13 19:37` **OpenBridge 0.7.0 :** nouvelle release tirée de la main actuelle ; chaque chemin d’installation revérifié de bout en bout, édition démo sans modèle fine-tuné. [Journal](CHANGELOG.md)
-- `2026-12-13 19:28` **CodeQL en v4 :** le workflow de sécurité épingle la version officielle v4.39.6 de l’action avant l’arrêt de la v3. [Workflow](.github/workflows/codeql.yml)
 
 <!-- whatsnew:end -->
 
