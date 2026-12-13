@@ -448,6 +448,10 @@ class Executor:
     fabric_registry, fabric_salt, android, relays, agent, session_journal, fabric_lock, fabric_adapters."""
     def __init__(self, ctx, events=256):
         self.ctx = ctx
+        # Per-instance copy of the runner table: tests and audits replace entries on their own
+        # Executor; mutating the class dict would leak those replacements into every other
+        # Executor in the process (see test_media_routing_cast_dlna, 2026-12-13).
+        self.RUNNERS = dict(self.RUNNERS)
         self.events = deque(maxlen=events)
         self._seq = 0
         self._locks = {}
