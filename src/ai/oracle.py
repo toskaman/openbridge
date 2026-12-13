@@ -22,6 +22,8 @@ import time
 import urllib.request
 from typing import Optional
 
+from src.fabric.netguard import shared_tls_context
+
 try:
     import httpx as _httpx
 except ImportError:
@@ -273,7 +275,7 @@ def _http_post_json(url: str, payload: dict, headers: Optional[dict] = None, tim
         resp.raise_for_status()
         return resp.json()
     req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers=hdrs, method="POST")
-    with urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect()).open(req, timeout=timeout) as resp:
+    with urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect(), urllib.request.HTTPSHandler(context=shared_tls_context())).open(req, timeout=timeout) as resp:
         return json.loads(resp.read())
 
 ORACLE_SYSTEM_PROMPT = (
@@ -562,7 +564,7 @@ def vision_model(timeout: float = 4.0) -> Optional[str]:
     base = _OLLAMA_URL.rsplit('/api/', 1)[0]
     best = None
     try:
-        with urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect()).open(base + '/api/tags', timeout=timeout) as r:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect(), urllib.request.HTTPSHandler(context=shared_tls_context())).open(base + '/api/tags', timeout=timeout) as r:
             models = json.loads(r.read()).get('models', [])
         for m in sorted(models, key=lambda m: m.get('size', 1 << 60)):
             info = _http_post_json(base + '/api/show', {'model': m['name']}, timeout=timeout) or {}
