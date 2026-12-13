@@ -11,12 +11,13 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
-# contents: read covers `gh release view/download`. No id-token: write: attestation
-# verification only reads attestations through the API and verifies the Sigstore
-# bundle locally in `gh`; minting an OIDC token is needed to create/sign an
-# attestation (release-windows.yml), not to verify one.
+# contents: read covers `gh release view/download`; attestations: read covers the
+# attestation-bundle fetch inside `gh attestation verify`. No id-token: write:
+# minting an OIDC token is needed to create/sign an attestation
+# (release-windows.yml), not to verify one.
 permissions:
   contents: read
+  attestations: read
 jobs:
   verify:
     runs-on: windows-2025 # the bundle carries its own embedded python.exe; nothing is installed

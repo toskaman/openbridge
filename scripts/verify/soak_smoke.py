@@ -228,6 +228,7 @@ def main() -> int:
         'ready': ready,
         'final_get_200': final_status == 200,
         'zero_5xx': counts['five_xx'] == 0,
+        'all_responses_200': set(counts['status_counts']) == {200},
         'connection_error_rate_lt_1pct': error_rate < 0.01,
         'zero_connection_errors_after_ready': counts['connection_errors'] == 0,
         'rss_growth_lt_150mib': rss_growth_mib is None or rss_growth_mib < RSS_GROWTH_BUDGET_MIB,
@@ -240,6 +241,8 @@ def main() -> int:
         failures.append(f'final GET / returned {final_status}, expected 200')
     if counts['five_xx']:
         failures.append(f"{counts['five_xx']} responses were 5xx, expected zero")
+    if set(counts['status_counts']) != {200}:
+        failures.append(f"non-200 responses seen: {counts['status_counts']}, expected only 200")
     if not assertions['connection_error_rate_lt_1pct']:
         failures.append(f"connection-error rate {error_rate:.2%} is not below 1% ({errors}/{requests})")
     if counts['connection_errors']:

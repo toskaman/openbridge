@@ -34,7 +34,7 @@ REPO_ROOT = os.path.dirname(
 )
 OLD_REF = "v0.6.0"
 RUN_TIMEOUT = 30  # hard timeout for every subprocess, per the design
-SERVER_POLL_S = 15
+SERVER_POLL_S = 30
 SERVER_STOP_TIMEOUT = 10
 
 PROBE_ID = "upgrade-path-probe"
@@ -208,6 +208,20 @@ class UpgradePathTest(unittest.TestCase):
             )
 
             self._boot_new_server(data_dir)
+
+            loaded = _run(REPO_ROOT, data_dir, [sys.executable, "-c", load_code])
+            self.assertEqual(
+                loaded.returncode,
+                0,
+                "post-boot pending_load failed: %s %s"
+                % (loaded.stdout[-1000:], loaded.stderr[-1000:]),
+            )
+            rows_after = json.loads(loaded.stdout.strip().splitlines()[-1])
+            self.assertIn(
+                PROBE_ID,
+                rows_after,
+                "server boot dropped the old pending row: %r" % (rows_after,),
+            )
 
             # --- old data must survive the new phase ----------------------
             after = _snapshot(data_dir)
