@@ -8,6 +8,7 @@ import ipaddress
 import json
 import threading
 import unittest
+import urllib.error
 from typing import ClassVar
 
 from src.fabric import cast_ingest, dlna_ingest, ssdp
@@ -175,6 +176,12 @@ class _Handler(http.server.BaseHTTPRequestHandler):
     bodies: ClassVar[dict] = {}
 
     def do_GET(self):
+        if self.path == '/redirect.xml':
+            self.send_response(302)
+            self.send_header('Location', '/ok.xml')
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
         body = self.bodies.get(self.path)
         if body is None:
             self.send_error(404)
@@ -207,6 +214,8 @@ class FetchDescriptionTests(unittest.TestCase):
             '/many.xml': _xml([(f'urn:schemas-upnp-org:service:AVTransport:{i}', f'/c/{i}') for i in range(10)]),
             '/long.xml': _xml([('urn:schemas-upnp-org:service:AVTransport:1', '/x' * 300)]),
             '/dtd.xml': b'<?xml version="1.0"?><!DOCTYPE root [<!ENTITY x "y">]><root/>',
+            '/bad.xml': b'this is not xml at all',
+            '/big.xml': _xml([('urn:schemas-upnp-org:service:AVTransport:1', '/AVTransport/control')]) + b' ' * 70000,
         }
         self.server = http.server.HTTPServer(('127.0.0.1', 0), _Handler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -230,6 +239,15 @@ class FetchDescriptionTests(unittest.TestCase):
     def test_fetch_still_rejects_dtd_and_out_of_scope(self):
         self.assertIsNone(ssdp.fetch_description(self.base + '/dtd.xml', self.scope))
         self.assertIsNone(ssdp.fetch_description(self.base + '/ok.xml', ssdp.default_scope()))
+
+    def test_fetch_rejects_malformed_and_oversize_bodies(self):
+        self.assertIsNone(ssdp.fetch_description(self.base + '/bad.xml', self.scope))
+        self.assertIsNone(ssdp.fetch_description(self.base + '/big.xml', self.scope))
+
+    def test_fetch_refuses_redirects(self):
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            ssdp.fetch_description(self.base + '/redirect.xml', self.scope)
+        self.assertEqual(e.exception.code, 302)
 
 
 if __name__ == '__main__':
