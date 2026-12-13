@@ -47,7 +47,9 @@ jobs:
       - run: python scripts/verify/adb_smoke.py
   whats-new:
     # AGENTS.md: every change adds a "What's new" entry (README.md + README.fr.md) and a CHANGELOG line.
-    if: github.event_name == 'pull_request'
+    # Dependabot manifest/pin bumps are exempt: they carry no user-visible change to log, and
+    # the full test jobs still run on them (the same bot exemption dev.check_cla already applies).
+    if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
