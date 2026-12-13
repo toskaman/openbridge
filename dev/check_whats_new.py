@@ -6,13 +6,16 @@ match; this gate checks that the entry exists at all, so it cannot be forgotten.
 
     python -m dev.check_whats_new --base origin/main      # what CI runs on pull requests
     python -m dev.check_whats_new --staged                # what the pre-commit hook runs on a local commit
+    python -m dev.check_whats_new --fix                   # trim both README blocks to the 3 newest dated entries
 """
 import argparse
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 ENTRY = re.compile(r'^- `\d{4}-\d{2}-\d{2} \d{2}:\d{2}` \*\*')
+STAMP = re.compile(r'^- `(\d{4}-\d{2}-\d{2} \d{2}:\d{2})` ')
 START, END = '<!-- whatsnew:start', '<!-- whatsnew:end'
 READMES = ('README.md', 'README.fr.md')
 
@@ -36,6 +39,39 @@ def missing(base_files, head_files, changed):
     if 'CHANGELOG.md' not in changed:
         out.append('CHANGELOG.md: add the matching line under "## Unreleased"')
     return out
+
+
+def trim_block(text, keep=3):
+    """Rebuild one README text so its What's new block holds exactly the `keep` newest dated
+    entries, newest first; older dated entries continue as undated history lines."""
+    lines = text.splitlines()
+    starts = [i for i, line in enumerate(lines) if START in line]
+    ends = [i for i, line in enumerate(lines) if END in line]
+    if not starts or not ends or ends[0] <= starts[0]:
+        return text
+    block = [line for line in lines[starts[0] + 1:ends[0]] if line.strip()]
+    stamped = [line for line in block if STAMP.match(line)]
+    undated = [line for line in block if not STAMP.match(line)]
+    stamped.sort(key=lambda line: STAMP.match(line).group(1), reverse=True)
+    kept = stamped[:keep]
+    demoted = [STAMP.sub('- ', line, count=1) for line in stamped[keep:]]
+    rebuilt = lines[:starts[0] + 1] + [''] + kept + demoted + undated + [''] + lines[ends[0]:]
+    return '\n'.join(rebuilt) + ('\n' if text.endswith('\n') else '')
+
+
+def fix_readmes(root=Path('.')):
+    """Trim both README blocks in place. Returns the paths rewritten."""
+    changed = []
+    for name in READMES:
+        path = root / name
+        if not path.exists():
+            continue
+        old = path.read_text(encoding='utf-8')
+        new = trim_block(old)
+        if new != old:
+            path.write_text(new, encoding='utf-8')
+            changed.append(name)
+    return changed
 
 
 def _git(*args):
@@ -66,8 +102,15 @@ def main(argv=None):
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument('--base', help='base ref, e.g. origin/main (pull request check)')
     g.add_argument('--staged', action='store_true', help='check what is staged now (pre-commit hook)')
+    g.add_argument('--fix', action='store_true',
+                   help='rewrite both README blocks keeping only the 3 newest dated entries')
     a = p.parse_args(argv)
 
+    if a.fix:
+        changed = fix_readmes()
+        for name in READMES:
+            print(('trimmed ' if name in changed else 'already trimmed ') + name)
+        return 0
     try:
         problems = for_staged() if a.staged else for_base(a.base)
     except subprocess.CalledProcessError as exc:

@@ -47,6 +47,24 @@ class WhatsNewGate(unittest.TestCase):
         self.assertEqual(missing(base, {'README.md': new, 'README.fr.md': new}, {'src/x.py', 'README.md', 'README.fr.md', 'CHANGELOG.md'}), [])
         self.assertEqual(len(missing(base, {'README.md': new, 'README.fr.md': old}, {'README.md', 'CHANGELOG.md'})), 1)
 
+    def test_trim_block_keeps_three_newest_dated_first_and_is_idempotent(self):
+        from dev.check_whats_new import trim_block
+        text = ("# T\n<!-- whatsnew:start -->\n\n"
+                "- `2026-12-12 10:00` **Old:** a.\n"
+                "- `2026-12-12 15:00` **New:** b.\n"
+                "- `2026-12-12 12:00` **Mid:** c.\n"
+                "- `2026-12-12 09:00` **Older:** d.\n"
+                "- undated history line\n"
+                "<!-- whatsnew:end -->\n# After\n")
+        out = trim_block(text)
+        stamps = re.findall(r'^- `(\d{4}-\d{2}-\d{2} \d{2}:\d{2})`', out, re.M)
+        self.assertEqual(stamps, ['2026-12-12 15:00', '2026-12-12 12:00', '2026-12-12 10:00'])
+        self.assertIn('- **Older:** d.', out)
+        self.assertIn('- undated history line', out)
+        self.assertTrue(out.endswith('# After\n'))
+        self.assertEqual(trim_block(out), out)
+        self.assertEqual(trim_block('# no markers\n'), '# no markers\n')
+
 
 class WhatsNewPreCommit(unittest.TestCase):
     """dev/check_whats_new.py --staged: the local pre-commit hook blocks a commit with no entry."""
@@ -100,6 +118,20 @@ class WhatsNewPreCommit(unittest.TestCase):
 
     def test_nothing_staged_passes(self):
         self.assertEqual(self.hook().returncode, 0)
+
+    def test_fix_mode_trims_the_working_tree_readmes(self):
+        body = ('- `2026-12-12 09:00` **A:** a.\n- `2026-12-12 15:00` **B:** b.\n'
+                '- `2026-12-12 12:00` **C:** c.\n- `2026-12-12 18:00` **D:** d.')
+        self.write_readme('README.md', body)
+        self.write_readme('README.fr.md', body)
+        env = dict(os.environ, PYTHONPATH=str(ROOT))
+        done = subprocess.run([sys.executable, '-m', 'dev.check_whats_new', '--fix'], cwd=self.root,
+                              capture_output=True, text=True, encoding='utf-8', env=env)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn('trimmed README.md', done.stdout)
+        text = (self.root / 'README.md').read_text(encoding='utf8')
+        stamps = re.findall(r'^- `(\d{4}-\d{2}-\d{2} \d{2}:\d{2})`', text, re.M)
+        self.assertEqual(stamps, ['2026-12-12 18:00', '2026-12-12 15:00', '2026-12-12 12:00'])
 
 
 if __name__ == '__main__':
