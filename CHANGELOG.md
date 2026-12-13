@@ -6,6 +6,7 @@ The newest changes first. Planned work is in the [roadmap](docs/ROADMAP.md).
 
 ## Unreleased
 
+- `2026-12-13 19:45` **The one-command installers no longer call the GitHub API to find the latest release:** the macOS leg of the v0.7.0 release run failed in three seconds because api.github.com answered 403 to the shared runner address, leaving install.sh with an empty JSON traceback. Both installers now read the tag from the web redirect to /releases/latest, which is not rate-limited; a regression test pins the rule. The Windows and Ubuntu legs passed against the published v0.7.0. [install.sh](scripts/install/install.sh) · [install.ps1](scripts/install/install.ps1) · [Test](tests/unit/test_installer_scripts.py)
 - `2026-12-13 19:37` **OpenBridge 0.7.0:** the version moves from 0.6.0 to 0.7.0 and everything merged since 3 December ships in it (202 commits), including the whats-new gate that holds the README block at three items, the crash-safe resumable v5 trainer and the CodeQL v4 move. The Windows download, the Docker image, both one-command installers and `pip install` were re-verified end to end in the demo edition, with public models only and no fine-tuned model. [Version](src/__init__.py)
 
 ## v0.7.0: 13 December 2026

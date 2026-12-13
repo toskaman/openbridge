@@ -46,10 +46,14 @@
             [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
             $tag = $env:OB_VERSION
             if (-not $tag) {
-                $rel = Invoke-RestMethod -UseBasicParsing "https://api.github.com/repos/$Repo/releases/latest"
-                $tag = $rel.tag_name
+                # The web redirect to the latest release, never api.github.com: the
+                # API rate-limits shared runner addresses with a 403.
+                $resp = Invoke-WebRequest -UseBasicParsing "https://github.com/$Repo/releases/latest"
+                $final = $resp.BaseResponse.ResponseUri.AbsoluteUri
+                if (-not $final -and $resp.BaseResponse.RequestMessage) { $final = $resp.BaseResponse.RequestMessage.RequestUri.AbsoluteUri }
+                if ($final -match '/tag/([^/]+)$') { $tag = $Matches[1] }
             }
-            if ($tag -notmatch '^v[0-9]') { Fail "unexpected release tag: $tag" }
+            if (-not $tag -or $tag -notmatch '^v[0-9]') { Fail 'could not read the latest release from GitHub (set OB_VERSION=vX.Y.Z to choose one)' }
             $base = "https://github.com/$Repo/releases/download/$tag"
             $zip = Join-Path $stage $Asset
             Say "downloading OpenBridge $tag ($Asset, Python included)"
