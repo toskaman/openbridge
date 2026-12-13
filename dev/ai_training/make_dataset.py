@@ -16,8 +16,10 @@ dropped from training entirely, so novel.jsonl measures generalisation, not memo
     python dev/ai_training/make_dataset.py --out E:/OpenBridgeAI/data_v2
 """
 import argparse
+import functools
 import json
 import random
+import re
 import sys
 from pathlib import Path
 
@@ -392,9 +394,17 @@ def example(row):
 _ACCENTS = str.maketrans('éèêëàâäçùûüôöîï', 'eeeeaaacuuuooii')
 
 
+# [^\W_]+ matches exactly the str.isalnum() runs (verified over all Unicode code points).
+# _words is called ~3M times per build on only ~8k distinct texts (leakage Jaccard loops),
+# so it is memoized; callers only read the result (&, |, iteration), hence frozenset.
+_WORD_RE = re.compile(r'[^\W_]+')
+_STOPWORDS = frozenset({'stp', 'please', 'ok', 'merci', 'svp'})
+
+
+@functools.lru_cache(maxsize=None)
 def _words(text):
     t = text.lower().translate(_ACCENTS)
-    return set(''.join(ch if ch.isalnum() else ' ' for ch in t).split()) - {'stp', 'please', 'ok', 'merci', 'svp'}
+    return frozenset(_WORD_RE.findall(t)) - _STOPWORDS
 
 
 def _leaks(family, lang, template, extra, novel_words, rng):
