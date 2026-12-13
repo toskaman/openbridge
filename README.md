@@ -58,9 +58,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 20:57` **Stores fsync before replacing:** every persistent write now survives a power loss, proven by a kill-crash test. [Writes](src/fabric/atomic_write.py)
 - `2026-12-13 19:45` **Installers skip the GitHub API:** latest-release lookup now follows the web redirect, after a 403 broke the macOS leg. [install.sh](scripts/install/install.sh)
 - `2026-12-13 19:37` **OpenBridge 0.7.0:** new release cut from current main; every install path re-verified end to end, demo edition with no fine-tuned model. [Changelog](CHANGELOG.md)
-- `2026-12-13 19:28` **CodeQL on v4:** the security workflow pins the official v4.39.6 action ahead of the v3 shutdown. [Workflow](.github/workflows/codeql.yml)
 
 <!-- whatsnew:end -->
 

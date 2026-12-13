@@ -27,7 +27,7 @@ from collections import deque
 from pathlib import Path
 
 from src import tts
-from src.fabric.atomic_write import replace_with_retry
+from src.fabric.atomic_write import write_text_atomic
 
 DEFAULT_CONFIG = {
     'enabled': True,      # the PC may speak at all
@@ -200,9 +200,7 @@ def save_config(config: dict, path=None) -> dict:
     clean['lang'] = config.get('lang') if config.get('lang') in tts.LANGS else clean['lang']
     target = Path(path) if path else _config_path()
     target.parent.mkdir(parents=True, exist_ok=True)
-    temporary = target.with_suffix(target.suffix + '.tmp')
-    temporary.write_text(json.dumps(clean, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    replace_with_retry(temporary, target)
+    write_text_atomic(target, json.dumps(clean, ensure_ascii=False, indent=2) + '\n')
     return clean
 
 

@@ -13,7 +13,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
-from src.fabric.atomic_write import replace_with_retry
+from src.fabric.atomic_write import write_text_atomic
 
 FILENAME = 'pc_full_control.json'
 VERSION = 1
@@ -65,18 +65,7 @@ class PcConsentStore:
             raise
 
     def _write(self, pcs):
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(prefix='.pcfc-', dir=str(self.path.parent))
-        try:
-            with os.fdopen(fd, 'w', encoding='utf-8') as f:
-                json.dump({'version': VERSION, 'pcs': pcs}, f, indent=1, sort_keys=True)
-            replace_with_retry(tmp, self.path)
-        except BaseException:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
-            raise
+        write_text_atomic(self.path, json.dumps({'version': VERSION, 'pcs': pcs}, indent=1, sort_keys=True))
 
     def allowed(self, identity):
         try:

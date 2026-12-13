@@ -14,7 +14,7 @@ import threading
 import time
 from datetime import datetime
 from pathlib import Path
-from src.fabric.atomic_write import replace_with_retry
+from src.fabric.atomic_write import write_text_atomic
 
 MIN_PROVEN_RUNS = 3
 MIN_SUCCESS = 0.8
@@ -96,9 +96,7 @@ class Learner:
         with self._lock:
             data = json.dumps({'version': 1, 'devices': self.devices}, indent=1)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix('.tmp')
-        tmp.write_text(data, encoding='utf-8')
-        replace_with_retry(tmp, self.path)
+        write_text_atomic(self.path, data)
 
     # ---------- read ----------
     def action_profile(self, key, action):

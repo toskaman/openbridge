@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
-from src.fabric.atomic_write import replace_with_retry
+from src.fabric.atomic_write import write_text_atomic
 
 
 def transport_of(serial):
@@ -228,22 +228,9 @@ class AndroidAdapter:
 
     def _remember_save(self, endpoints):
         import json
-        import os
-        import tempfile
         path = str(self._remember_path)
         try:
-            os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
-            fd, tmp = tempfile.mkstemp(prefix='.adb-known-', dir=os.path.dirname(path) or '.')
-            try:
-                with os.fdopen(fd, 'w', encoding='utf-8') as f:
-                    json.dump({'endpoints': sorted(set(endpoints))[:REMEMBER_FILE_MAX]}, f)
-                replace_with_retry(tmp, path)
-            except BaseException:
-                try:
-                    os.unlink(tmp)
-                except OSError:
-                    pass
-                raise
+            write_text_atomic(path, json.dumps({'endpoints': sorted(set(endpoints))[:REMEMBER_FILE_MAX]}))
         except OSError:
             pass
 
