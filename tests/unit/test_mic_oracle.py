@@ -84,12 +84,14 @@ class Dispatch(unittest.TestCase):
         resp.__enter__.return_value.read.return_value = json.dumps(body).encode()
         seen = {}
 
-        def fake_urlopen(req, timeout=None):
+        def fake_open(req, timeout=None):
             seen['url'] = req.full_url
             seen['payload'] = json.loads(req.data.decode())
             return resp
 
-        with mock.patch('urllib.request.urlopen', side_effect=fake_urlopen):
+        fake_opener = mock.MagicMock()
+        fake_opener.open.side_effect = fake_open
+        with mock.patch('urllib.request.build_opener', return_value=fake_opener):
             out = MO.send_to_oracle(audio_pcm16=b'\x01\x02', mic_source='usb',
                                     server_url='http://127.0.0.1:9', partial=True)
         self.assertEqual(out, body)

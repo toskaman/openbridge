@@ -137,6 +137,14 @@ def transcribe_fast(pcm16: bytes, language: str = 'fr') -> str:
     return str(stt_local.transcribe_pcm(pcm16, language).get('transcript', '')).strip()
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuse redirects like every other adapter opener: the server URL is operator-configured,
+    and a 302 must not silently carry the dispatch call to another target."""
+
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
 def send_to_oracle(
     transcript: Optional[str] = None,
     audio_pcm16: Optional[bytes] = None,
@@ -165,7 +173,7 @@ def send_to_oracle(
             headers={'Content-Type': 'application/json'},
             method='POST',
         )
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect()).open(req, timeout=timeout) as resp:
             return json.loads(resp.read())
 
     if transcript is None:
