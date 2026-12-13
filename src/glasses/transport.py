@@ -146,4 +146,6 @@ class ControllerLock:
     def release(self):
         h = self.holder()
         if h and h.get('owner') == self.owner:
-            self.path.write_text(json.dumps({'owner': None, 'beat': 0}), encoding='utf-8')
+            tmp = self.path.with_suffix('.tmp')
+            tmp.write_text(json.dumps({'owner': None, 'beat': 0}), encoding='utf-8')
+            replace_with_retry(tmp, self.path)
