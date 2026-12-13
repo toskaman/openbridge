@@ -288,7 +288,7 @@ Every write is typed and allowlisted, read back from the device, and undoable ex
 Status: emulator only. Record real-hardware runs in docs/DEVICE_EVIDENCE.json before claiming support.
 \"\"\"
 import json
-from urllib.request import ProxyHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 # Facts the device reports -> unit shown to the owner.
 {read_block}
@@ -313,6 +313,13 @@ class {cls}Blocked(PermissionError):
     \"\"\"Refused before anything was sent.\"\"\"
 
 
+class _NoRedirect(HTTPRedirectHandler):
+    \"\"\"Refuse redirects: a 302 must not silently carry a call (Bearer token included) off-device.\"\"\"
+
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
 class {cls}Transport:
     \"\"\"HTTP link generated from the API description. http(method, url, body) can be replaced for tests.\"\"\"
 
@@ -325,7 +332,7 @@ class {cls}Transport:
         headers = {{'Accept': 'application/json', 'Content-Type': 'application/json'}}
         if self.token:
             headers['Authorization'] = 'Bearer ' + self.token
-        with build_opener(ProxyHandler({{}})).open(Request(url, data=data, method=method, headers=headers),
+        with build_opener(ProxyHandler({{}}), _NoRedirect()).open(Request(url, data=data, method=method, headers=headers),
                                                   timeout=self.timeout) as resp:
             raw = resp.read(MAX_BYTES + 1)
         if len(raw) > MAX_BYTES:

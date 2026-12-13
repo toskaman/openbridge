@@ -1,4 +1,8 @@
+import threading
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from unittest import mock
+
 from src.runtime import preflight as p
 
 
@@ -16,6 +20,40 @@ class Preflight(unittest.TestCase):
         def down(url):
             raise OSError()
         self.assertTrue(all(x['status'] == 'OPTIONAL_ABSENT' and not x['required'] for x in p.models(down)))
+
+    def test_models_default_fetch_refuses_redirect(self):
+        hits = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_GET(self):
+                hits.append(self.path)
+                if self.path == '/redirected':
+                    raw = b'{"models": []}'
+                    self.send_response(200)
+                else:
+                    raw = b''
+                    self.send_response(302)
+                    self.send_header('Location', 'http://%s/redirected' % self.headers.get('Host'))
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+
+        srv = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        srv.daemon_threads = True
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            models = {srv.server_port: ('fake-model', '0' * 64, 'test')}
+            with mock.patch.object(p, 'MODELS', models):
+                out = p.models()
+        finally:
+            srv.shutdown()
+            srv.server_close()
+        self.assertTrue(all(x['status'] == 'OPTIONAL_ABSENT' for x in out))
+        self.assertNotIn('/redirected', hits)
 
     def test_only_built_in_models_pinned(self):
         from src.ai.registry import BUILT_IN_MODELS

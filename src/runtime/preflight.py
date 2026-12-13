@@ -26,6 +26,16 @@ MODELS = {  # endpoint port: (model, full pinned digest, purpose)
 }
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuse redirects like every other opener: probes stay on the pinned loopback endpoint."""
+
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
+
+
 def check(name, status, detail, required=False):
     return {'check': name, 'status': status, 'detail': detail, 'required': required}
 
@@ -58,7 +68,7 @@ def adb(run=subprocess.run):
 
 
 def models(fetch=None):
-    fetch = fetch or (lambda url: json.loads(urllib.request.urlopen(url, timeout=2).read()))
+    fetch = fetch or (lambda url: json.loads(_OPENER.open(url, timeout=2).read()))
     out = []
     from src.runtime import edition
     for port, (model, digest, why) in MODELS.items():

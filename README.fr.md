@@ -58,8 +58,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 06:05` **Audit des redirections clos :** la sonde préflight et les adaptateurs partenaires générés refusent aussi ; seul le téléchargement de voix TTS sans identifiants suit encore, documenté dans le code. [Préflight](src/runtime/preflight.py) · [Kit partenaire](src/partner_kit.py)
 - `2026-12-13 06:04` **L’oracle refuse les redirections sur ses deux transports HTTP :** les appels cloud porteurs de clés ne peuvent plus être emportés hors de leur point de terminaison par un 302. [Oracle](src/ai/oracle.py)
-- `2026-12-13 06:02` **La CLI refuse aussi les redirections partout :** ses quatre sites HTTP alignés sur le patron des voisins, appels chat maintenant sur le contexte TLS partagé. [CLI](src/cli.py)
+- **La CLI refuse aussi les redirections partout :** ses quatre sites HTTP alignés sur le patron des voisins, appels chat maintenant sur le contexte TLS partagé. [CLI](src/cli.py)
 - **Les transports ESPHome et OpenWrt refusent les redirections :** un audit exhaustif des openers a trouvé les derniers sites en `urlopen` nu qui suivaient encore les 3xx ; les deux refusent maintenant comme tous les autres adaptateurs. [Transport ESPHome](src/adapters/esphome_light.py) · [Transport OpenWrt](src/adapters/openwrt_router.py)
 - **Le TR-064 du FRITZ!Box refuse les redirections :** son opener Digest était le dernier qui les suivait encore ; les appels SOAP authentifiés ne peuvent plus être emportés hors du routeur. [Transport FRITZ!Box](src/adapters/fritzbox_router.py)
 - **Le transport TR-064 réel du FRITZ!Box a maintenant un test d’interop en boucle locale :** SOAP Digest en HTTP, fautes de services optionnels et réponses fail-closed épinglées. [Tests d’interop FRITZ!Box](tests/unit/test_fritzbox_interop.py)
