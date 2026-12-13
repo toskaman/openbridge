@@ -22,6 +22,7 @@ import urllib.request
 from typing import Callable, Optional
 
 from src.ai import oracle as Oracle
+from src.fabric.netguard import shared_tls_context
 
 SAMPLE_RATE = 16000
 FRAME_MS = 30
@@ -173,7 +174,7 @@ def send_to_oracle(
             headers={'Content-Type': 'application/json'},
             method='POST',
         )
-        with urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect()).open(req, timeout=timeout) as resp:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect(), urllib.request.HTTPSHandler(context=shared_tls_context())).open(req, timeout=timeout) as resp:
             return json.loads(resp.read())
 
     if transcript is None:
