@@ -11,7 +11,7 @@ import struct
 import threading
 import time
 import unittest
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, HTTPServer, ThreadingHTTPServer
 
 from src.adapters import home_assistant as HA
 
@@ -45,7 +45,12 @@ class Chaos(unittest.TestCase):
             def do_GET(self):
                 time.sleep(5)
 
-        srv = serve(H)
+        # Threading server with daemon handler threads: the sleeping handler runs on the
+        # serve thread of the plain HTTPServer, so shutdown() waited out its full 5 s
+        # after the client had already timed out at 0.3 s.
+        srv = ThreadingHTTPServer(('127.0.0.1', 0), H)
+        srv.daemon_threads = True
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
         try:
             with self.assertRaises(HA.HAError):
                 client_for(srv, timeout=0.3).ping()
