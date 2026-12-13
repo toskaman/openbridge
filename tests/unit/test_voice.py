@@ -12,6 +12,7 @@ import unittest
 import wave
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 from src import voice
 
@@ -342,6 +343,30 @@ class VoiceTests(unittest.TestCase):
             stored = voice.load_config(self.path)
             self.assertFalse(stored['enabled'], 'the mute was overwritten by another process')
             self.assertEqual(stored['volume'], 55)
+
+    def test_save_config_retries_a_transient_replace_refusal(self):
+        real_replace = Path.replace
+        calls = []
+
+        def flaky(self_path, target):
+            calls.append(1)
+            if len(calls) <= 2:
+                raise PermissionError(13, 'Access is denied')
+            return real_replace(self_path, target)
+
+        with mock.patch.object(Path, 'replace', flaky):
+            written = voice.save_config({'volume': 42}, path=self.path)
+        self.assertEqual(written['volume'], 42)
+        self.assertEqual(voice.load_config(self.path)['volume'], 42)
+        self.assertEqual(len(calls), 3)
+
+    def test_save_config_still_fails_after_persistent_refusal(self):
+        def always_refused(self_path, target):
+            raise PermissionError(13, 'Access is denied')
+
+        with mock.patch.object(Path, 'replace', always_refused):
+            with self.assertRaises(OSError):
+                voice.save_config({'volume': 42}, path=self.path)
 
     @unittest.skipUnless(voice.tts.piper_available('fr'), 'Piper French voice is not installed')
     def test_the_server_path_really_uses_piper(self):
