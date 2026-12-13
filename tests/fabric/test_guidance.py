@@ -43,7 +43,9 @@ class ServerGuidanceTests(unittest.TestCase):
             outputs=iter(['Failure [INSTALL_FAILED_USER_RESTRICTED: Install canceled by user]','Success'])
             with patch.object(server.android,'install_companion',side_effect=lambda h,a:next(outputs)):
                 code,_=server.start_companion_install('h',delay=0.3)
-                self.assertEqual(code,202);time.sleep(0.15)
+                self.assertEqual(code,202)
+                deadline=time.time()+5
+                while server.companion_install['state']!='RETRYING' and time.time()<deadline:time.sleep(0.02)
                 st=server.companion_install;self.assertEqual(st['state'],'RETRYING')
                 self.assertEqual(st['guide']['vendor'],'xiaomi');self.assertIn('Install via USB',' '.join(st['guide']['steps']))
                 deadline=time.time()+3
