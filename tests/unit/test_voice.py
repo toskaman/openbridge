@@ -345,26 +345,26 @@ class VoiceTests(unittest.TestCase):
             self.assertEqual(stored['volume'], 55)
 
     def test_save_config_retries_a_transient_replace_refusal(self):
-        real_replace = Path.replace
+        real_replace = os.replace
         calls = []
 
-        def flaky(self_path, target):
+        def flaky(src, dst):
             calls.append(1)
             if len(calls) <= 2:
                 raise PermissionError(13, 'Access is denied')
-            return real_replace(self_path, target)
+            return real_replace(src, dst)
 
-        with mock.patch.object(Path, 'replace', flaky):
+        with mock.patch('os.replace', flaky):
             written = voice.save_config({'volume': 42}, path=self.path)
         self.assertEqual(written['volume'], 42)
         self.assertEqual(voice.load_config(self.path)['volume'], 42)
         self.assertEqual(len(calls), 3)
 
     def test_save_config_still_fails_after_persistent_refusal(self):
-        def always_refused(self_path, target):
+        def always_refused(src, dst):
             raise PermissionError(13, 'Access is denied')
 
-        with mock.patch.object(Path, 'replace', always_refused):
+        with mock.patch('os.replace', always_refused):
             with self.assertRaises(OSError):
                 voice.save_config({'volume': 42}, path=self.path)
 

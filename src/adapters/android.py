@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+from src.fabric.atomic_write import replace_with_retry
 
 
 def transport_of(serial):
@@ -236,7 +237,7 @@ class AndroidAdapter:
             try:
                 with os.fdopen(fd, 'w', encoding='utf-8') as f:
                     json.dump({'endpoints': sorted(set(endpoints))[:REMEMBER_FILE_MAX]}, f)
-                os.replace(tmp, path)
+                replace_with_retry(tmp, path)
             except BaseException:
                 try:
                     os.unlink(tmp)

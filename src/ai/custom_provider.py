@@ -31,6 +31,7 @@ from urllib.request import HTTPSHandler, ProxyHandler, Request, build_opener
 
 from src.ai.broker import NoRedirect
 from src.fabric.netguard import shared_tls_context
+from src.fabric.atomic_write import replace_with_retry
 
 SCHEMA_VERSION = 1
 KINDS = ('openai', 'ollama')
@@ -89,7 +90,7 @@ def save(doc: dict, path=None) -> Path:
     # codeql[py/clear-text-storage-sensitive-data] Provider documents are validated to never
     # contain secrets (api_key entries are rejected; env vars and the vault only).
     tmp.write_text(json.dumps(doc, indent=2, ensure_ascii=False), encoding='utf-8')
-    os.replace(tmp, p)
+    replace_with_retry(tmp, p)
     return p
 
 

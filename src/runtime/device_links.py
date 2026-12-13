@@ -15,6 +15,7 @@ import secrets
 import threading
 import time
 from pathlib import Path
+from src.fabric.atomic_write import replace_with_retry
 
 ALLOWED_PRIMITIVES = ('ha_set', 'ha_command', 'tuya_command', 'tv_wake', 'tv_sleep')
 DEFAULT_COOLDOWN_S = 30
@@ -49,7 +50,7 @@ class Links:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             tmp = self.path.with_suffix('.tmp')
             tmp.write_text(json.dumps({'version': 1, 'links': self.links}, indent=1), encoding='utf-8')
-            os.replace(tmp, self.path)
+            replace_with_retry(tmp, self.path)
 
     # ---------- owner side ----------
     def add(self, when_device, when_state, then_device, primitive, params, title='', cooldown_s=DEFAULT_COOLDOWN_S,

@@ -15,6 +15,7 @@ import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
+from src.fabric.atomic_write import replace_with_retry
 
 RID = re.compile(r'^relay-[0-9a-f]{6,32}$')
 SERIAL = re.compile(r'^[A-Za-z0-9_.:-]{1,128}$')
@@ -128,7 +129,7 @@ class RelayStore:
         try:
             with os.fdopen(fd, 'w', encoding='utf-8') as f:
                 json.dump(payload, f, indent=1, sort_keys=True)
-            os.replace(tmp, self.path)
+            replace_with_retry(tmp, self.path)
         except BaseException:
             try:
                 os.unlink(tmp)

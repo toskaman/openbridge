@@ -16,6 +16,7 @@ import json
 import os
 import time
 from pathlib import Path
+from src.fabric.atomic_write import replace_with_retry
 
 FLOW_RESUME, FLOW_PAUSE = 0x01, 0x02
 PRIORITY = {'critical': 0, 'screen': 1, 'update': 2, 'ambient': 3}
@@ -140,7 +141,7 @@ class ControllerLock:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_suffix('.tmp')
         tmp.write_text(json.dumps({'owner': self.owner, 'beat': self.clock()}), encoding='utf-8')
-        os.replace(tmp, self.path)
+        replace_with_retry(tmp, self.path)
 
     def release(self):
         h = self.holder()

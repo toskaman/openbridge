@@ -17,6 +17,7 @@ import re
 import threading
 import time
 from pathlib import Path
+from src.fabric.atomic_write import replace_with_retry
 
 FORMAT = 'openbridge-quality/1'
 BUCKETS = (0.25, 0.5, 1, 2, 4, 8, 16, 32)          # seconds; one more bucket for anything slower
@@ -94,7 +95,7 @@ class Quality:
             tmp = self.path.with_suffix('.tmp')
             tmp.write_text(json.dumps({'format': FORMAT, 'consent': self.consent, 'months': self.months}, indent=1),
                            encoding='utf-8')
-            os.replace(tmp, self.path)
+            replace_with_retry(tmp, self.path)
 
     # ---------- consent ----------
     @property
