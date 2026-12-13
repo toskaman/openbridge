@@ -18,6 +18,7 @@ import time
 from pathlib import Path
 
 from src.fabric import relay as fabric_relay
+from src.fabric.atomic_write import replace_with_retry
 
 # Phone sensor kind -> src.glasses.sensors kind
 SENSOR_KINDS = {'heart_rate': 'heart_rate', 'rsc': 'rsc', 'csc': 'csc', 'power': 'cycling_power',
@@ -165,7 +166,10 @@ class PhoneFeed:
                 continue
             doc = {k: s.get(k) for k in ('start', 'end', 'distance_m', 'source')}
             doc['relay_id'] = rid
-            (sessions_dir() / ('phone-%d.json' % int(doc['start']))).write_text(json.dumps(doc), encoding='utf-8')
+            target = sessions_dir() / ('phone-%d.json' % int(doc['start']))
+            tmp = target.with_suffix(target.suffix + '.tmp')
+            tmp.write_text(json.dumps(doc), encoding='utf-8')
+            replace_with_retry(tmp, target)
             self.saved_sessions += 1
 
     # ---- phone sensors
