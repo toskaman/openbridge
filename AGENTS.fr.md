@@ -16,7 +16,10 @@ correctif que les gens remarquent, test, CI, documentation, traduction ou fichie
 5. Mettez à jour les pages et documents des partenaires matériel concernés (`docs/partners/*.md`, `docs/partners/<partner>/README.md`, `docs/GLASSES.md`, `docs/ANDROID_COMPANION.md`), `docs/api/openapi.json` (si l’API change), et lancez `tests.unit.test_whats_new` + `tests.unit.test_partner_commitments` + `python -m dev.device_registry --check` avant de pousser ou de fusionner sur GitHub.
 6. `tests/unit/test_whats_new.py` vérifie le format, l’ordre et la correspondance entre les deux langues.
 7. La CI l’impose : la tâche `whats-new` (`python -m dev.check_whats_new --base origin/main`) fait échouer toute pull request
-   qui n’ajoute pas une entrée datée dans les deux README et une ligne dans le CHANGELOG.
+   qui n’ajoute pas une entrée datée dans les deux README et une ligne dans le CHANGELOG. Les bumps de
+   manifestes/épingles de Dependabot (`dependabot[bot]`) sont exemptés — la tâche les saute, comme le contrôle
+   CLA le fait déjà — parce qu’ils ne portent aucun changement visible à journaliser ; les tâches de test
+   complètes tournent toujours sur eux, et la règle ci-dessus s’applique à tout changement humain.
 8. Un commit direct sur `main` suit la même règle qu’une pull request. Ne poussez pas et ne fusionnez pas une modification sans son entrée.
 9. Lancez `python -m dev.check_whats_new --base origin/main` avant de pousser.
 10. Un hook pre-commit local fait le même contrôle sur les modifications indexées (`python -m dev.check_whats_new --staged`).
@@ -42,7 +45,10 @@ Avant de modifier le README, la documentation, le site web ou tout ce qui en est
 5. Mettez à jour les pages et documents des partenaires matériel concernés (`docs/partners/*.md`, `docs/partners/<partner>/README.md`, `docs/GLASSES.md`, `docs/ANDROID_COMPANION.md`), `docs/api/openapi.json` (si l’API change), et lancez `tests.unit.test_whats_new` + `tests.unit.test_partner_commitments` + `python -m dev.device_registry --check` avant de pousser ou de fusionner sur GitHub.
 6. `tests/unit/test_whats_new.py` vérifie le format, l’ordre et la correspondance entre les deux langues.
 7. La CI l’impose : la tâche `whats-new` (`python -m dev.check_whats_new --base origin/main`) fait échouer toute pull request
-   qui n’ajoute pas une entrée datée dans les deux README et une ligne dans le CHANGELOG. Lancez-la localement avant de pousser.
+   qui n’ajoute pas une entrée datée dans les deux README et une ligne dans le CHANGELOG. Les bumps de
+   manifestes/épingles de Dependabot (`dependabot[bot]`) sont exemptés — la tâche les saute, comme le contrôle
+   CLA le fait déjà — parce qu’ils ne portent aucun changement visible à journaliser ; les tâches de test
+   complètes tournent toujours sur eux, et la règle ci-dessus s’applique à tout changement humain. Lancez-la localement avant de pousser.
 
 ## Lunettes : ce qui manque au matériel va à ENGO (toujours)
 

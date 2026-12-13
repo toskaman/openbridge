@@ -15,7 +15,10 @@ would notice, a test, CI work, documentation, a translation, or a rules file. No
 5. Update affected hardware partner pages/docs (`docs/partners/*.md`, `docs/partners/<partner>/README.md`, `docs/GLASSES.md`, `docs/ANDROID_COMPANION.md`), `docs/api/openapi.json` (if API changed), and run `tests.unit.test_whats_new` + `tests.unit.test_partner_commitments` + `python -m dev.device_registry --check` before pushing/merging to GitHub.
 6. `tests/unit/test_whats_new.py` checks the format, the order and that both languages match.
 7. CI enforces it: the `whats-new` job (`python -m dev.check_whats_new --base origin/main`) fails any pull request
-   that does not add a dated entry to both READMEs and a CHANGELOG line.
+   that does not add a dated entry to both READMEs and a CHANGELOG line. Dependabot manifest/pin bumps
+   (`dependabot[bot]`) are exempt — the job skips them, like the CLA check already does — because they carry
+   no user-visible change to log; the full test jobs still run on them, and the rule above still applies to
+   every human change.
 8. A direct commit to `main` follows the same rule as a pull request. Do not push or merge a change without its entry.
 9. Run `python -m dev.check_whats_new --base origin/main` before you push.
 10. A local pre-commit hook runs the same check on staged changes (`python -m dev.check_whats_new --staged`).
