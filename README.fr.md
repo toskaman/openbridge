@@ -58,8 +58,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 06:34` **Contrôle de fuite d’endurance corrigé sur le vrai invariant :** aucun thread supplémentaire survivant (<= 0), au lieu d’un zéro exact que des sorties de threads daemon sans rapport cassaient. [Test d’endurance](tests/fabric/test_endurance.py)
 - `2026-12-13 06:20` **Deux mocks de la matrice IA réalignés :** ils stubent maintenant la fabrique d’opener réellement appelée par le code oracle, au lieu d’un `urlopen` contourné. [Tests de la matrice IA](tests/unit/test_ai_device_matrix.py)
-- `2026-12-13 06:05` **Audit des redirections clos :** la sonde préflight et les adaptateurs partenaires générés refusent aussi ; seul le téléchargement de voix TTS sans identifiants suit encore, documenté dans le code. [Préflight](src/runtime/preflight.py) · [Kit partenaire](src/partner_kit.py)
+- **Audit des redirections clos :** la sonde préflight et les adaptateurs partenaires générés refusent aussi ; seul le téléchargement de voix TTS sans identifiants suit encore, documenté dans le code. [Préflight](src/runtime/preflight.py) · [Kit partenaire](src/partner_kit.py)
 - **L’oracle refuse les redirections sur ses deux transports HTTP :** les appels cloud porteurs de clés ne peuvent plus être emportés hors de leur point de terminaison par un 302. [Oracle](src/ai/oracle.py)
 - **La CLI refuse aussi les redirections partout :** ses quatre sites HTTP alignés sur le patron des voisins, appels chat maintenant sur le contexte TLS partagé. [CLI](src/cli.py)
 - **Les transports ESPHome et OpenWrt refusent les redirections :** un audit exhaustif des openers a trouvé les derniers sites en `urlopen` nu qui suivaient encore les 3xx ; les deux refusent maintenant comme tous les autres adaptateurs. [Transport ESPHome](src/adapters/esphome_light.py) · [Transport OpenWrt](src/adapters/openwrt_router.py)
