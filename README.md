@@ -58,9 +58,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 19:37` **OpenBridge 0.7.0:** new release cut from current main; every install path re-verified end to end, demo edition with no fine-tuned model. [Changelog](CHANGELOG.md)
 - `2026-12-13 19:28` **CodeQL on v4:** the security workflow pins the official v4.39.6 action ahead of the v3 shutdown. [Workflow](.github/workflows/codeql.yml)
 - `2026-12-13 19:25` **Resumable trainer hardened:** crash-mid-save promotion and corpus pinning close the two review blockers. [Trainer](dev/ai_training/train_lora.py)
-- `2026-12-13 18:40` **The French contributing guide states the same "What's new" rule as the English one:** it now says the block holds 3 dated items and no undated line, that the test and the gate fail over three, and that `python -m dev.check_whats_new --fix` cuts both READMEs back. [Guide](.github/CONTRIBUTING.fr.md)
 
 <!-- whatsnew:end -->
 

@@ -6,6 +6,13 @@ The newest changes first. Planned work is in the [roadmap](docs/ROADMAP.md).
 
 ## Unreleased
 
+- `2026-12-13 19:37` **OpenBridge 0.7.0:** the version moves from 0.6.0 to 0.7.0 and everything merged since 3 December ships in it (202 commits), including the whats-new gate that holds the README block at three items, the crash-safe resumable v5 trainer and the CodeQL v4 move. The Windows download, the Docker image, both one-command installers and `pip install` were re-verified end to end in the demo edition, with public models only and no fine-tuned model. [Version](src/__init__.py)
+
+## v0.7.0: 13 December 2026
+
+Everything below shipped since 0.6.0. Hardware partners: ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow,
+AirGradient, ChinaPC, SSK Technology, Sawatell.
+
 - `2026-12-13 19:28` **CodeQL Action moves from v3 to v4:** GitHub deprecates v3 in December 2026, so the workflow now pins the official v4.39.6 release; languages, security-extended queries and categories are unchanged. [Workflow](.github/workflows/codeql.yml)
 - `2026-12-13 19:25` **The resumable trainer survives a crash mid-save and pins its corpus:** review of this PR found two holes in the new resume path — a crash between the checkpoint swap renames stranded the last good checkpoint where resume never looked, and resume did not pin the corpus content or the prompt settings. Resume now promotes the newest stranded complete checkpoint, checkpoints pin the train.jsonl SHA-256 plus system/no-think, builder import failures are clean refusals, and the waiter rejects non-positive intervals. [Trainer](dev/ai_training/train_lora.py) · [Waiter](dev/ai_training/wait_for_run.py)
 - `2026-12-13 18:40` **`.github/CONTRIBUTING.fr.md` now carries the same "What's new" rule as the English page:** the French rule said only "keep the 3 most recent entries", so it allowed undated history and named no command. It now states the 3 dated items with no undated line, that `tests/unit/test_whats_new.py` and `dev.check_whats_new` fail over three, and that `python -m dev.check_whats_new --fix` cuts both READMEs back; the format, the `whats-new` CI job and the pre-commit sentence were already aligned and stay unchanged. [FR guide](.github/CONTRIBUTING.fr.md) · [EN guide](.github/CONTRIBUTING.md)
