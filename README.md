@@ -58,9 +58,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 18:40` **The French contributing guide states the same "What's new" rule as the English one:** it now says the block holds 3 dated items and no undated line, that the test and the gate fail over three, and that `python -m dev.check_whats_new --fix` cuts both READMEs back. [Guide](.github/CONTRIBUTING.fr.md)
 - `2026-12-13 18:30` **The changelog names the commit the work really sits on:** the `18:10` entry cited `8452df907`, from before the second rebase; it now cites `ff40b93a4` and 65 commits, and every other hash in both changelogs was checked to be a commit on `main`. [CHANGELOG](CHANGELOG.md)
 - `2026-12-13 18:25` **The app's home page shows the same three dates as the README:** `/api/v2/whats_new?n=3` returned those three lines in both languages on the running server, and a new test compares the endpoint with the README block while asking for 3 and for 99 entries, so a fourth line or an undated one now fails. [API](src/runtime/whats_new.py) · [Test](tests/unit/test_whats_new_in_app.py)
-- `2026-12-13 18:10` **`--fix` drops the undated history, so the repository page shows three items:** the option turned every older entry into an undated line the page still displayed, so the block kept growing; `dev.check_whats_new --fix` now keeps the three newest dated entries and nothing else, and this work runs on current `main`. [Gate](dev/check_whats_new.py) · [Test](tests/unit/test_whats_new.py)
 
 <!-- whatsnew:end -->
 

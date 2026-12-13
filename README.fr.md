@@ -58,9 +58,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 18:40` **Le guide de contribution français énonce la même règle « What’s new » que l’anglais :** il dit maintenant que le bloc tient 3 éléments datés sans ligne non datée, que le test et la porte échouent au-delà de trois, et que `python -m dev.check_whats_new --fix` ramène les deux README. [Guide](.github/CONTRIBUTING.fr.md)
 - `2026-12-13 18:30` **Le journal nomme le commit sur lequel le travail repose vraiment :** l’entrée de `18:10` citait `8452df907`, d’avant le second rebase ; elle cite maintenant `ff40b93a4` et 65 commits, et chaque autre empreinte des deux journaux a été vérifiée comme un commit de `main`. [CHANGELOG](CHANGELOG.md)
 - `2026-12-13 18:25` **L’accueil de l’app montre les trois mêmes dates que le README :** `/api/v2/whats_new?n=3` renvoyait ces trois lignes dans les deux langues sur le serveur lancé, et un test compare maintenant l’API au bloc du README en demandant 3 puis 99 entrées, donc une quatrième ligne ou une ligne non datée échoue. [API](src/runtime/whats_new.py) · [Test](tests/unit/test_whats_new_in_app.py)
-- `2026-12-13 18:10` **`--fix` retire l’historique non daté, donc la page du dépôt montre trois éléments :** l’option transformait chaque entrée plus ancienne en ligne non datée que la page affichait encore, donc le bloc continuait de grossir ; `dev.check_whats_new --fix` ne garde plus que les trois entrées datées les plus récentes, et ce travail tourne sur `main` à jour. [Porte](dev/check_whats_new.py) · [Test](tests/unit/test_whats_new.py)
 
 <!-- whatsnew:end -->
 
