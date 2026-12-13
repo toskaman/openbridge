@@ -58,8 +58,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 03:37` **The CLI parser tree is built once per process:** in-process invocations no longer rebuild ~150 leaves each time (surface tests 11 s → 0.45 s). [CLI entry point](src/cli.py)
 - `2026-12-13 03:35` **Local-model, custom-provider and MCP calls share the TLS context too:** the last per-call openers no longer rebuild the OS trust store. [Local model client](src/ai/local_meta.py)
-- `2026-12-13 03:33` **One shared TLS context for every adapter opener:** centralized in netguard, now covering Freebox, UPnP IGD, SSDP and relay as well. [Shared TLS context](src/fabric/netguard.py)
+- **One shared TLS context for every adapter opener:** centralized in netguard, now covering Freebox, UPnP IGD, SSDP and relay as well. [Shared TLS context](src/fabric/netguard.py)
 - **DLNA and Home Assistant share one TLS context:** no more OS trust-store reload per call (wire tests 5.4 s → under 0.6 s locally). [DLNA adapter](src/adapters/dlna.py)
 - **Timed-out STT workers are discarded promptly:** terminate first instead of a 5 s grace join (timeout test 12.2 s → 2.4 s locally). [STT worker](src/ai/stt_local.py)
 - **Voice stop really interrupts playback on Windows:** async winsound playback from a temp file, so stop and shutdown no longer wait out the sentence. [Voice player](src/voice.py)
