@@ -12,9 +12,10 @@ DTD/entity declarations rejected. The external IPv4 is never returned in clear: 
 import ipaddress
 import xml.etree.ElementTree as ET
 from urllib.parse import urljoin, urlsplit
-from urllib.request import Request, build_opener, HTTPRedirectHandler, ProxyHandler
+from urllib.request import Request, build_opener, HTTPRedirectHandler, HTTPSHandler, ProxyHandler
 
 from src.fabric.mdns import in_scope
+from src.fabric.netguard import shared_tls_context
 
 NS_DEV = '{urn:schemas-upnp-org:device-1-0}'
 WAN_SERVICES = ('urn:schemas-upnp-org:service:WANIPConnection:2', 'urn:schemas-upnp-org:service:WANIPConnection:1',
@@ -57,7 +58,7 @@ def _parse(raw, cap):
 
 
 def _http(req, cap, timeout):
-    with build_opener(ProxyHandler({}), _NoRedirect()).open(req, timeout=timeout) as r:
+    with build_opener(ProxyHandler({}), _NoRedirect(), HTTPSHandler(context=shared_tls_context())).open(req, timeout=timeout) as r:
         ctype = (r.headers.get('Content-Type') or '').lower()
         if 'xml' not in ctype:
             raise IGDBlocked('unexpected content type')

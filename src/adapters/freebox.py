@@ -2,7 +2,9 @@
 from datetime import datetime, timezone
 import json
 import re
-from urllib.request import Request, build_opener, HTTPRedirectHandler, ProxyHandler
+from urllib.request import Request, build_opener, HTTPRedirectHandler, HTTPSHandler, ProxyHandler
+
+from src.fabric.netguard import shared_tls_context
 
 DISCOVERY_URL = 'http://mafreebox.freebox.fr/api_version'
 
@@ -18,7 +20,7 @@ class NoRedirect(HTTPRedirectHandler):
 
 def fetch_discovery():
     request=Request(DISCOVERY_URL, headers={'Accept':'application/json'}, method='GET')
-    with build_opener(ProxyHandler({}),NoRedirect()).open(request,timeout=4) as response:
+    with build_opener(ProxyHandler({}),NoRedirect(),HTTPSHandler(context=shared_tls_context())).open(request,timeout=4) as response:
         data=response.read(16385)
         if len(data)>16384:
             raise ValueError('Discovery response too large')

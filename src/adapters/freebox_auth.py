@@ -8,8 +8,9 @@ import hmac
 import json
 import re
 import threading
-from urllib.request import Request, build_opener, ProxyHandler
+from urllib.request import Request, build_opener, HTTPSHandler, ProxyHandler
 from src.adapters.freebox import NoRedirect
+from src.fabric.netguard import shared_tls_context
 
 APP_ID = 'fr.openbridge.devicefabric'
 APP_NAME = 'OpenBridge Device Fabric'
@@ -32,7 +33,7 @@ def http(method, path, body=None, session=None):
     if session:
         headers['X-Fbx-App-Auth'] = session
     req = Request(BASE + path, data=data, headers=headers, method=method)
-    with build_opener(ProxyHandler({}), NoRedirect()).open(req, timeout=6) as r:
+    with build_opener(ProxyHandler({}), NoRedirect(), HTTPSHandler(context=shared_tls_context())).open(req, timeout=6) as r:
         raw = r.read(2_000_001)
     if len(raw) > 2_000_000:
         raise FreeboxAuthError('Response too large')
