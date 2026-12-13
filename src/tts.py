@@ -88,6 +88,17 @@ def voice_paths(lang: str):
     return base.with_suffix('.onnx'), base.with_suffix('.onnx.json')
 
 
+def _piper_module():
+    """The piper-tts library module, across its rename: piper-tts >= 1.9 ships `piper_tts`
+    (the old `piper` name is deprecated there and removed in 2.0); 1.8 only has `piper`."""
+    try:
+        import piper_tts
+        return piper_tts
+    except ImportError:
+        import piper
+        return piper
+
+
 def piper_available(lang: str) -> bool:
     if lang not in VOICES:
         return False
@@ -95,7 +106,7 @@ def piper_available(lang: str) -> bool:
     if not (model.exists() and config.exists()):
         return False
     try:
-        import piper  # noqa: F401
+        _piper_module()
     except ImportError:
         return False
     return True
@@ -142,7 +153,7 @@ class _Piper:
         with self._lock:
             if lang in self._voices:
                 return self._voices[lang]
-            from piper import PiperVoice
+            PiperVoice = _piper_module().PiperVoice
             model, _ = voice_paths(lang)
             loaded = PiperVoice.load(str(model))
             self._voices[lang] = loaded
