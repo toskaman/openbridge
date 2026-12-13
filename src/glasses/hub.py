@@ -26,6 +26,7 @@ from src.glasses import ui
 from src.glasses.events import Scheduler
 from src.glasses.i18n import resolve, t
 from src.glasses.notifications import DEFAULT_ALLOWED, Inbox
+from src.fabric.atomic_write import replace_with_retry
 
 # What a grant can cover. Each maps to the exact primitive + params pattern it allows.
 GRANTABLE = {
@@ -54,7 +55,7 @@ def save_settings(data, path=None):
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix('.tmp')
     tmp.write_text(json.dumps(data, indent=1), encoding='utf-8')
-    os.replace(tmp, p)
+    replace_with_retry(tmp, p)
 
 
 def grant_covers(grant, action: ui.Action):

@@ -15,6 +15,7 @@ import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
+from src.fabric.atomic_write import replace_with_retry
 
 VERSION = 1
 MAX_BYTES = 16 * 1024 * 1024
@@ -174,7 +175,7 @@ class StateStore:
             with tempfile.NamedTemporaryFile(dir=self.path.parent, prefix=self.path.name+'.', suffix='.tmp', delete=False) as handle:
                 name = handle.name; handle.write(raw); handle.flush(); os.fsync(handle.fileno())
             state_failpoint('after_temp_write_before_replace')
-            os.replace(name, self.path)
+            replace_with_retry(name, self.path)
             if os.name != 'nt':
                 fd = os.open(self.path.parent, os.O_RDONLY)
                 try: os.fsync(fd)

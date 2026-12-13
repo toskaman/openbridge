@@ -8,6 +8,7 @@ import time
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
+from src.fabric.atomic_write import replace_with_retry
 
 KINDS = {
     'companion_installed': 'OpenBridge Companion app installed',
@@ -92,7 +93,7 @@ class SessionJournal:
         try:
             with os.fdopen(fd, 'w', encoding='utf-8') as f:
                 f.write(json.dumps(rows, indent=1))
-            os.replace(tmp, self.path)
+            replace_with_retry(tmp, self.path)
         except BaseException:
             try:
                 os.unlink(tmp)

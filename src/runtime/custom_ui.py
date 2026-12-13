@@ -43,6 +43,7 @@ from pathlib import Path
 from src.fabric import relay as fabric_relay
 from src.runtime import plain_text as PT
 from src.runtime import control_profiles as CP
+from src.fabric.atomic_write import replace_with_retry
 
 FORMAT = 1
 SUFFIX = '.obui.json'
@@ -105,7 +106,7 @@ def write_file(server, name, doc):
     path = folder / _safe_name(name)
     tmp = path.with_suffix('.tmp')
     tmp.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
-    os.replace(tmp, path)
+    replace_with_retry(tmp, path)
     return path
 
 

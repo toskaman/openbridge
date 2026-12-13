@@ -13,6 +13,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+from src.fabric.atomic_write import replace_with_retry
 
 FILENAME = 'pc_full_control.json'
 VERSION = 1
@@ -69,7 +70,7 @@ class PcConsentStore:
         try:
             with os.fdopen(fd, 'w', encoding='utf-8') as f:
                 json.dump({'version': VERSION, 'pcs': pcs}, f, indent=1, sort_keys=True)
-            os.replace(tmp, self.path)
+            replace_with_retry(tmp, self.path)
         except BaseException:
             try:
                 os.unlink(tmp)

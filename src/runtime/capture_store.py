@@ -13,6 +13,7 @@ import re
 import secrets
 import threading
 from pathlib import Path
+from src.fabric.atomic_write import replace_with_retry
 
 MAX_FILE = 32 * 1024 * 1024
 MAX_FILES = 64
@@ -58,7 +59,7 @@ class CaptureStore:
     def _write_index(self, idx):
         tmp = self.root / 'index.json.tmp'
         tmp.write_text(json.dumps(idx), encoding='utf-8')
-        os.replace(tmp, self.root / 'index.json')
+        replace_with_retry(tmp, self.root / 'index.json')
 
     def put(self, data, kind='cap'):
         if kind not in KINDS:
@@ -77,7 +78,7 @@ class CaptureStore:
             try:
                 tmp = p.with_suffix('.tmp')
                 tmp.write_bytes(bytes(data))
-                os.replace(tmp, p)
+                replace_with_retry(tmp, p)
             except OSError as e:
                 raise StoreError(f'store write failed: {e}') from None
             idx[cid] = max([0] + [v for v in idx.values() if isinstance(v, int)]) + 1
