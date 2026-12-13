@@ -40,6 +40,14 @@ def _host_allowed(host):
     return netguard.local_host(host, bare_names=True, extra_names=('openwrt',))
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuse redirects like every other adapter opener: the host guard covers the router URL
+    itself, and a 302 must not silently carry a token-authenticated RPC call off-router."""
+
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
 class OpenwrtRouterTransport:
     """Minimal LuCI JSON-RPC client. Only read paths are implemented; there is no write method."""
 
@@ -51,6 +59,7 @@ class OpenwrtRouterTransport:
         self.password = password
         self.timeout = timeout
         self.token = None
+        self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
 
     def _post(self, path, payload):
         if not path.startswith('/cgi-bin/luci/rpc/'):
@@ -59,7 +68,7 @@ class OpenwrtRouterTransport:
         req = urllib.request.Request(self.base + path, data=data,
                                      headers={'Content-Type': 'application/json'}, method='POST')
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            with self._opener.open(req, timeout=self.timeout) as resp:
                 raw = resp.read(MAX_BODY + 1)
         except (OSError, ValueError) as e:
             raise OpenwrtRouterError('POST %s failed: %s' % (path, e)) from None

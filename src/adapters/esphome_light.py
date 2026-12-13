@@ -86,6 +86,14 @@ def _check_id(kind, eid):
     return str(eid)
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuse redirects like every other adapter opener: the host guard covers the node URL
+    itself, and a 302 must not silently carry a call (Basic auth included) off-node."""
+
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
 class EsphomeLightTransport:
     """HTTP client for the ESPHome web_server API. Three methods: read, write, command.
 
@@ -114,6 +122,7 @@ class EsphomeLightTransport:
         if username is not None or password is not None:
             raw = ('%s:%s' % (username or '', password or '')).encode()
             self.auth = 'Basic ' + base64.b64encode(raw).decode('ascii')
+        self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
 
     def _request(self, method, path, body=None, params=None):
         if (path != '/device-info' and (not path.startswith('/') or path.split('/')[1] not in
@@ -131,7 +140,7 @@ class EsphomeLightTransport:
             headers['Authorization'] = self.auth
         req = urllib.request.Request(url, data=data, headers=headers, method=method)
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            with self._opener.open(req, timeout=self.timeout) as resp:
                 raw = resp.read(MAX_BODY + 1)
         except (OSError, ValueError) as e:
             raise EsphomeLightError('%s %s failed: %s' % (method, path, e)) from None

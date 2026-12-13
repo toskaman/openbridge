@@ -28,6 +28,8 @@ class FakeEspHome:
     def __init__(self):
         self.state = {'power': 'on', 'brightness255': 128, 'switch': 'off'}
         self.calls = []
+        self.redirect = False
+        self.redirect_hits = 0
         self.lock = threading.Lock()
 
     def record(self, method, path, auth):
@@ -50,7 +52,16 @@ def _serve(fake):
 
         def do_GET(self):
             fake.record('GET', self.path, self.headers.get('Authorization'))
-            if self.path == '/device-info':
+            if self.path == '/redirected':
+                with fake.lock:
+                    fake.redirect_hits += 1
+                    self._json(200, {'state': fake.state['power'], 'brightness': fake.state['brightness255']})
+            elif fake.redirect and self.path == '/light/living_room':
+                self.send_response(302)
+                self.send_header('Location', 'http://%s/redirected' % self.headers.get('Host'))
+                self.send_header('Content-Length', '0')
+                self.end_headers()
+            elif self.path == '/device-info':
                 self._json(200, {'esphome_version': '2026.1.0', 'name': 'living-room'})
             elif self.path == '/light/living_room':
                 with fake.lock:
@@ -103,6 +114,12 @@ class EsphomeLightInteropTests(unittest.TestCase):
     def tearDown(self):
         self.server.shutdown()
         self.server.server_close()
+
+    def test_redirect_on_required_read_is_refused(self):
+        self.fake.redirect = True
+        with self.assertRaises(EsphomeLightError):
+            self.dev.facts()
+        self.assertEqual(self.fake.redirect_hits, 0)
 
     def test_facts_setting_undo_and_command_over_http(self):
         facts = {f['name']: f['value'] for f in self.dev.facts()}
