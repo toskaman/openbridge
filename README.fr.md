@@ -59,8 +59,8 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
 - `2026-12-13 21:05` **Passe QA des écritures durables :** nettoyage temporaire gardé et récupération SSDP qui ne lève jamais. [Écritures](src/fabric/atomic_write.py)
+- `2026-12-13 21:01` **Les vecteurs de test Matter sont officiels :** un bug de format filaire du codec sur les chaînes UTF-8 et Null est corrigé, avec vecteurs CHIP et CSA vendorisés. [Codec](src/fabric/matter_tlv.py)
 - `2026-12-13 20:57` **Les stores fsync avant de remplacer :** chaque écriture persistante résiste maintenant à une coupure de courant, prouvé par un test de crash par kill. [Écritures](src/fabric/atomic_write.py)
-- `2026-12-13 19:45` **Les installateurs évitent l’API GitHub :** la recherche de la dernière release suit maintenant la redirection web, après un 403 qui a cassé la jambe macOS. [install.sh](scripts/install/install.sh)
 
 <!-- whatsnew:end -->
 
