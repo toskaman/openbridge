@@ -58,8 +58,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-13 04:30` **Le contexte TLS partagé utilise l’API SSL publique :** mêmes défauts de vérification, sans internes privés d’urllib. [Contexte TLS partagé](src/fabric/netguard.py)
 - `2026-12-13 03:58` **Les imports Piper suivent le renommage de piper-tts :** `piper_tts` d’abord avec repli `piper` ; suite vocale vérifiée sur 1.8 et 1.9. [TTS](src/tts.py)
-- `2026-12-13 03:52` **Le temps de stabilisation TV devient un seam ctx (`tv_settle_s`) :** le défaut production reste 2 s ; les tests avec faux appareil tournent en millisecondes. [Primitives](src/runtime/primitives.py)
+- **Le temps de stabilisation TV devient un seam ctx (`tv_settle_s`) :** le défaut production reste 2 s ; les tests avec faux appareil tournent en millisecondes. [Primitives](src/runtime/primitives.py)
 - **Le test chaos de timeout n’attend plus son handler dormant :** faux serveur threadé, 5,00 s → 0,51 s. [Test réseau chaos](tests/fabric/test_chaos_network.py)
 - **Les tests de sonde CLI sont hermétiques :** les tests models/doctor stubent la sonde de modèle local au lieu de joindre un vrai point de terminaison (fichier maintenant 0,53 s). [Tests CLI](tests/unit/test_cli.py)
 - **Le subscribe MQTT attend son SUBACK :** plus de drain fixe de 0,3 s par filtre (phase subscribe de la découverte 2,1 s → ~0,4 s ici). [Client MQTT](src/adapters/mqtt.py)

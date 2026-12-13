@@ -66,12 +66,13 @@ _SHARED_TLS_CONTEXT = None
 def shared_tls_context():
     """The default TLS context, created once per process and shared by every adapter opener.
 
-    `ssl._create_default_https_context()` is the exact context urllib's HTTPSHandler would
-    build by default; sharing it avoids reloading the OS certificate store on every call
-    (measured ~0.16 s per rebuild on Windows). An SSLContext is thread-safe for wrapping
-    sockets once created, so concurrent adapter calls may share it.
+    `ssl.create_default_context(ssl.Purpose.SERVER_AUTH)` is the exact context urllib's
+    HTTPSHandler builds by default (its private `_create_default_https_context` is an alias
+    of it); sharing it avoids reloading the OS certificate store on every call (measured
+    ~0.16 s per rebuild on Windows). An SSLContext is thread-safe for wrapping sockets once
+    created, so concurrent adapter calls may share it.
     """
     global _SHARED_TLS_CONTEXT
     if _SHARED_TLS_CONTEXT is None:
-        _SHARED_TLS_CONTEXT = ssl._create_default_https_context()
+        _SHARED_TLS_CONTEXT = ssl.create_default_context(ssl.Purpose.SERVER_AUTH)
     return _SHARED_TLS_CONTEXT
