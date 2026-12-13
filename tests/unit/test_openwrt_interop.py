@@ -21,8 +21,9 @@ LEASE_FILE = 'aa:bb:cc:dd:ee:01 192.168.1.10 host1\nbb:bb:cc:dd:ee:02 192.168.1.
 
 class FakeLuciServer:
     def __init__(self):
-        self.mode = 'ok'  # ok | leases_file | optional_error | wan_down | broken_uptime | oversize
+        self.mode = 'ok'  # ok | leases_file | optional_error | wan_down | broken_uptime | oversize | redirect
         self.calls = []
+        self.redirect_hits = 0
         self.lock = threading.Lock()
 
     def record(self, path, method, params, ctype):
@@ -43,6 +44,14 @@ def _serve(fake):
             self.end_headers()
             self.wfile.write(raw)
 
+        def do_GET(self):
+            if self.path == '/redirected':
+                with fake.lock:
+                    fake.redirect_hits += 1
+                self._json(200, {'id': 9, 'result': 86400})
+            else:
+                self._json(404, {'error': 'not found'})
+
         def do_POST(self):
             length = int(self.headers.get('Content-Length') or 0)
             try:
@@ -58,7 +67,12 @@ def _serve(fake):
                 else:
                     self._json(200, {'id': 1, 'result': None})
             elif self.path == '/cgi-bin/luci/rpc/sys' and method == 'uptime':
-                if fake.mode == 'broken_uptime':
+                if fake.mode == 'redirect':
+                    self.send_response(302)
+                    self.send_header('Location', 'http://%s/redirected' % self.headers.get('Host'))
+                    self.send_header('Content-Length', '0')
+                    self.end_headers()
+                elif fake.mode == 'broken_uptime':
                     self._json(200, b'not json at all')
                 elif fake.mode == 'oversize':
                     self._json(200, b'x' * 300000)
@@ -148,6 +162,12 @@ class OpenWrtInteropTests(unittest.TestCase):
         self.fake.mode = 'oversize'
         with self.assertRaises(OpenwrtRouterError):
             self._dev().facts()
+
+    def test_redirect_on_required_call_is_refused(self):
+        self.fake.mode = 'redirect'
+        with self.assertRaises(OpenwrtRouterError):
+            self._dev().facts()
+        self.assertEqual(self.fake.redirect_hits, 0)
 
     def test_writes_and_commands_are_refused_without_traffic(self):
         dev = self._dev()
