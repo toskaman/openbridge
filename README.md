@@ -59,8 +59,8 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
 - `2026-12-14 21:07` **pyee moves to 16.1.0 with playwright 1.66.0:** pyee 16 cannot install next to playwright 1.63, so the dev pins move together. The browser jobs install the pair again.
+- `2026-12-14 20:59` **Dependency pins land together:** playwright moves from 1.63.0 to 1.66.0, pypdf from 6.21.4 to 7.3.1, and the setup-python, docker login and scorecard actions move to their current versions. The playwright move also unlocks the pyee 16 pin, which playwright 1.63 refused to install next to.
 - `2026-12-13 22:45` **Forge HTTP test timeout widened:** local test client budget 3s to 15s for loaded CI runners, and a companion test fake relay that ignores background polls. [Test](tests/forge/test_http.py)
-- `2026-12-13 22:25` **Security weekly, second pass:** pip-audit runs the pinned CLI on a frozen environment without this project, lychee excludes the Freebox documentation hosts, and pip freeze --exclude drops this project in every line form. [Workflow](.github/workflows/security-weekly.yml)
 
 <!-- whatsnew:end -->
 
