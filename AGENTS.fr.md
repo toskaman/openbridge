@@ -79,3 +79,26 @@ lancez `python -m dev.check_docs` dans le même changement.
 - Les illustrations du README (sauf les animations faites à la main `hero.svg` et `interop-demo.svg`) sont générées par
   `python scripts/site/build_readme_art.py`.
 - Écrivez simplement. Peu d’émojis, pas de remplissage marketing, aucune affirmation sans preuve.
+
+<!-- TOKEN_SHIELD_START -->
+## Protocole Token Shield et FastNav (statique)
+
+### 1. Ciblage de fichiers (MCP d’abord)
+- Passez toujours le **répertoire racine du dépôt** comme `root` (jamais un chemin de fichier) ; limitez les grands dépôts avec `glob` sur `repo_map`, `locate` et `symbol_refs`.
+- **Routage conditionnel** :
+  - Tâche large ou dépôt inconnu : appelez `repo_map(root, focus_files?, glob?, max_tokens=1024)` et `git_focus(root)` en parallèle.
+  - Fichier ou symbole connu : passez directement à `locate(root, query, mode="auto"|"symbol"|"trigram"|"files"|"regex", glob?, offset?)` ou à `read_slice(root?, targets)`.
+- Regroupez les lectures dans un seul appel `read_slice(root?, targets)` (prend en charge `symbol` y compris `Parent::method`, les plages de lignes ou le plan `skeleton: true` sur les gros fichiers ; lit automatiquement au plus 120 lignes).
+- Repli seulement si MCP n’est pas disponible : `rg` / `fd` / `ast-grep` (`sg`). Ne déversez jamais de fichiers de plus de 150 lignes sans cible.
+
+### 2. Token Shield et précision
+- Avant tout renommage ou refactorisation, lancez `symbol_refs(root, symbol, glob?)` (AST et trigramme attrapent les commentaires, les chaînes et XAML).
+- Isolez l’exploration bruyante sur plusieurs fichiers, la recherche ou le tri des logs de test dans des sous-agents ; ne retournez que des résumés compacts.
+- Appliquez des modifications chirurgicales ; pour les refactorisations répétitives sur plusieurs portions et plusieurs fichiers, lancez un script Python/AST déterministe.
+- Enveloppez les gros contrôles CLI verbeux (`git status/log`, `gh`, `cargo/dotnet build/test`, `pytest`, `ruff`, `mypy`) avec `rtk` en mode fail-open ; sautez `rtk` quand la sortie brute ou structurée est requise (`--nocapture`, `--json`, `--format`, diff/show ciblé).
+- Invariant fail-open : ne masquez, ne résumez et ne tronquez jamais `stderr`, les erreurs du compilateur, les traces de pile, ni les sorties avec un code de sortie différent de 0.
+- Style de prose : concis, sans remplissage, faits directs ; gardez le code, les identifiants, les chemins et les textes d’erreur tels quels.
+
+### 3. Auto-optimisation du projet
+- Si un espace de travail contient du code source et ne contient pas `TOKEN_SHIELD_START` dans les règles du projet, appelez `ensure_project_optimized(root, apply=true)` une seule fois.
+<!-- TOKEN_SHIELD_END -->

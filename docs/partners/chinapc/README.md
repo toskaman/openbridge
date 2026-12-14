@@ -5,6 +5,7 @@ Everything for the ChinaPC W6 evaluation ([partner page](../CHINAPC.md), [issue 
 | File | What it is | Status |
 |---|---|---|
 | [W6_REPRODUCIBILITY.md](W6_REPRODUCIBILITY.md) | How to set up the W6 and run each phase, so anyone can repeat it | Ready |
+| [DAY14_DAY30_PROTOCOL.md](DAY14_DAY30_PROTOCOL.md) | Exact data to capture on Day 14 and Day 30: fields, sources, units and where each value lands in the reports | Ready, no measurement yet |
 | [DAY_14_REPORT.md](DAY_14_REPORT.md) | Phases 1 to 4, first results | Template, planned / pending hardware delivery |
 | [DAY_30_REPORT.md](DAY_30_REPORT.md) | Thirty days on the bench: stability, power cuts, OpenBridge on top | Template, planned / pending hardware delivery |
 
@@ -19,14 +20,23 @@ Everything for the ChinaPC W6 evaluation ([partner page](../CHINAPC.md), [issue 
 | `phase1 --door ... --plug ... --trials 10 --firmware ...` | 1 (ZHA) | per door opening: latency from Home Assistant's own timestamps, plug read back, lamp seen on (optional prompt) |
 | `phase2 ... --z2m-plug ... --mqtt-host ...` | 2 (Zigbee2MQTT) | the same, with the plug read back on Zigbee2MQTT's own topic, plus the coordinator type and firmware Zigbee2MQTT reports |
 | `compare phase1.json phase2.json` | 1 vs 2 | p50 / p95 / max latency, success rate, failures and firmware side by side; no verdict under 5 verified trials per stack |
-| `power-before`, then `power-after --usb-list ... --trial` | 3 | reboot after the cut, uptime, time until the API answers, ZBDongle-E on USB, Zigbee devices available, automation enabled and firing again |
+| `power-before`, then `power-after --usb-list ... --trial` | 3 | reboot after the cut, uptime, three separate waits (API, Zigbee2MQTT bridge, entities), ZBDongle-E on USB with serial pinning, door and plug availability (a battery door in `unknown` is flagged, not failed), automation enabled and firing again |
+| `diagnose [--door ... --plug ...] [--mqtt-host ...] [--wifi-channel ...] [--usb-list ...]` | any | read-only layered diagnosis: layer 1 host and Home Assistant REST, layer 2 integrations and entities (including the ZHA + Zigbee2MQTT conflict), layer 3 broker and bridge (a retained `online` is cross-checked before it is trusted; with `--wifi-channel` the Zigbee/Wi-Fi overlap is computed in MHz; device `last_seen` and availability are read when a Z2M device is given), layer 4 USB hardware; each finding is marked OBSERVED or INFERRED, with the recovery the layer points to |
 | `phase4 --plug ... --consent ALLOW` | 4 | through the OpenBridge executor: refused without consent, change with consent and independent read-back, exact Undo, safety refusal |
+| `soak [--door ... --plug ...] [--duration-h 720] [--interval-s 300]` | 30 days | unattended health sample every interval (API, door with battery and linkquality, plug, automation, last boot, optional CPU temperature, bridge freshness), flushed to a JSONL file as it goes, with per-tag failure counts and reboot detection in the summary |
 | `history` | all | one line per run |
 
 Each run writes `artifacts/partners/chinapc/<phase>-<UTC>.json` and `.md` and appends `history.jsonl`. Nothing is
 copied into `docs/` automatically: results reach the reports only after a run on the real W6, with the run files as
 evidence. `--measured-on` defaults to the W6; if you run it anywhere else (a test VM, another PC), say so with that flag.
 
-The runner's own tests (`tests/unit/test_w6_eval.py`) use a simulated Home Assistant and a simulated broker. They check
-the runner's logic (latency, read-back timeout, dongle missing after a reboot, ZHA and Zigbee2MQTT live at once). They
-say nothing about the W6.
+The runner's own tests use a simulated Home Assistant and a simulated broker. `tests/unit/test_w6_eval.py` checks
+the runner's logic (latency, read-back timeout, dongle missing after a reboot, ZHA and Zigbee2MQTT live at once).
+`tests/unit/test_w6_eval_emulated.py` adds real loopback HTTP and TCP servers in hostile modes (SIMULATED): partial
+HA-alive/Zigbee2MQTT-dead failure, broker unreachable or cut mid-run, stale retained bridge state, HTTP 503, 401,
+truncated and reset replies, refused subscriptions, slow retained delivery, the double-stack conflict, USB serial
+drift, NTP clock skew, a battery door sensor in `unknown`, an uncertain plug change with no blind undo, watcher
+loss and recovery, five emulated power cycles with exact Undo, firmware floor and join checks, computed
+Wi-Fi/Zigbee channel overlap in MHz, device `last_seen` and availability reads, low-battery warnings from the
+Home Assistant door attribute and the device payload, and the soak recorder. `tests/unit/test_ha_soak.py` covers the OpenBridge CLI `ha soak` on the same simulated Home Assistant.
+They say nothing about the W6.

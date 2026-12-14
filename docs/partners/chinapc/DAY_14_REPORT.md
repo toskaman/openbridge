@@ -17,6 +17,9 @@ How it was run: [W6 reproducibility guide](W6_REPRODUCIBILITY.md)
 | ZBDongle-E firmware (before / after, tool) | not run |
 | Zigbee2MQTT and Mosquitto versions | not run |
 | Door sensor and smart plug (models) | not run |
+| Zigbee channel (ZHA / Zigbee2MQTT) and local Wi-Fi channels | not run |
+| Coordinator serial path (`/dev/serial/by-id/...`) and USB port | not run |
+| Availability settings (Z2M passive/active, ZHA battery timeout) | not run |
 | OpenBridge version (commit) | not run |
 
 ## Results
