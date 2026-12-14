@@ -6,6 +6,7 @@ The newest changes first. Planned work is in the [roadmap](docs/ROADMAP.md).
 
 ## Unreleased
 
+- `2026-12-14 21:07` **pyee 16.1.0 lands with playwright 1.66.0:** pyee 16 refuses to resolve next to playwright 1.63 (pip ResolutionImpossible in the browser jobs), so the dev pins move together and the browser install resolves again.
 - `2026-12-14 20:59` **Dependency pins land together:** playwright 1.63.0 to 1.66.0, pypdf 6.21.4 to 7.3.1, and the setup-python, docker login and scorecard actions to their current versions. Playwright 1.66 also accepts the pyee 16 pin that 1.63 refused.
 - `2026-12-13 22:45` **Forge HTTP test timeout widened:** the local test client waited only 3 seconds per request, a budget a loaded Windows CI runner exceeded on the main-push Verify run; it is now 15 seconds, and the companion sensor test's fake relay no longer records background polls, which shifted its asserted send sequence on slow macOS runners. [Test](tests/forge/test_http.py)
 - `2026-12-13 22:25` **Security weekly, second pass:** pip-audit now runs the pinned CLI directly on a frozen copy of the installed environment (the action's inputs path stayed in environment mode and failed on this unpublished project again), and lychee excludes the Freebox documentation hosts (the LAN example hostname is unreachable by design, and dev.freebox.fr refuses CI connections while answering 200 to normal clients), and pip freeze --exclude drops this project in every line form pip emits for a local install. [Workflow](.github/workflows/security-weekly.yml)
