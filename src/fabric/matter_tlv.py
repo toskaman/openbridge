@@ -15,10 +15,10 @@ tags as None, ('context', n) or raw ('common2' | 'common4' | 'implicit2' | 'impl
 Bounds: nesting depth 32, 1 MiB documents, integers within 64 bits. Reserved element types,
 truncated values and unbalanced containers raise TlvError (fail closed).
 
-Validation: hand-derived vectors below (computed from the encoding rules, both directions),
-seed-fixed round-trip fuzz, and `tests/fabric/matter_tlv_vectors.json` when present (official
-vectors, git-ignored; extract them from the Matter specification examples or connectedhomeip's
-TestTLV). For the full controller plan (PASE/CASE, commissioning, clusters), see docs/MATTER_PLAN.md.
+Validation: hand-derived vectors in tests/fabric/test_matter_tlv.py (computed from the encoding
+rules, both directions), seed-fixed round-trip fuzz, and the vendored official vectors in
+`tests/fabric/matter_tlv_vectors.json` (see tests/fabric/VECTORS_SOURCES.md for provenance).
+For the full controller plan (PASE/CASE, commissioning, clusters), see docs/MATTER_PLAN.md.
 """
 import math
 import struct
@@ -31,10 +31,13 @@ T_INT8, T_INT16, T_INT32, T_INT64 = 0x00, 0x01, 0x02, 0x03
 T_UINT8, T_UINT16, T_UINT32, T_UINT64 = 0x04, 0x05, 0x06, 0x07
 T_FALSE, T_TRUE = 0x08, 0x09
 T_FLOAT32, T_FLOAT64 = 0x0A, 0x0B
-T_NULL = 0x0C
-T_UTF8_1, T_UTF8_2, T_UTF8_4 = 0x0D, 0x0E, 0x0F
-T_BYTES_1, T_BYTES_2, T_BYTES_4 = 0x10, 0x11, 0x12
+T_UTF8_1, T_UTF8_2, T_UTF8_4, T_UTF8_8 = 0x0C, 0x0D, 0x0E, 0x0F
+T_BYTES_1, T_BYTES_2, T_BYTES_4, T_BYTES_8 = 0x10, 0x11, 0x12, 0x13
+T_NULL = 0x14
 T_STRUCT, T_ARRAY, T_LIST, T_END = 0x15, 0x16, 0x17, 0x18
+# 8-byte-length string variants (0x0F / 0x13) are decode-only: the encoder uses the
+# minimal length prefix (1/2/4 bytes) and documents are capped at 1 MiB, so a
+# length valid here never needs 8 bytes; a peer may still send them.
 
 # Tag forms (high 3 bits).
 F_ANON, F_CONTEXT = 0x00, 0x20
@@ -200,14 +203,14 @@ def decode_one(buf, pos=0, _depth=0):
         return tag, struct.unpack('<d', raw)[0], pos
     if etype == T_NULL:
         return tag, None, pos
-    if etype in (T_UTF8_1, T_UTF8_2, T_UTF8_4):
+    if etype in (T_UTF8_1, T_UTF8_2, T_UTF8_4, T_UTF8_8):
         ln, pos = _read_len(buf, pos, 2 ** (etype - T_UTF8_1))
         raw, pos = take(ln)
         try:
             return tag, raw.decode('utf-8'), pos
         except UnicodeDecodeError:
             raise TlvError('invalid UTF-8 string') from None
-    if etype in (T_BYTES_1, T_BYTES_2, T_BYTES_4):
+    if etype in (T_BYTES_1, T_BYTES_2, T_BYTES_4, T_BYTES_8):
         ln, pos = _read_len(buf, pos, 2 ** (etype - T_BYTES_1))
         raw, pos = take(ln)
         return tag, raw, pos

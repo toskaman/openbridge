@@ -25,7 +25,7 @@ from urllib.request import Request, build_opener, HTTPSHandler, HTTPRedirectHand
 from urllib.error import URLError, HTTPError
 
 from src.fabric.netguard import shared_tls_context
-from src.fabric.atomic_write import replace_with_retry
+from src.fabric.atomic_write import write_text_atomic
 
 CLI_VERSION = 1
 NAME = 'OpenBridge'
@@ -358,9 +358,7 @@ def pending_load():
 def pending_save(rows):
     path = pending_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + '.tmp')
-    tmp.write_text(json.dumps(rows, indent=1), encoding='utf-8')
-    replace_with_retry(tmp, path)
+    write_text_atomic(path, json.dumps(rows, indent=1))
 
 
 def pending_mutate(func):
@@ -1956,9 +1954,7 @@ def snapshot_load():
 def snapshot_save(doc):
     path = snapshot_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + '.tmp')
-    tmp.write_text(json.dumps(doc, indent=1), encoding='utf-8')
-    replace_with_retry(tmp, path)
+    write_text_atomic(path, json.dumps(doc, indent=1))
 
 
 def default_providers(args):
@@ -2187,9 +2183,7 @@ def cmd_capabilities_generate(args):
               'target_category': target, 'model_id': decision['model_id'],
               'routing': decision['reasons'], 'usage': usage, 'attempts': attempts}
     target = capabilities_dir() / (cid + '.json')
-    tmp = target.with_suffix(target.suffix + '.tmp')
-    tmp.write_text(json.dumps(stored, indent=1), encoding='utf-8')
-    replace_with_retry(tmp, target)
+    write_text_atomic(target, json.dumps(stored, indent=1))
     return {'id': cid, 'state': 'candidate', 'model_id': decision['model_id'],
             'routing': decision['reasons'], 'digest': preview_hash(candidate),
             'attempts': len(attempts)}
@@ -2362,9 +2356,7 @@ def cmd_capabilities_publish(args):
     # document is staged durably and honestly labeled pending-kernel.
     doc.update({'state': 'published-pending-kernel', 'manifest': manifest,
                 'manifest_digest': preview_hash(manifest), 'published_at': time.time()})
-    tmp = path.with_suffix(path.suffix + '.tmp')
-    tmp.write_text(json.dumps(doc, indent=1), encoding='utf-8')
-    replace_with_retry(tmp, path)
+    write_text_atomic(path, json.dumps(doc, indent=1))
     return {'id': path.stem, 'state': 'published-pending-kernel',
             'manifest_digest': doc['manifest_digest']}
 
@@ -2373,9 +2365,7 @@ def cmd_capabilities_revoke(args):
     path = _capability_path(getattr(args, 'capability_id', ''))
     doc = _load_capability_doc(path)
     doc.update({'state': 'revoked', 'revoked_at': time.time()})
-    tmp = path.with_suffix(path.suffix + '.tmp')
-    tmp.write_text(json.dumps(doc, indent=1), encoding='utf-8')
-    replace_with_retry(tmp, path)
+    write_text_atomic(path, json.dumps(doc, indent=1))
     return {'id': path.stem, 'state': 'revoked'}
 
 

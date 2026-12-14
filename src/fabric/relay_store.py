@@ -10,12 +10,11 @@ so two processes sharing one store file can no longer lose pairings.
 import json
 import os
 import re
-import tempfile
 import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
-from src.fabric.atomic_write import replace_with_retry
+from src.fabric.atomic_write import write_text_atomic
 
 RID = re.compile(r'^relay-[0-9a-f]{6,32}$')
 SERIAL = re.compile(r'^[A-Za-z0-9_.:-]{1,128}$')
@@ -121,21 +120,10 @@ class RelayStore:
         return self._read_doc()[0]
 
     def _write(self, relays, history=None):
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(prefix='.relays-', dir=str(self.path.parent))
         payload = {'version': VERSION, 'relays': relays}
         if history is not None:
             payload['history'] = history
-        try:
-            with os.fdopen(fd, 'w', encoding='utf-8') as f:
-                json.dump(payload, f, indent=1, sort_keys=True)
-            replace_with_retry(tmp, self.path)
-        except BaseException:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
-            raise
+        write_text_atomic(self.path, json.dumps(payload, indent=1, sort_keys=True))
 
     def save(self, relay_id, serial, key, declared, aead=None):
         if not self.enabled or not RID.match(str(relay_id)) or not SERIAL.match(str(serial or '')):

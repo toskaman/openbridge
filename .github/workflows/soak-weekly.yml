@@ -1,0 +1,38 @@
+name: Soak weekly
+# Weekly loopback soak: the real server under steady local load for up to 30 minutes.
+# Evidence (summary JSON + server log) is kept for 21 days even when the soak fails.
+on:
+  schedule:
+    - cron: '41 3 * * 2'
+  workflow_dispatch:
+    inputs:
+      duration_s:
+        description: 'Soak duration in seconds (clamped to 1800 by the script)'
+        required: true
+        default: '600'
+        type: string
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  soak:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14.4'
+      - run: python -m pip install .
+      - name: Run soak smoke
+        env:
+          OPENBRIDGE_SOAK_EVIDENCE: ${{ runner.temp }}/soak-evidence
+        run: python scripts/verify/soak_smoke.py --duration-s "${{ inputs.duration_s || '600' }}"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: soak-evidence
+          path: ${{ runner.temp }}/soak-evidence
+          retention-days: 21

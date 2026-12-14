@@ -2,10 +2,10 @@
 
 The vectors below are derived by hand from the encoding rules (control byte =
 tag form | element type, minimal widths); each is checked in both directions.
-Round-trip fuzz uses fixed seeds. `tests/fabric/matter_tlv_vectors.json`, when
-present (git-ignored), must hold official vectors as [{"hex": "..."}] that
-decode and re-encode canonically; extract them from the Matter specification
-examples or connectedhomeip's TestTLV.
+Round-trip fuzz uses fixed seeds. `tests/fabric/matter_tlv_vectors.json`
+holds vendored official vectors as [{"hex": "..."}] (see VECTORS_SOURCES.md
+for provenance) that decode and, for context-tagged shapes, re-encode
+canonically.
 """
 import json
 import random
@@ -32,11 +32,11 @@ CASES = [
     (-2 ** 63, None, '030000000000000080'),
     (True, None, '09'),
     (False, None, '08'),
-    (None, None, '0c'),
+    (None, None, '14'),
     (True, 1, '2901'),
     (0.0, None, '0a00000000'),
-    ('hi', 2, '2d02026869'),
-    ('', None, '0d00'),
+    ('hi', 2, '2c02026869'),
+    ('', None, '0c00'),
     (b'', None, '1000'),
     (b'\x01\x02', None, '10020102'),
     ({1: 300}, None, '1525012c0118'),

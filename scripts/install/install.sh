@@ -60,8 +60,11 @@ else
     command -v tar >/dev/null 2>&1 || die "tar is required"
     TAG="${OB_VERSION:-}"
     if [ -z "$TAG" ]; then
-        TAG="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" | "$PY" -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])')" \
+        # The web redirect to the latest release, never api.github.com: the API
+        # rate-limits shared runner addresses with a 403 (seen on macos-15).
+        EFFECTIVE="$(curl -fsSL -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest")" \
             || die "could not read the latest release from GitHub (set OB_VERSION=vX.Y.Z to choose one)"
+        TAG="${EFFECTIVE##*/tag/}"
     fi
     case "$TAG" in v[0-9]*) ;; *) die "unexpected release tag: $TAG" ;; esac
     say "downloading OpenBridge $TAG"

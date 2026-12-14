@@ -62,6 +62,12 @@ class Budget(unittest.TestCase):
         clock = Clock()
         self.assertEqual(W.wait_for(AppearsAt(clock, 0), 24 * 3600, 120, clock.now, clock.sleep), (True, 0))
 
+    def test_a_nonpositive_interval_is_refused(self):
+        with self.assertRaises(SystemExit):
+            W.main(['--out', 'nowhere', '--interval', '0'])
+        with self.assertRaises(SystemExit):
+            W.main(['--out', 'nowhere', '--max-hours', '-1'])
+
 
 if __name__ == '__main__':
     unittest.main()

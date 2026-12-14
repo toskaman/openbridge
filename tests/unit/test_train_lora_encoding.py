@@ -161,6 +161,60 @@ class Checkpoint(unittest.TestCase):
             self.assertEqual((folder / 'adapter' / 'adapter_model.safetensors').read_text(encoding='utf-8'), 'v1')
             self.assertEqual((folder / 'optimizer.pt').read_bytes(), b'opt1')
 
+    def test_a_stranded_tmp_checkpoint_is_promoted_on_resume(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d) / 'checkpoint'
+            T.save_state(SavingModel('v1'), SavingTok(), folder, {'step': 50},
+                         save_optimizer=lambda p: Path(p).write_bytes(b'opt1'))
+            # Crash between the two renames of the next save: checkpoint is gone,
+            # .old holds the last good point and .tmp the newer complete save.
+            folder.replace(Path(d) / 'checkpoint.old')
+            tmp = Path(d) / 'checkpoint.tmp'
+            (tmp / 'adapter').mkdir(parents=True)
+            (tmp / 'state.json').write_text(json.dumps({'step': 100}), encoding='utf-8')
+            (tmp / 'optimizer.pt').write_bytes(b'opt2')
+            T.promote_stranded_checkpoint(folder)
+            self.assertEqual(json.loads((folder / 'state.json').read_text(encoding='utf-8'))['step'], 100)
+            self.assertEqual((folder / 'optimizer.pt').read_bytes(), b'opt2')
+
+    def test_a_stranded_old_checkpoint_is_the_fallback(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d) / 'checkpoint'
+            T.save_state(SavingModel('v1'), SavingTok(), folder, {'step': 50},
+                         save_optimizer=lambda p: Path(p).write_bytes(b'opt1'))
+            folder.replace(Path(d) / 'checkpoint.old')
+            tmp = Path(d) / 'checkpoint.tmp'
+            tmp.mkdir(parents=True)
+            (tmp / 'state.json').write_text('{"step": 100}', encoding='utf-8')   # no optimizer: incomplete
+            T.promote_stranded_checkpoint(folder)
+            self.assertEqual(json.loads((folder / 'state.json').read_text(encoding='utf-8'))['step'], 50)
+
+    def test_a_valid_checkpoint_is_never_overwritten_by_a_tmp(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d) / 'checkpoint'
+            T.save_state(SavingModel('v1'), SavingTok(), folder, {'step': 50},
+                         save_optimizer=lambda p: Path(p).write_bytes(b'opt1'))
+            tmp = Path(d) / 'checkpoint.tmp'
+            (tmp / 'adapter').mkdir(parents=True)
+            (tmp / 'state.json').write_text(json.dumps({'step': 100}), encoding='utf-8')
+            (tmp / 'optimizer.pt').write_bytes(b'opt2')
+            T.promote_stranded_checkpoint(folder)
+            self.assertEqual(json.loads((folder / 'state.json').read_text(encoding='utf-8'))['step'], 50)
+            self.assertEqual((folder / 'optimizer.pt').read_bytes(), b'opt1')
+
+    def test_a_save_interrupted_while_writing_keeps_the_old_checkpoint(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d) / 'checkpoint'
+            old = Path(d) / 'checkpoint.old'
+            T.save_state(SavingModel('v1'), SavingTok(), folder, {'step': 50},
+                         save_optimizer=lambda p: Path(p).write_bytes(b'opt1'))
+            T.save_state(SavingModel('v0'), SavingTok(), old, {'step': 10},
+                         save_optimizer=lambda p: Path(p).write_bytes(b'opt0'))
+            with self.assertRaises(RuntimeError):
+                T.save_state(BrokenModel(), SavingTok(), folder, {'step': 100},
+                             save_optimizer=lambda p: Path(p).write_bytes(b'opt2'))
+            self.assertEqual(json.loads((old / 'state.json').read_text(encoding='utf-8'))['step'], 10)
+
 
 def run_trainer(*args):
     """The real script in a subprocess: it must stop before it imports torch."""
@@ -211,6 +265,25 @@ class CorpusFingerprint(unittest.TestCase):
         problem = T.corpus_problem(self.folder, check=broken)
         self.assertIn('could not check this folder', problem)
         self.assertIn('the runtime cannot be imported', problem)
+
+    def test_the_checkpoint_hash_matches_the_manifest_hash(self):
+        self.stamp()
+        manifest = json.loads((self.folder / 'manifest.json').read_text(encoding='utf-8'))
+        self.assertEqual(T.file_sha256(self.folder / 'train.jsonl'),
+                         manifest['files']['train.jsonl']['sha256'])
+
+    def test_a_builder_that_cannot_be_imported_is_refused(self):
+        self.stamp()
+        saved = sys.modules.get('make_dataset_v5')
+        sys.modules['make_dataset_v5'] = None
+        try:
+            problem = T.corpus_problem(self.folder)
+        finally:
+            if saved is None:
+                sys.modules.pop('make_dataset_v5', None)
+            else:
+                sys.modules['make_dataset_v5'] = saved
+        self.assertIn('could not check this folder', problem)
 
     def test_a_file_changed_after_the_build_is_refused(self):
         self.stamp()
@@ -328,6 +401,31 @@ class Resume(unittest.TestCase):
         self.assertEqual(T.resume_mismatch(state, 'b', 5, 256, 8), ('examples', 5))
         self.assertEqual(T.resume_mismatch(state, 'b', 4, 320, 8), ('max_len', 320))
         self.assertEqual(T.resume_mismatch(state, 'b', 4, 256, 6), ('of', 6))
+
+    def test_checkpoint_pins_the_corpus_and_the_prompt(self):
+        state = T.checkpoint_state(step=2, total_steps=8, elapsed_s=1.4, base='b', max_len=256, examples=4,
+                                   running=0.0, log=[], order=[0, 1], i=0, rng={}, corpus_sha256='abc',
+                                   system='SYS', no_think=True)
+        self.assertIsNone(T.resume_mismatch(state, 'b', 4, 256, 8, corpus_sha256='abc', system='SYS', no_think=True))
+        self.assertEqual(T.resume_mismatch(state, 'b', 4, 256, 8, corpus_sha256='xyz', system='SYS', no_think=True),
+                         ('corpus_sha256', 'xyz'))
+        self.assertEqual(T.resume_mismatch(state, 'b', 4, 256, 8, corpus_sha256='abc', system='OTHER', no_think=True),
+                         ('system', 'OTHER'))
+        self.assertEqual(T.resume_mismatch(state, 'b', 4, 256, 8, corpus_sha256='abc', system='SYS', no_think=False),
+                         ('no_think', False))
+
+    def test_a_checkpoint_without_a_fingerprint_cannot_resume_a_pinned_run(self):
+        state = {'base': 'b', 'examples': 4, 'max_len': 256, 'of': 8}
+        self.assertEqual(T.resume_mismatch(state, 'b', 4, 256, 8, corpus_sha256='abc'),
+                         ('corpus_sha256', 'abc'))
+
+    def test_the_corpus_fingerprint_ignores_line_endings(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / 'train.jsonl'
+            p.write_bytes(b'a\nb\n')
+            lf = T.file_sha256(p)
+            p.write_bytes(b'a\r\nb\r\n')
+            self.assertEqual(T.file_sha256(p), lf)
 
 
 if __name__ == '__main__':
