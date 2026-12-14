@@ -2109,6 +2109,8 @@ def cmd_capabilities_list(args):
             doc = json.loads(child.read_text(encoding='utf-8'))
         except ValueError:
             continue
+        if not isinstance(doc, dict):
+            continue
         stored.append({'id': child.stem, 'state': doc.get('state', 'candidate'),
                        'target': doc.get('target_category')})
     return {'capabilities': stored, 'primitives': sorted(PRIMITIVES)}
@@ -2200,6 +2202,66 @@ def _capability_path(cid):
     return path
 
 
+def _load_capability_doc(path):
+    try:
+        doc = json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        raise CliError('verify', 'INVALID_JSON',
+                       'Capability %r is not valid JSON.' % path.stem)
+    if not isinstance(doc, dict):
+        raise CliError('verify', 'INVALID_DOCUMENT',
+                       'Capability %r must be a JSON object.' % path.stem)
+    return doc
+
+
+def _validate_publish_candidate(candidate):
+    from src.runtime.primitives import PRIMITIVES
+
+    def refuse(message):
+        raise CliError('verify', 'INVALID_CANDIDATE', message)
+
+    def bad_text(value, limit):
+        return (not isinstance(value, str) or not value.strip()
+                or len(value) > limit
+                or any(ord(c) < 32 or ord(c) == 127 for c in value))
+
+    if not isinstance(candidate, dict):
+        refuse('Candidate must be a JSON object.')
+    if type(candidate.get('schema_version')) is not int \
+            or candidate.get('schema_version') != 1:
+        refuse('Candidate schema_version must be integer 1.')
+    if bad_text(candidate.get('candidate_id'), 64):
+        refuse('Candidate candidate_id is missing or invalid.')
+    for field in ('model_run_id', 'target_opaque_id'):
+        if bad_text(candidate.get(field), 128):
+            refuse('Candidate %s is missing or invalid.' % field)
+    chain = candidate.get('primitive_chain')
+    if not isinstance(chain, list) or not chain or len(chain) > 32:
+        refuse('Candidate primitive_chain must be a list of 1 to 32 steps.')
+    for step in chain:
+        if not isinstance(step, dict) or set(step) != {'primitive_id', 'input'}:
+            refuse('Each primitive_chain step needs primitive_id and input.')
+        if not isinstance(step['primitive_id'], str) \
+                or step['primitive_id'] not in PRIMITIVES:
+            refuse('Unknown primitive %r.' % (step['primitive_id'],))
+        if not isinstance(step['input'], dict):
+            refuse('Each primitive_chain step input must be an object.')
+    refs = candidate.get('evidence_refs')
+    if not isinstance(refs, list) or not refs or len(refs) > 32:
+        refuse('Candidate evidence_refs must be a list of 1 to 32 refs.')
+    if any(bad_text(ref, 128) for ref in refs):
+        refuse('Candidate evidence_refs hold an invalid ref.')
+    if len(set(refs)) != len(refs):
+        refuse('Candidate evidence_refs hold a duplicate ref.')
+    grants = candidate.get('required_grants')
+    if not isinstance(grants, list):
+        refuse('Candidate required_grants must be a list.')
+    if any(g not in ('read', 'observe', 'control') for g in grants):
+        refuse('Candidate required_grants hold an unknown grant.')
+    if len(set(grants)) != len(grants):
+        refuse('Candidate required_grants hold a duplicate grant.')
+
+
 def extract_json(text):
     """Parse the first JSON object in model output (fences tolerated).
 
@@ -2269,18 +2331,19 @@ def build_bundle(snapshot_devices, primitive_ids, salt='cli'):
 
 def cmd_capabilities_inspect(args):
     path = _capability_path(getattr(args, 'capability_id', ''))
-    return {'capability': json.loads(path.read_text(encoding='utf-8'))}
+    return {'capability': _load_capability_doc(path)}
 
 
 def cmd_capabilities_publish(args):
     from src.forge import v4_substrate as kernel
     path = _capability_path(getattr(args, 'capability_id', ''))
-    doc = json.loads(path.read_text(encoding='utf-8'))
+    doc = _load_capability_doc(path)
     if doc.get('state') == 'revoked':
         raise CliError('permission', 'REVOKED', 'Capability %r was revoked; it cannot publish.'
                        % path.stem)
     require_consent(args, preview_hash(doc.get('candidate', {})), 'capabilities publish')
     candidate = doc.get('candidate', {})
+    _validate_publish_candidate(candidate)
     manifest = kernel.to_manifest(
         candidate,
         {'category': doc.get('target_category', 'unknown'),
@@ -2308,7 +2371,7 @@ def cmd_capabilities_publish(args):
 
 def cmd_capabilities_revoke(args):
     path = _capability_path(getattr(args, 'capability_id', ''))
-    doc = json.loads(path.read_text(encoding='utf-8'))
+    doc = _load_capability_doc(path)
     doc.update({'state': 'revoked', 'revoked_at': time.time()})
     tmp = path.with_suffix(path.suffix + '.tmp')
     tmp.write_text(json.dumps(doc, indent=1), encoding='utf-8')

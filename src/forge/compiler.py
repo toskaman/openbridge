@@ -35,7 +35,7 @@ def validate_manifest(value):
         if not isinstance(oid,str) or not ID.fullmatch(oid) or oid in seen:raise ForgeError('OBSERVATION_ID')
         seen.add(oid)
         if type(o['rssi_dbm']) is not int or not -127<=o['rssi_dbm']<=20:raise ForgeError('INVALID_SIGNAL')
-        if 'name' in o and (not isinstance(o['name'],str) or len(o['name'])>60 or any(ord(c)<32 for c in o['name'])):raise ForgeError('INVALID_NAME')
+        if 'name' in o and (not isinstance(o['name'],str) or len(o['name'])>60 or any(ord(c)<32 or ord(c)==127 for c in o['name'])):raise ForgeError('INVALID_NAME')
         if 'manufacturer_data_hex' in o and (not isinstance(o['manufacturer_data_hex'],str) or not re.fullmatch(r'(?:[0-9a-f]{2}){0,64}',o['manufacturer_data_hex'])):raise ForgeError('INVALID_MANUFACTURER_DATA')
     return m
 

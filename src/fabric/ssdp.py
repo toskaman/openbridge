@@ -53,7 +53,7 @@ def parse_description(raw):
         return None                                  # no DTD/entity expansion
     try:
         root = ET.fromstring(raw)
-    except ET.ParseError:
+    except (ET.ParseError, LookupError):
         return None                                  # malformed XML is unusable, not an exception
     dev = root.find(f'{NS}device')
     if dev is None:

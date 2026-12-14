@@ -1,7 +1,16 @@
-"""Local Meta STT (facebook/mms-1b-all) for push-to-talk clips. No network, no spend.
+"""Local STT for push-to-talk clips. No network, no spend.
+
+Two backends share the supervised worker: Meta MMS (facebook/mms-1b-all, the default
+when nothing else is available) and faster-whisper when it is installed and a model is
+found locally. Selection: OB_STT_BACKEND ('faster-whisper' or 'mms'; unset means auto,
+which prefers faster-whisper when installed with a local model, else MMS), the whisper
+model itself from OB_STT_WHISPER_MODEL or the local HuggingFace cache, and the compute
+type from OB_STT_WHISPER_COMPUTE (default 'int8'). OB_STT_IDLE_TTL_S unloads a warm
+worker after that many idle seconds (0 disables).
 
 Input is the same short PCM16 mono 16 kHz clip the cloud Muse Voice path takes;
-output is the same transcript dict shape with backend='local-mms'.
+output is the same transcript dict shape with backend='local-mms' or
+backend='local-faster-whisper'.
 
 The multi-GB model never loads in the control server process: transcription runs in
 a supervised worker subprocess (spawned lazily, one request at a time). A worker
@@ -18,7 +27,8 @@ MIN_FREE_VRAM_MB free (another model holds the GPU), the worker loads the model 
 failing; a CUDA out-of-memory during the GPU load also falls back to the CPU. Without nvidia-smi the old
 behaviour stands (GPU if torch sees one).
 
-Residual: no idle TTL (a warm worker holds its RAM like the old in-process backend did).
+Residual: the idle TTL only unloads between requests; a transcription in flight always runs to
+its timeout. Chunked transcription still transcribes one whole chunk per worker request.
 """
 import atexit
 import multiprocessing
@@ -33,6 +43,12 @@ from src.ai.voice_stt import MAX_SECONDS, RATE, STTBlocked
 
 MODEL_ID = 'facebook/mms-1b-all'
 LANG_CODE = {'fr': 'fra', 'en': 'eng'}
+BACKEND_ENV = 'OB_STT_BACKEND'                 # 'faster-whisper' or 'mms'; unset = auto
+WHISPER_MODEL_ENV = 'OB_STT_WHISPER_MODEL'     # model name or local path, beats the cache search
+WHISPER_COMPUTE_ENV = 'OB_STT_WHISPER_COMPUTE' # faster-whisper compute_type, default 'int8'
+IDLE_TTL_ENV = 'OB_STT_IDLE_TTL_S'             # seconds of idleness before unloading a warm worker; 0 disables
+_WORKER_BACKEND_ENV = 'OB_STT_WORKER_BACKEND'  # parent-to-child channel, same pattern as DEVICE_ENV
+WHISPER_MIN_FREE_RAM_MB = 1024                 # tiny/base whisper profiles fit in 1 GB free; the model is chosen by the owner
 MIN_FREE_RAM_MB = 6 * 1024     # mms-1b-all weights (~4 GB fp32) + torch working set, with margin
 MIN_FREE_VRAM_MB = 5 * 1024    # same weights on the GPU + activations for a 15 s clip
 DEVICE_ENV = 'OB_STT_DEVICE'    # how the parent tells the spawned worker where to load the model ('cpu' or 'auto')
@@ -56,6 +72,11 @@ def _candidate_homes():
     return homes
 
 
+def _hub_dir(home):
+    """The HF hub dir for a candidate home; a home already ending in 'hub' is used as-is."""
+    return home if home.name == 'hub' else home / 'hub'
+
+
 _home_override = None  # tests only
 
 
@@ -64,7 +85,7 @@ def find_snapshot():
     repo = 'models--facebook--mms-1b-all'
     best = None
     for home in _candidate_homes() if _home_override is None else [Path(_home_override)]:
-        snaps = home / 'hub' / repo / 'snapshots'
+        snaps = _hub_dir(home) / repo / 'snapshots'
         if not snaps.is_dir():
             continue
         for snap in snaps.iterdir():
@@ -75,10 +96,58 @@ def find_snapshot():
     return best
 
 
+def find_whisper_model():
+    """Newest local faster-whisper snapshot dir (Systran repos in the HF cache), or None."""
+    best = None
+    homes = _candidate_homes() if _home_override is None else [Path(_home_override)]
+    for home in homes:
+        hub = _hub_dir(home)
+        if not hub.is_dir():
+            continue
+        for repo in hub.glob('models--Systran--faster-whisper-*'):
+            snaps = repo / 'snapshots'
+            if not snaps.is_dir():
+                continue
+            for snap in snaps.iterdir():
+                if (snap / 'model.bin').is_file() and (best is None or snap.stat().st_mtime > best.stat().st_mtime):
+                    best = snap
+    return str(best) if best is not None else None
+
+
+def _faster_whisper_installed():
+    """True when faster_whisper is importable. find_spec only: the parent never imports it (or torch)."""
+    import importlib.util
+    return importlib.util.find_spec('faster_whisper') is not None
+
+
+def resolve_backend():
+    """(backend, model_ref): 'faster-whisper' with a model name/path, or 'mms' with a snapshot dir.
+
+    Auto (env unset) prefers faster-whisper only when it is installed AND a model is available
+    (env override or local cache); otherwise MMS. An explicit env always wins so the owner can
+    force either side; a missing local snapshot is reported by the caller, never guessed here
+    beyond the 'tiny' default name faster-whisper itself resolves.
+    """
+    explicit = (os.environ.get(BACKEND_ENV) or '').strip().lower()
+    env_model = os.environ.get(WHISPER_MODEL_ENV) or None
+    if explicit == 'mms':
+        return 'mms', find_snapshot()
+    if explicit == 'faster-whisper':
+        return 'faster-whisper', env_model or find_whisper_model() or 'tiny'
+    if _faster_whisper_installed():
+        found = env_model or find_whisper_model()
+        if found:
+            return 'faster-whisper', found
+    return 'mms', find_snapshot()
+
+
 def available():
     if os.environ.get('OB_STT_LOCAL') == '0':
         return False
-    return find_snapshot() is not None
+    backend, ref = resolve_backend()
+    if backend == 'faster-whisper':
+        return _faster_whisper_installed() and ref is not None
+    return ref is not None
 
 
 def _free_ram_mb():
@@ -170,9 +239,27 @@ def _run_inference(backend, language, pcm16):
                      'language': language, 'seconds': round(len(pcm16) / 2 / RATE, 1), 'backend': 'local-mms'}
 
 
+def _load_whisper(model_ref, compute_type):
+    """Worker-side only: load a faster-whisper model. Never runs in the server."""
+    from faster_whisper import WhisperModel
+    return WhisperModel(str(model_ref), compute_type=compute_type)
+
+
+def _run_whisper_inference(model, compute_type, language, pcm16):
+    import numpy as np
+    samples = np.frombuffer(bytes(pcm16), dtype=np.int16).astype(np.float32) / 32768.0
+    segments, _info = model.transcribe(samples, language=language)
+    text = ' '.join(seg.text.strip() for seg in segments).strip()
+    return {'transcript': ' '.join(text.split())[:4000], 'model': str(model.model_path) if hasattr(model, 'model_path') else 'faster-whisper',
+            'language': language, 'seconds': round(len(pcm16) / 2 / RATE, 1), 'backend': 'local-faster-whisper',
+            'compute_type': compute_type}
+
+
 def _worker_main(conn, snapshot):
     """Worker entry (top-level for spawn pickling): lazy-load once, serve transcriptions."""
     device = os.environ.get(DEVICE_ENV, 'auto')
+    worker_backend = os.environ.get(_WORKER_BACKEND_ENV, 'mms')
+    compute_type = os.environ.get(WHISPER_COMPUTE_ENV) or 'int8'
     backend = None
     try:
         while True:
@@ -182,7 +269,8 @@ def _worker_main(conn, snapshot):
                 return
             if backend is None:
                 try:
-                    backend = _load_backend(snapshot, device)
+                    backend = _load_whisper(snapshot, compute_type) if worker_backend == 'faster-whisper' \
+                        else _load_backend(snapshot, device)
                 except Exception as error:  # noqa: BLE001 - unloadable install: report once, exit, no retry loop
                     try:
                         conn.send(('fatal', f'local STT model failed to load ({type(error).__name__})'))
@@ -190,7 +278,11 @@ def _worker_main(conn, snapshot):
                         pass
                     return
             try:
-                backend, result = _run_inference(backend, language, bytes(pcm))
+                if worker_backend == 'faster-whisper':
+                    result = _run_whisper_inference(backend, compute_type, language, bytes(pcm))
+                    result['model'] = str(snapshot)
+                else:
+                    backend, result = _run_inference(backend, language, bytes(pcm))
             except STTBlocked as error:
                 conn.send(('error', str(error)))
             except Exception as error:  # noqa: BLE001 - the worker must never die on a bad clip
@@ -216,25 +308,55 @@ _env_lock = threading.Lock()
 
 
 class _Worker:
-    def __init__(self, snapshot, device=None):
+    def __init__(self, snapshot, device=None, backend='mms'):
         self.snapshot = snapshot
+        self.backend = backend
+        self.idle_ttl_s = _idle_ttl_s()
+        self._idle_timer = None
         self.device = choose_device() if device is None else device    # VRAM admission
         self.parent, child = _ctx.Pipe(duplex=True)
         self.proc = _ctx.Process(target=_worker_target, args=(child, str(snapshot)), daemon=True)
-        with _env_lock:      # the spawned child inherits the environment at start: pass the device that way
-            old = os.environ.get(DEVICE_ENV)
+        with _env_lock:      # the spawned child inherits the environment at start: pass device, backend and compute type that way
+            old_device = os.environ.get(DEVICE_ENV)
+            old_backend = os.environ.get(_WORKER_BACKEND_ENV)
+            old_compute = os.environ.get(WHISPER_COMPUTE_ENV)
             os.environ[DEVICE_ENV] = self.device
+            os.environ[_WORKER_BACKEND_ENV] = backend
+            os.environ[WHISPER_COMPUTE_ENV] = old_compute or 'int8'
             try:
                 self.proc.start()
             finally:
-                if old is None:
+                if old_device is None:
                     os.environ.pop(DEVICE_ENV, None)
                 else:
-                    os.environ[DEVICE_ENV] = old
+                    os.environ[DEVICE_ENV] = old_device
+                if old_backend is None:
+                    os.environ.pop(_WORKER_BACKEND_ENV, None)
+                else:
+                    os.environ[_WORKER_BACKEND_ENV] = old_backend
+                if old_compute is None:
+                    os.environ.pop(WHISPER_COMPUTE_ENV, None)
+                else:
+                    os.environ[WHISPER_COMPUTE_ENV] = old_compute
         child.close()
 
     def alive(self):
         return self.proc.exitcode is None
+
+    def _cancel_idle_timer(self):
+        timer, self._idle_timer = self._idle_timer, None
+        if timer is not None:
+            timer.cancel()
+
+    def _arm_idle_timer(self):
+        """(Re)start the idle-unload countdown after a successful transcription."""
+        self._cancel_idle_timer()
+        if not self.idle_ttl_s or not self.idle_ttl_s > 0:
+            return
+        timer = threading.Timer(self.idle_ttl_s, _idle_expire_worker, args=(self,))
+        timer.daemon = True
+        self._idle_timer = timer
+        timer.start()
 
     def transcribe(self, language, pcm):
         if not self.alive():
@@ -273,12 +395,40 @@ class _Worker:
             self.proc.join(5)
 
 
+_worker_key = None          # (backend, str(model_ref)) of the live worker; a change forces a respawn
+
+
+def _idle_ttl_s():
+    try:
+        return float(os.environ.get(IDLE_TTL_ENV) or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _idle_expire_worker(worker):
+    """Unload `worker` after IDLE_TTL idle seconds. Never disturbs an in-flight request."""
+    global _worker, _worker_key
+    worker._idle_timer = None
+    if not _lock.acquire(blocking=False):
+        return                        # a transcription is running; its completion re-arms the timer
+    try:
+        if _worker is not worker:
+            return
+        _worker = None
+        _worker_key = None
+    finally:
+        _lock.release()
+    worker.shutdown()
+
+
 def shutdown():
     """Stop the worker if any (idempotent). Safe to call at server shutdown and in tests."""
-    global _worker
+    global _worker, _worker_key
     with _lock:
         worker, _worker = _worker, None
+        _worker_key = None
     if worker is not None:
+        worker._cancel_idle_timer()
         worker.shutdown()
 
 
@@ -298,31 +448,102 @@ def transcribe_pcm(pcm16, language='fr'):
         raise STTBlocked(f'push-to-talk clip must be 16 kHz PCM16 mono, at most {MAX_SECONDS} s')
     if language not in ('fr', 'en'):
         raise STTBlocked('language must be fr or en')
-    snap = find_snapshot()
-    if snap is None:
+    backend, ref = resolve_backend()
+    if ref is None:
         raise STTBlocked('local STT model not installed')
-    global _worker
+    global _worker, _worker_key
     with _lock:
         if _cooling_down():
             raise STTBlocked('local STT worker keeps failing; try again later')
+        desired_key = (backend, str(ref))
         worker = _worker
-        if worker is not None and not worker.alive():
+        if worker is not None and (not worker.alive() or _worker_key != desired_key):
             worker.shutdown()
             worker = _worker = None
+            _worker_key = None
         if worker is None:
+            required_mb = WHISPER_MIN_FREE_RAM_MB if backend == 'faster-whisper' else MIN_FREE_RAM_MB
             free = _free_ram_mb()
-            if free is not None and free < MIN_FREE_RAM_MB:
-                raise STTBlocked(f'local STT needs {MIN_FREE_RAM_MB // 1024} GB free RAM '
+            if free is not None and free < required_mb:
+                raise STTBlocked(f'local STT needs {required_mb // 1024} GB free RAM '
                                   f'({free // 1024} GB available); close something and try again')
-            worker = _worker = _Worker(snap)
+            worker = _worker = _Worker(ref, backend=backend)
+            _worker_key = desired_key
         try:
             result = worker.transcribe(language, pcm16)
         except _WorkerGone:
             _failures.append(time.monotonic())
+            worker._cancel_idle_timer()
             worker.shutdown()        # never reuse a timed-out, dead or fatally failed worker
             if _worker is worker:
                 _worker = None
+                _worker_key = None
             raise
         else:
             _failures.clear()
+            worker._arm_idle_timer()
             return result
+
+
+def _join_stream(stream):
+    try:
+        return b''.join(bytes(piece) for piece in stream)
+    except (TypeError, ValueError):
+        raise STTBlocked('stream must be PCM16 bytes pieces') from None
+
+
+def _split_chunks(data, chunk_seconds):
+    try:
+        size = int(float(chunk_seconds) * RATE * 2)
+    except (TypeError, ValueError):
+        size = 0
+    if size <= 0:
+        raise STTBlocked('chunk_seconds must be positive')
+    size = min(size, MAX_SECONDS * RATE * 2)     # a slice can never exceed what the worker accepts
+    return [data[i:i + size] for i in range(0, len(data), size)]
+
+
+def transcribe_chunks(stream, language='fr', chunk_seconds=20):
+    """Transcribe a streamed clip: join the pieces, re-split into chunk_seconds slices,
+    transcribe each in order through the supervised worker and merge the transcripts.
+    Raises STTBlocked on empty/odd-length input, a bad language or a non-positive chunk size."""
+    if language not in ('fr', 'en'):
+        raise STTBlocked('language must be fr or en')
+    data = _join_stream(stream)
+    if not data or len(data) % 2:
+        raise STTBlocked('stream must be non-empty 16 kHz PCM16 mono')
+    pieces = _split_chunks(data, chunk_seconds)
+    chunks = []
+    parts = []
+    for index, piece in enumerate(pieces):
+        result = transcribe_pcm(piece, language=language)
+        entry = dict(result)
+        entry['chunk_index'] = index
+        entry['is_final'] = index == len(pieces) - 1
+        chunks.append(entry)
+        text = (result.get('transcript') or '').strip()
+        if text:
+            parts.append(text)
+    last = chunks[-1]
+    return {'transcript': ' '.join(parts), 'model': last.get('model'),
+            'language': language, 'seconds': round(len(data) / 2 / RATE, 1),
+            'backend': last.get('backend'), 'chunks': chunks}
+
+
+def transcribe_stream(stream, language='fr', chunk_seconds=20):
+    """Generator form of transcribe_chunks: yields one cumulative dict per slice as it completes,
+    with chunk_index, cumulative_transcript and is_final set on each yield."""
+    if language not in ('fr', 'en'):
+        raise STTBlocked('language must be fr or en')
+    data = _join_stream(stream)
+    if not data or len(data) % 2:
+        raise STTBlocked('stream must be non-empty 16 kHz PCM16 mono')
+    pieces = _split_chunks(data, chunk_seconds)
+    parts = []
+    for index, piece in enumerate(pieces):
+        result = transcribe_pcm(piece, language=language)
+        text = (result.get('transcript') or '').strip()
+        if text:
+            parts.append(text)
+        yield {**result, 'chunk_index': index, 'cumulative_transcript': ' '.join(parts),
+               'is_final': index == len(pieces) - 1}

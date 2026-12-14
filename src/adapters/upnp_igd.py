@@ -54,7 +54,10 @@ def _parse(raw, cap):
         raise IGDBlocked('response too large')
     if b'<!DOCTYPE' in raw.upper() or b'<!ENTITY' in raw.upper():
         raise IGDBlocked('DTD/entity declarations refused')
-    return ET.fromstring(raw)
+    try:
+        return ET.fromstring(raw)
+    except ET.ParseError:
+        raise IGDBlocked('malformed XML refused') from None
 
 
 def _http(req, cap, timeout):
