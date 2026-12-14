@@ -9,7 +9,7 @@ from src.adapters.sonoff_zigbee_emulator import (
     Snzb04Emulator,
     Snzb06pEmulator,
 )
-from tests.fabric.test_mqtt_z2m_sensors import _LocalZ2mBroker as LoopbackBroker
+from tests.fabric.test_mqtt_z2m_sensors import Z2mSensorBroker as LoopbackBroker
 
 
 class Snzb04PayloadTests(unittest.TestCase):
@@ -91,7 +91,7 @@ class Snzb04BootUnknownTests(unittest.TestCase):
         door = Snzb04Emulator(friendly_name='snzb04_door', contact=False, battery=88,
                               voltage=2990, linkquality=130)
         # Before any contact event the sleeping battery device has published nothing retained.
-        broker = LoopbackBroker(retained=door.mqtt_payloads())
+        broker = LoopbackBroker(door.mqtt_payloads())
         client = M.Client('127.0.0.1', broker.port)
         try:
             client.connect()
@@ -105,7 +105,7 @@ class Snzb04BootUnknownTests(unittest.TestCase):
 
         door.set_contact(True)
         # A fresh broker carrying only the post-event payloads delivers the contact state.
-        broker = LoopbackBroker(retained=door.mqtt_payloads())
+        broker = LoopbackBroker(door.mqtt_payloads())
         client = M.Client('127.0.0.1', broker.port)
         try:
             client.connect()
