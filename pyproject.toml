@@ -61,7 +61,7 @@ Security = "https://github.com/toskaman/openbridge/blob/main/.github/SECURITY.md
 [dependency-groups]
 dev = [
     "playwright==1.63.0",
-    "pypdf==6.21.4",
+    "pypdf==7.3.1",
     "pyee==13.0.1",
     "greenlet==3.4.0",
     "typing_extensions==4.16.0",
