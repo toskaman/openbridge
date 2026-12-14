@@ -48,8 +48,79 @@ def _fatal_loader(conn, snapshot):
         conn.close()
 
 
+def _echo_env(conn, snapshot):
+    backend = os.environ.get(stt_local._WORKER_BACKEND_ENV, 'mms')
+    compute = os.environ.get(stt_local.WHISPER_COMPUTE_ENV, '')
+    try:
+        while True:
+            try:
+                language, pcm = conn.recv()
+            except EOFError:
+                return
+            conn.send(('ok', {
+                'transcript': 'bonjour',
+                'model': str(snapshot),
+                'language': language,
+                'seconds': round(len(bytes(pcm)) / 2 / 16000, 1),
+                'backend': 'local-faster-whisper' if backend == 'faster-whisper' else 'local-mms',
+                'compute_type': compute,
+            }))
+    finally:
+        conn.close()
+
+
+def _fail_second_chunk(conn, snapshot):
+    """Echoes the first clip per connection, then errors: chunk 2 of a stream must fail loudly."""
+    try:
+        count = 0
+        while True:
+            try:
+                language, pcm = conn.recv()
+            except EOFError:
+                return
+            count += 1
+            if count == 2:
+                conn.send(('error', 'second chunk boom'))
+                continue
+            n = len(bytes(pcm))
+            conn.send(('ok', {
+                'transcript': f'seg-{n}',
+                'model': 'stub-chunk',
+                'language': language,
+                'seconds': round(n / 2 / 16000, 1),
+                'backend': 'local-faster-whisper',
+            }))
+    finally:
+        conn.close()
+
+
+def _chunk_echo(conn, snapshot):
+    try:
+        while True:
+            try:
+                language, pcm = conn.recv()
+            except EOFError:
+                return
+            n = len(bytes(pcm))
+            conn.send(('ok', {
+                'transcript': f'seg-{n}',
+                'model': 'stub-chunk',
+                'language': language,
+                'seconds': round(n / 2 / 16000, 1),
+                'backend': 'local-faster-whisper',
+            }))
+    finally:
+        conn.close()
+
+
 class SupervisedWorker(unittest.TestCase):
     def setUp(self):
+        self._env = patch.dict(os.environ, {}, clear=False)
+        self._env.start()
+        for key in (stt_local.BACKEND_ENV, stt_local.WHISPER_MODEL_ENV, stt_local.IDLE_TTL_ENV):
+            os.environ.pop(key, None)
+        self._whisper = patch.object(stt_local, 'find_whisper_model', return_value=None)
+        self._whisper.start()
         self._snap = patch.object(stt_local, 'find_snapshot', return_value='/fake/snap')
         self._snap.start()
         self._ram = patch.object(stt_local, '_free_ram_mb', return_value=16 * 1024)
@@ -57,7 +128,7 @@ class SupervisedWorker(unittest.TestCase):
         self._target = patch.object(stt_local, '_worker_target', _echo)
         self._target.start()
         self.addCleanup(stt_local.shutdown)
-        for p in (self._target, self._ram, self._snap):
+        for p in (self._target, self._ram, self._snap, self._whisper, self._env):
             self.addCleanup(p.stop)
         stt_local._failures.clear()
 
@@ -154,3 +225,185 @@ class SupervisedWorker(unittest.TestCase):
         stt_local.shutdown()
         self.assertIsNone(stt_local._worker)
         self.assertIsNotNone(proc.exitcode)
+
+
+class BackendSelection(unittest.TestCase):
+    def setUp(self):
+        self._env = patch.dict(os.environ, {}, clear=False)
+        self._env.start()
+        for key in (stt_local.BACKEND_ENV, stt_local.WHISPER_MODEL_ENV, stt_local.WHISPER_COMPUTE_ENV, stt_local.IDLE_TTL_ENV):
+            os.environ.pop(key, None)
+        self.addCleanup(stt_local.shutdown)
+        self.addCleanup(self._env.stop)
+        stt_local._failures.clear()
+
+    def test_auto_prefers_faster_whisper_with_low_ram_threshold(self):
+        with patch.object(stt_local, 'find_whisper_model', return_value='/fake/whisper-tiny-fr4'), \
+                patch.object(stt_local, '_faster_whisper_installed', return_value=True), \
+                patch.object(stt_local, 'find_snapshot', return_value='/fake/mms'), \
+                patch.object(stt_local, '_free_ram_mb', return_value=1024), \
+                patch.object(stt_local, '_worker_target', _echo_env):
+            self.assertEqual(stt_local.resolve_backend(), ('faster-whisper', '/fake/whisper-tiny-fr4'))
+            res = stt_local.transcribe_pcm(CLIP, 'fr')
+            self.assertEqual(res['backend'], 'local-faster-whisper')
+            self.assertEqual(res['model'], '/fake/whisper-tiny-fr4')
+            self.assertEqual(res['compute_type'], 'int8')
+
+    def test_auto_falls_back_to_mms_when_whisper_unavailable(self):
+        with patch.object(stt_local, 'find_whisper_model', return_value=None), \
+                patch.object(stt_local, '_faster_whisper_installed', return_value=False), \
+                patch.object(stt_local, 'find_snapshot', return_value='/fake/mms'), \
+                patch.object(stt_local, '_free_ram_mb', return_value=16 * 1024), \
+                patch.object(stt_local, '_worker_target', _echo_env):
+            self.assertEqual(stt_local.resolve_backend(), ('mms', '/fake/mms'))
+            res = stt_local.transcribe_pcm(CLIP, 'fr')
+            self.assertEqual(res['backend'], 'local-mms')
+            self.assertEqual(res['model'], '/fake/mms')
+
+    def test_explicit_backend_and_whisper_low_ram_refusal(self):
+        os.environ[stt_local.BACKEND_ENV] = 'faster-whisper'
+        os.environ[stt_local.WHISPER_MODEL_ENV] = 'large-v3-turbo'
+        with patch.object(stt_local, 'find_whisper_model', return_value=None), \
+                patch.object(stt_local, '_faster_whisper_installed', return_value=True), \
+                patch.object(stt_local, '_free_ram_mb', return_value=stt_local.WHISPER_MIN_FREE_RAM_MB - 1), \
+                patch.object(stt_local, '_worker_target', _echo_env):
+            self.assertEqual(stt_local.resolve_backend(), ('faster-whisper', 'large-v3-turbo'))
+            with self.assertRaisesRegex(STTBlocked, 'free RAM'):
+                stt_local.transcribe_pcm(CLIP, 'fr')
+            self.assertIsNone(stt_local._worker)
+
+        os.environ[stt_local.BACKEND_ENV] = 'mms'
+        with patch.object(stt_local, 'find_whisper_model', return_value='/fake/whisper'), \
+                patch.object(stt_local, '_faster_whisper_installed', return_value=True), \
+                patch.object(stt_local, 'find_snapshot', return_value='/fake/mms'):
+            self.assertEqual(stt_local.resolve_backend(), ('mms', '/fake/mms'))
+
+
+class IdleTTLUnload(unittest.TestCase):
+    def setUp(self):
+        self._env = patch.dict(os.environ, {}, clear=False)
+        self._env.start()
+        for key in (stt_local.BACKEND_ENV, stt_local.WHISPER_MODEL_ENV, stt_local.IDLE_TTL_ENV):
+            os.environ.pop(key, None)
+        self._whisper = patch.object(stt_local, 'find_whisper_model', return_value=None)
+        self._whisper.start()
+        self._snap = patch.object(stt_local, 'find_snapshot', return_value='/fake/snap')
+        self._snap.start()
+        self._ram = patch.object(stt_local, '_free_ram_mb', return_value=16 * 1024)
+        self._ram.start()
+        self._target = patch.object(stt_local, '_worker_target', _echo)
+        self._target.start()
+        self.addCleanup(stt_local.shutdown)
+        for p in (self._target, self._ram, self._snap, self._whisper, self._env):
+            self.addCleanup(p.stop)
+        stt_local._failures.clear()
+
+    def test_idle_ttl_auto_unloads_and_respawns_cleanly(self):
+        os.environ[stt_local.IDLE_TTL_ENV] = '0.25'
+        stt_local.transcribe_pcm(CLIP, 'fr')
+        w1 = stt_local._worker
+        self.assertIsNotNone(w1)
+        self.assertTrue(w1.alive())
+        # Immediate follow-up reuses the same warm worker before TTL expires
+        stt_local.transcribe_pcm(CLIP, 'en')
+        self.assertIs(stt_local._worker, w1)
+
+        deadline = time.monotonic() + 3.0
+        while stt_local._worker is not None and time.monotonic() < deadline:
+            time.sleep(0.05)
+        self.assertIsNone(stt_local._worker)
+        # shutdown() itself may join 5 s after terminate and 5 s more after kill,
+        # so the test budget must exceed that worst case plus scheduling delay.
+        w1.proc.join(15)
+        self.assertIsNotNone(w1.proc.exitcode)
+        self.assertFalse(w1.alive())
+
+        # Next transcription respawns a fresh worker transparently
+        stt_local.transcribe_pcm(CLIP, 'fr')
+        self.assertIsNotNone(stt_local._worker)
+        self.assertIsNot(stt_local._worker, w1)
+        self.assertTrue(stt_local._worker.alive())
+
+    def test_idle_ttl_zero_disables_unload(self):
+        os.environ[stt_local.IDLE_TTL_ENV] = '0'
+        stt_local.transcribe_pcm(CLIP, 'fr')
+        w1 = stt_local._worker
+        self.assertEqual(w1.idle_ttl_s, 0.0)
+        self.assertIsNone(w1._idle_timer)
+        time.sleep(0.15)
+        self.assertIs(stt_local._worker, w1)
+        self.assertTrue(w1.alive())
+
+
+class ChunkedTranscription(unittest.TestCase):
+    def setUp(self):
+        self._env = patch.dict(os.environ, {stt_local.BACKEND_ENV: 'faster-whisper'}, clear=False)
+        self._env.start()
+        self._whisper = patch.object(stt_local, 'find_whisper_model', return_value='/fake/whisper')
+        self._whisper.start()
+        self._ram = patch.object(stt_local, '_free_ram_mb', return_value=2048)
+        self._ram.start()
+        self._target = patch.object(stt_local, '_worker_target', _chunk_echo)
+        self._target.start()
+        self.addCleanup(stt_local.shutdown)
+        for p in (self._target, self._ram, self._whisper, self._env):
+            self.addCleanup(p.stop)
+        stt_local._failures.clear()
+
+    def test_transcribe_chunks_splits_and_merges_incrementally(self):
+        # 2.5 s of 16 kHz PCM16 mono = 80,000 bytes, fed in irregular 16,000-byte pieces
+        raw = b'\x01\x02' * (16000 * 5 // 2)
+        pieces = [raw[i:i + 16000] for i in range(0, len(raw), 16000)]
+        out = stt_local.transcribe_chunks(pieces, language='fr', chunk_seconds=1.0)
+        self.assertEqual(out['transcript'], 'seg-32000 seg-32000 seg-16000')
+        self.assertEqual(out['seconds'], 2.5)
+        self.assertEqual(out['backend'], 'local-faster-whisper')
+        self.assertEqual(len(out['chunks']), 3)
+        self.assertEqual([c['chunk_index'] for c in out['chunks']], [0, 1, 2])
+        self.assertTrue(out['chunks'][-1]['is_final'])
+
+    def test_transcribe_stream_yields_cumulative_and_rejects_bad_input(self):
+        # CLIP is 16,000 bytes (0.5 s at 16 kHz PCM16): feed 1.0 s + 0.5 s -> 2 chunks
+        gen = stt_local.transcribe_stream([CLIP + CLIP, CLIP], language='fr', chunk_seconds=1.0)
+        first = next(gen)
+        self.assertEqual(first['chunk_index'], 0)
+        self.assertEqual(first['cumulative_transcript'], 'seg-32000')
+        self.assertFalse(first['is_final'])
+        second = next(gen)
+        self.assertEqual(second['chunk_index'], 1)
+        self.assertEqual(second['cumulative_transcript'], 'seg-32000 seg-16000')
+        self.assertTrue(second['is_final'])
+
+        with self.assertRaises(STTBlocked):
+            stt_local.transcribe_chunks([], language='fr')
+        with self.assertRaises(STTBlocked):
+            stt_local.transcribe_chunks([b'\x00\x01\x02'], language='fr')
+        with self.assertRaises(STTBlocked):
+            stt_local.transcribe_chunks([CLIP], language='de')
+        with self.assertRaises(STTBlocked):
+            stt_local.transcribe_chunks([CLIP], language='fr', chunk_seconds=0)
+
+    def test_default_chunking_clamps_to_worker_max(self):
+        # 31 s of audio with the DEFAULT chunk_seconds (20) must still work: the worker rejects
+        # clips over MAX_SECONDS (15 s), so slices are clamped instead of failing every long stream.
+        raw = b'\x01\x02' * (16000 * 31)
+        out = stt_local.transcribe_chunks([raw], language='fr')
+        self.assertEqual([len(c['transcript']) for c in out['chunks']], [len('seg-480000'), len('seg-480000'), len('seg-32000')])
+        self.assertEqual(out['transcript'], 'seg-480000 seg-480000 seg-32000')
+        self.assertEqual(out['seconds'], 31.0)
+        big = stt_local.transcribe_chunks([raw], language='fr', chunk_seconds=60)
+        self.assertEqual(len(big['chunks']), 3)          # an oversized request clamps the same way
+
+    def test_stream_yields_first_chunk_before_later_failure(self):
+        self._target.stop()
+        failing = patch.object(stt_local, '_worker_target', _fail_second_chunk)
+        failing.start()
+        self.addCleanup(failing.stop)
+        raw = CLIP * 5                                    # 2.5 s -> chunks of 1.0 s, 1.0 s, 0.5 s
+        gen = stt_local.transcribe_stream([raw], language='fr', chunk_seconds=1.0)
+        first = next(gen)
+        self.assertEqual(first['chunk_index'], 0)
+        self.assertEqual(first['cumulative_transcript'], 'seg-32000')
+        self.assertFalse(first['is_final'])
+        with self.assertRaises(STTBlocked):
+            next(gen)                                     # chunk 2 fails: loud, never a silent merge

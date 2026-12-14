@@ -45,6 +45,9 @@ class Identifier:
     strong: bool              # only strong identifiers may merge two observations into one device
 
 
+CAPABILITY_LEVELS = ('observe', 'read', 'write', 'restore')
+
+
 @dataclass
 class Capability:
     name: str                 # 'inspect', 'package_state', 'ble_scan', 'lan_inventory', ...
@@ -52,6 +55,21 @@ class Capability:
     status: str               # one of STATUSES
     via: str                  # route/link that provides it
     evidence: str = ''
+
+    def __post_init__(self):
+        if (not isinstance(self.name, str) or not self.name.strip()
+                or len(self.name) > 64
+                or any(ord(c) < 32 or ord(c) == 127 for c in self.name)):
+            raise ValueError('Invalid capability name')
+        if self.level not in CAPABILITY_LEVELS:
+            raise ValueError('Invalid capability level')
+        if self.status not in STATUSES:
+            raise ValueError('Invalid capability status')
+        if (not isinstance(self.via, str) or not self.via.strip()
+                or len(self.via) > 128):
+            raise ValueError('Invalid capability via')
+        if not isinstance(self.evidence, str):
+            raise ValueError('Invalid capability evidence')
 
 
 @dataclass

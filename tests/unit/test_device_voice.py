@@ -56,6 +56,30 @@ class STTLocalValidation(unittest.TestCase):
         finally:
             stt_local._home_override = old
 
+    def test_finders_accept_a_home_already_ending_in_hub(self):
+        # _candidate_homes includes Path.home()/'.cache'/'huggingface'/'hub', which already
+        # IS the hub dir: the finders must not append a second 'hub' segment.
+        import tempfile
+        old = stt_local._home_override
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                hub = os.path.join(tmp, 'hub')
+                astt = os.path.join(hub, 'models--Systran--faster-whisper-tiny', 'snapshots', 'w1')
+                amms = os.path.join(hub, 'models--facebook--mms-1b-all', 'snapshots', 'r1')
+                os.makedirs(astt)
+                os.makedirs(amms)
+                with open(os.path.join(astt, 'model.bin'), 'wb') as f:
+                    f.write(b'x')
+                with open(os.path.join(amms, 'config.json'), 'w', encoding='utf-8') as f:
+                    f.write('{}')
+                with open(os.path.join(amms, 'model.safetensors'), 'w', encoding='utf-8') as f:
+                    f.write('x')
+                stt_local._home_override = hub
+                self.assertTrue(str(stt_local.find_whisper_model()).endswith('w1'))
+                self.assertTrue(str(stt_local.find_snapshot()).endswith('r1'))
+        finally:
+            stt_local._home_override = old
+
 
 class VoiceItems(unittest.TestCase):
     def voice(self, **kw):

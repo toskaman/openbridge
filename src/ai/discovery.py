@@ -44,18 +44,24 @@ class DiscoveryError(ValueError):
     pass
 
 
+def _seq(value):
+    """List/tuple entries of an untrusted field; any other shape counts as empty."""
+    return list(value) if isinstance(value, (list, tuple)) else []
+
+
 def build_prompt(device, peers, docs):
     """Explainer prompt: verified rows + doc excerpts, labels only."""
-    from src.runtime.composer import candidates_for
     from src.runtime.routing import SKILLS
+    if not isinstance(device, dict):
+        device = {}
     own = '- %s (%s)%s' % (device.get('label'), device.get('category'),
                            '' if device.get('handles') else ' (no live link)')
     peer_lines = ['- %s (%s)%s' % (d.get('label'), d.get('category'),
                                    '' if d.get('handles') else ' (no live link)')
-                  for d in (peers or [])]
-    doc_lines = ['- [%s] %s' % (d.get('source'), (d.get('excerpt') or '')[:800])
-                 for d in (docs or [])]
-    cands = candidates_for(device) if isinstance(device, dict) else []
+                  for d in _seq(peers) if isinstance(d, dict)]
+    doc_lines = ['- [%s] %s' % (d.get('source'), d.get('excerpt')[:800] if isinstance(d.get('excerpt'), str) else '')
+                 for d in _seq(docs) if isinstance(d, dict)]
+    cands = _usable_skills(device)
     skills = ', '.join(sorted(SKILLS))
     gloss_bits = []
     for sid in cands:
@@ -95,8 +101,20 @@ def build_prompt(device, peers, docs):
                cand_line, skills))
 
 
+def _usable_skills(device):
+    """candidates_for assumes a registry-shaped device; garbage categories mean no usable skills, not a crash."""
+    if not isinstance(device, dict):
+        return []
+    from src.runtime.composer import candidates_for
+    try:
+        return candidates_for(device)
+    except (AttributeError, TypeError, ValueError):
+        return []
+
+
 def _live_labels(device, peers):
-    return {d.get('label') for d in [device] + list(peers or []) if d.get('label')}
+    return {d.get('label') for d in [device] + _seq(peers)
+            if isinstance(d, dict) and isinstance(d.get('label'), str) and d.get('label')}
 
 
 def _capped(text, limit, what):
@@ -108,7 +126,6 @@ def _capped(text, limit, what):
 def verify_report(doc, device, peers, docs, _provenance_docs=None):
     """Deterministically verify a parsed report. Raises DiscoveryError on
     shape violations; drops ungrounded entries openly into dropped[]."""
-    from src.runtime.composer import candidates_for
     from src.runtime.routing import SKILLS
     if not isinstance(doc, dict):
         raise DiscoveryError('report must be an object')
@@ -116,10 +133,10 @@ def verify_report(doc, device, peers, docs, _provenance_docs=None):
         if key not in doc:
             raise DiscoveryError('report missing %r' % key)
     live = _live_labels(device, peers)
-    usable = set(candidates_for(device) if isinstance(device, dict) else [])
+    usable = set(_usable_skills(device))
 
     def _match(label):
-        if label in live:
+        if isinstance(label, str) and label in live:
             return label
         if isinstance(label, str) and label.endswith(')') and '(' in label:
             stripped = label[:label.rfind('(')].strip()
@@ -129,64 +146,64 @@ def verify_report(doc, device, peers, docs, _provenance_docs=None):
 
     dropped = []
     caps = []
-    for c in doc['capabilities'] or []:
+    for c in _seq(doc.get('capabilities')):
         if not isinstance(c, dict):
             dropped.append({'entry': 'capability', 'reason': 'not an object'})
             continue
         sid = c.get('skill_id')
-        if sid not in SKILLS:
+        if not isinstance(sid, str) or sid not in SKILLS:
             dropped.append({'entry': 'capability', 'reason': 'unregistered skill %r' % (sid,)})
             continue
         if sid not in usable:
             dropped.append({'entry': 'capability', 'reason': 'skill %r not usable on this device' % (sid,)})
             continue
         kept_peers = []
-        for p in (c.get('peers') or []):
+        for p in _seq(c.get('peers')):
             hit = _match(p)
             if hit is None:
                 dropped.append({'entry': 'capability:%s' % sid,
                                 'reason': 'ghost peer %r' % (p,)})
             elif hit not in kept_peers:
                 kept_peers.append(hit)
-        kept_needs = [n for n in (c.get('needs') or []) if n in NEEDS_VOCAB]
-        for n in (c.get('needs') or []):
-            if n not in NEEDS_VOCAB:
+        kept_needs = [n for n in _seq(c.get('needs')) if isinstance(n, str) and n in NEEDS_VOCAB]
+        for n in _seq(c.get('needs')):
+            if not (isinstance(n, str) and n in NEEDS_VOCAB):
                 dropped.append({'entry': 'capability:%s' % sid,
                                 'reason': 'open-vocabulary need %r' % (n,)})
         caps.append({'skill_id': sid, 'peers': kept_peers, 'needs': kept_needs,
                      'verify': _capped(c.get('verify') or '', MAX_TEXT_CHARS, 'verify')})
     combos = []
-    for g in doc['combinations'] or []:
+    for g in _seq(doc.get('combinations')):
         if not isinstance(g, dict):
             dropped.append({'entry': 'combination', 'reason': 'not an object'})
             continue
-        bad_skills = [s for s in (g.get('skills') or []) if s not in SKILLS]
+        bad_skills = [s for s in _seq(g.get('skills')) if not isinstance(s, str) or s not in SKILLS]
         kept_devs = []
         bad_devs = []
-        for d in (g.get('devices') or []):
+        for d in _seq(g.get('devices')):
             hit = _match(d)
             if hit is None:
                 bad_devs.append(d)
             elif hit not in kept_devs:
                 kept_devs.append(hit)
-        bad_needs = [n for n in (g.get('needs') or []) if n not in NEEDS_VOCAB]
+        bad_needs = [n for n in _seq(g.get('needs')) if not (isinstance(n, str) and n in NEEDS_VOCAB)]
         if bad_skills or bad_devs or bad_needs:
             dropped.append({'entry': 'combination:%s' % (g.get('title') or '?'),
                             'reason': 'ungrounded %s' % (
                                 bad_skills + bad_devs + bad_needs,)})
             continue
         combos.append({'title': _capped(g.get('title') or '', MAX_TEXT_CHARS, 'title'),
-                       'skills': list(g.get('skills') or []),
+                       'skills': _seq(g.get('skills')),
                        'devices': kept_devs,
-                       'needs': list(g.get('needs') or [])})
+                       'needs': _seq(g.get('needs'))})
     unknowns = []
-    for u in (doc['unknowns'] or []):
+    for u in _seq(doc.get('unknowns')):
         if not isinstance(u, str) or not u.strip():
             dropped.append({'entry': 'unknown', 'reason': 'empty string'})
             continue
         unknowns.append(_capped(u, MAX_TEXT_CHARS, 'unknown'))
     test_plan = []
-    for t in (doc['test_plan'] or []):
+    for t in _seq(doc.get('test_plan')):
         if not isinstance(t, str) or not t.strip():
             dropped.append({'entry': 'test step', 'reason': 'empty string'})
             continue
@@ -199,7 +216,7 @@ def verify_report(doc, device, peers, docs, _provenance_docs=None):
         'test_plan': test_plan,
         'dropped': dropped,
         'verified_devices': sorted(live),
-        'doc_digests': [d.get('digest') for d in (docs or [])],
+        'doc_digests': [d.get('digest') if isinstance(d, dict) else None for d in _seq(docs)],
     }
 
 
@@ -214,14 +231,14 @@ def explain_device(device, peers, docs, proposer):
         raise
     except Exception as e:
         raise DiscoveryError('model unavailable: %s' % e) from None
-    if not isinstance(res, dict) or not res.get('content'):
+    if not isinstance(res, dict) or not isinstance(res.get('content'), str) or not res.get('content'):
         raise DiscoveryError('model returned no usable content')
     content = res['content']
     if len(content) > MAX_REPLY_CHARS:
         raise DiscoveryError('model reply oversized')
     try:
         doc = json.loads(content)
-    except ValueError:
+    except (ValueError, TypeError, RecursionError):
         raise DiscoveryError('model reply is not JSON') from None
     report = verify_report(doc, device, peers, docs)
     report['model_run'] = {'provider': 'meta', 'model': res.get('model_id', 'unknown'),

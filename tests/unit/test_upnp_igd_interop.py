@@ -7,6 +7,7 @@ hiding the others, and a redirect or a non-XML description is refused instead of
 parsed. The fabric tests cover the same logic with an injected http= fake; this file covers the
 socket path, including the content-type check the fake bypasses."""
 import threading
+import time
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
@@ -46,7 +47,7 @@ def _resp(action, fields):
 
 class FakeIGDServer:
     def __init__(self):
-        self.mode = 'ok'          # ok | redirect | plain
+        self.mode = 'ok'          # ok | redirect | plain | truncated | dtd | big | slow
         self.fault_actions = set()
         self.calls = []
         self.lock = threading.Lock()
@@ -84,6 +85,15 @@ def _serve(fake):
                 self.send_header('Content-Length', str(len(raw)))
                 self.end_headers()
                 self.wfile.write(raw)
+            elif fake.mode == 'truncated':
+                self._xml(200, DESC[:len(DESC) // 2])          # cutoff mid-document: malformed XML
+            elif fake.mode == 'dtd':
+                self._xml(200, b'<?xml version="1.0"?><!DOCTYPE root [<!ENTITY x "y">]>' + DESC)
+            elif fake.mode == 'big':
+                self._xml(200, DESC + b' ' * (upnp_igd.MAX_DESC + 1 - len(DESC)))
+            elif fake.mode == 'slow':
+                time.sleep(3)                                   # client timeout must win, closed
+                self._xml(200, DESC)
             else:
                 self._xml(200, DESC)
 
@@ -98,6 +108,7 @@ def _serve(fake):
                 self._xml(200, _resp(action, RESPONSES[action]))
 
     server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    server.daemon_threads = True        # a sleeping slow-mode handler must not block shutdown
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
 
@@ -146,6 +157,20 @@ class UpnpIgdInteropTests(unittest.TestCase):
         self.fake.mode = 'plain'
         with self.assertRaises(IGDBlocked):
             upnp_igd.read(self.loc, LOOPBACK_SCOPE)
+
+    def test_malformed_oversize_and_dtd_descriptions_are_blocked_not_raw(self):
+        # Every hostile description surfaces as IGDBlocked (the adapter's refusal type),
+        # never as a raw XML ParseError escaping read().
+        for mode in ('truncated', 'dtd', 'big'):
+            with self.subTest(mode=mode):
+                self.fake.mode = mode
+                with self.assertRaises(IGDBlocked):
+                    upnp_igd.read(self.loc, LOOPBACK_SCOPE)
+
+    def test_slow_description_times_out_closed(self):
+        self.fake.mode = 'slow'
+        with self.assertRaises(OSError):        # urllib timeout: closed failure, no partial read
+            upnp_igd.read(self.loc, LOOPBACK_SCOPE, timeout=0.3)
 
     def test_ssdp_ingest_then_executor_read_facts(self):
         reg = Registry()

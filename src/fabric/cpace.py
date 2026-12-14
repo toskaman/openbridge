@@ -18,6 +18,15 @@ tests/fabric/test_cpace_vectors.py whenever tests/fabric/cpace_draft_vectors.jso
 (git-ignored; see that file's docstring for the format); until then, interoperability between our two sides is
 what the pairing needs, and is tested.
 """
+# Parity audit Python/Java (clause by clause, incl. the draft vectors below): identical on the used domain --
+# decode_u masks only bit 255, encode_u reduces mod P, _clamp/clamp, the ladder (a zero scalar is clamped, a
+# low-order u yields zero bytes: only isk() refuses a zero K, both sides), elligator2 (the t == 0 guard is
+# present on both sides; r = 0 maps to u = 0 on both), and generator (same lv order, same zpad clamp at 0).
+# Remaining asymmetries are API surface, not values: this isk() takes ad_a/ad_b (the Java twin hardcodes empty
+# AD; pairing uses empty AD), share() here is randomScalar() + x25519 there, and leb128() here refuses a
+# negative length (unreachable via lv(); the Java int version would shift it in as unsigned).
+# Draft conformance: matches testvectors.json "G_25519" of cfrg/draft-irtf-cfrg-cpace for g, Ya, Yb, K and
+# ISK_IR with ADa/ADb (the IR variant implemented here; ISK_SY is the other ordering and is not produced).
 import hashlib
 import hmac
 import secrets
@@ -35,6 +44,8 @@ class CPaceError(ValueError):
 
 
 def leb128(n):
+    if n < 0:
+        raise ValueError('leb128 length must be non-negative')
     out = bytearray()
     while True:
         b = n & 0x7F

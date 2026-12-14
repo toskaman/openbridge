@@ -210,14 +210,18 @@ def explore(devices, links, catalog, probes=None, fingerprints=None, registry=()
     return {'devices': out}
 
 
+def _has_control(text):
+    return any(ord(c) < 32 or ord(c) == 127 for c in text)
+
+
 def validate_layout(value):
     if not isinstance(value, dict):
         raise ExplorerError('LAYOUT_MUST_BE_OBJECT')
     if set(value) - {'schema_version', 'layout_id', 'name', 'version', 'origin', 'widgets'}:
         raise ExplorerError('LAYOUT_KEYS')
-    if value.get('schema_version') != LAYOUT_VERSION:
+    if type(value.get('schema_version')) is not int or value['schema_version'] != LAYOUT_VERSION:
         raise ExplorerError('LAYOUT_VERSION')
-    if not isinstance(value.get('name'), str) or not value['name'].strip() or len(value['name']) > 80:
+    if not isinstance(value.get('name'), str) or not value['name'].strip() or len(value['name']) > 80 or _has_control(value['name']):
         raise ExplorerError('LAYOUT_NAME')
     if not isinstance(value.get('version'), int) or isinstance(value['version'], bool) or value['version'] < 1:
         raise ExplorerError('LAYOUT_VERSION_NUMBER')
@@ -225,22 +229,26 @@ def validate_layout(value):
         raise ExplorerError('LAYOUT_ORIGIN')
     if not isinstance(value.get('widgets'), list):
         raise ExplorerError('LAYOUT_WIDGETS')
+    seen = set()
     for w in value['widgets']:
         _validate_widget(w)
+        if w['widget_id'] in seen:
+            raise ExplorerError('WIDGET_ID_DUPLICATE')
+        seen.add(w['widget_id'])
     return value
 
 
 def _validate_widget(w):
     if not isinstance(w, dict) or w.get('kind') not in WIDGET_KINDS:
         raise ExplorerError('WIDGET_KIND')
-    if not isinstance(w.get('label'), str) or not w['label'].strip() or len(w['label']) > 80:
+    if not isinstance(w.get('label'), str) or not w['label'].strip() or len(w['label']) > 80 or _has_control(w['label']):
         raise ExplorerError('WIDGET_LABEL')
-    if not isinstance(w.get('widget_id'), str) or not w['widget_id']:
+    if not isinstance(w.get('widget_id'), str) or not w['widget_id'].strip():
         raise ExplorerError('WIDGET_ID')
     if w['kind'] in ('card', 'text'):
         return
     for k in ('capability_id', 'primitive_id', 'action'):
-        if not isinstance(w.get(k), str) or not w[k]:
+        if not isinstance(w.get(k), str) or not w[k].strip():
             raise ExplorerError('WIDGET_BINDING: %s' % k)
     if w.get('device_fingerprint') is not None and not isinstance(w['device_fingerprint'], str):
         raise ExplorerError('WIDGET_BINDING: device_fingerprint')

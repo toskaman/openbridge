@@ -2,7 +2,9 @@
 UI → offline demo → diagnostics → clean shutdown with orphan check.
 
 Usage:
-  python scripts/verify/clean_install_check.py --venv E:/ob-clean/venv [--port 18799]
+  python scripts/verify/clean_install_check.py --venv E:/ob-clean/venv [--port N]
+
+Without --port, a free port is chosen automatically at launch.
 
 The venv intentionally contains NO third-party packages: the runtime imports
 must all resolve from the standard library. A failure names the missing piece.
@@ -10,6 +12,7 @@ must all resolve from the standard library. A failure names the missing piece.
 import argparse
 import json
 import os
+import socket
 import subprocess
 import sys
 import time
@@ -35,8 +38,13 @@ def run(py, args, timeout=120):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--venv', required=True)
-    ap.add_argument('--port', type=int, default=18799)
+    ap.add_argument('--port', type=int, default=None,
+                    help='port for the test server (default: a free port chosen at launch)')
     args = ap.parse_args()
+    if args.port is None:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.bind(('127.0.0.1', 0))
+            args.port = s.getsockname()[1]
     venv = Path(args.venv)
     py = str(venv / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python'))
 
@@ -77,26 +85,30 @@ def main():
     srv = subprocess.Popen([py, '-m', 'src.server', '--port', str(args.port)],
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=ROOT, env=env)
     url = f'http://127.0.0.1:{args.port}/'
-    up, body = False, ''
-    for _ in range(60):
-        time.sleep(1)
-        if srv.poll() is not None:
-            break
-        try:
-            with urllib.request.urlopen(url, timeout=3) as r:
-                body = r.read().decode('utf-8', 'replace')
-                up = r.status == 200 and 'OpenBridge' in body
-                break
-        except Exception:
-            pass
-    check('server-start-ui', up, f'serving {url}' if up else 'no UI in 60s')
-    srv.terminate()
+    up, body, orphans = False, '', False
     try:
-        srv.wait(timeout=15)
-        orphans = False
-    except subprocess.TimeoutExpired:
-        srv.kill()
-        orphans = True
+        deadline = time.monotonic() + 60      # bounded readiness wait, polled tight instead of a fixed 1 s cadence
+        while time.monotonic() < deadline:
+            if srv.poll() is not None:
+                break
+            try:
+                with urllib.request.urlopen(url, timeout=2) as r:
+                    body = r.read().decode('utf-8', 'replace')
+                    up = r.status == 200 and 'OpenBridge' in body
+                    break
+            except Exception:
+                time.sleep(0.25)
+        check('server-start-ui', up, f'serving {url}' if up else 'no UI in 60s')
+    finally:
+        # Self-cleaning: no path out of this block leaves the test server running.
+        if srv.poll() is None:
+            srv.terminate()
+            try:
+                srv.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                srv.kill()
+                srv.wait(timeout=10)
+                orphans = True
     check('clean-shutdown', srv.returncode is not None and not orphans,
           f'exit={srv.returncode}' if not orphans else 'had to kill')
 

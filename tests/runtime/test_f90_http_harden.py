@@ -157,9 +157,32 @@ class LiveHttpHardenTests(unittest.TestCase):
     # -- (1) dict-header tolerance over the wire --------------------------
     def test_versionless_request_fails_closed_without_attribute_error(self):
         captured = io.StringIO()
+        baseline_threads = set(threading.enumerate())
         with contextlib.redirect_stderr(captured):
             response = self.raw(b'GET /api/session\r\n', read_timeout=10)
-            time.sleep(0.5)   # let the handler thread finish before asserting quiet
+            # Deterministic bounded wait: raw() returns once the server closes
+            # the socket, but the handler thread may still be unwinding (and
+            # printing a traceback) after that. Poll until no thread spawned
+            # since the baseline snapshot is alive and captured stderr is
+            # unchanged across two consecutive polls; fail after 5 s.
+            deadline = time.monotonic() + 5
+            previous_stderr = captured.getvalue()
+            stable_polls = 0
+            while stable_polls < 2:
+                extra_threads = [t for t in threading.enumerate()
+                                 if t not in baseline_threads]
+                current_stderr = captured.getvalue()
+                if not extra_threads and current_stderr == previous_stderr:
+                    stable_polls += 1
+                else:
+                    stable_polls = 0
+                if stable_polls >= 2:
+                    break
+                if time.monotonic() >= deadline:
+                    self.fail('handler thread still active after 5 s: %r; stderr=%r'
+                              % ([t.name for t in extra_threads], current_stderr))
+                previous_stderr = current_stderr
+                time.sleep(0.01)
         # stdlib answers HTTP/0.9 with a body-only reply: fail-closed 403 JSON, no status line.
         self.assertEqual(response, b'{"error": "Untrusted host"}')
         self.assertNotIn('AttributeError', captured.getvalue())

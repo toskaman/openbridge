@@ -106,6 +106,8 @@ class Registry:
 
     def capability(self, key, cap: Capability):
         with self._lock:
+            if key not in self.devices:
+                raise ValueError('Unknown device %r' % (key,))
             self.devices[key]['capabilities'][(cap.name, cap.via)] = cap
 
     def link(self, link: Link):

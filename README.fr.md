@@ -58,9 +58,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-14 22:06` **Branche banc rendue cohérente pour la CI :** cinq fichiers de tests qui dépendaient d'un travail en cours non commité reviennent à leurs versions fusionnées, pour que la branche ne teste que le code qu'elle porte. Un rapport de preuves perd un chemin absolu local. Le code du banc, ses suites dédiées et les documents terrain ne changent pas.
 - `2026-12-14 21:07` **pyee passe à 16.1.0 avec playwright 1.66.0 :** pyee 16 ne peut pas s'installer à côté de playwright 1.63, donc les versions de développement bougent ensemble. Les jobs navigateur installent de nouveau le couple.
 - `2026-12-14 20:59` **Les versions épinglées arrivent ensemble :** playwright passe de 1.63.0 à 1.66.0, pypdf de 6.21.4 à 7.3.1, et les actions setup-python, docker login et scorecard passent à leurs versions actuelles. Le passage de playwright débloque aussi la version pyee 16, que playwright 1.63 refusait d'installer à côté.
-- `2026-12-13 22:45` **Délai du test HTTP forge élargi :** budget du client de test local de 3 s à 15 s pour les runners CI chargés, et un faux relais de test companion qui ignore les sondes d'arrière-plan. [Test](tests/forge/test_http.py)
 
 <!-- whatsnew:end -->
 

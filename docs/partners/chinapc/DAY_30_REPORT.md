@@ -15,6 +15,10 @@ First results: [Day 14 report](DAY_14_REPORT.md)
 | Unplanned reboots or freezes | not run |
 | Automation `door → plug`: openings, plug on, misses | not run |
 | Power cuts (planned / unplanned), auto-boot each time | not run |
+| Recorded cuts in total (bench target 20) | not run |
+| Soak samples and API availability | not run |
+| Door battery at start and end | not run |
+| CPU temperature range, if a sensor is configured | not run |
 | ZBDongle-E lost after a reboot | not run |
 | Home Assistant / Zigbee2MQTT / firmware updates during the period | not run |
 
@@ -23,7 +27,7 @@ First results: [Day 14 report](DAY_14_REPORT.md)
 | Check | Result | Evidence |
 |---|---|---|
 | Phase 4 repeated on the final setup | not run | |
-| Home Assistant soak (`python -m src.cli ha soak --entity switch.<plug>`) | not run | |
+| Home Assistant soak (`python -m src.cli ha soak --entity switch.<plug> --consent ALLOW`) | not run | |
 | Exact Undo rate | not run | |
 | Safety refusals held | not run | |
 

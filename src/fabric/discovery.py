@@ -32,6 +32,30 @@ def _capped_counter():
     return {'ingested': 0, 'capped': 0}
 
 
+def _clean_txt(raw):
+    """mDNS TXT records are str->str by construction (mdns.parse_packet); drop anything else field-wise."""
+    if not isinstance(raw, dict):
+        return {}
+    return {k: v for k, v in raw.items() if isinstance(k, str) and isinstance(v, str)}
+
+
+def _clean_str_list(raw):
+    if not isinstance(raw, (list, tuple)):
+        return []
+    return [v for v in raw if isinstance(v, str)]
+
+
+def _clean_port(raw):
+    """Ports arrive as SRV ints; accept int-like values in 1..65535 only (bool excluded)."""
+    if isinstance(raw, bool) or raw is None or raw == '':
+        return None
+    try:
+        port = int(raw)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return port if 1 <= port <= 65535 else None
+
+
 def _shelly_mdns_kind(inst, txt):
     """Return a safe label for any Shelly mDNS service, or None when this is not a Shelly."""
     tokens = [
@@ -57,10 +81,22 @@ def ingest_mdns(registry, result, salt):
     capped and skipped instead of aborting the batch, so merges into known devices still apply."""
     t = now()
     out = _capped_counter()
-    for inst in result.get('instances', []):
-        txt, ids = inst.get('txt', {}), []
-        if inst.get('host'):
-            ids.append(Identifier('mdns_host', opaque('mdns_host', inst['host'].lower(), salt), True))
+    instances = result.get('instances') if isinstance(result, dict) else None
+    if not isinstance(instances, (list, tuple)):
+        return out
+    for raw_inst in instances:
+        if not isinstance(raw_inst, dict):
+            continue
+        service, instance_name = raw_inst.get('service'), raw_inst.get('instance')
+        if not isinstance(service, str) or not service or not isinstance(instance_name, str):
+            continue
+        txt = _clean_txt(raw_inst.get('txt'))
+        addresses = _clean_str_list(raw_inst.get('addresses'))
+        host = raw_inst.get('host') if isinstance(raw_inst.get('host'), str) else None
+        inst = dict(raw_inst, service=service, instance=instance_name, txt=txt, addresses=addresses)
+        ids = []
+        if host:
+            ids.append(Identifier('mdns_host', opaque('mdns_host', host.lower(), salt), True))
         if inst['service'] == '_googlecast._tcp' and txt.get('id'):
             ids.append(Identifier('cast_id', opaque('cast_id', txt['id'].lower(), salt), True))
         if inst['service'] == '_hap._tcp' and txt.get('id'):
@@ -94,7 +130,7 @@ def ingest_mdns(registry, result, salt):
                 obs.append(DeviceObservation({'md': 'model', 'box_model_name': 'model'}.get(k, k), txt[k][:80], 'MDNS', 'LAN', t, False, 0.8))
         if companion and txt.get('label'):
             obs.append(DeviceObservation('model', txt['label'][:80], 'MDNS', 'LAN', t, False, 0.8))
-        category = inst['category']
+        category = inst.get('category') if isinstance(inst.get('category'), str) else 'unknown'
         if is_shelly_ht_g3:
             category = 'sensor'
         if companion:
@@ -106,9 +142,10 @@ def ingest_mdns(registry, result, salt):
             out['capped'] += 1
             continue
         services = registry.devices[key].setdefault('mdns_services', set()); services.add(inst['service'])
-        if inst.get('port') and any('.' in a for a in inst.get('addresses', [])):
+        port = _clean_port(inst.get('port'))
+        if port and any('.' in a for a in addresses):
             # Kept off the snapshot; used only by the local onboarding view (e.g. the ADB pairing port).
-            registry.devices[key].setdefault('endpoints', {})[inst['service']] = (next(a for a in inst['addresses'] if '.' in a), int(inst['port']))
+            registry.devices[key].setdefault('endpoints', {})[service] = (next(a for a in addresses if '.' in a), port)
         try:
             registry.observe(key, DeviceObservation('mdns_services', sorted(services), 'MDNS', 'LAN', t, False, 0.9))
         except OverflowError:
@@ -127,7 +164,10 @@ def ingest_mdns(registry, result, salt):
         if cap:
             registry.capability(key, Capability(cap[0], cap[1], cap[2], 'MDNS', inst['service']))
         if inst['service'] == '_googlecast._tcp':
-            attach_cast(registry, key, inst)          # hidden 8009 endpoint + media_control link
+            try:
+                attach_cast(registry, key, inst)      # hidden 8009 endpoint + media_control link
+            except (OverflowError, TypeError, ValueError):
+                pass    # an unconvertible port/address must never abort ingest of the batch
         out['ingested'] += 1
     return out
 
@@ -331,18 +371,30 @@ def ingest_ble(registry, result, salt, observer='pc', source='BLE:pc'):
     capped and skipped instead of aborting the batch, so merges into known devices still apply."""
     t = now()
     out = _capped_counter()
-    for dev in result.get('devices', []):
+    devices = result.get('devices') if isinstance(result, dict) else None
+    if not isinstance(devices, (list, tuple)):
+        return out
+    for dev in devices:
+        if not isinstance(dev, dict):
+            continue
+        address = dev.get('address')
+        if not isinstance(address, str) or not address:
+            continue
+        rssi = dev.get('rssi') if isinstance(dev.get('rssi'), int) and not isinstance(dev.get('rssi'), bool) else None
+        company_ids = ([c for c in dev.get('company_ids') if isinstance(c, int) and not isinstance(c, bool)]
+                       if isinstance(dev.get('company_ids'), (list, tuple, set, frozenset)) else [])
+        service_uuids = _clean_str_list(dev.get('service_uuids'))
         ids = []
-        if dev['address_kind'] == 'static_random':
-            ids.append(Identifier('ble_address', opaque('ble_address', dev['address'].lower(), salt), True))
-        obs = [DeviceObservation('ble_rssi', dev['rssi'], source, 'BLE', t, True)] if dev['rssi'] is not None else []
-        if dev['company_ids']:
-            obs.append(DeviceObservation('ble_company_ids', dev['company_ids'], source, 'BLE', t, True))
-        if dev['service_uuids']:
-            obs.append(DeviceObservation('ble_services', dev['service_uuids'], source, 'BLE', t, True))
+        if dev.get('address_kind') == 'static_random':
+            ids.append(Identifier('ble_address', opaque('ble_address', address.lower(), salt), True))
+        obs = [DeviceObservation('ble_rssi', rssi, source, 'BLE', t, True)] if rssi is not None else []
+        if company_ids:
+            obs.append(DeviceObservation('ble_company_ids', company_ids, source, 'BLE', t, True))
+        if service_uuids:
+            obs.append(DeviceObservation('ble_services', service_uuids, source, 'BLE', t, True))
         bthome_parsed = {}
         bthome_hex = dev.get('service_data_bthome')
-        if isinstance(bthome_hex, str) and bthome_hex:
+        if isinstance(bthome_hex, str) and bthome_hex and len(bthome_hex) <= 1024:
             from src.adapters.shelly_ht_g3 import ShellyHtG3Error, parse_bthome_v2
             try:
                 bthome_parsed = parse_bthome_v2(bytes.fromhex(bthome_hex))
@@ -351,15 +403,14 @@ def ingest_ble(registry, result, salt, observer='pc', source='BLE:pc'):
         for bk in ('temperature_c', 'humidity_pct', 'battery_pct', 'battery_v', 'external_power', 'bthome_encrypted'):
             if bk in bthome_parsed:
                 obs.append(DeviceObservation(bk, bthome_parsed[bk], source, 'BLE', t, True))
-        name = dev.get('name') or ''
-        company_ids = dev.get('company_ids') or ()
-        is_shelly_ht_g3_ble = isinstance(name, str) and name.startswith('ShellyHTG3-') and 2985 in company_ids
+        name = dev.get('name') if isinstance(dev.get('name'), str) else ''
+        is_shelly_ht_g3_ble = name.startswith('ShellyHTG3-') and 2985 in company_ids
         category = 'sensor' if (bthome_parsed or is_shelly_ht_g3_ble) else 'ble'
         company = next((BLE_COMPANIES[c] for c in company_ids if c in BLE_COMPANIES), None)
         label = name or (f'{company} device (BLE)' if company else 'BLE advertiser')
         try:
             key = registry.upsert(ids, category=category, label=label, observations=obs,
-                                  weak=[('ble_addr', opaque('ble_address', dev['address'].lower(), salt))])
+                                  weak=[('ble_addr', opaque('ble_address', address.lower(), salt))])
         except OverflowError:
             out['capped'] += 1
             continue
@@ -386,32 +437,46 @@ def ingest_ssdp(registry, result, salt):
     capped and skipped instead of aborting the batch, so merges into known devices still apply."""
     t = now()
     out = _capped_counter()
-    for d in result.get('devices', []):
-        desc = d.get('description') or {}
-        ids = [Identifier('upnp_udn', opaque('upnp_udn', (desc.get('udn') or d['uuid']).lower(), salt), True)]
-        joined = ' '.join(d['types'] + [desc.get('device_type', '')])
+    devices = result.get('devices') if isinstance(result, dict) else None
+    if not isinstance(devices, (list, tuple)):
+        return out
+    for d in devices:
+        if not isinstance(d, dict):
+            continue
+        desc = d.get('description') if isinstance(d.get('description'), dict) else {}
+        udn = desc.get('udn') if isinstance(desc.get('udn'), str) and desc.get('udn') else d.get('uuid')
+        if not isinstance(udn, str) or not udn:
+            continue
+        types = _clean_str_list(d.get('types'))
+        device_type = desc.get('device_type') if isinstance(desc.get('device_type'), str) else ''
+        ids = [Identifier('upnp_udn', opaque('upnp_udn', udn.lower(), salt), True)]
+        joined = ' '.join(types + [device_type])
         category = next((c for key, c in UPNP_CATEGORY if key.lower() in joined.lower()), 'unknown')
-        obs = [DeviceObservation('upnp_types', d['types'][:6], 'SSDP', 'LAN', t, False, 0.8)]
+        obs = [DeviceObservation('upnp_types', types[:6], 'SSDP', 'LAN', t, False, 0.8)]
         for k in ('manufacturer', 'model'):
-            if desc.get(k):
+            if isinstance(desc.get(k), str) and desc.get(k):
                 obs.append(DeviceObservation(k, desc[k], 'SSDP', 'LAN', t, False, 0.8))
+        friendly = desc.get('friendly_name') if isinstance(desc.get('friendly_name'), str) else None
+        model = desc.get('model') if isinstance(desc.get('model'), str) else None
+        ip = d.get('ip') if isinstance(d.get('ip'), str) and d.get('ip') else None
         try:
-            key = registry.upsert(ids, category=category, label=desc.get('friendly_name') or desc.get('model') or 'UPnP device',
-                                  observations=obs, weak=[('ip', d['ip'])])
+            key = registry.upsert(ids, category=category, label=friendly or model or 'UPnP device',
+                                  observations=obs, weak=[('ip', ip)] if ip else [])
         except OverflowError:
             out['capped'] += 1
             continue
         registry.link(Link('pc', key, 'LAN', ('observe',), 'SSDP'))
         if category == 'router':
             registry.capability(key, Capability('upnp_igd_control', 'write', 'BLOCKED', 'SSDP', 'port mapping and every write action refused'))
-            if any('InternetGatewayDevice' in t or 'WANIPConnection' in t or 'WANPPPConnection' in t for t in d['types'] + [desc.get('device_type', '')]):
+            location = d.get('location') if isinstance(d.get('location'), str) and d.get('location') else None
+            if location and any('InternetGatewayDevice' in t or 'WANIPConnection' in t or 'WANPPPConnection' in t for t in types + [device_type]):
                 # Kept off the snapshot (the URL contains an address); used only by read_facts.
-                registry.devices[key]['igd_location'] = d['location']
+                registry.devices[key]['igd_location'] = location
                 registry.capability(key, Capability('igd_status', 'read', 'IMPLEMENTED_UNVERIFIED', 'UPNP_IGD',
                                                     'allowlisted read-only IGD queries; external IP masked'))
                 registry.link(Link('pc', key, 'LAN', ('observe', 'read'), 'UPNP_IGD'))
         if category in ('media', 'tv') and desc.get('services'):
-            attach_dlna(registry, key, desc, d.get('location') or '')   # hidden SOAP endpoints + media_control link
+            attach_dlna(registry, key, desc, d.get('location') if isinstance(d.get('location'), str) else '')   # hidden SOAP endpoints + media_control link
         out['ingested'] += 1
     return out
 
