@@ -312,7 +312,9 @@ class IdleTTLUnload(unittest.TestCase):
         while stt_local._worker is not None and time.monotonic() < deadline:
             time.sleep(0.05)
         self.assertIsNone(stt_local._worker)
-        w1.proc.join(5)
+        # shutdown() itself may join 5 s after terminate and 5 s more after kill,
+        # so the test budget must exceed that worst case plus scheduling delay.
+        w1.proc.join(15)
         self.assertIsNotNone(w1.proc.exitcode)
         self.assertFalse(w1.alive())
 
