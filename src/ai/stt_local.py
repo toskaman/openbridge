@@ -414,11 +414,11 @@ def _idle_expire_worker(worker):
     try:
         if _worker is not worker:
             return
+        worker.shutdown()
         _worker = None
         _worker_key = None
     finally:
         _lock.release()
-    worker.shutdown()
 
 
 def shutdown():
