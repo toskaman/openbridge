@@ -1,5 +1,7 @@
 """Planner transport tests use controlled Meta responses, never hardware or providers."""
+import os
 import unittest
+from unittest import mock
 from src.forge.fixtures import manifest
 from src.forge.planner import rules_plan
 from src.forge.meta_planner import MetaCapabilityPlanner
@@ -14,6 +16,15 @@ class Broker:
     def _call(self,payload):self.payload=payload;return self.p,{'prompt_eval_count':50,'eval_count':20}
 
 class MetaPlannerTests(unittest.TestCase):
+    def setUp(self):
+        self._env = mock.patch.dict(os.environ, {}, clear=False)
+        self._env.start()
+        for key in ('OLLAMA_HOST', 'OB_OLLAMA_ENDPOINT', 'OB_OLLAMA_PORT', 'OB_SMART_MODEL', 'OB_GLIMMER_MODEL'):
+            os.environ.pop(key, None)
+
+    def tearDown(self):
+        self._env.stop()
+
     def test_exact_local_meta_route_and_validated_plan(self):
         m=manifest(1000); b=Broker(rules_plan([m],1000))
         r=MetaCapabilityPlanner(b).plan([m],1000)

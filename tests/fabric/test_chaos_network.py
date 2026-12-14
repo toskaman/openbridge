@@ -18,7 +18,7 @@ from src.adapters import home_assistant as HA
 
 def serve(handler):
     srv = HTTPServer(('127.0.0.1', 0), handler)
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    threading.Thread(target=srv.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True).start()
     return srv
 
 
@@ -50,7 +50,7 @@ class Chaos(unittest.TestCase):
         # after the client had already timed out at 0.3 s.
         srv = ThreadingHTTPServer(('127.0.0.1', 0), H)
         srv.daemon_threads = True
-        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        threading.Thread(target=srv.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True).start()
         try:
             with self.assertRaises(HA.HAError):
                 client_for(srv, timeout=0.3).ping()

@@ -89,7 +89,8 @@ class OwnModelIdentity(unittest.TestCase):
             REG.require(model_id, endpoint)
 
     def test_names_cover_cli_spellings(self):
-        self.assertEqual(OWN.names(), {OWN.MODEL_ID, 'openbridge-intent'})
+        self.assertEqual(OWN.names(), {OWN.MODEL_ID, 'openbridge-intent',
+                                       OWN.V4_MODEL_ID, OWN.V5_MODEL_ID})
         self.assertEqual(OWN.LANGUAGES, ('fr', 'en-US', 'en-GB'))
 
     def test_unknown_model_and_endpoint_rejected(self):

@@ -31,7 +31,7 @@ class RegistryTests(unittest.TestCase):
 
     def test_unknown_built_in_models_rejected_R04_R05(self):
         for bad in ('gpt-6.1','claude-opus','gemini-pro','qwen2.5','deepseek-r1','muse-spark-1.3','unknown'):
-            path=manifest([{'model_id':bad,'execution':'local','endpoint':'http://127.0.0.1:11437'}])
+            path=manifest([{'model_id':bad,'execution':'local','endpoint':'http://127.0.0.1:11434'}])
             with self.assertRaises(registry.RegistryInvalid):registry.load(path)
 
     def test_hosted_or_non_loopback_endpoints_rejected_R06(self):
@@ -39,13 +39,13 @@ class RegistryTests(unittest.TestCase):
                      'http://10.0.0.5:11434'):
             path=manifest([{'model_id':'llama3.2:3b-instruct-q4_K_M','execution':'local','endpoint':host}])
             with self.assertRaises(registry.RegistryInvalid):registry.load(path)
-        path=manifest([{'model_id':'llama3.2:3b-instruct-q4_K_M','execution':'hosted','endpoint':'http://127.0.0.1:11437'}])
+        path=manifest([{'model_id':'llama3.2:3b-instruct-q4_K_M','execution':'hosted','endpoint':'http://127.0.0.1:11434'}])
         with self.assertRaises(registry.RegistryInvalid):registry.load(path)
 
     def test_undeclared_pair_rejected(self):
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaises(registry.RegistryInvalid):
-                registry.require('llama3.2:3b-instruct-q4_K_M','http://127.0.0.1:11434',providers_path=Path(d)/'p.json')
+                registry.require('llama3.2:3b-instruct-q4_K_M','http://127.0.0.1:19999',providers_path=Path(d)/'p.json')
 
     def test_owner_connected_provider_is_accepted_only_as_declared(self):
         with tempfile.TemporaryDirectory() as d:

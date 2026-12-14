@@ -1,4 +1,6 @@
+import os
 import unittest
+from unittest import mock
 from src.forge.fixtures import manifest
 from src.forge.planner import rules_plan
 from src.forge.compiler import ForgeError
@@ -6,6 +8,15 @@ from src.forge.planner_v2 import SchemaConstrainedPlanner
 from tests.forge.test_meta_planner import Broker
 
 class PlannerV2Tests(unittest.TestCase):
+    def setUp(self):
+        self._env = mock.patch.dict(os.environ, {}, clear=False)
+        self._env.start()
+        for key in ('OLLAMA_HOST', 'OB_OLLAMA_ENDPOINT', 'OB_OLLAMA_PORT', 'OB_SMART_MODEL', 'OB_GLIMMER_MODEL'):
+            os.environ.pop(key, None)
+
+    def tearDown(self):
+        self._env.stop()
+
     def test_unavailable_is_decided_by_rules_without_model(self):
         m=manifest(1000);m['available']=False;b=Broker({});b.ready=lambda:False
         result=SchemaConstrainedPlanner(b).plan([m],1000)

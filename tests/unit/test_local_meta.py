@@ -82,4 +82,4 @@ class GlimmerTests(unittest.TestCase):
         with self.assertRaises(ModelBlocked):b.recommend({'battery_percent':72})
         b2=GlimmerBroker(catalog=lambda:{'models':[{'name':MODEL_ID,'digest':MODEL_DIGEST}]})
         self.assertFalse(b2.ready())
-        self.assertEqual(b.endpoint,'http://127.0.0.1:11438')
+        self.assertEqual(b.endpoint,'http://127.0.0.1:11434')

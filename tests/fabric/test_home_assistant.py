@@ -1,11 +1,15 @@
 """Home Assistant bridge against a simulated Home Assistant REST API (SIMULATED_VERIFIED; no real instance in CI)."""
 import json
+import os
+import queue
 import tempfile
 import threading
+import time
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
+from urllib.parse import urlsplit
 
 from src.adapters import home_assistant as HA
 from src.fabric.home_assistant_ingest import ingest_home_assistant
@@ -44,6 +48,7 @@ def initial_states():
 
 class FakeHA:
     states, calls, ignore_calls, redirect, ignore_fields, delays = {}, [], False, False, (), {}
+    calendars, get_count = {}, 0
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *a):
@@ -70,21 +75,35 @@ class FakeHA:
                 return self._send(302, {}, (('Location', 'http://example.com/'),))
             if not self._auth():
                 return
-            if self.path == '/api/':
+            FakeHA.get_count += 1
+            parsed = urlsplit(self.path)
+            if parsed.path == '/api/':
                 return self._send(200, {'message': 'API running.'})
-            if self.path == '/api/states':
+            if parsed.path == '/api/states':
                 return self._send(200, list(FakeHA.states.values()))
-            if self.path.startswith('/api/states/'):
-                s = FakeHA.states.get(self.path[len('/api/states/'):])
+            if parsed.path.startswith('/api/states/'):
+                s = FakeHA.states.get(parsed.path[len('/api/states/'):])
                 return self._send(200, s) if s else self._send(404, {'message': 'Entity not found.'})
+            if parsed.path.startswith('/api/calendars/'):
+                eid = parsed.path[len('/api/calendars/'):]
+                evs = FakeHA.calendars.get(eid)
+                return self._send(200, evs) if evs is not None else self._send(404, {'message': 'Calendar not found.'})
             self._send(404, {'message': 'not found'})
 
         def do_POST(self):
             if not self._auth():
                 return
-            body = json.loads(self.rfile.read(int(self.headers.get('Content-Length') or 0)) or b'{}')
+            raw = self.rfile.read(int(self.headers.get('Content-Length') or 0)) or b'{}'
+            try:
+                body = json.loads(raw)
+            except ValueError:
+                return self._send(400, {'message': 'bad JSON'})
+            if not isinstance(body, dict):
+                return self._send(400, {'message': 'JSON object expected'})
             _, _, _, domain, service = self.path.split('/')
             FakeHA.calls.append((domain, service, body))
+            if domain == 'notify':
+                return self._send(200, [])
             s = FakeHA.states.get(body.get('entity_id'))
             if s is None:
                 return self._send(400, {'message': 'bad entity'})
@@ -134,7 +153,7 @@ class Base(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.srv = ThreadingHTTPServer(('127.0.0.1', 0), FakeHA.Handler)
-        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+        threading.Thread(target=cls.srv.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True).start()
         cls.url = 'http://127.0.0.1:%d' % cls.srv.server_address[1]
 
     @classmethod
@@ -144,7 +163,7 @@ class Base(unittest.TestCase):
 
     def setUp(self):
         FakeHA.states, FakeHA.calls, FakeHA.ignore_calls, FakeHA.redirect = initial_states(), [], False, False
-        FakeHA.ignore_fields, FakeHA.delays = (), {}
+        FakeHA.ignore_fields, FakeHA.delays, FakeHA.calendars, FakeHA.get_count = (), {}, {}, 0
         HA._sleep = lambda s: None
 
     def tearDown(self):
@@ -186,6 +205,19 @@ class Configuration(Base):
             del os.environ['MY_HA_TOKEN']
         with self.assertRaises(HA.HABlocked):
             HA.HomeAssistant('http://192.168.1.10:8123', None)
+
+    def test_garbage_post_body_is_400_not_a_handler_crash(self):
+        import http.client
+        conn = http.client.HTTPConnection('127.0.0.1', self.srv.server_address[1], timeout=2)
+        try:
+            conn.request('POST', '/api/services/switch/turn_on', body=b'{bad json',
+                         headers={'Authorization': 'Bearer ' + TOKEN, 'Content-Type': 'application/json'})
+            resp = conn.getresponse()
+            resp.read()
+            self.assertEqual(resp.status, 400)
+        finally:
+            conn.close()
+        self.assertEqual(FakeHA.calls, [])          # nothing was applied from a garbage body
 
     def test_bad_token_and_redirect_refused(self):
         with self.assertRaises(HA.HABlocked):
@@ -399,6 +431,259 @@ class Fabric(Base):
         self.assertIn('Garage', r['errors'][0])
         self.assertEqual(self.ex.execute('ha_command', self.keys['lock.front_door'], {'action': 'lock'}, consent=True)['state'], 'VERIFIED')
         self.assertEqual(self.ex.execute('ha_set', key, {'action': 'unlock'}, consent=True)['state'], 'BLOCKED')   # not in schema
+
+
+class _FakeWSConn:
+    """Deterministic in-memory Home Assistant /api/websocket transport for unit tests."""
+    def __init__(self, expected_token=TOKEN):
+        self.expected_token = expected_token
+        self.sent = []
+        self._in = queue.Queue()
+        self._in.put(json.dumps({'type': 'auth_required', 'ha_version': '2026.1.0'}))
+
+    def send(self, raw):
+        msg = json.loads(raw)
+        self.sent.append(msg)
+        if msg.get('type') == 'auth':
+            if msg.get('access_token') == self.expected_token:
+                self._in.put(json.dumps({'type': 'auth_ok', 'ha_version': '2026.1.0'}))
+            else:
+                self._in.put(json.dumps({'type': 'auth_invalid', 'message': 'Invalid access token'}))
+        elif msg.get('type') == 'subscribe_events':
+            self._in.put(json.dumps({'id': msg.get('id'), 'type': 'result', 'success': True, 'result': None}))
+
+    def recv(self, timeout=1.0):
+        try:
+            item = self._in.get(timeout=timeout)
+        except queue.Empty:
+            raise TimeoutError('ws recv timeout')
+        if item is None:
+            raise EOFError('ws closed')
+        return item
+
+    def push_state_changed(self, entity_id, old_state, new_state):
+        self._in.put(json.dumps({
+            'id': 1,
+            'type': 'event',
+            'event': {
+                'event_type': 'state_changed',
+                'data': {'entity_id': entity_id, 'old_state': old_state, 'new_state': new_state},
+            },
+        }))
+
+    def close(self):
+        self._in.put(None)
+
+
+class PersistentUndo(Base):
+    def test_undo_survives_restart_via_disk_store(self):
+        with tempfile.TemporaryDirectory() as d:
+            store = Path(d) / 'ha_undo.json'
+            ha1 = self.ha(undo_store_path=store)
+            self.assertTrue(ha1.act('light.desk', 'turn_off')['verified'])
+            self.assertTrue(store.exists())
+            self.assertIn('light.desk', ha1._before)
+
+            ha2 = self.ha(undo_store_path=store)
+            self.assertIn('light.desk', ha2._before)
+            u = ha2.undo('light.desk')
+            self.assertTrue(u['exact'])
+            self.assertEqual(FakeHA.states['light.desk']['state'], 'on')
+            self.assertEqual(FakeHA.states['light.desk']['attributes']['color_temp_kelvin'], 2700)
+            self.assertEqual(ha2.undo_history(), [])
+
+    def test_openbridge_data_dir_env_persists_undo(self):
+        with tempfile.TemporaryDirectory() as d:
+            prev = os.environ.get('OPENBRIDGE_DATA_DIR')
+            os.environ['OPENBRIDGE_DATA_DIR'] = d
+            try:
+                ha1 = self.ha()
+                self.assertTrue(ha1.act('switch.coffee', 'turn_on')['verified'])
+                self.assertTrue((Path(d) / 'ha_undo.json').exists())
+                ha2 = self.ha()
+                self.assertTrue(ha2.undo()['exact'])
+                self.assertEqual(FakeHA.states['switch.coffee']['state'], 'off')
+            finally:
+                if prev is None:
+                    os.environ.pop('OPENBRIDGE_DATA_DIR', None)
+                else:
+                    os.environ['OPENBRIDGE_DATA_DIR'] = prev
+
+    def test_lifo_stack_per_entity_and_cross_entity(self):
+        with tempfile.TemporaryDirectory() as d:
+            store = Path(d) / 'ha_undo.json'
+            ha = self.ha(undo_store_path=store, undo_depth=3)
+            self.assertTrue(ha.act('light.living_room', 'set_brightness', 80)['verified'])
+            self.assertTrue(ha.act('switch.coffee', 'turn_on')['verified'])
+            self.assertTrue(ha.act('light.living_room', 'set_brightness', 20)['verified'])
+
+            # New instance reloads full LIFO stack from disk
+            ha2 = self.ha(undo_store_path=store, undo_depth=3)
+            self.assertEqual([e['entity_id'] for e in ha2.undo_history()],
+                             ['light.living_room', 'switch.coffee', 'light.living_room'])
+            # First LIFO pop: light.living_room 20% -> 80%
+            u1 = ha2.undo()
+            self.assertEqual(u1['entity'], 'light.living_room')
+            self.assertTrue(u1['exact'])
+            self.assertEqual(round(FakeHA.states['light.living_room']['attributes']['brightness'] * 100 / 255), 80)
+            # Second LIFO pop: switch.coffee on -> off
+            u2 = ha2.undo()
+            self.assertEqual(u2['entity'], 'switch.coffee')
+            self.assertTrue(u2['exact'])
+            self.assertEqual(FakeHA.states['switch.coffee']['state'], 'off')
+            # Third LIFO pop: light.living_room 80% -> original 50%
+            u3 = ha2.undo('light.living_room')
+            self.assertTrue(u3['exact'])
+            self.assertEqual(round(FakeHA.states['light.living_room']['attributes']['brightness'] * 100 / 255), 50)
+            with self.assertRaises(HA.HABlocked):
+                ha2.undo()
+
+
+class WebSocketRealtime(Base):
+    def test_ws_state_changed_updates_cache_and_falls_back_on_disconnect(self):
+        conn = _FakeWSConn()
+        ha = self.ha(ws_factory=lambda url, timeout: conn, ws_reconnect=False)
+        self.addCleanup(ha.stop_ws)
+        changed = threading.Event()
+        seen = []
+        ha.subscribe_state_changes(lambda eid, old, new: (seen.append((eid, new['state'] if new else None)), changed.set()))
+
+        self.assertTrue(ha.start_ws(timeout=2.0))
+        self.assertTrue(ha.ws_connected)
+        self.assertEqual([m['type'] for m in conn.sent[:2]], ['auth', 'subscribe_events'])
+
+        before_gets = FakeHA.get_count
+        conn.push_state_changed(
+            'light.living_room',
+            FakeHA.states['light.living_room'],
+            {'entity_id': 'light.living_room', 'state': 'off', 'attributes': {'brightness': None, 'friendly_name': 'Living room'}},
+        )
+        self.assertTrue(changed.wait(2.0))
+        self.assertEqual(seen[-1], ('light.living_room', 'off'))
+        # Served from live WS cache without any REST GET
+        self.assertEqual(ha.state('light.living_room')['state'], 'off')
+        self.assertEqual(FakeHA.get_count, before_gets)
+
+        # Disconnect WS -> transparent REST fallback returns FakeHA's REST state ('on')
+        conn.close()
+        deadline = time.monotonic() + 2.0
+        while ha.ws_connected and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertFalse(ha.ws_connected)
+        self.assertEqual(ha.state('light.living_room')['state'], 'on')
+        self.assertGreater(FakeHA.get_count, before_gets)
+
+    def test_ws_failure_and_auth_invalid_fallback_to_rest(self):
+        def broken(url, timeout):
+            raise ConnectionRefusedError('ws down')
+
+        ha = self.ha(ws_factory=broken, ws_reconnect=False)
+        self.addCleanup(ha.stop_ws)
+        self.assertFalse(ha.start_ws(timeout=1.0))
+        self.assertFalse(ha.ws_connected)
+        self.assertEqual(ha.state('light.living_room')['state'], 'on')
+
+        bad_auth_conn = _FakeWSConn(expected_token='different-token')
+        ha2 = self.ha(ws_factory=lambda url, timeout: bad_auth_conn, ws_reconnect=True)
+        self.addCleanup(ha2.stop_ws)
+        self.assertFalse(ha2.start_ws(timeout=1.0))
+        self.assertTrue(ha2._ws.auth_failed)
+        self.assertEqual(ha2.state('switch.coffee')['state'], 'off')
+
+
+class CapacityAndExtendedDomains(Base):
+    def setUp(self):
+        super().setUp()
+        FakeHA.states['camera.door']['attributes']['entity_picture'] = '/api/camera_proxy/camera.door?token=abc'
+        FakeHA.states['camera.door']['attributes']['motion_detection'] = True
+        FakeHA.states['person.owner']['attributes'].update({'source': 'device_tracker.phone', 'latitude': 48.85, 'longitude': 2.35})
+        FakeHA.states['device_tracker.phone'] = {
+            'entity_id': 'device_tracker.phone', 'state': 'home',
+            'attributes': {'friendly_name': 'Phone', 'source_type': 'gps', 'battery_level': 84},
+        }
+        FakeHA.states['zone.home'] = {
+            'entity_id': 'zone.home', 'state': '1',
+            'attributes': {'friendly_name': 'Home', 'latitude': 48.85, 'longitude': 2.35, 'radius': 100, 'passive': False},
+        }
+        FakeHA.states['calendar.family'] = {
+            'entity_id': 'calendar.family', 'state': 'on',
+            'attributes': {'friendly_name': 'Family', 'message': 'Dinner', 'start_time': '2026-12-13 19:00:00'},
+        }
+        FakeHA.calendars['calendar.family'] = [
+            {'summary': 'Dinner', 'start': {'dateTime': '2026-12-13T19:00:00Z'}, 'end': {'dateTime': '2026-12-13T20:30:00Z'},
+             'location': 'Home', 'description': 'Family meal'},
+        ]
+
+    def test_max_entities_default_param_env_and_unlimited(self):
+        self.assertEqual(HA.MAX_ENTITIES, 2000)
+        for i in range(15):
+            FakeHA.states['sensor.extra_%d' % i] = {'entity_id': 'sensor.extra_%d' % i, 'state': str(i), 'attributes': {}}
+        self.assertEqual(len(self.ha(max_entities=5).states()), 5)
+        self.assertGreater(len(self.ha(max_entities=0).states()), 15)
+        prev = os.environ.get('OB_HA_MAX_ENTITIES')
+        os.environ['OB_HA_MAX_ENTITIES'] = '4'
+        try:
+            self.assertEqual(len(self.ha().states()), 4)
+        finally:
+            if prev is None:
+                os.environ.pop('OB_HA_MAX_ENTITIES', None)
+            else:
+                os.environ['OB_HA_MAX_ENTITIES'] = prev
+        with self.assertRaises(HA.HABlocked):
+            self.ha(max_entities=-1)
+
+    def test_safe_observation_calendar_and_notify(self):
+        ha = self.ha()
+        # Default states() still excludes private/extended domains
+        default_ids = {s['entity_id'] for s in ha.states()}
+        for eid in ('camera.door', 'person.owner', 'device_tracker.phone', 'zone.home', 'calendar.family'):
+            self.assertNotIn(eid, default_ids)
+        ext_ids = {s['entity_id'] for s in ha.states(include_extended=True)}
+        for eid in ('camera.door', 'person.owner', 'device_tracker.phone', 'zone.home', 'calendar.family'):
+            self.assertIn(eid, ext_ids)
+
+        cam = ha.camera_info('camera.door')
+        self.assertEqual(cam['entity_picture'], '/api/camera_proxy/camera.door?token=abc')
+        self.assertTrue(cam['attributes']['motion_detection'])
+        self.assertEqual(ha.observe('person.owner')['state'], 'home')
+        self.assertEqual(ha.observe('device_tracker.phone')['attributes']['battery_level'], 84)
+        self.assertEqual(ha.observe('zone.home')['attributes']['radius'], 100)
+        self.assertEqual(len(ha.observe_domain('zone')), 1)
+
+        events = ha.calendar_events('calendar.family', '2026-12-13T00:00:00Z', '2026-12-14T00:00:00Z')
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]['summary'], 'Dinner')
+
+        sent = ha.notify('notify.mobile_app_phone', 'Front door locked', title='OpenBridge')
+        self.assertEqual(sent['service'], 'notify.mobile_app_phone')
+        self.assertTrue(sent['sent'])
+        self.assertEqual(FakeHA.calls[-1], ('notify', 'mobile_app_phone', {'message': 'Front door locked', 'title': 'OpenBridge'}))
+
+    def test_fail_closed_security_preserved_on_extended_and_restricted_domains(self):
+        ha = self.ha()
+        for eid, action in (
+            ('lock.front_door', 'unlock'),
+            ('cover.garage', 'open'),
+            ('alarm_control_panel.home', 'disarm'),
+            ('camera.door', 'turn_off'),
+            ('person.owner', 'turn_on'),
+            ('device_tracker.phone', 'turn_off'),
+            ('zone.home', 'turn_off'),
+            ('calendar.family', 'turn_off'),
+        ):
+            with self.subTest(eid=eid, action=action), self.assertRaises(HA.HABlocked):
+                ha.act(eid, action)
+        with self.assertRaises(HA.HABlocked):
+            ha.observe('lock.front_door')
+        with self.assertRaises(HA.HABlocked):
+            ha.camera_info('light.living_room')
+        with self.assertRaises(HA.HABlocked):
+            ha.calendar_events('calendar.family', 'bad-date', '2026-12-14T00:00:00Z')
+        with self.assertRaises(HA.HABlocked):
+            ha.notify('../evil', 'hello')
+        with self.assertRaises(HA.HABlocked):
+            ha.notify('mobile_app_phone', '   ')
+        self.assertEqual(FakeHA.calls, [])
 
 
 if __name__ == '__main__':

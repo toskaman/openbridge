@@ -63,6 +63,7 @@ class FakeBroker:
         self.state = {'power': 'off', 'dimmer': 20, 'switch': 'off', 'watts': 0.0,
                       'zpower': 'off', 'zbright': 0}
         self.received = []
+        self.errors = []
         self.subs = []          # (send_fn, filter)
         self._lock = threading.Lock()
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -77,15 +78,17 @@ class FakeBroker:
         self._stop.set()
         try:
             socket.create_connection(('127.0.0.1', self.port), timeout=2).close()
-        except OSError:
-            pass
+        except OSError as exc:
+            self.errors.append(exc)
         self.sock.close()
 
     def _accept(self):
         while not self._stop.is_set():
             try:
                 conn, _ = self.sock.accept()
-            except OSError:
+            except OSError as exc:
+                if not self._stop.is_set():
+                    self.errors.append(exc)
                 return
             threading.Thread(target=self._handle, args=(conn,), daemon=True).start()
 
@@ -175,8 +178,8 @@ class FakeBroker:
             if M.filter_match(filt, topic):
                 try:
                     send(M.encode_publish(topic, payload))
-                except OSError:
-                    pass
+                except OSError as exc:
+                    self.errors.append(exc)
 
     def _handle(self, conn):
         def send(data):
@@ -213,15 +216,15 @@ class FakeBroker:
                     send(M.PINGRESP)
                 elif ptype == 14:
                     return
-        except (OSError, ValueError):
-            pass
+        except (OSError, ValueError) as exc:
+            self.errors.append(exc)
         finally:
             with self._lock:
                 self.subs = [(s, f) for s, f in self.subs if s != send]
             try:
                 conn.close()
-            except OSError:
-                pass
+            except OSError as exc:
+                self.errors.append(exc)
 
 
 class ClientCase(unittest.TestCase):
@@ -277,6 +280,19 @@ class ClientCase(unittest.TestCase):
             with self.assertRaises(M.MqttBlocked):
                 c.publish('a/+/c', 'x')
             c.close()
+        finally:
+            broker.close()
+
+    def test_fanout_records_dead_subscriber_error(self):
+        broker = FakeBroker()
+        try:
+            def boom(_data):
+                raise OSError('dead subscriber')
+
+            broker.subs.append((boom, 'stat/tasmota_plug/POWER'))
+            broker._fanout('stat/tasmota_plug/POWER', 'on')   # must not raise
+            self.assertTrue(broker.errors)
+            self.assertIsInstance(broker.errors[-1], OSError)
         finally:
             broker.close()
 

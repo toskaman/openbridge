@@ -98,8 +98,8 @@ class _RecordingWorker(stt_local._Worker):
     """Counts spawns and records every child proc so tests can prove no orphans."""
     procs = []
 
-    def __init__(self, snapshot):
-        super().__init__(snapshot)
+    def __init__(self, snapshot, device=None, backend='mms'):
+        super().__init__(snapshot, device=device, backend=backend)
         _RecordingWorker.procs.append(self.proc)
 
 
@@ -326,28 +326,57 @@ class F90FailureCooldown(_WorkerBase):
         self.assertNoOrphans()
 
     def test_low_ram_refusal_never_counts_toward_cooldown(self):
-        with mock.patch.object(stt_local, '_free_ram_mb', return_value=1024):
+        # Pin the mms backend (see boundary test): otherwise auto-resolution
+        # may pick faster-whisper, whose 1 GB bar makes "low RAM" admitted.
+        with mock.patch.dict(os.environ, {'OB_STT_BACKEND': 'mms'}), \
+                mock.patch.object(stt_local, '_free_ram_mb',
+                                  return_value=stt_local.MIN_FREE_RAM_MB - 1):
             for _ in range(stt_local.WORKER_MAX_FAILURES + 2):
-                with self.assertRaisesRegex(stt.STTBlocked, 'free RAM'):
+                with self.assertRaisesRegex(stt.STTBlocked, r'6 GB free RAM'):
                     stt_local.transcribe_pcm(CLIP_A, 'fr')
+            self.assertEqual(stt_local._failures, [])
+            self.assertEqual(_RecordingWorker.procs, [])
+        # No cooldown accrued: an admitted call right after succeeds at once.
+        with mock.patch.dict(os.environ, {'OB_STT_BACKEND': 'mms'}), \
+                mock.patch.object(stt_local, '_worker_target', _f90_echo):
+            self.assertEqual(stt_local.transcribe_pcm(CLIP_A, 'fr')['transcript'], 'f90-live')
         self.assertEqual(stt_local._failures, [])
-        self.assertEqual(_RecordingWorker.procs, [])
         self.assertNoOrphans()
 
     def test_admission_boundary_exact_and_unknown(self):
-        with mock.patch.object(stt_local, '_worker_target', _f90_echo):
-            with mock.patch.object(stt_local, '_free_ram_mb',
-                                   return_value=stt_local.MIN_FREE_RAM_MB - 1):
+        # Determinism: the 6 GB bar is the mms backend's MIN_FREE_RAM_MB. Auto
+        # resolution depends on a locally installed faster-whisper + cache, so
+        # pin OB_STT_BACKEND=mms; RAM itself is simulated at the real read seam
+        # (stt_local._free_ram_mb), never via the host's actual free RAM.
+        minimum = stt_local.MIN_FREE_RAM_MB
+        with mock.patch.dict(os.environ, {'OB_STT_BACKEND': 'mms'}), \
+                mock.patch.object(stt_local, '_worker_target', _f90_echo):
+            # Just below the bar: refused before any spawn, not a failure.
+            with mock.patch.object(stt_local, '_free_ram_mb', return_value=minimum - 1):
                 with self.assertRaisesRegex(stt.STTBlocked, r'6 GB free RAM'):
                     stt_local.transcribe_pcm(CLIP_A, 'fr')
             self.assertEqual(_RecordingWorker.procs, [])
-            with mock.patch.object(stt_local, '_free_ram_mb',
-                                   return_value=stt_local.MIN_FREE_RAM_MB):
+            self.assertEqual(stt_local._failures, [])
+            # Exactly at the bar: admitted (admission refuses only free < required).
+            with mock.patch.object(stt_local, '_free_ram_mb', return_value=minimum):
                 self.assertEqual(stt_local.transcribe_pcm(CLIP_A, 'fr')['transcript'], 'f90-live')
+            self.assertEqual(len(_RecordingWorker.procs), 1)
             stt_local.shutdown()
-            with mock.patch.object(stt_local, '_free_ram_mb', return_value=None):
-                # Undeterminable RAM: admission proceeds rather than bricking voice.
+            # Just above the bar: admitted.
+            with mock.patch.object(stt_local, '_free_ram_mb', return_value=minimum + 1):
                 self.assertEqual(stt_local.transcribe_pcm(CLIP_A, 'fr')['transcript'], 'f90-live')
+            self.assertEqual(len(_RecordingWorker.procs), 2)
+            stt_local.shutdown()
+            # Known zero: refused like any below-bar value, still no spawn/failure.
+            with mock.patch.object(stt_local, '_free_ram_mb', return_value=0):
+                with self.assertRaisesRegex(stt.STTBlocked, r'6 GB free RAM'):
+                    stt_local.transcribe_pcm(CLIP_A, 'fr')
+            self.assertEqual(len(_RecordingWorker.procs), 2)
+            self.assertEqual(stt_local._failures, [])
+            # Unknown (None): admission proceeds rather than bricking voice.
+            with mock.patch.object(stt_local, '_free_ram_mb', return_value=None):
+                self.assertEqual(stt_local.transcribe_pcm(CLIP_A, 'fr')['transcript'], 'f90-live')
+            self.assertEqual(len(_RecordingWorker.procs), 3)
         self.assertNoOrphans()
 
 

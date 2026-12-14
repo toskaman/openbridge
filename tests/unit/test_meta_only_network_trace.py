@@ -2,6 +2,7 @@
 static scan. Every outgoing TCP connection attempted by each model path is recorded at the socket layer (and then
 refused, so no real traffic leaves CI). Built-in model paths may only reach the pinned local Meta servers on this PC:
 no paid / hosted model is built in. A provider the owner connects by hand reaches exactly the host it declared."""
+import os
 import socket
 import unittest
 from unittest import mock
@@ -42,6 +43,15 @@ class _NoVault:
 
 
 class MetaOnlyNetworkTrace(unittest.TestCase):
+    def setUp(self):
+        self._env = mock.patch.dict(os.environ, {}, clear=False)
+        self._env.start()
+        for key in ('OLLAMA_HOST', 'OB_OLLAMA_ENDPOINT', 'OB_OLLAMA_PORT', 'OB_SMART_MODEL', 'OB_GLIMMER_MODEL'):
+            os.environ.pop(key, None)
+
+    def tearDown(self):
+        self._env.stop()
+
     def assert_only_meta(self, seen):
         self.assertTrue(seen, 'the model path made no connection attempt; trace proves nothing')
         bad = [d for d in seen if d not in ALLOWED]
