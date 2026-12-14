@@ -58,9 +58,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-14 21:07` **pyee moves to 16.1.0 with playwright 1.66.0:** pyee 16 cannot install next to playwright 1.63, so the dev pins move together. The browser jobs install the pair again.
 - `2026-12-13 22:45` **Forge HTTP test timeout widened:** local test client budget 3s to 15s for loaded CI runners, and a companion test fake relay that ignores background polls. [Test](tests/forge/test_http.py)
 - `2026-12-13 22:25` **Security weekly, second pass:** pip-audit runs the pinned CLI on a frozen environment without this project, lychee excludes the Freebox documentation hosts, and pip freeze --exclude drops this project in every line form. [Workflow](.github/workflows/security-weekly.yml)
-- `2026-12-13 21:36` **Security weekly gates fixed:** pip-audit audits a frozen environment without this unpublished project, lychee ignores loopback examples and archived snapshots, gitleaks ignores eight fake test-fixture keys, and three stale Verify tests match current behavior again, with a wider state-store lock budget. [Workflow](.github/workflows/security-weekly.yml)
 
 <!-- whatsnew:end -->
 
