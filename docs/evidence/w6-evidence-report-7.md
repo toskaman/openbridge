@@ -35,8 +35,8 @@ python -m pip wheel . -w dist --no-deps --no-build-isolation   # exit 0, openbri
 python scripts/verify/clean_install_check.py --venv %TEMP%\ob-clean-venv7   # exit 0, 8/8 PASS port auto 9794 (après retrait egg-info/build du build wheel)
 python -m dev.device_registry --check   # exit 0, registry OK (59 rows), matrix in sync
 python -m dev.check_whats_new --fix   # trimmed README.md / README.fr.md (voir section gates)
-python "C:\Users\TheBox\.config\muse\skills\exhaustive-testing-debugging\scripts\audit_test_diff.py" --diff-file %TEMP%\wave7.diff   # PASS (high=0 medium=0 low=2)
-python "C:\Users\TheBox\.config\muse\skills\exhaustive-testing-debugging\scripts\check_evidence_gate.py" docs/evidence/w6-evidence-report-7.md   # voir verdict en fin de rapport
+python "<user-config-dir>/skills/exhaustive-testing-debugging/scripts/audit_test_diff.py" --diff-file %TEMP%\wave7.diff   # PASS (high=0 medium=0 low=2)
+python "<user-config-dir>/skills/exhaustive-testing-debugging/scripts/check_evidence_gate.py" docs/evidence/w6-evidence-report-7.md   # voir verdict en fin de rapport
 Get-FileHash backups\openbridge-20261214-174627.zip -Algorithm SHA256   # 7A9A2F25...D5318, identique à la vague 6
 ```
 
