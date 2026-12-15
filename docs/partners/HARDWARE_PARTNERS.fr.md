@@ -136,9 +136,19 @@ Détails et engagements : [page partenaire RetroGear](RETROGEAR.fr.md).
 
 Détails et engagements : [page partenaire ThermoCeram](THERMOCERAM.fr.md).
 
+## ELMICRO Computer
+
+<p align="center">
+  <a href="https://elmicro.com/"><img src="../assets/readme/partner-elmicro.svg" width="100%" alt="Partenaire matériel officiel : ELMICRO Computer, kit adaptateur USB vers CAN LAWICEL CANUSB avec câble OBD-II pour la télémétrie automobile Listen-Only sur le banc de test OpenBridge"></a>
+</p>
+
+**[ELMICRO Computer](https://elmicro.com/)** (Leipzig, Allemagne) est un fabricant et distributeur de matériel électronique qui soutient OpenBridge via son fonds de soutien aux projets open source avec un kit adaptateur USB vers CAN **[LAWICEL CANUSB](https://www.canusb.com/)** et son câble OBD-II (expédition DHL en attente). Sur le banc de test, il servira à la télémétrie OBD-II en mode Listen-Only sous Linux `slcan` / SocketCAN et via port COM VCP sous Windows. Le matériel est en attente de livraison ; aucun résultat de test n’est revendiqué avant son arrivée.
+
+Détails et engagements : [page partenaire ELMICRO Computer](ELMICRO.fr.md).
+
 ## Devenez le prochain partenaire
 
-**ENGO, Heltec, Elecrow, AirGradient, ChinaPC, SSK, Sawatell, Kalea Informatique, RetroGear et ThermoCeram ont fait le premier pas. Vos appareils pourraient être les suivants.**
+**ENGO, Heltec, Elecrow, AirGradient, ChinaPC, SSK, Sawatell, Kalea Informatique, RetroGear, ThermoCeram et ELMICRO Computer ont fait le premier pas. Vos appareils pourraient être les suivants.**
 
 <p align="center">
   <a href="README.fr.md"><img src="../assets/readme/partner-value.svg" width="100%" alt="Devenir partenaire d’OpenBridge : nouvelles fonctionnalités, interopérabilité, tests et benchmarks, compatibilité élargie. Étude de cas ENGO : 38 fonctionnalités HUD, 82 tests, un émulateur professionnel et 19 documents techniques, puis vérifiés sur la paire réelle."></a>
@@ -184,6 +194,8 @@ Si vous fabriquez ou vendez des appareils connectés (domotique, aspirateurs rob
 **[RetroGear](https://retrogear.gg/?ref=openbridge-github)** a rejoint le projet comme **partenaire matériel** : spécialiste basé aux Pays-Bas du rétrogaming et des [consoles portables d’émulation](https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-github) (Anbernic, Miyoo, TrimUI et Game Boy modifiées), RetroGear s’inscrit dans une démarche de tech circulaire et nous envoie des **consoles portables Anbernic retournées** pour le banc de test OpenBridge. Le matériel est en route, aucun résultat annoncé avant l’arrivée du matériel ([page partenaire](RETROGEAR.fr.md)).
 
 **[ThermoCeram](https://thermoceram.fr/)** a rejoint le projet comme **partenaire matériel** : marque française de **radiateurs électriques connectés à inertie sèche**, ThermoCeram rejoint OpenBridge via un prêt permanent d’évaluation R&D longue durée (expédition prévue le 16 décembre 2026) pour tester la régulation thermique locale en LAN/MQTT/Matter sans dépendance au cloud. Le matériel est en attente de livraison, aucun résultat annoncé avant son arrivée ([page partenaire](THERMOCERAM.fr.md)).
+
+**[ELMICRO Computer](https://elmicro.com/)** (Leipzig, Allemagne) a rejoint le projet comme **partenaire matériel** : fabricant et distributeur de matériel électronique, ELMICRO Computer soutient OpenBridge via son fonds de soutien aux projets open source avec un kit adaptateur USB vers CAN **[LAWICEL CANUSB](https://www.canusb.com/)** et son câble OBD-II (expédition DHL en attente) pour la télémétrie OBD-II en mode Listen-Only sous Linux `slcan` / SocketCAN et via port COM VCP sous Windows. Le matériel est en attente de livraison, aucun résultat de test n’est revendiqué avant son arrivée ([page partenaire ELMICRO Computer](ELMICRO.fr.md)).
 
 **ENGO** (Grenoble) a rejoint le projet comme **partenaire matériel** : ses lunettes à affichage tête haute, basées sur la plateforme ActiveLook de Microoled, affichent désormais l’état de vos appareils et les réponses de l’Oracle directement dans votre champ de vision (testé sur une vraie paire ENGO 3, via le Bluetooth du téléphone).
 
