@@ -43,6 +43,7 @@ For a hardware maker, that means your product stops being an island.
 - **[Sawatell](SAWATELL.md)** ([sawatell.shop](https://sawatell.shop/)): Shelly H&T Gen3 (Wi-Fi temperature and humidity), SONOFF SNZB-02LD (Zigbee waterproof temperature probe) and SNZB-06P (Zigbee presence sensor) for the test bench
 - **[Kalea Informatique](KALEA.md)** ([kalea-informatique.com](https://www.kalea-informatique.com/)): 7-port USB hub with an on/off button per port, to power and restart the test bench's USB devices one by one
 - **[RetroGear](RETROGEAR.md)** ([retrogear.gg](https://retrogear.gg/?ref=openbridge-github)): Netherlands-based Circular Tech specialist in retro gaming and [emulation handhelds](https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-github), providing returned Anbernic handhelds for the test bench (hardware on its way; no test results claimed before arrival).
+- **[ThermoCeram](THERMOCERAM.md)** ([thermoceram.fr](https://thermoceram.fr/)): connected dry-inertia electric radiator for local thermal regulation tests over LAN/MQTT/Matter (R&D long-term loan shipping Dec 16, 2026; pending arrival, no test results claimed before arrival).
 
 What each partner was promised is tracked in [partners.json](partners.json) and checked in CI ([commitments](COMMITMENTS.md)).
 
