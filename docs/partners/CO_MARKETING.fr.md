@@ -20,4 +20,44 @@ Chaque élément est relu par les deux parties avant publication. Les logos et m
 les limites autorisées par chaque propriétaire. Avec une formule partenaire, une animation, une étude de cas et le
 référencement sont inclus ; les vidéos et les salons sont convenus au cas par cas (voir [Formules](PLANS.fr.md)).
 
-> **Checklists vidéo des partenaires actifs :** Avant de mettre en ligne ou publier de nouvelles vidéos de démo sur YouTube, vérifiez les pages des partenaires actifs pour les liens de suivi, logos et jalons matériels requis. En particulier, dès réception des consoles Anbernic retournées, suivez la checklist **RetroGear** dans [RETROGEAR.fr.md](RETROGEAR.fr.md) (liens de suivi `?ref=openbridge-youtube`, logo RetroGear dans la liste des partenaires du film, vidéo de démo mise à jour sur vrai matériel et clips finaux partagés avec `Jorne`).
+> **Checklists vidéo des partenaires actifs :** Avant de mettre en ligne ou publier de nouvelles vidéos de démo sur YouTube, vérifiez les pages des partenaires actifs pour les liens de suivi, logos et jalons matériels requis. En particulier, dès réception des consoles Anbernic retournées, suivez la checklist **RetroGear** dans [RETROGEAR.fr.md](RETROGEAR.fr.md) (liens de suivi `?ref=openbridge-youtube`, logo RetroGear dans la liste des partenaires du film, vidéo de démo mise à jour sur vrai matériel et clips finaux partagés avec `Jorne`). Dès réception du radiateur connecté, suivez également la checklist **ThermoCeram** dans [THERMOCERAM.fr.md](THERMOCERAM.fr.md) (ligne ThermoCeram dans la description YouTube, logo dans la liste des partenaires, séquences réelles de régulation thermique sur matériel réel et clips partagés avec Pierre Leblanc / ThermoCeram).
+
+## Modèle de description YouTube & checklist de mise à jour vidéo
+
+### Fichiers à mettre à jour lors de la publication d'une nouvelle vidéo de démo
+
+À chaque mise en ligne d'une nouvelle vidéo de démo OpenBridge sur YouTube, mettez à jour l'URL de la vidéo dans l'ensemble des emplacements suivants :
+
+- [ ] `README.md`
+- [ ] `README.fr.md`
+- [ ] `site/index.html`
+- [ ] `site/brief.html`
+- [ ] `docs/START_HERE.md`
+- [ ] `docs/START_HERE.fr.md`
+- [ ] `dev.js` et `dev.html` sur `lepcpro.fr`
+
+### Modèle prêt à coller de description YouTube
+
+Copiez et mettez à jour le bloc ci-dessous avant de publier une nouvelle vidéo de démo (ne retirez les mentions « en attente de réception » / « expédition en cours » qu'après arrivée et tournage sur le matériel réel ; la version anglaise prête à coller se trouve dans [CO_MARKETING.md](CO_MARKETING.md)) :
+
+> OpenBridge est un pont multi-appareils open source et local-first reliant lunettes connectées HUD, capteurs, écrans, mini PC, consoles portables et actionneurs locaux sans dépendance à un cloud fermé.
+>
+> Liens :
+> • Dépôt GitHub : https://github.com/toskaman/openbridge
+> • Site du projet & documentation : https://toskaman.github.io/openbridge/
+> • Portail développeur : https://lepcpro.fr/dev.html
+>
+> Licence : GNU AGPL-3.0
+>
+> Partenaires matériels officiels (11) :
+> • ENGO, Lunettes connectées HUD ActiveLook
+> • ActiveLook by Microoled, Plateforme optique HUD micro-OLED ouverte & protocole d'affichage BLE
+> • Heltec Automation, Matériel ESP32, LoRa & Meshtastic
+> • Elecrow, Écrans HMI ESP32 CrowPanel & matériel maker
+> • AirGradient, Moniteurs de qualité de l'air open source
+> • ChinaPC, Mini PC SZBOX pour banc de test (en transit)
+> • SSK Technology, Stockage externe & connectique matérielle
+> • Sawatell, Partenaire matériel connecté
+> • Kalea Informatique, Partenaire matériel PC & interfaces
+> • RetroGear, Spécialiste Circular Tech des consoles rétro & d'émulation (consoles Anbernic retournées en attente de réception) : https://retrogear.gg/?ref=openbridge-youtube
+> • ThermoCeram, Radiateur électrique connecté à inertie sèche (prêt R&D longue durée, expédition en cours) : https://thermoceram.fr/

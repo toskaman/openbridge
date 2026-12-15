@@ -18,4 +18,44 @@ Each piece is reviewed by both sides before it is published. Logos and trademark
 On a partner plan, one animation, one case study and the listing are included; videos and shows as agreed
 (see [Plans](PLANS.md)).
 
-> **Active partner video checklists:** Before uploading or publishing new demo films on YouTube, check active partner pages for required tracking links, logos, and hardware milestones. In particular, once the returned Anbernic units arrive, follow the **RetroGear** checklist in [RETROGEAR.md](RETROGEAR.md) (`?ref=openbridge-youtube` tracking links, RetroGear logo in the film partner lineup, updated real-hardware demo film, and final clips shared with `Jorne`).
+> **Active partner video checklists:** Before uploading or publishing new demo films on YouTube, check active partner pages for required tracking links, logos, and hardware milestones. In particular, once the returned Anbernic units arrive, follow the **RetroGear** checklist in [RETROGEAR.md](RETROGEAR.md) (`?ref=openbridge-youtube` tracking links, RetroGear logo in the film partner lineup, updated real-hardware demo film, and final clips shared with `Jorne`). Once the connected radiator arrives, also follow the **ThermoCeram** checklist in [THERMOCERAM.md](THERMOCERAM.md) (ThermoCeram line in the YouTube description, logo in the partner lineup, real thermal-control hardware footage, and clips shared with Pierre Leblanc / ThermoCeram).
+
+## Master YouTube Description & Video Update Checklist
+
+### Files to update when publishing a new demo film
+
+Whenever a new OpenBridge demo video is uploaded to YouTube, update the demo video URL in all of the following places:
+
+- [ ] `README.md`
+- [ ] `README.fr.md`
+- [ ] `site/index.html`
+- [ ] `site/brief.html`
+- [ ] `docs/START_HERE.md`
+- [ ] `docs/START_HERE.fr.md`
+- [ ] `dev.js` and `dev.html` on `lepcpro.fr`
+
+### Ready-to-paste Master YouTube Description
+
+Copy and update the block below before publishing any new demo film (replace any "pending arrival" / "shipping in progress" notes only once real hardware arrives and is filmed):
+
+> OpenBridge is a local-first, open-source multi-device bridge connecting smart eyewear, sensors, displays, mini PCs, handhelds, and local actuators without closed cloud lock-in.
+>
+> Links:
+> • GitHub repository: https://github.com/toskaman/openbridge
+> • Project site & documentation: https://toskaman.github.io/openbridge/
+> • Developer portal: https://lepcpro.fr/dev.html
+>
+> License: GNU AGPL-3.0
+>
+> Official Hardware Partners (11):
+> • ENGO, ActiveLook smart HUD eyewear
+> • ActiveLook by Microoled, Open micro-OLED HUD eyewear platform & BLE display protocol
+> • Heltec Automation, ESP32, LoRa & Meshtastic hardware
+> • Elecrow, CrowPanel ESP32 HMI displays & maker hardware
+> • AirGradient, Open-source air quality monitors
+> • ChinaPC, SZBOX mini PC test-bench hardware (in transit)
+> • SSK Technology, External storage & connectivity hardware
+> • Sawatell, Connected hardware partner
+> • Kalea Informatique, PC & interface hardware partner
+> • RetroGear, Circular Tech retro gaming & emulation handhelds (returned Anbernic units pending arrival): https://retrogear.gg/?ref=openbridge-youtube
+> • ThermoCeram, Connected dry-inertia electric radiator (R&D long-term loan, shipping in progress): https://thermoceram.fr/

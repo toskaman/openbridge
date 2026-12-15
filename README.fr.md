@@ -58,9 +58,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-15 17:52` **Modèle de description YouTube & checklists de mise à jour vidéo ajoutés :** [CO_MARKETING.fr.md](docs/partners/CO_MARKETING.fr.md) regroupe désormais le modèle prêt à coller de description YouTube couvrant les 11 partenaires matériels officiels et la checklist de mise à jour des liens vidéo GitHub / `lepcpro.fr`, tandis que [THERMOCERAM.fr.md](docs/partners/THERMOCERAM.fr.md) détaille la checklist YouTube & vidéo de démo à réception du radiateur.
 - `2026-12-15 17:05` **Nouveau partenaire matériel : [ThermoCeram](https://thermoceram.fr/) :** ThermoCeram met à disposition un radiateur électrique connecté à inertie sèche en prêt R&D longue durée pour les futurs essais sur matériel. L'appareil est en cours d'expédition et en attente d'arrivée, aucun résultat de test n'est donc publié avant réception. Les détails figurent dans [THERMOCERAM.fr.md](docs/partners/THERMOCERAM.fr.md).
 - `2026-12-15 15:00` **Checklist YouTube & vidéo de démo RetroGear ajoutée :** [RETROGEAR.fr.md](docs/partners/RETROGEAR.fr.md) et [CO_MARKETING.fr.md](docs/partners/CO_MARKETING.fr.md) documentent désormais la checklist de mise en ligne à réception des Anbernic retournées (liens `?ref=openbridge-youtube` et extrait de description, logo RetroGear et vidéo de démo mise à jour sur vrai matériel, et partage des clips 2D/3D finaux avec Jorne).
-- `2026-12-15 14:15` **RetroGear rejoint le projet comme partenaire matériel :** [RetroGear](https://retrogear.gg/?ref=openbridge-github) fournit des consoles portables Anbernic retournées pour les futurs essais sur matériel. Les unités sont encore en attente de réception, aucun résultat sur matériel réel n'est donc disponible pour le moment. Les détails figurent dans [RETROGEAR.fr.md](docs/partners/RETROGEAR.fr.md).
 
 <!-- whatsnew:end -->
 
