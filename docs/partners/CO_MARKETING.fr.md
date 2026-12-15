@@ -19,3 +19,5 @@ comme telle à l’écran.
 Chaque élément est relu par les deux parties avant publication. Les logos et marques sont utilisés uniquement dans
 les limites autorisées par chaque propriétaire. Avec une formule partenaire, une animation, une étude de cas et le
 référencement sont inclus ; les vidéos et les salons sont convenus au cas par cas (voir [Formules](PLANS.fr.md)).
+
+> **Checklists vidéo des partenaires actifs :** Avant de mettre en ligne ou publier de nouvelles vidéos de démo sur YouTube, vérifiez les pages des partenaires actifs pour les liens de suivi, logos et jalons matériels requis. En particulier, dès réception des consoles Anbernic retournées, suivez la checklist **RetroGear** dans [RETROGEAR.fr.md](RETROGEAR.fr.md) (liens de suivi `?ref=openbridge-youtube`, logo RetroGear dans la liste des partenaires du film, vidéo de démo mise à jour sur vrai matériel et clips finaux partagés avec `Jorne`).

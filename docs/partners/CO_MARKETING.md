@@ -17,3 +17,5 @@ A demo that runs on an emulator, or a feature that is not shipped yet, is labell
 Each piece is reviewed by both sides before it is published. Logos and trademarks are used only as each owner allows.
 On a partner plan, one animation, one case study and the listing are included; videos and shows as agreed
 (see [Plans](PLANS.md)).
+
+> **Active partner video checklists:** Before uploading or publishing new demo films on YouTube, check active partner pages for required tracking links, logos, and hardware milestones. In particular, once the returned Anbernic units arrive, follow the **RetroGear** checklist in [RETROGEAR.md](RETROGEAR.md) (`?ref=openbridge-youtube` tracking links, RetroGear logo in the film partner lineup, updated real-hardware demo film, and final clips shared with `Jorne`).

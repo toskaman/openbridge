@@ -39,3 +39,17 @@ Les consoles portables Anbernic retournées sont en cours d’acheminement vers 
 
 - Créditer RetroGear comme partenaire matériel, avec des liens vers [retrogear.gg](https://retrogear.gg/?ref=openbridge-github) et la [collection de consoles d’émulation RetroGear](https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-github), dans le README, le rapport de compatibilité matérielle, la page partenaire et le site du projet (vérifié en CI, voir [COMMITMENTS.fr.md](COMMITMENTS.fr.md)).
 - Ne jamais publier ni revendiquer de résultats de test qui n’ont pas été mesurés sur le vrai matériel après réception sur le banc de test.
+
+## Checklist YouTube & vidéo de démo (à réception des Anbernic)
+
+Utiliser cette checklist avant de mettre en ligne ou publier la nouvelle vidéo de démo OpenBridge dès réception des consoles portables Anbernic retournées sur le banc de test français :
+
+- [ ] **Lien de suivi dans la description vidéo :** inclure `https://retrogear.gg/?ref=openbridge-youtube` (et en option `https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-youtube`) dans la description YouTube des vidéos de démo OpenBridge.
+- [ ] **Retourner / finaliser la vidéo de démo :** l'aperçu Streamable actuel (`https://streamable.com/59m1cm`) est en attente du matériel Anbernic physique. Une fois les unités Anbernic retournées reçues et intégrées sur le banc, ajouter le logo **RetroGear** à la liste des partenaires du film puis tourner et publier la vidéo de démo OpenBridge mise à jour montrant le vrai matériel portable en action.
+- [ ] **Clips 2D/3D et partage média :** envoyer les liens finaux des vidéos et clips 2D/3D à RetroGear (`Jorne`) afin qu'ils puissent les réutiliser sur leur site web et leurs réseaux sociaux.
+
+**Extrait prêt à coller pour la description YouTube :**
+
+> Partenaire matériel : RetroGear (spécialiste européen des consoles portables rétro et Circular Tech)
+> Boutique : https://retrogear.gg/?ref=openbridge-youtube
+> Collection de consoles d'émulation : https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-youtube
