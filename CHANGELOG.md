@@ -6,6 +6,7 @@ The newest changes first. Planned work is in the [roadmap](docs/ROADMAP.md).
 
 ## Unreleased
 
+- `2026-12-15 14:15` **New hardware partner: [RetroGear](https://retrogear.gg/?ref=openbridge-github):** Circular Tech specialist in retro gaming and emulation handhelds joins the hardware partner program, sending returned Anbernic handheld units for the OpenBridge test bench (hardware pending arrival; no real-hardware test results yet). Added to the project website and compatibility partner credit. [Partner](docs/partners/RETROGEAR.md)
 - `2026-12-14 22:06` **Bench branch CI consistency:** test_home_assistant, test_mqtt_z2m_sensors, test_ai_device_matrix, test_partner_kit and test_local_meta return to their merged versions because their edits targeted uncommitted work in progress (Home Assistant and MQTT adapters, own_model, glimmer, the untracked sdk package); those edits will land with their sources. docs/evidence/w6-evidence-report-7.md no longer carries a local absolute path (test_no_local_leaks).
 - `2026-12-14 21:07` **pyee 16.1.0 lands with playwright 1.66.0:** pyee 16 refuses to resolve next to playwright 1.63 (pip ResolutionImpossible in the browser jobs), so the dev pins move together and the browser install resolves again.
 - `2026-12-14 20:59` **Dependency pins land together:** playwright 1.63.0 to 1.66.0, pypdf 6.21.4 to 7.3.1, and the setup-python, docker login and scorecard actions to their current versions. Playwright 1.66 also accepts the pyee 16 pin that 1.63 refused.

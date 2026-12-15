@@ -131,6 +131,7 @@
     'home.pa.ssk': 'Station d’accueil cloner double baie SSK DK204 NVMe/SATA : stockage du banc ; validation Pro Windows UASP (53,1k IOPS, 45,25 Gio SHA-256), audit Linux VPD/BOS/TRIM et thermie mesurés les 6–7 déc. 2026 (clonage hors ligne à venir)',
     'home.pa.sawatell': 'Sawatell : Shelly H&T Gen3 vérifié en Bluetooth LE et en HTTP Wi-Fi (20,8 °C, 52,5 % HR) ; cadence de 5 minutes sur USB et capteurs Zigbee SONOFF ensuite sur le banc',
     'home.pa.kalea': 'Kalea Informatique : un hub USB 7 ports avec un interrupteur par port, pour alimenter et redémarrer un par un les appareils USB du banc de test, matériel en route',
+    'home.pa.retrogear': 'RetroGear : spécialiste Circular Tech des consoles rétro et d\'émulation (consoles Anbernic retournées en route vers le banc de test, matériel en attente d\'arrivée)',
     'compat.partners': 'Partenaires matériels :',
     'home.g1.h': 'De nouvelles fonctionnalités, sans nouveau firmware', 'home.g1.p': 'Commandes, alertes, voix et parcours multi-appareils, construits sur ce que votre appareil expose déjà.',
     'home.g2.h': 'Interopérabilité avec le cœur supporté', 'home.g2.p': 'Votre appareil peut fonctionner avec les familles vérifiées aujourd’hui : TV Android, Wear OS, téléphones Android, PC Windows, l’aspirateur Tuya testé, Freebox et lunettes ENGO.',

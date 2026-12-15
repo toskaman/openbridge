@@ -334,6 +334,43 @@
      "status": "delivered"
     }
    ]
+  },
+  {
+   "id": "retrogear",
+   "name": "RetroGear",
+   "url": "https://retrogear.gg/?ref=openbridge-github",
+   "products": [
+    {
+     "name": "Returned Anbernic emulation handheld devices (unchecked customer returns, pending arrival)",
+     "url": "https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-github"
+    }
+   ],
+   "page": "docs/partners/RETROGEAR.md",
+   "test_bench_status": "pending hardware arrival on the French OpenBridge test bench (unchecked customer returns); no real-hardware test results claimed before arrival",
+   "credit_required_in": [
+    "README.md",
+    "docs/partners/RETROGEAR.md",
+    "docs/partners/RETROGEAR.fr.md"
+   ],
+   "product_link_required_in": [
+    "README.md",
+    "docs/partners/RETROGEAR.md",
+    "docs/partners/RETROGEAR.fr.md"
+   ],
+   "deliverables": [
+    {
+     "id": "retrogear-partner-assets-and-pages",
+     "what": "RetroGear partner page (EN/FR), README partner banner, and monochrome vector logos (white/black)",
+     "file": "docs/partners/RETROGEAR.md",
+     "status": "delivered"
+    },
+    {
+     "id": "retrogear-anbernic-bench-evaluation",
+     "what": "Anbernic returned handhelds evaluation (OS configurations, Linux/Android/HID/BLE/Wi-Fi interoperability, cross-device controls, integration guides, MIT/Apache-2.0 connectors, public CI telemetry, optional 2D/3D product demo video)",
+     "file": "docs/partners/RETROGEAR.md",
+     "status": "planned: pending hardware arrival on the French test bench (no results claimed before arrival)"
+    }
+   ]
   }
  ]
 }

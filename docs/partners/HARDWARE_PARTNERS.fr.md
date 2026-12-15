@@ -116,9 +116,19 @@ Détails, guide et engagements : [page partenaire Sawatell](SAWATELL.fr.md) · [
 
 Détails et engagements : [page partenaire Kalea Informatique](KALEA.fr.md).
 
+## RetroGear
+
+<p align="center">
+  <a href="https://retrogear.gg/?ref=openbridge-github"><img src="../assets/readme/partner-retrogear.svg" width="100%" alt="Partenaire matériel officiel : RetroGear, consoles portables d’émulation Anbernic retournées pour le banc de test OpenBridge"></a>
+</p>
+
+**[RetroGear](https://retrogear.gg/?ref=openbridge-github)** est un spécialiste basé aux Pays-Bas du rétrogaming et des [consoles portables d’émulation](https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-github) (Anbernic, Miyoo, TrimUI et Game Boy modifiées). Dans une démarche de tech circulaire qui prolonge la vie du matériel, RetroGear envoie à OpenBridge des **consoles portables Anbernic retournées** à conserver sur le banc de test pour les essais d’interopérabilité Linux et Android, de contrôleurs et d’affichage. Le matériel est en route ; aucun résultat n’est revendiqué avant son arrivée.
+
+Détails et engagements : [page partenaire RetroGear](RETROGEAR.fr.md).
+
 ## Devenez le prochain partenaire
 
-**ENGO, Heltec, Elecrow, AirGradient, ChinaPC, SSK, Sawatell et Kalea Informatique ont fait le premier pas. Vos appareils pourraient être les suivants.**
+**ENGO, Heltec, Elecrow, AirGradient, ChinaPC, SSK, Sawatell, Kalea Informatique et RetroGear ont fait le premier pas. Vos appareils pourraient être les suivants.**
 
 <p align="center">
   <a href="README.fr.md"><img src="../assets/readme/partner-value.svg" width="100%" alt="Devenir partenaire d’OpenBridge : nouvelles fonctionnalités, interopérabilité, tests et benchmarks, compatibilité élargie. Étude de cas ENGO : 38 fonctionnalités HUD, 82 tests, un émulateur professionnel et 19 documents techniques, puis vérifiés sur la paire réelle."></a>
@@ -160,6 +170,8 @@ Si vous fabriquez ou vendez des appareils connectés (domotique, aspirateurs rob
 **[Sawatell](https://sawatell.shop/)** (Poitiers) a rejoint le projet comme **partenaire matériel** : Sawatell, spécialiste de la domotique, de la sécurité connectée et de l’IoT, nous envoie un **Shelly H&T Gen3** (température et humidité en Wi-Fi, écran e-paper), un **SONOFF SNZB-02LD** (sonde de température Zigbee étanche avec écran LCD) et un **SONOFF SNZB-06P** (capteur de présence humaine Zigbee, radar 5,8 GHz) pour le banc de test. Aucun résultat annoncé avant l’arrivée du matériel ([page partenaire](SAWATELL.fr.md)).
 
 **[Kalea Informatique](https://www.kalea-informatique.com/)** a rejoint le projet comme **partenaire matériel** : marque française de composants informatiques, de connectivité et d’interfaces électroniques depuis 2006, Kalea Informatique nous envoie un **hub USB 7 ports avec un interrupteur par port**, qui restera sur le banc de test : chaque appareil USB du banc (cartes ESP32, clé Zigbee, téléphones Android en ADB) reste branché et peut être éteint et redémarré seul. Aucun résultat annoncé avant l’arrivée du matériel.
+
+**[RetroGear](https://retrogear.gg/?ref=openbridge-github)** a rejoint le projet comme **partenaire matériel** : spécialiste basé aux Pays-Bas du rétrogaming et des [consoles portables d’émulation](https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-github) (Anbernic, Miyoo, TrimUI et Game Boy modifiées), RetroGear s’inscrit dans une démarche de tech circulaire et nous envoie des **consoles portables Anbernic retournées** pour le banc de test OpenBridge. Le matériel est en route, aucun résultat annoncé avant l’arrivée du matériel ([page partenaire](RETROGEAR.fr.md)).
 
 **ENGO** (Grenoble) a rejoint le projet comme **partenaire matériel** : ses lunettes à affichage tête haute, basées sur la plateforme ActiveLook de Microoled, affichent désormais l’état de vos appareils et les réponses de l’Oracle directement dans votre champ de vision (testé sur une vraie paire ENGO 3, via le Bluetooth du téléphone).
 
