@@ -58,9 +58,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-15 14:15` **RetroGear joins as a hardware partner:** [RetroGear](https://retrogear.gg/?ref=openbridge-github) is supplying returned Anbernic handheld units for future device testing. The units are still pending arrival, so no real-hardware results are published yet. Details are in [RETROGEAR.md](docs/partners/RETROGEAR.md).
 - `2026-12-14 22:06` **Bench branch made self-consistent for CI:** five test files that depended on uncommitted work in progress go back to their merged versions, so the branch tests only the code it carries. One evidence report loses a local absolute path. The bench code, its dedicated suites and the field documents are unchanged.
 - `2026-12-14 21:07` **pyee moves to 16.1.0 with playwright 1.66.0:** pyee 16 cannot install next to playwright 1.63, so the dev pins move together. The browser jobs install the pair again.
-- `2026-12-14 20:59` **Dependency pins land together:** playwright moves from 1.63.0 to 1.66.0, pypdf from 6.21.4 to 7.3.1, and the setup-python, docker login and scorecard actions move to their current versions. The playwright move also unlocks the pyee 16 pin, which playwright 1.63 refused to install next to.
 
 <!-- whatsnew:end -->
 
@@ -86,7 +86,12 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
     <td width="33%" align="center"><a href="https://www.kalea-informatique.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/kalea-white.png"><img src="docs/assets/partners/kalea.png" width="180" alt="Kalea Informatique"></picture></a></td>
   </tr>
   <tr>
-    <td colspan="3" align="center"><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4.3-inch</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE I-9PSL</a> · <a href="https://szboxking.com">ChinaPC</a> W6 + ZBDongle-E · <a href="https://www.ssk.cn/">SSK</a> DK204 · <a href="https://sawatell.shop/">Sawatell</a> Shelly H&amp;T Gen3 + SONOFF SNZB-02LD + SNZB-06P · <a href="https://www.kalea-informatique.com/">Kalea Informatique</a> 7-port USB hub</sub></td>
+    <td></td>
+    <td width="33%" align="center"><a href="https://retrogear.gg/?ref=openbridge-github"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/retrogear-white.svg"><img src="docs/assets/partners/retrogear-black.svg" width="180" alt="RetroGear"></picture></a></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td colspan="3" align="center"><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4.3-inch</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE I-9PSL</a> · <a href="https://szboxking.com">ChinaPC</a> W6 + ZBDongle-E · <a href="https://www.ssk.cn/">SSK</a> DK204 · <a href="https://sawatell.shop/">Sawatell</a> Shelly H&amp;T Gen3 + SONOFF SNZB-02LD + SNZB-06P · <a href="https://www.kalea-informatique.com/">Kalea Informatique</a> 7-port USB hub · <a href="https://retrogear.gg/?ref=openbridge-github">RetroGear</a> <a href="https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-github">emulation handhelds</a> (<a href="docs/partners/RETROGEAR.md">Anbernic, pending arrival</a>)</sub></td>
   </tr>
 </table>
 <!-- partners:end -->

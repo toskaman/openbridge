@@ -44,6 +44,7 @@ Pour un fabricant de matériel, cela signifie que votre produit cesse d’être 
 - **[SSK Technology](SSK.fr.md)** ([ssk.cn](https://www.ssk.cn/)) : station d’accueil clonatrice double baie NVMe/SATA SSK DK204 pour le stockage du banc de test (modèles, jeux de données, images de test)
 - **[Sawatell](SAWATELL.fr.md)** ([sawatell.shop](https://sawatell.shop/)) : Shelly H&T Gen3 (température et humidité en Wi-Fi), SONOFF SNZB-02LD (sonde de température Zigbee étanche) et SONOFF SNZB-06P (capteur de présence Zigbee) pour le banc de test
 - **[Kalea Informatique](KALEA.fr.md)** ([kalea-informatique.com](https://www.kalea-informatique.com/)) : hub USB 7 ports avec un bouton marche/arrêt par port, pour alimenter et redémarrer un par un les appareils USB du banc de test
+- **[RetroGear](RETROGEAR.fr.md)** ([retrogear.gg](https://retrogear.gg/?ref=openbridge-github)) : spécialiste néerlandais de la Circular Tech dédié au rétrogaming et aux [consoles portables d’émulation](https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-github), fournissant des consoles portables Anbernic issues de retours pour le banc de test (matériel en route ; aucun résultat de test revendiqué avant réception).
 
 Ce qui a été promis à chaque partenaire est suivi dans [partners.json](partners.json) et vérifié en CI ([engagements](COMMITMENTS.fr.md)).
 

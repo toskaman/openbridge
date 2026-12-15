@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 380" width="1280" height="380" role="img" aria-label="Hardware partner: RetroGear, Europe's handheld specialist sending returned Anbernic emulation handheld devices">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#070b1a"/><stop offset="0.6" stop-color="#0a1830"/><stop offset="1" stop-color="#0b1d33"/></linearGradient>
+    <radialGradient id="g" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#2dd4bf" stop-opacity="0.22"/><stop offset="1" stop-color="#2dd4bf" stop-opacity="0"/></radialGradient>
+    <linearGradient id="scr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f2236" stop-opacity="0.95"/><stop offset="1" stop-color="#081422" stop-opacity="0.98"/></linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#fff" stroke-opacity="0.035"/></pattern>
+    <style>
+      .k{font:700 14px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;letter-spacing:5px;fill:#2dd4bf}
+      .w{font:800 52px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#ffffff}
+      .tag{font:700 13px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;letter-spacing:3.5px;fill:#2dd4bf}
+      .s{font:500 18px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#a9b8dc}
+      .sb{font:700 18px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#ffffff}
+      .m{font:600 15px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#9fb3d9}
+      .t{font:600 15px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#eaf4ff}
+      .v{font:700 22px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#ffffff}
+      .u{font:500 13px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#8fb8de}
+      .td{font:500 12px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#5eead4;fill-opacity:.88}
+      .blink{animation:b 2.4s ease-in-out infinite}
+      @keyframes b{0%,100%{opacity:1}50%{opacity:.35}}
+      .l1{animation:in 6s ease-in-out infinite}
+      .l2{animation:in 6s ease-in-out infinite;animation-delay:2s}
+      .l3{animation:in 6s ease-in-out infinite;animation-delay:4s}
+      @keyframes in{0%,8%{opacity:.35}15%,40%{opacity:1}55%,100%{opacity:.35}}
+    </style>
+  </defs>
+  <rect width="1280" height="380" rx="20" fill="url(#bg)"/>
+  <rect width="1280" height="380" rx="20" fill="url(#grid)"/>
+  <rect x="0.5" y="0.5" width="1279" height="379" rx="20" fill="none" stroke="#2dd4bf" stroke-opacity=".25"/>
+  <text x="64" y="74" class="k">OFFICIAL HARDWARE PARTNER</text>
+  <g transform="translate(64,102)" fill="none">
+    <rect x="0" y="0" width="54" height="82" rx="10" stroke="#ffffff" stroke-width="3.2"/>
+    <rect x="9" y="9" width="36" height="28" rx="4" fill="#2dd4bf" fill-opacity="0.22" stroke="#2dd4bf" stroke-width="2.4"/>
+    <path d="M17 48v13M10.5 54.5h13" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
+    <circle cx="37" cy="58" r="3.4" fill="#2dd4bf"/>
+    <circle cx="44" cy="51" r="3.4" fill="#ffffff"/>
+    <rect x="19" y="70" width="6" height="3" rx="1.5" fill="#ffffff" fill-opacity="0.75"/>
+    <rect x="29" y="70" width="6" height="3" rx="1.5" fill="#ffffff" fill-opacity="0.75"/>
+  </g>
+  <text x="136" y="156" class="w">RetroGear</text>
+  <text x="138" y="180" class="tag">EUROPE'S HANDHELD SPECIALIST</text>
+  <text x="64" y="226" class="s">Circular Tech refurb, repair and custom handheld upgrades</text>
+  <text x="64" y="256" class="s">sending OpenBridge returned <tspan class="sb">Anbernic</tspan> emulation handhelds</text>
+  <text x="64" y="284" class="s">Linux · Android · HID · BLE · Wi-Fi · Miyoo &amp; TrimUI path</text>
+  <circle cx="72" cy="326" r="6" fill="#2dd4bf" class="blink"/>
+  <text x="88" y="332" class="m">Pending hardware arrival  ·  unchecked customer returns  ·  waste less, play more</text>
+  <circle cx="960" cy="190" r="200" fill="url(#g)"/>
+  <rect x="742" y="62" width="436" height="264" rx="20" fill="#0a0f18" stroke="#2dd4bf" stroke-opacity=".45" stroke-width="1.5"/>
+  <rect x="760" y="80" width="400" height="228" rx="10" fill="url(#scr)"/>
+  <text x="780" y="108" class="td">OPENBRIDGE · CIRCULAR TECH BENCH</text>
+  <g class="l1"><rect x="780" y="124" width="174" height="74" rx="10" fill="#2dd4bf" fill-opacity=".14" stroke="#2dd4bf" stroke-opacity=".5"/><text x="796" y="148" class="u">BATCH 1</text><text x="796" y="180" class="v">Anbernic</text></g>
+  <g class="l2"><rect x="966" y="124" width="174" height="74" rx="10" fill="#2dd4bf" fill-opacity=".14" stroke="#2dd4bf" stroke-opacity=".5"/><text x="982" y="148" class="u">NEXT PATH</text><text x="982" y="180" class="v">Miyoo · TrimUI</text></g>
+  <g class="l3"><rect x="780" y="210" width="360" height="56" rx="10" fill="#2dd4bf" fill-opacity=".14" stroke="#2dd4bf" stroke-opacity=".5"/><text x="796" y="244" class="t">Linux &amp; Android OS · HID / BLE / Wi-Fi bench</text></g>
+  <text x="780" y="292" class="td">Status: pending arrival, no test results claimed yet</text>
+</svg>

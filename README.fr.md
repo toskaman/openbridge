@@ -58,9 +58,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-15 14:15` **RetroGear rejoint le projet comme partenaire matériel :** [RetroGear](https://retrogear.gg/?ref=openbridge-github) fournit des consoles portables Anbernic retournées pour les futurs essais sur matériel. Les unités sont encore en attente de réception, aucun résultat sur matériel réel n'est donc disponible pour le moment. Les détails figurent dans [RETROGEAR.fr.md](docs/partners/RETROGEAR.fr.md).
 - `2026-12-14 22:06` **Branche banc rendue cohérente pour la CI :** cinq fichiers de tests qui dépendaient d'un travail en cours non commité reviennent à leurs versions fusionnées, pour que la branche ne teste que le code qu'elle porte. Un rapport de preuves perd un chemin absolu local. Le code du banc, ses suites dédiées et les documents terrain ne changent pas.
 - `2026-12-14 21:07` **pyee passe à 16.1.0 avec playwright 1.66.0 :** pyee 16 ne peut pas s'installer à côté de playwright 1.63, donc les versions de développement bougent ensemble. Les jobs navigateur installent de nouveau le couple.
-- `2026-12-14 20:59` **Les versions épinglées arrivent ensemble :** playwright passe de 1.63.0 à 1.66.0, pypdf de 6.21.4 à 7.3.1, et les actions setup-python, docker login et scorecard passent à leurs versions actuelles. Le passage de playwright débloque aussi la version pyee 16, que playwright 1.63 refusait d'installer à côté.
 
 <!-- whatsnew:end -->
 
@@ -86,7 +86,12 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
     <td width="33%" align="center"><a href="https://www.kalea-informatique.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/kalea-white.png"><img src="docs/assets/partners/kalea.png" width="180" alt="Kalea Informatique"></picture></a></td>
   </tr>
   <tr>
-    <td colspan="3" align="center"><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4,3 pouces</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE I-9PSL</a> · <a href="https://szboxking.com">ChinaPC</a> W6 + ZBDongle-E · <a href="https://www.ssk.cn/">SSK</a> DK204 · <a href="https://sawatell.shop/">Sawatell</a> Shelly H&amp;T Gen3 + SONOFF SNZB-02LD + SNZB-06P · <a href="https://www.kalea-informatique.com/">Kalea Informatique</a> hub USB 7 ports</sub></td>
+    <td></td>
+    <td width="33%" align="center"><a href="https://retrogear.gg/?ref=openbridge-github"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/retrogear-white.svg"><img src="docs/assets/partners/retrogear-black.svg" width="180" alt="RetroGear"></picture></a></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td colspan="3" align="center"><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4,3 pouces</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE I-9PSL</a> · <a href="https://szboxking.com">ChinaPC</a> W6 + ZBDongle-E · <a href="https://www.ssk.cn/">SSK</a> DK204 · <a href="https://sawatell.shop/">Sawatell</a> Shelly H&amp;T Gen3 + SONOFF SNZB-02LD + SNZB-06P · <a href="https://www.kalea-informatique.com/">Kalea Informatique</a> hub USB 7 ports · <a href="https://retrogear.gg/?ref=openbridge-github">RetroGear</a> <a href="https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-github">consoles portables d'émulation</a> (<a href="docs/partners/RETROGEAR.fr.md">Anbernic, en attente d'arrivée</a>)</sub></td>
   </tr>
 </table>
 <!-- partners:end -->
