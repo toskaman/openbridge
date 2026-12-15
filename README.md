@@ -58,9 +58,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-15 17:52` **Master YouTube description & demo-video update checklists added:** [CO_MARKETING.md](docs/partners/CO_MARKETING.md) now stores the ready-to-paste YouTube description template covering all 11 official hardware partners and the GitHub / `lepcpro.fr` demo-link update checklist, while [THERMOCERAM.md](docs/partners/THERMOCERAM.md) documents the YouTube & demo film checklist upon radiator arrival.
 - `2026-12-15 17:05` **New hardware partner: [ThermoCeram](https://thermoceram.fr/):** ThermoCeram is providing a connected dry-inertia electric radiator on a long-term R&D loan for future device testing. The unit is currently shipping and pending arrival, so no test results are published beforehand. Details are in [THERMOCERAM.md](docs/partners/THERMOCERAM.md).
 - `2026-12-15 15:00` **RetroGear YouTube & demo film checklist added:** [RETROGEAR.md](docs/partners/RETROGEAR.md) and [CO_MARKETING.md](docs/partners/CO_MARKETING.md) now document the upload checklist for when the returned Anbernic units arrive (`?ref=openbridge-youtube` links and description snippet, RetroGear logo and updated real-hardware demo film, and sharing final 2D/3D clips with Jorne).
-- `2026-12-15 14:15` **RetroGear joins as a hardware partner:** [RetroGear](https://retrogear.gg/?ref=openbridge-github) is supplying returned Anbernic handheld units for future device testing. The units are still pending arrival, so no real-hardware results are published yet. Details are in [RETROGEAR.md](docs/partners/RETROGEAR.md).
 
 <!-- whatsnew:end -->
 

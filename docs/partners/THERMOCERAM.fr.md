@@ -53,3 +53,11 @@ Utiliser cette checklist avant de publier des démonstrations, photos ou vidéos
 
 > Partenaire matériel : ThermoCeram (radiateurs électriques connectés à inertie sèche, France)
 > Site web : https://thermoceram.fr/?ref=openbridge-youtube
+
+## Checklist YouTube & vidéo de démo (à réception du radiateur)
+
+Utiliser cette checklist lors du tournage de la prochaine vidéo de démo OpenBridge et de la mise à jour des liens vidéo après réception du radiateur ThermoCeram :
+
+- [ ] **Ligne de description YouTube :** inclure `• ThermoCeram, Radiateur électrique connecté à inertie sèche (prêt R&D longue durée, expédition en cours) : https://thermoceram.fr/` (ou la ligne anglaise `• ThermoCeram, Connected dry-inertia electric radiator (R&D long-term loan, shipping in progress): https://thermoceram.fr/`) dans la description YouTube sous les partenaires matériels officiels (voir le modèle complet dans [CO_MARKETING.fr.md](CO_MARKETING.fr.md)).
+- [ ] **Film et séquences matérielles :** ajouter le logo **ThermoCeram** à la liste des partenaires et enregistrer de vraies séquences de régulation thermique sur matériel réel dès l'arrivée du radiateur, puis partager les clips vidéo mis à jour avec Pierre Leblanc / ThermoCeram.
+- [ ] **Mise à jour des liens vidéo GitHub :** à chaque publication de la nouvelle vidéo YouTube, mettre à jour l'URL de la vidéo de démo dans `README.md`, `README.fr.md`, `site/index.html`, `site/brief.html`, `docs/START_HERE.md` et `docs/START_HERE.fr.md`.

@@ -52,3 +52,11 @@ Use this checklist before publishing bench demonstrations, photos, or videos onc
 
 > Hardware partner: ThermoCeram (French connected dry-inertia electric radiators)
 > Website: https://thermoceram.fr/?ref=openbridge-youtube
+
+## YouTube & Demo Film Checklist (Upon Radiator Arrival)
+
+Use this checklist when filming the next OpenBridge demo video and updating video links after the ThermoCeram radiator arrives:
+
+- [ ] **YouTube description line:** Include `• ThermoCeram, Connected dry-inertia electric radiator (R&D long-term loan, shipping in progress): https://thermoceram.fr/` in the YouTube description under Official Hardware Partners (see the full master template in [CO_MARKETING.md](CO_MARKETING.md)).
+- [ ] **Film & hardware shots:** Add the **ThermoCeram** logo to the partner lineup and record real hardware thermal-control footage once the radiator arrives, then share the updated video clips with Pierre Leblanc / ThermoCeram.
+- [ ] **Update GitHub video links:** Whenever publishing the new YouTube video, update the demo video URL in `README.md`, `README.fr.md`, `site/index.html`, `site/brief.html`, `docs/START_HERE.md`, and `docs/START_HERE.fr.md`.
