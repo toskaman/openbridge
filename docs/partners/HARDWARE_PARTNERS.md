@@ -125,9 +125,19 @@ Details and commitments: [Kalea Informatique partner page](KALEA.md).
 
 Details and commitments: [RetroGear partner page](RETROGEAR.md).
 
+## ThermoCeram
+
+<p align="center">
+  <a href="https://thermoceram.fr/"><img src="../assets/readme/partner-thermoceram.svg" width="100%" alt="Official hardware partner: ThermoCeram, connected dry-inertia electric radiator for local thermal regulation testing on the OpenBridge test bench"></a>
+</p>
+
+**[ThermoCeram](https://thermoceram.fr/)** is a French brand of connected dry-inertia electric radiators (`radiateur électrique connecté à inertie sèche`). ThermoCeram is joining OpenBridge on a permanent R&D long-term evaluation loan (unit shipping Dec 16, 2026) to test local thermal regulation over LAN/MQTT/Matter without cloud dependency. Hardware is pending arrival; no results are claimed before arrival.
+
+Details and commitments: [ThermoCeram partner page](THERMOCERAM.md).
+
 ## Become the next partner
 
-**ENGO, Heltec, Elecrow, AirGradient, ChinaPC, SSK, Sawatell, Kalea Informatique and RetroGear took the first step. Your devices could be next.**
+**ENGO, Heltec, Elecrow, AirGradient, ChinaPC, SSK, Sawatell, Kalea Informatique, RetroGear and ThermoCeram took the first step. Your devices could be next.**
 
 <p align="center">
   <a href="README.md"><img src="../assets/readme/partner-value.svg" width="100%" alt="Partner with OpenBridge: new features, interoperability, tests and benchmarks, wider compatibility. ENGO case study: 38 HUD features, 82 tests, a pro emulator and 19 technical documents, then verified on the real pair."></a>
@@ -171,6 +181,8 @@ If you build or sell connected devices (smart-home products, robot vacuums, TVs 
 **[Kalea Informatique](https://www.kalea-informatique.com/)** a rejoint le projet comme **partenaire matériel** : marque française de composants informatiques, de connectivité et d'interfaces électroniques depuis 2006, Kalea Informatique nous envoie un **hub USB 7 ports avec un interrupteur par port**, qui restera sur le banc de test : chaque appareil USB du banc (cartes ESP32, clé Zigbee, téléphones Android en ADB) reste branché et peut être éteint et redémarré seul. Aucun résultat annoncé avant l'arrivée du matériel.
 
 **[RetroGear](https://retrogear.gg/?ref=openbridge-github)** a rejoint le projet comme **partenaire matériel** : spécialiste basé aux Pays-Bas du rétrogaming et des [consoles portables d'émulation](https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-github) (Anbernic, Miyoo, TrimUI et Game Boy modifiées), RetroGear s'inscrit dans une démarche de tech circulaire et nous envoie des **consoles portables Anbernic retournées** pour le banc de test OpenBridge. Le matériel est en route, aucun résultat annoncé avant l'arrivée du matériel ([page partenaire](RETROGEAR.md)).
+
+**[ThermoCeram](https://thermoceram.fr/)** a rejoint le projet comme **partenaire matériel** : marque française de **radiateurs électriques connectés à inertie sèche**, ThermoCeram rejoint OpenBridge via un prêt permanent d'évaluation R&D longue durée (expédition prévue le 16 décembre 2026) pour tester la régulation thermique locale en LAN/MQTT/Matter sans dépendance au cloud. Le matériel est en attente de livraison, aucun résultat annoncé avant son arrivée ([page partenaire](THERMOCERAM.md)).
 
 **ENGO** (Grenoble) a rejoint le projet comme **partenaire matériel** : ses lunettes à affichage tête haute, basées sur la plateforme ActiveLook de Microoled, affichent désormais l'état de vos appareils et les réponses de l'Oracle directement dans votre champ de vision (testé sur une vraie paire ENGO 3, via le Bluetooth du téléphone).
 

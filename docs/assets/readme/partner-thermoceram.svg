@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 380" width="1280" height="380" role="img" aria-label="Hardware partner: ThermoCeram, French specialist in connected dry-inertia electric radiators providing a unit on a permanent R&amp;D long-term loan to the OpenBridge test bench">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#070b1a"/>
+      <stop offset="0.58" stop-color="#131426"/>
+      <stop offset="1" stop-color="#1e1522"/>
+    </linearGradient>
+    <radialGradient id="g" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fb923c" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="#fb923c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="scr" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a1729" stop-opacity="0.96"/>
+      <stop offset="1" stop-color="#0d111f" stop-opacity="0.98"/>
+    </linearGradient>
+    <linearGradient id="heat" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#ea580c" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#fdba74" stop-opacity="0.95"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity="0.035"/>
+    </pattern>
+    <style>
+      .k{font:700 14px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;letter-spacing:5px;fill:#fb923c}
+      .w{font:800 52px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#ffffff}
+      .tag{font:700 13px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;letter-spacing:3px;fill:#fdba74}
+      .s{font:500 18px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#b4c0dc}
+      .sb{font:700 18px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#ffffff}
+      .m{font:600 13px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#fed7aa;letter-spacing:1.2px}
+      .t{font:700 13px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#fed7aa;letter-spacing:2.4px}
+      .lbl{font:600 11px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#94a3b8;letter-spacing:1.6px}
+      .val{font:700 15px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#ffffff}
+      .td{font:500 12px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#fdba74;fill-opacity:.9}
+      .blink{animation:b 2.4s ease-in-out infinite}
+      @keyframes b{0%,100%{opacity:1}50%{opacity:.35}}
+      .l1{animation:in 6s ease-in-out infinite}
+      .l2{animation:in 6s ease-in-out infinite;animation-delay:2s}
+      .l3{animation:in 6s ease-in-out infinite;animation-delay:4s}
+      @keyframes in{0%,8%{opacity:.3}15%,40%{opacity:1}55%,100%{opacity:.3}}
+    </style>
+  </defs>
+
+  <rect width="1280" height="380" rx="20" fill="url(#bg)"/>
+  <rect width="1280" height="380" rx="20" fill="url(#grid)"/>
+  <ellipse cx="978" cy="190" rx="290" ry="185" fill="url(#g)"/>
+  <rect x="0.5" y="0.5" width="1279" height="379" rx="20" fill="none" stroke="#fb923c" stroke-opacity=".28"/>
+
+  <text x="64" y="72" class="k">OFFICIAL HARDWARE PARTNER</text>
+
+  <g transform="translate(64,98)" fill="none">
+    <rect x="0" y="16" width="64" height="58" rx="10" stroke="#ffffff" stroke-width="3"/>
+    <rect x="10" y="25" width="8" height="40" rx="3" fill="#fb923c" fill-opacity="0.28" stroke="#fb923c" stroke-width="2"/>
+    <rect x="23" y="25" width="8" height="40" rx="3" fill="#fb923c" fill-opacity="0.28" stroke="#fb923c" stroke-width="2"/>
+    <rect x="36" y="25" width="8" height="40" rx="3" fill="#fb923c" fill-opacity="0.28" stroke="#fb923c" stroke-width="2"/>
+    <rect x="49" y="25" width="6" height="16" rx="2" fill="#fdba74"/>
+    <circle cx="52" cy="54" r="3" fill="#ffffff"/>
+    <path d="M16 10 C16 4, 22 4, 22 -1" stroke="#fdba74" stroke-width="2.4" stroke-linecap="round" class="l1"/>
+    <path d="M31 10 C31 4, 37 4, 37 -1" stroke="#fb923c" stroke-width="2.4" stroke-linecap="round" class="l2"/>
+    <path d="M46 10 C46 4, 52 4, 52 -1" stroke="#fdba74" stroke-width="2.4" stroke-linecap="round" class="l3"/>
+  </g>
+
+  <text x="148" y="148" class="w">ThermoCeram</text>
+  <text x="148" y="176" class="tag">DRY-INERTIA THERMAL COMFORT · FRANCE</text>
+
+  <text x="64" y="224" class="sb">Radiateur électrique connecté à inertie sèche</text>
+  <text x="64" y="252" class="s">Connected dry-inertia electric radiator for local-first</text>
+  <text x="64" y="278" class="s">LAN, MQTT &amp; Matter thermal regulation without cloud.</text>
+
+  <g transform="translate(64,308)">
+    <rect x="0" y="0" width="194" height="32" rx="8" fill="#fb923c" fill-opacity="0.14" stroke="#fb923c" stroke-opacity="0.4"/>
+    <text x="97" y="21" text-anchor="middle" class="m">R&amp;D LONG-TERM LOAN</text>
+
+    <rect x="206" y="0" width="170" height="32" rx="8" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.18"/>
+    <text x="291" y="21" text-anchor="middle" class="m">PENDING ARRIVAL</text>
+
+    <rect x="388" y="0" width="154" height="32" rx="8" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.18"/>
+    <text x="465" y="21" text-anchor="middle" class="m">thermoceram.fr</text>
+  </g>
+
+  <g>
+    <rect x="740" y="38" width="476" height="304" rx="16" fill="url(#scr)" stroke="#fb923c" stroke-opacity="0.34" stroke-width="1.2"/>
+    <circle cx="766" cy="66" r="5" fill="#fb923c" class="blink"/>
+    <text x="782" y="71" class="t">OPENBRIDGE BENCH · PENDING ARRIVAL</text>
+    <line x1="760" y1="88" x2="1196" y2="88" stroke="#ffffff" stroke-opacity="0.1"/>
+
+    <g transform="translate(760,104)">
+      <rect x="0" y="0" width="146" height="184" rx="12" fill="#0b101d" stroke="#fb923c" stroke-opacity="0.24"/>
+      <path d="M44 40 C44 28, 54 28, 54 16" fill="none" stroke="url(#heat)" stroke-width="3" stroke-linecap="round" class="l1"/>
+      <path d="M70 40 C70 28, 80 28, 80 16" fill="none" stroke="url(#heat)" stroke-width="3" stroke-linecap="round" class="l2"/>
+      <path d="M96 40 C96 28, 106 28, 106 16" fill="none" stroke="url(#heat)" stroke-width="3" stroke-linecap="round" class="l3"/>
+
+      <rect x="20" y="50" width="106" height="84" rx="10" fill="#171b2d" stroke="#ffffff" stroke-opacity="0.88" stroke-width="2.4"/>
+      <rect x="30" y="61" width="11" height="62" rx="4" fill="#fb923c" fill-opacity="0.26" stroke="#fb923c" stroke-width="1.6"/>
+      <rect x="47" y="61" width="11" height="62" rx="4" fill="#fb923c" fill-opacity="0.26" stroke="#fb923c" stroke-width="1.6"/>
+      <rect x="64" y="61" width="11" height="62" rx="4" fill="#fb923c" fill-opacity="0.26" stroke="#fb923c" stroke-width="1.6"/>
+      <rect x="81" y="61" width="11" height="62" rx="4" fill="#fb923c" fill-opacity="0.26" stroke="#fb923c" stroke-width="1.6"/>
+      <rect x="99" y="62" width="16" height="22" rx="4" fill="#0b101d" stroke="#fdba74" stroke-width="1.5"/>
+      <rect x="103" y="68" width="8" height="4" rx="1.5" fill="#fdba74"/>
+      <circle cx="107" cy="102" r="4" fill="#fb923c" class="blink"/>
+      <line x1="36" y1="134" x2="36" y2="144" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+      <line x1="110" y1="134" x2="110" y2="144" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+      <text x="73" y="168" text-anchor="middle" class="lbl">CERAMIC CORE</text>
+    </g>
+
+    <g transform="translate(922,104)">
+      <rect x="0" y="0" width="274" height="40" rx="8" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.08"/>
+      <text x="12" y="15" class="lbl">SCHEDULED SHIPMENT</text>
+      <text x="12" y="33" class="val">Dec 16, 2026 (Permanent R&amp;D Loan)</text>
+
+      <rect x="0" y="48" width="274" height="40" rx="8" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.08"/>
+      <text x="12" y="63" class="lbl">LOCAL REGULATION</text>
+      <text x="12" y="81" class="val">LAN · MQTT · Matter (No Cloud)</text>
+
+      <rect x="0" y="96" width="274" height="40" rx="8" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.08"/>
+      <text x="12" y="111" class="lbl">BENCH VERIFICATION</text>
+      <text x="12" y="129" class="val">Windows / Linux CI · Telemetry</text>
+
+      <rect x="0" y="144" width="274" height="40" rx="8" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.08"/>
+      <text x="12" y="159" class="lbl">OPEN CONNECTOR</text>
+      <text x="12" y="177" class="val">MIT / Apache-2.0 · Setup Guide</text>
+    </g>
+
+    <line x1="760" y1="304" x2="1196" y2="304" stroke="#ffffff" stroke-opacity="0.1"/>
+    <text x="760" y="326" class="td">France · 100% functional R&amp;D unit · No test results claimed before arrival</text>
+  </g>
+</svg>

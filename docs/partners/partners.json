@@ -371,6 +371,51 @@
      "status": "planned: pending hardware arrival on the French test bench (no results claimed before arrival)"
     }
    ]
+  },
+  {
+   "id": "thermoceram",
+   "name": "ThermoCeram",
+   "url": "https://thermoceram.fr/",
+   "products": [
+    {
+     "name": "Connected dry-inertia electric radiator (Radiateur électrique connecté à inertie sèche, permanent R&D long-term evaluation loan, pending arrival)",
+     "url": null
+    }
+   ],
+   "page": "docs/partners/THERMOCERAM.md",
+   "test_bench_status": "permanent R&D long-term evaluation loan; shipment scheduled 2026-12-16; pending hardware arrival on the OpenBridge test bench (no real-hardware test results claimed before arrival)",
+   "shipment": {
+    "scheduled_date": "2026-12-16",
+    "status": "scheduled"
+   },
+   "credit_required_in": [
+    "README.md",
+    "docs/HARDWARE_TEST_MATRIX.md",
+    "site/index.html",
+    "site/compatibility.html",
+    "docs/partners/THERMOCERAM.md",
+    "docs/partners/THERMOCERAM.fr.md"
+   ],
+   "deliverables": [
+    {
+     "id": "thermoceram-partner-pages-and-credits",
+     "what": "Partner credit with link to thermoceram.fr (README, hardware compatibility report, project website, docs/partners/THERMOCERAM.md and docs/partners/THERMOCERAM.fr.md)",
+     "file": "docs/partners/THERMOCERAM.md",
+     "status": "delivered"
+    },
+    {
+     "id": "thermoceram-local-thermal-integration",
+     "what": "Local thermal regulation integration (LAN / MQTT / Matter), MIT/Apache-2.0 connector, and Windows/Linux CI tests",
+     "file": "docs/partners/THERMOCERAM.md",
+     "status": "planned: pending hardware arrival (shipment scheduled 2026-12-16; no real-hardware results claimed beforehand)"
+    },
+    {
+     "id": "thermoceram-guide-feedback-and-demos",
+     "what": "Reproducible setup guide, engineering technical feedback, and demo video / hackathon visibility",
+     "file": "docs/partners/THERMOCERAM.md",
+     "status": "planned: pending hardware arrival (shipment scheduled 2026-12-16; no real-hardware results claimed beforehand)"
+    }
+   ]
   }
  ]
 }

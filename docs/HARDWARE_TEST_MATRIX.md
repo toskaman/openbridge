@@ -16,6 +16,7 @@ These companies provide real hardware so OpenBridge can be built and tested on t
 - **[Sawatell](https://sawatell.shop/)**: [Shelly H&T Gen3 (Wi-Fi temperature and humidity sensor, e-paper display)](https://sawatell.shop/products/shelly-plus-gen3-h-t-capteur-temperature-humidite), SONOFF SNZB-02LD (Zigbee waterproof temperature probe with LCD), SONOFF SNZB-06P (Zigbee human presence sensor, 5.8 GHz radar). [Partner page](partners/SAWATELL.md)
 - **[Kalea Informatique](https://www.kalea-informatique.com/)**: Kalea Informatique USB DATA3.2 GEN2 HUB 7 Data Ports (HUB USB 3.2 10G x7 on-off, VIA Labs VL822). [Partner page](partners/KALEA.md)
 - **[RetroGear](https://retrogear.gg/?ref=openbridge-github)**: [Returned Anbernic emulation handheld devices (unchecked customer returns, pending arrival)](https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-github). [Partner page](partners/RETROGEAR.md)
+- **[ThermoCeram](https://thermoceram.fr/)**: Connected dry-inertia electric radiator (Radiateur électrique connecté à inertie sèche, permanent R&D long-term evaluation loan, pending arrival). [Partner page](partners/THERMOCERAM.md)
 
 ## Test runs
 
