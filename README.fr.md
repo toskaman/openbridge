@@ -58,9 +58,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-15 15:00` **Checklist YouTube & vidéo de démo RetroGear ajoutée :** [RETROGEAR.fr.md](docs/partners/RETROGEAR.fr.md) et [CO_MARKETING.fr.md](docs/partners/CO_MARKETING.fr.md) documentent désormais la checklist de mise en ligne à réception des Anbernic retournées (liens `?ref=openbridge-youtube` et extrait de description, logo RetroGear et vidéo de démo mise à jour sur vrai matériel, et partage des clips 2D/3D finaux avec Jorne).
 - `2026-12-15 14:15` **RetroGear rejoint le projet comme partenaire matériel :** [RetroGear](https://retrogear.gg/?ref=openbridge-github) fournit des consoles portables Anbernic retournées pour les futurs essais sur matériel. Les unités sont encore en attente de réception, aucun résultat sur matériel réel n'est donc disponible pour le moment. Les détails figurent dans [RETROGEAR.fr.md](docs/partners/RETROGEAR.fr.md).
 - `2026-12-14 22:06` **Branche banc rendue cohérente pour la CI :** cinq fichiers de tests qui dépendaient d'un travail en cours non commité reviennent à leurs versions fusionnées, pour que la branche ne teste que le code qu'elle porte. Un rapport de preuves perd un chemin absolu local. Le code du banc, ses suites dédiées et les documents terrain ne changent pas.
-- `2026-12-14 21:07` **pyee passe à 16.1.0 avec playwright 1.66.0 :** pyee 16 ne peut pas s'installer à côté de playwright 1.63, donc les versions de développement bougent ensemble. Les jobs navigateur installent de nouveau le couple.
 
 <!-- whatsnew:end -->
 
