@@ -416,6 +416,52 @@
      "status": "planned: pending hardware arrival (shipment scheduled 2026-12-16; no real-hardware results claimed beforehand)"
     }
    ]
+  },
+  {
+   "id": "elmicro",
+   "name": "ELMICRO Computer",
+   "url": "https://elmicro.com/",
+   "products": [
+    {
+     "name": "LAWICEL CANUSB USB-to-CAN interface adapter set with OBD-II cable (Open-Source support pool shipment via DHL without return obligation, pending arrival)",
+     "url": "https://www.canusb.com/"
+    }
+   ],
+   "page": "docs/partners/ELMICRO.md",
+   "test_bench_status": "Open-Source support pool shipment via DHL without return obligation; pending hardware arrival on the OpenBridge test bench (no real-hardware results claimed beforehand)",
+   "shipment": {
+    "carrier": "DHL",
+    "pool": "Open-Source support pool (without return obligation)",
+    "status": "pending_arrival"
+   },
+   "credit_required_in": [
+    "README.md",
+    "docs/HARDWARE_TEST_MATRIX.md",
+    "site/index.html",
+    "site/compatibility.html",
+    "docs/partners/ELMICRO.md",
+    "docs/partners/ELMICRO.fr.md"
+   ],
+   "deliverables": [
+    {
+     "id": "elmicro-partner-pages-and-credits",
+     "what": "Partner credit with link to elmicro.com (README, hardware compatibility report, project website, docs/partners/ELMICRO.md and docs/partners/ELMICRO.fr.md)",
+     "file": "docs/partners/ELMICRO.md",
+     "status": "delivered"
+    },
+    {
+     "id": "elmicro-canusb-driver-and-connector",
+     "what": "Linux slcan / SocketCAN and Windows VCP COM-port ASCII driver (S0..S8, O, L, t/T) with strict Listen-Only (L) safety default and MIT/Apache-2.0 connector",
+     "file": "docs/partners/ELMICRO.md",
+     "status": "planned: pending hardware arrival (Open-Source support pool shipment via DHL without return obligation; no real-hardware results claimed beforehand)"
+    },
+    {
+     "id": "elmicro-guide-feedback-and-demos",
+     "what": "Reproducible setup guide, engineering feedback, and demo video / hackathon visibility",
+     "file": "docs/partners/ELMICRO.md",
+     "status": "planned: pending hardware arrival (Open-Source support pool shipment via DHL without return obligation; no real-hardware results claimed beforehand)"
+    }
+   ]
   }
  ]
 }

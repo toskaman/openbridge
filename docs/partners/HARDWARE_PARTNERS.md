@@ -135,9 +135,19 @@ Details and commitments: [RetroGear partner page](RETROGEAR.md).
 
 Details and commitments: [ThermoCeram partner page](THERMOCERAM.md).
 
+## ELMICRO Computer
+
+<p align="center">
+  <a href="https://elmicro.com/"><img src="../assets/readme/partner-elmicro.svg" width="100%" alt="Official hardware partner: ELMICRO Computer, LAWICEL CANUSB USB-to-CAN adapter set with OBD-II cable for Listen-Only automotive telemetry on the OpenBridge test bench"></a>
+</p>
+
+**[ELMICRO Computer](https://elmicro.com/)** (Leipzig, Germany) is a hardware maker and distributor supporting OpenBridge through its Open-Source project support pool with a **[LAWICEL CANUSB](https://www.canusb.com/)** USB-to-CAN adapter set and OBD-II cable (DHL shipping pending). On the test bench, it will be used for Listen-Only OBD-II telemetry over Linux `slcan` / SocketCAN and Windows VCP COM-port interfaces. Hardware is pending arrival; no test results are claimed before arrival.
+
+Details and commitments: [ELMICRO Computer partner page](ELMICRO.md).
+
 ## Become the next partner
 
-**ENGO, Heltec, Elecrow, AirGradient, ChinaPC, SSK, Sawatell, Kalea Informatique, RetroGear and ThermoCeram took the first step. Your devices could be next.**
+**ENGO, Heltec, Elecrow, AirGradient, ChinaPC, SSK, Sawatell, Kalea Informatique, RetroGear, ThermoCeram and ELMICRO Computer took the first step. Your devices could be next.**
 
 <p align="center">
   <a href="README.md"><img src="../assets/readme/partner-value.svg" width="100%" alt="Partner with OpenBridge: new features, interoperability, tests and benchmarks, wider compatibility. ENGO case study: 38 HUD features, 82 tests, a pro emulator and 19 technical documents, then verified on the real pair."></a>
@@ -183,6 +193,8 @@ If you build or sell connected devices (smart-home products, robot vacuums, TVs 
 **[RetroGear](https://retrogear.gg/?ref=openbridge-github)** a rejoint le projet comme **partenaire matériel** : spécialiste basé aux Pays-Bas du rétrogaming et des [consoles portables d'émulation](https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-github) (Anbernic, Miyoo, TrimUI et Game Boy modifiées), RetroGear s'inscrit dans une démarche de tech circulaire et nous envoie des **consoles portables Anbernic retournées** pour le banc de test OpenBridge. Le matériel est en route, aucun résultat annoncé avant l'arrivée du matériel ([page partenaire](RETROGEAR.md)).
 
 **[ThermoCeram](https://thermoceram.fr/)** a rejoint le projet comme **partenaire matériel** : marque française de **radiateurs électriques connectés à inertie sèche**, ThermoCeram rejoint OpenBridge via un prêt permanent d'évaluation R&D longue durée (expédition prévue le 16 décembre 2026) pour tester la régulation thermique locale en LAN/MQTT/Matter sans dépendance au cloud. Le matériel est en attente de livraison, aucun résultat annoncé avant son arrivée ([page partenaire](THERMOCERAM.md)).
+
+**[ELMICRO Computer](https://elmicro.com/)** (Leipzig, Allemagne) a rejoint le projet comme **partenaire matériel** : fabricant et distributeur de matériel électronique, ELMICRO Computer soutient OpenBridge via son fonds de soutien aux projets open source avec un kit adaptateur USB vers CAN **[LAWICEL CANUSB](https://www.canusb.com/)** et son câble OBD-II (expédition DHL en attente) pour la télémétrie OBD-II en mode Listen-Only sous Linux `slcan` / SocketCAN et via port COM VCP sous Windows. Le matériel est en attente de livraison, aucun résultat de test n'est annoncé avant son arrivée ([page partenaire ELMICRO Computer](ELMICRO.md)).
 
 **ENGO** (Grenoble) a rejoint le projet comme **partenaire matériel** : ses lunettes à affichage tête haute, basées sur la plateforme ActiveLook de Microoled, affichent désormais l'état de vos appareils et les réponses de l'Oracle directement dans votre champ de vision (testé sur une vraie paire ENGO 3, via le Bluetooth du téléphone).
 

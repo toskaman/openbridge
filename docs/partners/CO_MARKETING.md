@@ -18,7 +18,7 @@ Each piece is reviewed by both sides before it is published. Logos and trademark
 On a partner plan, one animation, one case study and the listing are included; videos and shows as agreed
 (see [Plans](PLANS.md)).
 
-> **Active partner video checklists:** Before uploading or publishing new demo films on YouTube, check active partner pages for required tracking links, logos, and hardware milestones. In particular, once the returned Anbernic units arrive, follow the **RetroGear** checklist in [RETROGEAR.md](RETROGEAR.md) (`?ref=openbridge-youtube` tracking links, RetroGear logo in the film partner lineup, updated real-hardware demo film, and final clips shared with `Jorne`). Once the connected radiator arrives, also follow the **ThermoCeram** checklist in [THERMOCERAM.md](THERMOCERAM.md) (ThermoCeram line in the YouTube description, logo in the partner lineup, real thermal-control hardware footage, and clips shared with Pierre Leblanc / ThermoCeram).
+> **Active partner video checklists:** Before uploading or publishing new demo films on YouTube, check active partner pages for required tracking links, logos, and hardware milestones. In particular, once the returned Anbernic units arrive, follow the **RetroGear** checklist in [RETROGEAR.md](RETROGEAR.md) (`?ref=openbridge-youtube` tracking links, RetroGear logo in the film partner lineup, updated real-hardware demo film, and final clips shared with `Jorne`). Once the connected radiator arrives, also follow the **ThermoCeram** checklist in [THERMOCERAM.md](THERMOCERAM.md) (ThermoCeram line in the YouTube description, logo in the partner lineup, real thermal-control hardware footage, and clips shared with Pierre Leblanc / ThermoCeram). Once the LAWICEL CANUSB set arrives via DHL, also follow the **ELMICRO Computer** checklist in [ELMICRO.md](ELMICRO.md) (include the ELMICRO / LAWICEL logo in the film partner lineup, record real CAN/OBD-II Listen-Only footage, and share clips with Oliver at `ELMICRO Computer`).
 
 ## Master YouTube Description & Video Update Checklist
 
@@ -47,7 +47,7 @@ Copy and update the block below before publishing any new demo film (replace any
 >
 > License: GNU AGPL-3.0
 >
-> Official Hardware Partners (11):
+> Official Hardware Partners (12):
 > • ENGO, ActiveLook smart HUD eyewear
 > • ActiveLook by Microoled, Open micro-OLED HUD eyewear platform & BLE display protocol
 > • Heltec Automation, ESP32, LoRa & Meshtastic hardware
@@ -59,3 +59,4 @@ Copy and update the block below before publishing any new demo film (replace any
 > • Kalea Informatique, PC & interface hardware partner
 > • RetroGear, Circular Tech retro gaming & emulation handhelds (returned Anbernic units pending arrival): https://retrogear.gg/?ref=openbridge-youtube
 > • ThermoCeram, Connected dry-inertia electric radiator (R&D long-term loan, shipping in progress): https://thermoceram.fr/
+> • ELMICRO Computer, LAWICEL CANUSB USB-to-CAN adapter set (Open-Source pool via DHL, pending arrival): https://elmicro.com/ | https://www.canusb.com/
