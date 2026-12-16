@@ -16,6 +16,7 @@
 #   OB_SOURCE_DIR=/path   install from a local checkout instead of downloading (used by CI)
 #   OB_HOME, OB_BIN       install and launcher directories
 #   OB_SKIP_DEMO=1        do not run the offline demo at the end
+#   OB_ALLOW_UNVERIFIED=1 allow fallback to unverified tag archive when .sha256 release asset is absent
 #
 # Uninstall: rm -rf ~/.local/share/openbridge ~/.local/bin/openbridge ~/.local/bin/openbridge-server
 #            (your OpenBridge data stays in ~/.local/share/OpenBridge; remove it too if you want).
@@ -66,12 +67,42 @@ else
             || die "could not read the latest release from GitHub (set OB_VERSION=vX.Y.Z to choose one)"
         TAG="${EFFECTIVE##*/tag/}"
     fi
-    case "$TAG" in v[0-9]*) ;; *) die "unexpected release tag: $TAG" ;; esac
+    case "$TAG" in
+        ""|*[!A-Za-z0-9._-]*) die "unexpected release tag: $TAG" ;;
+    esac
+    printf '%s\n' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+([-.][A-Za-z0-9.]+)?$' \
+        || die "unexpected release tag: $TAG"
+    ASSET="OpenBridge-Source.tar.gz"
+    BASE_URL="https://github.com/$REPO/releases/download/$TAG"
     say "downloading OpenBridge $TAG"
-    curl -fsSL "https://github.com/$REPO/archive/refs/tags/$TAG.tar.gz" -o "$TMP/openbridge.tar.gz" \
-        || die "download failed for $TAG"
-    tar -xzf "$TMP/openbridge.tar.gz" -C "$TMP"
+    if curl -fsSL "$BASE_URL/$ASSET" -o "$TMP/$ASSET" \
+        && curl -fsSL "$BASE_URL/$ASSET.sha256" -o "$TMP/$ASSET.sha256"; then
+        EXPECTED="$(awk 'NR==1 {print tolower($1)}' "$TMP/$ASSET.sha256")"
+        printf '%s\n' "$EXPECTED" | grep -Eq '^[0-9a-f]{64}$' \
+            || die "invalid SHA-256 checksum format for $ASSET"
+        if command -v sha256sum >/dev/null 2>&1; then
+            ACTUAL="$(sha256sum "$TMP/$ASSET" | awk '{print tolower($1)}')"
+        elif command -v shasum >/dev/null 2>&1; then
+            ACTUAL="$(shasum -a 256 "$TMP/$ASSET" | awk '{print tolower($1)}')"
+        else
+            die "sha256sum or shasum is required to verify $ASSET"
+        fi
+        [ "$EXPECTED" = "$ACTUAL" ] \
+            || die "SHA-256 mismatch for $ASSET (expected $EXPECTED, got $ACTUAL): refused"
+        say "SHA-256 verified ($ACTUAL)"
+        tar -xzf "$TMP/$ASSET" -C "$TMP"
+    elif [ "${OB_ALLOW_UNVERIFIED:-0}" = "1" ]; then
+        say "warning: release asset or .sha256 missing for $TAG; falling back to unverified tag archive (OB_ALLOW_UNVERIFIED=1)"
+        curl -fsSL "https://github.com/$REPO/archive/refs/tags/$TAG.tar.gz" -o "$TMP/openbridge.tar.gz" \
+            || die "download failed for $TAG"
+        tar -xzf "$TMP/openbridge.tar.gz" -C "$TMP"
+    else
+        die "download or SHA-256 checksum missing for $TAG (set OB_ALLOW_UNVERIFIED=1 only for older pre-asset releases)"
+    fi
     SRC="$(find "$TMP" -mindepth 1 -maxdepth 1 -type d -name 'openbridge-*' | head -n 1)"
+    if [ -z "$SRC" ] && [ -f "$TMP/src/cli.py" ]; then
+        SRC="$TMP"
+    fi
     [ -n "$SRC" ] && [ -f "$SRC/src/cli.py" ] || die "the downloaded archive does not contain OpenBridge"
 fi
 
@@ -121,7 +152,14 @@ fi
 
 case ":$PATH:" in
     *":$OB_BIN:"*) ;;
-    *) say "add $OB_BIN to your PATH, e.g.: echo 'export PATH=\"$OB_BIN:\$PATH\"' >> ~/.profile" ;;
+    *)
+        case "${SHELL:-}" in
+            */zsh|zsh) RC_FILE="~/.zshrc" ;;
+            */bash|bash) RC_FILE="~/.bashrc" ;;
+            *) RC_FILE="~/.profile" ;;
+        esac
+        say "add $OB_BIN to your PATH, e.g.: echo 'export PATH=\"$OB_BIN:\$PATH\"' >> $RC_FILE"
+        ;;
 esac
 say "done. Start the app with 'openbridge-server', then open http://127.0.0.1:18765
   This is the demo edition: public models only. For a local AI model: install Ollama, then

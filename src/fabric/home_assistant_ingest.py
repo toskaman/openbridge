@@ -1,12 +1,12 @@
 """Home Assistant entities -> fabric devices. Identity = hashed (instance URL + entity id); the entity id itself is kept
 off the snapshot (like the IGD location) and used only by the primitives that act through the bridge."""
-from src.fabric.contracts import Capability, DeviceObservation, Identifier, Link, now, opaque
+from ..fabric.contracts import Capability, DeviceObservation, Identifier, Link, now, opaque
 
 EVIDENCE = 'Home Assistant REST API; verified on a real Home Assistant with demo devices, physical devices not yet tested'
 
 
 def ingest_home_assistant(registry, ha, salt):
-    from src.adapters.home_assistant import CATEGORY, actions_for, domain_of
+    from ..adapters.home_assistant import CATEGORY, actions_for, domain_of
     t = now()
     try:
         states = ha.states()

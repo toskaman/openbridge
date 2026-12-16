@@ -164,7 +164,7 @@ class Client:
 
     def __init__(self, host, port=1883, username=None, password=None, client_id=None, keepalive=30,
                  timeout=CONNECT_TIMEOUT, clock=time.monotonic):
-        from src.fabric import netguard
+        from ..fabric import netguard
         if not netguard.local_host(host):
             raise MqttBlocked('refusing non-local MQTT broker %r' % (host,))
         self.host, self.port = host, int(port)
@@ -729,7 +729,7 @@ class AirgradientMqttDevice(_Device):
             self._subbed = True
 
     def _read_state(self):
-        from src.adapters.airgradient_one import AirgradientOneError, parse_mqtt_payload
+        from ..adapters.airgradient_one import AirgradientOneError, parse_mqtt_payload
         raw = self.client.cached(self.topic, max_age=self.max_age)
         if raw is None:
             raise MqttError('no reading for %s' % self.topic)
@@ -770,7 +770,7 @@ class ShellyGen3Sensor(_Device):
             self._subbed = True
 
     def _read_state(self):
-        from src.adapters.shelly_ht_g3 import ShellyHtG3Error, parse_mqtt_gen3
+        from ..adapters.shelly_ht_g3 import ShellyHtG3Error, parse_mqtt_gen3
         self.client.poll(timeout=0.3)
         topics = (
             '%s/events/rpc' % self.prefix,

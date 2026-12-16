@@ -15,7 +15,7 @@ import secrets
 import threading
 import time
 from pathlib import Path
-from src.fabric.atomic_write import write_text_atomic
+from ..fabric.atomic_write import write_text_atomic
 
 ALLOWED_PRIMITIVES = ('ha_set', 'ha_command', 'tuya_command', 'tv_wake', 'tv_sleep')
 DEFAULT_COOLDOWN_S = 30

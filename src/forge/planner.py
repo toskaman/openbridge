@@ -1,5 +1,5 @@
 """Untrusted JSON plan validation; a model never grants authority."""
-from src.forge.compiler import ForgeError,eligible
+from ..forge.compiler import ForgeError,eligible
 GOAL='expose_remote_ble_observations'
 
 def candidates(manifests,now):

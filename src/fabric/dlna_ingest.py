@@ -6,8 +6,8 @@ not be able to point OpenBridge at a foreign or non-http URL through a descripti
 """
 from urllib.parse import urljoin, urlsplit
 
-from src.fabric import netguard
-from src.fabric.contracts import Capability, Link
+from ..fabric import netguard
+from ..fabric.contracts import Capability, Link
 
 MAX_URL = 300
 MAX_SERVICES = 8

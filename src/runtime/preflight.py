@@ -16,9 +16,9 @@ PINS = {  # package: (version, licence, purpose, required)
     'tinytuya': ('1.21.2', 'MIT', 'owner-linked Tuya local protocol (optional; only for a linked Tuya device)', False),
     'playwright': ('1.63.0', 'Apache-2.0', 'browser e2e tests only (dev)', False),
 }
-from src.ai.local_meta import MODEL_DIGEST as _LLAMA
-from src.ai.glimmer import GLIMMER_DIGEST as _GLIMMER
-from src.ai import own_model as _OWN
+from ..ai.local_meta import MODEL_DIGEST as _LLAMA
+from ..ai.glimmer import GLIMMER_DIGEST as _GLIMMER
+from ..ai import own_model as _OWN
 MODELS = {  # endpoint port: (model, full pinned digest, purpose)
     11434: (_OWN.MODEL_ID, _OWN.MODEL_DIGEST, "OpenBridge's own command model (official; Llama 3.2 3B + LoRA)"),
     11437: ('llama3.2:3b-instruct-q4_K_M', _LLAMA, 'local Meta planner/reviewer (CPU)'),
@@ -70,7 +70,7 @@ def adb(run=subprocess.run):
 def models(fetch=None):
     fetch = fetch or (lambda url: json.loads(_OPENER.open(url, timeout=2).read()))
     out = []
-    from src.runtime import edition
+    from ..runtime import edition
     for port, (model, digest, why) in MODELS.items():
         if model == _OWN.MODEL_ID and not edition.own_model_allowed():
             out.append(check(f'model:{model}', 'OPTIONAL_ABSENT', 'not part of the demo edition (public models only)'))

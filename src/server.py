@@ -13,22 +13,22 @@ import os
 import sqlite3
 import queue
 from urllib.parse import urlsplit, parse_qs
-from src.adapters.android import AndroidAdapter
-from src.adapters.freebox import FreeboxAdapter
-from src.adapters.simulated import discover
-from src.core.policy import inspect_device
-from src.ai.broker import ModelBlocked
-from src.core.transactions import TransactionEngine, TransactionBlocked
-from src.adapters.simulated_setting import SimulatedSetting
-from src.adapters.android_events import AndroidEventMonitor
-from src.ai.local_meta import LocalMetaBroker
-from src.ai.glimmer import GlimmerBroker
-from src.core.agent import DeviceAgent, AgentBlocked
-from src.ai import registry
-from src.fabric import discovery as fabric_discovery
-from src.fabric import relay as fabric_relay
-from src.fabric import pairing_qr as relay_pairing_qr
-from src.runtime.http_guard import GuardedHandlerMixin, GuardedServerMixin
+from .adapters.android import AndroidAdapter
+from .adapters.freebox import FreeboxAdapter
+from .adapters.simulated import discover
+from .core.policy import inspect_device
+from .ai.broker import ModelBlocked
+from .core.transactions import TransactionEngine, TransactionBlocked
+from .adapters.simulated_setting import SimulatedSetting
+from .adapters.android_events import AndroidEventMonitor
+from .ai.local_meta import LocalMetaBroker
+from .ai.glimmer import GlimmerBroker
+from .core.agent import DeviceAgent, AgentBlocked
+from .ai import registry
+from .fabric import discovery as fabric_discovery
+from .fabric import relay as fabric_relay
+from .fabric import pairing_qr as relay_pairing_qr
+from .runtime.http_guard import GuardedHandlerMixin, GuardedServerMixin
 
 UI = Path(__file__).parent / 'ui'
 ASSETS = {'/': ('index.html', 'text/html; charset=utf-8'), '/style.css': ('style.css', 'text/css'), '/app.js': ('app.js', 'text/javascript'), '/shell.js': ('shell.js', 'text/javascript'), '/command_center.js': ('command_center.js', 'text/javascript'), '/explorer.js': ('explorer.js', 'text/javascript'), '/replay.js': ('replay.js', 'text/javascript'),
@@ -188,7 +188,7 @@ def _crowpanel_lifecycle(srv, *, enabled=None, port=None, token=None):
     is_enabled = env_on if enabled is None else (bool(enabled) and env_on)
     if is_enabled:
         try:
-            from src.runtime.crowpanel_bridge import start_crowpanel_bridge
+            from .runtime.crowpanel_bridge import start_crowpanel_bridge
             kwargs = {}
             if port is not None:
                 kwargs['port'] = port
@@ -244,7 +244,7 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def v2_post(self):
-        from src.runtime import api_v2
+        from .runtime import api_v2
         if self.path not in api_v2.POST_ROUTES:
             return self.reply(404, {'error': 'Operation unavailable'})
         if _header_one(self.headers, 'Content-Type') != 'application/json':
@@ -269,13 +269,13 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
 
     def air_quality(self, body):
         """Air quality settings, a forced local read, a labelled voice test, and the local speech engine."""
-        from src import airquality, tts
+        from . import airquality, tts
         monitor = getattr(self.server, 'airquality', None)
         if monitor is None:
             return self.reply(503, {'error': 'Air quality monitor is not running'})
         if self.path == '/api/airquality/ask':
             # One question in words, one plain answer. The question is not logged and never leaves this PC.
-            from src import airquality_qa
+            from . import airquality_qa
             text = body.get('text')
             if not isinstance(text, str) or not text.strip() or len(text) > 300:
                 return self.reply(400, {'error': 'text must be 1 to 300 characters'})
@@ -350,7 +350,7 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
             return self.reply(200, player.status())
         if self.path == '/api/voice/test':
             # An explicit test is allowed while the main voice is off: it plays a fixed, labelled sample only.
-            from src import airquality
+            from . import airquality
             scenario = body.get('scenario')
             try:
                 alert = airquality.test_alert(scenario)
@@ -406,7 +406,7 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
             return self.reply(414, {'error': 'Request-target too long'})
         path = urlsplit(self.path).path
         if path.startswith('/api/v2/'):
-            from src.runtime import api_v2
+            from .runtime import api_v2
             return self.reply(*api_v2.get(self.server, path, urlsplit(self.path).query))
         if path == '/api/airquality':
             monitor = getattr(self.server, 'airquality', None)
@@ -421,7 +421,7 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
                 return self.reply(503, {'error': 'Voice player is not running'})
             return self.reply(200, voice.status())
         if path == '/api/tts/status':
-            from src import tts
+            from . import tts
             return self.reply(200, tts.status())
         if path == '/api/device-events':
             params = _query_params(self.path)
@@ -460,7 +460,7 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
                 return self.reply(400, {'error': 'Unknown inventory source'})
             return self.reply(200, {'devices': discover(), 'status': 'SIMULATED'})
         if path == '/api/model-status':
-            from src.ai import custom_provider
+            from .ai import custom_provider
             broker=self.server.model_broker
             local=broker is not None and getattr(broker,'local_only',False) is True
             available=local and broker.ready()
@@ -477,7 +477,7 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
                                    'agent_enabled': self.server.agent is not None,
                                    'connected_ai': connected})
         if path == '/api/session-changes':
-            from src.fabric.session import SessionError
+            from .fabric.session import SessionError
             try:
                 return self.reply(200, {'changes': self.server.session_journal.open_changes()})
             except SessionError as error:
@@ -540,7 +540,7 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
             snap=self.server.fabric_snapshot
             return self.reply(200, snap if snap else {'schema_version':1,'devices':[],'links':[],'possible_duplicates':[],'providers':{},'status':'NOT_RUN'})
         if path == '/api/demo-replay':
-            from src.runtime.demo_replay import serve_bundle
+            from .runtime.demo_replay import serve_bundle
             return self.reply(*serve_bundle())
         if path == '/api/demo-setting':
             if self.server.demo_engine is None or self.server.demo_engine.adapter.source != 'SIMULATED':
@@ -615,7 +615,7 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
                     raise ValueError()
                 return self.reply(*self.server.start_freebox_authorization())
             if self.path == '/api/session-restore':
-                from src.fabric.session import SessionError, restore
+                from .fabric.session import SessionError, restore
                 ids = body.get('restore')
                 if body['device_id'] != 'session' or not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
                     raise ValueError()
@@ -631,7 +631,7 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
                         except (ValueError, OSError) as error:
                             state, detail = 'FAILED', str(error)[:120]
                         if state == 'MANUAL' and change['kind'] == 'freebox_app_authorized':
-                            from src.fabric.credential_vault import Vault
+                            from .fabric.credential_vault import Vault
                             Vault().delete('freebox-app-token')
                         if state != 'FAILED':
                             try:
@@ -647,8 +647,8 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
                     results.append({'id': change['id'], 'title': change['title'], 'device': change['device'], 'state': state, 'detail': detail})
                 return self.reply(200, {'results': results})
             if self.path == '/api/tv-adb-connect':
-                from src.fabric.guidance import guide
-                from src.fabric.session import SessionError
+                from .fabric.guidance import guide
+                from .fabric.session import SessionError
                 reg = self.server.fabric_registry
                 dev = reg.devices.get(body['device_id']) if reg else None
                 if dev is None or dev['category'] not in ('tv', 'media'):
@@ -672,8 +672,8 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
                     result['journal_error'] = journal_error
                 return self.reply(200, result)
             if self.path == '/api/watch-pair':
-                from src.fabric.guidance import guide
-                from src.fabric.session import SessionError
+                from .fabric.guidance import guide
+                from .fabric.session import SessionError
                 if body['device_id'] not in ('watch', 'android'):
                     raise ValueError()
                 addr, code = str(body.get('address', '')), str(body.get('code', ''))
@@ -693,7 +693,7 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
                     result['journal_error'] = journal_error
                 return self.reply(200, result)
             if self.path == '/api/fabric-advise':
-                from src.fabric import advisor
+                from .fabric import advisor
                 goal = body.get('goal')
                 if body['device_id'] != 'fabric' or goal not in advisor.GOALS:
                     raise ValueError()
@@ -738,9 +738,9 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
                     if fabric_discovery.merge_paired(_,paired,self.server.fabric_salt):   # one entry per paired phone
                         snap=dict(_.snapshot(),**{k:snap[k] for k in ('providers','elapsed_ms','generated_at') if k in snap})
                         self.server.fabric_snapshot=snap
-                    from src.runtime import auto_probe
+                    from .runtime import auto_probe
                     auto_probe.start(self.server)        # read-only: what each Android device can do (volume range...)
-                from src.runtime import device_names
+                from .runtime import device_names
                 device_names.apply(self.server)          # the owner's names on the fresh discovery
                 return self.reply(200,snap)
             if self.path.startswith('/api/agent-'):
@@ -816,17 +816,17 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
     server.model_broker = model_broker
     server.demo_engine = demo_engine
     server.fabric_snapshot = None
-    from src.fabric.session import SessionJournal
+    from .fabric.session import SessionJournal
     server.session_journal = session_journal or SessionJournal()
     server.fabric_lock = threading.Lock()
     server.fabric_salt = fabric_salt if fabric_salt is not None else fabric_discovery.install_salt()
     def fabric_adapters(providers=None):
-        from src.adapters.freebox_auth import FreeboxSession
-        from src.fabric.credential_vault import Vault
+        from .adapters.freebox_auth import FreeboxSession
+        from .fabric.credential_vault import Vault
         session=None
         tuya=None
         try:
-            from src.adapters.tuya_local import TuyaVacuum, owner_link
+            from .adapters.tuya_local import TuyaVacuum, owner_link
             link=owner_link()
             tuya=getattr(server,'tuya',None) or (TuyaVacuum(link) if link else None)
             server.tuya=tuya
@@ -835,7 +835,7 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
         ha=getattr(server,'home_assistant',None)
         if ha is None:
             try:
-                from src.adapters.home_assistant import HomeAssistant, load_config
+                from .adapters.home_assistant import HomeAssistant, load_config
                 cfg=load_config()
                 ha=HomeAssistant.from_config(cfg) if cfg else None
                 server.home_assistant=ha
@@ -865,7 +865,7 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
     server.windows_bridge = None
     server.freebox_auth = {'state': 'IDLE'}
     def start_freebox_authorization(session_factory=None):
-        from src.fabric.session import SessionError
+        from .fabric.session import SessionError
         if server.freebox_auth.get('state') == 'PENDING':
             return 409, {'error': 'Authorization already pending on the Freebox screen'}
         session = (session_factory or (lambda: fabric_adapters()['freebox']['session']))()
@@ -907,11 +907,11 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
     # the same alert is pushed to paired Companions through the existing signed relay channel.
     # The polling thread is started by `owner_server` (the normal `openbridge serve`) or on the first page
     # request, so unit tests that build a throwaway server never touch the network.
-    from src.voice import VoicePlayer
+    from .voice import VoicePlayer
     server.voice = VoicePlayer()
-    from src.airquality import AirQualityMonitor
+    from .airquality import AirQualityMonitor
     server.airquality = AirQualityMonitor(on_alert=lambda due: _push_air_alert(server, due))
-    from src.runtime.relay_health import RelayLedger
+    from .runtime.relay_health import RelayLedger
     server.relay_ledger = RelayLedger()
     server.relay_pending = {}          # device handle -> pairing in progress (isolated per device)
     server.relay_pending_lock = threading.Lock()
@@ -937,7 +937,7 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
         """Cheap re-proof that an ADB device is still attached (one `adb devices`), used when a press finds its route
         lease stale (USB/Wi-Fi leases last 60 s). Only a device adb lists as `device` is refreshed; anything else stays
         stale and the press is refused as before. Returns True when the device was refreshed."""
-        from src.fabric.contracts import now as fabric_now
+        from .fabric.contracts import now as fabric_now
         reg = server.fabric_registry
         dev = reg.devices.get(device_key) if reg else None
         handles = set((dev or {}).get('handles', {}).values())
@@ -997,7 +997,7 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
                 relay['url'] = url
                 relay['urls'] = urls
                 if aead_v:
-                    from src.fabric import aead
+                    from .fabric import aead
                     relay['send'], relay['aead'] = aead.encrypting_send(send, rid), aead_v
                 else:
                     relay['send'] = send
@@ -1045,7 +1045,7 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
             direct_sync = hello_ds if isinstance(hello_ds, bool) else bool(pending.get('direct'))
         server.relays.relays[rid]['direct_sync'] = direct_sync
         if 'aead1' in (declared.get('capabilities') or []):
-            from src.fabric import aead
+            from .fabric import aead
             # From here on every message to this relay is sealed and every reply must be sealed.
             server.relays.relays[rid]['send'] = aead.encrypting_send(pending['send'], rid)
             server.relays.relays[rid]['aead'] = aead.VERSION
@@ -1057,7 +1057,7 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
                 server.relays.relays[rid]['url'] = urls[0]
                 server.relays.relays[rid]['send'] = pending['send'] = fabric_relay.failover_transport(urls)
                 if server.relays.relays[rid].get('aead'):
-                    from src.fabric import aead as _aead
+                    from .fabric import aead as _aead
                     server.relays.relays[rid]['send'] = _aead.encrypting_send(pending['send'], rid)
         server.relays.relays[rid]['urls'] = urls
         server.relays.relays[rid]['url'] = urls[0]
@@ -1204,7 +1204,8 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
             caps = registry.devices[observer]['capabilities']
             for k in [k for k in caps if k[0] == 'ble_relay']:
                 del caps[k]      # the proven relay replaces the earlier 'requires Companion' entry
-            registry.capability(observer, __import__('src.fabric.contracts', fromlist=['Capability']).Capability('ble_relay', 'observe', 'REAL_HARDWARE_VERIFIED', 'RELAY:' + rid, f'{len(observations)} advertisers reported'))
+            from .fabric.contracts import Capability
+            registry.capability(observer, Capability('ble_relay', 'observe', 'REAL_HARDWARE_VERIFIED', 'RELAY:' + rid, f'{len(observations)} advertisers reported'))
             snap = registry.snapshot(); snap['providers'] = dict((server.fabric_snapshot or {}).get('providers', {}), relay={'status': 'OK', 'devices': len(observations)})
             server.fabric_snapshot = snap
             return snap
@@ -1221,7 +1222,7 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
                 return {'manufacturer': val('manufacturer'), 'sdk': int(sdk) if str(sdk).isdigit() else None, 'television': bool(val('is_television'))}
         return {}
     def guide_for_error(message, handle=None):
-        from src.fabric.guidance import guide
+        from .fabric.guidance import guide
         m = message.lower()
         issue = ('companion_not_running' if ('refused' in m and 'relay' not in m) or 'connection' in m or 'not an openbridge' in m or 'unreachable' in m else
                  'bluetooth_service_disabled' if 'system bluetooth app is disabled' in m else
@@ -1299,8 +1300,8 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
         return None, 'DEVICE_UNKNOWN'
     server.resolve_companion_target = resolve_companion_target
     def start_companion_install(target, attempts=40, delay=15):
-        from src.fabric.guidance import classify_install, guide
-        from src.fabric.session import SessionError
+        from .fabric.guidance import classify_install, guide
+        from .fabric.session import SessionError
         lock = getattr(server, 'companion_install_lock', None)
         if lock is None:
             lock = threading.Lock()
@@ -1370,9 +1371,9 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
 def start_windows_bridge(port=9876):
     """Start the BridgeWindows master. v5 sealed (encrypted) links are required by default; set
     OPENBRIDGE_ALLOW_PLAIN=1 to also accept protocol v4 agents (authenticated, not encrypted)."""
-    from src.adapters.windows_bridge import WindowsBridge, BridgeUnavailable
-    from src.fabric.credential_vault import Vault
-    from src.fabric.mdns import lan_interface_ip, default_scope
+    from .adapters.windows_bridge import WindowsBridge, BridgeUnavailable
+    from .fabric.credential_vault import Vault
+    from .fabric.mdns import lan_interface_ip, default_scope
     psk=None
     try:
         psk=Vault().get('windows-bridge-psk')
@@ -1406,12 +1407,12 @@ def owner_server(port=18765, broker=None, agent=False, host='127.0.0.1'):
     except (TransactionBlocked, OSError, sqlite3.Error):
         print('Simulated transaction journal unavailable; read-only inventory remains available.', flush=True)
     agent_dir = private_root / 'agent' if agent and broker is not None else None
-    from src.fabric.credential_vault import Vault
-    from src.fabric.relay_store import RelayStore
+    from .fabric.credential_vault import Vault
+    from .fabric.relay_store import RelayStore
     relay_store = RelayStore(private_root / 'relays.json', Vault()) if os.environ.get('OPENBRIDGE_RELAY_STORE', '1') != '0' else None
     if relay_store is not None and not relay_store.enabled:
         print('No OS vault: Companion pairings stay in memory (re-pair after a restart).', flush=True)
-    from src.fabric.pc_consent import PcConsentStore
+    from .fabric.pc_consent import PcConsentStore
     pc_consent = PcConsentStore(private_root / 'pc_full_control.json')
     server = create_server(port, model_broker=broker, demo_engine=demo_engine, agent_dir=agent_dir, relay_store=relay_store,
                            pc_consent=pc_consent, adb_remember=private_root / 'adb_known.json', host=host)
@@ -1437,7 +1438,7 @@ def banner(server):
     """One honest start line: real devices are controlled; the sandbox and the AI model are said as they are."""
     paired = len(server.relay_store.load()) if getattr(server, 'relay_store', None) is not None else 0
     model = _model_state(server)
-    from src.runtime import edition
+    from .runtime import edition
     return (f'OpenBridge: http://127.0.0.1:{server.server_port} ({edition.current()} edition; real devices, owner-approved actions; '
             f'{paired} paired Companion(s); {model}; demo sandbox SIMULATED)')
 
@@ -1474,11 +1475,11 @@ def main():
     with owner_server(args.port, broker=broker, agent=args.agent, host=host) as server, _crowpanel_lifecycle(server, enabled=args.crowpanel_bridge, port=args.crowpanel_port, token=args.crowpanel_token):
         if args.windows_bridge:
             server.windows_bridge=start_windows_bridge()
-        from src.runtime import command_drain
+        from .runtime import command_drain
         command_drain.start(server)   # Companion typed/spoken orders -> parse -> report back
-        from src.runtime import companion_update
+        from .runtime import companion_update
         companion_update.start_auto_update(server)   # an outdated attached Companion is always updated
-        from src.ai import oracle as Oracle
+        from .ai import oracle as Oracle
         threading.Thread(target=Oracle.warmup, name='oracle-warmup', daemon=True).start()
         print(banner(server), flush=True)
         try:

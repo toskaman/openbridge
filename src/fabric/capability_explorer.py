@@ -10,9 +10,9 @@ never executes from stale state.
 import hashlib
 import re
 
-from src.fabric.android_actions import ACTIONS as ANDROID_ACTIONS
-from src.fabric.android_actions import KEYS, SETTINGS, TV_ONLY
-from src.adapters import tuya_local as tuya
+from ..fabric.android_actions import ACTIONS as ANDROID_ACTIONS
+from ..fabric.android_actions import KEYS, SETTINGS, TV_ONLY
+from ..adapters import tuya_local as tuya
 
 STATUSES = ('READY', 'REQUIRES_PERMISSION', 'DISCOVERABLE', 'UNSUPPORTED', 'OFFLINE', 'ERROR')
 ANDROID = ('phone', 'tv', 'watch', 'android', 'tablet')

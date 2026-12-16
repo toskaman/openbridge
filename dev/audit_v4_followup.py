@@ -42,14 +42,17 @@ SUBSTRATE_HEAD='8a73b8f395ecf13a979f88fd93649cd3975b3f23'
 # parse_response_full surfacing the machine-readable refusal code.
 # validate_patch semantics unchanged; covered by
 # tests/forge/test_meta_result.py + tests/forge/test_model_refusal.py.
-AGENT_SOURCE_SHA256={'src/forge/v4_evidence.py': '80a483548b4aeddfdd1c9a13b68d2ccfe12f80bc415a7d2b3b477d0823ce5f4f',
+# Pins refreshed 2026-12-16 (packaging P0 lane): relative package imports
+# (`from ..forge import ...`) so non-editable wheel installs (`openbridge.*`)
+# resolve cleanly without polluting `site-packages/src/`; runtime logic unchanged.
+AGENT_SOURCE_SHA256={'src/forge/v4_evidence.py': '4c3c3627a237b58577fc5095833e38250f97260ae724238287231b0728059c87',
  'src/forge/v4_gap.py': '42502734c7dd3b601634237959718251f9a4127a1417868666eceddd180edbfe',
  'src/forge/v4_metaclient.py': 'b01cd36724ea4cb34f1924647476ee8ab5d069f45c0868576b0f18a3987ef848',
- 'src/forge/v4_provenance.py': 'cc7a43fb5a3f2c4f3ae71f09b0a6c5945c0d5bfc50e519a694bc48f72e69cf6d',
+ 'src/forge/v4_provenance.py': '6742f82c75ad511dc185dc2eb69eceadc452a0483a1ea9e56caf7e888c364eb8',
  'src/forge/v4_schemas.py': 'e62482d4cd8f563234ad17679be9b1c51e464e3c106087f3153d25f89973a5bd',
- 'src/forge/v4_synthesize.py': '0062b163c998dd58122e989e73907ddcf91be9f23107e80832d83a06156017a6',
- 'src/forge/v4_ui.py': '84e86138b49f747ba58f5ba684a95ace308d4c141884f4afb117c647e8e75f65',
- 'src/forge/v4_workflow.py': 'b06c3b533629b91b1690ff0470421fb1332070641e7a869cefbd8c7207464cf2'}
+ 'src/forge/v4_synthesize.py': 'd7e95436c7ac738e675e8854fca784d2cac8329955c72cc8dd3dd6cb3d7b5bee',
+ 'src/forge/v4_ui.py': '851d72da970fc5ab88576662728abacc2697080010c667f133a4523a9f9f4a82',
+ 'src/forge/v4_workflow.py': '39ed2a93468850a008ada20ad179872733e4c7411824f48e9cef39018a12c102'}
 SCHEMA_HELPER_SHA256='8d6c122f32e2c0bcc0961345147dbe5c186747f4786c83c34876a81dc60718f9'
 
 def verify_sources(expected):

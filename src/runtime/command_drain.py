@@ -14,8 +14,8 @@ import threading
 import time
 import traceback
 
-from src.fabric import relay as R
-from src.runtime import command as CMD
+from ..fabric import relay as R
+from ..runtime import command as CMD
 
 MAX_REPORT = 150   # under the relay's MAX_COMMAND_REPORT (160)
 POLL_INTERVAL_S = 5.0
@@ -60,7 +60,7 @@ def _transcribe(pcm, lang, transcribe_fn, stt_available):
     """Return transcript text ('' when silence), or None when STT is unavailable."""
     if transcribe_fn is not None:
         return transcribe_fn(pcm, lang)
-    from src.ai import stt_local
+    from ..ai import stt_local
     ok = stt_local.available() if stt_available is None else stt_available
     if not ok:
         return None
@@ -72,7 +72,7 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
     """Return (report_status, report_text) for one validated command."""
     parse_fn = parse_fn or CMD.parse_request
     if cmd['kind'] == 'oracle':
-        from src.ai import oracle as Oracle
+        from ..ai import oracle as Oracle
         ans = Oracle.oracle_answer(cmd['text'])
         Oracle.push_oracle_to_hud(server, ans, mic_source=cmd.get('mic_source') or rid)
         return ('resolved', _short(f"{ans['answer']} ({ans['latency_ms']}ms)"))
@@ -98,7 +98,7 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
     else:
         prefix, text = '', cmd['text']
     if cmd['kind'] == 'text':                        # on-device layout editor (custom_ui.device_edit)
-        from src.runtime import custom_ui as _UI
+        from ..runtime import custom_ui as _UI
         edited = _UI.handle_command(server, rid, cmd['text'])
         if edited is not None:
             return edited
@@ -107,7 +107,7 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
         hit = layout(rid, relay, text, cmd.get('lang'))
         if hit is not None:
             return hit[0], prefix + hit[1]
-    from src.glasses import watch_controls as _WC
+    from ..glasses import watch_controls as _WC
     _from_watch = bool((relay.get('declared') or {}).get('watch') or (relay.get('declared') or {}).get('form_factor') == 'watch')
     _engo = _WC.match_engo_watch_command(text, lang_hint=cmd.get('lang'), from_watch=_from_watch)
     if _engo is not None:
@@ -117,8 +117,8 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
         # Campaign Two §4.6: deterministic fail-closed screens for STT
         # transcripts (refusals, conflicts, presses, moves, locate). Typed
         # text is certain input and always reaches the model tier.
-        from src.ai import voice_intent as _VI
-        from src.ai import voice_normalize as _VN
+        from ..ai import voice_intent as _VI
+        from ..ai import voice_normalize as _VN
         _screen = _VN.screen_voice_transcript(text, lang_hint=cmd.get('lang'))
         if _screen is not None and not _VI.is_safe_device_control(text, lang_hint=cmd.get('lang')):
             return (_screen['status'], prefix + _screen['text'])
@@ -130,7 +130,7 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
     if status == 'needs_clarification':
         return 'needs_clarification', prefix + _outcome_text(doc)
     if status == 'resolved':
-        from src.runtime import device_names as _DN
+        from ..runtime import device_names as _DN
         ran = _DN.run_if_allowed(server, doc, cmd.get('lang') or 'en')     # owner allowed voice orders for that device
         if ran is not None:
             return ran[0], prefix + ran[1]

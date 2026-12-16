@@ -8,11 +8,11 @@ from __future__ import annotations
 
 import time
 
-from src.glasses import sport as S
-from src.glasses.events import HudEvent, Scheduler
-from src.glasses.metrics import Observation, Rejected, Store
-from src.glasses.nav import Follower, Route
-from src.glasses.i18n import fmt_distance, fmt_duration
+from ..glasses import sport as S
+from ..glasses.events import HudEvent, Scheduler
+from ..glasses.metrics import Observation, Rejected, Store
+from ..glasses.nav import Follower, Route
+from ..glasses.i18n import fmt_distance, fmt_duration
 
 TURN_ANNOUNCE_M = (200, 50)
 
@@ -82,11 +82,11 @@ class SportEngine:
                     self._ghost_ahead = ahead
 
     def _step_name(self, kind):
-        from src.glasses.i18n import t
+        from ..glasses.i18n import t
         return t('hud.training.' + kind, self.lang)
 
     def _nav_events(self, nav):
-        from src.glasses.i18n import t
+        from ..glasses.i18n import t
         for ev in nav.get('events', ()):
             if ev['type'] == 'off_route':
                 self._pub('nav.route', 'hud.navigation.off_route', 'INTERACTION', {}, ttl=6)

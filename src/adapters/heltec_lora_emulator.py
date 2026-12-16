@@ -16,7 +16,7 @@ import struct
 import threading
 import time
 
-from src.adapters.heltec_lora import (
+from ..adapters.heltec_lora import (
     FREQ_MAX_HZ,
     FREQ_MIN_HZ,
     LORA_PRESETS,
@@ -27,8 +27,8 @@ from src.adapters.heltec_lora import (
     SX_PWR_MIN_DBM,
     SYNC_MODE_WORDS,
 )
-from src.adapters.windows_bridge import MAX_FRAME, _is_hex, frame
-from src.fabric import sealed
+from ..adapters.windows_bridge import MAX_FRAME, _is_hex, frame
+from ..fabric import sealed
 
 
 class HeltecLoraEmulator:

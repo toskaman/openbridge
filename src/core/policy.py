@@ -1,5 +1,5 @@
 """Deterministic inspection; no inference or hardware action."""
-from src.adapters.simulated import discover
+from ..adapters.simulated import discover
 
 
 def authorize(action):

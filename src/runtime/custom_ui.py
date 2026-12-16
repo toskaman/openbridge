@@ -40,10 +40,11 @@ import threading
 import time
 from pathlib import Path
 
-from src.fabric import relay as fabric_relay
-from src.runtime import plain_text as PT
-from src.runtime import control_profiles as CP
-from src.fabric.atomic_write import write_text_atomic
+from ..fabric import relay as fabric_relay
+from ..runtime import plain_text as PT
+from ..runtime import control_profiles as CP
+from ..fabric.atomic_write import write_text_atomic
+from ._paths import resolve_data
 
 FORMAT = 1
 SUFFIX = '.obui.json'
@@ -68,7 +69,7 @@ def ui_dir(server):
     env = os.environ.get('OPENBRIDGE_CUSTOM_UI_DIR')
     if env:
         return Path(env)
-    from src.runtime.state_store import StateStore
+    from ..runtime.state_store import StateStore
     st = StateStore.for_server(server)
     if st is None:
         raise UIError('No state store on this server', 409)
@@ -405,7 +406,7 @@ def reload_tick(server, rc=None, force=False):
 def _measured(server, key, slider):
     """A volume slider spans the range the device reported (read-only probe, e.g. 0-15 on a phone, 0-100 on a TV),
     with about 15 steps, instead of a guess."""
-    from src.runtime.api_v2 import executor
+    from ..runtime.api_v2 import executor
     rng = (((getattr(executor(server), 'probes', {}) or {}).get(key) or {}).get('ranges') or {}).get('media_volume')
     if not (isinstance(rng, (list, tuple)) and len(rng) == 2 and all(isinstance(x, int) for x in rng) and rng[0] < rng[1]):
         return slider
@@ -421,8 +422,8 @@ FORM_LAYOUTS = {'watch': {'columns': 1, 'theme': {'density': 'compact', 'backgro
 
 
 def _ready(server, skill, key):
-    from src.runtime.api_v2 import router
-    from src.runtime.routing import RouteError
+    from ..runtime.api_v2 import router
+    from ..runtime.routing import RouteError
     try:
         return bool(router(server).skill_routes(skill, key)['selected_route_id'])
     except (RouteError, KeyError):
@@ -446,7 +447,7 @@ def generate(server, body):
     if want is not None and (not isinstance(want, list) or not all(isinstance(k, str) for k in want)):
         raise UIError('devices is a list of device keys')
     devices = [d for d in CP._snapshot_devices(server) if d.get('key') and (want is None or d['key'] in want)]
-    from src.runtime import auto_probe, device_profiles as DP
+    from ..runtime import auto_probe, device_profiles as DP
     auto_probe.settle(server)                            # a probe still running from the last discovery: wait for it
     profiles, _ = DP.load(server)                        # built-in + your *.obdev.json files (most specific wins)
     per_device = []
@@ -556,7 +557,7 @@ def push_palette(server, rid):
                     if b.get(k):
                         i[k] = b[k]
                 items.append(i)
-        from src.runtime.api_v2 import remote_controls
+        from ..runtime.api_v2 import remote_controls
         remote_controls(server)._send(rid, 'set_palette', {'items': items, 'editable': allowed})
         return True
     except Exception:  # noqa: BLE001 - the screen keeps working without a palette
@@ -572,7 +573,7 @@ def _form(relay):
 def _working_buttons(server, rid):
     """(profile or None, buttons) the edit starts from: the active profile when the screen shows it unchanged,
     otherwise what the screen shows now."""
-    from src.runtime.api_v2 import remote_controls
+    from ..runtime.api_v2 import remote_controls
     store = CP._store(server)
     s = store.screen(rid)
     prof = next((p for p in s['profiles'] if p['id'] == s.get('active')), None)
@@ -591,7 +592,7 @@ def device_edit(server, rid, payload):
     {"op": "look", "id", "icon"?, "color"?, "size"?, "section"?, "page"?} ("" clears) | {"op": "add", "palette": id}
     | {"op": "generate"} | {"op": "columns", "n": 1-3}. Control ids are the ones on the screen now; added controls
     come only from the palette this PC sent. The result is saved in the screen's active profile and sent back."""
-    from src.runtime.api_v2 import remote_controls
+    from ..runtime.api_v2 import remote_controls
     if not isinstance(payload, str) or len(payload.encode()) > MAX_EDIT_BYTES:
         return 'unsupported', 'Edit too large'
     try:
@@ -694,7 +695,7 @@ def api_device_edit(server, body):
 
 def schema():
     """JSON Schema (draft 2020-12) of a UI file, built from the protocol constants."""
-    from src.runtime.routing import SKILLS
+    from ..runtime.routing import SKILLS
     actions = sorted(k for k in SKILLS if k not in CP.NEVER_BIND)
     name = {'type': 'string', 'minLength': 1, 'maxLength': fabric_relay.MAX_SECTION}
     options = {'type': 'object', 'additionalProperties': {'type': ['string', 'number', 'integer', 'boolean']},
@@ -749,7 +750,7 @@ def schema():
     }
 
 
-SCHEMA_PATH = Path(__file__).resolve().parents[2] / 'docs' / 'schemas' / 'openbridge-ui.schema.json'
+SCHEMA_PATH = resolve_data('docs/schemas/openbridge-ui.schema.json', Path(__file__).resolve().parents[2])
 
 
 def render_schema():

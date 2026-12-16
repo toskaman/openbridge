@@ -20,10 +20,16 @@ class Sbom(unittest.TestCase):
         # Versions come from pyproject.toml (the same source the SBOM is built from), so a
         # Dependabot pin bump cannot break this test for a stale literal.
         opt, dev = sbom.pyproject_requirements()
+        ops = {name: op for name, op, _version in opt + dev}
         pins = {name: version for name, _op, version in opt + dev}
-        self.assertEqual(by_purl[f"pkg:pypi/bleak@{pins['bleak']}"]['scope'], 'optional')
+
+        def _comp(name):
+            purl = f"pkg:pypi/{name}@{pins[name]}" if ops[name] == '==' else f"pkg:pypi/{name}"
+            return by_purl.get(purl) or next(c for c in bom['components'] if c.get('name') == name)
+
+        self.assertEqual(_comp('bleak')['scope'], 'optional')
         self.assertEqual(by_purl[f"pkg:pypi/playwright@{pins['playwright']}"]['scope'], 'excluded')
-        self.assertEqual(by_purl[f"pkg:pypi/pillow@{pins['pillow']}"]['licenses'][0]['license']['id'], 'MIT-CMU')
+        self.assertEqual(_comp('pillow')['licenses'][0]['license']['id'], 'MIT-CMU')
         kit = next(c for c in bom['components'] if c['bom-ref'] == 'openbridge-integration-kit')
         self.assertEqual(kit['licenses'][0]['license']['id'], 'Apache-2.0')
         json.dumps(bom)

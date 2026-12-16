@@ -3,9 +3,9 @@ import hashlib
 import threading
 import time
 import uuid
-from src.adapters.android_package import AndroidPackageState, ALLOWED_PACKAGES, DISABLED
-from src.core.gate import evaluate, ALLOW_WITH_CONSENT
-from src.core.transactions import TransactionEngine, TransactionBlocked
+from ..adapters.android_package import AndroidPackageState, ALLOWED_PACKAGES, DISABLED
+from ..core.gate import evaluate, ALLOW_WITH_CONSENT
+from ..core.transactions import TransactionEngine, TransactionBlocked
 
 FACT_KEYS=('battery_percent','storage_free_gb','screen_timeout_seconds')
 MAX_CACHED_PLANS=512

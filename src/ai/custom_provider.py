@@ -29,9 +29,9 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import HTTPSHandler, ProxyHandler, Request, build_opener
 
-from src.ai.broker import NoRedirect
-from src.fabric.netguard import shared_tls_context
-from src.fabric.atomic_write import write_text_atomic
+from ..ai.broker import NoRedirect
+from ..fabric.netguard import shared_tls_context
+from ..fabric.atomic_write import write_text_atomic
 
 SCHEMA_VERSION = 1
 KINDS = ('openai', 'ollama')
@@ -95,7 +95,7 @@ def save(doc: dict, path=None) -> Path:
 # ---------------------------------------------------------------- validation
 
 def _host_is_private(host: str) -> bool:
-    from src.fabric import netguard
+    from ..fabric import netguard
     return netguard.local_host(host)
 
 
@@ -164,7 +164,7 @@ def vault_name(name: str) -> str:
 
 
 def _vault():
-    from src.fabric.credential_vault import Vault
+    from ..fabric.credential_vault import Vault
     return Vault()
 
 

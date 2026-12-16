@@ -127,7 +127,7 @@ def candidates_for(device):
     """
     if not isinstance(device, dict) or not device.get('handles'):
         return []
-    from src.runtime.routing import SKILLS
+    from ..runtime.routing import SKILLS
     cat = (device.get('category') or '').strip().lower()
     out = []
     for sid in sorted(SKILLS):
@@ -144,9 +144,9 @@ def candidates_for(device):
 
 def build_prompt(text, devices):
     """Strict capability-grounded composition prompt: labels only, never keys."""
-    from src.runtime.nl_plan import param_hint
-    from src.runtime.routing import SKILLS
-    from src.fabric.registry import sanitize_label
+    from ..runtime.nl_plan import param_hint
+    from ..runtime.routing import SKILLS
+    from ..fabric.registry import sanitize_label
     dev_lines = []
     for d in devices:
         cands = candidates_for(d)
@@ -237,7 +237,7 @@ def proposal_from_reply(reply):
     except ValueError:
         raise ComposerError('model reply is not JSON') from None
     if isinstance(doc, dict) and 'outcome' in doc:
-        from src.forge import meta_result
+        from ..forge import meta_result
         try:
             outcome, payload, detail, _ = meta_result.parse(
                 doc, 'steps', lambda steps: proposal_from_doc({'steps': steps}))
@@ -252,7 +252,7 @@ def proposal_from_reply(reply):
 
 def verification_for(skill_id):
     """Independent verification method for one skill (owner-facing)."""
-    from src.runtime.routing import SKILLS
+    from ..runtime.routing import SKILLS
     s = SKILLS.get(skill_id, {})
     if s.get('reversibility') == 'EXACT':
         return ('independent read-back equals the target; the before value is '
@@ -272,7 +272,7 @@ def verification_for(skill_id):
 
 def expected_effect(skill_id, params):
     """Declared expected effect for one step (owner-facing)."""
-    from src.runtime.routing import SKILLS
+    from ..runtime.routing import SKILLS
     s = SKILLS.get(skill_id, {})
     plain = s.get('plain', skill_id)
     keys = ', '.join('%s=%s' % (k, params[k]) for k in sorted(params))
@@ -282,7 +282,7 @@ def expected_effect(skill_id, params):
 
 def failure_note(skill_id, on_fail):
     """Failure strategy note: on_fail plus the no-atomic-rollback rule."""
-    from src.runtime.routing import SKILLS
+    from ..runtime.routing import SKILLS
     rev = (SKILLS.get(skill_id) or {}).get('reversibility')
     cont = ('dependents stop' if on_fail == 'fail'
             else 'independent steps still run; dependents of this step stop')
@@ -338,9 +338,9 @@ def compose(proposal, devices, router, request_text=None):
     per-step problems: every step comes back 'allowed' or 'refused'
     with an open reason.
     """
-    from src.runtime import nl_plan
-    from src.runtime.primitives import validate, PrimitiveError
-    from src.runtime.routing import SKILLS, RouteError
+    from ..runtime import nl_plan
+    from ..runtime.primitives import validate, PrimitiveError
+    from ..runtime.routing import SKILLS, RouteError
     if not isinstance(proposal, dict) or not isinstance(proposal.get('steps'), list):
         raise ComposerError('proposal must be a validated proposal object')
     if not devices:
@@ -416,7 +416,7 @@ def compose(proposal, devices, router, request_text=None):
             'reversibility': SKILLS[skill]['reversibility']})
     gate = {'verdict': 'allow', 'code': None, 'detail': None}
     if request_text and any(s['status'] == 'allowed' for s in steps):
-        from src.runtime import intent_effect
+        from ..runtime import intent_effect
         admitted = {'steps': [s for s in steps if s['status'] == 'allowed']}
         try:
             intent_effect.check(request_text, admitted, devices)
@@ -456,7 +456,7 @@ def to_workflow(composed, now=None):
     Raises ComposerError when any step was refused (the owner revises the
     proposal instead) or when the result fails DAG validation.
     """
-    from src.runtime.workflows import validate_workflow, WorkflowError
+    from ..runtime.workflows import validate_workflow, WorkflowError
     steps = (composed or {}).get('steps') or []
     if not steps:
         raise ComposerError('nothing to compile')
@@ -515,8 +515,8 @@ def to_controls(composed, relay_id, label_fn=None):
     The returned body carries NO consent key: the caller adds
     consent:true only after the owner reviews preview[].
     """
-    from src.fabric import relay as fabric_relay
-    from src.runtime.routing import SKILLS
+    from ..fabric import relay as fabric_relay
+    from ..runtime.routing import SKILLS
     if not isinstance(relay_id, str) or not relay_id:
         raise ComposerError('relay_id must be a non-empty string')
     steps = (composed or {}).get('steps') or []
@@ -633,7 +633,7 @@ def propose_and_compose(text, devices, router, proposer):
 
 def catalog():
     """User-facing composer catalog: skills, outcomes and the rollback rule."""
-    from src.runtime.routing import SKILLS
+    from ..runtime.routing import SKILLS
     return {'composer_version': COMPOSER_VERSION, 'max_steps': MAX_COMPOSED_STEPS,
             'skills': [{'skill_id': sid, 'plain': s.get('plain'),
                         'targeted': s.get('targeted'), 'reversibility': s.get('reversibility'),

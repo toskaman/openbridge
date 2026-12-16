@@ -6,10 +6,10 @@ import time
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
-from src.forge.compiler import ForgeError
-from src.forge.demo_host import Handler, create_forge_server
-from src.forge.runtime_bridge import RuntimeV1Provider
-from src.forge.service import ForgeService
+from ..forge.compiler import ForgeError
+from ..forge.demo_host import Handler, create_forge_server
+from ..forge.runtime_bridge import RuntimeV1Provider
+from ..forge.service import ForgeService
 
 
 class BoundForgeService(ForgeService):

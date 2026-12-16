@@ -18,7 +18,7 @@ type, and fills only small accents.
 """
 from __future__ import annotations
 
-from src.adapters import activelook as AL
+from ..adapters import activelook as AL
 
 W, H = 304, 256
 TEXT_ROT_UPRIGHT = 4               # ActiveLook text rotation that reads upright on the real glasses

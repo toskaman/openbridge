@@ -5,9 +5,9 @@ V1 and its frozen unfavorable results remain unchanged. This is not an intellige
 import json
 import threading
 import time
-from src.forge.compiler import ForgeError
-from src.forge.meta_planner import MetaCapabilityPlanner
-from src.forge.planner import GOAL,candidates,rules_plan,validate_plan
+from ..forge.compiler import ForgeError
+from ..forge.meta_planner import MetaCapabilityPlanner
+from ..forge.planner import GOAL,candidates,rules_plan,validate_plan
 
 def _call_with_deadline(broker,payload,state=None):
     # Honor the broker's declared timeout planner-side: abandon in a daemon thread whose

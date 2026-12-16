@@ -1,6 +1,6 @@
 """V4 DynamicUIPlanner: schema-bound patches only. No scripts, no JS, no HTML."""
-from src.forge import meta_result
-from src.forge import v4_schemas as S
+from ..forge import meta_result
+from ..forge import v4_schemas as S
 
 WIDGET_KINDS = {'text', 'button', 'status'}
 WIDGET_KEYS = {'widget_id', 'kind', 'label', 'binding_primitive', 'params'}

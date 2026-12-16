@@ -1,6 +1,6 @@
 """Narrow writer: disable/re-enable one allowlisted optional utility app for Android user 0 only."""
 import hashlib
-from src.adapters.android_timeout import AndroidTimeoutSetting
+from ..adapters.android_timeout import AndroidTimeoutSetting
 
 # Engine values = Android COMPONENT_ENABLED_STATE + 1 (engine requires positive integers).
 DEFAULT=1

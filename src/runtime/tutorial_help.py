@@ -168,10 +168,12 @@ def load_facts(path=FACTS_PATH):
     demo, full = py.get('demo') or {}, py.get('full') or {}
     for name, value in (('python.demo.windows_bundle', demo.get('windows_bundle')),
                         ('python.demo.linux_macos_minimum', demo.get('linux_macos_minimum')),
-                        ('python.demo.docker', demo.get('docker')),
-                        ('python.full.display_version', full.get('display_version'))):
+                        ('python.demo.docker', demo.get('docker'))):
         if not isinstance(value, str) or not re.fullmatch(r'\d+\.\d+', value):
             raise HelpError('INSTALL_FACTS.json: %s must be a version like 3.14' % name)
+    dv = full.get('display_version')
+    if not isinstance(dv, str) or not re.fullmatch(r'\d+\.\d+\+?', dv):
+        raise HelpError('INSTALL_FACTS.json: python.full.display_version must be a version like 3.12+')
     for name in ('simulation', 'demo', 'demo_public_models_only', 'full', 'full_bundled'):
         if not isinstance(model.get(name), bool):
             raise HelpError('INSTALL_FACTS.json: trained_model.%s must be a boolean' % name)
@@ -183,7 +185,7 @@ def load_facts(path=FACTS_PATH):
 def python_versions(facts):
     py = facts['python']
     return {py['demo']['windows_bundle'], py['demo']['linux_macos_minimum'], py['demo']['docker'],
-            py['full']['display_version']}
+            py['full']['display_version'].rstrip('+')}
 
 
 def fact_lines(names, facts, lang):

@@ -17,7 +17,7 @@ ACTOR = 'owner:auto-probe'
 
 def pending(server):
     """Device keys worth probing now: Android, attached over adb, read granted, not measured yet."""
-    from src.runtime.api_v2 import executor
+    from ..runtime.api_v2 import executor
     probes = getattr(executor(server), 'probes', {}) or {}
     tried = getattr(server, '_auto_probed', set())
     snap = getattr(server, 'fabric_snapshot', None) or {'devices': []}
@@ -32,8 +32,8 @@ def pending(server):
 
 def probe(server, key):
     """One read-only probe through the router. Returns the receipt state, or None when no route is ready."""
-    from src.runtime.api_v2 import router
-    from src.runtime.routing import RouteError
+    from ..runtime.api_v2 import router
+    from ..runtime.routing import RouteError
     rt = router(server)
     try:
         doc = rt.skill_routes('capability_probe', key)

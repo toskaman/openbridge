@@ -19,8 +19,8 @@ import re
 import unicodedata
 from typing import Any, Optional
 
-from src.adapters import activelook as AL
-from src.fabric import relay as fabric_relay
+from ..adapters import activelook as AL
+from ..fabric import relay as fabric_relay
 
 ENGO_WATCH_TOKEN = '__engo_watch_controls__'
 
@@ -226,8 +226,8 @@ def show_watch_controls(
     control_port: int = 7791,
 ) -> dict[str, Any]:
     """Install a <=12-control ENGO 3 page onto the detected Wear OS watch via RemoteControls."""
-    from src.runtime.api_v2 import remote_controls
-    from src.runtime.remote_controls import _key_fp
+    from ..runtime.api_v2 import remote_controls
+    from ..runtime.remote_controls import _key_fp
 
     w = _pick_watch_relay(server, relay_id)
     rid = w['relay_id']
@@ -296,8 +296,8 @@ def show_watch_controls(
 
 def hide_watch_controls(server, relay_id: Optional[str] = None) -> dict[str, Any]:
     """Remove ENGO 3 controls cleanly from the detected Wear OS watch."""
-    from src.runtime.api_v2 import remote_controls
-    from src.runtime.remote_controls import _key_fp
+    from ..runtime.api_v2 import remote_controls
+    from ..runtime.remote_controls import _key_fp
 
     w = _pick_watch_relay(server, relay_id)
     rid = w['relay_id']
@@ -319,7 +319,7 @@ def _current_engo_status(server, control_port: int = 7791) -> Optional[str]:
     if hub is not None and hasattr(hub, 'control_summary'):
         return hub.control_summary()
     try:
-        from src.glasses.cli import send as glasses_send
+        from ..glasses.cli import send as glasses_send
         res = glasses_send({'engo_control': {'op': 'status'}}, port=control_port, timeout=0.4)
         if isinstance(res, dict) and res.get('status'):
             return str(res['status'])
@@ -397,7 +397,7 @@ def execute_engo_action(
         return 'EXECUTED', None, str(summary), True, out
 
     try:
-        from src.glasses.cli import send as glasses_send
+        from ..glasses.cli import send as glasses_send
         port = int(params.get('control_port') or control_port)
         out = glasses_send({'engo_control': {'op': op, 'value': val}}, port=port, timeout=1.5)
         if isinstance(out, dict) and not out.get('error'):

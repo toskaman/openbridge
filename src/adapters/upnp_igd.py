@@ -14,8 +14,8 @@ import xml.etree.ElementTree as ET
 from urllib.parse import urljoin, urlsplit
 from urllib.request import Request, build_opener, HTTPRedirectHandler, HTTPSHandler, ProxyHandler
 
-from src.fabric.mdns import in_scope
-from src.fabric.netguard import shared_tls_context
+from ..fabric.mdns import in_scope
+from ..fabric.netguard import shared_tls_context
 
 NS_DEV = '{urn:schemas-upnp-org:device-1-0}'
 WAN_SERVICES = ('urn:schemas-upnp-org:service:WANIPConnection:2', 'urn:schemas-upnp-org:service:WANIPConnection:1',

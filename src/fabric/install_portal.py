@@ -49,7 +49,7 @@ from collections import OrderedDict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from src.fabric import agent_matrix
+from ..fabric import agent_matrix
 
 DEFAULT_PORT = 8790
 AGENT_PORT = 9876
@@ -609,7 +609,7 @@ class InstallPortal:
                'visits': self.visit_list(), 'enrollments': self.enrollment_list(),
                'can_enroll': self._psk() is not None}
         if qr and on:
-            from src.runtime import qr as Q
+            from ..runtime import qr as Q
             out['qr_svg'] = Q.svg(self.url, scale=5, label='Address of the OpenBridge install page')
         return out
 

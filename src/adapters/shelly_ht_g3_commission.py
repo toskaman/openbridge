@@ -22,7 +22,7 @@ import json
 import sys
 import time
 
-from src.adapters.shelly_ht_g3 import (
+from ..adapters.shelly_ht_g3 import (
     ShellyHtG3BleRpcTransport,
     ShellyHtG3Blocked,
     ShellyHtG3Error,

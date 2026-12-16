@@ -17,8 +17,8 @@ import threading
 import time
 from pathlib import Path
 
-from src.fabric import relay as fabric_relay
-from src.fabric.atomic_write import write_text_atomic
+from ..fabric import relay as fabric_relay
+from ..fabric.atomic_write import write_text_atomic
 
 # Phone sensor kind -> src.glasses.sensors kind
 SENSOR_KINDS = {'heart_rate': 'heart_rate', 'rsc': 'rsc', 'csc': 'csc', 'power': 'cycling_power',
@@ -53,7 +53,7 @@ class PhoneFeed:
         return getattr(getattr(self.server, 'relays', None), 'relays', None) or {}
 
     def _send(self, rid, op, params=None):
-        from src.runtime.companion_commands import companion_commands
+        from ..runtime.companion_commands import companion_commands
         return companion_commands(self.server)._send(rid, op, params)
 
     def _due(self, rid, what, every):
@@ -172,7 +172,7 @@ class PhoneFeed:
 
     # ---- phone sensors
     def wants_sensors(self, rid):
-        from src.glasses import ui
+        from ..glasses import ui
         r = self._relays().get(rid) or {}
         if 'phone_sensors' not in (r.get('capabilities') or ()) or not self.modules.get(rid, {}).get('sensors'):
             return False
@@ -189,7 +189,7 @@ class PhoneFeed:
 
     def feed(self, rid, snap):
         """Feed one get_sensors snapshot into the hub's sport engine (started on the open sport screen if needed)."""
-        from src.glasses import sensors as SN, sport as S, ui
+        from ..glasses import sensors as SN, sport as S, ui
         now = self.clock()
         with self.lock:
             if self.hub.sport is None:

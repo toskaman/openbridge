@@ -2,10 +2,10 @@
 import json
 import threading
 import time
-from src.ai.glimmer import GLIMMER_ID,GLIMMER_DIGEST
-from src.ai.local_meta import MODEL_ID,MODEL_DIGEST
-from src.forge.compiler import ForgeError
-from src.forge.planner import GOAL,candidates,validate_plan
+from ..ai.glimmer import GLIMMER_ID,GLIMMER_DIGEST
+from ..ai.local_meta import MODEL_ID,MODEL_DIGEST
+from ..forge.compiler import ForgeError
+from ..forge.planner import GOAL,candidates,validate_plan
 
 def _call_with_deadline(broker,payload,state=None):
     # Honor the broker's declared timeout planner-side: abandon in a daemon thread whose

@@ -30,6 +30,37 @@ jobs:
           python-version: '3.14.4'
       - name: Build and smoke-test the bundle
         run: python scripts/release/build_windows_bundle.py --out dist/OpenBridge-Windows-x64.zip --smoke
+      - name: Build deterministic source tarball and SHA-256
+        run: |
+          $ver = $env:TAG.TrimStart('v')
+          @'
+          import gzip, hashlib, os, subprocess, sys, tarfile
+          ver = sys.argv[1]
+          prefix = f"openbridge-{ver}"
+          out = "dist/OpenBridge-Source.tar.gz"
+          files = sorted(p for p in subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8").split("\0") if p)
+          with open(out, "wb") as raw:
+              with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as gz:
+                  with tarfile.open(mode="w", fileobj=gz, format=tarfile.PAX_FORMAT) as tf:
+                      for rel in files:
+                          if not os.path.isfile(rel):
+                              continue
+                          st = os.lstat(rel)
+                          ti = tarfile.TarInfo(name=f"{prefix}/{rel}")
+                          ti.size = st.st_size
+                          ti.mtime = 0
+                          ti.uid = 0
+                          ti.gid = 0
+                          ti.uname = ""
+                          ti.gname = ""
+                          ti.mode = 0o755 if (st.st_mode & 0o111) else 0o644
+                          with open(rel, "rb") as fh:
+                              tf.addfile(ti, fh)
+          digest = hashlib.sha256(open(out, "rb").read()).hexdigest()
+          with open(out + ".sha256", "w", encoding="utf-8", newline="\n") as fh:
+              fh.write(f"{digest}  OpenBridge-Source.tar.gz\n")
+          print(f"Built {out} ({digest})")
+          '@ | python - $ver
       - name: Software bill of materials (CycloneDX)
         run: python scripts/release/sbom.py --version "$($env:TAG.TrimStart('v'))" --bundle dist/OpenBridge-Windows-x64.zip --out dist/OpenBridge-Windows-x64.cdx.json
       - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
@@ -42,4 +73,4 @@ jobs:
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$env:TAG" dist/OpenBridge-Windows-x64.zip dist/OpenBridge-Windows-x64.zip.sha256 dist/OpenBridge-Windows-x64.cdx.json --clobber
+        run: gh release upload "$env:TAG" dist/OpenBridge-Windows-x64.zip dist/OpenBridge-Windows-x64.zip.sha256 dist/OpenBridge-Windows-x64.cdx.json dist/OpenBridge-Source.tar.gz dist/OpenBridge-Source.tar.gz.sha256 --clobber

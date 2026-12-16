@@ -1,7 +1,7 @@
 """Freebox into the graph: public identity always; authenticated LAN inventory only with an official app token.
 A host seen by the Freebox is linked Freebox -> host with grant 'observe' only: not reachable or controllable from the PC."""
-from src.fabric.contracts import DeviceObservation, Identifier, Capability, opaque, mac_is_randomized, now
-from src.adapters.freebox_auth import FreeboxAuthError
+from ..fabric.contracts import DeviceObservation, Identifier, Capability, opaque, mac_is_randomized, now
+from ..adapters.freebox_auth import FreeboxAuthError
 
 CATEGORY = {'smartphone': 'phone', 'tablet': 'phone', 'television': 'tv', 'multimedia_device': 'media', 'workstation': 'computer',
             'laptop': 'computer', 'printer': 'printer', 'nas': 'nas', 'freebox_player': 'tv', 'freebox_hd': 'tv',
@@ -26,7 +26,7 @@ def ingest_freebox(registry, adapters, salt):
     else:
         for o in obs:
             registry.observe(box, o)
-    from src.fabric.contracts import Link as _L
+    from ..fabric.contracts import Link as _L
     registry.link(_L('pc', box, 'LAN', ('read',), 'FREEBOX_API:public'))
     report = {'status': 'PUBLIC_ONLY', 'lan_hosts': 0}
     if session is None:

@@ -260,7 +260,7 @@ class SiteBuildTests(unittest.TestCase):
     def test_install_facts_are_shared_by_the_site_and_both_readmes(self):
         facts = install_facts.load()
         self.assertEqual(facts['python']['demo']['linux_macos_minimum'], '3.12')
-        self.assertEqual(facts['python']['full']['display_version'], '3.14')
+        self.assertEqual(facts['python']['full']['display_version'], '3.12+')
         self.assertFalse(facts['trained_model']['demo'])
         self.assertTrue(facts['trained_model']['full'])
         self.assertFalse(facts['trained_model']['full_bundled'])
@@ -271,14 +271,14 @@ class SiteBuildTests(unittest.TestCase):
             'sim.python': 'None', 'sim.model': 'No',
             'demo.python': '3.12+ (3.14 included on Windows; 3.14 in Docker)',
             'demo.model': 'No — public models only',
-            'full.python': '3.14 (standard library only)',
+            'full.python': '3.12+ (standard library only)',
             'full.model': 'Yes, if installed (not bundled)',
         })
         self.assertEqual(site_fr, {
             'sim.python': 'Aucun', 'sim.model': 'Non',
             'demo.python': '3.12+ (3.14 inclus sous Windows ; 3.14 dans Docker)',
             'demo.model': 'Non — modèles publics uniquement',
-            'full.python': '3.14 (bibliothèque standard uniquement)',
+            'full.python': '3.12+ (bibliothèque standard uniquement)',
             'full.model': 'Oui, si installé (non fourni)',
         })
         html = (self.out / 'index.html').read_text(encoding='utf-8')

@@ -37,7 +37,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-from src.adapters import activelook as AL
+from ..adapters import activelook as AL
 
 DIS_CHARS = {
     'model_number': '00002a24-0000-1000-8000-00805f9b34fb',
@@ -394,8 +394,8 @@ def backup_via_relay(
     log_fn: Callable[[str], None] = print,
 ) -> dict[str, Any]:
     """Back up ENGO / ActiveLook by Microoled glasses through a paired Android Companion over ADB/LAN."""
-    from src.fabric import aead as A, relay as R
-    from src.fabric.relay_store import default_owner_store
+    from ..fabric import aead as A, relay as R
+    from ..fabric.relay_store import default_owner_store
 
     store = default_owner_store()
     recs = store.load()

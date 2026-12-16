@@ -22,7 +22,7 @@ import time
 import urllib.request
 from typing import Optional
 
-from src.fabric.netguard import shared_tls_context
+from ..fabric.netguard import shared_tls_context
 
 try:
     import httpx as _httpx
@@ -535,7 +535,7 @@ def push_oracle_to_hud(
     ipc_port = getattr(server, 'glasses_control_port', None) if server is not None else None
     if not pushed and (ipc_port or os.environ.get('OB_GLASSES_IPC') == '1'):
         try:
-            from src.glasses.cli import CONTROL_PORT, send
+            from ..glasses.cli import CONTROL_PORT, send
             port = int(ipc_port or os.environ.get('OB_GLASSES_PORT') or CONTROL_PORT)
             send({'oracle': answer_data, 'partial': partial}, port=port, timeout=0.4)
             pushed = True

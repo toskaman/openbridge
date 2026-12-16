@@ -77,7 +77,7 @@ def _refs_in(node, found):
 
 def validate_workflow(body):
     """Validate a workflow body into {levels, steps}. Raises WorkflowError."""
-    from src.runtime.routing import SKILLS
+    from ..runtime.routing import SKILLS
     if not isinstance(body, dict):
         raise WorkflowError('workflow body must be an object')
     if body.get('consent') is not True:

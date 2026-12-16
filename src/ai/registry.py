@@ -9,11 +9,13 @@ import json
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from ..runtime._paths import resolve_data
+
 META_MODELS={'llama3.2:3b-instruct-q4_K_M','muse-glimmer:30b-q4_K_M'}
 OWN_MODELS={'openbridge-intent:latest'}
 BUILT_IN_MODELS=META_MODELS|OWN_MODELS
 ALLOWED_HOSTS={'127.0.0.1'}
-MANIFEST=Path(__file__).resolve().parents[2]/'config'/'runtime_models.json'
+MANIFEST=resolve_data('config/runtime_models.json',Path(__file__).resolve().parents[2])
 
 
 class RegistryInvalid(ValueError):
@@ -38,7 +40,7 @@ def require(model_id,endpoint,path=MANIFEST,providers_path=None):
     """Accept a pinned built-in local model, or a provider the owner connected by hand."""
     if (model_id,endpoint) in load(path):
         return
-    from src.ai import custom_provider
+    from ..ai import custom_provider
     if custom_provider.declared(model_id,endpoint,providers_path):
         return
     raise RegistryInvalid(f'Model {model_id!r} at {endpoint!r} is not declared (neither built in nor connected by the owner)')

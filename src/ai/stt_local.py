@@ -39,7 +39,7 @@ import threading
 import time
 from pathlib import Path
 
-from src.ai.voice_stt import MAX_SECONDS, RATE, STTBlocked
+from ..ai.voice_stt import MAX_SECONDS, RATE, STTBlocked
 
 MODEL_ID = 'facebook/mms-1b-all'
 LANG_CODE = {'fr': 'fra', 'en': 'eng'}

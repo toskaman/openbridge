@@ -24,7 +24,7 @@ unsupported), 'lang', 'clarifying_question' and 'normalization'.
 """
 import re
 
-from src.ai import voice_normalize as VN
+from ..ai import voice_normalize as VN
 
 INTENTS = {
     'discover': {'primitive_id': 'bounded_discovery', 'consent': False, 'says': 'Run one bounded discovery of this network'},

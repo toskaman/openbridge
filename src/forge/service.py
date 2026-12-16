@@ -3,7 +3,7 @@ import copy
 import threading
 import time
 from typing import Protocol
-from src.forge.compiler import ForgeError, binding, compile_manifest, eligible, validate_manifest
+from ..forge.compiler import ForgeError, binding, compile_manifest, eligible, validate_manifest
 
 class CapabilityProvider(Protocol):
     def snapshot(self,capability_id:str)->dict:

@@ -214,7 +214,7 @@ def heart(p, cx, cy, s, tone):
 
 def badge(p, cx, cy, r, letter, tone, font=1):
     """Lettered app badge: a ring and one capital."""
-    from src.glasses.panel import FONTS, text_width
+    from ..glasses.panel import FONTS, text_width
     p.circle(cx, cy, r, tone)
     p.text(cx - text_width(letter, font) / 2, cy - FONTS[font][0] / 2 - 1, letter, font, tone)
 

@@ -8,7 +8,7 @@ import re
 import threading
 import time
 
-from src.adapters.windows_bridge import BridgeUnavailable, CALL_TIMEOUT, WindowsBridge
+from ..adapters.windows_bridge import BridgeUnavailable, CALL_TIMEOUT, WindowsBridge
 
 PANEL_METHODS = (
     'sys.ping',
@@ -607,7 +607,7 @@ def approve_workflow_step(panel, workflow_id, step_id, router, store, title, tex
     Approve -> workflows.approve(allow=True); Reject or the on-screen timeout -> allow=False (the step is
     denied, as the panel shows "Auto-reject"). If the panel cannot be reached, or the request is cancelled,
     nothing is recorded and the step stays waiting for another approver. Returns the decision string."""
-    from src.runtime import workflows
+    from ..runtime import workflows
     confirm_id = re.sub(r'[^a-z0-9_-]', '-', f'wf-{step_id}'.lower())[:MAX_ID_LEN]
     decision = panel.confirm(confirm_id, title, text, timeout_s=timeout_s)
     if decision in ('approve', 'reject', 'timeout'):

@@ -30,8 +30,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit, quote
 from urllib.request import HTTPRedirectHandler, HTTPSHandler, ProxyHandler, Request, build_opener
 
-from src.fabric.netguard import shared_tls_context
-from src.fabric.atomic_write import write_text_atomic
+from ..fabric.netguard import shared_tls_context
+from ..fabric.atomic_write import write_text_atomic
 
 SECRET_NAME = 'home-assistant-token'
 DEFAULT_TOKEN_ENV = 'OPENBRIDGE_HA_TOKEN'
@@ -172,7 +172,7 @@ def config_path():
 
 def _host_is_private(host):
     """Local network, or a WireGuard mesh (Tailscale): plain http is acceptable there, the mesh already encrypts."""
-    from src.fabric import netguard
+    from ..fabric import netguard
     return netguard.local_host(host)
 
 
@@ -216,7 +216,7 @@ def save_config(url, token_env=None, path=None):
 
 def resolve_token(config, vault=None):
     if vault is None:
-        from src.fabric.credential_vault import Vault
+        from ..fabric.credential_vault import Vault
         vault = Vault()
     token = None
     try:

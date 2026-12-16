@@ -80,7 +80,7 @@ GREY_TINT = (255, 214, 10)        # how a grey level looks on the ENGO 3 panel (
 
 def rg_to_rgb(value: int):
     """ENGO 3 red-green palette value -> RGB for the screen (a value outside the 81 colours draws nothing)."""
-    from src.adapters.activelook import rg_levels
+    from ..adapters.activelook import rg_levels
     lv = rg_levels(value)
     if lv is None:
         return (0, 0, 0)
@@ -282,7 +282,7 @@ class HUDCanvas:
 
     def _logical(self, cmd: int, payload: bytes):
         """Draw one command given in logical coordinates (origin top-left), as the built-in demo screens do."""
-        from src.adapters.activelook import encode_packet, to_native
+        from ..adapters.activelook import encode_packet, to_native
         frames, _ = scan_frames(to_native(encode_packet(cmd, payload)))
         for f in frames:
             self._dispatch_frame(f)
@@ -596,7 +596,7 @@ class HUDCanvas:
         layout = self.active_bank.layouts.get(layout_id)
         if not layout:
             # Built-in firmware "ALooK" bank (official ActiveLook app layouts)
-            from src.adapters import alook_layouts
+            from ..adapters import alook_layouts
             if alook_layouts.render(self, layout_id, text, override_origin if al_coords else None):
                 return
             if override_origin:
@@ -876,7 +876,7 @@ class HUDCanvas:
                 self._logical(0x37, struct.pack('>hh', 4, 20 + i*28) + bytes([0, 0, 10]) + l.encode())
             self._refresh_gui()
 
-        from src.adapters.activelook import ActiveLookAdapter
+        from ..adapters.activelook import ActiveLookAdapter
         adapter = ActiveLookAdapter(transport=lambda b: self.dispatch(b), model=self.model)
 
         def demo_spatial_radar():
@@ -994,7 +994,7 @@ class HUDCanvas:
         demo_ai.pack(fill=tk.X, side=tk.TOP)
         tk.Label(demo_ai, text="AI/Sensory:", fg="#cc88ff", bg="#140d1a", font=("Consolas", 9)).pack(side=tk.LEFT, padx=4)
 
-        from src.adapters.engo_ai_bridge import EngoAIBridge
+        from ..adapters.engo_ai_bridge import EngoAIBridge
         ai_bridge = EngoAIBridge(adapter=adapter)
 
         def demo_ai_voice():
@@ -1499,7 +1499,7 @@ def run_headless_benchmark(model: str = "ENGO 3", include_neural: bool = False) 
     parsed frames, pixel fill factor, and estimated MicroOLED power draw.
     If include_neural is True, includes the 4 neural expansion scenarios.
     """
-    from src.adapters.activelook import ActiveLookAdapter
+    from ..adapters.activelook import ActiveLookAdapter
     hud = HUDCanvas(model=model)
     sent_bytes = bytearray()
     
@@ -1510,7 +1510,7 @@ def run_headless_benchmark(model: str = "ENGO 3", include_neural: bool = False) 
     adapter = ActiveLookAdapter(transport=transport, model=model)
     benchmarks = {}
 
-    from src.adapters.hud_features import build_scenarios, CORE_COUNT
+    from ..adapters.hud_features import build_scenarios, CORE_COUNT
     _all = build_scenarios(adapter)
     scenarios, neural_scenarios = _all[:CORE_COUNT], _all[CORE_COUNT:]
 
@@ -1660,5 +1660,5 @@ if __name__ == "__main__":
     if args.classic or args.ble:
         launch_emulator(model=args.model, with_ble_server=args.ble, tcp_port=args.port)
     else:
-        from src.adapters.hud_studio import main as studio_main
+        from ..adapters.hud_studio import main as studio_main
         studio_main(["--model", args.model] + rest)

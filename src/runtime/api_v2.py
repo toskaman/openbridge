@@ -2,9 +2,9 @@
 No route accepts commands, shell strings, packages or addresses: writes are primitives run by the Executor."""
 from urllib.parse import parse_qs
 
-from src.runtime import capabilities, contract
-from src.runtime.primitives import PRIMITIVES, Executor
-from src.runtime.contract import to_json, DeviceIdentity, RelayRoute, EvidenceFact
+from ..runtime import capabilities, contract
+from ..runtime.primitives import PRIMITIVES, Executor
+from ..runtime.contract import to_json, DeviceIdentity, RelayRoute, EvidenceFact
 
 # Campaign One §3.6 HTTP hardening: defense-in-depth query caps for direct
 # (in-process) callers; the HTTP front end enforces its own URL ceiling first.
@@ -74,7 +74,7 @@ _SKILL_SERVICE_LOCK = threading.Lock()
 def router(server):
     with _ROUTER_INIT_LOCK:
         if getattr(server, 'skill_router', None) is None:
-            from src.runtime.routing import Router
+            from ..runtime.routing import Router
             server.skill_router = Router(server)
         return server.skill_router
 
@@ -82,7 +82,7 @@ def router(server):
 def remote_controls(server):
     with _REMOTE_CONTROL_INIT_LOCK:
         if getattr(server, 'remote_controls', None) is None:
-            from src.runtime.remote_controls import RemoteControls
+            from ..runtime.remote_controls import RemoteControls
             server.remote_controls = rc = RemoteControls(server)
             close = getattr(server, 'server_close', None)
             if close is not None:                          # server shutdown stops the poller: no late dispatch
@@ -95,7 +95,7 @@ def remote_controls(server):
 
 def substrate(server):
     if getattr(server, 'v4_substrate', None) is None:
-        from src.substrate.kernel import Substrate
+        from ..substrate.kernel import Substrate
         server.v4_substrate = Substrate(server)
     return server.v4_substrate
 
@@ -103,7 +103,7 @@ def substrate(server):
 def skill_service(server):
     with _SKILL_SERVICE_LOCK:
         if getattr(server, 'skill_service', None) is None:
-            from src.runtime.skill_service import SkillService
+            from ..runtime.skill_service import SkillService
             server.skill_service = svc = SkillService(server)
             svc.start()
             close = getattr(server, 'server_close', None)
@@ -154,8 +154,8 @@ def _explorer_data(server):
     """§6: assemble live exploration inputs. Auxiliary sources degrade to
     empty (exploration never 500s because fingerprints or probes are missing);
     statuses then conservatively downgrade (e.g. unprobed -> DISCOVERABLE)."""
-    from src.fabric import capability_explorer as X
-    from src.substrate import registry as R
+    from ..fabric import capability_explorer as X
+    from ..substrate import registry as R
     snap = server.fabric_snapshot
     try:
         sub = substrate(server)
@@ -193,7 +193,7 @@ def _explorer_data(server):
 
 
 def _explorer_store(server):
-    from src.runtime.state_store import StateStore
+    from ..runtime.state_store import StateStore
     return StateStore.for_server(server)
 
 
@@ -240,7 +240,7 @@ def _nvidia_runner():
 
 
 def _hardware_facts(server, only=None):
-    from src.fabric import hardware_intel as H
+    from ..fabric import hardware_intel as H
     snap = server.fabric_snapshot
     devices = []
     for d in snap['devices']:
@@ -286,7 +286,7 @@ def _hardware_relays(server):
 # ---------------- F90 wiring: route_intel / diagnose / transplant ----------------
 
 def _route_intel(server):
-    from src.fabric import route_intel as RI
+    from ..fabric import route_intel as RI
     manager = getattr(server, 'relays', None)
     if manager is None or not callable(getattr(manager, 'eligible', None)):
         return None
@@ -308,7 +308,7 @@ def _ri_record(record):
 
 def _ri_record_from(doc):
     """Rebuild a DispatchRecord from its JSON form for failover."""
-    from src.fabric import route_intel as RI
+    from ..fabric import route_intel as RI
     if not isinstance(doc, dict) or doc.get('outcome') not in RI.OUTCOMES:
         raise ValueError('record must be an object carrying a valid outcome')
     route = doc.get('route')
@@ -361,7 +361,7 @@ def _pc_identity(server, device_key):
 
 def ai_providers(path, body=None):
     """Manually connected AI (src/ai/custom_provider.py). Keys go to the OS vault, never back out."""
-    from src.ai import custom_provider as CP
+    from ..ai import custom_provider as CP
     try:
         if body is None:
             doc = CP.load()
@@ -417,7 +417,7 @@ def get(server, path, query):
     if path == '/api/v2/ai/providers':
         return ai_providers(path)
     if path == '/api/v2/voice/oracle/status':
-        from src.ai import oracle as Oracle
+        from ..ai import oracle as Oracle
         st = Oracle.status()
         st['glasses_connected'] = bool(
             getattr(server, 'glasses_hub', None)
@@ -443,7 +443,7 @@ def get(server, path, query):
             'health': health,
         }
     if path == '/api/v2/audio/status':
-        from src.fabric import pc_audio as PA
+        from ..fabric import pc_audio as PA
         err, pq = _parse_query(query)
         if err is not None:
             return err
@@ -482,7 +482,7 @@ def get(server, path, query):
         return err
     ex = executor(server)
     if path == '/api/v2/pc/full-control':
-        from src.fabric import pc_consent as PC
+        from ..fabric import pc_consent as PC
         ident = _pc_identity(server, (q.get('device_key') or [''])[0])
         if ident is None:
             return 404, {'error': 'Unknown device'}
@@ -495,7 +495,7 @@ def get(server, path, query):
     if path == '/api/v2/primitives':
         return 200, {'primitives': [to_json(p) for p in PRIMITIVES.values()]}
     if path == '/api/v2/recovery':
-        from src.fabric.session import SessionError
+        from ..fabric.session import SessionError
         try:
             return 200, to_json(ex.recovery())
         except SessionError as error:
@@ -509,24 +509,24 @@ def get(server, path, query):
     if path == '/api/v2/remote_controls':
         return 200, remote_controls(server).state()
     if path == '/api/v2/engo_watch_controls':
-        from src.glasses import watch_controls as WC
+        from ..glasses import watch_controls as WC
         return 200, WC.watch_controls_status(server, lang=(q.get('lang') or ['en'])[0])
     if path == '/api/v2/command/tiers':
-        from src.runtime import command as cmd
+        from ..runtime import command as cmd
         return 200, cmd.tiers(server)
     if path == '/api/v2/command/context':
-        from src.runtime import command as cmd
+        from ..runtime import command as cmd
         sid = (q.get('session_id') or ['default'])[0] or 'default'
         return 200, cmd.get_context(server, session_id=sid)
     if path == '/api/v2/companion/commands':
-        from src.runtime.companion_commands import companion_commands
+        from ..runtime.companion_commands import companion_commands
         cc = companion_commands(server)
         if (q.get('poll') or [''])[0] == '1':
             cc.poll_once()
         return 200, {'pending': cc.list()}
     if path == '/api/v2/orchestration/status':
-        from src.runtime import workflows as W
-        from src.runtime.state_store import StateStore
+        from ..runtime import workflows as W
+        from ..runtime.state_store import StateStore
         store = StateStore.for_server(server)
         if store is None:
             return 409, {'error': 'no state store on this server'}
@@ -535,12 +535,12 @@ def get(server, path, query):
             return 404, {'error': 'unknown workflow id'}
         return 200, rec
     if path == '/api/v2/composer/catalog':
-        from src.runtime import composer as comp
+        from ..runtime import composer as comp
         return 200, comp.catalog()
     if path == '/api/v2/composer/summary':
-        from src.runtime import composer as comp
-        from src.runtime import workflows as W
-        from src.runtime.state_store import StateStore
+        from ..runtime import composer as comp
+        from ..runtime import workflows as W
+        from ..runtime.state_store import StateStore
         store = StateStore.for_server(server)
         if store is None:
             return 409, {'error': 'no state store on this server'}
@@ -549,56 +549,56 @@ def get(server, path, query):
             return 404, {'error': 'unknown workflow id'}
         return 200, comp.summarize(rec)
     if path == '/api/v2/companion_modules':
-        from src.runtime import companion_modules as CM
+        from ..runtime import companion_modules as CM
         return 200, CM.state(server)
     if path == '/api/v2/control_profiles':
-        from src.runtime import control_profiles as CP
+        from ..runtime import control_profiles as CP
         try:
             return 200, CP.state(server)
         except CP.ProfileError as e:
             return e.status, {'error': str(e)}
     if path == '/api/v2/device_names':
-        from src.runtime import device_names as DN
+        from ..runtime import device_names as DN
         return 200, DN.api_state(server)
     if path == '/api/v2/device_profiles':
-        from src.runtime import device_profiles as DP
+        from ..runtime import device_profiles as DP
         return 200, DP.api_state(server)
     if path == '/api/v2/whats_new':
-        from src.runtime import whats_new as WN
+        from ..runtime import whats_new as WN
         return 200, WN.api(q)
     if path == '/api/v2/companion/updates':
-        from src.runtime import companion_update as CU
+        from ..runtime import companion_update as CU
         return 200, CU.api_state(server)
     if path in ('/api/v2/custom_ui', '/api/v2/custom_ui/schema'):
-        from src.runtime import custom_ui as UI
+        from ..runtime import custom_ui as UI
         try:
             return 200, (UI.schema() if path.endswith('/schema') else UI.state(server))
         except UI.UIError as e:
             return e.status, {'error': str(e)}
     if path == '/api/v2/dashboards/list':
-        from src.runtime import dashboards as D
-        from src.runtime.state_store import StateStore
+        from ..runtime import dashboards as D
+        from ..runtime.state_store import StateStore
         store = StateStore.for_server(server)
         if store is None:
             return 409, {'error': 'no state store on this server'}
         return 200, {'dashboards': D.DashStore(store).list()}
     if path == '/api/v2/skills':
-        from src.runtime.routing import SKILLS
+        from ..runtime.routing import SKILLS
         return 200, {'skills': [{'skill_id': k, 'plain': v['plain'], 'targeted': v['targeted'], 'reversibility': v['reversibility'],
                                  'consent': v['consent'], 'input': v['input'], 'policy': router(server).policy(k)} for k, v in SKILLS.items()]}
     if path == '/api/v2/library':
         return 200, skill_service(server).state()
     if path == '/api/v2/skill_routes':
-        from src.runtime.routing import RouteError
+        from ..runtime.routing import RouteError
         try:
             return 200, router(server).skill_routes((q.get('skill') or [''])[0], (q.get('target') or [None])[0])
         except RouteError as e:
             return e.status, {'error': str(e), 'code': e.code}
     if path == '/api/v2/primitives/catalog':
-        from src.substrate import kernel, registry
+        from ..substrate import kernel, registry
         return 200, {'contract_version': kernel.CONTRACT_VERSION, 'primitives': registry.catalog(), 'schema': kernel.CONTRACT}
     if path == '/api/v2/facts/signed':
-        from src.substrate.kernel import SubstrateError
+        from ..substrate.kernel import SubstrateError
         try:
             s = substrate(server)
             key = (q.get('device') or [''])[0]
@@ -612,7 +612,7 @@ def get(server, path, query):
     if path == '/api/v2/onboarding/install-portal':
         return 200, install_portal_state(server, qr=True)
     if path == '/api/v2/onboarding':
-        from src.fabric import agent_matrix, onboarding
+        from ..fabric import agent_matrix, onboarding
         apk = getattr(server, 'companion_apk', None)
         portal = getattr(server, 'apk_portal', None)
         agent_dir = getattr(server, 'agent_dir', None) or 'artifacts/agent'
@@ -627,9 +627,9 @@ def get(server, path, query):
                      'agent_matrix': matrix,
                      'note': None if server.fabric_snapshot else 'Run discovery first: nothing is probed until you ask.'}
     if path == '/api/v2/catalog':
-        from src.fabric import android_actions as aa
-        from src.adapters import tuya_local as tl
-        from src.adapters import home_assistant as ha_bridge
+        from ..fabric import android_actions as aa
+        from ..adapters import tuya_local as tl
+        from ..adapters import home_assistant as ha_bridge
         return 200, {'android': {'actions': aa.ACTIONS, 'keys': sorted(aa.KEYS), 'tv_only_keys': sorted(aa.TV_ONLY),
                                  'settings': {k: {'range': v[2]} for k, v in aa.SETTINGS.items()},
                                  'primitives': ['device_capabilities', 'device_action', 'device_macro']},
@@ -657,7 +657,7 @@ def get(server, path, query):
             return 400, {'error': 'device is required'}
         if not 10 <= window <= 600:
             return 400, {'error': 'window_s out of range'}
-        from src.runtime import hypotheses
+        from ..runtime import hypotheses
         return 200, hypotheses.analyze(tl.rows(), dev, window)
     if path == '/api/v2/routes':
         return 200, {'routes': route_rows(server)}
@@ -677,8 +677,8 @@ def get(server, path, query):
         led = getattr(server, 'relay_ledger', None)
         return 200, {'routes': route_rows(server), 'advertisers': led.advertisers(strong) if led else []}
     if path == '/api/v2/diagnosis':
-        from src.fabric.session import SessionError
-        from src.runtime.fabric_diagnosis import diagnose
+        from ..fabric.session import SessionError
+        from ..runtime.fabric_diagnosis import diagnose
         try:
             rec = to_json(ex.recovery())
         except SessionError as error:
@@ -697,7 +697,7 @@ def get(server, path, query):
         return 200, {'target': target.strip(), 'routes': [_ri_route(r) for r in found],
                      'selected': _ri_route(found[0] if found else None)}
     if path == '/api/v2/permissions/catalog':
-        from src.fabric import permissions as P
+        from ..fabric import permissions as P
         return 200, {'package': P.COMPANION_PKG, 'permissions': P.CATALOG,
                      'capability_map': P.CAPABILITY_MAP}
     snap = server.fabric_snapshot
@@ -726,7 +726,7 @@ def get(server, path, query):
                                   'version': l.get('version', 1),
                                   'widgets': len(l.get('widgets', []))} for lid, l in layouts.items()]}
     if path == '/api/v2/capabilities/render':
-        from src.fabric import capability_explorer as X
+        from ..fabric import capability_explorer as X
         lid = (q.get('layout') or [''])[0]
         if not lid:
             return 400, {'error': 'layout query param is required'}
@@ -762,7 +762,7 @@ def get(server, path, query):
         dev = (q.get('device') or [None])[0]
         return 200, _hardware_facts(server, only=dev)
     if path == '/api/v2/permissions/state':
-        from src.fabric import permissions as P
+        from ..fabric import permissions as P
         dev = (q.get('device') or [None])[0]
         devices = [d for d in snap['devices'] if dev in (None, d['key'])]
         if dev is not None and not devices:
@@ -784,7 +784,7 @@ def get(server, path, query):
 
 
 def voice(server, path, body):
-    from src.ai import voice_intent, voice_stt
+    from ..ai import voice_intent, voice_stt
 
     # ------------------------------------------------------------------
     # VoiceAI Oracle: STT + LLM answer → glasses HUD in one round-trip
@@ -793,7 +793,7 @@ def voice(server, path, body):
     # Returns: {"query_class", "answer", "latency_ms", "source", "transcript"}
     # ------------------------------------------------------------------
     if path == '/api/v2/voice/oracle':
-        from src.ai import oracle as Oracle
+        from ..ai import oracle as Oracle
         import base64, binascii
         transcript = None
 
@@ -806,7 +806,7 @@ def voice(server, path, body):
                 pcm = base64.b64decode(body['audio_b64'], validate=True)
             except (binascii.Error, ValueError):
                 return 400, {'error': 'invalid audio_b64'}
-            from src.ai import stt_local
+            from ..ai import stt_local
             try:
                 if not stt_local.available():
                     raise voice_stt.STTBlocked('local STT not installed')
@@ -849,7 +849,7 @@ def voice(server, path, body):
     if path == '/api/v2/voice/intent':
         if set(body) - {'text', 'lang', 'session_id', 'reset_context'} or 'text' not in body:
             return 400, {'error': 'text plus optional lang, session_id, reset_context'}
-        from src.runtime import conversation_context as CC
+        from ..runtime import conversation_context as CC
         hint = body.get('lang')
         hint = hint if hint in ('fr', 'en') else None
         snap = server.fabric_snapshot or {'devices': []}
@@ -894,7 +894,7 @@ def voice(server, path, body):
     except (binascii.Error, ValueError):
         return 400, {'error': 'invalid audio'}
     # Local-only: on-device STT costs nothing and keeps audio home. There is no cloud STT.
-    from src.ai import stt_local
+    from ..ai import stt_local
     try:
         if not stt_local.available():
             raise voice_stt.STTBlocked('local STT model not installed on this PC')
@@ -914,7 +914,7 @@ def agent_key():
     """The agent pre-shared key (OS vault entry windows-bridge-psk, else OPENBRIDGE_WINDOWS_PSK), read on demand."""
     import os
     try:
-        from src.fabric.credential_vault import Vault
+        from ..fabric.credential_vault import Vault
         key = Vault().get('windows-bridge-psk')
     except Exception:
         key = None
@@ -930,8 +930,8 @@ def install_portal_state(server, qr=False):
 
 def install_portal(server, body):
     """Start or stop the LAN install page (src/fabric/install_portal.py). Owner-only: the local UI's CSRF token."""
-    from src.fabric.install_portal import DEFAULT_MINUTES, MAX_MINUTES, InstallPortal
-    from src.fabric.mdns import default_scope, lan_interface_ip
+    from ..fabric.install_portal import DEFAULT_MINUTES, MAX_MINUTES, InstallPortal
+    from ..fabric.mdns import default_scope, lan_interface_ip
     if set(body) - {'minutes', 'stop', 'approve', 'refuse'}:
         return 400, {'error': 'Unexpected fields'}
     old = getattr(server, 'install_portal', None)
@@ -965,9 +965,9 @@ def install_portal(server, body):
 
 
 def apk_portal(server, body):
-    from src.fabric.apk_portal import ApkPortal
-    from src.fabric import agent_matrix
-    from src.fabric.mdns import default_scope, lan_interface_ip
+    from ..fabric.apk_portal import ApkPortal
+    from ..fabric import agent_matrix
+    from ..fabric.mdns import default_scope, lan_interface_ip
     if set(body) - {'minutes', 'stop', 'artifact'}:
         return 400, {'error': 'Unexpected fields'}
     old = getattr(server, 'apk_portal', None)
@@ -1008,7 +1008,7 @@ def apk_portal(server, body):
 
 def workflows(server):
     if getattr(server, 'v4_workflows', None) is None:
-        from src.substrate.workflow import Workflows
+        from ..substrate.workflow import Workflows
         server.v4_workflows = Workflows(substrate(server))
     return server.v4_workflows
 
@@ -1030,7 +1030,7 @@ def _idem_begin(server, key, fingerprint=None):
     A DONE key bound to a different fingerprint is INVOCATION_ID_REUSED (the
     caller's request was never handled), not DUPLICATE_REQUEST (mirrors routing)."""
     import time as _t
-    from src.runtime.state_store import StateStore, StateError
+    from ..runtime.state_store import StateStore, StateError
     store = StateStore.for_server(server)
     if store is not None:
         try:
@@ -1074,7 +1074,7 @@ def _idem_fingerprint(primitive_id, device_key, params):
 
 
 def _idem_finish(server, key, fingerprint):
-    from src.runtime.state_store import StateStore, StateError
+    from ..runtime.state_store import StateStore, StateError
     import time as _t
     store = StateStore.for_server(server)
     if store is not None:
@@ -1098,7 +1098,7 @@ def post(server, path, body):
     if path.startswith('/api/v2/ai/providers'):
         return ai_providers(path, body if body is not None else {})
     if path in ('/api/v2/permissions/open', '/api/v2/permissions/recheck') and isinstance(body, dict):
-        from src.fabric import permissions as P
+        from ..fabric import permissions as P
         if server.fabric_snapshot is None:
             return 409, {'error': 'No graph yet; execute bounded_discovery first'}
         key = body.get('device', '')
@@ -1124,7 +1124,7 @@ def post(server, path, body):
             return 409, {'error': 'command failed: %s' % e}
         return 200, {'argv': argv, 'output': (text or '')[:500]}
     if path in ('/api/v2/hardware/rank', '/api/v2/hardware/bench') and isinstance(body, dict):
-        from src.fabric import hardware_intel as H
+        from ..fabric import hardware_intel as H
         if server.fabric_snapshot is None:
             return 409, {'error': 'No graph yet; execute bounded_discovery first'}
         if path == '/api/v2/hardware/rank':
@@ -1157,8 +1157,8 @@ def post(server, path, body):
             return 400, {'error': str(e)}
     if path in ('/api/v2/orchestration/run', '/api/v2/orchestration/approve', '/api/v2/orchestration/cancel') and isinstance(body, dict):
         import secrets as _secrets
-        from src.runtime import workflows as W
-        from src.runtime.state_store import StateStore
+        from ..runtime import workflows as W
+        from ..runtime.state_store import StateStore
         store = StateStore.for_server(server)
         if store is None:
             return 409, {'error': 'no state store on this server'}
@@ -1177,7 +1177,7 @@ def post(server, path, body):
             return 400, {'error': str(e)}
     if path == '/api/v2/composer/compose' and isinstance(body, dict):
         # Dry run: deterministic allow/refuse per step, no dispatch, no consent needed.
-        from src.runtime import composer as comp
+        from ..runtime import composer as comp
         snap = getattr(server, 'fabric_snapshot', None) or {}
         devices = snap.get('devices', []) if isinstance(snap, dict) else []
         try:
@@ -1188,8 +1188,8 @@ def post(server, path, body):
         except comp.ComposerError as e:
             return 400, {'error': str(e)}
     if path == '/api/v2/companion_modules':
-        from src.runtime import companion_modules as CM
-        from src.fabric.relay import RelayError
+        from ..runtime import companion_modules as CM
+        from ..fabric.relay import RelayError
         if body.get('consent') is not True or not isinstance(body.get('enabled'), bool):
             return 400, {'error': 'send {relay_id, module, enabled: true|false, consent: true}'}
         try:
@@ -1199,7 +1199,7 @@ def post(server, path, body):
         except RelayError as e:
             return 502, {'error': str(e)}
     if path.startswith('/api/v2/custom_ui/'):
-        from src.runtime import custom_ui as UI
+        from ..runtime import custom_ui as UI
         handler = {'validate': UI.api_validate, 'import': UI.api_import, 'export': UI.api_export}.get(path.rsplit('/', 1)[1])
         if handler is None:
             return 404, {'error': 'unknown custom_ui route'}
@@ -1210,7 +1210,7 @@ def post(server, path, body):
         except OSError as e:
             return 409, {'error': f'Custom UI folder: {e.strerror or e}'}
     if path == '/api/v2/device_names':
-        from src.runtime import device_names as DN
+        from ..runtime import device_names as DN
         try:
             return 200, DN.api_set(server, body)
         except DN.NameError_ as e:
@@ -1218,16 +1218,16 @@ def post(server, path, body):
         except Exception as e:  # noqa: BLE001 - state store errors
             return 409, {'error': str(e)}
     if path == '/api/v2/companion/update':
-        from src.runtime import companion_update as CU
+        from ..runtime import companion_update as CU
         try:
             return 202, CU.api_update(server, body)
         except CU.UpdateError as e:
             return e.status, {'error': str(e)}
     if path.startswith('/api/v2/control_profiles/'):
-        from src.runtime import control_profiles as CP
-        from src.runtime.remote_controls import RemoteControlError
-        from src.fabric.relay import RelayError
-        from src.runtime import custom_ui as UI
+        from ..runtime import control_profiles as CP
+        from ..runtime.remote_controls import RemoteControlError
+        from ..fabric.relay import RelayError
+        from ..runtime import custom_ui as UI
         handler = {'save': CP.save, 'delete': CP.delete, 'apply': CP.apply,
                    'capture': CP.capture, 'clear': CP.clear, 'generate': UI.generate,
                    'live': UI.api_live, 'device_edit': UI.api_device_edit}.get(path.rsplit('/', 1)[1])
@@ -1242,9 +1242,9 @@ def post(server, path, body):
         except RelayError as e:
             return 502, {'error': str(e)}
     if path.startswith('/api/v2/dashboards/') and isinstance(body, dict):
-        from src.runtime import dashboards as D
-        from src.runtime.remote_controls import RemoteControlError
-        from src.runtime.state_store import StateStore
+        from ..runtime import dashboards as D
+        from ..runtime.remote_controls import RemoteControlError
+        from ..runtime.state_store import StateStore
         store = StateStore.for_server(server)
         if store is None:
             return 409, {'error': 'no state store on this server'}
@@ -1276,7 +1276,7 @@ def post(server, path, body):
         except RemoteControlError as e:
             return e.status, {'error': str(e)}
     if path.startswith('/api/v2/migrate/') and isinstance(body, dict):
-        from src.runtime import migrate as M
+        from ..runtime import migrate as M
         try:
             if path == '/api/v2/migrate/propose':
                 return 200, M.propose(server, body.get('text'), source=body.get('source'),
@@ -1292,7 +1292,7 @@ def post(server, path, body):
                 out['receipt'] = e.receipt
             return e.status, out
     if path.startswith('/api/v2/route_intel/') and isinstance(body, dict):
-        from src.fabric import route_intel as RI
+        from ..fabric import route_intel as RI
         intel = _route_intel(server)
         if intel is None:
             return 409, {'error': 'no relay manager on this server'}
@@ -1345,7 +1345,7 @@ def post(server, path, body):
         # readers feeding primitives): this layer consumes observed facts and answers
         # questions; it never touches devices. Deterministic mode: the stub proposer
         # quotes findings verbatim, so the explanation holds observed values only.
-        from src.fabric import diagnostics as FD
+        from ..fabric import diagnostics as FD
         try:
             report = FD.diagnose(body.get('question', ''), body.get('bundle', {}),
                                  FD.DeterministicStubProposer(), device=body.get('device'))
@@ -1353,7 +1353,7 @@ def post(server, path, body):
             return 400, {'error': str(e)}
         return 200, dict(report, mode='deterministic')
     if path.startswith('/api/v2/transplant/') and isinstance(body, dict):
-        from src.forge import transplant as T
+        from ..forge import transplant as T
         if path == '/api/v2/transplant/run':
             if body.get('consent') is not True:
                 return 409, {'error': 'OWNER_CONSENT_REQUIRED'}
@@ -1438,7 +1438,7 @@ def post(server, path, body):
         except T.TransplantError as e:
             return (404 if str(e) == 'UNKNOWN_TRANSPLANT' else 400), {'error': str(e)}
     if path.startswith('/api/v2/workflows/') and isinstance(body, dict):
-        from src.substrate.kernel import SubstrateError
+        from ..substrate.kernel import SubstrateError
         w = workflows(server)
         try:
             if path == '/api/v2/workflows/grant':           # owner path only (CSRF + Origin enforced by the server)
@@ -1451,7 +1451,7 @@ def post(server, path, body):
         except SubstrateError as e:
             return e.status, dict({'error': str(e), 'code': e.code}, **e.extra)
     if path.startswith('/api/v2/manifests/') and isinstance(body, dict):
-        from src.substrate.kernel import SubstrateError
+        from ..substrate.kernel import SubstrateError
         s = substrate(server)
         try:
             if path == '/api/v2/manifests/compile':          # dry run: no side effect, no grant
@@ -1477,14 +1477,14 @@ def post(server, path, body):
         sid = body.get('session_id')
         if sid is not None and not isinstance(sid, str):
             return 400, {'error': 'session_id must be a string'}
-        from src.runtime import command as cmd
+        from ..runtime import command as cmd
         try:
             return 200, cmd.reset_context(server, session_id=sid or 'default')
         except cmd.CommandError as e:
             return e.status, {'error': str(e)}
     if path in ('/api/v2/command/parse', '/api/v2/command/approve', '/api/v2/command/execute') and isinstance(body, dict):
         import inspect
-        from src.runtime import command as cmd
+        from ..runtime import command as cmd
         try:
             if path == '/api/v2/command/parse':
                 return 200, cmd.parse_request(server, body)
@@ -1503,8 +1503,8 @@ def post(server, path, body):
         except cmd.CommandError as e:
             return e.status, {'error': str(e)}
     if path == '/api/v2/remote_controls':
-        from src.runtime.remote_controls import RemoteControlError
-        from src.fabric.relay import RelayError
+        from ..runtime.remote_controls import RemoteControlError
+        from ..fabric.relay import RelayError
         try:
             return 200, remote_controls(server).set_controls(body)
         except RemoteControlError as e:
@@ -1512,8 +1512,8 @@ def post(server, path, body):
         except RelayError as e:
             return 409, {'error': str(e)}
     if path == '/api/v2/remote_controls/skills':
-        from src.runtime.remote_controls import RemoteControlError
-        from src.fabric.relay import RelayError
+        from ..runtime.remote_controls import RemoteControlError
+        from ..fabric.relay import RelayError
         try:
             return 200, remote_controls(server).set_skill_controls(body)
         except RemoteControlError as e:
@@ -1521,9 +1521,9 @@ def post(server, path, body):
         except RelayError as e:
             return 409, {'error': str(e)}
     if path == '/api/v2/engo_watch_controls' and isinstance(body, dict):
-        from src.glasses import watch_controls as WC
-        from src.runtime.remote_controls import RemoteControlError
-        from src.fabric.relay import RelayError
+        from ..glasses import watch_controls as WC
+        from ..runtime.remote_controls import RemoteControlError
+        from ..fabric.relay import RelayError
         if set(body) - {'action', 'page', 'relay_id', 'lang', 'consent'} or body.get('consent') is not True:
             return 400, {'error': 'consent: true is required; allowed fields: action, page, relay_id, lang'}
         action = str(body.get('action') or 'show')
@@ -1552,7 +1552,7 @@ def post(server, path, body):
         except RelayError as e:
             return 409, {'error': str(e)}
     if path == '/api/v2/remote_controls/invoke':
-        from src.runtime.remote_controls import RemoteControlError
+        from ..runtime.remote_controls import RemoteControlError
         try:
             if not isinstance(body, dict) or body.get('consent') is not True:
                 return 400, {'error': 'relay_id, control_id and consent: true are required'}
@@ -1560,7 +1560,7 @@ def post(server, path, body):
         except RemoteControlError as e:
             return e.status, {'error': str(e)}
     if path == '/api/v2/remote_controls/full_control':
-        from src.runtime.remote_controls import RemoteControlError
+        from ..runtime.remote_controls import RemoteControlError
         try:
             if not isinstance(body, dict) or not isinstance(body.get('blocked'), bool) or body.get('consent') is not True:
                 return 400, {'error': 'relay_id, blocked: bool and consent: true are required'}
@@ -1568,7 +1568,7 @@ def post(server, path, body):
         except RemoteControlError as e:
             return e.status, {'error': str(e)}
     if path in ('/api/v2/skill_policy', '/api/v2/skill_arm', '/api/v2/skill_invoke') and isinstance(body, dict):
-        from src.runtime.routing import RouteError
+        from ..runtime.routing import RouteError
         r = router(server)
         try:
             out = {'/api/v2/skill_policy': r.set_policy, '/api/v2/skill_arm': r.arm, '/api/v2/skill_invoke': r.invoke}[path](body)
@@ -1577,7 +1577,7 @@ def post(server, path, body):
         return (409 if isinstance(out, dict) and out.get('state') == 'BLOCKED' else 200), out
     if path in ('/api/v2/capabilities/layouts', '/api/v2/capabilities/followup') and isinstance(body, dict):
         import secrets
-        from src.fabric import capability_explorer as X
+        from ..fabric import capability_explorer as X
         store = _explorer_store(server)
         if store is None:
             return 409, {'error': 'no state store on this server'}
@@ -1627,8 +1627,8 @@ def post(server, path, body):
         return (200 if res.get('ok') else 400), res
     if path.startswith('/api/v2/audio/') and isinstance(body, dict):
         import threading
-        from src.fabric import pc_audio as PA
-        from src.fabric import relay as fabric_relay
+        from ..fabric import pc_audio as PA
+        from ..fabric import relay as fabric_relay
         allowed_keys = {
             '/api/v2/audio/stream/stop': {'host', 'relay_id'},
             '/api/v2/audio/bt-scan': {'host', 'relay_id', 'seconds'},
@@ -1739,7 +1739,7 @@ def post(server, path, body):
     if path.startswith('/api/v2/voice/') and isinstance(body, dict):
         return voice(server, path, body)
     if path == '/api/v2/recovery/acknowledge' and isinstance(body, dict):
-        from src.fabric.session import SessionError
+        from ..fabric.session import SessionError
         if set(body) - {'transaction_id', 'consent'} or not isinstance(body.get('transaction_id'), str) or body.get('consent') is not True:
             return 400, {'error': 'transaction_id and consent: true are required'}
         try:
@@ -1752,7 +1752,7 @@ def post(server, path, body):
         except SessionError as error:
             return 503, {'error': str(error)}
     if path == '/api/v2/pc/full-control' and isinstance(body, dict):
-        from src.fabric import pc_consent as PC
+        from ..fabric import pc_consent as PC
         if set(body) - {'device_key', 'enable', 'confirm'} \
                 or not isinstance(body.get('device_key'), str) \
                 or not isinstance(body.get('enable'), bool):
@@ -1770,7 +1770,7 @@ def post(server, path, body):
         return 200, {'device_key': body['device_key'], 'enabled': store.allowed(ident)}
     if path in ('/api/v2/library/approve', '/api/v2/library/run', '/api/v2/library/enable',
                 '/api/v2/library/remove') and isinstance(body, dict):
-        from src.runtime.skill_library import SkillError
+        from ..runtime.skill_library import SkillError
         if body.get('consent') is not True:
             return 400, {'error': 'consent: true is required'}
         svc = skill_service(server)

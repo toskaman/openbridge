@@ -16,7 +16,7 @@ OpenBridge client yet: one address opened on the device, whose browser says what
 candidate offers it first; a device that opened the page carries what its browser reported (matched by IP address),
 and a visitor discovery has not seen yet is listed on its own, so a new laptop appears as soon as it opens the page.
 """
-from src.fabric.install_portal import visitor_for
+from ..fabric.install_portal import visitor_for
 
 APPLE_PREFIX = (('iPhone', 'phone'), ('iPad', 'tablet'), ('Watch', 'watch'), ('AppleTV', 'tv'), ('Mac', 'computer'), ('iMac', 'computer'))
 PHONE_BLE = {76: 'Apple', 117: 'Samsung', 224: 'Google', 343: 'Xiaomi', 911: 'Xiaomi', 637: 'Huawei', 1177: 'OnePlus'}

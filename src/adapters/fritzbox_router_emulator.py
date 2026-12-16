@@ -23,12 +23,12 @@ class FritzboxRouterEmulator:
         return copy.deepcopy(self.state)
 
     def write(self, name, value):
-        from src.adapters.fritzbox_router import FritzboxRouterBlocked
+        from ..adapters.fritzbox_router import FritzboxRouterBlocked
         self.history.append(('write', name, value))
         raise FritzboxRouterBlocked('Router configuration is read-only in OpenBridge.')
 
     def command(self, name, value=None):
-        from src.adapters.fritzbox_router import FritzboxRouterBlocked
+        from ..adapters.fritzbox_router import FritzboxRouterBlocked
         self.history.append(('command', name, value))
         raise FritzboxRouterBlocked('Router configuration is read-only in OpenBridge.')
 

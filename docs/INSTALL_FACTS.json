@@ -7,7 +7,7 @@
       "docker": "3.14"
     },
     "full": {
-      "display_version": "3.14",
+      "display_version": "3.12+",
       "standard_library_only": true
     }
   },

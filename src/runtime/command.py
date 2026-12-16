@@ -12,9 +12,9 @@ import threading
 import time
 import unicodedata
 
-from src.runtime import conversation_context as CC
-from src.runtime import intent as I
-from src.runtime import skills as S
+from ..runtime import conversation_context as CC
+from ..runtime import intent as I
+from ..runtime import skills as S
 
 _TARGET_FAMILY = {
     'light': 'light', 'plug': 'plug', 'switch': 'plug', 'fan': 'fan',
@@ -224,7 +224,7 @@ def resolve_targets_ex(targets, devices, skill_id=None):
                 elif ref == (d.get('category') or '').strip().lower():
                     hits.add(k)
         if not hits:                                  # the owner's names and aliases ("PC1", "port USB lampe")
-            from src.runtime import device_names as _DN
+            from ..runtime import device_names as _DN
             hits = {k for k, d in devices.items() if isinstance(d, dict) and _DN.ref_matches(raw_ref, d)}
         if not hits:
             raise CommandError(404, f'no authorized device matches {t.get("ref")!r}')
@@ -277,10 +277,10 @@ def _low(server):
     """OpenBridge's own command model, with the pinned general Llama 3.2 3B as fallback."""
     t = getattr(server, 'command_low', None)
     if t is None:
-        from src.ai import own_model
-        from src.ai.local_meta import MODEL_DIGEST
-        from src.runtime import edition
-        from src.runtime.nl_router import OllamaIntentTransport, PreferredTransport, TIERS
+        from ..ai import own_model
+        from ..ai.local_meta import MODEL_DIGEST
+        from ..runtime import edition
+        from ..runtime.nl_router import OllamaIntentTransport, PreferredTransport, TIERS
         model, endpoint = TIERS['low']
         public = OllamaIntentTransport(model, endpoint, digest=MODEL_DIGEST)
         if not edition.own_model_allowed():
@@ -294,8 +294,8 @@ def _low(server):
 def _medium(server):
     t = getattr(server, 'command_medium', None)
     if t is None:
-        from src.ai.glimmer import GLIMMER_DIGEST
-        from src.runtime.nl_router import OllamaIntentTransport, TIERS
+        from ..ai.glimmer import GLIMMER_DIGEST
+        from ..runtime.nl_router import OllamaIntentTransport, TIERS
         model, endpoint = TIERS['medium']
         t = server.command_medium = OllamaIntentTransport(model, endpoint, digest=GLIMMER_DIGEST)
     return t
@@ -303,7 +303,7 @@ def _medium(server):
 
 def _provider():
     """The owner's active connected AI (src/ai/custom_provider.py), or None."""
-    from src.ai import custom_provider
+    from ..ai import custom_provider
     return custom_provider.active()
 
 
@@ -321,7 +321,7 @@ def _cloud(server):
         return None
     t = getattr(server, 'command_cloud', None)
     if t is None or getattr(t, 'entry', None) != entry:
-        from src.runtime.nl_router import CustomIntentTransport
+        from ..runtime.nl_router import CustomIntentTransport
         t = server.command_cloud = CustomIntentTransport(entry)
     return t
 
@@ -337,8 +337,8 @@ def _require_consent(consent, enabled, transport):
 
 
 def tiers(server):
-    from src.ai import custom_provider
-    from src.runtime.nl_router import TIERS
+    from ..ai import custom_provider
+    from ..runtime.nl_router import TIERS
     out = {}
     for quality, get in (('low', _low), ('medium', _medium)):
         model, endpoint = TIERS[quality]
@@ -508,8 +508,8 @@ def _local_down_doc(text, lang, devs):
 
     Two read-only skills resolve by rule (nl_router.read_only_rules): a help question with a matched topic, and a
     capability probe of the one device the request names by kind. Neither changes a device."""
-    from src.ai import voice_intent
-    from src.runtime import nl_router as N
+    from ..ai import voice_intent
+    from ..runtime import nl_router as N
     devices = [{'key': key, 'category': (dev or {}).get('category'), 'label': (dev or {}).get('label')}
                for key, dev in (devs or {}).items() if isinstance(dev, dict)]
     ruled = N.read_only_rules(text, lang, devices)   # help and the read-only probe still work without a model
@@ -564,8 +564,8 @@ def _build_parse_response(doc, cloud, session_id, store, candidates=None):
 
 
 def parse_request(server, body):
-    from src.runtime import nl_followup as F
-    from src.runtime import nl_router as N
+    from ..runtime import nl_followup as F
+    from ..runtime import nl_router as N
     if not isinstance(body, dict):
         raise CommandError(400, 'request body must be an object')
     raw_sid = body.get('session_id')
@@ -641,7 +641,7 @@ def parse_request(server, body):
 
     # 2. Fast paths (watch controls + owner device names), active even when eff_prior exists
     if not is_ref:
-        from src.runtime import device_names as _DN
+        from ..runtime import device_names as _DN
         quick = None
         try:
             quick = _DN.quick_intent(server, text_clean, lang, include_candidates=True)
@@ -672,7 +672,7 @@ def parse_request(server, body):
                 store.record_resolved(session_id, quick, _active_records_for_intent(quick, devs))
             return _build_parse_response(quick, cloud, session_id, store, candidates=cands)
 
-        from src.glasses import watch_controls as _WC
+        from ..glasses import watch_controls as _WC
         _engo = _WC.match_engo_watch_command(text_clean, lang_hint=lang)
         if _engo is not None:
             doc = I.new_intent(text_clean, lang)
@@ -828,7 +828,7 @@ def _b2_invocation_id(intent_id, fingerprint):
 
 
 def approve(server, doc, session_id=CC.DEFAULT_SESSION_ID):
-    from src.runtime.api_v2 import router
+    from ..runtime.api_v2 import router
     if I.validate_intent(doc) or doc.get('status') != 'resolved':
         raise CommandError(400, 'only a valid resolved intent can be approved')
     try:
@@ -853,7 +853,7 @@ def approve(server, doc, session_id=CC.DEFAULT_SESSION_ID):
             'verification': solved['verification'],
             'consent_required': True}
     if solved['primitive_id'].startswith('b2:'):
-        from src.runtime.routing import RouteError, SKILLS
+        from ..runtime.routing import RouteError, SKILLS
         skill = doc['skill_id']
         target = keys[0] if SKILLS[skill]['targeted'] else None
         try:
@@ -960,12 +960,12 @@ def execute(server, doc, consent=False, preview=None, session_id=CC.DEFAULT_SESS
 
 
 def _execute_claimed(server, doc, preview, dispatched, session_id=CC.DEFAULT_SESSION_ID):
-    from src.runtime.api_v2 import router, executor
+    from ..runtime.api_v2 import router, executor
     prev = approve(server, doc, session_id=session_id)   # re-resolves everything; revocations block here
     if prev['fingerprint'] != preview['fingerprint']:
         raise CommandError(409, 'target, params or route changed since approval; review again')
     if prev['primitive_id'] == 'fabric_status':
-        from src.runtime.fabric_status import summarize
+        from ..runtime.fabric_status import summarize
         relays = getattr(getattr(server, 'relays', None), 'relays', None) or {}
         rc = {'state': 'READ', 'transaction_id': None,
               'summary': summarize(_devices(server), relays)}
@@ -973,7 +973,7 @@ def _execute_claimed(server, doc, preview, dispatched, session_id=CC.DEFAULT_SES
         return rc
     if prev['primitive_id'] == 'help_tutorial':
         # Read-only: the answer is read from the guides and validated; nothing is dispatched.
-        from src.runtime import tutorial_help
+        from ..runtime import tutorial_help
         try:
             ans = tutorial_help.answer(prev['params'].get('topic'), (doc or {}).get('lang'))
         except tutorial_help.HelpError as e:
@@ -982,7 +982,7 @@ def _execute_claimed(server, doc, preview, dispatched, session_id=CC.DEFAULT_SES
         _record_executed(server, doc, prev, session_id)
         return rc
     if prev['primitive_id'].startswith('b2:'):
-        from src.runtime.routing import RouteError, SKILLS
+        from ..runtime.routing import RouteError, SKILLS
         r = router(server)
         skill = doc['skill_id']
         target = prev['device_keys'][0] if SKILLS[skill]['targeted'] else None
@@ -1006,7 +1006,7 @@ def _execute_claimed(server, doc, preview, dispatched, session_id=CC.DEFAULT_SES
     iid = doc.get('intent_id')
     store = None
     if isinstance(iid, str) and iid and len(iid) <= 96:
-        from src.runtime.state_store import StateStore, StateError
+        from ..runtime.state_store import StateStore, StateError
         import time as _t
         store = StateStore.for_server(server)
         if store is not None:

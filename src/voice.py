@@ -26,8 +26,8 @@ import wave
 from collections import deque
 from pathlib import Path
 
-from src import tts
-from src.fabric.atomic_write import write_text_atomic
+from . import tts
+from .fabric.atomic_write import write_text_atomic
 
 DEFAULT_CONFIG = {
     'enabled': True,      # the PC may speak at all

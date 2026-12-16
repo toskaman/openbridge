@@ -3,11 +3,11 @@
 # The runtime is Python standard library only, so OpenBridge also runs straight from a clone
 # (`python -m src.cli demo`). This file adds the `openbridge` and `openbridge-server` commands:
 #
+#     python -m pip install .             # standard non-editable wheel install (`openbridge` package)
 #     python -m pip install -e .          # from a clone (editable: the code stays in the clone)
 #
-# Use the editable install: the application reads files that live next to the code (config/, docs/schemas/),
-# so a regular wheel install is not supported yet. The public one-command installers and the Docker image
-# install the demo edition instead (see scripts/install/ and Dockerfile).
+# The public one-command installers and the Docker image install the demo edition instead
+# (see scripts/install/ and Dockerfile).
 
 [build-system]
 requires = ["setuptools>=77"]
@@ -40,16 +40,16 @@ classifiers = [
 dependencies = []  # standard library only
 
 [project.optional-dependencies]
-ble = ["bleak==3.0.2"]
-tuya = ["tinytuya==1.21.2"]
-hud = ["pillow==13.0.0"]
-voice = ["piper-tts==1.9.0"]
+ble = ["bleak>=3.0.2,<4"]
+tuya = ["tinytuya>=1.21.2,<2"]
+hud = ["pillow>=11,<14"]
+voice = ["piper-tts>=1.4,<2"]
 fast = ["cryptography>=42"]
-all = ["bleak==3.0.2", "tinytuya==1.21.2", "pillow==13.0.0", "piper-tts==1.9.0", "cryptography>=42"]
+all = ["bleak>=3.0.2,<4", "tinytuya>=1.21.2,<2", "pillow>=11,<14", "piper-tts>=1.4,<2", "cryptography>=42"]
 
 [project.scripts]
-openbridge = "src.cli:main"
-openbridge-server = "src.server:main"
+openbridge = "openbridge.cli:main"
+openbridge-server = "openbridge.server:main"
 
 [project.urls]
 Homepage = "https://toskaman.github.io/openbridge/"
@@ -67,15 +67,41 @@ dev = [
     "typing_extensions==4.16.0",
 ]
 
-[tool.setuptools.dynamic]
-version = { attr = "src.__version__" }
+[tool.setuptools]
+package-dir = {"openbridge" = "src"}
+packages = [
+    "openbridge",
+    "openbridge.adapters",
+    "openbridge.ai",
+    "openbridge.core",
+    "openbridge.fabric",
+    "openbridge.forge",
+    "openbridge.glasses",
+    "openbridge.mcp",
+    "openbridge.runtime",
+    "openbridge.substrate",
+]
 
-[tool.setuptools.packages.find]
-include = ["src*"]
+[tool.setuptools.dynamic]
+version = { attr = "openbridge.__version__" }
 
 [tool.setuptools.package-data]
-"src.runtime" = ["packs/*.json", "device_profiles/*.json"]
-"src.substrate" = ["*.json"]
-"src.glasses" = ["locales/*.json"]
-"src.ui" = ["*.html", "*.js", "*.css", "i18n/*.json", "fonts/*.woff2", "fonts/*.txt", "motion/*.js", "theme/*.css", "views/*.js"]
-"src.forge" = ["ui/*.html", "ui/*.js", "ui/*.css"]
+"openbridge" = [
+    "_bundled/config/*",
+    "_bundled/config/voice_profiles/*",
+    "_bundled/docs/schemas/*",
+    "ui/*.html",
+    "ui/*.js",
+    "ui/*.css",
+    "ui/i18n/*.json",
+    "ui/fonts/*.woff2",
+    "ui/fonts/*.txt",
+    "ui/motion/*.js",
+    "ui/theme/*.css",
+    "ui/views/*.js",
+]
+"openbridge.runtime" = ["packs/*.json", "device_profiles/*.json"]
+"openbridge.substrate" = ["*.json"]
+"openbridge.glasses" = ["locales/*.json"]
+"openbridge.ui" = ["*.html", "*.js", "*.css", "i18n/*.json", "fonts/*.woff2", "fonts/*.txt", "motion/*.js", "theme/*.css", "views/*.js"]
+"openbridge.forge" = ["ui/*.html", "ui/*.js", "ui/*.css"]

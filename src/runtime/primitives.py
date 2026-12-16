@@ -13,8 +13,8 @@ import time
 from collections import deque
 from datetime import datetime, timezone
 
-from src.runtime.contract import ActionDescriptor, ReversibilityClass, TransactionReceipt, RecoveryState, to_json
-from src.runtime import diagnostics
+from ..runtime.contract import ActionDescriptor, ReversibilityClass, TransactionReceipt, RecoveryState, to_json
+from ..runtime import diagnostics
 import hashlib
 
 R = ReversibilityClass
@@ -460,7 +460,7 @@ class Executor:
         self._receipt_order = deque()
         self._acknowledged = set()     # unresolved transactions the owner checked and acknowledged (outcome stays unverified)
         self._admitted = 0             # potentially changing operations admitted but not yet recorded
-        from src.runtime.state_store import StateStore
+        from ..runtime.state_store import StateStore
         self._store = StateStore.for_server(ctx)
         self._persist_lock = threading.RLock()
         self._state_error = ''
@@ -553,8 +553,8 @@ class Executor:
     def _read_facts(self, key, params):
         dev = self._device(key)
         if dev['category'] == 'router' and dev.get('igd_location') and not any(via == 'FREEBOX_API' for _, via in dev['capabilities']):
-            from src.adapters import upnp_igd
-            from src.fabric.mdns import default_scope
+            from ..adapters import upnp_igd
+            from ..fabric.mdns import default_scope
             try:
                 status = (getattr(self.ctx, 'igd_read', None) or upnp_igd.read)(dev['igd_location'], default_scope())
             except (upnp_igd.IGDBlocked, OSError, ValueError, SyntaxError) as e:
@@ -626,7 +626,7 @@ class Executor:
             facts = diagnostics.android(counted)
             manifest = None
             if dev['category'] == 'watch':
-                from src.fabric import wear_manifest
+                from ..fabric import wear_manifest
                 try:
                     pm = counted('pm', 'list', 'features')
                 except (ValueError, OSError):
@@ -650,7 +650,7 @@ class Executor:
         return 'VERIFIED', None, None, True, {'facts': facts}
 
     def _bounded_discovery(self, key, params):
-        from src.fabric import discovery
+        from ..fabric import discovery
         if not self.ctx.fabric_lock.acquire(blocking=False):
             raise PrimitiveError('BUSY', 'A discovery is already running')
         try:
@@ -662,7 +662,7 @@ class Executor:
         return 'VERIFIED', None, {'devices': len(snap['devices'])}, True, {'providers': snap.get('providers', {})}
 
     def _relay_ble_scan(self, key, params):
-        from src.fabric.relay import RelayError
+        from ..fabric.relay import RelayError
         relay = self.ctx.relays.relays.get(params['relay_id'])
         if relay is None:
             raise PrimitiveError('RELAY_UNAVAILABLE', 'Unknown relay')
@@ -693,7 +693,7 @@ class Executor:
         return self.ctx.agent
 
     def _app_state(self, key, params):
-        from src.core.agent import AgentBlocked
+        from ..core.agent import AgentBlocked
         agent = self._agent()
         handle = self._adb_handle(key)
         plan = agent._get(params['plan_id'])
@@ -706,7 +706,7 @@ class Executor:
         return r['state'], r['before_code'], r['observed_code'], bool(r['verified']), {'package': r['package']}
 
     def _undo(self, key, params):
-        from src.core.agent import AgentBlocked
+        from ..core.agent import AgentBlocked
         agent = self._agent()
         self._adb_handle(key)
         try:
@@ -716,7 +716,7 @@ class Executor:
         return 'REVERTED', None, r['restored_code'], bool(r['exact']), {}
 
     def _session_cleanup(self, key, params):
-        from src.fabric.session import restore
+        from ..fabric.session import restore
         results, failed = [], 0
         for change in self.ctx.session_journal.open_changes():
             if change['id'] in params['restore']:
@@ -735,14 +735,14 @@ class Executor:
         return ('VERIFIED' if not failed else 'PARTIAL'), None, None, not failed, {'results': results}
 
     def watchers(self):
-        from src.runtime.watchers import Watchers
+        from ..runtime.watchers import Watchers
         with self._guard:
             if getattr(self, '_watchers', None) is None:
                 self._watchers = Watchers(self)
             return self._watchers
 
     def _watch_start(self, key, params):
-        from src.runtime.watchers import WatchError
+        from ..runtime.watchers import WatchError
         self._device(key)
         if ('threshold_number' in params) == ('threshold_text' in params):
             raise PrimitiveError('INVALID_WATCH', 'exactly one of threshold_number / threshold_text')
@@ -754,7 +754,7 @@ class Executor:
         return 'VERIFIED', None, 'RUNNING', True, {'watch_id': w['watch_id']}
 
     def _watch_stop(self, key, params):
-        from src.runtime.watchers import WatchError
+        from ..runtime.watchers import WatchError
         try:
             w = self.watchers().stop(params['watch_id'])
         except WatchError as e:
@@ -762,14 +762,14 @@ class Executor:
         return 'VERIFIED', 'RUNNING', w['state'], w['state'] == 'STOPPED', {}
 
     def _report(self, key, params):
-        from src.runtime import report
+        from ..runtime import report
         if self.ctx.fabric_registry is None:
             raise PrimitiveError('DEVICE_UNKNOWN', 'No graph yet; run discovery first')
         rep = report.build(self, params.get('redact', True))
         return 'VERIFIED', None, rep['summary'], True, {'report': rep, 'markdown': report.markdown(rep)}
 
     def timeline(self):
-        from src.runtime.timeline import Timeline
+        from ..runtime.timeline import Timeline
         with self._guard:
             if getattr(self, '_timeline', None) is None:
                 self._timeline = Timeline()
@@ -781,7 +781,7 @@ class Executor:
 
     def _probe(self, key, params):
         import time as _t
-        from src.runtime import hypotheses
+        from ..runtime import hypotheses
         keys = params['device_keys'] or [key]
         for k in keys:
             self._device(k)
@@ -819,7 +819,7 @@ class Executor:
         return r
 
     def _visual(self, key, params):
-        from src.ai import visual_readback
+        from ..ai import visual_readback
         handle = self._adb_handle(key)
         serial = next(s for s, h in self.ctx.android._handles.items() if h == handle)
         allowed = (('dumpsys', 'power'), ('dumpsys', 'window'))
@@ -829,7 +829,7 @@ class Executor:
             return self.ctx.android._run(['-s', serial, 'shell', *a], max_bytes=2097152)
         broker = getattr(self.ctx, 'vision_broker', None)
         if broker is None:
-            from src.ai.glimmer import GlimmerBroker
+            from ..ai.glimmer import GlimmerBroker
             broker = GlimmerBroker()
         r = visual_readback.readback(lambda: self.ctx.android.screencap(serial), read, broker)
         state = 'VERIFIED' if r['verdict'] == 'CONFIRMED' else 'PARTIAL'
@@ -848,7 +848,7 @@ class Executor:
         return eid
 
     def _ha_act(self, key, params):
-        from src.adapters.home_assistant import HABlocked
+        from ..adapters.home_assistant import HABlocked
         eid = self._ha_entity(key)
         try:
             r = self._ha().act(eid, params['action'], params.get('value', params.get('mode')))
@@ -858,7 +858,7 @@ class Executor:
         return state, r['before'], r['after'], bool(r['verified']), r
 
     def _ha_undo(self, key, params):
-        from src.adapters.home_assistant import HABlocked
+        from ..adapters.home_assistant import HABlocked
         eid = self._ha_entity(key)
         try:
             r = self._ha().undo(eid)
@@ -888,7 +888,7 @@ class Executor:
         return gw, devs, stacks
 
     def _mqtt_dev(self, key):
-        from src.adapters import mqtt as M
+        from ..adapters import mqtt as M
         gw, devs, _ = self._mqtt_maps()
         mkey = self._mqtt_key(self._mqtt_desc(key))
         with self._guard:  # stable key (not the rotating device_key); re-open on client swap
@@ -902,7 +902,7 @@ class Executor:
         return '%s|%s' % (desc.get('family'), desc.get('topic') or desc.get('shelly_id') or desc.get('name'))
 
     def _mqtt_act(self, key, params):
-        from src.adapters import mqtt as M
+        from ..adapters import mqtt as M
         action = params['action']
         try:
             dev = self._mqtt_dev(key)
@@ -931,7 +931,7 @@ class Executor:
         return state, r['before'], r['after'], bool(r['verified']), r
 
     def _mqtt_undo(self, key, params):
-        from src.adapters import mqtt as M
+        from ..adapters import mqtt as M
         _, _, stacks = self._mqtt_maps()
         mkey = self._mqtt_key(self._mqtt_desc(key))
         with self._guard:
@@ -974,10 +974,10 @@ class Executor:
             endpoint = dev.get(backing) or {}
             try:
                 if backing == 'cast':
-                    from src.adapters.cast import Cast, CastTransport
+                    from ..adapters.cast import Cast, CastTransport
                     adapter = Cast(CastTransport(endpoint['host'], port=endpoint.get('port', 8009)))
                 else:
-                    from src.adapters.dlna import Dlna, DlnaTransport
+                    from ..adapters.dlna import Dlna, DlnaTransport
                     adapter = Dlna(DlnaTransport(endpoint['av_control'], endpoint.get('rc_control')))
             except (KeyError, TypeError, ValueError) as e:
                 raise PrimitiveError('NOT_LINKED', f'invalid {backing} endpoint for {key!r}: {e}') from None
@@ -1052,7 +1052,7 @@ class Executor:
             else:
                 ip = str(ep).split(':', 1)[0].strip()
             if ip:
-                from src.adapters.esphome_light import EsphomeLight, EsphomeLightTransport
+                from ..adapters.esphome_light import EsphomeLight, EsphomeLightTransport
                 return EsphomeLight(EsphomeLightTransport(ip, 'Backlight'))
         raise PrimitiveError('NOT_LINKED', f'no ESPHome light adapter or _esphomelib._tcp endpoint for {key!r}')
 
@@ -1130,7 +1130,7 @@ class Executor:
                 cache_key = (key, ip, port)
                 dev = cache.get(cache_key)
                 if dev is None:
-                    from src.adapters.airgradient_one import AirgradientOne, AirgradientOneTransport
+                    from ..adapters.airgradient_one import AirgradientOne, AirgradientOneTransport
                     transport = AirgradientOneTransport(ip) if port is None else AirgradientOneTransport(ip, port=port)
                     dev = AirgradientOne(transport, allow_writes=bool(allow_writes))
                     cache[cache_key] = dev
@@ -1186,7 +1186,7 @@ class Executor:
     @staticmethod
     def _air_state_from_facts(facts):
         """The air state code from the metrics, using airquality.evaluate as the only owner of the thresholds."""
-        from src.airquality import state_for_metrics
+        from ..airquality import state_for_metrics
         m = Executor._facts_map(facts)
 
         def _num(*keys):
@@ -1341,7 +1341,7 @@ class Executor:
                 cache_key = (key, ip, port)
                 dev = cache.get(cache_key)
                 if dev is None:
-                    from src.adapters.shelly_ht_g3 import ShellyHtG3, ShellyHtG3HttpTransport
+                    from ..adapters.shelly_ht_g3 import ShellyHtG3, ShellyHtG3HttpTransport
                     transport = ShellyHtG3HttpTransport(ip) if port is None else ShellyHtG3HttpTransport(ip, port=port)
                     dev = ShellyHtG3(transport, allow_writes=False)
                     cache[cache_key] = dev
@@ -1360,7 +1360,7 @@ class Executor:
                 cache_key = (key, 'ble_rpc', addr.upper())
                 dev = cache.get(cache_key)
                 if dev is None:
-                    from src.adapters.shelly_ht_g3 import ShellyHtG3, ShellyHtG3BleRpcTransport
+                    from ..adapters.shelly_ht_g3 import ShellyHtG3, ShellyHtG3BleRpcTransport
                     dev = ShellyHtG3(ShellyHtG3BleRpcTransport(addr), allow_writes=False)
                     cache[cache_key] = dev
                 else:
@@ -1439,7 +1439,7 @@ class Executor:
         }
 
     def _wake_on_lan(self, key, params):
-        from src.runtime import device_names
+        from ..runtime import device_names
         dev = self._device(key)
         if dev.get('category') != 'computer':
             raise PrimitiveError('BLOCKED', 'Wake-on-LAN is for computers')
@@ -1456,7 +1456,7 @@ class Executor:
         return v
 
     def _tuya_setting(self, key, params):
-        from src.adapters.tuya_local import TuyaBlocked
+        from ..adapters.tuya_local import TuyaBlocked
         if self._device(key)['category'] != 'vacuum':
             raise PrimitiveError('BLOCKED', 'not a Tuya vacuum')
         try:
@@ -1466,7 +1466,7 @@ class Executor:
         return ('VERIFIED' if r['verified'] else 'FAILED'), r['before'], r['after'], r['verified'], r
 
     def _tuya_undo(self, key, params):
-        from src.adapters.tuya_local import TuyaBlocked
+        from ..adapters.tuya_local import TuyaBlocked
         try:
             r = self._tuya().undo(params['setting'])
         except TuyaBlocked as e:
@@ -1480,7 +1480,7 @@ class Executor:
 
     def _pc_job(self, key, params):
         import base64, hashlib, time as _t
-        from src.adapters.windows_bridge import BridgeUnavailable
+        from ..adapters.windows_bridge import BridgeUnavailable
         bridge, _ident = self._pc_full_control(key)
         try:
             t0 = _t.monotonic()
@@ -1497,7 +1497,7 @@ class Executor:
     def _pc_open_url(self, key, params):
         import base64
         import time as _t
-        from src.adapters.windows_bridge import BridgeUnavailable
+        from ..adapters.windows_bridge import BridgeUnavailable
         url = params.get('url')
         if not isinstance(url, str) or any(ch in url for ch in ('"', '$', '`', '\r', '\n', '\x00', '\\', ' ', '\t')) \
                 or not re.fullmatch(r'https?://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(:\d{1,5})?(/[A-Za-z0-9\-._~:/?#\[\]@!&\'()*+,;=%]*)?', url or ''):
@@ -1528,7 +1528,7 @@ class Executor:
     def _pc_full_control(self, key):
         """(bridge, identity) for a computer, or raise. The flag follows the
         machine actually on the wire, and is re-checked on every call."""
-        from src.adapters.windows_bridge import BridgeUnavailable  # noqa: F401
+        from ..adapters.windows_bridge import BridgeUnavailable  # noqa: F401
         dev = self._device(key)
         if dev['category'] != 'computer':
             raise PrimitiveError('BLOCKED', 'not a bridged PC')
@@ -1556,10 +1556,10 @@ class Executor:
         import base64
         import secrets as _secrets
         import tempfile as _tf
-        from src.adapters.windows_bridge import BridgeUnavailable
-        from src.fabric import mdns
-        from src.fabric.apk_portal import ApkPortal
-        from src.runtime.capture_store import StoreError
+        from ..adapters.windows_bridge import BridgeUnavailable
+        from ..fabric import mdns
+        from ..fabric.apk_portal import ApkPortal
+        from ..runtime.capture_store import StoreError
         bridge, _ident = self._pc_full_control(key)
         name = self._managed_name(params.get('name'))
         try:
@@ -1610,7 +1610,7 @@ class Executor:
 
     def _pc_wallpaper(self, key, params):
         import base64
-        from src.adapters.windows_bridge import BridgeUnavailable
+        from ..adapters.windows_bridge import BridgeUnavailable
         bridge, _ident = self._pc_full_control(key)
         name = self._managed_name(params.get('name'))
         cmd = ("$d=$env:LOCALAPPDATA+'\\OpenBridge\\managed';$f=$d+'\\" + name + "';"
@@ -1638,7 +1638,7 @@ class Executor:
         return ('VERIFIED' if ok else 'FAILED'), prev[:260] or None, cur[:260] or None, ok, out
 
     def _tuya_command(self, key, params):
-        from src.adapters.tuya_local import TuyaBlocked, command
+        from ..adapters.tuya_local import TuyaBlocked, command
         if self._device(key)['category'] != 'vacuum':
             raise PrimitiveError('BLOCKED', 'not a Tuya vacuum')
         try:
@@ -1649,7 +1649,7 @@ class Executor:
         return state, r['status_before'], r['status_after'], bool(r['verified']), r
 
     def _actions(self, key):
-        from src.fabric.android_actions import AndroidActions
+        from ..fabric.android_actions import AndroidActions
         dev = self._device(key)
         if dev['category'] not in ('phone', 'tv', 'android', 'watch'):
             raise PrimitiveError('INVALID_ACTION', 'typed actions exist for Android phones, TVs and watches')
@@ -1669,7 +1669,7 @@ class Executor:
         return 'VERIFIED', None, None, True, p
 
     def _one(self, a, action, args):
-        from src.fabric.android_actions import ActionError
+        from ..fabric.android_actions import ActionError
         try:
             return a.run(action, args or {})
         except ActionError as e:
@@ -1701,7 +1701,7 @@ class Executor:
 
     def _captures(self):
         from pathlib import Path
-        from src.runtime.capture_store import CaptureStore
+        from ..runtime.capture_store import CaptureStore
         explicit = getattr(self.ctx, 'captures_dir', None)
         if explicit is not None:
             return CaptureStore(explicit)
@@ -1717,7 +1717,7 @@ class Executor:
             raise PrimitiveError('DEVICE_UNAVAILABLE', 'no live ADB link to this device') from None
 
     def _screen_capture(self, key, params):
-        from src.runtime import montage as _m
+        from ..runtime import montage as _m
         handle = self._adb_handle(key)
         png = bytes(self.ctx.android.screencap(self._serial(handle)))
         try:
@@ -1730,7 +1730,7 @@ class Executor:
             {'capture_id': cid, 'sha256': store.sha256(cid), 'bytes': len(png), 'width': w, 'height': h}
 
     def _capture_send(self, key, params):
-        from src.runtime.capture_store import StoreError
+        from ..runtime.capture_store import StoreError
         store = self._captures()
         try:
             data = store.get(params['capture_id'])
@@ -1749,8 +1749,8 @@ class Executor:
         return 'EXECUTED', None, remote, True, {'remote': remote, 'sha256': want, 'bytes': len(data)}
 
     def _capture_montage(self, key, params):
-        from src.runtime import montage as _m
-        from src.runtime.capture_store import StoreError
+        from ..runtime import montage as _m
+        from ..runtime.capture_store import StoreError
         store = self._captures()
         frames = []
         for cid in params['capture_ids']:
@@ -1768,7 +1768,7 @@ class Executor:
             {'capture_id': cid, 'sha256': store.sha256(cid), 'width': w, 'height': h, 'inputs': len(frames)}
 
     def _retro_command(self, key, params):
-        from src.adapters.retroarch import RetroArch, RetroArchError, QUERIES
+        from ..adapters.retroarch import RetroArch, RetroArchError, QUERIES
         port = getattr(self.ctx, 'retro_port', 55355)
         try:
             out = RetroArch(port=port).command(params['command'])
@@ -1779,7 +1779,7 @@ class Executor:
         return 'EXECUTED_UNVERIFIED', None, 'delivered, effect unverified', False, {'sent': out}
 
     def _engo_control(self, key, params):
-        from src.glasses.watch_controls import execute_engo_action
+        from ..glasses.watch_controls import execute_engo_action
         return execute_engo_action(self.ctx, params)
 
     def _tv_sleep(self, key, params):
@@ -1860,7 +1860,7 @@ class Executor:
             {'transfer_id': tid, 'sha256': store.sha256(tid), 'bytes': len(data), 'remote': params['remote']}
 
     def _file_push(self, key, params):
-        from src.runtime.capture_store import StoreError
+        from ..runtime.capture_store import StoreError
         store = self._captures()
         try:
             data = store.get(params['transfer_id'])
@@ -1879,8 +1879,8 @@ class Executor:
 
     def _companion_show_sensors(self, key, params):
         import unicodedata
-        from src.fabric import relay as fabric_relay
-        from src.runtime.remote_controls import RemoteControlError
+        from ..fabric import relay as fabric_relay
+        from ..runtime.remote_controls import RemoteControlError
 
         def _fold(s):
             return ''.join(ch for ch in unicodedata.normalize('NFKD', str(s or '').lower())
@@ -2047,7 +2047,7 @@ class Executor:
         ag = next((r for r in readings if r['sensor'] == 'airgradient'), None)
         extras = []
         if ag is not None:
-            from src.airquality import THRESHOLDS
+            from ..airquality import THRESHOLDS
             words = {'ok': 'Bon · air sain', 'warning': 'À surveiller · aérer', 'danger': 'Mauvais · aérer'}
             state_word = words.get(ag.get('quality'))
             if state_word is None:
@@ -2063,7 +2063,7 @@ class Executor:
 
         rc = getattr(self.ctx, 'remote_controls', None)
         if rc is None:
-            from src.runtime.api_v2 import remote_controls
+            from ..runtime.api_v2 import remote_controls
             rc = remote_controls(self.ctx)
 
         values_map = {r['control_id']: r['summary'][:40] for r in readings}
@@ -2099,7 +2099,7 @@ class Executor:
                         item['size'] = 'wide'
                     display_items.append(item)
 
-                from src.runtime.routing import SKILLS as _B2_SKILLS
+                from ..runtime.routing import SKILLS as _B2_SKILLS
                 refresh_btn = None
                 if 'companion_show_sensors' in _B2_SKILLS and len(display_items) < max_total:
                     refresh_btn = {'label': 'Rafraîchir capteurs', 'skill_id': 'companion_show_sensors', 'params': {'relay_id': rid}}
@@ -2150,8 +2150,8 @@ class Executor:
         """A screen for one Companion. custom_ui.generate reads the graph, keeps only controls whose routes are
         ready, names registered skills and passes the same check_buttons as the editor. Nothing is sent to the
         screen; save: true stores the proposal as a profile and the store is read back."""
-        from src.runtime import control_profiles as CP
-        from src.runtime import custom_ui as UI
+        from ..runtime import control_profiles as CP
+        from ..runtime import custom_ui as UI
         relays = getattr(getattr(self.ctx, 'relays', None), 'relays', {}) or {}
         rid = params.get('relay_id')
         if rid is not None and rid not in relays:

@@ -16,7 +16,7 @@ from __future__ import annotations
 import struct
 import time
 
-from src.glasses.metrics import Observation
+from ..glasses.metrics import Observation
 
 UUIDS = {
     'heart_rate': '00002a37-0000-1000-8000-00805f9b34fb',

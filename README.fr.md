@@ -58,9 +58,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-16 15:52` **Correctifs P0 empaquetage, installeurs, CI et hygiène du dépôt :** retrait de la note interne confidentielle de l'arborescence publique (`docs/partners/sellable/`), empaquetage `openbridge.*` propre dans `pyproject.toml` avec ressources intégrées et bornes optionnelles assouplies (`Python 3.12+`), vérification SHA-256 dans `install.sh` et isolation `$OB_HOME\app` dans `install.ps1`, et matrice CI Python `3.12`/`3.13` + `macos-15`/`windows-2025`. Détails : [CHANGELOG](CHANGELOG.md).
 - `2026-12-15 18:20` **Nouveau partenaire matériel : [ELMICRO Computer](https://elmicro.com/) ([LAWICEL CANUSB](https://www.canusb.com/)) :** ELMICRO Computer envoie via DHL un ensemble adaptateur USB-CAN LAWICEL CANUSB avec câble OBD-II depuis son programme de soutien Open-Source pour nos futurs essais sous Windows (`VCP`) et Linux (`slcan` / SocketCAN) (matériel en attente d'arrivée ; aucun résultat sur matériel réel revendiqué avant réception). Détails : [ELMICRO.fr.md](docs/partners/ELMICRO.fr.md).
 - `2026-12-15 17:52` **Modèle de description YouTube & checklists de mise à jour vidéo ajoutés :** [CO_MARKETING.fr.md](docs/partners/CO_MARKETING.fr.md) regroupe désormais le modèle prêt à coller de description YouTube couvrant les 11 partenaires matériels officiels et la checklist de mise à jour des liens vidéo GitHub / `lepcpro.fr`, tandis que [THERMOCERAM.fr.md](docs/partners/THERMOCERAM.fr.md) détaille la checklist YouTube & vidéo de démo à réception du radiateur.
-- `2026-12-15 17:05` **Nouveau partenaire matériel : [ThermoCeram](https://thermoceram.fr/) :** ThermoCeram met à disposition un radiateur électrique connecté à inertie sèche en prêt R&D longue durée pour les futurs essais sur matériel. L'appareil est en cours d'expédition et en attente d'arrivée, aucun résultat de test n'est donc publié avant réception. Les détails figurent dans [THERMOCERAM.fr.md](docs/partners/THERMOCERAM.fr.md).
 
 <!-- whatsnew:end -->
 
@@ -110,7 +110,7 @@ Trois façons de le lancer. Choisissez la vôtre.
 |---|---|---|
 | **Simulation** — [ouvrir dans le navigateur](https://toskaman.github.io/openbridge/try.html) · rien à installer, aucun appareil, aucun modèle | — | — |
 | **Édition démo** — [une commande](#édition-démo-une-commande), zip Windows ou Docker | Windows : 3.14 inclus · Linux/macOS : 3.12+ · Docker : 3.14 | **Non** — modèles publics uniquement |
-| **Édition complète** — [depuis les sources](#édition-complète-depuis-les-sources) : `git clone`, puis `python -m src.server` | 3.14 · bibliothèque standard uniquement | **Oui, si installé (non fourni)** |
+| **Édition complète** — [depuis les sources](#édition-complète-depuis-les-sources) : `git clone`, puis `python -m src.server` | 3.12+ · bibliothèque standard uniquement | **Oui, si installé (non fourni)** |
 
 <!-- install-facts:end -->
 
@@ -140,7 +140,7 @@ Les téléchargements sont l'**édition démo** : modèles d'IA publics uniqueme
 
 ### Édition complète (depuis les sources)
 
-Python 3.14, aucun autre paquet.
+Python 3.12 ou plus récent, aucun autre paquet.
 
 <details>
 <summary><b>Voir les commandes</b> — clonage, démo hors ligne, serveur</summary>
@@ -152,7 +152,7 @@ python -m src.cli demo      # démo hors ligne, sans appareil
 python -m src.server        # puis ouvrir http://127.0.0.1:18765
 ```
 
-L'édition complète utilise `openbridge-intent` en premier lorsqu'il est installé ; sinon le modèle public Llama 3.2 3B ou l'analyseur déterministe. `python -m pip install -e .` ajoute les commandes `openbridge` et `openbridge-server`.
+L'édition complète utilise `openbridge-intent` en premier lorsqu'il est installé ; sinon le modèle public Llama 3.2 3B ou l'analyseur déterministe. `python -m pip install .` (ou `python -m pip install -e .` en mode éditable) installe les commandes `openbridge` et `openbridge-server`.
 
 </details>
 

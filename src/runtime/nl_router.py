@@ -15,8 +15,8 @@ text off the PC. (The parser label stays "cloud" in intents for compatibility: i
 import re
 import unicodedata
 
-from src.runtime import intent as I
-from src.runtime import skills as S
+from ..runtime import intent as I
+from ..runtime import skills as S
 
 _WORD_RX_CACHE = {}
 
@@ -74,7 +74,7 @@ TIERS = {'low': ('llama3.2:3b-instruct-q4_K_M', 'http://127.0.0.1:11437'),
 
 def high_tier(providers_path=None):
     """(model, endpoint) of the owner's active connected provider, or (None, None)."""
-    from src.ai import custom_provider
+    from ..ai import custom_provider
     entry = custom_provider.active(providers_path)
     if entry is None:
         return None, None
@@ -117,7 +117,7 @@ class OllamaIntentTransport:
     """
 
     def __init__(self, model_id, endpoint, digest=None, catalog=None, chat=None, timeout=120):
-        from src.ai.local_meta import local_request
+        from ..ai.local_meta import local_request
         self.model_id, self.endpoint, self.digest = model_id, endpoint, digest
         self.last_ok = None   # last inference outcome: tags-present does not imply inference works
         self._catalog = catalog or (lambda: local_request('/api/tags', endpoint=endpoint))
@@ -137,7 +137,7 @@ class OllamaIntentTransport:
             return False
 
     def __call__(self, prompt):
-        from src.ai import registry
+        from ..ai import registry
         try:
             registry.require(self.model_id, self.endpoint)
         except registry.RegistryInvalid as e:
@@ -324,7 +324,7 @@ def _fallback_candidate(text, reply, out, devices=None):
     none; every other skill still needs model-provided targets (no guessing)."""
     if not isinstance(reply, dict):
         return None
-    from src.runtime import tutorial_help as H
+    from ..runtime import tutorial_help as H
     params = reply['params'] if isinstance(reply.get('params'), dict) else {}
     # A help question that names a guide topic is answered from the guides first: the skill keywords of a
     # debugging question ("the server won't start") would otherwise tie with the skill it is about.
@@ -383,7 +383,7 @@ def _repair_help_reply(reply, text):
     is the fixed virtual 'fabric' category, so each repair only fixes a name or fills that fixed read: the
     topic still comes from the guides' own match, no other skill is touched, and an order (no help marker)
     never becomes a tutorial. Every repair is written in the ambiguities."""
-    from src.runtime import tutorial_help as H
+    from ..runtime import tutorial_help as H
     sid = reply.get('skill_id')
     params = reply.get('params') if isinstance(reply.get('params'), dict) else {}
     notes = []
@@ -418,7 +418,7 @@ def _repair_help_reply(reply, text):
 
 def _help_params(text, params):
     """help.tutorial params after a deterministic check, or None when the request is not a help question."""
-    from src.runtime import tutorial_help as H
+    from ..runtime import tutorial_help as H
     if not H.is_help_question(text):
         return None
     topic = H.normalise_topic(params.get('topic')) if isinstance(params, dict) else None
@@ -449,7 +449,7 @@ def read_only_rules(text, lang, devices=None, doc=None):
     """A resolved intent for help.tutorial or capability_probe from rules alone (no model), else None.
 
     Used when no local model answers: help questions are most needed exactly then."""
-    from src.runtime import tutorial_help as H
+    from ..runtime import tutorial_help as H
     try:
         base = doc if isinstance(doc, dict) else I.new_intent(text, lang)
     except I.IntentError:
@@ -598,7 +598,7 @@ def _skill_family(sid):
 
 def mentions_device(family, text):
     import difflib
-    from src.ai.voice_normalize import fold
+    from ..ai.voice_normalize import fold
     toks = fold(text).split()
     words = _DEVICE_WORDS.get(family, ())
     for t in toks + [a + b for a, b in zip(toks, toks[1:])]:
@@ -786,7 +786,7 @@ class CustomIntentTransport:
     """
 
     def __init__(self, entry, send=None, vault=None, providers_path=None):
-        from src.ai import custom_provider
+        from ..ai import custom_provider
         self.entry = entry
         self.execution = custom_provider.execution(entry)
         self._t = custom_provider.ProviderTransport(entry, send=send, vault=vault)
@@ -798,7 +798,7 @@ class CustomIntentTransport:
         return True
 
     def __call__(self, prompt):
-        from src.ai import custom_provider, registry
+        from ..ai import custom_provider, registry
         try:
             registry.require(self.model_id, self.endpoint, providers_path=self._providers_path)
         except registry.RegistryInvalid as e:

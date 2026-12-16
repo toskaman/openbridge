@@ -8,8 +8,8 @@ import argparse
 import time
 from pathlib import Path
 
-from src.glasses import ui
-from src.glasses.notifications import Inbox
+from ..glasses import ui
+from ..glasses.notifications import Inbox
 
 SAMPLE = [
     {'package': 'com.discord', 'sender': 'Léa · #design', 'text': 'Les nouveaux menus des lunettes sont superbes, on les montre demain ?'},
@@ -20,17 +20,18 @@ SAMPLE = [
 
 
 def canvas(model='ENGO 3'):
-    from src.adapters.activelook_emulator import HUDCanvas
+    from ..adapters.activelook_emulator import HUDCanvas
     return HUDCanvas(model=model)
 
 
 def to_image(frame: bytes, model='ENGO 3', mode='lens', scale=3):
-    from src.adapters.hud_studio import render_hud
+    from ..adapters.activelook_emulator import is_colour
+    from ..adapters.hud_studio import render_hud
     c = canvas(model)
     c.dispatch(frame)
     if mode == 'raw':
         return c._img.copy()
-    return render_hud(c._img, mode, scale, 13, mono=not __import__('src.adapters.activelook_emulator', fromlist=['is_colour']).is_colour(model))
+    return render_hud(c._img, mode, scale, 13, mono=not is_colour(model))
 
 
 def sample_context(now=None):
@@ -45,7 +46,7 @@ def sample_context(now=None):
 
 def sample_route():
     """A 2.4 km loop with left and right turns (synthetic, for previews and tests)."""
-    from src.glasses.nav import Route
+    from ..glasses.nav import Route
     lat0, lon0 = 48.8566, 2.3522
     m_lat, m_lon = 1 / 111320.0, 1 / (111320.0 * 0.6587)
     legs = [(0, 400), (300, 0), (0, -200), (250, 0), (0, 500), (-550, 0), (0, -700)]
@@ -60,10 +61,10 @@ def sample_route():
 
 def sport_context(ctx, until_m=900, ghost_faster=False, workout=True):
     """Run a simulated session along the sample route up to `until_m` and put its snapshot in ctx.sport."""
-    from src.glasses import sport as S
-    from src.glasses.live import SportEngine
-    from src.glasses.metrics import Observation
-    from src.glasses.nav import simulate
+    from ..glasses import sport as S
+    from ..glasses.live import SportEngine
+    from ..glasses.metrics import Observation
+    from ..glasses.nav import simulate
     route = sample_route()
     now = ctx.clock()
     eng = SportEngine('run', clock=lambda: now, max_hr=190, lang=ctx.lang)
@@ -108,8 +109,8 @@ def gallery(now=None, lang='en'):
                          (ui.WorkoutScreen(), 'sport_workout')):
         m.stack[1:] = [screen]
         shot(name)
-    from src.glasses.events import HudEvent
-    from src.glasses.i18n import t as _t
+    from ..glasses.events import HudEvent
+    from ..glasses.i18n import t as _t
     ctx.event = HudEvent('nav.turn', 'hud.navigation.next_turn', 'INTERACTION',
                          {'direction': _t('hud.dir.left', lang), 'distance': '50 m'}, created_at=ctx.clock())
     m.stack[1:] = [ui.SportDashboard('run')]; shot('sport_turn_alert')

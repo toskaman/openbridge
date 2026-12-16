@@ -18,8 +18,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from src.runtime.route_contract import schema_errors
-from src.substrate.registry import BACKEND, NATIVE_PRIMITIVE_REGISTRY
+from ..runtime.route_contract import schema_errors
+from ..substrate.registry import BACKEND, NATIVE_PRIMITIVE_REGISTRY
 
 CONTRACT = json.loads((Path(__file__).with_name('v4_contract.schema.json')).read_text(encoding='utf-8'))
 CONTRACT_VERSION = 'obv4.1'
@@ -178,7 +178,7 @@ class Substrate:
                 raise SubstrateError('INPUTS', f'input {name!r} must be integer/string/boolean with bounds or enum')
             if sch['type'] == 'string' and 'enum' not in sch and sch.get('maxLength', 1000) > 100:
                 raise SubstrateError('INPUTS', f'string input {name!r} needs maxLength <= 100 or an enum')
-        from src.runtime.primitives import validate as strict, PrimitiveError
+        from ..runtime.primitives import validate as strict, PrimitiveError
         plan, perms, total, effects, seen = [], set(), 0, set(), set()
         for st in m['steps']:
             pid = st['primitive_id']
@@ -289,7 +289,7 @@ class Substrate:
 
     # ---------- execution ----------
     def _ex(self):
-        from src.runtime.api_v2 import executor
+        from ..runtime.api_v2 import executor
         return executor(self.server)
 
     def invoke(self, manifest, grant, facts, request):
@@ -370,7 +370,7 @@ class Substrate:
 
     def install_ui_plan(self, body):
         """Owner path. A validated UIViewPlan becomes Companion controls; each button runs one approved manifest."""
-        from src.runtime.api_v2 import remote_controls
+        from ..runtime.api_v2 import remote_controls
         if not isinstance(body, dict) or set(body) - {'relay_id', 'plan', 'bindings', 'consent'} or body.get('consent') is not True:
             raise SubstrateError('CONSENT_REQUIRED', 'relay_id, plan, bindings and consent: true are required')
         plan, bindings = body.get('plan'), body.get('bindings') or {}
@@ -409,8 +409,8 @@ class Substrate:
             self._check_grant(bound.get('grant'), c['manifest_hash'], bound['manifest']['target']['device_fingerprint'], c['permissions'])
             specs.append({'label': w['label'], 'manifest': bound['manifest'], 'grant': bound['grant'], 'facts': bound.get('facts') or [],
                           'manifest_hash': c['manifest_hash'], 'inputs': b['inputs'], 'kind': w['kind'], 'widget_id': w['widget_id']})
-        from src.runtime.remote_controls import RemoteControlError
-        from src.fabric.relay import RelayError
+        from ..runtime.remote_controls import RemoteControlError
+        from ..fabric.relay import RelayError
         try:
             state = remote_controls(self.server).set_manifest_controls(rid, specs, plan['layout_version'], display)
         except RemoteControlError as e:

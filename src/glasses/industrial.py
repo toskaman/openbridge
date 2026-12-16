@@ -32,9 +32,9 @@ import threading
 import time
 from dataclasses import dataclass, field
 
-from src.glasses import icons as I
-from src.glasses.panel import Panel, ascii_fold, fit, text_width, wrap
-from src.glasses.ui import (HINT_Y, VIS_CX, VIS_W, VIS_X0, VIS_X1, VIS_Y1, Action, ListScreen, Screen, banner,
+from ..glasses import icons as I
+from ..glasses.panel import Panel, ascii_fold, fit, text_width, wrap
+from ..glasses.ui import (HINT_Y, VIS_CX, VIS_W, VIS_X0, VIS_X1, VIS_Y1, Action, ListScreen, Screen, banner,
                             hint, status_bar, text_fit)
 
 SCHEMA = 'openbridge.hud/1'
@@ -728,7 +728,7 @@ def run_action(engine: Industrial, action, hub=None):
 
 def preview_frames(lang='fr', model='ENGO 3', clock=None):
     """Representative screens (for docs, tests and the demo kit): name -> ActiveLook frame bytes."""
-    from src.glasses import ui
+    from ..glasses import ui
     now = clock or 1_765_000_000.0
     eng = Industrial(clock=lambda: now)
     ctx = ui.Context(clock=lambda: now, lang=lang, linked=True, glasses_battery=82)
@@ -786,7 +786,7 @@ def main(argv=None):
     ap.add_argument('--lang', default='fr', choices=['fr', 'en'])
     ap.add_argument('--model', default='ENGO 3')
     a = ap.parse_args(argv)
-    from src.glasses.preview import to_image
+    from ..glasses.preview import to_image
     out = Path(a.preview)
     out.mkdir(parents=True, exist_ok=True)
     names = []

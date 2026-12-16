@@ -19,7 +19,7 @@ import threading
 import time
 from pathlib import Path
 
-from src.glasses import hub as G
+from ..glasses import hub as G
 
 CONTROL_PORT = 7791
 APP_ALIASES = {'discord': 'com.discord', 'telegram': 'org.telegram.messenger', 'sms': 'com.android.mms',
@@ -34,7 +34,7 @@ def _err(cli, code, msg, kind='args'):
 # ---------------------------------------------------------------- settings
 
 def cmd_grant(args):
-    from src import cli
+    from .. import cli
     if getattr(args, 'consent', None) != 'ALLOW':
         raise _err(cli, 'CONSENT_REQUIRED', 'The glasses will be able to run these actions on a gesture or a voice '
                                             'command. Re-run with --consent ALLOW.', 'permission')
@@ -57,7 +57,7 @@ def cmd_revoke(args):
 
 
 def cmd_set(args):
-    from src.glasses.notifications import APPS
+    from ..glasses.notifications import APPS
     s = G.load_settings()
     if args.rotate is not None:
         s['rotate180'] = args.rotate == 'on'
@@ -75,7 +75,7 @@ def cmd_set(args):
         pkgs = [APP_ALIASES.get(a.strip().lower(), a.strip()) for a in args.apps.split(',') if a.strip()]
         unknown = [p for p in pkgs if p not in APPS]
         if unknown:
-            from src import cli
+            from .. import cli
             raise _err(cli, 'UNKNOWN_APP', 'unknown app(s): %s; known: %s' % (', '.join(unknown), ', '.join(sorted(APP_ALIASES))))
         s['apps'] = pkgs
     G.save_settings(s)
@@ -93,7 +93,7 @@ def cmd_status(args):
 
 
 def cmd_preview(args):
-    from src.glasses import preview
+    from ..glasses import preview
     names = preview.write_gallery(args.out, args.glasses_model)
     return {'screens': names, 'out': args.out, 'contact_sheet': '%s/contact_sheet.png' % args.out.rstrip('/\\')}
 
@@ -113,7 +113,7 @@ def send(req, port=CONTROL_PORT, timeout=10):
 
 
 def _send_or_explain(req):
-    from src import cli
+    from .. import cli
     try:
         return send(req)
     except OSError:
@@ -135,7 +135,7 @@ def cmd_say(args):
 
 def cmd_hud(args):
     """Send one openbridge.hud/1 message (alarm, clear, proximity, procedure, info) to the running hub."""
-    from src import cli
+    from .. import cli
     if args.file:
         try:
             raw = Path(args.file).read_text(encoding='utf-8')
@@ -156,9 +156,9 @@ def _start_site_feeds(hub, lock, args):
     """--site / --mqtt / --webhook / --modbus: attach the industrial screens and start the site feeds."""
     if not (args.site or args.mqtt or args.webhook or args.modbus):
         return []
-    from src import cli
-    from src.glasses import industrial_feed as F
-    from src.glasses.industrial import Industrial
+    from .. import cli
+    from ..glasses import industrial_feed as F
+    from ..glasses.industrial import Industrial
     eng = hub.industrial or hub.attach_industrial(Industrial(clock=hub.clock, operator=args.operator))
     feeds = []
     if args.mqtt:
@@ -190,10 +190,10 @@ def _start_site_feeds(hub, lock, args):
 
 def cmd_module(args):
     """Switch an optional Companion module (the Oracle) on or off, on one paired screen or all of them."""
-    from src import cli
-    from src.fabric import relay as fabric_relay
-    from src.fabric.relay_store import default_owner_store
-    from src.runtime import companion_modules as CM
+    from .. import cli
+    from ..fabric import relay as fabric_relay
+    from ..fabric.relay_store import default_owner_store
+    from ..runtime import companion_modules as CM
     with cli.Core() as server:
         server.relay_store = default_owner_store()
         cli.ensure_discovery(server, ['android'])
@@ -211,8 +211,8 @@ def cmd_module(args):
 
 def cmd_oracle(args):
     if getattr(args, 'mic', False):
-        from src.ai import mic_oracle
-        from src import cli
+        from ..ai import mic_oracle
+        from .. import cli
 
         def _on_ans(res):
             send({'oracle': res}, port=args.control_port, timeout=1.0)
@@ -227,14 +227,14 @@ def cmd_oracle(args):
             raise _err(cli, 'DEP_MISSING', f'Microphone capture requires sounddevice ({e})', 'dep')
         return {'stopped': True}
     if not getattr(args, 'text', None):
-        from src import cli
+        from .. import cli
         raise _err(cli, 'ARGS_REQUIRED', 'Pass --text "..." or --mic', 'args')
     return _send_or_explain({'oracle_query': args.text})
 
 
 def cmd_backup(args):
-    from src.glasses.backup import backup_glasses
-    from src import cli
+    from ..glasses.backup import backup_glasses
+    from .. import cli
     try:
         return backup_glasses(out_dir=args.out, address=args.address, fw_package=args.fw_package)
     except (OSError, FileNotFoundError, ImportError) as e:
@@ -242,8 +242,8 @@ def cmd_backup(args):
 
 
 def cmd_restore_settings(args):
-    from src.glasses.backup import restore_settings
-    from src import cli
+    from ..glasses.backup import restore_settings
+    from .. import cli
     try:
         return restore_settings(args.backup_path, address=args.address)
     except (OSError, FileNotFoundError, ValueError, ImportError) as e:
@@ -251,8 +251,8 @@ def cmd_restore_settings(args):
 
 
 def cmd_watch_controls(args):
-    from src import cli
-    from src.glasses import watch_controls as WC
+    from .. import cli
+    from ..glasses import watch_controls as WC
     with cli.Core() as server:
         cli.ensure_discovery(server, ['android'])
         if args.action == 'status':
@@ -301,7 +301,7 @@ class Control:
                 item = h.notify(dict(req['notify']))
                 return {'shown': bool(item), 'unread': h.inbox.unread()}
             if 'hud' in req:                             # openbridge.hud/1 message(s): alarm, proximity, procedure
-                from src.glasses.industrial import HudMessageError
+                from ..glasses.industrial import HudMessageError
                 try:
                     out = h.hud(req['hud'])
                 except HudMessageError as e:
@@ -317,7 +317,7 @@ class Control:
                 h.oracle(str(ans.get('transcript', '')), ans, partial=bool(req.get('partial')))
             return {'shown': True, 'screen': type(h.menu.screen).__name__}
         if 'oracle_query' in req:
-            from src.ai import oracle as Oracle
+            from ..ai import oracle as Oracle
             q = str(req['oracle_query'])
             ans = Oracle.oracle_answer(q)
             with self.lock:
@@ -336,9 +336,9 @@ class Control:
 # ---------------------------------------------------------------- the running hub
 
 def _understand_factory(model, endpoint):
-    from src import cli
-    from src.runtime import intent as I
-    from src.runtime import nl_router as NR
+    from .. import cli
+    from ..runtime import intent as I
+    from ..runtime import nl_router as NR
 
     def understand(text):
         fr = cli._words_of(text) & {'le', 'la', 'les', 'du', 'de', 'baisse', 'monte', 'lance', 'mets', 'ouvre', 'son'}
@@ -365,8 +365,8 @@ def _find_devices(server):
 
 def _poll_phone(server, hub, lock):
     """Notifications from paired Companions (op get_notifications), and voice through CompanionCommands."""
-    from src.fabric import relay as fabric_relay
-    from src.runtime.companion_commands import companion_commands
+    from ..fabric import relay as fabric_relay
+    from ..runtime.companion_commands import companion_commands
     cc = companion_commands(server)
     relays = getattr(getattr(server, 'relays', None), 'relays', None) or {}
     for rid, r in list(relays.items()):
@@ -390,11 +390,12 @@ def _studio_mirror(wave, args):
     """HUD Studio window on the PC showing the same frames as the glasses (started if not running)."""
     import subprocess
     import sys
+    from ..runtime._paths import top_package
     try:
         return G.StudioLink(wave, port=args.studio_port)
     except OSError:
         pass
-    subprocess.Popen([sys.executable, '-m', 'src.adapters.hud_studio', '--model', args.glasses_model])
+    subprocess.Popen([sys.executable, '-m', f'{top_package()}.adapters.hud_studio', '--model', args.glasses_model])
     for _ in range(40):
         time.sleep(0.5)
         try:
@@ -406,9 +407,9 @@ def _studio_mirror(wave, args):
 
 def _phone_link(server, wave, args):
     """ENGO glasses through the Bluetooth of a paired phone (Companion op glasses_connect), for a PC without Bluetooth."""
-    from src import cli
-    from src.fabric import relay as fabric_relay
-    from src.runtime.companion_commands import companion_commands
+    from .. import cli
+    from ..fabric import relay as fabric_relay
+    from ..runtime.companion_commands import companion_commands
     cc = companion_commands(server)
     relays = getattr(getattr(server, 'relays', None), 'relays', None) or {}
     ids = [rid for rid, r in relays.items() if (args.relay in (None, rid)) and 'glasses_link' in r.get('capabilities', ())]
@@ -427,8 +428,8 @@ def _phone_link(server, wave, args):
 
 
 def cmd_run(args):
-    from src import cli
-    from src.runtime import api_v2
+    from .. import cli
+    from ..runtime import api_v2
     lock = threading.RLock()
     settings = G.load_settings()
     holder = {}
@@ -442,7 +443,8 @@ def cmd_run(args):
         try:
             link = G.StudioLink(wave, port=args.studio_port)
         except OSError:
-            raise _err(cli, 'STUDIO_NOT_RUNNING', 'Start HUD Studio first: python -m src.adapters.hud_studio --model "ENGO 3"', 'device')
+            from ..runtime._paths import top_package
+            raise _err(cli, 'STUDIO_NOT_RUNNING', f'Start HUD Studio first: python -m {top_package()}.adapters.hud_studio --model "ENGO 3"', 'device')
     elif args.link == 'ble':
         try:
             link = G.BleLink(wave, address=args.address, takeover=args.takeover)
@@ -457,7 +459,7 @@ def cmd_run(args):
         if getattr(server, 'relay_store', None) is None:
             # The in-process core starts without the owner's pairings; without them no paired phone is reachable
             # (messages, voice, Oracle, and --link phone).
-            from src.fabric.relay_store import default_owner_store
+            from ..fabric.relay_store import default_owner_store
             server.relay_store = default_owner_store()
         if not args.offline:
             cli.ensure_discovery(server, cli.default_providers(args))
@@ -466,8 +468,9 @@ def cmd_run(args):
             link = _phone_link(server, wave, args)
         if args.mirror and args.link in ('ble', 'phone'):
             link = G.MirrorLink(link, _studio_mirror(wave, args))
+        from ..adapters.activelook_emulator import is_colour
         hub = G.Hub(link=link, executor=executor, devices=devices, settings=settings,
-                    colour=__import__('src.adapters.activelook_emulator', fromlist=['is_colour']).is_colour(args.glasses_model),
+                    colour=is_colour(args.glasses_model),
                     understand=_understand_factory(args.intent_model, args.endpoint))
         holder['hub'] = hub
         if hasattr(link, 'on_button'):                   # Next / Open / Back / Home buttons on the phone
@@ -485,11 +488,11 @@ def cmd_run(args):
             hub.ctx.input = 'tap'
         server.glasses_hub = hub
         server.glasses_control_port = args.control_port
-        from src.ai import oracle as Oracle
+        from ..ai import oracle as Oracle
         threading.Thread(target=Oracle.warmup, name='oracle-warmup', daemon=True).start()
         cc = None
         if not args.offline:
-            from src.runtime.companion_commands import companion_commands
+            from ..runtime.companion_commands import companion_commands
             cc = companion_commands(server)
             cc.listeners = getattr(cc, 'listeners', [])
             cc.listeners.append(lambda rid, text, doc: None if doc.get('skill_id') == 'voice.oracle' else hub.voice(text))
@@ -497,7 +500,7 @@ def cmd_run(args):
         site_feeds = _start_site_feeds(hub, lock, args)
         feed = None
         if not args.offline:                             # modules, device cards, phone sensors, standalone sessions
-            from src.glasses.phone_feed import PhoneFeed
+            from ..glasses.phone_feed import PhoneFeed
             feed = PhoneFeed(server, hub, lock).start()
         sim = _start_sport(hub, args)
         hub.redraw(force=True)
@@ -526,7 +529,7 @@ def cmd_run(args):
 def _parse_workout(spec):
     """'6x400@4:15' -> 6 x 400 m at 4:15 /km, 10 min warm-up, 90 s recovery, 10 min cool-down."""
     import re
-    from src.glasses import sport as S
+    from ..glasses import sport as S
     m = re.fullmatch(r'(\d{1,2})x(\d{2,5})(?:@(\d{1,2}):(\d{2}))?', spec or '')
     if not m:
         raise ValueError('workout like 6x400@4:15')
@@ -539,8 +542,8 @@ def _start_sport(hub, args):
     if not getattr(args, 'sport', None):
         return None
     from pathlib import Path
-    from src import cli
-    from src.glasses import nav
+    from .. import cli
+    from ..glasses import nav
     route = None
     if args.gpx:
         try:
@@ -553,7 +556,7 @@ def _start_sport(hub, args):
         raise _err(cli, 'BAD_WORKOUT', str(e))
     hub.start_sport(args.sport, route=route, workout=workout, max_hr=args.max_hr)
     hub.menu.stack[1:] = []
-    from src.glasses import ui
+    from ..glasses import ui
     hub.menu.stack.append(ui.NavScreen() if route is not None else ui.WorkoutScreen() if workout else ui.SportDashboard(args.sport))
     if args.simulate and route is not None:
         return {'it': nav.simulate(route, args.simulate, time.time(), 1.0, jitter_m=2.0), 'next': None}
@@ -584,7 +587,7 @@ def cmd_companion_ai_push(args):
     """Copy the phone's AI models over USB (adb): the general model, speech-to-text and the command model."""
     import shutil
     import subprocess
-    from src import cli
+    from .. import cli
     adb = shutil.which('adb')
     if not adb:
         raise _err(cli, 'NO_ADB', 'adb not found: install Android platform-tools and plug the phone in with USB debugging on')
@@ -666,8 +669,9 @@ def register(subs, leaf):
     pv = leaf(gs, 'preview', cmd_preview, 'glasses preview')
     pv.add_argument('--out', default='captures/glasses')
     pv.add_argument('--glasses', dest='glasses_model', default='ENGO 3')
+    from ..glasses.ui import EVENTS
     pr = leaf(gs, 'press', cmd_press, 'glasses press')
-    pr.add_argument('event', choices=list(__import__('src.glasses.ui', fromlist=['EVENTS']).EVENTS))
+    pr.add_argument('event', choices=list(EVENTS))
     nt = leaf(gs, 'notify', cmd_notify, 'glasses notify')
     nt.add_argument('--app', required=True)
     nt.add_argument('--from', dest='sender', required=True)

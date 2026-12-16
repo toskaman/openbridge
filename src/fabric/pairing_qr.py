@@ -20,8 +20,8 @@ owner (the API needs the session's CSRF token); nothing in it is sent over the n
 import secrets
 from urllib.parse import urlencode
 
-from src.fabric import relay as R
-from src.runtime import qr
+from ..fabric import relay as R
+from ..runtime import qr
 
 DIGITS = 10                 # not typed on the PC, so longer than the 6-digit on-screen code
 

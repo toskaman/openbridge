@@ -17,8 +17,8 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from src.ai.glimmer import GLIMMER_ID, GLIMMER_DIGEST, GLIMMER_ENDPOINT
-from src.ai.local_meta import MODEL_ID as LLAMA_ID, MODEL_DIGEST as LLAMA_DIGEST, LOCAL_ENDPOINT as LLAMA_ENDPOINT
+from ..ai.glimmer import GLIMMER_ID, GLIMMER_DIGEST, GLIMMER_ENDPOINT
+from ..ai.local_meta import MODEL_ID as LLAMA_ID, MODEL_DIGEST as LLAMA_DIGEST, LOCAL_ENDPOINT as LLAMA_ENDPOINT
 
 PINNED = {GLIMMER_ID: GLIMMER_DIGEST, LLAMA_ID: LLAMA_DIGEST}
 DATA_CLASSES = {'raw': ('local',), 'redacted': ('local', 'lan'), 'synthetic': ('local', 'lan')}

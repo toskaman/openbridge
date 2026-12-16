@@ -10,7 +10,7 @@ StateStore (same owner-driven flow as the rest of P0).
 """
 import re
 
-from src.runtime import skills as S
+from ..runtime import skills as S
 
 STATES = ('PROPOSED', 'READY', 'DISABLED', 'REVOKED')
 _REQUIRED = ('skill_id', 'targets', 'params', 'capability_ids', 'provenance')
@@ -108,7 +108,7 @@ def to_intent(record, raw_text, lang='en'):
     the original model provenance. Risk level is re-derived fresh from the
     live skill registry, never trusted from memory.
     """
-    from src.runtime import intent as I
+    from ..runtime import intent as I
     if record.get('state') != 'READY':
         raise SkillMemoryError('only READY records replay')
     return {'version': I.INTENT_VERSION, 'raw_text': raw_text, 'lang': lang,

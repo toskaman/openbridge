@@ -15,7 +15,7 @@ import struct
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from src.adapters.shelly_ht_g3 import (
+from ..adapters.shelly_ht_g3 import (
     WRITABLE,
     ShellyHtG3Sleeping,
     parse_device_info,

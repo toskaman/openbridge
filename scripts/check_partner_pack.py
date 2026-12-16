@@ -23,7 +23,7 @@ PUBLIC = (
     'README.md', 'ENTITY.md', 'PRICING.md', 'ORDER_FORM.md', 'CONTRACT.md',
     'DPA.md', 'SLA.md', 'SECURITY.md', 'CONTINUITY.md',
 )
-INTERNAL = ('_FACTS.md', '_REVIEW.md')
+INTERNAL = ('_FACTS.md',)
 EXPECTED_FILES = set(PUBLIC + INTERNAL)
 VERSION = 'Version 1.0 — 8 décembre 2026'
 WARNING = re.compile(r'Modèle.*relire par un juriste', re.I)
@@ -198,11 +198,11 @@ def check_readme_index():
 def check_prices():
     errors = []
     canonical = (
-        ('7 500', ('README.md', 'PRICING.md', 'ORDER_FORM.md', '_FACTS.md', '_REVIEW.md')),
-        ('14 900', ('README.md', 'PRICING.md', 'ORDER_FORM.md', '_FACTS.md', '_REVIEW.md')),
-        ('39 900', ('README.md', 'PRICING.md', 'ORDER_FORM.md', '_FACTS.md', '_REVIEW.md')),
-        ('0,40', ('README.md', 'PRICING.md', 'ORDER_FORM.md', '_FACTS.md', '_REVIEW.md')),
-        ('2 500', ('README.md', 'PRICING.md', 'ORDER_FORM.md', 'SLA.md', '_FACTS.md', '_REVIEW.md')),
+        ('7 500', ('README.md', 'PRICING.md', 'ORDER_FORM.md', '_FACTS.md')),
+        ('14 900', ('README.md', 'PRICING.md', 'ORDER_FORM.md', '_FACTS.md')),
+        ('39 900', ('README.md', 'PRICING.md', 'ORDER_FORM.md', '_FACTS.md')),
+        ('0,40', ('README.md', 'PRICING.md', 'ORDER_FORM.md', '_FACTS.md')),
+        ('2 500', ('README.md', 'PRICING.md', 'ORDER_FORM.md', 'SLA.md', '_FACTS.md')),
         ('5 000', ('PRICING.md', 'ORDER_FORM.md', '_FACTS.md')),
         ('1 200', ('PRICING.md', 'ORDER_FORM.md', '_FACTS.md')),
         ('5 500', ('PRICING.md', 'ORDER_FORM.md', '_FACTS.md')),
@@ -216,7 +216,7 @@ def check_prices():
                 errors.append('%s: missing canonical price %s €' % (name, amount))
     errors.extend(check_price_lines())
 
-    for name in ('README.md', 'PRICING.md', 'ORDER_FORM.md', '_FACTS.md', '_REVIEW.md'):
+    for name in ('README.md', 'PRICING.md', 'ORDER_FORM.md', '_FACTS.md'):
         text = normalize(text_of(PACK / name))
         if not re.search(r'60\s+jours', text, re.I):
             errors.append('%s: missing 60-day Pilot credit' % name)
@@ -252,11 +252,6 @@ def check_counters():
     if expected not in readme:
         errors.append('README.md: evidence counters are not %d/%d/%d/%d' % (
             counts['total'], counts['real'], counts['vm'], counts['emulators']))
-    review = normalize(text_of(PACK / '_REVIEW.md'))
-    review_expected = '%d entrées, %d matériel réel, %d VM, %d émulateurs' % (
-        counts['total'], counts['real'], counts['vm'], counts['emulators'])
-    if review_expected not in review:
-        errors.append('_REVIEW.md: evidence counters are not %s' % review_expected)
 
     contract = text_of(PACK / 'CONTRACT.md')
     articles = [int(value) for value in re.findall(r'^## Article (\d+)\b', contract, re.M)]
@@ -271,10 +266,6 @@ def check_counters():
     for annex in 'ABCD':
         if '## Annexe %s —' % annex not in dpa:
             errors.append('DPA.md: missing Annexe %s' % annex)
-    if '25 articles + annexe 8 OEM' not in review:
-        errors.append('_REVIEW.md: contract article count is stale')
-    if 'annexes A-D' not in review:
-        errors.append('_REVIEW.md: DPA annex count is stale')
     if len(PUBLIC) != 9:
         errors.append('internal checker: PUBLIC should contain 9 files')
     for name in ('README.md', 'PRICING.md'):
@@ -322,10 +313,6 @@ def check_mentions():
     for needle in ('LPC PRO', '991 455 791', 'entité distincte'):
         if needle not in facts:
             errors.append('_FACTS.md: missing entity warning %r' % needle)
-    review = text_of(PACK / '_REVIEW.md')
-    for needle in ('LPC PRO', '991 455 791'):
-        if needle not in review:
-            errors.append('_REVIEW.md: missing entity warning %r' % needle)
     return errors
 
 

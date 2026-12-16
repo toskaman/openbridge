@@ -13,11 +13,11 @@ import copy
 import hashlib
 import threading
 
-from src.forge import v4_schemas as S
-from src.forge import v4_substrate as VS
-from src.forge import v4_synthesize as Y
-from src.forge.compiler import ForgeError
-from src.forge.service import ForgeService, MemoryProvider
+from ..forge import v4_schemas as S
+from ..forge import v4_substrate as VS
+from ..forge import v4_synthesize as Y
+from ..forge.compiler import ForgeError
+from ..forge.service import ForgeService, MemoryProvider
 
 STAGES = ('discover_source', 'target_compat', 'route', 'propose', 'validate',
           'consent', 'compile', 'publish_ui', 'dispatch', 'verify', 'revoke', 'cleanup')

@@ -1,6 +1,6 @@
 """Explicit optional isolated CPU Meta route; no automatic fallback or download."""
-from src.ai.glimmer import GlimmerBroker
-from src.forge.compiler import ForgeError
+from ..ai.glimmer import GlimmerBroker
+from ..forge.compiler import ForgeError
 import time
 
 class IsolatedGlimmerCPU(GlimmerBroker):

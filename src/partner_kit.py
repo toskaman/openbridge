@@ -529,7 +529,7 @@ def plan(name, title=None, category='device', root=None, spec=None):
     if spec is None:
         texts = (ADAPTER, EMULATOR, TESTS, README)
     else:
-        from src import partner_kit_api
+        from . import partner_kit_api
         v.update(partner_kit_api.template_values(spec))
         texts = (ADAPTER_API + ADAPTER[ADAPTER.index('def _refusal'):], EMULATOR_API, TESTS_API, README_API)
     adapter, emulator, tests, readme = texts

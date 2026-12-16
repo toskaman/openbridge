@@ -34,8 +34,8 @@ import secrets
 import threading
 import time
 
-from src.fabric import relay as fabric_relay
-from src.runtime import plain_text as PT
+from ..fabric import relay as fabric_relay
+from ..runtime import plain_text as PT
 
 POLL_S = 1.5
 MAX_PER_POLL = 8
@@ -187,8 +187,8 @@ class RemoteControls:
         return fabric_relay.CONTROLS_V3 in (self._relay(rid).get('capabilities') or ())
 
     def _check_action(self, skill, target, params, what):
-        from src.runtime.api_v2 import router
-        from src.runtime.routing import SKILLS, RouteError
+        from ..runtime.api_v2 import router
+        from ..runtime.routing import SKILLS, RouteError
         if skill not in SKILLS:
             raise RemoteControlError(400, f'{what}: unknown skill')
         if SKILLS[skill]['targeted'] and not isinstance(target, str):
@@ -202,7 +202,7 @@ class RemoteControls:
 
     def _check_control(self, c):
         """One owner control definition (layout v1 to v3). Returns (definition, needs_v3)."""
-        from src.runtime.routing import SKILLS
+        from ..runtime.routing import SKILLS
         if not isinstance(c, dict) or set(c) - CONTROL_KEYS:
             raise RemoteControlError(400, 'Each control is {label, skill_id, target?, params[, kind, section, icon, color, size, slider, off, state]}')
         label, skill, target, params = c.get('label'), c.get('skill_id'), c.get('target'), c.get('params') or {}
@@ -409,8 +409,8 @@ class RemoteControls:
             raise RemoteControlError(400, 'relay_id, recipe_ids and consent: true are required')
         rid = body.get('relay_id')
         relay = self._relay(rid)
-        from src.runtime.api_v2 import skill_service
-        from src.runtime.skill_library import SkillError
+        from ..runtime.api_v2 import skill_service
+        from ..runtime.skill_library import SkillError
         try:
             lib = skill_service(self.server).lib
         except (OSError, ValueError) as e:
@@ -711,7 +711,7 @@ class RemoteControls:
 
     # ---------- device side ----------
     def _ex(self):
-        from src.runtime.api_v2 import executor
+        from ..runtime.api_v2 import executor
         return executor(self.server)
 
     def _ensure_thread(self):
@@ -758,16 +758,16 @@ class RemoteControls:
                 if rid not in relays and l['revision'] is not None and l['acked'] != l['revision']:
                     relays[rid] = set()
         try:  # §8: grantless relays with a saved dashboard are probed too, so a
-            from src.runtime import dashboards as _D  # fresh boot restores them on reconnect
-            from src.runtime.state_store import StateStore as _S
+            from ..runtime import dashboards as _D  # fresh boot restores them on reconnect
+            from ..runtime.state_store import StateStore as _S
             _store = _S.for_server(self.server)
             if _store is not None:
                 for rid in _D.pending(_D.DashStore(_store)):
                     relays.setdefault(rid, set())
-            from src.runtime import control_profiles as _CP   # screens with an active custom profile too
+            from ..runtime import control_profiles as _CP   # screens with an active custom profile too
             for rid in _CP.pending(self.server):
                 relays.setdefault(rid, set())
-            from src.runtime import custom_ui as _UI          # live reload: a saved custom UI file reaches its screen
+            from ..runtime import custom_ui as _UI          # live reload: a saved custom UI file reaches its screen
             _UI.reload_tick(self.server, self)
         except Exception:
             pass
@@ -807,12 +807,12 @@ class RemoteControls:
                     ledger.proved(rid)
                 self._ex().emit('relay_reconnected', relay_id=rid)
                 try:  # §8: a Companion restart wipes its UI; re-push or restore ours
-                    from src.runtime import dashboards as _D
-                    from src.runtime.state_store import StateStore as _S
+                    from ..runtime import dashboards as _D
+                    from ..runtime.state_store import StateStore as _S
                     _store = _S.for_server(self.server)
                     if _store is not None:
                         if _D.ensure_controls(self, _D.DashStore(_store), rid) is None:
-                            from src.runtime import control_profiles as _CP
+                            from ..runtime import control_profiles as _CP
                             _CP.restore_active(self.server, self, rid)
                 except Exception:
                     pass
@@ -836,7 +836,7 @@ class RemoteControls:
             return [e for e in self.history if e.get('control_id') == control_id]
 
     def process(self, rid, req, origin='press'):
-        from src.runtime.api_v2 import router
+        from ..runtime.api_v2 import router
         actor = f'relay:{rid}'
         key = (rid, req['control_id'])
         now = self.clock()
@@ -936,8 +936,8 @@ class RemoteControls:
             return self._dispatch_manifest(rid, req, grant, entry)
         if grant.get('kind') == 'skill':
             return self._dispatch_skill(rid, req, grant, actor, entry)
-        from src.runtime.api_v2 import router
-        from src.runtime.routing import RouteError
+        from ..runtime.api_v2 import router
+        from ..runtime.routing import RouteError
         rt = router(self.server)
         try:
             skill_id, target, params = self._effective(grant, req)
@@ -1005,7 +1005,7 @@ class RemoteControls:
 
     def _probe(self, rt, target, actor, request_id):
         """Run the read-only capability probe on target (measures ranges such as the media volume)."""
-        from src.runtime.routing import RouteError
+        from ..runtime.routing import RouteError
         try:
             d = rt.skill_routes('capability_probe', target)
             if not d['selected_route_id']:
@@ -1043,8 +1043,8 @@ class RemoteControls:
         """Skill-button path: the press runs one approved Library recipe. Approval and enabled state are
         rechecked on every press (disabling or editing the recipe stops the button); a re-sent request id
         is deduplicated (at-most-once). The run itself goes through the Executor: nothing new is trusted."""
-        from src.runtime.api_v2 import skill_service
-        from src.runtime.skill_library import SkillError
+        from ..runtime.api_v2 import skill_service
+        from ..runtime.skill_library import SkillError
         key = (rid, req['request_id'])
         with self._lock:
             if self._current_grant(rid, req['control_id']) is not grant:
@@ -1078,8 +1078,8 @@ class RemoteControls:
     def _dispatch_manifest(self, rid, req, grant, entry):
         """V4 path: the press runs an owner-approved Meta manifest through the substrate kernel (grant re-verified,
         facts and permissions re-checked before each step, receipt signed). operation_id derives from the request id."""
-        from src.runtime.api_v2 import substrate
-        from src.substrate.kernel import SubstrateError
+        from ..runtime.api_v2 import substrate
+        from ..substrate.kernel import SubstrateError
         s = substrate(self.server)
         op = 'op-' + req['request_id']
         if op in s.operations:

@@ -3,7 +3,7 @@ The model sees categories, counts and step ids only (no labels, addresses or ide
 import json
 import re
 from decimal import Decimal
-from src.ai.broker import ModelBlocked
+from ..ai.broker import ModelBlocked
 
 GOALS = ('extend_coverage', 'find_bluetooth', 'tidy_inventory')
 LIMIT = 'Discovery does not prove ownership or control; every step still needs owner action and policy checks.'

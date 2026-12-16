@@ -45,7 +45,6 @@
 | `SECURITY.md` | Annexe de sécurité et réponses aux questions fréquentes | Partenaire / RSSI |
 | `CONTINUITY.md` | Plan de continuité et de sortie | Partenaire / achats |
 | `_FACTS.md` | Fiche interne de cohérence | Interne |
-| `_REVIEW.md` | Note de revue juridique et DPO, pièces à obtenir et questions à trancher | Interne |
 
 Tous les documents publics portent une mention de revue juridique et de version. La version française fait foi. Une version anglaise peut être établie pour information ; toute version anglaise signée précisera sa propre clause de langue.
 

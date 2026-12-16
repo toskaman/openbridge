@@ -26,14 +26,15 @@
     $Asset = 'OpenBridge-Windows-x64.zip'
     $target = if ($env:OB_HOME) { $env:OB_HOME } else { Join-Path $env:LOCALAPPDATA 'Programs\OpenBridge' }
     $target = [IO.Path]::GetFullPath($target)
-    $parent = Split-Path -Parent $target
+    $appDir = Join-Path $target 'app'
 
     function Say($m) { Write-Host "OpenBridge installer: $m" }
     function Fail($m) { throw "OpenBridge installer: $m" }
 
-    New-Item -ItemType Directory -Force $parent | Out-Null
-    # Work next to the install folder (same drive), so the final moves never cross volumes.
-    $stage = Join-Path $parent ('.openbridge-install-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Force $target | Out-Null
+    # Work inside the install folder (same volume), so the final moves never cross volumes
+    # and cleanup never touches anything outside $stage.
+    $stage = Join-Path $target ('.openbridge-install-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Force $stage | Out-Null
     $oldPyEnc = $env:PYTHONIOENCODING
     try {
@@ -53,7 +54,9 @@
                 if (-not $final -and $resp.BaseResponse.RequestMessage) { $final = $resp.BaseResponse.RequestMessage.RequestUri.AbsoluteUri }
                 if ($final -match '/tag/([^/]+)$') { $tag = $Matches[1] }
             }
-            if (-not $tag -or $tag -notmatch '^v[0-9]') { Fail 'could not read the latest release from GitHub (set OB_VERSION=vX.Y.Z to choose one)' }
+            if (-not $tag -or $tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+([-.][A-Za-z0-9.]+)?$') {
+                Fail 'could not read the latest release from GitHub (set OB_VERSION=vX.Y.Z to choose one)'
+            }
             $base = "https://github.com/$Repo/releases/download/$tag"
             $zip = Join-Path $stage $Asset
             Say "downloading OpenBridge $tag ($Asset, Python included)"
@@ -66,24 +69,35 @@
             Say "SHA-256 verified ($actual)"
         }
 
-        # 2. Unpack, then swap: the previous install is only removed once the new one is in place.
+        # 2. Unpack, then swap strictly inside $appDir so arbitrary files in $target are never touched.
         $unpack = Join-Path $stage 'unpack'
         Expand-Archive -Path $zip -DestinationPath $unpack -Force
         $app = Join-Path $unpack 'OpenBridge'
         if (-not (Test-Path (Join-Path $app 'src\cli.py'))) { Fail 'the archive does not contain OpenBridge' }
         Set-Content -Path (Join-Path $app 'EDITION') -Value 'demo' -Encoding ascii
         $previous = $null
-        if (Test-Path $target) {
+        if (Test-Path $appDir) {
+            $hasEntries = @(Get-ChildItem -Force $appDir).Count -gt 0
+            $isOpenBridge = (Test-Path (Join-Path $appDir 'src\cli.py')) -and (Test-Path (Join-Path $appDir 'EDITION'))
+            if ($hasEntries -and -not $isOpenBridge) {
+                Fail "refusing to overwrite non-OpenBridge directory: $appDir"
+            }
             $previous = Join-Path $stage 'previous'
-            Move-Item $target $previous
+            Move-Item $appDir $previous
         }
         try {
-            Move-Item $app $target
+            Move-Item $app $appDir
         } catch {
-            if ($previous) { Move-Item $previous $target }   # put the previous install back
+            if ($previous) { Move-Item $previous $appDir }   # put the previous app install back
             throw
         }
-        Say "installed into $target"
+        $cliCmd = "@echo off`r`nsetlocal`r`nset `"APP=%~dp0app`"`r`nif defined PYTHONPATH (set `"PYTHONPATH=%APP%;%PYTHONPATH%`") else (set `"PYTHONPATH=%APP%`")`r`n`"%APP%\python\python.exe`" -P -m src.cli %*`r`n"
+        $srvCmd = "@echo off`r`nsetlocal`r`nset `"APP=%~dp0app`"`r`nif defined PYTHONPATH (set `"PYTHONPATH=%APP%;%PYTHONPATH%`") else (set `"PYTHONPATH=%APP%`")`r`n`"%APP%\python\python.exe`" -P -m src.server %*`r`n"
+        $startCmd = "@echo off`r`nsetlocal`r`nif exist `"%~dp0app\Start OpenBridge.cmd`" (`r`n    call `"%~dp0app\Start OpenBridge.cmd`" %*`r`n    exit /b %ERRORLEVEL%`r`n)`r`ncall `"%~dp0openbridge-server.cmd`" %*`r`n"
+        Set-Content -Path (Join-Path $target 'openbridge.cmd') -Value $cliCmd -Encoding ascii
+        Set-Content -Path (Join-Path $target 'openbridge-server.cmd') -Value $srvCmd -Encoding ascii
+        Set-Content -Path (Join-Path $target 'Start OpenBridge.cmd') -Value $startCmd -Encoding ascii
+        Say "installed into $appDir"
 
         # 3. Start menu shortcut and user PATH
         $programs = [Environment]::GetFolderPath('Programs')
@@ -91,7 +105,7 @@
         $shell = New-Object -ComObject WScript.Shell
         $sc = $shell.CreateShortcut($lnk)
         $sc.TargetPath = Join-Path $target 'Start OpenBridge.cmd'
-        $sc.WorkingDirectory = $target
+        $sc.WorkingDirectory = $appDir
         $sc.Description = 'OpenBridge (demo edition)'
         $sc.Save()
         Say "Start menu shortcut: $lnk"
@@ -107,10 +121,10 @@
         # 4. Check. Native stderr must not stop Windows PowerShell 5.1, so errors are judged by the exit code.
         if ($env:OB_SKIP_DEMO -ne '1') {
             Say 'running the offline demo (no device needed)'
-            $py = Join-Path $target 'python\python.exe'
+            $py = Join-Path $appDir 'python\python.exe'
             $env:PYTHONIOENCODING = 'utf-8'
             $ErrorActionPreference = 'Continue'
-            Push-Location $target
+            Push-Location $appDir
             try { $out = & $py -m src.cli demo 2>&1 | Out-String; $code = $LASTEXITCODE } finally { Pop-Location }
             $ErrorActionPreference = 'Stop'
             if ($code -ne 0 -or $out -notmatch 'DEMO_COMPLETE') { Write-Host $out; Fail 'the offline demo did not complete' }

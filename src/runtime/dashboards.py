@@ -19,7 +19,7 @@ NEVER_BIND = frozenset({'pc_run', 'ui_generate'})
 
 
 def _bindable():
-    from src.runtime.routing import SKILLS
+    from ..runtime.routing import SKILLS
     return tuple(s for s in SKILLS if s not in NEVER_BIND)
 
 

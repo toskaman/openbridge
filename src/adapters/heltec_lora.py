@@ -14,7 +14,7 @@ Provides:
 import base64
 import struct
 
-from src.adapters.windows_bridge import BridgeUnavailable, CALL_TIMEOUT, WindowsBridge
+from ..adapters.windows_bridge import BridgeUnavailable, CALL_TIMEOUT, WindowsBridge
 
 FREQ_MIN_HZ = 863_000_000
 FREQ_MAX_HZ = 870_000_000
