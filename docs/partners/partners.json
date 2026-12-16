@@ -176,10 +176,10 @@
     }
    ],
    "media_permission": {
-    "granted": false,
-    "status": "pending_written_confirmation",
+    "granted": true,
+    "date": "2026-12-16",
     "policy": "docs/partners/CO_MARKETING.md",
-    "scope": "Logo (docs/assets/readme/partner-airgradient.svg) and partner page published as part of the open-source hardware kit; formal written confirmation from Altair requested at the next exchange (tracked under CO_MARKETING.md)."
+    "scope": "AirGradient confirmed to the OpenBridge author that OpenBridge may use the AirGradient logo (docs/assets/readme/partner-airgradient.svg) and the links to airgradient.com and the AirGradient ONE I-9PSL-DE kit in the README, the documentation, the project website and OpenBridge demo videos."
    }
   },
   {

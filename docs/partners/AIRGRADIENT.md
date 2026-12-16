@@ -70,7 +70,15 @@ These commitments are tracked in [partners.json](partners.json) and checked in C
    demonstration videos and physical hackathons.
 6. **Brand and co-marketing governance.** Governed by [CO_MARKETING.md](CO_MARKETING.md). The logo
    (`partner-airgradient.svg`) and this partner page are published in the context of the open-source hardware
-   kit; formal bilateral written confirmation from Altair is requested at the next exchange.
+   kit; AirGradient confirmed the use of its logo and links on 16 December 2026 (see
+   [Media authorization](#media-authorization)).
+
+## Media authorization
+
+Confirmed on 16 December 2026 by AirGradient to the OpenBridge author: **OpenBridge may use the AirGradient logo and
+the links to airgradient.com and the AirGradient ONE I-9PSL-DE kit** in the README, the documentation, the project
+website and OpenBridge demo videos. Test results shown with the logo stay limited to what was measured on the real
+hardware.
 
 ## Contact
 
