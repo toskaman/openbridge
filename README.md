@@ -58,9 +58,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-16 22:44` **AirGradient media authorization recorded:** AirGradient confirmed the use of its logo and links (airgradient.com, AirGradient ONE I-9PSL-DE kit), so `partners.json` now marks the media permission as granted and [AIRGRADIENT.md](docs/partners/AIRGRADIENT.md) gains a Media authorization section.
 - `2026-12-16 15:52` **P0 packaging, installer, CI and repository hygiene fixes:** removed internal sellable audit notes from the public tree (`docs/partners/sellable/`), switched `pyproject.toml` to clean `openbridge.*` wheels with bundled config/schema data and relaxed optional-dependency pins (`Python 3.12+`), added SHA-256 verification to `install.sh` and `$OB_HOME\app` isolation to `install.ps1`, and enabled Python `3.12`/`3.13` and `macos-15`/`windows-2025` checks in CI. Details: [CHANGELOG](CHANGELOG.md).
 - `2026-12-15 18:20` **New hardware partner: [ELMICRO Computer](https://elmicro.com/) ([LAWICEL CANUSB](https://www.canusb.com/)):** ELMICRO Computer is sending a LAWICEL CANUSB USB-to-CAN adapter set with OBD-II cable via DHL from their Open-Source support pool for future Windows (`VCP`) and Linux (`slcan` / SocketCAN) testing (pending arrival; no real-hardware results claimed beforehand). Details: [ELMICRO.md](docs/partners/ELMICRO.md).
-- `2026-12-15 17:52` **Master YouTube description & demo-video update checklists added:** [CO_MARKETING.md](docs/partners/CO_MARKETING.md) now stores the ready-to-paste YouTube description template covering all 11 official hardware partners and the GitHub / `lepcpro.fr` demo-link update checklist, while [THERMOCERAM.md](docs/partners/THERMOCERAM.md) documents the YouTube & demo film checklist upon radiator arrival.
 
 <!-- whatsnew:end -->
 

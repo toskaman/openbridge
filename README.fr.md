@@ -58,9 +58,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-16 22:44` **Autorisation média AirGradient enregistrée :** AirGradient a confirmé l’utilisation de son logo et de ses liens (airgradient.com, kit AirGradient ONE I-9PSL-DE) ; `partners.json` marque désormais la permission média comme accordée et [AIRGRADIENT.fr.md](docs/partners/AIRGRADIENT.fr.md) gagne une section dédiée.
 - `2026-12-16 15:52` **Correctifs P0 empaquetage, installeurs, CI et hygiène du dépôt :** retrait de la note interne confidentielle de l'arborescence publique (`docs/partners/sellable/`), empaquetage `openbridge.*` propre dans `pyproject.toml` avec ressources intégrées et bornes optionnelles assouplies (`Python 3.12+`), vérification SHA-256 dans `install.sh` et isolation `$OB_HOME\app` dans `install.ps1`, et matrice CI Python `3.12`/`3.13` + `macos-15`/`windows-2025`. Détails : [CHANGELOG](CHANGELOG.md).
 - `2026-12-15 18:20` **Nouveau partenaire matériel : [ELMICRO Computer](https://elmicro.com/) ([LAWICEL CANUSB](https://www.canusb.com/)) :** ELMICRO Computer envoie via DHL un ensemble adaptateur USB-CAN LAWICEL CANUSB avec câble OBD-II depuis son programme de soutien Open-Source pour nos futurs essais sous Windows (`VCP`) et Linux (`slcan` / SocketCAN) (matériel en attente d'arrivée ; aucun résultat sur matériel réel revendiqué avant réception). Détails : [ELMICRO.fr.md](docs/partners/ELMICRO.fr.md).
-- `2026-12-15 17:52` **Modèle de description YouTube & checklists de mise à jour vidéo ajoutés :** [CO_MARKETING.fr.md](docs/partners/CO_MARKETING.fr.md) regroupe désormais le modèle prêt à coller de description YouTube couvrant les 11 partenaires matériels officiels et la checklist de mise à jour des liens vidéo GitHub / `lepcpro.fr`, tandis que [THERMOCERAM.fr.md](docs/partners/THERMOCERAM.fr.md) détaille la checklist YouTube & vidéo de démo à réception du radiateur.
 
 <!-- whatsnew:end -->
 

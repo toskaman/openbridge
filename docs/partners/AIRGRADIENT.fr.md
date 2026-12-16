@@ -46,7 +46,14 @@ Ces engagements sont suivis dans [partners.json](partners.json) et vérifiés en
 3. **Driver natif, documentation des pinouts et validation sur banc.** Driver natif OpenBridge (REST local `/measures/current` en lecture seule par défaut + MQTT local hors ligne), documentation des pinouts, stress-tests UART / REST local / MQTT et tests de fiabilité longue durée sur le banc de test de référence.
 4. **Rapport complet de 1er jalon à Altair.** Envoi d’un rapport technique complet à Altair (`customer-support@airgradient.com`, Ticket `#1404`) à l’atteinte du premier jalon.
 5. **Vidéos de démonstration et hackathons physiques.** Présence de l’AirGradient ONE sur matériel réel dans les vidéos de démonstration OpenBridge et les hackathons physiques.
-6. **Gouvernance marque et co-marketing.** Encadrée par [CO_MARKETING.fr.md](CO_MARKETING.fr.md) ([CO_MARKETING.md](CO_MARKETING.md)). Le logo (`partner-airgradient.svg`) et cette page partenaire sont publiés dans le cadre du kit matériel open source ; une validation écrite bilatérale formelle est demandée à Altair lors du prochain échange.
+6. **Gouvernance marque et co-marketing.** Encadrée par [CO_MARKETING.fr.md](CO_MARKETING.fr.md) ([CO_MARKETING.md](CO_MARKETING.md)). Le logo (`partner-airgradient.svg`) et cette page partenaire sont publiés dans le cadre du kit matériel open source ; AirGradient a confirmé l’utilisation de son logo et de ses liens le 16 décembre 2026 (voir la section « Autorisation média » ci-dessous).
+
+## Autorisation média
+
+Confirmée le 16 décembre 2026 par AirGradient à l’auteur d’OpenBridge : **OpenBridge peut utiliser le logo
+AirGradient et les liens vers airgradient.com et le kit AirGradient ONE I-9PSL-DE** dans le README, la
+documentation, le site du projet et les vidéos de démonstration OpenBridge. Les résultats de test présentés avec le
+logo restent limités à ce qui a été mesuré sur le matériel réel.
 
 ## Contact
 
