@@ -15,7 +15,7 @@ import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from src.adapters.airgradient_one import WRITABLE, parse_config, parse_measures
+from ..adapters.airgradient_one import WRITABLE, parse_config, parse_measures
 
 _WARMUP_SENTINELS = {
     'pm01': -1,

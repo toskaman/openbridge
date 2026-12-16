@@ -16,6 +16,7 @@ client address.
 from __future__ import annotations
 
 import hmac
+import importlib
 import ipaddress
 import json
 import os
@@ -32,7 +33,8 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
-from src.runtime.http_guard import GuardedHandlerMixin, GuardedServerMixin, read_body
+from ._paths import top_package
+from ..runtime.http_guard import GuardedHandlerMixin, GuardedServerMixin, read_body
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -147,7 +149,7 @@ ALLOWED_CROWPANEL_PRIMITIVES = frozenset(
 def _read_vault_token(server: Any, entry: str = "crowpanel-bridge-token") -> str | None:
     """Best-effort lookup of a vault secret without coupling to a single vault module."""
     try:
-        from src.fabric.credential_vault import Vault
+        from ..fabric.credential_vault import Vault
 
         val = Vault().get(entry)
         if isinstance(val, str) and val.strip():
@@ -166,9 +168,10 @@ def _read_vault_token(server: Any, entry: str = "crowpanel-bridge-token") -> str
             except Exception:
                 pass
 
-    for mod_name in ("src.security.vault", "src.runtime.vault", "src.vault"):
+    pkg = top_package()
+    for mod_name in (f"{pkg}.security.vault", f"{pkg}.runtime.vault", f"{pkg}.vault"):
         try:
-            mod = __import__(mod_name, fromlist=["get", "read", "get_secret"])
+            mod = importlib.import_module(mod_name)
             for method in ("get", "read", "get_secret"):
                 fn = getattr(mod, method, None)
                 if callable(fn):
@@ -983,7 +986,7 @@ class CrowPanelBridge:
 
     def _get_packs(self) -> list[dict[str, str]]:
         try:
-            from src.runtime import skill_packs
+            from ..runtime import skill_packs
 
             raw_packs = skill_packs.available() or []
         except Exception:
@@ -1004,7 +1007,7 @@ class CrowPanelBridge:
         return packs
 
     def _get_executor(self) -> Any:
-        from src.runtime import api_v2
+        from ..runtime import api_v2
 
         return api_v2.executor(self.server)
 
@@ -1153,7 +1156,7 @@ class CrowPanelBridge:
                 pcm = base64.b64decode(body["audio_b64"], validate=True)
             except (binascii.Error, ValueError):
                 return {"ok": False, "error": "invalid audio_b64", "_http_status": 400}
-            from src.ai import stt_local, voice_stt
+            from ..ai import stt_local, voice_stt
 
             try:
                 if not stt_local.available():
@@ -1200,7 +1203,7 @@ class CrowPanelBridge:
                 "hub": hub,
             }
 
-        from src.ai import oracle as Oracle
+        from ..ai import oracle as Oracle
 
         qclass = Oracle.classify(transcript)
         folded = _fold_ascii(transcript)
@@ -1221,7 +1224,7 @@ class CrowPanelBridge:
                 "oracle": ans,
             }
 
-        from src.ai import voice_intent
+        from ..ai import voice_intent
 
         all_devs = self._get_devices()
         intent_res = voice_intent.compile_intent(
@@ -1327,7 +1330,7 @@ class CrowPanelBridge:
 
         if not scanned:
             try:
-                from src.fabric import discovery
+                from ..fabric import discovery
 
                 providers = ("esphome_light", "mdns", "ssdp")
                 adapters_fn = getattr(self.server, "fabric_adapters", None)
@@ -1365,7 +1368,7 @@ class CrowPanelBridge:
 
         if not scanned:
             try:
-                from src.fabric import discovery
+                from ..fabric import discovery
 
                 run_fn = getattr(discovery, "run", None)
                 if callable(run_fn):
@@ -1468,7 +1471,7 @@ class CrowPanelBridge:
 
     def _execute_pack(self, pack_id: str) -> dict[str, Any]:
         try:
-            from src.runtime import skill_packs
+            from ..runtime import skill_packs
 
             packs = skill_packs.available() or []
             pack = next((p for p in packs if isinstance(p, dict) and p.get("id") == pack_id), None)

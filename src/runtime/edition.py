@@ -13,9 +13,11 @@ application root (written by the release builders), else 'full'. Standard librar
 import os
 from pathlib import Path
 
+from ._paths import resolve_data
+
 EDITIONS = ('full', 'demo')
 ROOT = Path(__file__).resolve().parents[2]
-MARKER = ROOT / 'EDITION'
+MARKER = resolve_data('EDITION', ROOT)
 PUBLIC_MODEL = 'llama3.2:3b-instruct-q4_K_M'
 PUBLIC_MODEL_PULL = 'ollama pull llama3.2:3b-instruct-q4_K_M'
 

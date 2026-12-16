@@ -4,7 +4,7 @@ import hashlib
 import re
 import time
 from urllib.parse import quote
-from src.forge.compiler import ForgeError,eligible
+from ..forge.compiler import ForgeError,eligible
 
 
 def opaque(kind,value):

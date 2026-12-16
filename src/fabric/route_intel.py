@@ -19,7 +19,7 @@ always allowed: it is reconciliation, not a reissue.
 import threading
 from dataclasses import dataclass, field
 
-from src.fabric import relay as R
+from ..fabric import relay as R
 
 CAPABILITY = 'ble_scan'
 

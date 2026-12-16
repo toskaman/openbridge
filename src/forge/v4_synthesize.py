@@ -2,7 +2,7 @@
 import json
 import secrets
 
-from src.forge import v4_schemas as S
+from ..forge import v4_schemas as S
 
 PROMPT_VERSION = 'v4-synth-5'
 CANDIDATE_KEYS = {'schema_version', 'candidate_id', 'origin', 'intent', 'target_opaque_id',

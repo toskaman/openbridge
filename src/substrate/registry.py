@@ -13,7 +13,7 @@ workflow (e.g. "open YouTube on the living-room TV").
 """
 import copy
 
-from src.fabric.android_actions import KEYS, SETTINGS
+from ..fabric.android_actions import KEYS, SETTINGS
 
 ANDROID = ('phone', 'tv', 'watch', 'android', 'tablet')
 _KEYS = sorted(KEYS)

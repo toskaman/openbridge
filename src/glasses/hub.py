@@ -14,6 +14,7 @@ Safety:
 """
 from __future__ import annotations
 
+import importlib
 import json
 import os
 import queue
@@ -22,11 +23,12 @@ import threading
 import time
 from pathlib import Path
 
-from src.glasses import ui
-from src.glasses.events import Scheduler
-from src.glasses.i18n import resolve, t
-from src.glasses.notifications import DEFAULT_ALLOWED, Inbox
-from src.fabric.atomic_write import write_text_atomic
+from ..glasses import ui
+from ..glasses.events import Scheduler
+from ..glasses.i18n import resolve, t
+from ..glasses.notifications import DEFAULT_ALLOWED, Inbox
+from ..fabric.atomic_write import write_text_atomic
+from ..runtime._paths import top_package
 
 # What a grant can cover. Each maps to the exact primitive + params pattern it allows.
 GRANTABLE = {
@@ -124,8 +126,8 @@ class BleLink:
     def __init__(self, on_gesture, address=None, name_hint='ENGO', takeover=False, on_status=None):
         import asyncio
         import os
-        from src.adapters import activelook as AL
-        from src.glasses.transport import Backoff, ControllerLock, Transport
+        from ..adapters import activelook as AL
+        from ..glasses.transport import Backoff, ControllerLock, Transport
         self.AL, self.on_gesture, self.on_status = AL, on_gesture, on_status or (lambda *a: None)
         self.lock = ControllerLock('pc:%d' % os.getpid())
         ok, holder = self.lock.acquire(takeover=takeover)
@@ -223,7 +225,7 @@ class PhoneLink:
     def __init__(self, on_gesture, send, address=None, takeover=False, on_status=None, connect_seconds=8,
                  on_touch=None):
         import os
-        from src.glasses.transport import Backoff, ControllerLock, Transport
+        from ..glasses.transport import Backoff, ControllerLock, Transport
         self.on_gesture, self.send = on_gesture, send
         self.on_touch = on_touch or on_gesture          # tap on the temple (ENGO 3); defaults to a wave
         self.on_button = lambda ev: None                # set by the hub owner: Next / Open / Back / Home on the phone
@@ -267,7 +269,7 @@ class PhoneLink:
         # Gesture sensor and touch on: ActiveLook commands 0x20 (sensor) and 0x21 (gesture), both 'on'. The ENGO app
         # may have switched them off; they are what lets a wave or a tap drive the menus.
         try:
-            from src.adapters.activelook import encode_packet
+            from ..adapters.activelook import encode_packet
             self.send('glasses_write', {'chunks': [base64.b64encode(encode_packet(0x20, b'\x01')).decode('ascii'),
                                                    base64.b64encode(encode_packet(0x21, b'\x01')).decode('ascii')]})
         except Exception:                            # noqa: BLE001 - menus still work from the phone and the PC
@@ -453,7 +455,7 @@ class Hub:
     def hud(self, message):
         """One openbridge.hud/1 message (or a batch) from the control port, a feed or a test."""
         if self.industrial is None:
-            from src.glasses.industrial import Industrial
+            from ..glasses.industrial import Industrial
             self.attach_industrial(Industrial(clock=self.clock))
         out = self.industrial.ingest(message)
         self.tick()
@@ -461,7 +463,7 @@ class Hub:
 
     # ---- sport
     def start_sport(self, sport='run', route=None, workout=None, ghost=None, max_hr=None):
-        from src.glasses.live import SportEngine
+        from ..glasses.live import SportEngine
         self.sport = SportEngine(sport, clock=self.clock, scheduler=self.scheduler, max_hr=max_hr,
                                  units=self.ctx.units, lang=self.ctx.lang)
         if route is not None:
@@ -515,7 +517,7 @@ class Hub:
         if action.kind == 'industrial':               # ack / seen / procedure step: recorded and sent to the site
             if self.industrial is None:
                 return None
-            from src.glasses.industrial import run_action
+            from ..glasses.industrial import run_action
             rec = run_action(self.industrial, action, hub=self)
             if rec:
                 self.log.append({'industrial': rec['event'], 'id': rec['id'], 'at': rec['at']})
@@ -624,8 +626,8 @@ class Hub:
         'oracle': lambda: ui.OracleScreen(),
         'settings': lambda: ui.SettingsScreen(),
         'calibration': lambda: ui.Calibration(),
-        'site': lambda: __import__('src.glasses.industrial', fromlist=['IndustrialHome']).IndustrialHome(),
-        'procedure': lambda: __import__('src.glasses.industrial', fromlist=['ProcedureScreen']).ProcedureScreen(),
+        'site': lambda: importlib.import_module(f'{top_package()}.glasses.industrial').IndustrialHome(),
+        'procedure': lambda: importlib.import_module(f'{top_package()}.glasses.industrial').ProcedureScreen(),
     }
 
     def open_screen(self, name: str):
@@ -654,7 +656,7 @@ class Hub:
 
     def apply_control(self, op: str, value=None):
         """Execute a direct ENGO 3 hardware/display/navigation control."""
-        from src.adapters import activelook as AL
+        from ..adapters import activelook as AL
         op_n = str(op or '').strip().lower()
         nav = {'next', 'prev', 'ok', 'back', 'home', 'up', 'down', 'left', 'right'}
         if op_n in nav:

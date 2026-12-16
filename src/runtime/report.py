@@ -2,7 +2,7 @@
 Labels are replaced by category + ordinal unless the owner asks for them; identifiers never appear."""
 from datetime import datetime, timezone
 
-from src.runtime.fabric_diagnosis import diagnose
+from ..runtime.fabric_diagnosis import diagnose
 
 READABLE = ('phone', 'tv', 'android', 'watch', 'router', 'computer')
 

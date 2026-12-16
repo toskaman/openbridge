@@ -14,8 +14,8 @@ return None so the caller falls through to the normal router path.
 import re
 import unicodedata
 
-from src.runtime import intent as I
-from src.runtime import skills as S
+from ..runtime import intent as I
+from ..runtime import skills as S
 
 # Standalone reference tokens (lowercased, word-boundary matched).
 _EN_PRONOUNS = ('it', 'its', 'that', 'this', 'them', 'that one', 'this one')
@@ -507,6 +507,6 @@ def parse_with_context(text, lang, quality, local_transport, prior_doc,
     hit = resolve_followup(text, lang, prior_doc, devices)
     if hit is not None:
         return hit
-    from src.runtime import nl_router as N
+    from ..runtime import nl_router as N
     return N.parse(text, lang, quality, local_transport, cloud_transport,
                    medium_transport, cloud_allowed, before_cloud)

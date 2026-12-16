@@ -14,7 +14,7 @@ import struct
 import time
 import zlib
 
-from src.ai.broker import ModelBlocked
+from ..ai.broker import ModelBlocked
 
 SCREEN_CLASSES = ('home_launcher', 'settings', 'media_playback', 'other_app', 'dialog', 'screensaver', 'screen_off_or_black')
 STATUS_BAR_FRACTION = 0.08

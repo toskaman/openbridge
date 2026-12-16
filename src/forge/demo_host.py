@@ -5,10 +5,10 @@ import json
 from pathlib import Path
 import secrets
 import time
-from src.forge.compiler import ForgeError,binding,eligible,validate_manifest
-from src.forge.fixtures import manifest
-from src.forge.service import ForgeService,MemoryProvider
-from src.forge.planner import rules_plan
+from ..forge.compiler import ForgeError,binding,eligible,validate_manifest
+from ..forge.fixtures import manifest
+from ..forge.service import ForgeService,MemoryProvider
+from ..forge.planner import rules_plan
 
 UI=Path(__file__).parent/'ui'
 ASSETS={'/':('index.html','text/html; charset=utf-8'),'/forge.css':('forge.css','text/css; charset=utf-8'),'/forge.js':('forge.js','text/javascript; charset=utf-8'),
@@ -119,12 +119,12 @@ def main():
     if args.glimmer and args.glimmer_cpu_v2:p.error('Select one explicit model route')
     planner=None
     if args.glimmer_cpu_v2:
-        from src.forge.local_models import IsolatedGlimmerCPU
-        from src.forge.planner_v2 import SchemaConstrainedPlanner
+        from ..forge.local_models import IsolatedGlimmerCPU
+        from ..forge.planner_v2 import SchemaConstrainedPlanner
         planner=SchemaConstrainedPlanner(IsolatedGlimmerCPU())
     elif args.glimmer:
-        from src.ai.glimmer import GlimmerBroker
-        from src.forge.meta_planner import MetaCapabilityPlanner
+        from ..ai.glimmer import GlimmerBroker
+        from ..forge.meta_planner import MetaCapabilityPlanner
         planner=MetaCapabilityPlanner(GlimmerBroker())
     with create_forge_server(args.port,planner) as server:
         print(f'Capability Forge: http://127.0.0.1:{server.server_port} — SIMULATED, no hardware access',flush=True)

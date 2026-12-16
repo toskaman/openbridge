@@ -1,5 +1,5 @@
 """V4 EvidenceResolver: read-only, sanitized, provenance-bound device facts."""
-from src.forge import v4_schemas as S
+from ..forge import v4_schemas as S
 
 KNOWN_CATEGORIES = {'phone', 'tv', 'vacuum', 'watch', 'computer', 'media', 'android'}
 

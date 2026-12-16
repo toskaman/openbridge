@@ -67,8 +67,8 @@ def param_hint(schema):
 
 def build_prompt(text, devices):
     """Strict planning prompt: labels + categories only, never device keys."""
-    from src.runtime.routing import SKILLS
-    from src.fabric.registry import sanitize_label
+    from ..runtime.routing import SKILLS
+    from ..fabric.registry import sanitize_label
     dev_lines = ['- %s (%s)' % (sanitize_label(d.get('label')), d.get('category')) for d in devices]
     skill_lines = ['- %s %s reversibility=%s consent=%s' % (sid, _param_hint(s.get('input')),
                                                             s.get('reversibility'), s.get('consent'))
@@ -123,8 +123,8 @@ def _resolve_target(target, devices):
 
 def _spec_from_steps(steps, devices):
     """Strictly validate a steps list into a workflow body. Raises PlanError."""
-    from src.runtime.primitives import validate, PrimitiveError
-    from src.runtime.routing import SKILLS
+    from ..runtime.primitives import validate, PrimitiveError
+    from ..runtime.routing import SKILLS
     if not isinstance(steps, list) or not steps or len(steps) > MAX_STEPS:
         raise PlanError('reply needs steps[1..%d]' % MAX_STEPS)
     out = []
@@ -163,7 +163,7 @@ def parse_plan_response(doc, devices):
     clarification yield None (nothing executable). Raises PlanError on any
     shape violation, including a payload smuggled on a non-proposal.
     """
-    from src.forge import meta_result
+    from ..forge import meta_result
     try:
         outcome, spec, detail, _ = meta_result.parse(
             doc, 'steps', lambda steps: _spec_from_steps(steps, devices))
@@ -174,7 +174,7 @@ def parse_plan_response(doc, devices):
 
 def _apply_intent_effect_gate(request_text, spec, devices):
     """FINAL FRONTIER S8: refuse/clarify proposals unrelated to the request."""
-    from src.runtime import intent_effect
+    from ..runtime import intent_effect
     try:
         intent_effect.check(request_text, spec, devices)
     except intent_effect.IntentEffectError as e:
@@ -217,7 +217,7 @@ def plan_from_reply(reply, devices, request_text=None):
 
 def local_chat(model_id, endpoint, timeout=180, chat=None, format=None, options=None):
     """Pinned local Meta chat transport, mirroring nl_router's identity/shape checks."""
-    from src.ai.local_meta import local_request
+    from ..ai.local_meta import local_request
     send = chat or (lambda payload: local_request('/api/chat', payload, endpoint=endpoint, timeout=timeout))
     run_options = {'temperature': 0}
     run_options.update(options or {})

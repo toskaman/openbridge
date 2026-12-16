@@ -16,7 +16,13 @@ jobs:
       fail-fast: false
       matrix:
         # ubuntu-latest moved to 26.04, which has no Python 3.14.4 build yet.
-        os: [windows-latest, ubuntu-24.04, macos-latest]
+        os: [windows-2025, ubuntu-24.04, macos-15]
+        python-version: ['3.14.4']
+        include:
+          - os: ubuntu-24.04
+            python-version: '3.12'
+          - os: ubuntu-24.04
+            python-version: '3.13'
     runs-on: ${{ matrix.os }}
     # Bounded runtime: a hung job releases its scarce runner instead of holding it for the 6 h default.
     timeout-minutes: 45
@@ -24,7 +30,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.14.4'
+          python-version: ${{ matrix.python-version }}
           cache: pip
       - name: Device evidence registry check
         run: python -m dev.device_registry --check
@@ -116,11 +122,34 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.14.4'
-      - run: python -m pip install "$(python -c "import tomllib; print([p for p in tomllib.load(open('pyproject.toml','rb'))['project']['optional-dependencies']['hud'] if p.lower().startswith('pillow==')][0])")"
+      - run: python -m pip install "$(python -c "import tomllib; print([p for p in tomllib.load(open('pyproject.toml','rb'))['project']['optional-dependencies']['hud'] if p.lower().startswith('pillow')][0])")"
       - run: >-
           python -m unittest -v
           tests.unit.test_activelook tests.unit.test_engo_killer_features tests.unit.test_engo_ai_bridge
           tests.unit.test_engo_openbridge_neural_integration tests.unit.test_hud_studio
+  optional-deps:
+    # Fast check that optional hardware/crypto/imaging dependencies install and import cleanly on min and latest Python.
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.12', '3.14.4']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install optional dependencies and non-editable wheel
+        run: |
+          python -m pip install --upgrade pip "setuptools>=77"
+          python -m pip install "bleak>=3.0.2,<4" "tinytuya>=1.21.2,<2" "pillow>=11,<14" "cryptography>=42"
+          python -m pip install --no-build-isolation --no-deps .
+      - name: Verify optional dependency and wheel imports outside repo
+        run: |
+          python -c "import bleak, tinytuya, PIL, PIL.Image, cryptography; print('Optional deps OK:', bleak.__name__, tinytuya.__name__, PIL.__version__, cryptography.__version__)"
+          (cd /tmp && python -c "import openbridge.cli, openbridge.runtime.edition, openbridge.ai.registry; openbridge.ai.registry.load(); print('Wheel OK:', openbridge.runtime.edition.current())")
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -129,13 +158,24 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.14.4'
+          cache: pip
       - run: python -m pip install --group dev
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pyproject.toml') }}
       - name: Use primary Ubuntu package mirror
         run: |
           if [ -f /etc/apt/apt-mirrors.txt ]; then
             sudo sed -i 's|azure.archive.ubuntu.com|archive.ubuntu.com|g' /etc/apt/apt-mirrors.txt
           fi
-      - run: python -m playwright install --with-deps chromium
+      - name: Install Playwright system dependencies
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: python -m playwright install-deps chromium
+      - name: Install Playwright Chromium and system dependencies
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: python -m playwright install --with-deps chromium
       - run: python scripts/site/build_assets.py --out _site
       - run: python scripts/site/check_brief.py _site/OpenBridge-Partner-Brief.pdf
       - run: python scripts/site/check_social.py _site/social-preview.png
@@ -152,16 +192,24 @@ jobs:
       - run: python -m tests.e2e.ui_v2_smoke
       - run: python -m tests.e2e.integrate_page_smoke
   browser-macos:
-    runs-on: macos-latest
-    timeout-minutes: 30
+    runs-on: macos-15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.14.4'
+          cache: pip
       - run: python -m pip install --group dev
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        id: playwright-cache
+        with:
+          path: ~/Library/Caches/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pyproject.toml') }}
       # NOTE: no --with-deps and no apt step: both are Linux-only.
-      - run: python -m playwright install chromium webkit
+      - name: Install Playwright Chromium and WebKit
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: python -m playwright install chromium webkit
       - run: python -m tests.e2e.command_center_smoke
       - run: python -m tests.e2e.route_inspector_smoke
       - run: python -m tests.e2e.control_consent_smoke

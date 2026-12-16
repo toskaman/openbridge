@@ -17,7 +17,7 @@ import re
 import threading
 import time
 from pathlib import Path
-from src.fabric.atomic_write import write_text_atomic
+from ..fabric.atomic_write import write_text_atomic
 
 FORMAT = 'openbridge-quality/1'
 BUCKETS = (0.25, 0.5, 1, 2, 4, 8, 16, 32)          # seconds; one more bucket for anything slower

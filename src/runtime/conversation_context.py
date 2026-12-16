@@ -13,9 +13,9 @@ import threading
 import time
 import unicodedata
 
-from src.runtime import device_names as DN
-from src.runtime import intent as I
-from src.runtime import skills as S
+from ..runtime import device_names as DN
+from ..runtime import intent as I
+from ..runtime import skills as S
 
 log = logging.getLogger(__name__)
 
@@ -727,7 +727,7 @@ class ConversationStore:
         if self._server is None:
             return None
         try:
-            from src.runtime.state_store import StateStore
+            from ..runtime.state_store import StateStore
             st = StateStore.for_server(self._server)
             if st is not None:
                 return st

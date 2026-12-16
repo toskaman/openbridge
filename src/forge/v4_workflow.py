@@ -1,5 +1,5 @@
 """V4 CrossDevicePlanner: frozen recipients/exclusions, scoped grants with expiry."""
-from src.forge import v4_schemas as S
+from ..forge import v4_schemas as S
 
 
 class FlowError(ValueError):

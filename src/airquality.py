@@ -344,7 +344,7 @@ class AirQualityMonitor:
 
     @staticmethod
     def _device_read(host):
-        from src.adapters.airgradient_one import AirgradientOneTransport
+        from .adapters.airgradient_one import AirgradientOneTransport
         return AirgradientOneTransport(host).read()
 
     def read(self, force=False) -> dict:
@@ -441,7 +441,7 @@ class AirQualityMonitor:
     def snapshot(self, refresh=False) -> dict:
         if refresh:
             self.read(force=True)
-        from src import tts
+        from . import tts
         with self._lock:
             now = self._clock()
             metrics = dict(self.metrics)
@@ -468,7 +468,7 @@ class AirQualityMonitor:
 def discover_host(timeout=3.0):
     """Find an AirGradient ONE on the local network through mDNS. Read-only, bounded."""
     try:
-        from src.fabric import mdns
+        from .fabric import mdns
         found = mdns.discover(timeout=timeout) or {}
     except OSError:
         return None

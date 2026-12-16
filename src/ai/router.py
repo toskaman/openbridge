@@ -6,8 +6,8 @@ No paid model is built in. An explicit tier never reroutes: missing availability
 of silently switching. A CUSTOM provider that is not on this PC needs explicit consent
 (``needs_cloud_consent``: the request would leave the PC). Reasons never carry user text.
 """
-from src.ai.local_meta import MODEL_ID as LLAMA_ID
-from src.ai.glimmer import GLIMMER_ID
+from ..ai.local_meta import MODEL_ID as LLAMA_ID
+from ..ai.glimmer import GLIMMER_ID
 
 TIERS = ('LOCAL-FAST', 'LOCAL-QUALITY', 'CUSTOM', 'AUTO')
 TIER_MODELS = {'LOCAL-FAST': LLAMA_ID, 'LOCAL-QUALITY': GLIMMER_ID}

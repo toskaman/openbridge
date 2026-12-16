@@ -1,6 +1,6 @@
 """MQTT devices -> fabric devices. Identity = hashed (broker + family + device id); raw topics stay
 off the snapshot and are used only by the primitives that act through the gateway."""
-from src.fabric.contracts import Capability, DeviceObservation, Identifier, Link, now, opaque
+from ..fabric.contracts import Capability, DeviceObservation, Identifier, Link, now, opaque
 
 EVIDENCE = 'MQTT gateway (Tasmota / Shelly Gen1 / Shelly Gen2+/Gen3 / Zigbee2MQTT / AirGradient ONE conventions); emulator-validated against a loopback broker, real broker not yet tested'
 
@@ -9,7 +9,7 @@ CATEGORY = {'tasmota': 'plug', 'shelly': 'plug', 'z2m': 'light', 'z2m_sensor': '
 
 
 def ingest_mqtt(registry, client, salt, seconds=5.0):
-    from src.adapters import mqtt as M
+    from ..adapters import mqtt as M
     t = now()
     try:
         found = M.discover(client, seconds)

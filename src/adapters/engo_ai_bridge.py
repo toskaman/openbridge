@@ -27,7 +27,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from src.adapters.activelook import (
+from ..adapters.activelook import (
     ActiveLookAdapter,
     cmd_clear,
     cmd_color,

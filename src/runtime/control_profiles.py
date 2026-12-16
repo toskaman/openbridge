@@ -29,7 +29,7 @@ import json
 import secrets
 import time
 
-from src.fabric import relay as fabric_relay
+from ..fabric import relay as fabric_relay
 
 MAX_PROFILES = 16            # per screen
 MAX_SCREENS = 64
@@ -100,8 +100,8 @@ def check_layout(layout):
 
 
 def _check_params(server, skill, params, label):
-    from src.runtime.api_v2 import router
-    from src.runtime.routing import RouteError
+    from ..runtime.api_v2 import router
+    from ..runtime.routing import RouteError
     if not isinstance(params, dict) or any(not isinstance(v, _SCALAR) for v in params.values()):
         raise ProfileError(f'"{label}": options must be simple values')
     try:
@@ -112,7 +112,7 @@ def _check_params(server, skill, params, label):
 
 def check_buttons(server, buttons):
     """Validate and normalize a button list. Returns the clean list."""
-    from src.runtime.routing import SKILLS
+    from ..runtime.routing import SKILLS
     if not isinstance(buttons, list):
         raise ProfileError('buttons must be a list')
     if len(buttons) > MAX_BUTTONS:
@@ -348,7 +348,7 @@ class ProfileStore:
 
 
 def _store(server):
-    from src.runtime.state_store import StateStore
+    from ..runtime.state_store import StateStore
     st = StateStore.for_server(server)
     if st is None:
         raise ProfileError('No state store on this server', 409)
@@ -362,8 +362,8 @@ def _snapshot_devices(server):
 
 def _resolve(server, b):
     """Live device key for a saved button, or a ProfileError naming the device."""
-    from src.runtime.api_v2 import router
-    from src.runtime.routing import RouteError
+    from ..runtime.api_v2 import router
+    from ..runtime.routing import RouteError
     keys = {d.get('key') for d in _snapshot_devices(server)}
     for ref in (b.get('device'), b.get('device_key')):
         if not ref:
@@ -379,7 +379,7 @@ def _resolve(server, b):
 
 
 def to_controls(server, buttons):
-    from src.runtime.routing import SKILLS
+    from ..runtime.routing import SKILLS
     out = []
     for b in buttons:
         c = {'label': b['label'], 'skill_id': b['skill_id'], 'params': copy.deepcopy(b['params'])}
@@ -410,7 +410,7 @@ def _set(server, rc, rid, controls, layout):
 
 def _forget_dashboard(server, relay_id):
     """The owner's latest choice wins on reconnect: stop restoring an older dashboard on this screen."""
-    from src.runtime.state_store import StateStore
+    from ..runtime.state_store import StateStore
     st = StateStore.for_server(server)
     if st is None:
         return
@@ -451,8 +451,8 @@ def live_buttons(server, rc, relay_id):
 # ---------- API ----------
 
 def state(server):
-    from src.runtime.api_v2 import remote_controls
-    from src.runtime.routing import SKILLS
+    from ..runtime.api_v2 import remote_controls
+    from ..runtime.routing import SKILLS
     store = _store(server)
     rc = remote_controls(server)
     screens = {}
@@ -502,7 +502,7 @@ def delete(server, body):
 
 def apply(server, body):
     """Send a saved profile to its screen (owner consent required)."""
-    from src.runtime.api_v2 import remote_controls
+    from ..runtime.api_v2 import remote_controls
     if not isinstance(body, dict) or body.get('consent') is not True:
         raise ProfileError('consent: true is required')
     rid = _relay_id(body.get('relay_id'))
@@ -514,14 +514,14 @@ def apply(server, body):
     result = _set(server, remote_controls(server), rid, controls, layout)
     store.mark_applied(rid, prof['id'], digest(buttons, layout))
     _forget_dashboard(server, rid)
-    from src.runtime import custom_ui
+    from ..runtime import custom_ui
     custom_ui.push_palette(server, rid)         # what the screen may add in its own editor
     return {'applied': prof['id'], 'name': prof['name'], 'buttons': len(controls), 'state': result}
 
 
 def capture(server, body):
     """Copy what the screen shows now (for example controls an AI proposal installed) into a new profile."""
-    from src.runtime.api_v2 import remote_controls
+    from ..runtime.api_v2 import remote_controls
     if not isinstance(body, dict):
         raise ProfileError('Expected {relay_id, name}')
     rid = _relay_id(body.get('relay_id'))
@@ -542,7 +542,7 @@ def capture(server, body):
 
 def clear(server, body):
     """Remove every button from a screen. Saved profiles stay."""
-    from src.runtime.api_v2 import remote_controls
+    from ..runtime.api_v2 import remote_controls
     if not isinstance(body, dict) or body.get('consent') is not True:
         raise ProfileError('consent: true is required')
     rid = _relay_id(body.get('relay_id'))
@@ -567,7 +567,7 @@ def restore_active(server, rc, relay_id):
         prof = store.get(relay_id, s['active'])
         controls = to_controls(server, check_buttons(server, prof['buttons']))
         _set(server, rc, relay_id, controls, check_layout(prof.get('layout')))
-        from src.runtime import custom_ui
+        from ..runtime import custom_ui
         custom_ui.push_palette(server, relay_id)
         return prof['id']
     except Exception:  # noqa: BLE001 - a failed restore leaves the screen empty, the owner re-sends

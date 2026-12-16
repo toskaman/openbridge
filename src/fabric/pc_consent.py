@@ -12,7 +12,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
-from src.fabric.atomic_write import write_text_atomic
+from ..fabric.atomic_write import write_text_atomic
 
 FILENAME = 'pc_full_control.json'
 VERSION = 1

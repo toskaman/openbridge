@@ -14,7 +14,7 @@ import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
-from src.fabric.atomic_write import write_text_atomic
+from ..fabric.atomic_write import write_text_atomic
 
 RID = re.compile(r'^relay-[0-9a-f]{6,32}$')
 SERIAL = re.compile(r'^[A-Za-z0-9_.:-]{1,128}$')
@@ -33,7 +33,7 @@ def default_owner_store():
     Single spelling of the owner path shared by relay_pair, preflight and
     the flagship vehicle, so a pairing made by one tool is visible to all.
     """
-    from src.fabric.credential_vault import Vault
+    from ..fabric.credential_vault import Vault
     root = Path(os.environ.get('LOCALAPPDATA', str(Path.home() / '.local/share'))) / 'OpenBridge'
     return RelayStore(root / 'relays.json', Vault())
 

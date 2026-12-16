@@ -108,7 +108,7 @@ def pake_offered(hello):
 
 def pake_key(pairing_code, relay_id, relay_nonce, pc_nonce, relay_share):
     """CPace initiator side: (32-byte relay key, our share in hex). The code never leaves this PC."""
-    from src.fabric import cpace
+    from ..fabric import cpace
     # 6 digits typed from the Companion screen, 8-12 digits chosen by this PC for a QR pairing (pairing_qr.py),
     # or a 32-hex direct pairing token (pair_direct)
     if not (isinstance(pairing_code, str) and (
@@ -619,7 +619,7 @@ def _opener():
     # never silently carry a signed message or a voice download off-scope (Sol audit).
     from urllib.request import HTTPRedirectHandler, HTTPSHandler, ProxyHandler, build_opener
 
-    from src.fabric.netguard import shared_tls_context
+    from ..fabric.netguard import shared_tls_context
 
     class _NoRedirect(HTTPRedirectHandler):
         def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -769,7 +769,7 @@ def fetch_voice(base_url, key, clip_id, expected_bytes, expected_sha256, timeout
     if aead_version:
         if sealed != aead_version:
             raise RelayError('Voice clip arrived unencrypted after aead1 was negotiated (refused)')
-        from src.fabric import aead
+        from ..fabric import aead
         try:
             raw = aead.open_voice(key, relay_id, clip_id, raw)
         except aead.AeadError as e:

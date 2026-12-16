@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
-from src.fabric.atomic_write import write_text_atomic
+from ..fabric.atomic_write import write_text_atomic
 
 
 def transport_of(serial):
@@ -301,7 +301,7 @@ class AndroidAdapter:
         """Read-only `settings get secure bluetooth_address` -> opaque mac_global, so a TV seen over ADB merges with its
         mDNS announcement (androidtvremote2 'bt'). None when hidden (most phones on Android 12+) or randomized."""
         import hashlib, hmac
-        from src.fabric.contracts import mac_is_randomized
+        from ..fabric.contracts import mac_is_randomized
         with self._lock:
             serial = next((k for k, v in self._handles.items() if v == handle), None)
             if serial is None:
@@ -405,7 +405,7 @@ class AndroidAdapter:
         carries no IP). Bounded browse (default + explicit extra interfaces);
         any failure or mismatch is None (the caller keeps the adb forward)."""
         import ipaddress as _ip
-        from src.fabric import mdns
+        from ..fabric import mdns
         if not isinstance(relay_id, str) or not re.fullmatch(r'relay-[0-9a-f]{6,32}', relay_id):
             return None
         try:

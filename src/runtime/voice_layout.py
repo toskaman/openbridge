@@ -26,7 +26,7 @@ import re
 import time
 from pathlib import Path
 
-from src.ai import voice_normalize as VN
+from ..ai import voice_normalize as VN
 
 _CREATE_RX = re.compile(
     r'\b(mets?|mas|mais|mettre|mettez|ajoute\w*|cree\w*|creer|affiche\w*|installe\w*|'
@@ -224,11 +224,11 @@ def meta_propose(server, text, transport=None, evidence_dir=None):
 
     -> dict(outcome, patch?, detail, target_key?, attempts, model_run, elapsed_s). Raises on
     transport failure (caller reports it honestly)."""
-    from src.cli import build_bundle, extract_json
-    from src.forge import v4_ui, v4_uidraft
-    from src.runtime import nl_plan, nl_router
-    from src.runtime.dashboards import BINDABLE_PATCH_SKILLS
-    from src.runtime.routing import SKILLS
+    from ..cli import build_bundle, extract_json
+    from ..forge import v4_ui, v4_uidraft
+    from ..runtime import nl_plan, nl_router
+    from ..runtime.dashboards import BINDABLE_PATCH_SKILLS
+    from ..runtime.routing import SKILLS
     model_id, endpoint = nl_router.TIERS['low']
     devices = scoped_devices(server, text)
     cats = {d.get('category') for d in devices}
@@ -299,9 +299,9 @@ def meta_propose(server, text, transport=None, evidence_dir=None):
 
 def apply(server, rid, relay, m, log=None, transport=None, evidence_dir=None):
     """Apply one matched order. -> (report_status, text). Never raises."""
-    from src.runtime import dashboards as D
-    from src.runtime.api_v2 import remote_controls
-    from src.runtime.remote_controls import RemoteControlError
+    from ..runtime import dashboards as D
+    from ..runtime.api_v2 import remote_controls
+    from ..runtime.remote_controls import RemoteControlError
     lang = m.get('lang')
     say = log or (lambda _m: None)
     if m['op'] == 'clarify':
@@ -328,7 +328,7 @@ def apply(server, rid, relay, m, log=None, transport=None, evidence_dir=None):
         for w in widgets:
             say('[meta]   widget %-14s -> %s %s on %s' % (w['label'], w['binding_primitive'],
                                                         json.dumps(w['params']), r.get('target_label')))
-        from src.runtime.api_v2 import router
+        from ..runtime.api_v2 import router
         D.install_patch(rc, rid, r['patch'], r['target_key'], D.BINDABLE_PATCH_SKILLS,
                         consent=True, resolve_target=router(server).resolve_target)
         labels = ', '.join(w['label'] for w in widgets)[:90]

@@ -152,7 +152,7 @@ def _operation_id(method, path):
 
 
 def build():
-    from src.runtime import api_v2
+    from ..runtime import api_v2
     paths = {}
     for path in sorted(set(api_v2.GET_ROUTES) | set(api_v2.POST_ROUTES)):
         item = {}

@@ -14,6 +14,8 @@ import check_partner_pack  # noqa: E402
 class PartnerPackTests(unittest.TestCase):
 
     def test_pack_is_consistent(self):
+        self.assertEqual(len(check_partner_pack.EXPECTED_FILES), 10)
+        self.assertNotIn('_REVIEW.md', check_partner_pack.EXPECTED_FILES)
         self.assertEqual(check_partner_pack.check_all(), [])
 
     def _errors_after_edit(self, name, old, new):

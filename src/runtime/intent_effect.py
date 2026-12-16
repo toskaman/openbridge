@@ -36,7 +36,7 @@ Detected boundaries (documented, not hidden):
 """
 import re
 
-from src.ai.voice_normalize import fold, tokens
+from ..ai.voice_normalize import fold, tokens
 
 REFUSAL = 'refusal'
 CLARIFICATION = 'clarification'

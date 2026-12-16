@@ -16,7 +16,7 @@ import json
 import os
 import time
 from pathlib import Path
-from src.fabric.atomic_write import write_text_atomic
+from ..fabric.atomic_write import write_text_atomic
 
 FLOW_RESUME, FLOW_PAUSE = 0x01, 0x02
 PRIORITY = {'critical': 0, 'screen': 1, 'update': 2, 'ambient': 3}

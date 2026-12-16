@@ -230,7 +230,7 @@ def _check_psk(psk):
 
 def hello_a(psk, noncea=None):
     """Initiator hello: returns (ea, na, EA, msg1). msg1 = na(16) || EA(32)."""
-    from src.fabric.cpace import encode_u, x25519
+    from ..fabric.cpace import encode_u, x25519
     _check_psk(psk)
     na = noncea if noncea is not None else secrets.token_bytes(16)
     if len(na) != 16:
@@ -242,7 +242,7 @@ def hello_a(psk, noncea=None):
 
 def answer_b(psk, agent_id, msg1, nonceb=None, eb=None):
     """Responder step: checks msg1, returns (state, msg2 = nb || EB || mac_b)."""
-    from src.fabric.cpace import encode_u, x25519
+    from ..fabric.cpace import encode_u, x25519
     _check_psk(psk)
     _check_agent(agent_id)
     if len(msg1) != 48:
@@ -264,7 +264,7 @@ def answer_b(psk, agent_id, msg1, nonceb=None, eb=None):
 
 def finish_a(psk, agent_id, state_a, msg2):
     """Initiator finish: checks msg2 (96 bytes) and mac_b, returns (session, msg3 = mac_a)."""
-    from src.fabric.cpace import x25519
+    from ..fabric.cpace import x25519
     _check_psk(psk)
     _check_agent(agent_id)
     if len(msg2) != 80:
@@ -283,7 +283,7 @@ def finish_a(psk, agent_id, state_a, msg2):
 
 def finish_b(psk, agent_id, state_b, msg3):
     """Responder finish: checks mac_a (32 bytes), returns the session."""
-    from src.fabric.cpace import x25519
+    from ..fabric.cpace import x25519
     _check_psk(psk)
     _check_agent(agent_id)
     if len(msg3) != 32:

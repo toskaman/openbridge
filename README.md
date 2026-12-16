@@ -58,9 +58,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-16 15:52` **P0 packaging, installer, CI and repository hygiene fixes:** removed internal sellable audit notes from the public tree (`docs/partners/sellable/`), switched `pyproject.toml` to clean `openbridge.*` wheels with bundled config/schema data and relaxed optional-dependency pins (`Python 3.12+`), added SHA-256 verification to `install.sh` and `$OB_HOME\app` isolation to `install.ps1`, and enabled Python `3.12`/`3.13` and `macos-15`/`windows-2025` checks in CI. Details: [CHANGELOG](CHANGELOG.md).
 - `2026-12-15 18:20` **New hardware partner: [ELMICRO Computer](https://elmicro.com/) ([LAWICEL CANUSB](https://www.canusb.com/)):** ELMICRO Computer is sending a LAWICEL CANUSB USB-to-CAN adapter set with OBD-II cable via DHL from their Open-Source support pool for future Windows (`VCP`) and Linux (`slcan` / SocketCAN) testing (pending arrival; no real-hardware results claimed beforehand). Details: [ELMICRO.md](docs/partners/ELMICRO.md).
 - `2026-12-15 17:52` **Master YouTube description & demo-video update checklists added:** [CO_MARKETING.md](docs/partners/CO_MARKETING.md) now stores the ready-to-paste YouTube description template covering all 11 official hardware partners and the GitHub / `lepcpro.fr` demo-link update checklist, while [THERMOCERAM.md](docs/partners/THERMOCERAM.md) documents the YouTube & demo film checklist upon radiator arrival.
-- `2026-12-15 17:05` **New hardware partner: [ThermoCeram](https://thermoceram.fr/):** ThermoCeram is providing a connected dry-inertia electric radiator on a long-term R&D loan for future device testing. The unit is currently shipping and pending arrival, so no test results are published beforehand. Details are in [THERMOCERAM.md](docs/partners/THERMOCERAM.md).
 
 <!-- whatsnew:end -->
 
@@ -110,7 +110,7 @@ Three ways to run it. Pick one.
 |---|---|---|
 | **Simulation** — [open in your browser](https://toskaman.github.io/openbridge/try.html) · no install, no device, no model | — | — |
 | **Demo edition** — [one command](#demo-edition-one-command), Windows zip or Docker | Windows: 3.14 included · Linux/macOS: 3.12+ · Docker: 3.14 | **No** — public models only |
-| **Full edition** — [from source](#full-edition-from-source): `git clone`, then `python -m src.server` | 3.14 · standard library only | **Yes, if installed (not bundled)** |
+| **Full edition** — [from source](#full-edition-from-source): `git clone`, then `python -m src.server` | 3.12+ · standard library only | **Yes, if installed (not bundled)** |
 
 <!-- install-facts:end -->
 
@@ -140,7 +140,7 @@ The downloads are the **demo edition**: public models only (Llama 3.2 3B if you 
 
 ### Full edition (from source)
 
-Python 3.14, no other package needed.
+Python 3.12 or newer, no other package needed.
 
 <details>
 <summary><b>Show the commands</b> — clone, offline demo, server</summary>
@@ -152,7 +152,7 @@ python -m src.cli demo      # offline demo, no devices required
 python -m src.server        # then open http://127.0.0.1:18765
 ```
 
-The full edition uses `openbridge-intent` first when it is installed; otherwise the public Llama 3.2 3B or the deterministic parser. `python -m pip install -e .` adds the `openbridge` and `openbridge-server` commands.
+The full edition uses `openbridge-intent` first when it is installed; otherwise the public Llama 3.2 3B or the deterministic parser. `python -m pip install .` (or `python -m pip install -e .` for editable development) installs the `openbridge` and `openbridge-server` commands.
 
 </details>
 

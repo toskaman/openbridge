@@ -170,10 +170,10 @@ def normalize(transcript, lang_hint=None, vocab=None):
     fixed, repairs = repair(folded)
     lang = lang_or_hint(transcript, lang_hint)
     if vocab is None:
-        from src.ai import partner_voice
+        from ..ai import partner_voice
         vocab = partner_voice.installed_vocab()
     if vocab:
-        from src.ai import partner_voice
+        from ..ai import partner_voice
         fixed, extra = partner_voice.apply(fixed, lang, vocab)
         repairs = repairs + extra
     return {'folded': folded, 'fixed': fixed, 'lang': lang,

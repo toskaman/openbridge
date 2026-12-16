@@ -17,10 +17,10 @@ import json
 import socket
 import threading
 
-from src.adapters import mqtt as M
-from src.adapters.home_assistant import HABlocked, HAError, HomeAssistant
-from src.adapters import tuya_local
-from src.adapters.tuya_local import TuyaVacuum
+from ..adapters import mqtt as M
+from ..adapters.home_assistant import HABlocked, HAError, HomeAssistant
+from ..adapters import tuya_local
+from ..adapters.tuya_local import TuyaVacuum
 
 HA_COUNT, MQTT_COUNT, TUYA_COUNT = 79, 20, 1
 FLEET_TOTAL = HA_COUNT + MQTT_COUNT + TUYA_COUNT

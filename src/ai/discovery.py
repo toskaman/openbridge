@@ -51,7 +51,7 @@ def _seq(value):
 
 def build_prompt(device, peers, docs):
     """Explainer prompt: verified rows + doc excerpts, labels only."""
-    from src.runtime.routing import SKILLS
+    from ..runtime.routing import SKILLS
     if not isinstance(device, dict):
         device = {}
     own = '- %s (%s)%s' % (device.get('label'), device.get('category'),
@@ -105,7 +105,7 @@ def _usable_skills(device):
     """candidates_for assumes a registry-shaped device; garbage categories mean no usable skills, not a crash."""
     if not isinstance(device, dict):
         return []
-    from src.runtime.composer import candidates_for
+    from ..runtime.composer import candidates_for
     try:
         return candidates_for(device)
     except (AttributeError, TypeError, ValueError):
@@ -126,7 +126,7 @@ def _capped(text, limit, what):
 def verify_report(doc, device, peers, docs, _provenance_docs=None):
     """Deterministically verify a parsed report. Raises DiscoveryError on
     shape violations; drops ungrounded entries openly into dropped[]."""
-    from src.runtime.routing import SKILLS
+    from ..runtime.routing import SKILLS
     if not isinstance(doc, dict):
         raise DiscoveryError('report must be an object')
     for key in ('summary', 'capabilities', 'combinations', 'unknowns', 'test_plan'):

@@ -6,7 +6,7 @@ proven by the shared contract version + the plan_hash recomputation check.
 """
 import sys
 
-from src.forge import v4_schemas as S
+from ..forge import v4_schemas as S
 
 CONTRACT_VERSION = 'obv4.1'
 

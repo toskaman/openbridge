@@ -19,7 +19,7 @@ skipped (no state snapshot, no edge); nothing fires on stale data.
 import threading
 import time
 
-from src.runtime.skill_library import Library, SkillError  # noqa: F401  (re-exported for callers)
+from ..runtime.skill_library import Library, SkillError  # noqa: F401  (re-exported for callers)
 
 TICK_S = 15
 DUE_S = 60
@@ -31,9 +31,9 @@ class SkillService:
         self.tick_s = tick_s
         self.due_s = due_s
         self.clock = clock
-        from src.runtime.api_v2 import executor
+        from ..runtime.api_v2 import executor
         self.ex = executor(server)
-        from src.runtime.device_learning import Learner
+        from ..runtime.device_learning import Learner
         self.learner = Learner(persist=persist)
         self.lib = Library(self.ex, learner=self.learner, persist=persist, path=path, clock=clock)
         self._stop = threading.Event()

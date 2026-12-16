@@ -24,8 +24,8 @@ from pathlib import Path
 from urllib.request import Request, build_opener, HTTPSHandler, HTTPRedirectHandler, ProxyHandler
 from urllib.error import URLError, HTTPError
 
-from src.fabric.netguard import shared_tls_context
-from src.fabric.atomic_write import write_text_atomic
+from .fabric.netguard import shared_tls_context
+from .fabric.atomic_write import write_text_atomic
 
 CLI_VERSION = 1
 NAME = 'OpenBridge'
@@ -117,7 +117,7 @@ class Core:
         self.server = None
 
     def __enter__(self):
-        from src.server import create_server
+        from .server import create_server
         self.server = create_server(0)
         return self.server
 
@@ -133,14 +133,14 @@ class Core:
 def api_get(args, server, path, query=None):
     if getattr(args, 'server_url', None):
         return http_call(args, 'GET', path, query or {})
-    from src.runtime import api_v2
+    from .runtime import api_v2
     return api_v2.get(server, path, query or {})
 
 
 def api_post(args, server, path, body):
     if getattr(args, 'server_url', None):
         return http_call(args, 'POST', path, body)
-    from src.runtime import api_v2
+    from .runtime import api_v2
     return api_v2.post(server, path, body)
 
 
@@ -180,7 +180,7 @@ def check_status(status, body):
 
 def manifest_endpoints():
     from urllib.parse import urlsplit
-    from src.ai import registry
+    from .ai import registry
     try:
         pairs = sorted(registry.load())
     except registry.RegistryInvalid:
@@ -195,7 +195,7 @@ def manifest_endpoints():
 
 
 def registry_allows(model, endpoint):
-    from src.ai import registry
+    from .ai import registry
     try:
         return (model, endpoint) in registry.load()
     except registry.RegistryInvalid:
@@ -216,7 +216,7 @@ def tags_probe(endpoint, timeout=3):
 
 def connected_ai():
     """The owner's active manually connected AI (public view, no secret), or None."""
-    from src.ai import custom_provider
+    from .ai import custom_provider
     try:
         return custom_provider.public_view(custom_provider.active())
     except Exception:
@@ -232,8 +232,8 @@ def custom_availability(avail=None):
 
 
 def local_availability():
-    from src.ai.local_meta import MODEL_ID as LLAMA_ID, LOCAL_ENDPOINT as LLAMA_EP
-    from src.ai.glimmer import GLIMMER_ID, GLIMMER_ENDPOINT
+    from .ai.local_meta import MODEL_ID as LLAMA_ID, LOCAL_ENDPOINT as LLAMA_EP
+    from .ai.glimmer import GLIMMER_ID, GLIMMER_ENDPOINT
     endpoints = manifest_endpoints()
     fast_ep = endpoints.get(LLAMA_ID, LLAMA_EP)
     qual_ep = endpoints.get(GLIMMER_ID, GLIMMER_ENDPOINT)
@@ -254,7 +254,7 @@ class OllamaClient:
         self.temperature = temperature
 
     def _generate_custom(self, prompt, opts):
-        from src.ai import custom_provider
+        from .ai import custom_provider
         entry = custom_provider.active()
         if entry is None:
             return False, {'status': 'CUSTOM_PROVIDER_MISSING', 'reason': 'connect an AI with `openbridge ai add`'}
@@ -267,8 +267,8 @@ class OllamaClient:
         return True, {'text': text, 'model': entry['model'], 'usage': usage if isinstance(usage, dict) else {}}
 
     def generate(self, tier, prompt, opts):
-        from src.ai.local_meta import MODEL_ID as LLAMA_ID
-        from src.ai.glimmer import GLIMMER_ID
+        from .ai.local_meta import MODEL_ID as LLAMA_ID
+        from .ai.glimmer import GLIMMER_ID
         avail = local_availability()
         if tier == 'CUSTOM':
             return self._generate_custom(prompt, opts)
@@ -389,8 +389,8 @@ def require_consent(args, expected_hash, label):
 # ---------------- version / doctor / init ----------------
 
 def cmd_version(args):
-    from src import __version__
-    from src.runtime import edition
+    from . import __version__
+    from .runtime import edition
     return {'name': NAME, 'version': __version__, 'edition': edition.current(), 'cli_version': CLI_VERSION,
             'python': platform.python_version(),
             'platform': '%s %s' % (platform.system(), platform.machine()), 'core': 'ok'}
@@ -398,7 +398,7 @@ def cmd_version(args):
 
 def cmd_edition(args):
     """Which edition runs (demo = public downloads, public models only; full = from source)."""
-    from src.runtime import edition
+    from .runtime import edition
     return edition.describe()
 
 
@@ -413,7 +413,7 @@ def cmd_init(args):
 
 
 def cmd_doctor(args):
-    from src.runtime.readiness import REQUIRED, collect
+    from .runtime.readiness import REQUIRED, collect
     avail = local_availability()
     probes = {}
     try:
@@ -452,9 +452,9 @@ def cmd_doctor(args):
 
 def official_model_status():
     """OpenBridge's own command model: installed, and the pinned version (digest)?"""
-    from src.ai import own_model
-    from src.runtime import edition
-    from src.runtime.nl_router import OllamaIntentTransport
+    from .ai import own_model
+    from .runtime import edition
+    from .runtime.nl_router import OllamaIntentTransport
     if not edition.own_model_allowed():
         return {'model': own_model.MODEL_ID, 'version': own_model.VERSION, 'edition': 'demo', 'installed': False,
                 'role': 'not part of the demo edition: the public Llama 3.2 3B (or no model) is used instead',
@@ -470,13 +470,13 @@ def official_model_status():
 
 
 def cmd_models_list(args):
-    from src.ai import registry
+    from .ai import registry
     avail = local_availability()
     try:
         manifest = [{'model_id': m, 'endpoint': e} for m, e in sorted(registry.load())]
     except registry.RegistryInvalid:
         manifest = []
-    from src.runtime import edition
+    from .runtime import edition
     return {'edition': edition.describe(), 'official_command_model': official_model_status(),
             'pinned': sorted(registry.BUILT_IN_MODELS), 'manifest': manifest,
             'paid_models_built_in': False, 'connected_ai': connected_ai(),
@@ -486,7 +486,7 @@ def cmd_models_list(args):
 
 
 def cmd_models_status(args):
-    from src.ai.router import TIERS
+    from .ai.router import TIERS
     avail = local_availability()
     return {'tiers': list(TIERS), 'official_command_model': official_model_status(),
             'availability': {'local_fast': avail['local_fast'],
@@ -511,7 +511,7 @@ def _tiny_chat(endpoint, model, prompt, timeout):
 
 
 def cmd_models_test(args):
-    from src.ai.local_meta import MODEL_ID as LLAMA_ID
+    from .ai.local_meta import MODEL_ID as LLAMA_ID
     provider = getattr(args, 'provider', 'local') or 'local'
     if provider in ('custom', 'connected'):
         return cmd_ai_test(args)
@@ -537,8 +537,8 @@ def cmd_models_test(args):
 
 
 def cmd_models_benchmark(args):
-    from src.ai.local_meta import MODEL_ID as LLAMA_ID
-    from src.ai.glimmer import GLIMMER_ID
+    from .ai.local_meta import MODEL_ID as LLAMA_ID
+    from .ai.glimmer import GLIMMER_ID
     avail = local_availability()
     rows = []
     for tier, model in (('LOCAL-FAST', LLAMA_ID), ('LOCAL-QUALITY', GLIMMER_ID)):
@@ -565,7 +565,7 @@ def cmd_models_benchmark(args):
 # ---------------- ai (manually connected providers) ----------------
 
 def cmd_ai_list(args):
-    from src.ai import custom_provider as CP
+    from .ai import custom_provider as CP
     try:
         doc = CP.load()
     except CP.ProviderError as e:
@@ -576,7 +576,7 @@ def cmd_ai_list(args):
 
 def cmd_ai_add(args):
     """Connect a model/API by hand. The key comes from a prompt (OS vault) or an env var, never from argv."""
-    from src.ai import custom_provider as CP
+    from .ai import custom_provider as CP
     entry = {'name': getattr(args, 'name', None) or '', 'kind': getattr(args, 'kind', None) or 'openai',
              'base_url': getattr(args, 'base_url', None) or '', 'model': getattr(args, 'model', None) or '',
              'api_key_env': getattr(args, 'api_key_env', None),
@@ -598,7 +598,7 @@ def cmd_ai_add(args):
 
 
 def cmd_ai_remove(args):
-    from src.ai import custom_provider as CP
+    from .ai import custom_provider as CP
     name = getattr(args, 'name', '')
     if CP.get(name) is None:
         raise CliError('args', 'UNKNOWN_PROVIDER', 'No connected AI named %r.' % name)
@@ -606,7 +606,7 @@ def cmd_ai_remove(args):
 
 
 def cmd_ai_use(args):
-    from src.ai import custom_provider as CP
+    from .ai import custom_provider as CP
     name = getattr(args, 'name', None)
     try:
         CP.set_active(None if name in (None, '', 'none') else name)
@@ -616,7 +616,7 @@ def cmd_ai_use(args):
 
 
 def cmd_ai_test(args):
-    from src.ai import custom_provider as CP
+    from .ai import custom_provider as CP
     name = getattr(args, 'name', None)
     entry = CP.get(name) if name else CP.active()
     if entry is None:
@@ -636,11 +636,11 @@ def cmd_ai_test(args):
 def _ha_fabric(args):
     """(ha, registry, executor, learner, entity->key) with every receipt fed to the device learner."""
     from types import SimpleNamespace
-    from src.fabric.discovery import install_salt
-    from src.fabric.home_assistant_ingest import ingest_home_assistant
-    from src.fabric.registry import Registry
-    from src.runtime.device_learning import Learner
-    from src.runtime.primitives import Executor
+    from .fabric.discovery import install_salt
+    from .fabric.home_assistant_ingest import ingest_home_assistant
+    from .fabric.registry import Registry
+    from .runtime.device_learning import Learner
+    from .runtime.primitives import Executor
     ha = _ha_client(args)
     reg = Registry()
     rep_ = ingest_home_assistant(reg, ha, install_salt())
@@ -664,7 +664,7 @@ def _ha_fabric(args):
 
 def _quality_listener(ha, learner, keys):
     """If the owner turned quality reports on, count each receipt by device model and firmware (no names, no ids)."""
-    from src.runtime.quality_reports import Quality
+    from .runtime.quality_reports import Quality
     q = Quality()
     if not q.enabled:
         return None
@@ -683,7 +683,7 @@ def cmd_ha_soak(args):
     """Long real test: every controllable device, every allowed action, many cycles; changes are undone."""
     import random
     import time as _t
-    from src.adapters import home_assistant as HA
+    from .adapters import home_assistant as HA
     if getattr(args, 'consent', None) != 'ALLOW':
         raise CliError('permission', 'CONSENT_REQUIRED', 'The soak test changes devices (and undoes them). Re-run with --consent ALLOW.')
     ha, reg, ex, learner, keys = _ha_fabric(args)
@@ -755,7 +755,7 @@ def cmd_ha_soak(args):
 
 
 def cmd_learn_reset(args):
-    from src.runtime.device_learning import Learner
+    from .runtime.device_learning import Learner
     if getattr(args, 'consent', None) != 'ALLOW':
         raise CliError('permission', 'CONSENT_REQUIRED', 'This forgets everything OpenBridge learned. Re-run with --consent ALLOW.')
     l = Learner()
@@ -766,7 +766,7 @@ def cmd_learn_reset(args):
 
 
 def cmd_learn_report(args):
-    from src.runtime.device_learning import Learner
+    from .runtime.device_learning import Learner
     rep_ = Learner().report()
     if getattr(args, 'summary', False):
         rep_['devices'] = [{'device': d['device'], 'category': d['category'], 'reliability': d['reliability'],
@@ -775,7 +775,7 @@ def cmd_learn_report(args):
 
 
 def cmd_create_suggest(args):
-    from src.runtime.device_learning import suggest_recipes
+    from .runtime.device_learning import suggest_recipes
     ha, reg, ex, learner, keys = _ha_fabric(args)
     ideas = suggest_recipes(reg, learner, limit=int(getattr(args, 'limit', 12)))
     inv = {v: k for k, v in keys.items()}
@@ -804,7 +804,7 @@ def cmd_create_suggest(args):
 
 
 def _links(args, need_fabric=True):
-    from src.runtime.device_links import Links
+    from .runtime.device_links import Links
     if need_fabric:
         ha, reg, ex, learner, keys = _ha_fabric(args)
         return Links(ex, learner=learner), ha, reg, keys
@@ -812,7 +812,7 @@ def _links(args, need_fabric=True):
 
 
 def cmd_links_add(args):
-    from src.runtime.device_links import LinkError
+    from .runtime.device_links import LinkError
     links, ha, reg, keys = _links(args)
     for e in (args.when, args.then):
         if e not in keys:
@@ -836,7 +836,7 @@ def cmd_links_add(args):
 
 
 def cmd_links_approve(args):
-    from src.runtime.device_links import LinkError
+    from .runtime.device_links import LinkError
     if getattr(args, 'consent', None) != 'ALLOW':
         raise CliError('permission', 'CONSENT_REQUIRED', 'Approving a link lets it act on its own. Re-run with --consent ALLOW.')
     links = _links(args, need_fabric=False)[0]
@@ -852,7 +852,7 @@ def cmd_links_list(args):
 
 
 def cmd_links_remove(args):
-    from src.runtime.device_links import LinkError
+    from .runtime.device_links import LinkError
     links = _links(args, need_fabric=False)[0]
     try:
         links.remove(args.id)
@@ -881,7 +881,7 @@ def cmd_links_watch(args):
 # ---------------- skill library and skill packs (no AI model needed to run) ----------------
 
 def _skill_library(args, need_fabric=False):
-    from src.runtime.skill_library import Library
+    from .runtime.skill_library import Library
     if need_fabric:
         ha, reg, ex, learner, keys = _ha_fabric(args)
         return Library(ex, learner=learner), reg, keys
@@ -889,8 +889,8 @@ def _skill_library(args, need_fabric=False):
 
 
 def _skill_call(fn, *a):
-    from src.runtime.skill_library import SkillError
-    from src.runtime.skill_packs import PackError
+    from .runtime.skill_library import SkillError
+    from .runtime.skill_packs import PackError
     try:
         return fn(*a)
     except (SkillError, PackError) as e:
@@ -943,17 +943,17 @@ def cmd_skills_import(args):
 
 
 def cmd_skills_packs(args):
-    from src.runtime import skill_packs as P
+    from .runtime import skill_packs as P
     return {'packs': [P.summary(p, args.lang) for p in P.available()]}
 
 
 def cmd_skills_pack_show(args):
-    from src.runtime import skill_packs as P
+    from .runtime import skill_packs as P
     return {'pack': P.summary(_skill_call(P.get, args.id), args.lang)}
 
 
 def cmd_skills_pack_check(args):
-    from src.runtime import skill_packs as P
+    from .runtime import skill_packs as P
     try:
         return {'pack': P.check_file(args.file)}
     except (OSError, ValueError) as e:
@@ -962,7 +962,7 @@ def cmd_skills_pack_check(args):
 
 def cmd_skills_install_pack(args):
     """Install a pack on this home's devices: roles -> Home Assistant entities. The skills arrive unapproved."""
-    from src.runtime import skill_packs as P
+    from .runtime import skill_packs as P
     pack = _skill_call(P.get, args.id)
     lib, reg, keys = _skill_library(args, need_fabric=True)
     devices = {k: {'category': d.get('category'), 'label': d.get('label')} for k, d in reg.devices.items()}
@@ -987,14 +987,14 @@ def cmd_skills_install_pack(args):
 # ---------------- quality reports (off unless the owner turns them on; never sent) ----------------
 
 def cmd_quality_status(args):
-    from src.runtime.quality_reports import Quality
+    from .runtime.quality_reports import Quality
     q = Quality()
     return {'enabled': q.enabled, 'consent': q.consent, 'months': sorted(q.months),
             'kept': 'counts per manufacturer, model, firmware, category and action, on this PC only'}
 
 
 def cmd_quality_enable(args):
-    from src.runtime.quality_reports import Quality
+    from .runtime.quality_reports import Quality
     if getattr(args, 'consent', None) != 'ALLOW':
         raise CliError('permission', 'CONSENT_REQUIRED',
                        'Quality reports count, per device model and firmware, how often actions succeed. Nothing is sent; '
@@ -1003,19 +1003,19 @@ def cmd_quality_enable(args):
 
 
 def cmd_quality_disable(args):
-    from src.runtime.quality_reports import Quality
+    from .runtime.quality_reports import Quality
     return {'consent': Quality().disable(forget=args.forget), 'forgotten': bool(args.forget)}
 
 
 def _quality_out(report, args):
-    from src.runtime import quality_reports as QR
+    from .runtime import quality_reports as QR
     if getattr(args, 'markdown', None):
         Path(args.markdown).write_text(QR.markdown(report), encoding='utf-8')
     return {'report': report, 'markdown': getattr(args, 'markdown', None)}
 
 
 def cmd_quality_report(args):
-    from src.runtime.quality_reports import Quality, QualityError
+    from .runtime.quality_reports import Quality, QualityError
     try:
         return _quality_out(Quality().report(args.month), args)
     except QualityError as e:
@@ -1024,7 +1024,7 @@ def cmd_quality_report(args):
 
 def cmd_quality_export(args):
     import json as _json
-    from src.runtime.quality_reports import Quality, QualityError
+    from .runtime.quality_reports import Quality, QualityError
     try:
         doc = Quality().export(args.month)
     except QualityError as e:
@@ -1036,7 +1036,7 @@ def cmd_quality_export(args):
 def cmd_quality_merge(args):
     """For a device maker: merge the exports owners chose to send into one report with firmware regressions."""
     import json as _json
-    from src.runtime import quality_reports as QR
+    from .runtime import quality_reports as QR
     try:
         docs = [_json.loads(Path(f).read_text(encoding='utf-8')) for f in args.files]
         return _quality_out(QR.build_report(docs), args)
@@ -1048,7 +1048,7 @@ def cmd_quality_merge(args):
 
 def cmd_partner_new(args):
     """Scaffold a device integration: adapter, emulator, graph entry, passing tests, checklist."""
-    from src import partner_kit, partner_kit_api
+    from . import partner_kit, partner_kit_api
     spec = None
     if getattr(args, 'from_openapi', None):
         try:
@@ -1070,7 +1070,7 @@ def cmd_partner_new(args):
 # ---------------- home assistant bridge ----------------
 
 def _ha_client(args):
-    from src.adapters import home_assistant as HA
+    from .adapters import home_assistant as HA
     try:
         return HA.HomeAssistant.from_config()
     except HA.HABlocked as e:
@@ -1079,14 +1079,14 @@ def _ha_client(args):
 
 def cmd_ha_connect(args):
     """Link a Home Assistant instance. The token comes from a prompt (OS vault) or an env var, never from argv."""
-    from src.adapters import home_assistant as HA
+    from .adapters import home_assistant as HA
     try:
         cfg = HA.save_config(getattr(args, 'url', ''), getattr(args, 'token_env', None))
     except HA.HABlocked as e:
         raise CliError('args', 'HA_URL_INVALID', str(e))
     if getattr(args, 'store_token', False):
         import getpass
-        from src.fabric.credential_vault import Vault, VaultUnavailable
+        from .fabric.credential_vault import Vault, VaultUnavailable
         try:
             Vault().put(HA.SECRET_NAME, getpass.getpass('Home Assistant long-lived access token (kept in the OS vault): ').strip())
         except VaultUnavailable as e:
@@ -1101,7 +1101,7 @@ def cmd_ha_connect(args):
 
 
 def cmd_ha_status(args):
-    from src.adapters import home_assistant as HA
+    from .adapters import home_assistant as HA
     cfg = HA.load_config()
     if not cfg:
         return {'connected': False, 'next': 'openbridge ha connect --url http://homeassistant.local:8123 --store-token'}
@@ -1269,7 +1269,7 @@ def _ha_say_context_path(args=None):
     if env_path:
         return Path(env_path)
     try:
-        from src.adapters import home_assistant as HA
+        from .adapters import home_assistant as HA
         base = Path(HA.config_path()).parent
     except Exception:
         base = private_root()
@@ -1501,7 +1501,7 @@ def _infer_simple_followup_skill(text, folded_words, active_domain=None):
 
 
 def _ollama_intent(model, prompt, endpoint, timeout=120):
-    from src.runtime import nl_router as NR
+    from .runtime import nl_router as NR
     body = {'model': model, 'stream': False, 'format': NR.INTENT_SCHEMA, 'keep_alive': '15m',
             'options': {'temperature': 0, 'num_ctx': 4096},
             'messages': [{'role': 'system', 'content': 'Reply in English only as compact JSON matching the schema.'},
@@ -1514,11 +1514,11 @@ def _ollama_intent(model, prompt, endpoint, timeout=120):
 def cmd_ha_say(args):
     """Say it in plain English or French: OpenBridge's own model understands, the gate checks, Home Assistant acts."""
     import time as _t
-    from src.runtime import intent as I
-    from src.runtime import nl_router as NR
-    from src.runtime import skills as S
+    from .runtime import intent as I
+    from .runtime import nl_router as NR
+    from .runtime import skills as S
     try:
-        from src.runtime import nl_followup as NF
+        from .runtime import nl_followup as NF
     except Exception:
         NF = None
 
@@ -1624,7 +1624,7 @@ def cmd_ha_say(args):
             return out
     sid = doc['skill_id']
     if sid == 'learn.report':
-        from src.runtime.device_learning import Learner
+        from .runtime.device_learning import Learner
         rep_ = Learner().report()
         out.update(done=True, result={'devices': len(rep_['devices']), 'proven_actions': rep_['proven_actions']})
         return out
@@ -1633,7 +1633,7 @@ def cmd_ha_say(args):
         return out
     ha, reg, ex, learner, keys = _ha_fabric(args)
     if sid == 'create.suggest':
-        from src.runtime.device_learning import suggest_recipes
+        from .runtime.device_learning import suggest_recipes
         inv = {v: k for k, v in keys.items()}
         ideas = suggest_recipes(reg, learner, limit=5)
         out.update(done=True, result=[{'title': i['title'], 'when': inv.get(i['when']['device']), 'then': inv.get(i['then']['device'])}
@@ -1661,7 +1661,7 @@ def cmd_ha_say(args):
             out['intent'].update(status='needs_clarification', clarifying_question=q)
             out.update(done=False, status='needs_clarification', clarifying_question=q, candidates=cands)
             return out
-        from src.runtime.device_links import Links, LinkError
+        from .runtime.device_links import Links, LinkError
         params = {'action': action}
         if p.get('value') is not None:
             params['value'] = p['value']
@@ -1677,7 +1677,7 @@ def cmd_ha_say(args):
                                       'approved': False, 'next': 'openbridge links approve %s --consent ALLOW' % link['id']})
         return out
 
-    from src.adapters import home_assistant as HA
+    from .adapters import home_assistant as HA
     action = S.get(sid)['params'].get('action')
     compat_states = [s for s in all_states
                      if s['entity_id'].split('.', 1)[0] in SAY_DOMAINS[sid]
@@ -1773,7 +1773,7 @@ def cmd_ha_say(args):
 
 
 def cmd_ha_devices(args):
-    from src.adapters import home_assistant as HA
+    from .adapters import home_assistant as HA
     ha = _ha_client(args)
     try:
         states = ha.states()
@@ -1792,10 +1792,10 @@ def cmd_ha_devices(args):
 def cmd_ha_do(args):
     """One action through the same gate as the app: typed primitive, consent, read-back, receipt."""
     from types import SimpleNamespace
-    from src.fabric.discovery import install_salt
-    from src.fabric.home_assistant_ingest import ingest_home_assistant
-    from src.fabric.registry import Registry
-    from src.runtime.primitives import Executor
+    from .fabric.discovery import install_salt
+    from .fabric.home_assistant_ingest import ingest_home_assistant
+    from .fabric.registry import Registry
+    from .runtime.primitives import Executor
     ha = _ha_client(args)
     reg = Registry()
     report = ingest_home_assistant(reg, ha, install_salt())
@@ -1819,8 +1819,8 @@ def cmd_ha_do(args):
 
 
 def cmd_ha_disconnect(args):
-    from src.adapters import home_assistant as HA
-    from src.fabric.credential_vault import Vault
+    from .adapters import home_assistant as HA
+    from .fabric.credential_vault import Vault
     try:
         HA.config_path().unlink()
     except FileNotFoundError:
@@ -1833,7 +1833,7 @@ def cmd_ha_disconnect(args):
 
 def _mqtt_client(args):
     import os
-    from src.adapters import mqtt as M
+    from .adapters import mqtt as M
     pwd = None
     if getattr(args, 'password_env', None):
         pwd = os.environ.get(args.password_env)
@@ -1852,7 +1852,7 @@ def _mqtt_client(args):
 
 
 def cmd_mqtt_discover(args):
-    from src.adapters import mqtt as M
+    from .adapters import mqtt as M
     client = _mqtt_client(args)
     try:
         found = M.discover(client, seconds=float(getattr(args, 'seconds', 5.0) or 5.0))
@@ -1864,7 +1864,7 @@ def cmd_mqtt_discover(args):
 
 
 def cmd_mqtt_read(args):
-    from src.adapters import mqtt as M
+    from .adapters import mqtt as M
     desc = {'family': args.family}
     if args.family == 'tasmota':
         desc['topic'] = args.id
@@ -1898,7 +1898,7 @@ def cmd_mqtt_read(args):
 
 
 def cmd_mqtt_do(args):
-    from src.adapters import mqtt as M
+    from .adapters import mqtt as M
     if getattr(args, 'consent', None) != 'ALLOW':
         raise CliError('permission', 'CONSENT_REQUIRED', 'Re-run with --consent ALLOW to approve this one action.')
     if args.family == 'shelly_gen3_sensor':
@@ -1969,7 +1969,7 @@ def default_providers(args):
 
 def ensure_discovery(server, providers):
     """Same discovery the GUI server runs: fills snapshot + registry in-process."""
-    from src.fabric import discovery as D
+    from .fabric import discovery as D
     snap, reg = D.run(server.fabric_adapters(tuple(providers)), server.fabric_salt,
                       providers=tuple(providers))
     server.fabric_snapshot = snap
@@ -2032,7 +2032,7 @@ def cmd_devices_status(args):
 # ---------------- ask ----------------
 
 def cmd_ask(args):
-    from src.runtime import command as cmdmod
+    from .runtime import command as cmdmod
     text = getattr(args, 'text', '')
     if not text.strip():
         raise CliError('args', 'EMPTY_REQUEST', 'ask needs a natural-language request.')
@@ -2098,7 +2098,7 @@ def capabilities_dir():
 
 
 def cmd_capabilities_list(args):
-    from src.runtime.primitives import PRIMITIVES
+    from .runtime.primitives import PRIMITIVES
     stored = []
     for child in sorted(capabilities_dir().glob('*.json')):
         try:
@@ -2113,9 +2113,9 @@ def cmd_capabilities_list(args):
 
 
 def cmd_capabilities_generate(args):
-    from src.ai.router import route, RoutingError
-    from src.forge import v4_synthesize as synth
-    from src.runtime.primitives import PRIMITIVES
+    from .ai.router import route, RoutingError
+    from .forge import v4_synthesize as synth
+    from .runtime.primitives import PRIMITIVES
     intent_text = getattr(args, 'intent', '') or ''
     target = getattr(args, 'target', '') or ''
     if not intent_text.strip() or not target.strip():
@@ -2136,7 +2136,7 @@ def cmd_capabilities_generate(args):
     if decision['needs_cloud_consent']:
         raise CliError('permission', 'CONSENT_REQUIRED',
                        'Your connected AI is outside this PC: re-run with --consent ALLOW-REMOTE.')
-    from src.forge.v4_synthesize import validate_candidate, SynthError
+    from .forge.v4_synthesize import validate_candidate, SynthError
     bundle = build_bundle(snapshot_load().get('devices', []), sorted(PRIMITIVES))
     prompt = synth.build_prompt(bundle, intent_text, sorted(PRIMITIVES), target)
     retries = max(0, int(getattr(args, 'retries', 0) or 0))
@@ -2209,7 +2209,7 @@ def _load_capability_doc(path):
 
 
 def _validate_publish_candidate(candidate):
-    from src.runtime.primitives import PRIMITIVES
+    from .runtime.primitives import PRIMITIVES
 
     def refuse(message):
         raise CliError('verify', 'INVALID_CANDIDATE', message)
@@ -2294,7 +2294,7 @@ def build_bundle(snapshot_devices, primitive_ids, salt='cli'):
     Raw fact values never enter the bundle, so they never reach the model.
     """
     import secrets
-    from src.forge import v4_schemas as schemas
+    from .forge import v4_schemas as schemas
     level_scope = {'read': 'read', 'observe': 'observe', 'restore': 'control',
                    'control': 'control', 'write': 'control'}
     devices = []
@@ -2329,7 +2329,7 @@ def cmd_capabilities_inspect(args):
 
 
 def cmd_capabilities_publish(args):
-    from src.forge import v4_substrate as kernel
+    from .forge import v4_substrate as kernel
     path = _capability_path(getattr(args, 'capability_id', ''))
     doc = _load_capability_doc(path)
     if doc.get('state') == 'revoked':
@@ -2372,7 +2372,7 @@ def cmd_capabilities_revoke(args):
 # ---------------- dashboards (model-generated panels) ----------------
 
 def _ui_bindable():
-    from src.runtime.dashboards import BINDABLE_PATCH_SKILLS
+    from .runtime.dashboards import BINDABLE_PATCH_SKILLS
     return BINDABLE_PATCH_SKILLS
 
 
@@ -2381,8 +2381,8 @@ def cmd_dashboards_propose(args):
 
     Read-only: discovery + inference + strict validation. Nothing is
     installed; install takes the saved patch file with explicit consent."""
-    from src.forge import v4_uidraft, v4_ui
-    from src.runtime import nl_plan, nl_router
+    from .forge import v4_uidraft, v4_ui
+    from .runtime import nl_plan, nl_router
     text = getattr(args, 'text', '') or ''
     if not text.strip():
         raise CliError('args', 'MISSING_INPUT', 'propose needs intent text.')
@@ -2399,7 +2399,7 @@ def cmd_dashboards_propose(args):
     prompt_devices = [{'label': row.get('label', '?'), 'category': bdev['category'],
                        'opaque_id': bdev['opaque_id']}
                       for row, bdev in zip(devices, bundle['devices'])]
-    from src.runtime.routing import SKILLS
+    from .runtime.routing import SKILLS
     hints = {sid: nl_plan.param_hint(SKILLS[sid].get('input'))
              for sid in bindable if sid in SKILLS}
     prompt = v4_uidraft.build_ui_prompt(text, prompt_devices, bindable, hints=hints)
@@ -2472,10 +2472,10 @@ def cmd_dashboards_install(args):
     offered at propose time (anti-hallucination), then installs through
     the trusted set_controls path with the owner-supplied target label
     resolved to the live device key at dispatch time."""
-    from src.forge import v4_ui
-    from src.runtime import api_v2
-    from src.runtime import dashboards as D
-    from src.runtime.remote_controls import RemoteControlError
+    from .forge import v4_ui
+    from .runtime import api_v2
+    from .runtime import dashboards as D
+    from .runtime.remote_controls import RemoteControlError
     doc = _load_ui_patch_file(getattr(args, 'patch', None))
     bindable = _ui_bindable()
     try:
@@ -2510,8 +2510,8 @@ def cmd_dashboards_install(args):
 
 def cmd_dashboards_revoke(args):
     """Revoke every control on a relay (consent-bound); later presses are denied."""
-    from src.runtime import api_v2
-    from src.runtime.remote_controls import RemoteControlError
+    from .runtime import api_v2
+    from .runtime.remote_controls import RemoteControlError
     rid = getattr(args, 'relay', '') or ''
     if not rid:
         raise CliError('args', 'MISSING_INPUT', 'revoke needs --relay RID.')
@@ -2536,9 +2536,9 @@ def cmd_dashboards_export(args):
 
     Read-only: verifies the source, seals it with a sha256 digest, and writes
     (or prints) the bundle JSON. Targets travel as opaque hints only."""
-    from src.runtime import dashboards as D
-    from src.runtime import dashboard_port as P
-    from src.runtime.state_store import StateStore
+    from .runtime import dashboards as D
+    from .runtime import dashboard_port as P
+    from .runtime.state_store import StateStore
     name = getattr(args, 'name', '') or ''
     rid = getattr(args, 'relay', '') or ''
     if not name:
@@ -2549,7 +2549,7 @@ def cmd_dashboards_export(args):
     with Core() as server:
         ensure_discovery(server, default_providers(args))
         if rid:
-            from src.runtime import api_v2
+            from .runtime import api_v2
             controls = api_v2.remote_controls(server)
             try:
                 bundle = P.export_bundle(name=name, controls=D.defs(controls, rid))
@@ -2585,9 +2585,9 @@ def cmd_dashboards_import(args):
     Verifies the seal, resolves every target hint through the owner-supplied
     --target/--target-map, then installs through set_controls. --dry-run
     verifies + resolves and installs nothing."""
-    from src.runtime import api_v2
-    from src.runtime import dashboard_port as P
-    from src.runtime.remote_controls import RemoteControlError
+    from .runtime import api_v2
+    from .runtime import dashboard_port as P
+    from .runtime.remote_controls import RemoteControlError
     spec = getattr(args, 'bundle', None)
     if not spec:
         raise CliError('args', 'MISSING_INPUT', 'import needs --bundle panel-bundle.json.')
@@ -2624,8 +2624,8 @@ def cmd_dashboards_import(args):
         router = api_v2.router(server)
         store = None
         if save_as:
-            from src.runtime import dashboards as D
-            from src.runtime.state_store import StateStore
+            from .runtime import dashboards as D
+            from .runtime.state_store import StateStore
             store = D.DashStore(StateStore.for_server(server))
         try:
             receipt = P.import_bundle(controls, rid, bundle, target=target,
@@ -2643,8 +2643,8 @@ def cmd_dashboards_import(args):
 # ---------------- workflows ----------------
 
 def workflow_store():
-    from src.runtime.state_store import StateStore
-    from src.runtime.workflows import StateStoreJournal
+    from .runtime.state_store import StateStore
+    from .runtime.workflows import StateStoreJournal
     path = private_root() / 'cli_workflows.json'
     path.parent.mkdir(parents=True, exist_ok=True)
     return StateStoreJournal(StateStore(path))
@@ -2662,7 +2662,7 @@ def cmd_workflows_list(args):
 
 
 def cmd_workflows_plan(args):
-    from src.runtime.workflows import validate_workflow, WorkflowError
+    from .runtime.workflows import validate_workflow, WorkflowError
     text = getattr(args, 'text', '') or ''
     spec_file = getattr(args, 'file', None)
     model_run = None
@@ -2688,7 +2688,7 @@ def cmd_workflows_plan(args):
 
 
 def _plan_from_text(args, text):
-    from src.runtime import nl_plan, nl_router
+    from .runtime import nl_plan, nl_router
     model_id = getattr(args, 'model', None) or nl_router.TIERS['low'][0]
     endpoint = next((ep for mid, ep in nl_router.TIERS.values() if mid == model_id), None)
     if endpoint is None or endpoint.startswith('https://'):
@@ -2708,8 +2708,8 @@ def _plan_from_text(args, text):
 
 
 def cmd_workflows_run(args):
-    from src.runtime.workflows import run, WorkflowError
-    from src.runtime import api_v2
+    from .runtime.workflows import run, WorkflowError
+    from .runtime import api_v2
     if getattr(args, 'dry_run', False):
         try:
             planned = cmd_workflows_plan(args)
@@ -2757,7 +2757,7 @@ def _resolve_workflow_targets(spec, snap):
     consent hash stays valid across processes); dispatch resolves to the live
     key via Router.resolve_target. Stale keys are rejected, never guessed."""
     import copy
-    from src.runtime import nl_plan
+    from .runtime import nl_plan
     devices = snap.get('devices', []) if isinstance(snap, dict) else []
     by_key = {d.get('key') for d in devices}
     spec = copy.deepcopy(spec)
@@ -2790,7 +2790,7 @@ def _workflow_step_preview(wid, sid, step):
 
 
 def cmd_workflows_compose(args):
-    from src.runtime import api_v2, composer as comp, nl_plan, nl_router
+    from .runtime import api_v2, composer as comp, nl_plan, nl_router
     text = getattr(args, 'text', '') or ''
     if not text.strip():
         raise CliError('args', 'MISSING_INPUT', 'compose needs request text.')
@@ -2821,7 +2821,7 @@ def cmd_workflows_compose(args):
 
 
 def cmd_workflows_summary(args):
-    from src.runtime import composer as comp
+    from .runtime import composer as comp
     wid = getattr(args, 'workflow_id', '') or ''
     record = workflow_store().get(wid)
     if record is None:
@@ -2830,8 +2830,8 @@ def cmd_workflows_summary(args):
 
 
 def cmd_workflows_approve(args):
-    from src.runtime.workflows import approve, WorkflowError
-    from src.runtime import api_v2
+    from .runtime.workflows import approve, WorkflowError
+    from .runtime import api_v2
     wid = getattr(args, 'workflow_id', '') or ''
     sid = getattr(args, 'step_id', '') or ''
     allow = not bool(getattr(args, 'deny', False))
@@ -2875,7 +2875,7 @@ def _read_json_file(spec_file, what):
 
 def cmd_routes_list(args):
     from urllib.parse import urlencode
-    from src.runtime import api_v2
+    from .runtime import api_v2
     target = getattr(args, 'target', '') or ''
     if not target.strip():
         raise CliError('args', 'MISSING_INPUT', 'routes list needs --target.')
@@ -2885,8 +2885,8 @@ def cmd_routes_list(args):
 
 
 def cmd_routes_dispatch(args):
-    from src.fabric import route_intel as RI
-    from src.runtime import api_v2
+    from .fabric import route_intel as RI
+    from .runtime import api_v2
     target = getattr(args, 'target', '') or ''
     if not target.strip():
         raise CliError('args', 'MISSING_INPUT', 'routes dispatch needs --target.')
@@ -2914,7 +2914,7 @@ def cmd_routes_dispatch(args):
 
 
 def cmd_routes_simulate_loss(args):
-    from src.runtime import api_v2
+    from .runtime import api_v2
     target = getattr(args, 'target', '') or ''
     lost = getattr(args, 'lost_relay', '') or ''
     if not target.strip() or not lost.strip():
@@ -2927,7 +2927,7 @@ def cmd_routes_simulate_loss(args):
 
 
 def cmd_diagnose(args):
-    from src.runtime import api_v2
+    from .runtime import api_v2
     question = getattr(args, 'question', '') or ''
     bundle_file = getattr(args, 'bundle', None)
     if not question.strip():
@@ -2943,7 +2943,7 @@ def cmd_diagnose(args):
 
 
 def cmd_transplant_run(args):
-    from src.runtime import api_v2
+    from .runtime import api_v2
     request_file = getattr(args, 'request', None)
     if not request_file:
         raise CliError('args', 'MISSING_INPUT', 'transplant run needs --request plan.json.')
@@ -2957,7 +2957,7 @@ def cmd_transplant_run(args):
 
 
 def cmd_migrate_propose(args):
-    from src.runtime import api_v2
+    from .runtime import api_v2
     body = {'text': getattr(args, 'text', None), 'source': getattr(args, 'source', None),
             'target': getattr(args, 'target', None), 'match': getattr(args, 'match', None)}
     if not body['text'] and not (body['source'] and body['target']):
@@ -2969,7 +2969,7 @@ def cmd_migrate_propose(args):
 
 
 def cmd_migrate_apply(args):
-    from src.runtime import api_v2
+    from .runtime import api_v2
     proposal_file = getattr(args, 'proposal', None)
     if not proposal_file:
         raise CliError('args', 'MISSING_INPUT', 'migrate apply needs --proposal proposal.json.')
@@ -2984,7 +2984,7 @@ def cmd_migrate_apply(args):
 
 
 def cmd_migrate_rollback(args):
-    from src.runtime import api_v2
+    from .runtime import api_v2
     receipt_file = getattr(args, 'receipt', None)
     if not receipt_file:
         raise CliError('args', 'MISSING_INPUT', 'migrate rollback needs --receipt receipt.json.')
@@ -3007,7 +3007,7 @@ def cmd_approvals_list(args):
 
 
 def cmd_approvals_approve(args):
-    from src.runtime import command as cmdmod
+    from .runtime import command as cmdmod
     rid = getattr(args, 'request_id', '') or ''
     consent = getattr(args, 'consent', None)
     if getattr(args, 'yes', False):
@@ -3063,7 +3063,7 @@ def cmd_approvals_deny(args):
 # ---------------- sessions ----------------
 
 def session_journal():
-    from src.fabric.session import SessionJournal
+    from .fabric.session import SessionJournal
     path = private_root() / 'cli_sessions.json'
     path.parent.mkdir(parents=True, exist_ok=True)
     if not path.exists():
@@ -3072,7 +3072,7 @@ def session_journal():
 
 
 def _journal_open_changes(journal):
-    from src.fabric.session import SessionError
+    from .fabric.session import SessionError
     try:
         return journal.open_changes()
     except SessionError:
@@ -3080,7 +3080,7 @@ def _journal_open_changes(journal):
 
 
 def _journal_close(journal, sid, state, detail=''):
-    from src.fabric.session import SessionError
+    from .fabric.session import SessionError
     try:
         journal.close(sid, state, detail)
     except SessionError:
@@ -3100,7 +3100,7 @@ def cmd_sessions_inspect(args):
 
 
 def cmd_sessions_undo(args):
-    from src.fabric.session import restore
+    from .fabric.session import restore
     sid = getattr(args, 'session_id', '') or ''
     journal = session_journal()
     target = None
@@ -3268,7 +3268,7 @@ def cmd_test_jury(args):
 # ---------------- judge demo / serve / agent ----------------
 
 def cmd_judge_demo(args):
-    from src.runtime.readiness import REQUIRED, collect, plain_line
+    from .runtime.readiness import REQUIRED, collect, plain_line
     args.session_id = getattr(args, 'session_id', None) or 'judge-demo'
     steps = []
     report = cmd_doctor(args)
@@ -3303,7 +3303,7 @@ def cmd_judge_demo(args):
     verified = cmd_evidence_verify(args)
     steps.append({'step': 'evidence_verify', 'verified': verified['verified'],
                   'say': 'Evidence file verified: nothing was modified.'})
-    from src.runtime import edition
+    from .runtime import edition
     info = edition.describe()
     steps.append({'step': 'edition', 'edition': info['edition'],
                   'say': 'OpenBridge %s edition: %s.' % (info['edition'], info['models'])})
@@ -3321,12 +3321,12 @@ def _serve_model_broker(args):
     """Pinned local Meta model for `openbridge serve --local-meta`; None keeps it off."""
     if not getattr(args, 'local_meta', False):
         return None
-    from src.server import local_model_broker
+    from .server import local_model_broker
     return local_model_broker()
 
 
 def cmd_serve(args):
-    import src.server as server_mod
+    from . import server as server_mod
     port = int(getattr(args, 'port', None) or 18765)
     stop = threading.Event()
 
@@ -3347,10 +3347,10 @@ def cmd_serve(args):
     server_ctx = (factory(port, broker=broker) if factory is server_mod.owner_server
                   else factory(port, model_broker=broker))
     with server_ctx as server, _crowpanel_lifecycle(server):
-        from src.runtime import command_drain
+        from .runtime import command_drain
         command_drain.start(server)   # Companion typed/spoken orders -> parse -> report back
         if factory is server_mod.owner_server:
-            from src.runtime import companion_update
+            from .runtime import companion_update
             companion_update.start_auto_update(server)   # an outdated attached Companion is always updated
         sys.stderr.write('%s (headless=%s)\n' % (server_mod.banner(server), bool(getattr(args, 'headless', False))))
         thread = threading.Thread(target=server.serve_forever, kwargs={'poll_interval': 0.2},
@@ -3365,7 +3365,7 @@ def cmd_serve(args):
 
 def qr_text(text):
     """QR code drawn with Unicode half blocks, for a terminal (dark modules as spaces on a light quiet zone)."""
-    from src.runtime import qr
+    from .runtime import qr
     m = qr.matrix(text)
     n = len(m)
     cell = lambda r, c: 0 <= r < n and 0 <= c < n and m[r][c]
@@ -3378,8 +3378,8 @@ def qr_text(text):
 
 def cmd_install_page(args):
     """Open the LAN install page on its own (no full server): one address the new device opens in its browser."""
-    from src.fabric.install_portal import DEFAULT_PORT, InstallPortal, MAX_MINUTES
-    from src.fabric.mdns import default_scope, lan_interface_ip
+    from .fabric.install_portal import DEFAULT_PORT, InstallPortal, MAX_MINUTES
+    from .fabric.mdns import default_scope, lan_interface_ip
     minutes = int(getattr(args, 'minutes', None) or 30)
     if not 1 <= minutes <= MAX_MINUTES:
         raise CliError('args', 'BAD_MINUTES', f'--minutes must be between 1 and {MAX_MINUTES}')
@@ -3417,7 +3417,7 @@ def cmd_install_page(args):
             sys.stderr.write(line)
 
     try:
-        from src.runtime.api_v2 import agent_key
+        from .runtime.api_v2 import agent_key
         portal = InstallPortal(ip, apk, agent_dir, minutes=minutes, port=int(getattr(args, 'port', None) or DEFAULT_PORT),
                                agent_listening=not getattr(args, 'no_agent', False), on_event=on_event,
                                psk_provider=agent_key).start()
@@ -3458,7 +3458,7 @@ def cmd_install_page(args):
 
 
 def cmd_agent_start(args):
-    import src.server as server_mod
+    from . import server as server_mod
     port = int(getattr(args, 'port', None) or 9876)
     stop = threading.Event()
 
@@ -3484,7 +3484,7 @@ def cmd_agent_start(args):
 
 
 def _audio_pick_pc_device(spec):
-    from src.fabric import pc_audio as PA
+    from .fabric import pc_audio as PA
     if not spec:
         return None
     devs = PA.list_render_devices()
@@ -3495,8 +3495,8 @@ def _audio_pick_pc_device(spec):
 
 
 def cmd_audio_devices(args):
-    from src.fabric import pc_audio as PA
-    from src.fabric import relay as fabric_relay
+    from .fabric import pc_audio as PA
+    from .fabric import relay as fabric_relay
     out = {'pc_devices': PA.list_render_devices(), 'phone': None}
     try:
         rctx = PA.resolve_audio_relay(relay_id=getattr(args, 'relay', None), host=getattr(args, 'host', None))
@@ -3513,8 +3513,8 @@ def cmd_audio_devices(args):
 
 
 def cmd_audio_bt_scan(args):
-    from src.fabric import pc_audio as PA
-    from src.fabric import relay as fabric_relay
+    from .fabric import pc_audio as PA
+    from .fabric import relay as fabric_relay
     try:
         rctx = PA.resolve_audio_relay(relay_id=getattr(args, 'relay', None), host=getattr(args, 'host', None))
         sec = max(1, min(15, int(getattr(args, 'seconds', 8))))
@@ -3525,8 +3525,8 @@ def cmd_audio_bt_scan(args):
 
 
 def cmd_audio_bt_connect(args):
-    from src.fabric import pc_audio as PA
-    from src.fabric import relay as fabric_relay
+    from .fabric import pc_audio as PA
+    from .fabric import relay as fabric_relay
     try:
         rctx = PA.resolve_audio_relay(relay_id=getattr(args, 'relay', None), host=getattr(args, 'host', None))
         p = {}
@@ -3545,8 +3545,8 @@ def cmd_audio_bt_connect(args):
 
 
 def cmd_audio_stream(args):
-    from src.fabric import pc_audio as PA
-    from src.fabric import relay as fabric_relay
+    from .fabric import pc_audio as PA
+    from .fabric import relay as fabric_relay
     stop = threading.Event()
 
     def _handler(signum, frame):
@@ -3592,8 +3592,8 @@ def cmd_audio_stream(args):
 
 
 def cmd_audio_stop(args):
-    from src.fabric import pc_audio as PA
-    from src.fabric import relay as fabric_relay
+    from .fabric import pc_audio as PA
+    from .fabric import relay as fabric_relay
     try:
         rctx = PA.resolve_audio_relay(relay_id=getattr(args, 'relay', None), host=getattr(args, 'host', None))
         return PA.relay_call(rctx, 'audio_stream_stop', {})
@@ -3602,8 +3602,8 @@ def cmd_audio_stop(args):
 
 
 def cmd_audio_pair(args):
-    from src.fabric import pc_audio as PA
-    from src.fabric import relay as fabric_relay
+    from .fabric import pc_audio as PA
+    from .fabric import relay as fabric_relay
     try:
         direct = getattr(args, 'direct', False)
         code = getattr(args, 'code', None)
@@ -3709,7 +3709,7 @@ def build_parser():
     ai_test = leaf(ai_subs, 'test', cmd_ai_test, 'ai test')
     ai_test.add_argument('name', nargs='?')
 
-    from src.glasses.cli import register as register_glasses
+    from .glasses.cli import register as register_glasses
     register_glasses(subs, leaf)
 
     audio = subs.add_parser('audio', help='PC music audio -> phone Wi-Fi -> Bluetooth earbuds')

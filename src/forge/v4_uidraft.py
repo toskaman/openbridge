@@ -7,8 +7,8 @@ an exact code BEFORE reaching a renderer. Rendering/publish stays Claude-side.
 """
 import hashlib
 
-from src.forge import v4_schemas as S
-from src.forge import v4_ui
+from ..forge import v4_schemas as S
+from ..forge import v4_ui
 
 ACTIONS = {'add_button', 'add_status', 'add_text'}
 
@@ -62,7 +62,7 @@ def emit_install_plan(patch, manifests, target_device_fp, profile_id,
     computed with the kernel's own function.
     """
     import re
-    from src.substrate import kernel as K
+    from ..substrate import kernel as K
     if not isinstance(patch, dict) or not isinstance(patch.get('widgets'), list) \
             or not patch['widgets']:
         raise DraftError('PATCH_SHAPE')

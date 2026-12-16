@@ -1,7 +1,7 @@
 """V4 ModelRunProvenance + ProofEmitter. Identifiers redacted; receipts need read-back."""
 import re
 
-from src.forge import v4_schemas as S
+from ..forge import v4_schemas as S
 
 SENSITIVE_KEYS = {'contact', 'phone', 'number', 'mac', 'address', 'ip'}
 DIGITS = re.compile(r'\+?\d[\d .()-]{6,}\d')

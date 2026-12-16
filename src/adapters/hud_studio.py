@@ -38,10 +38,10 @@ try:  # Pillow is optional: protocol helpers and the control client (--send) wor
 except ImportError:  # pragma: no cover - exercised by the dependency-free CI job
     Image = ImageChops = ImageDraw = ImageEnhance = ImageFilter = ImageOps = None
 
-from src.adapters import hud_features as hf
-from src.adapters.activelook import ActiveLookAdapter
-from src.adapters import activelook_emulator as AE
-from src.adapters.activelook_emulator import DISPLAY_H, DISPLAY_W, Frame, HUDCanvas
+from ..adapters import hud_features as hf
+from ..adapters.activelook import ActiveLookAdapter
+from ..adapters import activelook_emulator as AE
+from ..adapters.activelook_emulator import DISPLAY_H, DISPLAY_W, Frame, HUDCanvas
 
 VERSION = "2.0"
 PHONE_PORT = 7789

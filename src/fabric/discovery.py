@@ -4,11 +4,11 @@ import re
 import secrets
 import time
 from pathlib import Path
-from src.fabric.contracts import DeviceObservation, Identifier, Capability, Link, opaque, mac_is_randomized, now
-from src.fabric.registry import Registry
-from src.fabric import mdns
-from src.fabric.cast_ingest import attach_cast
-from src.fabric.dlna_ingest import attach_dlna
+from ..fabric.contracts import DeviceObservation, Identifier, Capability, Link, opaque, mac_is_randomized, now
+from ..fabric.registry import Registry
+from ..fabric import mdns
+from ..fabric.cast_ingest import attach_cast
+from ..fabric.dlna_ingest import attach_dlna
 
 MDNS_LABEL_KEYS = ('fn', 'friendly_name', 'md', 'box_model_name', 'manufacturer', 'model', 'name')
 MAC_TOKEN = re.compile(r'(?i)(?<![0-9a-f])(?:[0-9a-f]{12}|(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2})(?![0-9a-f])')
@@ -231,12 +231,12 @@ def run(adapters, salt, providers=('mdns', 'ssdp', 'android', 'freebox'), mdns_t
         ingest_android(registry, adapters['android'], salt)
         report['android'] = {'status': 'OK'}
     if 'ssdp' in providers:
-        from src.fabric import ssdp
+        from ..fabric import ssdp
         res = adapters.get('ssdp_discover', ssdp.discover)()
         report['ssdp'] = {'status': res['status'], 'devices': len(res['devices'])}
         report['ssdp'].update(ingest_ssdp(registry, res, salt))
     if 'ble' in providers:
-        from src.fabric import ble_local
+        from ..fabric import ble_local
         res = adapters.get('ble_scan', ble_local.scan)()
         report['ble'] = {'status': res['status'], 'devices': len(res['devices'])}
         report['ble'].update(ingest_ble(registry, res, salt))
@@ -245,27 +245,27 @@ def run(adapters, salt, providers=('mdns', 'ssdp', 'android', 'freebox'), mdns_t
     if 'tuya' in providers and adapters.get('tuya'):
         report['tuya'] = ingest_tuya(registry, adapters['tuya'], salt)
     if 'home_assistant' in providers and adapters.get('home_assistant'):
-        from src.fabric.home_assistant_ingest import ingest_home_assistant
+        from ..fabric.home_assistant_ingest import ingest_home_assistant
         report['home_assistant'] = ingest_home_assistant(registry, adapters['home_assistant'], salt)
     if 'freebox' in providers and adapters.get('freebox'):
-        from src.fabric.freebox_ingest import ingest_freebox
+        from ..fabric.freebox_ingest import ingest_freebox
         report['freebox'] = ingest_freebox(registry, adapters['freebox'], salt)
     if 'esphome_light' in providers and adapters.get('esphome_light'):
-        from src.fabric.esphome_light_ingest import ingest_esphome_light
+        from ..fabric.esphome_light_ingest import ingest_esphome_light
         esp = adapters['esphome_light']
         serial = adapters.get('esphome_serial') or getattr(esp, 'serial', 'esphome-01')
         report['esphome_light'] = ingest_esphome_light(
             registry, esp, salt, serial, emulated=bool(adapters.get('esphome_emulated', False))
         )
     if 'shelly_ht_g3' in providers and adapters.get('shelly_ht_g3'):
-        from src.fabric.shelly_ht_g3_ingest import ingest_shelly_ht_g3
+        from ..fabric.shelly_ht_g3_ingest import ingest_shelly_ht_g3
         shelly = adapters['shelly_ht_g3']
         report['shelly_ht_g3'] = ingest_shelly_ht_g3(
             registry, shelly, salt, raw_id=adapters.get('shelly_id'),
             emulated=bool(adapters.get('shelly_emulated', False))
         )
     if 'mdns' in providers and (adapters.get('shelly_probe') or ('shelly_ht_g3' in providers and not adapters.get('shelly_ht_g3'))):
-        from src.adapters.shelly_ht_g3 import ShellyHtG3, ShellyHtG3HttpTransport, ShellyHtG3Sleeping
+        from ..adapters.shelly_ht_g3 import ShellyHtG3, ShellyHtG3HttpTransport, ShellyHtG3Sleeping
         probe = adapters.get('shelly_probe', True)
         probed = {'checked': 0, 'awake': 0, 'sleeping': 0, 'errors': []}
         for key, dev in list(registry.devices.items()):
@@ -336,7 +336,7 @@ def run(adapters, salt, providers=('mdns', 'ssdp', 'android', 'freebox'), mdns_t
                 if callable(probe):
                     client = probe(ip)
                 else:
-                    from src.adapters.esphome_light import EsphomeLight, EsphomeLightTransport
+                    from ..adapters.esphome_light import EsphomeLight, EsphomeLightTransport
                     client = EsphomeLight(EsphomeLightTransport(ip, 'Backlight', port=80))
                 facts = client.facts()
                 if facts:
@@ -395,7 +395,7 @@ def ingest_ble(registry, result, salt, observer='pc', source='BLE:pc'):
         bthome_parsed = {}
         bthome_hex = dev.get('service_data_bthome')
         if isinstance(bthome_hex, str) and bthome_hex and len(bthome_hex) <= 1024:
-            from src.adapters.shelly_ht_g3 import ShellyHtG3Error, parse_bthome_v2
+            from ..adapters.shelly_ht_g3 import ShellyHtG3Error, parse_bthome_v2
             try:
                 bthome_parsed = parse_bthome_v2(bytes.fromhex(bthome_hex))
             except (ValueError, ShellyHtG3Error):
@@ -487,7 +487,7 @@ def ingest_tuya(registry, vacuum, salt):
     try:
         facts = vacuum.facts()
     except Exception as e:
-        from src.adapters.tuya_local import TuyaInvalidKey
+        from ..adapters.tuya_local import TuyaInvalidKey
         detail = str(e)[:160] if isinstance(e, TuyaInvalidKey) else type(e).__name__
         return {'status': 'UNAVAILABLE', 'detail': detail}
     ids = [Identifier('tuya_device_id', opaque('tuya_device_id', vacuum.device_id, salt), True)]

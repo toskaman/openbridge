@@ -17,8 +17,8 @@ import struct
 import threading
 import time
 
-from src.adapters.windows_bridge import MAX_FRAME, _is_hex, frame
-from src.fabric import sealed
+from ..adapters.windows_bridge import MAX_FRAME, _is_hex, frame
+from ..fabric import sealed
 
 EMULATOR_MODEL = 'CrowPanel Advance 4.3 (emulator)'
 EMULATOR_FW = 'ob-crowpanel-0.2-emulator'

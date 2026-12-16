@@ -5,7 +5,7 @@
 # (docs/LICENSING.md).
 """Heltec WiFi LoRa 32 V4R8: inserts the board into the OpenBridge device graph.
 Identity is a salted pseudonym of the serial / agent ID; the raw ID never reaches the snapshot."""
-from src.fabric.contracts import Capability, DeviceObservation, Identifier, Link, now, opaque
+from ..fabric.contracts import Capability, DeviceObservation, Identifier, Link, now, opaque
 
 
 def _extra_lora_metadata(device, existing_names):

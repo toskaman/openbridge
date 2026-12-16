@@ -9,8 +9,8 @@ import json
 import re
 import threading
 from urllib.request import Request, build_opener, HTTPSHandler, ProxyHandler
-from src.adapters.freebox import NoRedirect
-from src.fabric.netguard import shared_tls_context
+from ..adapters.freebox import NoRedirect
+from ..fabric.netguard import shared_tls_context
 
 APP_ID = 'fr.openbridge.devicefabric'
 APP_NAME = 'OpenBridge Device Fabric'

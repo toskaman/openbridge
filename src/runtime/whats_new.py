@@ -6,6 +6,8 @@ as plain text for the PC's Home page: date, title, sentence; markdown links keep
 import re
 from pathlib import Path
 
+from ._paths import resolve_data
+
 ROOT = Path(__file__).resolve().parents[2]
 ENTRY = re.compile(r'^- `(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})` \*\*(.+?):?\*\*:?\s*(.*)$')
 LINK = re.compile(r'\[([^\]]+)\]\(([^)\s]+)\)')
@@ -18,7 +20,8 @@ def _plain(text):
 
 
 def entries(lang='en', limit=5, root=ROOT):
-    path = root / ('README.fr.md' if lang == 'fr' else 'README.md')
+    name = 'README.fr.md' if lang == 'fr' else 'README.md'
+    path = resolve_data(name, root) if (root is None or Path(root) == ROOT) else Path(root) / name
     try:
         text = path.read_text(encoding='utf-8')
     except OSError:

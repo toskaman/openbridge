@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import os
 import socket
+import sys
 import threading
 import time
 
@@ -189,7 +190,25 @@ class GuardedHandlerMixin:
             self.close_connection = True   # we cut it (Windows may raise instead of returning EOF): stay quiet
 
     def parse_request(self):
-        ok = super().parse_request()
+        if sys.version_info < (3, 13):
+            raw = getattr(self, 'raw_requestline', b'')
+            requestline = str(raw, 'iso-8859-1').rstrip('\r\n')
+            words = requestline.split()
+            if len(words) == 2 and words[0] == 'GET':
+                # Python 3.12 falls through into parse_headers() on versionless HTTP/0.9 GETs
+                # and stalls for HEADER_TIMEOUT_S; mirror Python 3.13+ by short-circuiting headers.
+                self.requestline = requestline
+                self.request_version = self.default_request_version
+                self.close_connection = True
+                self.command = 'GET'
+                path = words[1]
+                self.path = '/' + path.lstrip('/') if path.startswith('//') else path
+                self.headers = {}
+                ok = True
+            else:
+                ok = super().parse_request()
+        else:
+            ok = super().parse_request()
         disarm = getattr(self.server, 'guard_disarm', None)
         if disarm is not None and not disarm(self.connection):
             self.close_connection = True

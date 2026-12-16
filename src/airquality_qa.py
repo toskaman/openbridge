@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
-from src.airquality import THRESHOLDS, number
+from .airquality import THRESHOLDS, number
 
 # Bands used by the answers only. The spoken alerts keep their own strict thresholds above.
 PM_MEDIUM = 250.0

@@ -28,8 +28,8 @@ import time
 from urllib.parse import urlsplit
 import uuid
 
-from src.fabric import aead
-from src.fabric import relay as fabric_relay
+from ..fabric import aead
+from ..fabric import relay as fabric_relay
 
 DEFAULT_RATE = 48000
 DEFAULT_CHANNELS = 2
@@ -671,7 +671,7 @@ def _probe_relay_url(rid: str, key: bytes, aead_v: str | None, url: str) -> dict
 def _discover_lan_relay_urls(port: int = 47800) -> list[str]:
     """Fast bounded probe of port 47800 on the local /24 subnet when mDNS misses a sleeping phone."""
     import concurrent.futures
-    from src.fabric import mdns
+    from ..fabric import mdns
     local_ip = mdns.lan_interface_ip(mdns.default_scope())
     if not local_ip:
         return []
@@ -792,7 +792,7 @@ def resolve_audio_relay(
                 return found
 
     if store is None and relays is None:
-        from src.fabric.relay_store import default_owner_store
+        from ..fabric.relay_store import default_owner_store
         store = default_owner_store()
     store_records = list(store.load()) if store is not None else []
 
@@ -810,7 +810,7 @@ def resolve_audio_relay(
         if not records:
             raise AudioBridgeError(f'Unknown paired relay: {relay_id}')
 
-    from src.adapters.android import AndroidAdapter
+    from ..adapters.android import AndroidAdapter
 
     cache = _load_cache()
     android = AndroidAdapter()
@@ -959,7 +959,7 @@ def _pair_lan_complete(
     pairing_kind: str = 'cpace',
 ) -> dict:
     """Complete CPace/relay pairing over LAN and persist into OpenBridge's relay store + cache."""
-    from src.fabric.relay_store import default_owner_store
+    from ..fabric.relay_store import default_owner_store
     rid = hello['relay_id']
     make_send = transport_factory or (lambda u: fabric_relay.http_transport(u, timeout=6.0))
     send = make_send(url)

@@ -13,7 +13,7 @@ import re
 import secrets
 import threading
 from pathlib import Path
-from src.fabric.atomic_write import write_atomic, write_text_atomic
+from ..fabric.atomic_write import write_atomic, write_text_atomic
 
 MAX_FILE = 32 * 1024 * 1024
 MAX_FILES = 64

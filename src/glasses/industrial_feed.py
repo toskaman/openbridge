@@ -23,7 +23,7 @@ import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from src.glasses.industrial import HudMessageError, MAX_MESSAGE_BYTES
+from ..glasses.industrial import HudMessageError, MAX_MESSAGE_BYTES
 
 IN_TOPIC = 'openbridge/hud/in/#'
 OUT_PREFIX = 'openbridge/hud/out'
@@ -62,7 +62,7 @@ class MqttFeed:
     def _new_client(self):
         if self._factory:
             return self._factory()
-        from src.adapters.mqtt import Client
+        from ..adapters.mqtt import Client
         return Client(self.host, self.port, self.username, self.password, client_id='openbridge-hud')
 
     def _queue_out(self, rec):
@@ -342,7 +342,7 @@ def _check_callback(url):
     if not url:
         return None
     from urllib.parse import urlsplit
-    from src.fabric import netguard
+    from ..fabric import netguard
     parts = urlsplit(url)
     if parts.scheme not in ('http', 'https') or not parts.hostname or not netguard.local_host(parts.hostname):
         raise PermissionError('refusing a callback outside the local network: %r' % (url,))
@@ -353,7 +353,7 @@ class ModbusPoller:
     """Poll a PLC (or the demo simulator) and turn register thresholds into alarms."""
 
     def __init__(self, engine, host, port=502, unit=1, rules=(), interval=0.5, hub=None, lock=None, source=None):
-        from src.fabric import netguard
+        from ..fabric import netguard
         if not netguard.local_host(host):
             raise PermissionError('refusing a non-local Modbus device %r' % (host,))
         self.engine, self.hub, self.lock = engine, hub, lock

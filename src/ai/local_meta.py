@@ -8,8 +8,8 @@ import threading
 import time
 from urllib.request import Request,build_opener,HTTPSHandler,ProxyHandler
 import uuid
-from src.ai.broker import ModelBlocked,NoRedirect,ALLOWED_FACTS
-from src.fabric.netguard import shared_tls_context
+from ..ai.broker import ModelBlocked,NoRedirect,ALLOWED_FACTS
+from ..fabric.netguard import shared_tls_context
 
 MODEL_ID='llama3.2:3b-instruct-q4_K_M'
 MODEL_DIGEST='a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72'

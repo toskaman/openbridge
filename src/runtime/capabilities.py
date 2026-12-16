@@ -1,7 +1,7 @@
 """Capability engine: turns graph evidence into CapabilityDescriptors with six independent states.
 Nothing is inferred upward: a capability is controllable/reversible only when an adapter verified that path."""
 from datetime import datetime, timezone
-from src.runtime.contract import CapabilityDescriptor, CapabilityPermission, ReversibilityClass
+from ..runtime.contract import CapabilityDescriptor, CapabilityPermission, ReversibilityClass
 
 UNAVAILABLE = ('BLOCKED', 'UNSUPPORTED', 'NOT_SUPPORTED')
 

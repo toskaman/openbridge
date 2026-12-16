@@ -17,7 +17,7 @@ import secrets
 import threading
 from concurrent.futures import ThreadPoolExecutor, FIRST_COMPLETED, wait
 
-from src.substrate.kernel import SubstrateError, epoch, iso, manifest_hash
+from ..substrate.kernel import SubstrateError, epoch, iso, manifest_hash
 
 WORKFLOW_VERSION = 'obv4.1-wf'
 MAX_NODES, MAX_PARALLEL = 16, 4

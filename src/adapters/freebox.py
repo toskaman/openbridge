@@ -4,7 +4,7 @@ import json
 import re
 from urllib.request import Request, build_opener, HTTPRedirectHandler, HTTPSHandler, ProxyHandler
 
-from src.fabric.netguard import shared_tls_context
+from ..fabric.netguard import shared_tls_context
 
 DISCOVERY_URL = 'http://mafreebox.freebox.fr/api_version'
 

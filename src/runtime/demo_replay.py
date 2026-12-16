@@ -11,6 +11,8 @@ Every replayed step shows the §5.6 chain:
 import json
 from pathlib import Path
 
+from ._paths import resolve_data
+
 BUNDLE_REL = Path('docs') / 'evidence' / 'demo-replay-s5-s5b.json'
 MAX_BUNDLE_BYTES = 65536
 
@@ -30,7 +32,7 @@ class ReplayError(ValueError):
 
 
 def bundle_path():
-    return Path(__file__).resolve().parents[2] / BUNDLE_REL
+    return resolve_data(Path(BUNDLE_REL).as_posix(), Path(__file__).resolve().parents[2])
 
 
 def load_bundle(path=None):

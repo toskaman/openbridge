@@ -25,7 +25,7 @@ import xml.etree.ElementTree as ET
 from http.client import HTTPException
 from xml.sax.saxutils import escape, unescape
 
-from src.fabric.netguard import shared_tls_context
+from ..fabric.netguard import shared_tls_context
 
 AV_SERVICE = 'urn:schemas-upnp-org:service:AVTransport:1'
 RC_SERVICE = 'urn:schemas-upnp-org:service:RenderingControl:1'
@@ -72,7 +72,7 @@ def _check_url(url, what='control URL'):
         raise DlnaBlocked('bad port in %s %r' % (what, url)) from None
     if not 1 <= port <= 65535:
         raise DlnaBlocked('bad port in %s %r' % (what, url))
-    from src.fabric import netguard
+    from ..fabric import netguard
     if not netguard.local_host(parts.hostname, bare_names=True):
         raise DlnaBlocked('refusing non-local %s %r' % (what, parts.hostname))
     return url

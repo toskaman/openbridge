@@ -9,7 +9,7 @@ approve/execute flow with fresh owner consent.
 """
 import threading
 
-from src.fabric import relay as fabric_relay
+from ..fabric import relay as fabric_relay
 
 MAX_PENDING = 64
 
@@ -35,7 +35,7 @@ class CompanionCommands:
     def _voice_text(self, rid, relay, item):
         """Download + locally transcribe a voice clip. Returns the transcript, or None
         after reporting the failure back to the device (which then drops the clip)."""
-        from src.ai import stt_local, voice_stt
+        from ..ai import stt_local, voice_stt
         reason = None
         if not relay.get('url'):
             reason = 'Voice needs a fresh pairing — pair this device again'
@@ -67,7 +67,7 @@ class CompanionCommands:
         """Visual Oracle: download the phone's photo like a voice clip (signed, size + sha256 checked, encrypted after
         aead1), answer with a local vision model, show it on the glasses, report it to the phone. The photo is
         only kept in memory for this call."""
-        from src.ai import oracle as Oracle
+        from ..ai import oracle as Oracle
         try:
             jpeg = fabric_relay.fetch_voice_urls(relay.get('urls') or [relay['url']], relay['key'], item['clip_id'],
                                                  item['bytes'], item['sha256'], relay_id=rid, aead_version=relay.get('aead'))
@@ -151,7 +151,7 @@ class CompanionCommands:
 
     def _module_toggle(self, rid, c, said):
         """'désactive l'Oracle' typed or spoken on a Companion: switch the module on that device and say so."""
-        from src.runtime import companion_modules as M
+        from ..runtime import companion_modules as M
         print('[companion] %s %s: %r' % (rid, c.get('kind'), said), flush=True)   # what the PC understood
         t = M.parse_toggle(said)
         if t is None:
@@ -171,7 +171,7 @@ class CompanionCommands:
         return True
 
     def _engo_watch_order(self, rid, relay, c, said):
-        from src.glasses import watch_controls as WC
+        from ..glasses import watch_controls as WC
         from_watch = bool((relay.get('declared') or {}).get('watch') or (relay.get('declared') or {}).get('form_factor') == 'watch')
         order = WC.match_engo_watch_command(said, lang_hint=c.get('lang'), from_watch=from_watch)
         if order is None:
@@ -188,7 +188,7 @@ class CompanionCommands:
         return True
 
     def poll_once(self):
-        from src.runtime import command as C
+        from ..runtime import command as C
         relays = getattr(getattr(self.server, 'relays', None), 'relays', None) or {}
         new = 0
         for rid, r in relays.items():
@@ -206,7 +206,7 @@ class CompanionCommands:
                         continue
                 text = c.get('text', '')
                 if c.get('kind') == 'text' and text.startswith(fabric_relay.LAYOUT_EDIT_TOKEN):
-                    from src.runtime import custom_ui as UI    # on-device layout editor
+                    from ..runtime import custom_ui as UI    # on-device layout editor
                     status, said = UI.handle_command(self.server, rid, text)
                     try:
                         self._send(rid, 'report_command', {'request_id': c['request_id'], 'status': status,
@@ -237,7 +237,7 @@ class CompanionCommands:
                         continue
                     c = dict(c, kind='oracle', text=text, mic_source='phone_mic_pc_stt')
                 if c.get('kind') == 'oracle' or c.get('mode') == 'oracle':
-                    from src.ai import oracle as Oracle
+                    from ..ai import oracle as Oracle
                     ans = Oracle.oracle_answer(text)
                     Oracle.push_oracle_to_hud(self.server, ans, mic_source=c.get('mic_source') or rid)
                     doc = {'status': 'resolved', 'skill_id': 'voice.oracle', 'oracle': ans}
@@ -277,7 +277,7 @@ class CompanionCommands:
                     doc = {'status': 'escalation_required', 'ambiguities': [str(e)]}
                 ran = None
                 if doc.get('status') == 'resolved':
-                    from src.runtime import device_names as DN
+                    from ..runtime import device_names as DN
                     ran = DN.run_if_allowed(self.server, doc, c.get('lang') or 'en')
                 with self._lock:
                     self.pending[c['request_id']] = {'relay_id': rid, 'text': text,

@@ -160,7 +160,7 @@ def match_score(alias_tokens, text_tokens):
 # ---------- store ----------
 
 def _state(server):
-    from src.runtime.state_store import StateStore
+    from ..runtime.state_store import StateStore
     st = StateStore.for_server(server)
     if st is None:
         raise NameError_('No state store on this server', 409)
@@ -501,8 +501,8 @@ def _candidate_rows(devs, keys, order):
 
 def quick_intent(server, text, lang, *, include_candidates=False):
     """Deterministic intent for '<verb> <device name>' or '<verb> <category> <room>' orders, or None."""
-    from src.runtime import intent as I
-    from src.runtime import skills as S
+    from ..runtime import intent as I
+    from ..runtime import skills as S
     order = verb_of(text)
     if order is None:
         return None
@@ -602,8 +602,8 @@ def quick_intent(server, text, lang, *, include_candidates=False):
 def run_if_allowed(server, doc, lang='en'):
     """Run a resolved name order from a Companion when the owner allowed voice orders for that device.
     Returns (report_status, text) or None when the order must go through the PC."""
-    from src.runtime import command as CMD
-    from src.runtime import plain_text as PT
+    from ..runtime import command as CMD
+    from ..runtime import plain_text as PT
     if doc.get('status') != 'resolved' or doc.get('provenance', {}).get('parser') != 'rules':
         return None
     targets = doc.get('targets') or []

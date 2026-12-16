@@ -9,7 +9,7 @@ change from three places, all owner actions: the Companions customisation screen
 import re
 import unicodedata
 
-from src.fabric import relay as fabric_relay
+from ..fabric import relay as fabric_relay
 
 MODULES = {'oracle': 'Oracle: ask a question out loud, the answer shows on the glasses',
            'messages': 'Messages: the phone sends its notifications to the glasses',
@@ -58,7 +58,7 @@ def parse_toggle(text):
 
 
 def _send(server, rid, op, params=None):
-    from src.runtime.companion_commands import companion_commands
+    from ..runtime.companion_commands import companion_commands
     return companion_commands(server)._send(rid, op, params)
 
 

@@ -3,7 +3,7 @@ the tests and the demos run before the hardware arrives. Keep it faithful: copy 
 delays and quirks here as you learn them."""
 import copy
 
-from src.adapters.dlna import DlnaError
+from ..adapters.dlna import DlnaError
 
 
 class DlnaEmulator:

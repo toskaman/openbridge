@@ -1,5 +1,5 @@
 """Deterministic action gate: the model proposes, this code decides. Absent proof => DENY."""
-from src.adapters.android_package import ALLOWED_PACKAGES, DISABLED
+from ..adapters.android_package import ALLOWED_PACKAGES, DISABLED
 
 ALLOW_WITH_CONSENT='REVIEW_REQUIRED'
 

@@ -15,7 +15,7 @@ import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
-from src.fabric.atomic_write import fsync_directory, replace_with_retry
+from ..fabric.atomic_write import fsync_directory, replace_with_retry
 
 VERSION = 1
 MAX_BYTES = 16 * 1024 * 1024
@@ -82,8 +82,8 @@ class StateStore:
 
     @staticmethod
     def _validate(d):
-        from src.runtime.routing import SKILLS
-        from src.runtime.primitives import PRIMITIVES, Executor
+        from ..runtime.routing import SKILLS
+        from ..runtime.primitives import PRIMITIVES, Executor
         if not isinstance(d, dict) or type(d.get('version')) is not int or d['version'] != VERSION:
             raise ValueError('unsupported version')
         policies = d.get('policies', {})

@@ -21,8 +21,8 @@ import time
 import urllib.request
 from typing import Callable, Optional
 
-from src.ai import oracle as Oracle
-from src.fabric.netguard import shared_tls_context
+from ..ai import oracle as Oracle
+from ..fabric.netguard import shared_tls_context
 
 SAMPLE_RATE = 16000
 FRAME_MS = 30
@@ -132,7 +132,7 @@ def transcribe_fast(pcm16: bytes, language: str = 'fr') -> str:
     except ImportError:
         pass
 
-    from src.ai import stt_local
+    from ..ai import stt_local
     if not stt_local.available():
         raise RuntimeError('No local STT engine available (install faster-whisper or mms-1b-all)')
     return str(stt_local.transcribe_pcm(pcm16, language).get('transcript', '')).strip()

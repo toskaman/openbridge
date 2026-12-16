@@ -12,7 +12,7 @@ import threading
 import time
 from datetime import datetime, timezone
 
-from src.runtime import route_contract as rc
+from ..runtime import route_contract as rc
 
 GRANT_RANK = {'observe': 0, 'read': 1, 'control': 2}
 TRANSPORTS = ('USB', 'WIFI', 'LAN', 'BLE', 'RELAY', 'CLOUD_API', 'AGENT')
@@ -182,12 +182,12 @@ class Router:
         self.completed = {}          # (actor, invocation_id) -> (binding, request fingerprint, finished)
         self._inflight = set()         # (actor, invocation_id) between lease checks and ledger handoff (same-process joiners skip the journal claim)
         self._lock = threading.RLock()
-        from src.runtime.state_store import StateStore
+        from ..runtime.state_store import StateStore
         self._store = StateStore.for_server(server)
         self._state_error = ''
         self._refresh_state()
         if self._store is not None and not self._state_error:
-            from src.runtime.state_store import StateError
+            from ..runtime.state_store import StateError
             try:                       # a restart must not re-execute a re-sent id: DONE rows refuse as duplicates,
                 for row in self._store.load_invocations(time.time()):   # leftover EXECUTING rows (fingerprint None) refuse as uncertain
                     self.completed[(row['actor'], row['invocation_id'])] = (None, row.get('fingerprint'), self.clock())
@@ -218,7 +218,7 @@ class Router:
 
     # ---------- inputs ----------
     def _ex(self):
-        from src.runtime.api_v2 import executor
+        from ..runtime.api_v2 import executor
         return executor(self.server)
 
     def _snap(self):
@@ -647,7 +647,7 @@ class Router:
         devices = snap.get('devices', []) if isinstance(snap, dict) else []
         if target == 'fabric' or any(d.get('key') == target for d in devices):
             return target
-        from src.runtime import nl_plan
+        from ..runtime import nl_plan
         try:
             _, key, _ = nl_plan.resolve_target(target, devices)
         except nl_plan.PlanError as e:
@@ -722,7 +722,7 @@ class Router:
                 'lease_expires_at': _iso(inv['expires']), 'lease_expires_in_s': INVOCATION_LEASE_S}
 
     def _validate_input(self, skill_id, params):
-        from src.runtime.primitives import validate, PrimitiveError
+        from ..runtime.primitives import validate, PrimitiveError
         try:
             validate(SKILLS[skill_id]['input'], params)
         except PrimitiveError as e:
@@ -814,7 +814,7 @@ class Router:
             ex = self._ex()
             return ex.execute(route['_primitive'], route['_key'], route['_params'](req['params']), consent=True)
         if not join and self._store is not None:      # pre-dispatch journal claim (atomic cross-process admission);
-            from src.runtime.state_store import StateError   # same-process joiners skip it and let the ledger hand them the one result
+            from ..runtime.state_store import StateError   # same-process joiners skip it and let the ledger hand them the one result
             try:
                 claimed, row = self._store.claim_invocation(actor, req['invocation_id'], time.time())
             except StateError as error:
@@ -843,7 +843,7 @@ class Router:
                     self.invocations.pop(key, None)
                 self._inflight.discard((actor, req['invocation_id']))
             if self._store is not None:
-                from src.runtime.state_store import StateError
+                from ..runtime.state_store import StateError
                 try:
                     self._store.finish_invocation(actor, req['invocation_id'], _fp(dict(req, target=target)), time.time())
                 except StateError as error:

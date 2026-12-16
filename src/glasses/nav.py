@@ -9,7 +9,7 @@ import math
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 
-from src.glasses.sport import bearing, haversine
+from ..glasses.sport import bearing, haversine
 
 MAX_GPX_BYTES = 5 * 1024 * 1024
 OFF_ROUTE_M = 40.0
@@ -186,7 +186,7 @@ class Follower:
 def simulate(route: Route, speed_mps, t0, step_s=1.0, accuracy_m=4.0, jitter_m=0.0, seed=7):
     """Points moving along a route at a constant speed: for demos and tests, labelled SIMULATED wherever shown."""
     import random
-    from src.glasses.sport import Point
+    from ..glasses.sport import Point
     rng = random.Random(seed)
     d, t, i = 0.0, t0, 0
     while d <= route.length_m:

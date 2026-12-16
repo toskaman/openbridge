@@ -28,7 +28,7 @@ import copy
 import hashlib
 import json
 
-from src.runtime import dashboards as D
+from ..runtime import dashboards as D
 
 FORMAT = 'openbridge-dashboard-bundle'
 VERSION = 1
@@ -43,7 +43,7 @@ class PortError(ValueError):
 
 
 def _skills():
-    from src.runtime.routing import SKILLS
+    from ..runtime.routing import SKILLS
     return SKILLS
 
 
@@ -99,7 +99,7 @@ def _defs_from_store(store, name):
 def export_bundle(store=None, name=None, controls=None, relay_id=None):
     """Build a sealed bundle from a saved dashboard (store+name) or from live
     relay definitions (dashboards.defs). Exactly one source is required."""
-    from src.fabric import relay as R
+    from ..fabric import relay as R
     if store is not None and name is not None and controls is None and relay_id is None:
         bundle_name, defs = _defs_from_store(store, name)
     elif store is None and controls is not None and name is not None and relay_id is None:
@@ -144,7 +144,7 @@ def bundle_digest(bundle):
 def verify_bundle(bundle):
     """Fail-closed structural + integrity check. Returns the canonical payload
     digest on success; raises PortError naming the first defect otherwise."""
-    from src.fabric import relay as R
+    from ..fabric import relay as R
     if not isinstance(bundle, dict) or set(bundle) - _BUNDLE_KEYS:
         raise PortError('not a dashboard bundle object')
     if bundle.get('format') != FORMAT:

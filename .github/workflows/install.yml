@@ -36,6 +36,9 @@ jobs:
           "$RUNNER_TEMP/obbin/openbridge" edition | grep -q 'edition: demo'
           "$RUNNER_TEMP/obbin/openbridge" version
           HOME="$RUNNER_TEMP/home" "$RUNNER_TEMP/obbin/openbridge-server" --port 18765 > server.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" 2>/dev/null || true; wait "$PID" 2>/dev/null || true' EXIT
+          code="000"
           for i in $(seq 1 30); do
             code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: 127.0.0.1:18765' http://127.0.0.1:18765/ || true)
             [ "$code" = "200" ] && break
@@ -45,6 +48,22 @@ jobs:
           [ "$code" = "200" ]
           grep -q 'demo edition' server.log
           [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: attacker.example:18765' http://127.0.0.1:18765/)" = "403" ]
+      - name: Demo edition subset tests inside installed app
+        run: |
+          set -eu
+          PY=""
+          for cand in python3.14 python3.13 python3.12 python3 python; do
+            if command -v "$cand" >/dev/null 2>&1 && "$cand" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)' 2>/dev/null; then
+              PY="$(command -v "$cand")"
+              break
+            fi
+          done
+          [ -n "$PY" ]
+          APP_DIR="$RUNNER_TEMP/obhome/app"
+          cp -R "$GITHUB_WORKSPACE/tests" "$APP_DIR/tests"
+          trap 'rm -rf "$APP_DIR/tests"' EXIT
+          cd "$APP_DIR"
+          OB_EDITION=demo "$PY" -m unittest tests.unit.test_edition tests.unit.test_cli
   windows:
     if: github.event_name != 'release'
     runs-on: windows-2025
@@ -68,11 +87,55 @@ jobs:
           $env:OB_SOURCE_ZIP = "$env:RUNNER_TEMP\OpenBridge-Windows-x64.zip"
           $env:OB_HOME = "$env:RUNNER_TEMP\obhome"
           Get-Content -Raw ./scripts/install/install.ps1 | Invoke-Expression
-      - name: Demo edition from the installed launcher
+      - name: Demo edition, version and server
+        shell: pwsh
         run: |
           $out = & "$env:RUNNER_TEMP\obhome\openbridge.cmd" edition | Out-String
           Write-Host $out
           if ($out -notmatch 'edition: demo') { throw 'not the demo edition' }
+          & "$env:RUNNER_TEMP\obhome\openbridge.cmd" version
+          $srvLog = Join-Path $env:RUNNER_TEMP 'server.log'
+          $srvErr = Join-Path $env:RUNNER_TEMP 'server.err.log'
+          $proc = Start-Process -FilePath "$env:RUNNER_TEMP\obhome\openbridge-server.cmd" `
+            -ArgumentList '--port', '18765' `
+            -RedirectStandardOutput $srvLog `
+            -RedirectStandardError $srvErr `
+            -PassThru -NoNewWindow
+          try {
+            $code = '000'
+            for ($i = 0; $i -lt 30; $i++) {
+              $code = (& curl.exe -s -o NUL -w '%{http_code}' -H 'Host: 127.0.0.1:18765' http://127.0.0.1:18765/)
+              if ($code -eq '200') { break }
+              Start-Sleep -Seconds 1
+            }
+            if (Test-Path $srvLog) { Get-Content $srvLog }
+            if (Test-Path $srvErr) { Get-Content $srvErr }
+            if ($code -ne '200') { throw "expected HTTP 200, got $code" }
+            $combined = ((Get-Content $srvLog -ErrorAction SilentlyContinue) + (Get-Content $srvErr -ErrorAction SilentlyContinue)) -join "`n"
+            if ($combined -notmatch 'demo edition') { throw 'server log did not mention demo edition' }
+            $badCode = (& curl.exe -s -o NUL -w '%{http_code}' -H 'Host: attacker.example:18765' http://127.0.0.1:18765/)
+            if ($badCode -ne '403') { throw "expected HTTP 403 on bad Host, got $badCode" }
+          } finally {
+            if ($proc -and -not $proc.HasExited) {
+              & taskkill.exe /PID $proc.Id /T /F 2>$null | Out-Null
+            }
+          }
+      - name: Demo edition subset tests inside installed app
+        shell: pwsh
+        run: |
+          $appDir = Join-Path $env:RUNNER_TEMP 'obhome\app'
+          $testsDir = Join-Path $appDir 'tests'
+          Copy-Item -Recurse -Force (Join-Path $env:GITHUB_WORKSPACE 'tests') $testsDir
+          $env:OB_EDITION = 'demo'
+          Push-Location $appDir
+          try {
+            & (Join-Path $appDir 'python\python.exe') -m unittest tests.unit.test_edition tests.unit.test_cli
+            if ($LASTEXITCODE -ne 0) { throw "demo subset tests failed ($LASTEXITCODE)" }
+          } finally {
+            Pop-Location
+            Remove-Item Env:OB_EDITION -ErrorAction SilentlyContinue
+            Remove-Item -Recurse -Force $testsDir -ErrorAction SilentlyContinue
+          }
   docker:
     if: github.event_name != 'release'
     runs-on: ubuntu-24.04
@@ -120,8 +183,12 @@ jobs:
           throw 'the Windows download was not attached within 20 minutes'
       - name: curl | sh
         if: runner.os != 'Windows'
-        run: curl -fsSL https://raw.githubusercontent.com/toskaman/openbridge/main/scripts/install/install.sh | sh
+        env:
+          REF: ${{ github.event.release.tag_name || github.ref_name }}
+        run: curl -fsSL "https://raw.githubusercontent.com/toskaman/openbridge/$REF/scripts/install/install.sh" | sh
       - name: irm | iex
         if: runner.os == 'Windows'
         shell: pwsh
-        run: irm https://raw.githubusercontent.com/toskaman/openbridge/main/scripts/install/install.ps1 | iex
+        env:
+          REF: ${{ github.event.release.tag_name || github.ref_name }}
+        run: irm "https://raw.githubusercontent.com/toskaman/openbridge/$env:REF/scripts/install/install.ps1" | iex

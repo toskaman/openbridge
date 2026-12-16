@@ -6,8 +6,8 @@ receipt artifact inspected in-repo; README-claimed-but-unreinspected stays
 'claimed'; anything else is 'simulation_only' or 'unavailable'. The executor
 must refuse unknown and unavailable skills; the model cannot bypass this table.
 """
-from src.runtime.routing import SKILLS as B2_SKILLS
-from src.runtime import tutorial_help as _TH
+from ..runtime.routing import SKILLS as B2_SKILLS
+from ..runtime import tutorial_help as _TH
 
 REGISTRY_VERSION = 1
 VERIFICATION = ('verified_physical', 'claimed', 'simulation_only', 'unavailable')

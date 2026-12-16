@@ -23,7 +23,7 @@ import json
 import re
 from pathlib import Path
 
-from src.runtime import skill_library as SL
+from ..runtime import skill_library as SL
 
 FORMAT = 'openbridge-skillpack/1'
 PACK_DIR = Path(__file__).resolve().parent / 'packs'

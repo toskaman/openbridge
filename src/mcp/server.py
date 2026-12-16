@@ -13,7 +13,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import HTTPSHandler, ProxyHandler, Request, build_opener, HTTPRedirectHandler
 
-from src.fabric.netguard import shared_tls_context
+from ..fabric.netguard import shared_tls_context
 
 SERVER_INFO = {'name': 'openbridge-mcp', 'version': '0.1.0'}
 SUPPORTED_PROTOCOL_VERSIONS = ('2025-06-18', '2025-03-26', '2024-11-05')

@@ -22,10 +22,11 @@ import os
 import re
 from pathlib import Path
 
-from src.ai import voice_normalize as VN
+from ..ai import voice_normalize as VN
+from ..runtime._paths import resolve_data
 
 FORMAT = 'openbridge-voiceprofile/1'
-SHIPPED_DIR = Path(__file__).resolve().parents[2] / 'config' / 'voice_profiles'
+SHIPPED_DIR = resolve_data('config/voice_profiles', Path(__file__).resolve().parents[2])
 KINDS = ('light', 'appliance', 'thermostat', 'speaker', 'cover', 'lock', 'vacuum')
 DIALECTS = ('fr', 'en-US', 'en-GB')
 # What OpenBridge can do today, per language, with no new training.

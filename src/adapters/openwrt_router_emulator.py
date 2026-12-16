@@ -22,12 +22,12 @@ class OpenwrtRouterEmulator:
         return copy.deepcopy(self.state)
 
     def write(self, name, value):
-        from src.adapters.openwrt_router import OpenwrtRouterBlocked
+        from ..adapters.openwrt_router import OpenwrtRouterBlocked
         self.history.append(('write', name, value))
         raise OpenwrtRouterBlocked('Router configuration is read-only in OpenBridge.')
 
     def command(self, name, value=None):
-        from src.adapters.openwrt_router import OpenwrtRouterBlocked
+        from ..adapters.openwrt_router import OpenwrtRouterBlocked
         self.history.append(('command', name, value))
         raise OpenwrtRouterBlocked('Router configuration is read-only in OpenBridge.')
 

@@ -23,7 +23,7 @@ _log = logging.getLogger('openbridge.windows_bridge')
 try:
     from ..fabric import sealed
 except ImportError:
-    from src.fabric import sealed
+    from ..fabric import sealed
 
 PROTOCOL_MAJOR = '4'
 HANDSHAKE_TIMEOUT = 10.0

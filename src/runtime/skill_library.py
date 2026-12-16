@@ -34,7 +34,7 @@ import secrets
 import threading
 import time
 from pathlib import Path
-from src.fabric.atomic_write import write_text_atomic
+from ..fabric.atomic_write import write_text_atomic
 
 FORMAT = 'openbridge-skills/1'
 ALLOWED_PRIMITIVES = ('read_facts', 'ha_set', 'ha_command', 'ha_undo', 'tuya_command', 'tuya_setting', 'tv_wake',

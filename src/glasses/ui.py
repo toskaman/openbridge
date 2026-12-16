@@ -16,9 +16,9 @@ import math
 import time
 from dataclasses import dataclass, field
 
-from src.glasses import icons as I
-from src.glasses.i18n import NATIVE_NAMES, fmt_distance, fmt_duration, fmt_pace, fmt_speed, t
-from src.glasses.panel import FONTS, Panel, ascii_fold, fit, text_width, wrap
+from ..glasses import icons as I
+from ..glasses.i18n import NATIVE_NAMES, fmt_distance, fmt_duration, fmt_pace, fmt_speed, t
+from ..glasses.panel import FONTS, Panel, ascii_fold, fit, text_width, wrap
 
 EVENTS = ('next', 'prev', 'ok', 'back', 'home', 'up', 'down', 'left', 'right')
 
@@ -288,7 +288,7 @@ class Home(Screen):
                 (ctx.tr('menu.voice'), 'mic', ctx.tr('menu.voice.sub'), VoiceScreen),
                 (ctx.tr('menu.settings'), 'gear', ctx.tr('menu.settings.sub'), SettingsScreen)]
         if ctx.industrial is not None:                   # a site feed is attached: the Site menu comes first
-            from src.glasses.industrial import IndustrialHome
+            from ..glasses.industrial import IndustrialHome
             n = len(ctx.industrial.alarms)
             items.insert(0, (ctx.tr('ind.menu'), 'bell', ctx.tr('ind.menu.alarms', n=n), IndustrialHome))
         return [i for i in items if ctx.modules.get(HOME_MODULE.get(i[3]), True)]
@@ -902,7 +902,7 @@ class Menu:
         if ev not in EVENTS:
             return None
         if self.ctx.industrial is not None and ev in ('next', 'ok'):
-            from src.glasses import industrial as IND
+            from ..glasses import industrial as IND
             if IND.wants_tap(self):                       # a tap dismisses the site message first
                 self.ctx.industrial.dismiss_info()
                 return None
@@ -932,7 +932,7 @@ class Menu:
         p = Panel(colour=colour, rotate180=rotate180, **({} if x_offset is None else {'x_offset': x_offset})).begin()
         self.screen.render(p, self.ctx)
         if self.ctx.industrial is not None:
-            from src.glasses.industrial import info_card
+            from ..glasses.industrial import info_card
             self.ctx._top_screen = self.screen
             info_card(p, self.ctx)
         toast(p, self.ctx)

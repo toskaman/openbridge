@@ -5,8 +5,8 @@ import time
 import xml.etree.ElementTree as ET
 from urllib.parse import urlsplit
 from urllib.request import Request, build_opener, HTTPSHandler, HTTPRedirectHandler, ProxyHandler
-from src.fabric.mdns import default_scope, in_scope, lan_interface_ip
-from src.fabric.netguard import shared_tls_context
+from ..fabric.mdns import default_scope, in_scope, lan_interface_ip
+from ..fabric.netguard import shared_tls_context
 
 
 class _NoRedirect(HTTPRedirectHandler):

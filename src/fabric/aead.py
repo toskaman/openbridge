@@ -84,7 +84,7 @@ def unwrap_reply(key, relay_id, envelope):
 def encrypting_send(raw_send, relay_id):
     """Wrap a relay transport: every signed message goes out sealed, every reply must come back sealed."""
     def unwrap_or_raise(relay, reply):
-        from src.fabric.relay import RelayError          # callers already handle RelayError/OSError
+        from ..fabric.relay import RelayError          # callers already handle RelayError/OSError
         if not isinstance(reply, dict) or reply.get('enc') != VERSION:
             raise RelayError('relay answered in plaintext after aead1 was negotiated (refused)')
         try:

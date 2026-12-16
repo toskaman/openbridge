@@ -45,3 +45,6 @@ _site_final5/
 # Local README preview: generated page and its image cache
 readme-review/index.html
 readme-review/thumbs/
+
+# Internal legal review notes for partner pack (never commit)
+docs/partners/sellable/_REVIEW.md

@@ -104,7 +104,7 @@ class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
 
 
 def _host_allowed(host):
-    from src.fabric import netguard
+    from ..fabric import netguard
     return netguard.local_host(host, bare_names=True)
 
 

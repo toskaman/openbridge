@@ -6,7 +6,7 @@ to reach the device, not a fact to publish. Identity and observations stay in di
 """
 import ipaddress
 
-from src.fabric.contracts import Capability, Link
+from ..fabric.contracts import Capability, Link
 
 CAST_PORT = 8009
 MAX_PORT = 65535

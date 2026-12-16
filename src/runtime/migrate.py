@@ -34,8 +34,8 @@ import re
 import secrets
 import threading
 
-from src.fabric.relay import MAX_CONTROLS
-from src.runtime.routing import SKILLS
+from ..fabric.relay import MAX_CONTROLS
+from ..runtime.routing import SKILLS
 
 SCHEMA_VERSION = 1
 OUTCOMES = ('proposal', 'needs_clarification', 'refusal')
@@ -69,12 +69,12 @@ class MigrationError(ValueError):
 
 
 def _rc(server):
-    from src.runtime.api_v2 import remote_controls
+    from ..runtime.api_v2 import remote_controls
     return remote_controls(server)
 
 
 def _router(server):
-    from src.runtime.api_v2 import router
+    from ..runtime.api_v2 import router
     return router(server)
 
 
@@ -211,7 +211,7 @@ def check_support(server, dest_rid, defs):
     """Can the destination host these bindings? {supported, reason, per_control}.
     Route readiness is advisory (links flap); unknown skills, unresolvable
     targets, a missing Companion capability and a full control set refuse."""
-    from src.runtime.routing import RouteError
+    from ..runtime.routing import RouteError
     relays = getattr(getattr(server, 'relays', None), 'relays', {}) or {}
     if dest_rid not in relays:
         return {'supported': False, 'reason': 'Destination relay is no longer paired.',
@@ -271,7 +271,7 @@ def permission_delta(server, defs):
     """Which grants would a migrated binding still be missing? Informational:
     missing grants never block the proposal (the owner grants them separately;
     presses report Unavailable until then)."""
-    from src.runtime.routing import RouteError
+    from ..runtime.routing import RouteError
     rt = _router(server)
     missing, unavailable, seen = [], [], set()
     for d in defs:
@@ -426,8 +426,8 @@ def _strip_ids(defs):
 def apply(server, proposal, consent):
     """Execute a proposal: install on the destination first, then remove from
     the source. Returns a client-held receipt for rollback()."""
-    from src.fabric.relay import RelayError
-    from src.runtime.remote_controls import RemoteControlError
+    from ..fabric.relay import RelayError
+    from ..runtime.remote_controls import RemoteControlError
     if consent is not True:
         raise MigrationError(400, 'consent: true is required.')
     proposal = validate_proposal(copy.deepcopy(proposal))
@@ -509,8 +509,8 @@ def rollback(server, receipt, consent):
     """Undo a migration without clobbering later owner changes: re-add the
     migrated controls to the source (skipping ones already there) and prune
     exactly those from the destination. Idempotent."""
-    from src.fabric.relay import RelayError
-    from src.runtime.remote_controls import RemoteControlError
+    from ..fabric.relay import RelayError
+    from ..runtime.remote_controls import RemoteControlError
     if consent is not True:
         raise MigrationError(400, 'consent: true is required.')
     receipt = validate_receipt(copy.deepcopy(receipt))

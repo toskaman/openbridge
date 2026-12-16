@@ -9,7 +9,7 @@ Identity is a salted pseudonym of the Shelly device id (`shelly_id`); raw ids, M
 reach the snapshot. Observations preserve the true cached reading timestamp (`observed_at_utc`) and
 mark stale/sleeping-empty readings as `verified=False`.
 """
-from src.fabric.contracts import Capability, DeviceObservation, Identifier, Link, now, opaque
+from ..fabric.contracts import Capability, DeviceObservation, Identifier, Link, now, opaque
 
 _SENSITIVE_NAMES = frozenset({'id', 'raw_id', 'device_id', 'mac', 'sta_ip', 'ip', 'serialno'})
 

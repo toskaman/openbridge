@@ -1,6 +1,6 @@
 """Multi-device diagnosis: deterministic, evidence-based statements about what the fabric can and cannot do.
 No AI decides here. Every statement lists the evidence it rests on; INFERRED statements say so."""
-from src.runtime.diagnostics import finding
+from ..runtime.diagnostics import finding
 
 
 def diagnose(snapshot, relay_routes=(), executor_recovery=None):

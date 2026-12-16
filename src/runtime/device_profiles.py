@@ -15,10 +15,12 @@ import os
 import re
 from pathlib import Path
 
+from ._paths import resolve_data
+
 FORMAT = 1
 SUFFIX = '.obdev.json'
 BUILTIN_DIR = Path(__file__).resolve().parent / 'device_profiles'
-SCHEMA_PATH = Path(__file__).resolve().parents[2] / 'docs' / 'schemas' / 'openbridge-device.schema.json'
+SCHEMA_PATH = resolve_data('docs/schemas/openbridge-device.schema.json', Path(__file__).resolve().parents[2])
 MAX_FILES, MAX_BYTES, MAX_CONTROLS = 200, 64 * 1024, 24
 CATEGORIES = ('tv', 'phone', 'tablet', 'android', 'watch', 'vacuum', 'computer', 'light', 'plug', 'fan', 'media_player',
               'thermostat', 'cover', 'lock', 'robot', 'appliance', 'media', 'router', 'glasses', 'iot')
@@ -33,14 +35,14 @@ def user_dir(server=None):
     if env:
         return Path(env)
     if server is not None:
-        from src.runtime import custom_ui
+        from ..runtime import custom_ui
         return Path(custom_ui.ui_dir(server)).parent / 'device-profiles'
     return None
 
 
 def check(doc, where='profile'):
     """Validate one profile document; returns it normalised. Raises ProfileFileError with a readable reason."""
-    from src.runtime import custom_ui as UI
+    from ..runtime import custom_ui as UI
     if not isinstance(doc, dict) or doc.get('openbridge_device') != FORMAT:
         raise ProfileFileError(f'{where}: "openbridge_device": {FORMAT} is required')
     extra = set(doc) - {'$schema', 'openbridge_device', 'name', 'description', 'match', 'controls'}
@@ -149,7 +151,7 @@ def api_state(server):
 
 
 def schema():
-    from src.runtime import custom_ui as UI
+    from ..runtime import custom_ui as UI
     ui = UI.schema()
     return {
         '$schema': 'https://json-schema.org/draft/2020-12/schema',
