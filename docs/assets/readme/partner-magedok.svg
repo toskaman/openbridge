@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 380" width="1280" height="380" role="img" aria-label="Official hardware partner: Magedok, 16-inch 2K industrial monitor donated permanently for the continuous Windows and Linux CI/CD testbed, in transit via Amazon Logistics FR3310287056">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#070b1a"/>
+      <stop offset="0.58" stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#111d38"/>
+    </linearGradient>
+    <radialGradient id="g" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3b82f6" stop-opacity="0.26"/>
+      <stop offset="1" stop-color="#2563eb" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="scr" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#111c36" stop-opacity="0.96"/>
+      <stop offset="1" stop-color="#091022" stop-opacity="0.98"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2563eb" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#3b82f6" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2563eb"/>
+      <stop offset="1" stop-color="#60a5fa"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity="0.035"/>
+    </pattern>
+    <style>
+      .k{font:700 14px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;letter-spacing:5px;fill:#3b82f6}
+      .w{font:800 52px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#ffffff}
+      .tag{font:700 13px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;letter-spacing:3px;fill:#93c5fd}
+      .s{font:500 17px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#b4c0dc}
+      .sb{font:700 18px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#ffffff}
+      .m{font:600 13px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#dbeafe;letter-spacing:1.2px}
+      .t{font:700 13px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#bfdbfe;letter-spacing:2.4px}
+      .lbl{font:600 11px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#94a3b8;letter-spacing:1.6px}
+      .val{font:700 15px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#ffffff}
+      .td{font:500 12px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#93c5fd;fill-opacity:.92}
+      .blink{animation:b 2.4s ease-in-out infinite}
+      @keyframes b{0%,100%{opacity:1}50%{opacity:.35}}
+      .l1{animation:in 6s ease-in-out infinite}
+      .l2{animation:in 6s ease-in-out infinite;animation-delay:2s}
+      .l3{animation:in 6s ease-in-out infinite;animation-delay:4s}
+      @keyframes in{0%,8%{opacity:.3}15%,40%{opacity:1}55%,100%{opacity:.3}}
+    </style>
+  </defs>
+
+  <rect width="1280" height="380" rx="20" fill="url(#bg)"/>
+  <rect width="1280" height="380" rx="20" fill="url(#grid)"/>
+  <ellipse cx="978" cy="190" rx="290" ry="185" fill="url(#g)"/>
+  <rect x="0.5" y="0.5" width="1279" height="379" rx="20" fill="none" stroke="#3b82f6" stroke-opacity=".32"/>
+
+  <text x="64" y="72" class="k">OFFICIAL HARDWARE PARTNER</text>
+
+  <g transform="translate(64,104)" fill="none">
+    <rect x="0" y="6" width="68" height="48" rx="6" stroke="#ffffff" stroke-width="3"/>
+    <rect x="7" y="13" width="54" height="34" rx="2" fill="url(#panel)" stroke="#3b82f6" stroke-width="1.8"/>
+    <circle cx="4" cy="10" r="1.4" fill="#93c5fd"/>
+    <circle cx="64" cy="10" r="1.4" fill="#93c5fd"/>
+    <circle cx="4" cy="50" r="1.4" fill="#93c5fd"/>
+    <circle cx="64" cy="50" r="1.4" fill="#93c5fd"/>
+    <line x1="14" y1="23" x2="40" y2="23" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round" class="l1"/>
+    <line x1="14" y1="31" x2="52" y2="31" stroke="#3b82f6" stroke-width="2.2" stroke-linecap="round" class="l2"/>
+    <line x1="14" y1="39" x2="34" y2="39" stroke="#60a5fa" stroke-width="2.2" stroke-linecap="round" class="l3"/>
+    <line x1="24" y1="54" x2="44" y2="54" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+    <line x1="18" y1="62" x2="50" y2="62" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+    <line x1="34" y1="54" x2="34" y2="62" stroke="#94a3b8" stroke-width="3"/>
+  </g>
+
+  <text x="150" y="148" class="w">Magedok</text>
+  <text x="150" y="176" class="tag">16-INCH 2K INDUSTRIAL DISPLAY</text>
+
+  <text x="64" y="224" class="sb">16-inch 2K Industrial Monitor</text>
+  <text x="64" y="252" class="s">Windows &amp; Linux CI/CD testbed · Amazon Logistics FR3310287056</text>
+  <text x="64" y="278" class="s">Multi-OS display automation, local HUD projection &amp; telemetry.</text>
+
+  <g transform="translate(64,308)">
+    <rect x="0" y="0" width="136" height="32" rx="8" fill="#2563eb" fill-opacity="0.24" stroke="#3b82f6" stroke-opacity="0.65"/>
+    <text x="68" y="21" text-anchor="middle" class="m">IN TRANSIT</text>
+
+    <rect x="148" y="0" width="198" height="32" rx="8" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.18"/>
+    <text x="247" y="21" text-anchor="middle" class="m">PERMANENT TESTBED</text>
+
+    <rect x="358" y="0" width="144" height="32" rx="8" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.18"/>
+    <text x="430" y="21" text-anchor="middle" class="m">magedok.com</text>
+  </g>
+
+  <g>
+    <rect x="740" y="38" width="476" height="304" rx="16" fill="url(#scr)" stroke="#3b82f6" stroke-opacity="0.36" stroke-width="1.2"/>
+    <circle cx="766" cy="66" r="5" fill="#3b82f6" class="blink"/>
+    <text x="782" y="71" class="t">OPENBRIDGE BENCH · IN TRANSIT</text>
+    <line x1="760" y1="88" x2="1196" y2="88" stroke="#ffffff" stroke-opacity="0.1"/>
+
+    <g transform="translate(760,104)">
+      <rect x="0" y="0" width="146" height="184" rx="12" fill="#070d1c" stroke="#3b82f6" stroke-opacity="0.28"/>
+
+      <rect x="12" y="28" width="122" height="84" rx="6" fill="#0f172a" stroke="#ffffff" stroke-opacity="0.88" stroke-width="2.4"/>
+      <rect x="19" y="35" width="108" height="70" rx="3" fill="url(#panel)" stroke="#3b82f6" stroke-width="1.5"/>
+
+      <circle cx="16" cy="32" r="1.5" fill="#94a3b8"/>
+      <circle cx="130" cy="32" r="1.5" fill="#94a3b8"/>
+      <circle cx="16" cy="108" r="1.5" fill="#94a3b8"/>
+      <circle cx="130" cy="108" r="1.5" fill="#94a3b8"/>
+
+      <rect x="27" y="44" width="42" height="6" rx="2" fill="url(#beam)" class="l1"/>
+      <rect x="27" y="56" width="88" height="4" rx="2" fill="#93c5fd" fill-opacity="0.65" class="l2"/>
+      <rect x="27" y="66" width="66" height="4" rx="2" fill="#60a5fa" fill-opacity="0.5" class="l3"/>
+
+      <rect x="27" y="78" width="38" height="18" rx="3" fill="#0b1326" stroke="#3b82f6" stroke-opacity="0.6" stroke-width="1.2"/>
+      <rect x="71" y="78" width="46" height="18" rx="3" fill="#0b1326" stroke="#60a5fa" stroke-opacity="0.5" stroke-width="1.2"/>
+      <circle cx="35" cy="87" r="2.6" fill="#3b82f6" class="blink"/>
+      <line x1="42" y1="87" x2="58" y2="87" stroke="#dbeafe" stroke-width="1.8" stroke-linecap="round"/>
+      <line x1="78" y1="84" x2="109" y2="84" stroke="#93c5fd" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="78" y1="90" x2="99" y2="90" stroke="#3b82f6" stroke-width="1.6" stroke-linecap="round"/>
+
+      <rect x="61" y="112" width="24" height="14" rx="2" fill="#1e293b" stroke="#94a3b8" stroke-width="1.6"/>
+      <rect x="40" y="126" width="66" height="6" rx="3" fill="#94a3b8"/>
+      <circle cx="121" cy="116" r="2.2" fill="#3b82f6" class="blink"/>
+
+      <text x="73" y="156" text-anchor="middle" class="lbl">16" 2K PANEL</text>
+      <text x="73" y="172" text-anchor="middle" class="lbl">INDUSTRIAL</text>
+    </g>
+
+    <g transform="translate(922,104)">
+      <rect x="0" y="0" width="274" height="40" rx="8" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.08"/>
+      <text x="12" y="15" class="lbl">DISPATCH &amp; TRACKING</text>
+      <text x="12" y="33" class="val">2026-12-17 · FR3310287056</text>
+
+      <rect x="0" y="48" width="274" height="40" rx="8" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.08"/>
+      <text x="12" y="63" class="lbl">CARRIER &amp; STATUS</text>
+      <text x="12" y="81" class="val">Amazon Logistics · In Transit</text>
+
+      <rect x="0" y="96" width="274" height="40" rx="8" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.08"/>
+      <text x="12" y="111" class="lbl">CI/CD TESTBED</text>
+      <text x="12" y="129" class="val">Windows &amp; Linux Automation</text>
+
+      <rect x="0" y="144" width="274" height="40" rx="8" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.08"/>
+      <text x="12" y="159" class="lbl">OPEN DELIVERABLES</text>
+      <text x="12" y="177" class="val">MIT / Apache-2.0 · HUD &amp; Guide</text>
+    </g>
+
+    <line x1="760" y1="304" x2="1196" y2="304" stroke="#ffffff" stroke-opacity="0.1"/>
+    <text x="760" y="326" class="td">Permanent donation · Pending arrival · No test results claimed beforehand</text>
+  </g>
+</svg>
