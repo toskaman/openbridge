@@ -18,6 +18,7 @@ These companies provide real hardware so OpenBridge can be built and tested on t
 - **[RetroGear](https://retrogear.gg/?ref=openbridge-github)**: [Returned Anbernic emulation handheld devices (unchecked customer returns, pending arrival)](https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-github). [Partner page](partners/RETROGEAR.md)
 - **[ThermoCeram](https://thermoceram.fr/)**: Connected dry-inertia electric radiator (Radiateur électrique connecté à inertie sèche, permanent R&D long-term evaluation loan, pending arrival). [Partner page](partners/THERMOCERAM.md)
 - **[ELMICRO Computer](https://elmicro.com/)**: [LAWICEL CANUSB USB-to-CAN interface adapter set with OBD-II cable (Open-Source support pool shipment via DHL without return obligation, pending arrival)](https://www.canusb.com/). [Partner page](partners/ELMICRO.md)
+- **[Magedok](https://www.magedok.com/)**: 16-inch 2K industrial monitor (permanent donation for the continuous Windows and Linux CI/CD testbed, in transit). [Partner page](partners/MAGEDOK.md)
 
 ## Test runs
 

@@ -134,6 +134,7 @@
     'home.pa.retrogear': 'RetroGear : spécialiste Circular Tech des consoles rétro et d\'émulation (consoles Anbernic retournées en route vers le banc de test, matériel en attente d\'arrivée)',
     'home.pa.thermoceram': 'ThermoCeram : radiateur électrique connecté à inertie sèche pour les essais de régulation thermique locale (prêt R&D longue durée, expédition déc. 2026, matériel en attente d\'arrivée)',
     'home.pa.elmicro': 'ELMICRO Computer : ensemble adaptateur USB-CAN LAWICEL CANUSB avec câble OBD-II (dotation Open-Source via DHL, matériel en attente d\'arrivée)',
+    'home.pa.magedok': 'Magedok : moniteur industriel 16 pouces 2K pour l\'automatisation d\'affichage Windows/Linux et les tests CI (en transit via Amazon Logistics, matériel en attente d\'arrivée)',
     'compat.partners': 'Partenaires matériels :',
     'home.g1.h': 'De nouvelles fonctionnalités, sans nouveau firmware', 'home.g1.p': 'Commandes, alertes, voix et parcours multi-appareils, construits sur ce que votre appareil expose déjà.',
     'home.g2.h': 'Interopérabilité avec le cœur supporté', 'home.g2.p': 'Votre appareil peut fonctionner avec les familles vérifiées aujourd’hui : TV Android, Wear OS, téléphones Android, PC Windows, l’aspirateur Tuya testé, Freebox et lunettes ENGO.',

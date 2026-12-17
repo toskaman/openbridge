@@ -462,6 +462,55 @@
      "status": "planned: pending hardware arrival (Open-Source support pool shipment via DHL without return obligation; no real-hardware results claimed beforehand)"
     }
    ]
+  },
+  {
+   "id": "magedok",
+   "name": "Magedok",
+   "url": "https://www.magedok.com/",
+   "products": [
+    {
+     "name": "16-inch 2K industrial monitor (permanent donation for the continuous Windows and Linux CI/CD testbed, in transit)",
+     "url": null
+    }
+   ],
+   "page": "docs/partners/MAGEDOK.md",
+   "test_bench_status": "in transit (Amazon Logistics tracking FR3310287056, shipped 2026-12-17); pending arrival",
+   "shipment": {
+    "carrier": "Amazon Logistics",
+    "tracking_number": "FR3310287056",
+    "shipped_date": "2026-12-17",
+    "estimated_transit_days": 3,
+    "status": "in_transit"
+   },
+   "credit_required_in": [
+    "README.md",
+    "README.fr.md",
+    "docs/HARDWARE_TEST_MATRIX.md",
+    "site/index.html",
+    "site/compatibility.html",
+    "docs/partners/MAGEDOK.md",
+    "docs/partners/MAGEDOK.fr.md"
+   ],
+   "deliverables": [
+    {
+     "id": "magedok-partner-pages-and-credits",
+     "what": "Partner credit with link to magedok.com (README, hardware compatibility report, project website, docs/partners/MAGEDOK.md and docs/partners/MAGEDOK.fr.md)",
+     "file": "docs/partners/MAGEDOK.md",
+     "status": "delivered"
+    },
+    {
+     "id": "magedok-multi-os-display-automation-and-hud",
+     "what": "Multi-OS display automation, local cross-device dashboard/HUD projection, continuous Windows/Linux CI stability and telemetry, and MIT/Apache-2.0 deliverables",
+     "file": "docs/partners/MAGEDOK.md",
+     "status": "planned: in transit (Amazon Logistics tracking FR3310287056, shipped 2026-12-17; pending arrival, no real-hardware results claimed beforehand)"
+    },
+    {
+     "id": "magedok-guide-feedback-and-demos",
+     "what": "Reproducible setup guide, engineering feedback, and demo video / hackathon visibility (video link shared with Benny Xu at sales@magedok.com)",
+     "file": "docs/partners/MAGEDOK.md",
+     "status": "planned: in transit (Amazon Logistics tracking FR3310287056, shipped 2026-12-17; pending arrival, no real-hardware results claimed beforehand)"
+    }
+   ]
   }
  ]
 }

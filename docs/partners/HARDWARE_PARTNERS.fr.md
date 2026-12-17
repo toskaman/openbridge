@@ -146,9 +146,19 @@ Détails et engagements : [page partenaire ThermoCeram](THERMOCERAM.fr.md).
 
 Détails et engagements : [page partenaire ELMICRO Computer](ELMICRO.fr.md).
 
+## Magedok
+
+<p align="center">
+  <a href="https://www.magedok.com/"><img src="../assets/readme/partner-magedok.svg" width="100%" alt="Partenaire matériel officiel : Magedok, moniteur industriel 16 pouces 2K donné de façon permanente pour le banc de test CI/CD continu Windows et Linux"></a>
+</p>
+
+**[Magedok](https://www.magedok.com/)** conçoit des moniteurs portables et industriels destinés aux postes de travail et déploiements embarqués en continu. Magedok a fait don de façon permanente d’un **moniteur industriel 16 pouces 2K** (expédié le 2026-12-17 via Amazon Logistics, suivi `FR3310287056`, délai estimé ~3 jours) pour le banc de test CI/CD continu Windows et Linux d’OpenBridge, où il servira à l’automatisation d’affichage multi-OS, à la projection locale de tableaux de bord et de HUD inter-appareils, ainsi qu’à la stabilité et à la télémétrie CI continues. Le matériel est en transit / en attente de livraison ; aucun résultat de test n’est revendiqué avant son arrivée.
+
+Détails et engagements : [page partenaire Magedok](MAGEDOK.fr.md).
+
 ## Devenez le prochain partenaire
 
-**ENGO, Heltec, Elecrow, AirGradient, ChinaPC, SSK, Sawatell, Kalea Informatique, RetroGear, ThermoCeram et ELMICRO Computer ont fait le premier pas. Vos appareils pourraient être les suivants.**
+**ENGO, Heltec, Elecrow, AirGradient, ChinaPC, SSK, Sawatell, Kalea Informatique, RetroGear, ThermoCeram, ELMICRO Computer et Magedok ont fait le premier pas. Vos appareils pourraient être les suivants.**
 
 <p align="center">
   <a href="README.fr.md"><img src="../assets/readme/partner-value.svg" width="100%" alt="Devenir partenaire d’OpenBridge : nouvelles fonctionnalités, interopérabilité, tests et benchmarks, compatibilité élargie. Étude de cas ENGO : 38 fonctionnalités HUD, 82 tests, un émulateur professionnel et 19 documents techniques, puis vérifiés sur la paire réelle."></a>
@@ -196,6 +206,8 @@ Si vous fabriquez ou vendez des appareils connectés (domotique, aspirateurs rob
 **[ThermoCeram](https://thermoceram.fr/)** a rejoint le projet comme **partenaire matériel** : marque française de **radiateurs électriques connectés à inertie sèche**, ThermoCeram rejoint OpenBridge via un prêt permanent d’évaluation R&D longue durée (expédition prévue le 16 décembre 2026) pour tester la régulation thermique locale en LAN/MQTT/Matter sans dépendance au cloud. Le matériel est en attente de livraison, aucun résultat annoncé avant son arrivée ([page partenaire](THERMOCERAM.fr.md)).
 
 **[ELMICRO Computer](https://elmicro.com/)** (Leipzig, Allemagne) a rejoint le projet comme **partenaire matériel** : fabricant et distributeur de matériel électronique, ELMICRO Computer soutient OpenBridge via son fonds de soutien aux projets open source avec un kit adaptateur USB vers CAN **[LAWICEL CANUSB](https://www.canusb.com/)** et son câble OBD-II (expédition DHL en attente) pour la télémétrie OBD-II en mode Listen-Only sous Linux `slcan` / SocketCAN et via port COM VCP sous Windows. Le matériel est en attente de livraison, aucun résultat de test n’est revendiqué avant son arrivée ([page partenaire ELMICRO Computer](ELMICRO.fr.md)).
+
+**[Magedok](https://www.magedok.com/)** a rejoint le projet comme **partenaire matériel** : spécialiste des écrans portables et industriels, Magedok a fait don de façon permanente d’un **moniteur industriel 16 pouces 2K** (expédié le 2026-12-17 via Amazon Logistics, suivi `FR3310287056`, délai estimé ~3 jours) pour le banc de test CI/CD continu Windows et Linux d’OpenBridge (automatisation d’affichage multi-OS, projection locale de tableaux de bord et HUD inter-appareils, stabilité et télémétrie CI). Le matériel est en transit / en attente de livraison, aucun résultat de test n’est revendiqué avant son arrivée ([page partenaire Magedok](MAGEDOK.fr.md)).
 
 **ENGO** (Grenoble) a rejoint le projet comme **partenaire matériel** : ses lunettes à affichage tête haute, basées sur la plateforme ActiveLook de Microoled, affichent désormais l’état de vos appareils et les réponses de l’Oracle directement dans votre champ de vision (testé sur une vraie paire ENGO 3, via le Bluetooth du téléphone).
 

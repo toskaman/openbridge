@@ -145,9 +145,19 @@ Details and commitments: [ThermoCeram partner page](THERMOCERAM.md).
 
 Details and commitments: [ELMICRO Computer partner page](ELMICRO.md).
 
+## Magedok
+
+<p align="center">
+  <a href="https://www.magedok.com/"><img src="../assets/readme/partner-magedok.svg" width="100%" alt="Official hardware partner: Magedok, 16-inch 2K industrial monitor donated permanently for the continuous Windows and Linux CI/CD testbed"></a>
+</p>
+
+**[Magedok](https://www.magedok.com/)** designs portable and industrial monitors for continuous workstation and embedded deployments. Magedok has permanently donated a **16-inch 2K industrial monitor** (dispatched 2026-12-17 via Amazon Logistics, tracking `FR3310287056`, estimated ~3 days) for the continuous OpenBridge Windows and Linux CI/CD testbed, where it will support multi-OS display automation, local cross-device dashboard/HUD projection, and continuous CI stability and telemetry. Hardware is in transit / pending arrival; no test results are claimed before arrival.
+
+Details and commitments: [Magedok partner page](MAGEDOK.md).
+
 ## Become the next partner
 
-**ENGO, Heltec, Elecrow, AirGradient, ChinaPC, SSK, Sawatell, Kalea Informatique, RetroGear, ThermoCeram and ELMICRO Computer took the first step. Your devices could be next.**
+**ENGO, Heltec, Elecrow, AirGradient, ChinaPC, SSK, Sawatell, Kalea Informatique, RetroGear, ThermoCeram, ELMICRO Computer and Magedok took the first step. Your devices could be next.**
 
 <p align="center">
   <a href="README.md"><img src="../assets/readme/partner-value.svg" width="100%" alt="Partner with OpenBridge: new features, interoperability, tests and benchmarks, wider compatibility. ENGO case study: 38 HUD features, 82 tests, a pro emulator and 19 technical documents, then verified on the real pair."></a>
@@ -195,6 +205,8 @@ If you build or sell connected devices (smart-home products, robot vacuums, TVs 
 **[ThermoCeram](https://thermoceram.fr/)** a rejoint le projet comme **partenaire matériel** : marque française de **radiateurs électriques connectés à inertie sèche**, ThermoCeram rejoint OpenBridge via un prêt permanent d'évaluation R&D longue durée (expédition prévue le 16 décembre 2026) pour tester la régulation thermique locale en LAN/MQTT/Matter sans dépendance au cloud. Le matériel est en attente de livraison, aucun résultat annoncé avant son arrivée ([page partenaire](THERMOCERAM.md)).
 
 **[ELMICRO Computer](https://elmicro.com/)** (Leipzig, Allemagne) a rejoint le projet comme **partenaire matériel** : fabricant et distributeur de matériel électronique, ELMICRO Computer soutient OpenBridge via son fonds de soutien aux projets open source avec un kit adaptateur USB vers CAN **[LAWICEL CANUSB](https://www.canusb.com/)** et son câble OBD-II (expédition DHL en attente) pour la télémétrie OBD-II en mode Listen-Only sous Linux `slcan` / SocketCAN et via port COM VCP sous Windows. Le matériel est en attente de livraison, aucun résultat de test n'est annoncé avant son arrivée ([page partenaire ELMICRO Computer](ELMICRO.md)).
+
+**[Magedok](https://www.magedok.com/)** a rejoint le projet comme **partenaire matériel** : spécialiste des écrans portables et industriels, Magedok a fait don de façon permanente d'un **moniteur industriel 16 pouces 2K** (expédié le 2026-12-17 via Amazon Logistics, suivi `FR3310287056`, délai estimé ~3 jours) pour le banc de test CI/CD continu Windows et Linux d'OpenBridge (automatisation d'affichage multi-OS, projection locale de tableaux de bord et HUD inter-appareils, stabilité et télémétrie CI). Le matériel est en transit / en attente de livraison, aucun résultat de test n'est annoncé avant son arrivée ([page partenaire Magedok](MAGEDOK.md)).
 
 **ENGO** (Grenoble) a rejoint le projet comme **partenaire matériel** : ses lunettes à affichage tête haute, basées sur la plateforme ActiveLook de Microoled, affichent désormais l'état de vos appareils et les réponses de l'Oracle directement dans votre champ de vision (testé sur une vraie paire ENGO 3, via le Bluetooth du téléphone).
 
