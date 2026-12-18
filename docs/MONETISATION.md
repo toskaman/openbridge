@@ -308,9 +308,12 @@ avec une preuve réelle :
    matériel. C'est LE test qui débloque la pub « marche avec mes appareils
    Matter/Zigbee existants ».
 2. **Broker MQTT réel** : la passerelle MQTT est écrite et testée en boucle
-   locale, non testée sur un vrai broker.
+   locale, non testée sur un vrai broker. (2026-12-18 : suites loopback
+   vertes, voir `docs/evidence/EMULATOR_AND_NEW_CLIENT_VALIDATION_2026-12-18.md` ;
+   le run sur broker réel reste à faire.)
 3. **Cast/DLNA sur vrai récepteur/renderer** : vérifié sur émulateurs
-   filaires uniquement.
+   filaires uniquement. (2026-12-18 : suites filaires toujours vertes ;
+   aucun récepteur réel testé.)
 4. **AirGradient ONE** : statut « en cours » au README ; ne pas le mettre
    en tête de liste partenaire tant que le run réel n'est pas au registre.
 5. **CrowPanel deuxième jour + ESP32-H2** : badge de bout-en-bout et
@@ -323,6 +326,9 @@ avec une preuve réelle :
 8. **CrowPanel ESPHome LAN** : HTTP clair + token partagé lisible sur le LAN
    (contrainte ESPHome documentée). À limiter au LAN de confiance et à le
    dire ; le firmware ESP-IDF scellé v5 est la voie vendable.
+   (2026-12-18 : le bridge accepte maintenant aussi `Authorization: Bearer`
+   et un listener TLS optionnel fail-closed, prouvé en TLS loopback réel ;
+   le chemin firmware ESPHome du panneau reste en HTTP clair.)
 
 ### T8 — Campagne « 2000 demandes » et nouveaux utilisateurs
 
