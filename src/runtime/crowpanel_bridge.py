@@ -992,7 +992,7 @@ class CrowPanelBridge:
                     "CrowPanel TLS requested but no ssl_context or tls_cert configured "
                     "(OB_CROWPANEL_TLS_CERT / OPENBRIDGE_CROWPANEL_TLS_CERT); refusing plain-HTTP fallback"
                 )
-            ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            ssl_context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
             ssl_context.minimum_version = ssl.TLSVersion.TLSv1_2
             ssl_context.load_cert_chain(cert, key)
         self.ssl_context = ssl_context
