@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-18 16:31` **CodeQL suppression rule id corrected:** the scanner's rule is `py/insecure-protocol` (not the older `py/insecure-protocol-version` name used in the first suppression attempts); the marker now uses the exact id from the code-scanning API, justification unchanged.
 - `2026-12-18 16:28` **CodeQL suppression moved onto the alert line:** the preceding-line suppression was not honored, so `codeql[py/insecure-protocol-version]` now sits on the `wrap_socket` line itself with the false-positive justification kept as a plain comment above it; required `analyze` checks stay green on every pass.
 - `2026-12-18 16:23` **TLS floor also pinned at the wrap sink, CodeQL alert documented as false positive:** after the init-path enforcement the alert still modeled the caller-supplied flow, so the floor is now set again immediately before `wrap_socket` with a justified CodeQL suppression noting both enforcement points; required checks are the three `analyze` jobs (green every pass), and the macOS jobs cancelled with empty steps are infrastructure cancellations, not failures.
-- `2026-12-18 16:07` **CrowPanel TLS floor enforced on every context path:** the bridge now raises any supplied or built listener context to a TLS 1.2 minimum before use, so no path into `wrap_socket` can negotiate TLS 1.0/1.1 (CodeQL still modeled the caller-supplied path after the secure-defaults fix); the macOS install job that was cancelled mid-run on the previous check pass is infrastructure, not a test failure, and re-runs with this push.
 
 <!-- whatsnew:end -->
 
