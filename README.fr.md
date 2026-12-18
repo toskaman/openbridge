@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-18 16:28` **Suppression CodeQL reportée sur la ligne de l’alerte :** la suppression sur la ligne précédente n’a pas été reconnue ; `codeql[py/insecure-protocol-version]` est maintenant sur la ligne `wrap_socket` elle-même, la justification du faux positif restant en commentaire simple au-dessus ; les checks requis `analyze` restent verts à chaque passage.
 - `2026-12-18 16:23` **Plancher TLS aussi posé au point d’usage, alerte CodeQL documentée comme faux positif :** après l’imposition au chemin d’initialisation, l’alerte modélisait encore le flux du contexte fourni par l’appelant ; le plancher est maintenant reposé juste avant `wrap_socket`, avec une suppression CodeQL justifiée nommant les deux points d’imposition ; les checks requis sont les trois jobs `analyze` (verts à chaque passage), et les jobs macOS annulés avec des étapes vides relèvent de l’infrastructure, pas d’échecs.
 - `2026-12-18 16:07` **Plancher TLS CrowPanel imposé sur tous les chemins de contexte :** le bridge relève maintenant tout contexte d’écoute fourni ou construit à un minimum TLS 1.2 avant usage, de sorte qu’aucun chemin vers `wrap_socket` ne puisse négocier TLS 1.0/1.1 (CodeQL modélisait encore le chemin du contexte fourni par l’appelant après le correctif des valeurs sûres par défaut) ; le job d’installation macOS annulé en pleine exécution au passage de vérification précédent relève de l’infrastructure, pas d’un échec de test, et se relance avec ce push.
-- `2026-12-18 15:50` **Contexte TLS serveur CrowPanel depuis les valeurs sûres par défaut :** le bridge construit maintenant son contexte TLS d’écoute avec `create_default_context(CLIENT_AUTH)` (plancher TLS 1.2 explicite conservé), ce qui lève l’alerte CodeQL de protocole non sûr sur le nouveau code ; comportement inchangé (suite bridge 32/32, sonde TLS loopback refusant toujours un contexte non fiable).
 
 <!-- whatsnew:end -->
 

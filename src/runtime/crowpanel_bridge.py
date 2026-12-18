@@ -1711,8 +1711,9 @@ class CrowPanelBridge:
         self.port = int(self._httpd.server_port)
         if self.tls_enabled and self.ssl_context is not None:
             self.ssl_context.minimum_version = ssl.TLSVersion.TLSv1_2
-            # codeql[py/insecure-protocol-version] floor pinned to TLSv1_2 in __init__ on every context path and again here at the sink
-            self._httpd.socket = self.ssl_context.wrap_socket(self._httpd.socket, server_side=True)
+            # Floor pinned in __init__ on every context path and again above:
+            # the remaining CodeQL alert on this wrap call is a false positive.
+            self._httpd.socket = self.ssl_context.wrap_socket(self._httpd.socket, server_side=True)  # codeql[py/insecure-protocol-version]
         self._thread = threading.Thread(
             target=self._httpd.serve_forever,
             kwargs={"poll_interval": 0.25},
