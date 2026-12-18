@@ -17,6 +17,8 @@
 
 <p align="center"><sub><a href="README.fr.md">Lire en français</a> · <a href="https://toskaman.github.io/openbridge/">Website</a> · <a href="#quick-start">Quick start</a> · <a href="docs/README.md">All documentation</a></sub></p>
 
+<p align="center"><sub>Current release: core v0.7.0 · Android Companion 0.38.0 · <a href="docs/partners/PLANS.md">Commercial licensing &amp; hardware partnerships</a> · <a href="mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Commercial%20licensing">info@lepcpro.fr</a></sub></p>
+
 <p align="center"><sub><b>Work in progress.</b> One developer, no company, no funding. Everything described here already works on my own devices; the rest is being built.</sub></p>
 
 ---
@@ -58,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-18 14:16` **Config backup/restore, bounded server log, true uninstallers, one reference release (ChinaPC, AirGradient):** `openbridge backup` packs the private state JSON files into one SHA-256-manifest zip with secret-named files excluded and listed, and `restore` verifies every hash, takes preview-bound consent, snapshots the current state first and rolls back on any failed write; the server tees its output into a rotating log capped at 50 MB under the private root; `uninstall.ps1`/`uninstall.sh` remove the application, shortcut or launchers and the PATH entry while keeping the data unless a purge is asked for; the README now names one current release (core v0.7.0, Companion 0.38.0) with the commercial-licensing link at the top, and the AirGradient and ChinaPC rows state their measured status (AirGradient readings verified on the real device 2026-12-10, live MQTT run pending; ChinaPC devices on hand, W6 PC being finished, physical Home Assistant tests pending — nothing new claimed as measured).
 - `2026-12-17 14:15` **New hardware partner: [Magedok](https://www.magedok.com/):** Magedok is permanently donating a 16-inch 2K industrial monitor for the OpenBridge continuous Windows and Linux CI/CD testbed. Dispatched 2026-12-17 via Amazon Logistics (`FR3310287056`, pending arrival; no real-hardware results claimed beforehand). Details: [MAGEDOK.md](docs/partners/MAGEDOK.md).
 - `2026-12-16 22:44` **AirGradient media authorization recorded:** AirGradient confirmed the use of its logo and links (airgradient.com, AirGradient ONE I-9PSL-DE kit), so `partners.json` now marks the media permission as granted and [AIRGRADIENT.md](docs/partners/AIRGRADIENT.md) gains a Media authorization section.
-- `2026-12-16 15:52` **P0 packaging, installer, CI and repository hygiene fixes:** removed internal sellable audit notes from the public tree (`docs/partners/sellable/`), switched `pyproject.toml` to clean `openbridge.*` wheels with bundled config/schema data and relaxed optional-dependency pins (`Python 3.12+`), added SHA-256 verification to `install.sh` and `$OB_HOME\app` isolation to `install.ps1`, and enabled Python `3.12`/`3.13` and `macos-15`/`windows-2025` checks in CI. Details: [CHANGELOG](CHANGELOG.md).
 
 <!-- whatsnew:end -->
 
@@ -219,8 +221,8 @@ I build it alone and test it on my own devices. This is what works today.
 | [Heltec WiFi LoRa 32 V4](docs/partners/HELTEC.md) | 868 MHz LoRa and Meshtastic EU868, over USB and Wi-Fi (4 runs on day 1; badge pending) | real device |
 | Windows XP, Windows 7, Linux | Small agent | virtual machines |
 | ESP32, Pixel 6, PICO OS 6 | Native agent and companion app | official emulators |
-| AirGradient ONE | Air quality readings for alerts and automations, over its local API | in progress |
-| ChinaPC W6 with a Zigbee kit | Home Assistant host with a door sensor and a smart plug | hardware on its way |
+| AirGradient ONE | Air quality readings for alerts and automations, over its local API (verified on the real device, 2026-12-10) | real device; live MQTT broker run pending |
+| ChinaPC W6 with a Zigbee kit | Home Assistant host with a door sensor and a smart plug | devices on hand; W6 PC being finished, physical tests pending |
 
 <!-- device-rows:end -->
 

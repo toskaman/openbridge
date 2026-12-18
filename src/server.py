@@ -1401,6 +1401,11 @@ def owner_server(port=18765, broker=None, agent=False, host='127.0.0.1'):
     simulated sandbox journal, all under %LOCALAPPDATA%/OpenBridge. `python -m src.server` and `openbridge serve`
     both start this, so a pairing made with one is there with the other."""
     private_root = Path(os.environ.get('LOCALAPPDATA', str(Path.home() / '.local/share'))) / 'OpenBridge'
+    try:
+        from src.runtime.rotating_log import install_rotating_log
+        install_rotating_log(private_root)
+    except Exception as exc:  # the server must still start; the console keeps the output
+        print('Rotating log unavailable, console output only: %s: %s' % (type(exc).__name__, exc), flush=True)
     demo_engine = None
     try:
         demo_engine = TransactionEngine(private_root / 'simulated-transactions.sqlite', SimulatedSetting(private_root / 'simulated-setting.sqlite'))

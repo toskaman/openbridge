@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import ssl
 import tempfile
 import threading
 import time
@@ -884,7 +885,8 @@ class TestCrowPanelBridge(unittest.TestCase):
 class TestCrowPanelBridgeHardening(unittest.TestCase):
     def test_no_configured_token_opens_no_lan_port(self):
         from types import SimpleNamespace as NS
-        env = {k: v for k, v in os.environ.items() if k != "OPENBRIDGE_CROWPANEL_TOKEN"}
+        excluded = {"OPENBRIDGE_CROWPANEL_TOKEN", "OB_CROWPANEL_TOKEN", "OB_CROWPANEL_TLS", "OPENBRIDGE_CROWPANEL_TLS"}
+        env = {k: v for k, v in os.environ.items() if k not in excluded}
         with patch.dict(os.environ, env, clear=True), \
                 patch("src.runtime.crowpanel_bridge._read_vault_token", return_value=None):
             bridge = crowpanel_bridge.start_crowpanel_bridge(NS(), host="127.0.0.1", port=0)
@@ -1076,6 +1078,209 @@ class TestCrowPanelBridgeHardening(unittest.TestCase):
 
         failing_bridge.stop.assert_called_once()
         self.assertIsNone(srv2.crowpanel_bridge)
+
+    def test_bearer_and_ob_env_token_auth(self):
+        def _get_status(port: int, headers: dict[str, str] | None = None) -> tuple[int, str]:
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/crowpanel/hub",
+                headers=headers or {},
+                method="GET",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    return resp.status, str(resp.headers.get("WWW-Authenticate") or "")
+            except urllib.error.HTTPError as exc:
+                return exc.code, str(exc.headers.get("WWW-Authenticate") or "")
+
+        tok = "bearer-shared-secret-99"
+        bridge = crowpanel_bridge.CrowPanelBridge(
+            SimpleNamespace(),
+            host="127.0.0.1",
+            port=0,
+            auth_token=tok,
+        ).start()
+        try:
+            self.assertEqual(bridge.auth_token, tok)
+            st_none, www_auth = _get_status(bridge.port)
+            self.assertEqual(st_none, 401)
+            self.assertIn("Bearer", www_auth)
+
+            st_wrong, _ = _get_status(bridge.port, {"Authorization": "Bearer wrong-token"})
+            self.assertEqual(st_wrong, 401)
+
+            st_scheme, _ = _get_status(bridge.port, {"Authorization": f"Basic {tok}"})
+            self.assertEqual(st_scheme, 401)
+
+            st_bearer, _ = _get_status(bridge.port, {"Authorization": f"Bearer {tok}"})
+            self.assertEqual(st_bearer, 200)
+
+            st_hdr, _ = _get_status(bridge.port, {"X-OpenBridge-Token": tok})
+            self.assertEqual(st_hdr, 200)
+        finally:
+            bridge.stop()
+
+        env_tok = "ob-env-token-0123456789"
+        clean_env = {
+            k: v
+            for k, v in os.environ.items()
+            if k not in ("OPENBRIDGE_CROWPANEL_TOKEN", "OB_CROWPANEL_TOKEN", "OB_CROWPANEL_TLS")
+        }
+        clean_env["OB_CROWPANEL_TOKEN"] = env_tok
+        with patch.dict(os.environ, clean_env, clear=True), \
+                patch("src.runtime.crowpanel_bridge._read_vault_token", return_value=None):
+            env_bridge = crowpanel_bridge.start_crowpanel_bridge(
+                SimpleNamespace(), host="127.0.0.1", port=0
+            )
+        try:
+            self.assertEqual(env_bridge.token_source, "environment")
+            self.assertTrue(env_bridge.listening)
+            self.assertEqual(_get_status(env_bridge.port)[0], 401)
+            self.assertEqual(_get_status(env_bridge.port, {"Authorization": f"Bearer {env_tok}"})[0], 200)
+        finally:
+            env_bridge.stop()
+
+    def test_tls_server_ssl_context_and_cert_config(self):
+        # 1. Explicit ssl_context wraps the listening socket as SSLSocket and reports https/tls=True.
+        server_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        bridge = crowpanel_bridge.CrowPanelBridge(
+            SimpleNamespace(),
+            host="127.0.0.1",
+            port=0,
+            auth_token="tls-test-token-1234",
+            ssl_context=server_ctx,
+        ).start()
+        try:
+            self.assertTrue(bridge.listening)
+            self.assertTrue(bridge.tls_enabled)
+            self.assertEqual(bridge.scheme, "https")
+            self.assertTrue(bridge.base_url.startswith("https://127.0.0.1:"))
+            self.assertTrue(bridge.health()["tls"])
+            self.assertIsInstance(bridge._httpd.socket, ssl.SSLSocket)
+        finally:
+            bridge.stop()
+
+        # 2. Fail-closed when TLS is requested without ssl_context or tls_cert.
+        with self.assertRaises(ValueError):
+            crowpanel_bridge.CrowPanelBridge(
+                SimpleNamespace(),
+                host="127.0.0.1",
+                port=0,
+                auth_token="tls-test-token-1234",
+                https=True,
+            )
+
+        with patch.dict(os.environ, {"OB_CROWPANEL_TLS": "1"}, clear=False):
+            with patch.dict(os.environ, {"OB_CROWPANEL_TLS_CERT": "", "OPENBRIDGE_CROWPANEL_TLS_CERT": ""}):
+                with self.assertRaises(ValueError):
+                    crowpanel_bridge.CrowPanelBridge(
+                        SimpleNamespace(),
+                        host="127.0.0.1",
+                        port=0,
+                        auth_token="tls-test-token-1234",
+                    )
+
+        # 3. tls_cert + tls_key (explicit or via OB_CROWPANEL_TLS_CERT/KEY) configures TLS >= 1.2.
+        loaded_chains: list[tuple[str, str | None]] = []
+
+        def fake_load_cert_chain(self_ctx: ssl.SSLContext, certfile: str, keyfile: str | None = None) -> None:
+            loaded_chains.append((certfile, keyfile))
+
+        with patch.object(ssl.SSLContext, "load_cert_chain", fake_load_cert_chain):
+            cert_bridge = crowpanel_bridge.CrowPanelBridge(
+                SimpleNamespace(),
+                host="127.0.0.1",
+                port=0,
+                auth_token="tls-test-token-1234",
+                tls_cert="/tmp/crowpanel.crt",
+                tls_key="/tmp/crowpanel.key",
+            )
+            self.assertTrue(cert_bridge.tls_enabled)
+            self.assertEqual(cert_bridge.ssl_context.minimum_version, ssl.TLSVersion.TLSv1_2)
+            self.assertEqual(loaded_chains[-1], ("/tmp/crowpanel.crt", "/tmp/crowpanel.key"))
+
+            with patch.dict(
+                os.environ,
+                {
+                    "OB_CROWPANEL_TLS": "1",
+                    "OB_CROWPANEL_TLS_CERT": "/tmp/env.crt",
+                    "OB_CROWPANEL_TLS_KEY": "/tmp/env.key",
+                },
+            ):
+                env_tls_bridge = crowpanel_bridge.CrowPanelBridge(
+                    SimpleNamespace(),
+                    host="127.0.0.1",
+                    port=0,
+                    auth_token="tls-test-token-1234",
+                )
+            self.assertTrue(env_tls_bridge.tls_enabled)
+            self.assertEqual(loaded_chains[-1], ("/tmp/env.crt", "/tmp/env.key"))
+
+    def test_client_https_ssl_context_and_ob_env_tls(self):
+        calls: list[dict[str, Any]] = []
+
+        class _FakeResp:
+            status = 200
+
+            def __init__(self, body: bytes = b'{"value": true, "state": "ON"}') -> None:
+                self._body = body
+
+            def __enter__(self) -> Self:
+                return self
+
+            def __exit__(self, *exc: object) -> bool:
+                return False
+
+            def read(self, limit: int = -1) -> bytes:
+                return self._body
+
+        def fake_urlopen(req: urllib.request.Request, timeout: float | None = None, **kwargs: Any) -> _FakeResp:
+            calls.append({
+                "url": req.full_url,
+                "headers": dict(req.header_items()),
+                "kwargs": dict(kwargs),
+            })
+            return _FakeResp()
+
+        client_ctx = ssl.create_default_context()
+        with patch.object(crowpanel_bridge.urllib.request, "urlopen", fake_urlopen):
+            res_push = crowpanel_bridge.push_message_to_crowpanel(
+                "192.168.1.50",
+                "TLS hello",
+                https=True,
+                ssl_context=client_ctx,
+                auth_token="client-tok-77",
+            )
+            self.assertTrue(res_push.get("ok"), res_push)
+            self.assertTrue(calls[-1]["url"].startswith("https://192.168.1.50/text/OpenBridge%20Message/set"))
+            self.assertIs(calls[-1]["kwargs"].get("context"), client_ctx)
+            self.assertEqual(calls[-1]["headers"].get("Authorization"), "Bearer client-tok-77")
+            self.assertEqual(calls[-1]["headers"].get("X-openbridge-token"), "client-tok-77")
+
+            res_h2 = crowpanel_bridge.read_crowpanel_h2("https://192.168.1.50:8443")
+            self.assertTrue(res_h2.get("ok"), res_h2)
+            self.assertEqual(res_h2.get("ip"), "192.168.1.50:8443")
+            self.assertTrue(calls[-1]["url"].startswith("https://192.168.1.50:8443/text_sensor/"))
+            self.assertIsInstance(calls[-1]["kwargs"].get("context"), ssl.SSLContext)
+            self.assertGreaterEqual(calls[-1]["kwargs"]["context"].minimum_version, ssl.TLSVersion.TLSv1_2)
+
+            with patch.dict(os.environ, {"OB_CROWPANEL_TLS": "1"}):
+                res_env = crowpanel_bridge.trigger_crowpanel_sync("192.168.1.50")
+            self.assertTrue(res_env.get("ok"), res_env)
+            self.assertEqual(calls[-1]["url"], "https://192.168.1.50/button/Sync%20OpenBridge%20Hub/press")
+            self.assertIsInstance(calls[-1]["kwargs"].get("context"), ssl.SSLContext)
+
+            # Default HTTP keeps http:// and omits `context` kwarg for backwards compatibility.
+            with patch.dict(os.environ, {"OB_CROWPANEL_TLS": "", "OPENBRIDGE_CROWPANEL_TLS": ""}):
+                res_http = crowpanel_bridge.trigger_crowpanel_sync("192.168.1.50")
+            self.assertTrue(res_http.get("ok"), res_http)
+            self.assertTrue(calls[-1]["url"].startswith("http://192.168.1.50/"))
+            self.assertNotIn("context", calls[-1]["kwargs"])
+
+        # Non-LAN HTTPS targets remain blocked.
+        for bad in ("https://example.com", "https://169.254.169.254"):
+            res_bad = crowpanel_bridge.read_crowpanel_h2(bad)
+            self.assertFalse(res_bad.get("ok"))
+            self.assertEqual(res_bad.get("error"), "invalid_lan_target")
 
 
 if __name__ == "__main__":

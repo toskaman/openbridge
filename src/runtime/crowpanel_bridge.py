@@ -7,10 +7,14 @@ The LAN listener opens only when a token is configured (--crowpanel-token,
 OPENBRIDGE_CROWPANEL_TOKEN or the vault entry crowpanel-bridge-token), the same
 value as `ob_hub_token` in the panel's ESPHome secrets. Without one, the bridge
 still serves the local Web UI (/api/v2/crowpanel/*) but opens no LAN port.
-The token travels in the X-OpenBridge-Token header only (never in a URL), over
-plain HTTP: ESPHome's http_request cannot do the v5 sealed channel, so anyone on
-the LAN can read it. Setting OPENBRIDGE_CROWPANEL_IP also refuses every other
-client address.
+The token travels in a header only (never in a URL): `X-OpenBridge-Token`, or
+`Authorization: Bearer <token>` (a failed auth answers 401 with
+`WWW-Authenticate: Bearer`). ESPHome's http_request cannot do the v5 sealed
+channel, so the panel-facing listener is plain HTTP by default and anyone on
+the LAN can read the token there; when a TLS context or certificate is
+configured (`ssl_context`/`tls_cert`, or OB_CROWPANEL_TLS with
+OB_CROWPANEL_TLS_CERT/KEY) the same listener speaks HTTPS instead. Setting
+OPENBRIDGE_CROWPANEL_IP also refuses every other client address.
 """
 
 from __future__ import annotations
@@ -23,6 +27,7 @@ import os
 import re
 import secrets
 import socket
+import ssl
 import threading
 import time
 import unicodedata
@@ -55,6 +60,60 @@ def _lan_opener():
     if _LAN_OPENER is None:
         _LAN_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
     return _LAN_OPENER
+
+
+def _tls_env_on() -> bool:
+    for name in ("OB_CROWPANEL_TLS", "OPENBRIDGE_CROWPANEL_TLS"):
+        if str(os.environ.get(name, "")).strip().lower() in ("1", "true", "yes", "on"):
+            return True
+    return False
+
+
+def _env_first(*names: str) -> str:
+    for name in names:
+        value = str(os.environ.get(name, "")).strip()
+        if value:
+            return value
+    return ""
+
+
+def _client_tls_context(ssl_context: ssl.SSLContext | None = None) -> ssl.SSLContext:
+    if ssl_context is not None:
+        return ssl_context
+    ctx = ssl.create_default_context()
+    try:
+        if ctx.minimum_version < ssl.TLSVersion.TLSv1_2:
+            ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+    except Exception:
+        pass
+    return ctx
+
+
+def _split_panel_target(target: str) -> tuple[str | None, str]:
+    """Split an optional http(s):// scheme off a panel target; returns (scheme, host[:port])."""
+    raw = (target or "").strip()
+    lowered = raw.lower()
+    for scheme in ("https://", "http://"):
+        if lowered.startswith(scheme):
+            return scheme[:-3], raw[len(scheme):]
+    return None, raw
+
+
+_PANEL_OPENER_INSTALLED = False
+
+
+def _panel_open(req: urllib.request.Request, timeout: float, context: ssl.SSLContext | None = None):
+    """Open a panel request through urlopen (the patch point tests use), with the
+    hardened no-proxy/no-redirect opener installed as the global opener once, so
+    redirects and environment proxies stay refused exactly like _lan_opener.
+    A default opener another module installed first is replaced, not trusted."""
+    global _PANEL_OPENER_INSTALLED
+    if not _PANEL_OPENER_INSTALLED:
+        urllib.request.install_opener(_lan_opener())
+        _PANEL_OPENER_INSTALLED = True
+    if context is not None:
+        return urllib.request.urlopen(req, timeout=timeout, context=context)
+    return urllib.request.urlopen(req, timeout=timeout)
 
 
 MAX_HUB_BYTES = 3500
@@ -188,20 +247,27 @@ def push_message_to_crowpanel(
     message: str,
     timeout: float = 2.0,
     allow_loopback: bool = False,
+    https: bool | None = None,
+    ssl_context: ssl.SSLContext | None = None,
+    auth_token: str | None = None,
 ) -> dict[str, Any]:
     """Push a short status message to CrowPanel's ESPHome text entity."""
-    target = (ip or "").strip()
+    scheme, target = _split_panel_target(ip or "")
     if not target:
         return {"ok": False, "ip": "", "error": "NO_PANEL", "state": "NO_PANEL"}
     if not _is_valid_lan_target(target, allow_loopback=allow_loopback):
         return {"ok": False, "ip": target, "error": "invalid_lan_target"}
+    use_https = (https if https is not None else (scheme == "https" or ssl_context is not None or _tls_env_on()))
 
     clean_msg = _truncate(message, 96)
     encoded = urllib.parse.quote(clean_msg, safe="")
-    url = f"http://{target}/text/OpenBridge%20Message/set?value={encoded}"
+    url = f"{'https' if use_https else 'http'}://{target}/text/OpenBridge%20Message/set?value={encoded}"
     req = urllib.request.Request(url, data=b"", method="POST")
+    if auth_token:
+        req.add_header("Authorization", f"Bearer {auth_token}")
+        req.add_header("X-OpenBridge-Token", auth_token)
     try:
-        with _lan_opener().open(req, timeout=timeout) as resp:
+        with _panel_open(req, timeout=timeout, context=(_client_tls_context(ssl_context) if use_https else None)) as resp:
             status = getattr(resp, "status", 200)
             return {
                 "ok": 200 <= int(status) < 300,
@@ -219,16 +285,23 @@ def trigger_crowpanel_sync(
     ip: str,
     timeout: float = 2.0,
     allow_loopback: bool = False,
+    https: bool | None = None,
+    ssl_context: ssl.SSLContext | None = None,
+    auth_token: str | None = None,
 ) -> dict[str, Any]:
     """Trigger CrowPanel's Sync OpenBridge Hub button over LAN HTTP."""
-    target = (ip or "").strip()
+    scheme, target = _split_panel_target(ip or "")
     if not _is_valid_lan_target(target, allow_loopback=allow_loopback):
         return {"ok": False, "ip": target, "error": "invalid_lan_target"}
+    use_https = (https if https is not None else (scheme == "https" or ssl_context is not None or _tls_env_on()))
 
-    url = f"http://{target}/button/Sync%20OpenBridge%20Hub/press"
+    url = f"{'https' if use_https else 'http'}://{target}/button/Sync%20OpenBridge%20Hub/press"
     req = urllib.request.Request(url, data=b"", method="POST")
+    if auth_token:
+        req.add_header("Authorization", f"Bearer {auth_token}")
+        req.add_header("X-OpenBridge-Token", auth_token)
     try:
-        with _lan_opener().open(req, timeout=timeout) as resp:
+        with _panel_open(req, timeout=timeout, context=(_client_tls_context(ssl_context) if use_https else None)) as resp:
             status = getattr(resp, "status", 200)
             return {"ok": 200 <= int(status) < 300, "ip": target, "status": int(status)}
     except urllib.error.HTTPError as exc:
@@ -237,10 +310,18 @@ def trigger_crowpanel_sync(
         return {"ok": False, "ip": target, "error": _truncate(exc, 64)}
 
 
-def _esphome_get_json(url: str, timeout: float = 2.0) -> tuple[bool, int, dict[str, Any] | str]:
+def _esphome_get_json(
+    url: str,
+    timeout: float = 2.0,
+    context: ssl.SSLContext | None = None,
+    headers: dict[str, str] | None = None,
+) -> tuple[bool, int, dict[str, Any] | str]:
     req = urllib.request.Request(url, method="GET")
+    for key, value in (headers or {}).items():
+        req.add_header(key, value)
     try:
-        with _lan_opener().open(req, timeout=timeout) as resp:
+        opened = _panel_open(req, timeout=timeout, context=context) if context is not None else _lan_opener().open(req, timeout=timeout)
+        with opened as resp:
             status = int(getattr(resp, "status", 200))
             raw = resp.read(8192).decode("utf-8", errors="replace")
             if not (200 <= status < 300):
@@ -279,15 +360,24 @@ def read_crowpanel_h2(
     ip: str,
     timeout: float = 2.0,
     allow_loopback: bool = False,
+    https: bool | None = None,
+    ssl_context: ssl.SSLContext | None = None,
+    auth_token: str | None = None,
 ) -> dict[str, Any]:
     """Read CrowPanel ESP32-H2 wireless module online & firmware sensors over LAN HTTP."""
-    target = (ip or "").strip()
+    scheme, target = _split_panel_target(ip or "")
     if not _is_valid_lan_target(target, allow_loopback=allow_loopback):
         return {"ok": False, "ip": target, "error": "invalid_lan_target"}
+    use_https = (https if https is not None else (scheme == "https" or ssl_context is not None or _tls_env_on()))
+    base = f"{'https' if use_https else 'http'}://{target}"
+    context = _client_tls_context(ssl_context) if use_https else None
+    headers = {"Authorization": f"Bearer {auth_token}", "X-OpenBridge-Token": auth_token} if auth_token else None
 
     ok_on, st_on, data_on = _esphome_get_json(
-        f"http://{target}/binary_sensor/ESP32-H2%20Online",
+        f"{base}/binary_sensor/ESP32-H2%20Online",
         timeout=timeout,
+        context=context,
+        headers=headers,
     )
     if not ok_on or not isinstance(data_on, dict):
         res: dict[str, Any] = {"ok": False, "ip": target, "error": str(data_on)}
@@ -296,8 +386,10 @@ def read_crowpanel_h2(
         return res
 
     ok_fw, st_fw, data_fw = _esphome_get_json(
-        f"http://{target}/text_sensor/ESP32-H2%20Firmware",
+        f"{base}/text_sensor/ESP32-H2%20Firmware",
         timeout=timeout,
+        context=context,
+        headers=headers,
     )
     if not ok_fw or not isinstance(data_fw, dict):
         res = {"ok": False, "ip": target, "error": str(data_fw)}
@@ -725,12 +817,14 @@ class _CrowPanelHandler(GuardedHandlerMixin, BaseHTTPRequestHandler):
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
         return
 
-    def _send_json(self, status: int, payload: dict[str, Any]) -> None:
+    def _send_json(self, status: int, payload: dict[str, Any], extra_headers: dict[str, str] | None = None) -> None:
         raw = json.dumps(payload, ensure_ascii=True, separators=(",", ":")).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
+        for key, value in (extra_headers or {}).items():
+            self.send_header(key, value)
         self.end_headers()
         self.wfile.write(raw)
 
@@ -740,9 +834,13 @@ class _CrowPanelHandler(GuardedHandlerMixin, BaseHTTPRequestHandler):
             self._send_json(403, {"ok": False, "error": "client_not_allowed"})
             return False
         # Header only: a token in the URL ends up in proxy logs and browser history.
+        # X-OpenBridge-Token (the panel's ESPHome header) or Authorization: Bearer.
         candidate = self.headers.get("X-OpenBridge-Token") or ""
-        if not candidate or not hmac.compare_digest(candidate.encode("utf-8"), bridge.token.encode("utf-8")):
-            self._send_json(401, {"ok": False, "error": "unauthorized"})
+        authorization = self.headers.get("Authorization") or ""
+        bearer = authorization[7:].strip() if authorization[:7].lower() == "bearer " else ""
+        token_bytes = bridge.token.encode("utf-8")
+        if not any(hmac.compare_digest(value.encode("utf-8"), token_bytes) for value in (candidate, bearer) if value):
+            self._send_json(401, {"ok": False, "error": "unauthorized"}, {"WWW-Authenticate": "Bearer"})
             return False
         bridge.note_client_ip(self.client_address[0])
         return True
@@ -855,19 +953,51 @@ class _CrowPanelHandler(GuardedHandlerMixin, BaseHTTPRequestHandler):
 class CrowPanelBridge:
     """Authenticated LAN bridge between OpenBridge runtime and Elecrow CrowPanel."""
 
-    def __init__(self, server: Any, host: str = "0.0.0.0", port: int = 18799, token: str | None = None):
+    def __init__(
+        self,
+        server: Any,
+        host: str = "0.0.0.0",
+        port: int = 18799,
+        token: str | None = None,
+        auth_token: str | None = None,
+        https: bool | None = None,
+        ssl_context: ssl.SSLContext | None = None,
+        tls_cert: str | None = None,
+        tls_key: str | None = None,
+    ):
         self.server = server
         self.host = host
         self._requested_port = int(port)
         self.port = int(port)
         sources = (
-            ("argument", (token or "").strip()),
-            ("environment", (os.environ.get("OPENBRIDGE_CROWPANEL_TOKEN") or "").strip()),
+            ("argument", (token or auth_token or "").strip()),
+            ("environment", ((os.environ.get("OPENBRIDGE_CROWPANEL_TOKEN") or os.environ.get("OB_CROWPANEL_TOKEN")) or "").strip()),
             ("vault", _read_vault_token(server, "crowpanel-bridge-token") or ""),
         )
         self.token_source, self.token = next(((src, tok) for src, tok in sources if tok), ("none", ""))
         if not self.token:
             self.token = secrets.token_urlsafe(18)   # never shown; no LAN listener is opened without a configured token
+        self.auth_token = self.token
+        # TLS is fail-closed: asking for it (explicitly, via env, via a context
+        # or via a certificate) without a usable context/certificate refuses
+        # to construct instead of silently falling back to plain HTTP.
+        cert = (tls_cert or "").strip() or _env_first("OB_CROWPANEL_TLS_CERT", "OPENBRIDGE_CROWPANEL_TLS_CERT") or None
+        key = (tls_key or "").strip() or _env_first("OB_CROWPANEL_TLS_KEY", "OPENBRIDGE_CROWPANEL_TLS_KEY") or None
+        want_tls = bool(https) if https is not None else (_tls_env_on() or ssl_context is not None or bool(cert))
+        if ssl_context is not None:
+            want_tls = True
+        if want_tls and ssl_context is None:
+            if not cert:
+                raise ValueError(
+                    "CrowPanel TLS requested but no ssl_context or tls_cert configured "
+                    "(OB_CROWPANEL_TLS_CERT / OPENBRIDGE_CROWPANEL_TLS_CERT); refusing plain-HTTP fallback"
+                )
+            ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            ssl_context.minimum_version = ssl.TLSVersion.TLSv1_2
+            ssl_context.load_cert_chain(cert, key)
+        self.ssl_context = ssl_context
+        self.tls_enabled = bool(want_tls)
+        self.scheme = "https" if self.tls_enabled else "http"
         env_ip = (os.environ.get("OPENBRIDGE_CROWPANEL_IP") or "").strip()
         self.crowpanel_ip: str | None = env_ip if _is_valid_lan_target(env_ip) else None
         self.client_ip_locked = self.crowpanel_ip is not None
@@ -919,6 +1049,8 @@ class CrowPanelBridge:
             "crowpanel_ip": ip,
             "crowpanel_ip_locked": self.client_ip_locked,
             "lan_listener": self.listening,
+            "tls": self.tls_enabled,
+            "scheme": self.scheme,
             "port": self.port if self.listening else None,
             "last_scan": {
                 "at": last_scan_at,
@@ -1555,6 +1687,10 @@ class CrowPanelBridge:
         return deduped
 
     @property
+    def base_url(self) -> str:
+        return f"{self.scheme}://{self.host}:{self.port}"
+
+    @property
     def listening(self) -> bool:
         return self._httpd is not None
 
@@ -1565,6 +1701,8 @@ class CrowPanelBridge:
             return self          # local Web UI only: no LAN port without a token the panel can know
         self._httpd = _CrowPanelHTTPServer((self.host, self._requested_port), _CrowPanelHandler, self)
         self.port = int(self._httpd.server_port)
+        if self.tls_enabled and self.ssl_context is not None:
+            self._httpd.socket = self.ssl_context.wrap_socket(self._httpd.socket, server_side=True)
         self._thread = threading.Thread(
             target=self._httpd.serve_forever,
             kwargs={"poll_interval": 0.25},
@@ -1597,15 +1735,23 @@ def start_crowpanel_bridge(
     host: str = "0.0.0.0",
     port: int = 18799,
     token: str | None = None,
+    auth_token: str | None = None,
+    https: bool | None = None,
+    ssl_context: ssl.SSLContext | None = None,
+    tls_cert: str | None = None,
+    tls_key: str | None = None,
 ) -> CrowPanelBridge:
     """Create, start, and return a CrowPanelBridge attached to the OpenBridge server."""
-    bridge = CrowPanelBridge(server, host=host, port=port, token=token).start()
+    bridge = CrowPanelBridge(
+        server, host=host, port=port, token=token, auth_token=auth_token,
+        https=https, ssl_context=ssl_context, tls_cert=tls_cert, tls_key=tls_key,
+    ).start()
     if bridge.listening:
+        transport = "TLS enabled." if bridge.tls_enabled else "Plain HTTP: the token is readable on the LAN."
         print(
             f"[CrowPanelBridge] Listening on {bridge.host}:{bridge.port} "
             f"(token from {bridge.token_source}, crowpanel_ip={bridge.crowpanel_ip or 'auto'}"
-            f"{', other clients refused' if bridge.client_ip_locked else ''}). Plain HTTP: the token is "
-            f"readable on the LAN.",
+            f"{', other clients refused' if bridge.client_ip_locked else ''}). {transport}",
             flush=True,
         )
     else:
