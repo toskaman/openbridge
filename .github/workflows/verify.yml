@@ -16,7 +16,9 @@ jobs:
       fail-fast: false
       matrix:
         # ubuntu-latest moved to 26.04, which has no Python 3.14.4 build yet.
-        os: [windows-2025, ubuntu-24.04, macos-15]
+        # macos-26 (not macos-15): the macos-15 ARM pool repeatedly failed to
+        # acquire a hosted runner ("not acquired by Runner of type hosted").
+        os: [windows-2025, ubuntu-24.04, macos-26]
         python-version: ['3.14.4']
         include:
           - os: ubuntu-24.04
@@ -192,7 +194,7 @@ jobs:
       - run: python -m tests.e2e.ui_v2_smoke
       - run: python -m tests.e2e.integrate_page_smoke
   browser-macos:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
