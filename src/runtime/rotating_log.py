@@ -113,11 +113,11 @@ def _default_root(root):
 
 def install_rotating_log(root=None, environ=None):
     """Install the tee + rotating handler once; return the handler or None when disabled."""
-    if _STATE["handler"] is not None:
-        return _STATE["handler"]
     env = os.environ if environ is None else environ
     if str(env.get("OPENBRIDGE_LOG", "")).strip().lower() in ("0", "off", "false", "no"):
         return None
+    if _STATE["handler"] is not None:
+        return _STATE["handler"]
     configured = env.get("OPENBRIDGE_LOG_FILE")
     path = Path(configured) if configured else _default_root(root) / "logs" / "openbridge.log"
     max_bytes = _positive_int(env.get("OPENBRIDGE_LOG_MAX_BYTES"), DEFAULT_MAX_BYTES)

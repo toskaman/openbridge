@@ -167,25 +167,25 @@
       "id": "airgradient-one",
       "device_en": "AirGradient ONE",
       "device_fr": "AirGradient ONE",
-      "what_en": "Air quality readings for alerts and automations, over its local API",
-      "what_fr": "Qualité de l'air pour des alertes et des automatisations, via son API locale",
-      "tested_en": "in progress",
-      "tested_fr": "intégration en cours",
+      "what_en": "Air quality readings for alerts and automations, over its local API (verified on the real device, 2026-12-10; live MQTT broker run pending)",
+      "what_fr": "Qualité de l'air pour des alertes et des automatisations, via son API locale (vérifié sur l'appareil réel, 2026-12-10 ; exécution MQTT réelle en attente)",
+      "tested_en": "real device",
+      "tested_fr": "le vrai appareil",
       "evidence": [
         "airgradient-one-01"
       ],
-      "state": "in_progress"
+      "state": null
     },
     {
       "id": "chinapc-w6-zigbee",
       "device_en": "ChinaPC W6 with a Zigbee kit",
       "device_fr": "ChinaPC W6 avec un kit Zigbee",
-      "what_en": "Home Assistant host with a door sensor and a smart plug",
-      "what_fr": "Hôte Home Assistant avec un capteur d'ouverture et une prise connectée",
-      "tested_en": "hardware on its way",
-      "tested_fr": "matériel en route",
+      "what_en": "Home Assistant host with a door sensor and a smart plug (kit received; W6 PC being finished)",
+      "what_fr": "Hôte Home Assistant avec un capteur d'ouverture et une prise connectée (kit reçu ; PC W6 en finition)",
+      "tested_en": "devices on hand; physical tests pending",
+      "tested_fr": "appareils en main ; tests physiques en attente",
       "evidence": [],
-      "state": "on_its_way"
+      "state": "received_setup_pending"
     }
   ]
 }

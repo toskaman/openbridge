@@ -229,7 +229,13 @@ ne sont pas en place. Chaque canal ajoute du support, pas du revenu.
 
 ## 6. Les grands tests à faire (plan de torture)
 
-État actuel : **368 fichiers `test_*.py`** dans 18 dossiers sous `tests/`,
+État actuel au 2026-12-18 : **370 fichiers `test_*.py`** dans 18 dossiers
+sous `tests/` (suite complète du jour : 4448 tests, 8 échecs / 10 erreurs
+dont le résiduel WIP connu du propriétaire, 3 erreurs CrowPanel d'avant
+correctif déjà reverrouillées en ciblé 32/32, 2 échecs de cette vague
+corrigés et reverrouillés en ciblé, et 2 timeouts de l'endpoint modèle
+local saturé — détail dans
+`docs/evidence/EMULATOR_AND_NEW_CLIENT_VALIDATION_2026-12-18.md`),
 11 workflows CI (verify, install, cleanroom, android, docker, forge,
 companion-release, pages, codeql, scorecard), banc W6 avec batteries
 chaos/fuzz/émulation récentes, scripts `nightly_soak.py`,

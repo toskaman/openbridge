@@ -20,6 +20,7 @@ from src.runtime import rotating_log as rl
 
 class RotatingLogTests(unittest.TestCase):
     def setUp(self):
+        rl.uninstall_rotating_log()  # never inherit a tee another test installed in this process
         self.tmp = Path(tempfile.mkdtemp(prefix="ob-log-test-"))
         self.path = self.tmp / "logs" / "openbridge.log"
         self.handlers = []

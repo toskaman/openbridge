@@ -135,6 +135,39 @@ simulation logic itself is covered by the repository test suites.
 - `CrowPanelBridge` lacked the Bearer/TLS surface its hardening tests
   specify (above).
 
+## Full suite run (same day, started before the CrowPanel fix)
+
+`python -m unittest discover -s tests`: **4448 tests in 3821.75 s —
+FAILED (failures=8, errors=10, skipped=2)**, exit code 1.
+
+Breakdown against the previously recorded residual set (6 failures /
+8 errors in the 2026-12-14 wave):
+
+- 3 CrowPanel bridge errors: the suite process had already imported the
+  pre-fix bridge when the Bearer/TLS implementation landed; targeted
+  re-run after the fix is 32/32 green (above).
+- 2 failures from this wave, both fixed and re-verified targeted after
+  the suite finished: `test_disabled_by_env` (the log installer checked
+  idempotency before the disable env var; now env first, plus test
+  isolation against a tee installed by an earlier test in the same
+  process — verified by a pollution simulation: `owner_server` first,
+  then the whole rotating-log suite, green) and
+  `test_check_passes_on_repository` (README hardware rows changed
+  without updating `docs/DEVICE_ROWS.json`; rows now match the JSON,
+  with a new `received_setup_pending` state for ChinaPC and AirGradient
+  moved to the canonical `real device` wording its verified evidence
+  supports).
+- The rest is the recorded owner work-in-progress residual set
+  (intent-model evaluation intentionally red, Glimmer/Meta model
+  selection mismatches, committed OpenAPI spec drift) plus 2 live-probe
+  errors: `test_ollama_live_probe` timed out waiting for the local model
+  endpoint (`TimeoutError` in `getresponse`), the same saturation that
+  made every intent-eval warm-up time out at 180 s during this run; the
+  isolated re-run timed out identically. Untouched code path,
+  environmental.
+- The full suite was **not** re-run after the wave-3 fixes (64 minutes);
+  the fixed areas were re-run targeted and green, as listed above.
+
 ## Still pending (not claimed)
 
 - Physical Home Assistant host run (ChinaPC W6 being finished; devices on

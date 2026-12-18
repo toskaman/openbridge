@@ -96,9 +96,9 @@ class TestDeviceRows(unittest.TestCase):
         with self.assertRaises(ValueError):
             device_rows.validate_rows(rows_doc2, entries)
 
-        # on_its_way state row pointing to a VERIFIED device id
+        # received_setup_pending state row pointing to a VERIFIED device id
         rows_doc3 = copy.deepcopy(device_rows.load_rows())
-        state_row = next(r for r in rows_doc3['rows'] if r['state'] == 'on_its_way')
+        state_row = next(r for r in rows_doc3['rows'] if r['state'] == 'received_setup_pending')
         state_row['evidence'] = ['vacuum-tuya-01']
         with self.assertRaises(ValueError):
             device_rows.validate_rows(rows_doc3, entries)

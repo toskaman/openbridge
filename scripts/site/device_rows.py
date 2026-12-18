@@ -38,16 +38,18 @@ TESTED_TO_ENV_FR: dict[str, str] = {
     'émulateurs officiels': 'OFFICIAL_PLATFORM_EMULATOR',
 }
 
-VALID_STATES: frozenset[str] = frozenset({'in_progress', 'on_its_way'})
+VALID_STATES: frozenset[str] = frozenset({'in_progress', 'on_its_way', 'received_setup_pending'})
 
 STATE_TESTED_EN: dict[str, str] = {
     'in_progress': 'in progress',
     'on_its_way': 'hardware on its way',
+    'received_setup_pending': 'devices on hand; physical tests pending',
 }
 
 STATE_TESTED_FR: dict[str, str] = {
     'in_progress': 'intégration en cours',
     'on_its_way': 'matériel en route',
+    'received_setup_pending': 'appareils en main ; tests physiques en attente',
 }
 
 PUBLIC_ENVIRONMENTS: frozenset[str] = frozenset({
@@ -154,7 +156,7 @@ def validate_rows(rows_doc: dict[str, Any], entries: list[dict[str, Any]]) -> li
         tested_fr = row['tested_fr']
 
         if state is not None:
-            if state == 'on_its_way':
+            if state in ('on_its_way', 'received_setup_pending'):
                 verified_ids = [dev_id for dev_id in evidence if verified_envs_by_id.get(dev_id)]
                 if verified_ids:
                     raise ValueError(
