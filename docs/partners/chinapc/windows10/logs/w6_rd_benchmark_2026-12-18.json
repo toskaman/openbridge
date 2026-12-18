@@ -1,369 +1,387 @@
 {
-    "schema":  "chinapc-w6-rd-benchmark-v1",
-    "measured_at_utc":  "2026-12-18T20:03:28.1552018Z",
-    "machine":  "DESKTOP-MO9NGSS",
-    "classification":  "REAL_HARDWARE",
-    "platform":  {
-                     "os_caption":  "Microsoft Windows 10 Pro",
-                     "os_version":  "10.0.19045",
-                     "os_build":  "19045.6466",
-                     "os_arch":  "64-bit",
-                     "last_boot_utc":  "2026-12-18T12:13:47.5000000Z",
-                     "uptime_hours":  7.83,
-                     "smbios_manufacturer":  "UNIQCELL",
-                     "smbios_model":  "Q15.6",
-                     "baseboard_manufacturer":  "MEDIACOM",
-                     "baseboard_product":  "GTZS",
-                     "bios_manufacturer":  "American Megatrends Inc.",
-                     "bios_version":  "HL0201",
-                     "bios_release_date":  "2026-09-14"
-                 },
-    "cpu_power":  {
-                      "cpu_name":  "Intel(R) Celeron(R) CPU N3450 @ 1.10GHz",
-                      "cores":  4,
-                      "logical_processors":  4,
-                      "base_clock_mhz":  1101,
-                      "current_clock_mhz":  1101,
-                      "idle_load_pct_samples":  [
-                                                    0,
-                                                    1.21,
-                                                    0.14
-                                                ],
-                      "thermal_status":  "exposed",
-                      "thermal_zones":  [
-                                            {
-                                                "instance":  "ACPI\\ThermalZone\\TZ01_0",
-                                                "temp_c":  47.1
-                                            }
-                                        ],
-                      "active_power_scheme":  "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)",
-                      "hiberfil_present":  false,
-                      "battery_present":  false
-                  },
-    "memory":  {
-                   "dimm_count":  4,
-                   "physical_total_gb":  6,
-                   "total_visible_mb":  5993.4,
-                   "used_mb":  2662.3,
-                   "free_mb":  3331,
-                   "used_pct":  44.4,
-                   "pagefile_allocated_mb":  960,
-                   "pagefile_used_mb":  363,
-                   "dimms":  [
-                                 {
-                                     "manufacturer":  "ABCD",
-                                     "part_number":  "123456789012345678",
-                                     "capacity_gb":  1.5,
-                                     "speed_mhz":  1600,
-                                     "form_factor":  8
-                                 },
-                                 {
-                                     "manufacturer":  "ABCD",
-                                     "part_number":  "123456789012345678",
-                                     "capacity_gb":  1.5,
-                                     "speed_mhz":  1600,
-                                     "form_factor":  8
-                                 },
-                                 {
-                                     "manufacturer":  "0000",
-                                     "part_number":  "",
-                                     "capacity_gb":  1.5,
-                                     "speed_mhz":  1600,
-                                     "form_factor":  8
-                                 },
-                                 {
-                                     "manufacturer":  "0000",
-                                     "part_number":  "",
-                                     "capacity_gb":  1.5,
-                                     "speed_mhz":  1600,
-                                     "form_factor":  8
-                                 }
-                             ],
-                   "top_processes_by_ram":  [
-                                                {
-                                                    "name":  "MsMpEng",
-                                                    "ws_mb":  338.87,
-                                                    "private_mb":  325.8,
-                                                    "cpu_s":  1300.75
-                                                },
-                                                {
-                                                    "name":  "explorer",
-                                                    "ws_mb":  283.52,
-                                                    "private_mb":  232.82,
-                                                    "cpu_s":  33.8
-                                                },
-                                                {
-                                                    "name":  "SearchApp",
-                                                    "ws_mb":  184.39,
-                                                    "private_mb":  102.65,
-                                                    "cpu_s":  16.66
-                                                },
-                                                {
-                                                    "name":  "msedge",
-                                                    "ws_mb":  111.7,
-                                                    "private_mb":  33.91,
-                                                    "cpu_s":  3.66
-                                                },
-                                                {
-                                                    "name":  "msedgewebview2",
-                                                    "ws_mb":  111.11,
-                                                    "private_mb":  72.61,
-                                                    "cpu_s":  1.83
-                                                },
-                                                {
-                                                    "name":  "msedgewebview2",
-                                                    "ws_mb":  101.53,
-                                                    "private_mb":  31.91,
-                                                    "cpu_s":  2.17
-                                                },
-                                                {
-                                                    "name":  "powershell",
-                                                    "ws_mb":  85,
-                                                    "private_mb":  74.01,
-                                                    "cpu_s":  2.11
-                                                },
-                                                {
-                                                    "name":  "dwm",
-                                                    "ws_mb":  78.77,
-                                                    "private_mb":  40.23,
-                                                    "cpu_s":  93.36
-                                                },
-                                                {
-                                                    "name":  "Registry",
-                                                    "ws_mb":  77.55,
-                                                    "private_mb":  1.65,
-                                                    "cpu_s":  3.03
-                                                },
-                                                {
-                                                    "name":  "msedgewebview2",
-                                                    "ws_mb":  72.93,
-                                                    "private_mb":  45.48,
-                                                    "cpu_s":  0.89
-                                                },
-                                                {
-                                                    "name":  "SearchApp",
-                                                    "ws_mb":  70.52,
-                                                    "private_mb":  17.95,
-                                                    "cpu_s":  1.45
-                                                },
-                                                {
-                                                    "name":  "StartMenuExperienceHost",
-                                                    "ws_mb":  67.66,
-                                                    "private_mb":  20.11,
-                                                    "cpu_s":  3.84
-                                                }
-                                            ]
-               },
-    "storage":  {
-                    "physical_disks":  [
-                                           {
-                                               "friendly_name":  "ShiJi 128GB",
-                                               "media_type":  "SSD",
-                                               "bus_type":  "SATA",
-                                               "health":  "Healthy",
-                                               "size_gb":  119.24
-                                           }
-                                       ],
-                    "volume_c_total_gb":  118.35,
-                    "volume_c_free_gb":  85.46,
-                    "volume_c_used_gb":  32.89,
-                    "volume_c_fs":  "NTFS",
-                    "seq_write_16mb_fsync_mbs":  156.19,
-                    "seq_read_16mb_os_cached_mbs":  740.51
-                },
-    "network":  {
-                    "adapters":  [
-                                     {
-                                         "name":  "Wi-Fi 2",
-                                         "description":  "Intel(R) Dual Band Wireless-AC 3165",
-                                         "status":  "Disconnected",
-                                         "link_speed":  "0 bps",
-                                         "driver_version":  "19.51.50.2",
-                                         "driver_date":  "2023-11-07",
-                                         "advanced":  [
-
-                                                      ]
-                                     },
-                                     {
-                                         "name":  "Bluetooth Network Connection 2",
-                                         "description":  "Bluetooth Device (Personal Area Network) #2",
-                                         "status":  "Disconnected",
-                                         "link_speed":  "3 Mbps",
-                                         "driver_version":  "10.0.19041.5848",
-                                         "driver_date":  "2006-06-21",
-                                         "advanced":  [
-
-                                                      ]
-                                     },
-                                     {
-                                         "name":  "Ethernet 2",
-                                         "description":  "Realtek PCIe GbE Family Controller #2",
-                                         "status":  "Up",
-                                         "link_speed":  "100 Mbps",
-                                         "driver_version":  "10.79.50.1003",
-                                         "driver_date":  "2025-10-03",
-                                         "advanced":  [
-                                                          "Energy-Efficient Ethernet=Enabled",
-                                                          "Speed \u0026 Duplex=Auto Negotiation",
-                                                          "WOL \u0026 Shutdown Link Speed=10 Mbps First"
-                                                      ]
-                                     }
-                                 ]
-                },
-    "pnp_usb":  {
-                    "present_error_count":  0,
-                    "present_errors":  [
-
-                                       ],
-                    "zbdongle_e_com3":  {
-                                            "DEVPKEY_Device_DriverVersion":  "11.5.0.417",
-                                            "DEVPKEY_Device_DriverDate":  "12/10/2025 01:00:00",
-                                            "DEVPKEY_Device_DriverInfPath":  "oem40.inf",
-                                            "DEVPKEY_Device_ProblemCode":  "0",
-                                            "DEVPKEY_Device_LocationInfo":  "Port_#0002.Hub_#0001",
-                                            "DEVPKEY_Device_Parent":  "USB\\ROOT_HUB30\\4\u00262352ea91\u00260\u00260"
-                                        }
-                },
-    "security_and_qa":  {
-                            "secure_boot":  "False",
-                            "tpm":  {
-                                        "present":  false,
-                                        "ready":  false,
-                                        "enabled":  false,
-                                        "activated":  false
-                                    },
-                            "defender_enabled":  true,
-                            "defender_realtime":  true,
-                            "firewall_profiles":  [
-                                                      {
-                                                          "name":  "Domain",
-                                                          "enabled":  1
-                                                      },
-                                                      {
-                                                          "name":  "Private",
-                                                          "enabled":  1
-                                                      },
-                                                      {
-                                                          "name":  "Public",
-                                                          "enabled":  1
-                                                      }
-                                                  ],
-                            "system_errors_24h_count":  4,
-                            "system_errors_24h_grouped":  [
-                                                              {
-                                                                  "key":  "Microsoft-Windows-TPM-WMI, 1801",
-                                                                  "count":  4
-                                                              }
-                                                          ],
-                            "application_errors_24h_count":  1,
-                            "factory_test_tool":  {
-                                                      "exists":  true,
-                                                      "top_entries":  [
-                                                                          "F152",
-                                                                          "TEST01",
-                                                                          "Todesktop",
-                                                                          "TOOL",
-                                                                          "COPY_FOR_AUDIT_MODE.cmd",
-                                                                          "TestAudio.mp3",
-                                                                          "TEST_video.mp4"
-                                                                      ],
-                                                      "file_count":  854,
-                                                      "total_mb":  596.5
-                                                  },
-                            "hyper_v_state":  "Disabled",
-                            "wsl_feature_state":  "Disabled"
-                        },
-    "openbridge_stack":  {
-                             "processes":  [
-                                               {
-                                                   "name":  "mosquitto.exe",
-                                                   "role":  "mosquitto",
-                                                   "ws_mb":  9.37,
-                                                   "private_mb":  2.97
-                                               },
-                                               {
-                                                   "name":  "python.exe",
-                                                   "role":  "openbridge-server",
-                                                   "ws_mb":  5.99,
-                                                   "private_mb":  27.79
-                                               }
-                                           ],
-                             "http_openbridge_18765":  {
-                                                           "url":  "http://127.0.0.1:18765",
-                                                           "ok":  20,
-                                                           "n":  20,
-                                                           "min_ms":  75.79,
-                                                           "p50_ms":  76.72,
-                                                           "p95_ms":  118.59,
-                                                           "max_ms":  152.28
-                                                       },
-                             "http_z2m_8080":  {
-                                                   "url":  "http://127.0.0.1:8080",
-                                                   "ok":  20,
-                                                   "n":  20,
-                                                   "min_ms":  31.34,
-                                                   "p50_ms":  32.05,
-                                                   "p95_ms":  35.2,
-                                                   "max_ms":  38.01
-                                               },
-                             "tcp_mosquitto_1883":  {
-                                                        "target":  "127.0.0.1:1883",
-                                                        "ok":  20,
-                                                        "n":  20,
-                                                        "min_ms":  1.39,
-                                                        "p50_ms":  1.43,
-                                                        "p95_ms":  1.55,
-                                                        "max_ms":  16.37
-                                                    },
-                             "mqtt_pubsub_rtt":  {
-                                                     "n":  20,
-                                                     "ok":  20,
-                                                     "min_ms":  50.08,
-                                                     "p50_ms":  62.5,
-                                                     "p95_ms":  62.71,
-                                                     "max_ms":  64.59,
-                                                     "note":  "Includes OpenBridge mqtt.Client.poll(timeout=0.05) window on Windows loopback."
-                                                 },
-                             "z2m_health":  {
-                                                "response_time":  1797624060844,
-                                                "os":  {
-                                                           "load_average":  [
-                                                                                0,
-                                                                                0,
-                                                                                0
-                                                                            ],
-                                                           "memory_used_mb":  2742.8,
-                                                           "memory_percent":  45.7641
-                                                       },
-                                                "process":  {
-                                                                "uptime_sec":  605,
-                                                                "memory_used_mb":  14.3,
-                                                                "memory_percent":  0.2385
-                                                            },
-                                                "mqtt":  {
-                                                             "connected":  true,
-                                                             "queued":  0,
-                                                             "published":  11,
-                                                             "received":  7
-                                                         },
-                                                "devices":  {
-
-                                                            }
-                                            },
-                             "snzb03p_availability":  "{\"state\":\"online\"}",
-                             "scheduled_tasks":  [
-                                                     {
-                                                         "name":  "BridgeClientLAN_Boot",
-                                                         "state":  "Running"
-                                                     },
-                                                     {
-                                                         "name":  "OpenBridgeServer_Boot",
-                                                         "state":  "Running"
-                                                     },
-                                                     {
-                                                         "name":  "OpenBridge_Zigbee2MQTT_Boot",
-                                                         "state":  "Running"
-                                                     }
-                                                 ]
-                         }
+  "schema": "chinapc-w6-rd-benchmark-v1",
+  "measured_at_utc": "2026-12-18T20:03:28.1552018Z",
+  "machine": "DESKTOP-MO9NGSS",
+  "classification": "REAL_HARDWARE",
+  "platform": {
+    "os_caption": "Microsoft Windows 10 Pro",
+    "os_version": "10.0.19045",
+    "os_build": "19045.6466",
+    "os_arch": "64-bit",
+    "last_boot_utc": "2026-12-18T12:13:47.5000000Z",
+    "uptime_hours": 7.83,
+    "smbios_manufacturer": "UNIQCELL",
+    "smbios_model": "Q15.6",
+    "baseboard_manufacturer": "MEDIACOM",
+    "baseboard_product": "GTZS",
+    "bios_manufacturer": "American Megatrends Inc.",
+    "bios_version": "HL0201",
+    "bios_release_date": "2026-09-14"
+  },
+  "cpu_power": {
+    "cpu_name": "Intel(R) Celeron(R) CPU N3450 @ 1.10GHz",
+    "cores": 4,
+    "logical_processors": 4,
+    "base_clock_mhz": 1101,
+    "current_clock_mhz": 1101,
+    "idle_load_pct_samples": [
+      0,
+      1.21,
+      0.14
+    ],
+    "thermal_status": "exposed",
+    "thermal_zones": [
+      {
+        "instance": "ACPI\\ThermalZone\\TZ01_0",
+        "temp_c": 47.1
+      }
+    ],
+    "active_power_scheme": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)",
+    "hiberfil_present": false,
+    "battery_present": false
+  },
+  "memory": {
+    "dimm_count": 4,
+    "physical_total_gb": 6,
+    "total_visible_mb": 5993.4,
+    "used_mb": 2662.3,
+    "free_mb": 3331,
+    "used_pct": 44.4,
+    "pagefile_allocated_mb": 960,
+    "pagefile_used_mb": 363,
+    "dimms": [
+      {
+        "manufacturer": "ABCD",
+        "part_number": "123456789012345678",
+        "capacity_gb": 1.5,
+        "speed_mhz": 1600,
+        "form_factor": 8
+      },
+      {
+        "manufacturer": "ABCD",
+        "part_number": "123456789012345678",
+        "capacity_gb": 1.5,
+        "speed_mhz": 1600,
+        "form_factor": 8
+      },
+      {
+        "manufacturer": "0000",
+        "part_number": "",
+        "capacity_gb": 1.5,
+        "speed_mhz": 1600,
+        "form_factor": 8
+      },
+      {
+        "manufacturer": "0000",
+        "part_number": "",
+        "capacity_gb": 1.5,
+        "speed_mhz": 1600,
+        "form_factor": 8
+      }
+    ],
+    "top_processes_by_ram": [
+      {
+        "name": "MsMpEng",
+        "ws_mb": 338.87,
+        "private_mb": 325.8,
+        "cpu_s": 1300.75
+      },
+      {
+        "name": "explorer",
+        "ws_mb": 283.52,
+        "private_mb": 232.82,
+        "cpu_s": 33.8
+      },
+      {
+        "name": "SearchApp",
+        "ws_mb": 184.39,
+        "private_mb": 102.65,
+        "cpu_s": 16.66
+      },
+      {
+        "name": "msedge",
+        "ws_mb": 111.7,
+        "private_mb": 33.91,
+        "cpu_s": 3.66
+      },
+      {
+        "name": "msedgewebview2",
+        "ws_mb": 111.11,
+        "private_mb": 72.61,
+        "cpu_s": 1.83
+      },
+      {
+        "name": "msedgewebview2",
+        "ws_mb": 101.53,
+        "private_mb": 31.91,
+        "cpu_s": 2.17
+      },
+      {
+        "name": "powershell",
+        "ws_mb": 85,
+        "private_mb": 74.01,
+        "cpu_s": 2.11
+      },
+      {
+        "name": "dwm",
+        "ws_mb": 78.77,
+        "private_mb": 40.23,
+        "cpu_s": 93.36
+      },
+      {
+        "name": "Registry",
+        "ws_mb": 77.55,
+        "private_mb": 1.65,
+        "cpu_s": 3.03
+      },
+      {
+        "name": "msedgewebview2",
+        "ws_mb": 72.93,
+        "private_mb": 45.48,
+        "cpu_s": 0.89
+      },
+      {
+        "name": "SearchApp",
+        "ws_mb": 70.52,
+        "private_mb": 17.95,
+        "cpu_s": 1.45
+      },
+      {
+        "name": "StartMenuExperienceHost",
+        "ws_mb": 67.66,
+        "private_mb": 20.11,
+        "cpu_s": 3.84
+      }
+    ]
+  },
+  "storage": {
+    "physical_disks": [
+      {
+        "friendly_name": "ShiJi 128GB",
+        "media_type": "SSD",
+        "bus_type": "SATA",
+        "health": "Healthy",
+        "size_gb": 119.24
+      }
+    ],
+    "volume_c_total_gb": 118.35,
+    "volume_c_free_gb": 85.46,
+    "volume_c_used_gb": 32.89,
+    "volume_c_fs": "NTFS",
+    "seq_write_16mb_fsync_mbs": 156.19,
+    "seq_read_16mb_os_cached_mbs": 740.51
+  },
+  "network": {
+    "adapters": [
+      {
+        "name": "Wi-Fi 2",
+        "description": "Intel(R) Dual Band Wireless-AC 3165",
+        "status": "Disconnected",
+        "link_speed": "0 bps",
+        "driver_version": "19.51.50.2",
+        "driver_date": "2023-11-07",
+        "advanced": []
+      },
+      {
+        "name": "Bluetooth Network Connection 2",
+        "description": "Bluetooth Device (Personal Area Network) #2",
+        "status": "Disconnected",
+        "link_speed": "3 Mbps",
+        "driver_version": "10.0.19041.5848",
+        "driver_date": "2006-06-21",
+        "advanced": []
+      },
+      {
+        "name": "Ethernet 2",
+        "description": "Realtek PCIe GbE Family Controller #2",
+        "status": "Up",
+        "link_speed": "100 Mbps",
+        "driver_version": "10.79.50.1003",
+        "driver_date": "2025-10-03",
+        "advanced": [
+          "Energy-Efficient Ethernet=Enabled",
+          "Speed & Duplex=Auto Negotiation",
+          "WOL & Shutdown Link Speed=10 Mbps First"
+        ]
+      }
+    ]
+  },
+  "pnp_usb": {
+    "present_error_count": 0,
+    "present_errors": [],
+    "zbdongle_e_com3": {
+      "DEVPKEY_Device_DriverVersion": "11.5.0.417",
+      "DEVPKEY_Device_DriverDate": "12/10/2025 01:00:00",
+      "DEVPKEY_Device_DriverInfPath": "oem40.inf",
+      "DEVPKEY_Device_ProblemCode": "0",
+      "DEVPKEY_Device_LocationInfo": "Port_#0002.Hub_#0001",
+      "DEVPKEY_Device_Parent": "USB\\ROOT_HUB30\\4&2352ea91&0&0"
+    }
+  },
+  "security_and_qa": {
+    "secure_boot": "False",
+    "tpm": {
+      "present": false,
+      "ready": false,
+      "enabled": false,
+      "activated": false
+    },
+    "defender_enabled": true,
+    "defender_realtime": true,
+    "firewall_profiles": [
+      {
+        "name": "Domain",
+        "enabled": 1
+      },
+      {
+        "name": "Private",
+        "enabled": 1
+      },
+      {
+        "name": "Public",
+        "enabled": 1
+      }
+    ],
+    "system_errors_24h_count": 4,
+    "system_errors_24h_grouped": [
+      {
+        "key": "Microsoft-Windows-TPM-WMI, 1801",
+        "count": 4
+      }
+    ],
+    "application_errors_24h_count": 1,
+    "factory_test_tool": {
+      "exists": true,
+      "top_entries": [
+        "F152",
+        "TEST01",
+        "Todesktop",
+        "TOOL",
+        "COPY_FOR_AUDIT_MODE.cmd",
+        "TestAudio.mp3",
+        "TEST_video.mp4"
+      ],
+      "file_count": 854,
+      "total_mb": 596.5
+    },
+    "hyper_v_state": "Disabled",
+    "wsl_feature_state": "Disabled"
+  },
+  "openbridge_stack": {
+    "processes": [
+      {
+        "name": "mosquitto.exe",
+        "role": "mosquitto",
+        "ws_mb": 9.37,
+        "private_mb": 2.97
+      },
+      {
+        "name": "python.exe",
+        "role": "openbridge-server",
+        "ws_mb": 5.99,
+        "private_mb": 27.79
+      }
+    ],
+    "http_openbridge_18765": {
+      "url": "http://127.0.0.1:18765",
+      "ok": 20,
+      "n": 20,
+      "min_ms": 75.79,
+      "p50_ms": 76.72,
+      "p95_ms": 118.59,
+      "max_ms": 152.28
+    },
+    "http_z2m_8080": {
+      "url": "http://127.0.0.1:8080",
+      "ok": 20,
+      "n": 20,
+      "min_ms": 31.34,
+      "p50_ms": 32.05,
+      "p95_ms": 35.2,
+      "max_ms": 38.01
+    },
+    "tcp_mosquitto_1883": {
+      "target": "127.0.0.1:1883",
+      "ok": 20,
+      "n": 20,
+      "min_ms": 1.39,
+      "p50_ms": 1.43,
+      "p95_ms": 1.55,
+      "max_ms": 16.37
+    },
+    "mqtt_pubsub_rtt": {
+      "n": 20,
+      "ok": 20,
+      "min_ms": 50.08,
+      "p50_ms": 62.5,
+      "p95_ms": 62.71,
+      "max_ms": 64.59,
+      "note": "Includes OpenBridge mqtt.Client.poll(timeout=0.05) window on Windows loopback."
+    },
+    "z2m_health": {
+      "response_time": 1797624060844,
+      "os": {
+        "load_average": [
+          0,
+          0,
+          0
+        ],
+        "memory_used_mb": 2742.8,
+        "memory_percent": 45.7641
+      },
+      "process": {
+        "uptime_sec": 605,
+        "memory_used_mb": 14.3,
+        "memory_percent": 0.2385
+      },
+      "mqtt": {
+        "connected": true,
+        "queued": 0,
+        "published": 11,
+        "received": 7
+      },
+      "devices": {}
+    },
+    "snzb03p_availability": "{\"state\":\"online\"}",
+    "scheduled_tasks": [
+      {
+        "name": "BridgeClientLAN_Boot",
+        "state": "Running"
+      },
+      {
+        "name": "OpenBridgeServer_Boot",
+        "state": "Running"
+      },
+      {
+        "name": "OpenBridge_Zigbee2MQTT_Boot",
+        "state": "Running"
+      }
+    ]
+  },
+  "post_remediation": {
+    "applied_at_utc": "2026-12-18T20:38:00Z",
+    "test_tool_removed": {
+      "exists_after": false,
+      "removed_files": 854,
+      "freed_mb": 598.28,
+      "volume_c_free_gb_before": 85.459,
+      "volume_c_free_gb_after": 86.043,
+      "volume_c_used_gb_after": 32.311
+    },
+    "ethernet_2_remediation": {
+      "before_link_speed": "100 Mbps",
+      "before_full_duplex": true,
+      "before_rx_errors": 0,
+      "before_tx_errors": 0,
+      "disabled_properties": [
+        "*EEE",
+        "EnableGreenEthernet",
+        "PowerSavingMode"
+      ],
+      "after_link_speed": "1 Gbps",
+      "after_full_duplex": true,
+      "giga_lite": "Enabled",
+      "diagnosis": "UNLOCKED_1GBPS"
+    }
+  }
 }

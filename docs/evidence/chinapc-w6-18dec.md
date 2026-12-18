@@ -170,3 +170,8 @@ In accordance with OpenBridge evidence publication rules, this record contains:
 - **Zero** full hardware or USB serial numbers.
 - **Zero** local user-profile filesystem paths (system paths only: `C:\OpenBridge\`, `C:\ProgramData\OpenBridge\`, `C:\Zigbee2MQTT\`, and the factory QA path `C:\Test_Tool`).
 - **Zero** passwords, API tokens, or Zigbee network-key backup payloads.
+
+### Post-Remediation Verified on W6 (`2026-12-18 21:40`)
+
+- **`C:\Test_Tool` removed:** `854` factory QA files deleted (`exists=False`), **`598.28 MB` freed** (`C:` free space `85.459 GB -> 86.043 GB`, used `32.311 GB`).
+- **`Ethernet 2` (`Realtek PCIe GbE`, `10.79.50.1003`) unlocked to `1 Gbps Full Duplex`:** disabling `*EEE`, `EnableGreenEthernet`, and `PowerSavingMode` (while keeping `Auto Negotiation` enabled and `0` packet errors) shifted the link from `100 Mbps` to **`1 Gbps Full Duplex`** (`DIAGNOSIS: UNLOCKED_1GBPS`).

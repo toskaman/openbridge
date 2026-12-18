@@ -142,3 +142,8 @@ To maintain strict engineering traceability, the following items are **not yet e
 - **Mode B — Home Assistant OS Bare-Metal Validation (`issue #243`):** Bare-metal HA OS x86-64 installation (note Windows 10 host has `HYPER_V=Disabled`, `WSL_FEATURE=Disabled`, `docker=MISSING`), physical Zigbee door sensor + smart plug testing, and mains power-loss recovery tests have not yet been run.
 - **Retained-State Re-Capture & Additional Zigbee End Devices:** While the real `SNZB-03P` motion sensor was paired and verified at `20:52`, capture of a new retained MQTT payload on `zigbee2mqtt/snzb03p_motion` and physical testing with a Zigbee door/contact sensor and smart plug remain pending.
 - **Multi-Week Endurance Soak Reports:** Unattended thermal, memory-leak, and Zigbee mesh stability milestones (`DAY_14_REPORT.md` and `DAY_30_REPORT.md`) have not yet been generated.
+
+### Follow-Up Remediation Verified on W6 (`2026-12-18 21:40`)
+
+- **Factory QA residue removed:** `C:\Test_Tool` (`854` files) deleted cleanly from the test unit, freeing **`598.28 MB`** (`86.043 GB` free on `C:`).
+- **Ethernet `100 Mbps -> 1 Gbps Full Duplex` root cause proven:** disabling Realtek PHY power-saving flags (`*EEE`, `EnableGreenEthernet`, `PowerSavingMode`) with `Auto Negotiation` kept enabled immediately restored **`1 Gbps Full Duplex`** (`UNLOCKED_1GBPS`, `0` packet/discard errors) — no cable or switch swap needed. OEMs shipping 24/7 appliance images should disable these defaults.
