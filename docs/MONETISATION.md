@@ -469,6 +469,50 @@ mêmes preuves partout.
   installeur signé : ce sont eux qui transforment une démo impressionnante
   en produit achetable par un non-tech.
 
+## État restant après le merge du 2026-12-18
+
+Fait et mergé sur `main` (PR #377, commit `8b1a84038`) : backup/restore de
+configuration 1-clic avec consentement lié à l'aperçu, journal serveur rotatif
+borné, vrais désinstalleurs Windows/Linux, durcissement TLS/auth du pont
+CrowPanel, alignement version `0.7.0` et statuts matériels mesurés. Les 3
+puces « What's new » (EN/FR) et les CHANGELOG EN/FR ont été mis à jour dans
+cette PR ; toute prochaine release doit refaire la même mise à jour.
+
+Checkout local de travail : la branche `main-updated` pointe sur `origin/main`
+à jour et le WIP local (rbac, wake-word, audit, spatial, glimmer, edition…)
+est conservé non-stagé (48 fichiers suivis modifiés, imports relatifs de
+`main` appliqués, aucun fichier perdu ; sauvegarde `stash@{0}`
+« wip-preserve-pre-main-update-20261218 » toujours intacte). Le `main` local
+de `OpenBridge-wip2` est encore à l'ancien `07cd0dbb1` : pour le passer à
+`main-updated`, committer ou stash-er le WIP de ce worktree d'abord, puis
+`git merge --ff-only main-updated` (ou recréer le worktree sur `main`).
+
+Décision owner requise (3 tests du WIP « unification Ollama 11434 / qwen3:8b »
+en conflit avec les contrats mergés de `main`) : les contrats mergés ont été
+gardés (Glimmer épinglé `muse-glimmer:30b-q4_K_M`, digest vérifié, service
+privé 11438 ; TIERS NL-router 11437/11438 ; manifest runtime en union des deux
+mondes). Restent rouges, sans modification de leurs tests : `test_router.py`
+(`assertNotIn('30b', GLIMMER_ID)`, `GlimmerBroker.endpoint == 11434`) et
+`test_command_center.py` (`test_explicit_medium_uses_medium_transport` attend
+`qwen3:8b`). Trancher : soit aligner ces 3 asserts sur l'identité épinglée,
+soit migrer l'épinglage en connaissance de cause (re-vérification du digest
+`qwen3:8b` sur registre officiel + mise à jour des tests de `main` :
+`test_local_meta`, `test_meta_only_network_trace`, benchmark).
+
+Bloqué / non fait (inchangé) :
+
+- Preuve Home Assistant physique sur host W6 + Sonoff : en attente de la
+  finition du PC W6 (appareils déjà en main). Ne pas promettre avant le test.
+- Installeur natif signé : aucun certificat de signature disponible.
+- Image flashable mini-PC : non commencée.
+- Alerte CodeQL `py/insecure-protocol` sur le pont CrowPanel : faux positif
+  (plancher TLS forcé à l'init et au sink), à fermer dans l'onglet Security.
+- Suite complète non relancée après le merge (64 min) ; zones touchées
+  re-vérifiées en ciblé (632 tests verts, hors les 3 ci-dessus).
+- Parcours d'achat testé puis vente d'un Pilot : explicitement hors périmètre
+  de cette session, à faire par le owner.
+- Planification nightly du banc matériel : non automatisée.
+
 ## Annexe — sources vérifiées dans le repo
 
 - Licence : `LICENSE`, `pyproject.toml` (`AGPL-3.0-only`, `dependencies = []`),
