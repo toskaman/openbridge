@@ -3,8 +3,10 @@
 #   irm https://raw.githubusercontent.com/toskaman/openbridge/main/scripts/install/uninstall.ps1 | iex
 #
 # What it does, and nothing else:
-#   1. removes the installed application folder (%LOCALAPPDATA%\Programs\OpenBridge,
-#      or $env:OB_HOME when set);
+#   1. removes the installed application (%LOCALAPPDATA%\Programs\OpenBridge, or
+#      $env:OB_HOME when set): the app subfolder and the launcher .cmd files the
+#      installer writes next to it. Older installs without the app subfolder are
+#      removed as a whole folder, as before;
 #   2. removes the "OpenBridge" Start menu shortcut;
 #   3. removes the application folder from your user PATH when it is there.
 # Your data (%LOCALAPPDATA%\OpenBridge: pairings, settings, logs) is KEPT, so a
@@ -37,15 +39,34 @@
         }
         Fail "no OpenBridge install found at $target (nothing to uninstall)"
     }
-    $marked = (Test-Path (Join-Path $target 'src\cli.py')) -or (Test-Path (Join-Path $target 'Start OpenBridge.cmd')) -or (Test-Path (Join-Path $target 'EDITION'))
-    if (-not $marked) { Fail "$target does not look like an OpenBridge install (no src\cli.py, launcher or EDITION marker); refused" }
+    # Current installer layout: application in $target\app, launchers in $target.
+    # Legacy layout: application files directly in $target. Support both, and
+    # never touch unrelated files sharing the container folder.
+    $appDir = Join-Path $target 'app'
+    $newLayout = (Test-Path (Join-Path $appDir 'src\cli.py')) -or (Test-Path (Join-Path $appDir 'EDITION'))
+    $legacyLayout = (Test-Path (Join-Path $target 'src\cli.py')) -or (Test-Path (Join-Path $target 'Start OpenBridge.cmd')) -or (Test-Path (Join-Path $target 'EDITION'))
+    if (-not $newLayout -and -not $legacyLayout) { Fail "$target does not look like an OpenBridge install (no app subfolder or legacy marker); refused" }
 
     try {
-        Remove-Item -Recurse -Force $target
+        if ($newLayout) {
+            Remove-Item -Recurse -Force $appDir
+            foreach ($launcher in @('openbridge.cmd', 'openbridge-server.cmd', 'Start OpenBridge.cmd')) {
+                $launcherPath = Join-Path $target $launcher
+                if (Test-Path $launcherPath) { Remove-Item -Force $launcherPath }
+            }
+            Get-ChildItem -Force $target -Directory -Filter '.openbridge-install-*' -ErrorAction SilentlyContinue |
+                Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+            if (@(Get-ChildItem -Force $target -ErrorAction SilentlyContinue).Count -eq 0) {
+                Remove-Item -Force $target
+            }
+            Say "removed $appDir and its launchers"
+        } else {
+            Remove-Item -Recurse -Force $target
+            Say "removed $target"
+        }
     } catch {
-        Fail "could not remove $target - is OpenBridge still running? Close its window and run this again. ($($_.Exception.Message))"
+        Fail "could not remove the OpenBridge install under $target - is OpenBridge still running? Close its window and run this again. ($($_.Exception.Message))"
     }
-    Say "removed $target"
 
     $programs = [Environment]::GetFolderPath('Programs')
     $lnk = Join-Path $programs 'OpenBridge.lnk'
@@ -56,7 +77,7 @@
 
     $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
     $parts = @($userPath -split ';' | Where-Object { $_ })
-    $kept = @($parts | Where-Object { $_ -ne $target })
+    $kept = @($parts | Where-Object { $_ -ne $target -and $_ -ne $appDir })
     if ($kept.Count -ne $parts.Count) {
         [Environment]::SetEnvironmentVariable('Path', ($kept -join ';'), 'User')
         Say "removed $target from your user PATH"
