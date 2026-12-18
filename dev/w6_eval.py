@@ -36,8 +36,9 @@ from types import SimpleNamespace
 PARTNER = 'ChinaPC (SZBOX) W6 + Sonoff ZBDongle-E'
 ISSUE = 'https://github.com/toskaman/openbridge/issues/243'
 OUT = Path('artifacts/partners/chinapc')
-# Sonoff ZBDongle-E (EFR32MG21, CH9102F USB bridge). Confirm on the real dongle; a listing with none of these fails.
-ZBDONGLE_E_USB = ('1a86:55d4', 'zbdongle-e', 'sonoff zigbee 3.0 usb dongle plus v2')
+# Sonoff ZBDongle-E (EFR32MG21): CH9102F (1a86:55d4) or Silicon Labs CP2102N (10c4:ea60, verified on the received W6).
+# A USB listing with none of these fails.
+ZBDONGLE_E_USB = ('1a86:55d4', '10c4:ea60', 'zbdongle-e', 'sonoff zigbee 3.0 usb dongle plus v2')
 MIN_TRIALS_TO_COMPARE = 5
 BRIDGE_MAX_AGE_S = 120.0      # a retained bridge/state older than this is not trusted on its own
 

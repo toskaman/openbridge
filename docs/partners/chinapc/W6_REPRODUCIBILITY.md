@@ -51,6 +51,17 @@ ZHA and Zigbee2MQTT both talk to the ZBDongle-E as an EmberZNet (EZSP) coordinat
    otherwise the comparison compares firmware, not stacks. The `compare` command now says so itself: different
    firmware or different entities between phases gives an `incomparable` verdict, not a winner.
 
+> **Verified on the received ChinaPC W6 (2026-12-18, Windows 10 Pro 22H2 / `DESKTOP-MO9NGSS`):** The delivered
+> Sonoff Zigbee 3.0 USB Dongle Plus V2 (ZBDongle-E) uses the Silicon Labs CP2102N USB-UART bridge (`10c4:ea60`,
+> `USB\VID_10C4&PID_EA60`, port `COM3` on Windows; other batches use the CH9102F `1a86:55d4` bridge). An initial
+> Windows driver error (`CM_PROB_FAILED_INSTALL`) was fixed by installing Silicon Labs CP210x driver `11.5.0.417`
+> (`2025-12-10`, `silabser.inf` -> `oem40.inf`, `CM_PROB_NONE`, included in `w6_driver_pack/`). A direct serial probe
+> on `COM3` (`DTR=True, RTS=True` for the CP2102N auto-bootloader, without `rtscts`) reported **Gecko Bootloader
+> `v2.04.02`** and live firmware **EmberZNet `7.4.4.0`** (`EZSP v13` / `ezspProto = 13`, `stackType = 0x02`,
+> `build = 0`, `type = 0xAA`). This already matches the latest official ITEAD release (`v7.4.4` /
+> `ncp-uart-sw_EZNet7.4.4_V1.0.0.gbl`) and meets Zigbee2MQTT's `ember >= 7.4.4` requirement, so no flash is needed
+> for the official baseline. Re-check under Home Assistant OS once installed.
+
 ## 3. Home Assistant OS and OpenBridge
 
 1. Install Home Assistant OS on the W6 and finish onboarding.
@@ -163,7 +174,7 @@ basis). Nothing is inferred from silence: a layer that was not probed is reporte
 | 1. Host, LAN, Home Assistant REST | `GET /api/`, then `/api/config` and `/api/states` | The W6 does not answer at all | Software if the OS answers out of band. If the OS is frozen, recovery needs on-site or out-of-band access: the BIOS check in section 1, or a JetKVM console. A frozen OS cannot be distinguished from a powered-off host from the LAN alone, and the report says so |
 | 2. Integrations and entities | Loaded components, door and plug states | Entities `unavailable`; or ZHA and Zigbee2MQTT both live on the ZBDongle-E | Restart the failing integration, or stop one stack (section 5). A door in `unknown` with the plug available is reported as a sleeping battery sensor, not as this layer failing |
 | 3. Broker and bridge | TCP connect, `zigbee2mqtt/bridge/state`, `zigbee2mqtt/bridge/info`, the device topic | Broker unreachable; bridge `offline`; or a retained `online` that no fresh `bridge/info` and no available entity confirms | Restart Mosquitto or the Zigbee2MQTT add-on. The runner trusts a retained `online` only when fresh metadata or available entities cross-check it |
-| 4. USB hardware | `ha hardware info` or `lsusb` text, looking for `1a86:55d4` | ZBDongle-E absent after reboot; or only a bare `/dev/ttyACM<n>` path listed | Reseat the dongle (see the checklist below). A bare `ttyACM` path gives a drift warning: pin the coordinator by its `/dev/serial/by-id/...` path in ZHA or Zigbee2MQTT so the number cannot move to another USB serial device at the next reboot |
+| 4. USB hardware | `ha hardware info` or `lsusb` text, looking for `10c4:ea60` (CP2102N, observed on the received W6) or `1a86:55d4` (CH9102F, depending on batch) | ZBDongle-E absent after reboot; or only a bare `/dev/ttyACM<n>` path listed | Reseat the dongle (see the checklist below). A bare `ttyACM` path gives a drift warning: pin the coordinator by its `/dev/serial/by-id/...` path in ZHA or Zigbee2MQTT so the number cannot move to another USB serial device at the next reboot |
 
 Two guards sit under every phase. A trial whose plug timestamp predates the door timestamp is recorded as
 `CLOCK_SKEW` with no latency, because a clock jump right after a reboot (NTP catching up) would otherwise produce a
@@ -201,8 +212,9 @@ the plug first.
   (`persistence true` with a data folder on disk). Without it, a broker restart wipes retained messages and every
   MQTT entity goes `unknown` until Zigbee2MQTT republishes. Note the result in the Day 14 setup notes.
 - USB autosuspend checked for the dongle after the first boot and after the first cut: the dongle's
-  `power/control` entry in sysfs should read `on`, and the HA log should carry no USB disconnect for `1a86:55d4`
-  while the bench idles. A dongle that vanishes at idle looks exactly like a dead coordinator in layer 4.
+  `power/control` entry in sysfs should read `on`, and the HA log should carry no USB disconnect for `10c4:ea60`
+  (CP2102N, observed on the received W6) or `1a86:55d4` (CH9102F, depending on batch) while the bench idles. A dongle
+  that vanishes at idle looks exactly like a dead coordinator in layer 4.
 - Recorder database after a cut checked beyond startup: if Home Assistant found the SQLite database unrecoverable
   it sets it aside and starts a new one, which resets history while the API looks healthy. A moved-aside database
   file after a cut is a phase 3 failure to report, not a recovery. When the recovered database is in doubt, the
@@ -229,18 +241,22 @@ the plug first.
 ### Still to prove on the real ChinaPC W6
 
 The runner logic behind this section is covered by emulated tests (SIMULATED, `tests/unit/test_w6_eval_emulated.py`):
-loopback HTTP and TCP servers in hostile modes, with no W6 and no dongle. The following points can only be proven on
-the delivered hardware, and stay open until then:
+loopback HTTP and TCP servers in hostile modes, with no W6 and no dongle. On 2026-12-18, an initial Windows 10 Pro
+22H2 inspection on the delivered W6 (`DESKTOP-MO9NGSS`) verified the ZBDongle-E USB bridge (`10c4:ea60`, Silicon Labs
+CP2102N on `COM3` with CP210x driver `11.5.0.417`) and live coordinator firmware (`EmberZNet 7.4.4.0` / `EZSP v13` /
+`Gecko Bootloader v2.04.02`, latest official ITEAD `v7.4.4`, no flash needed). The Home Assistant OS Linux bench
+checks below remain open until proven on the real machine:
 
-- The real Sonoff ZBDongle-E enumerates as `1a86:55d4` on the W6 after a cold boot, and the actual `/dev/serial/by-id`
-  path to pin in ZHA and Zigbee2MQTT (the CH9102F bridge name is confirmed on the bench, not assumed here).
+- **Verified on Windows (2026-12-18), still to prove under Home Assistant OS Linux:** The delivered Sonoff ZBDongle-E
+  enumerates as `10c4:ea60` (CP2102N; other batches use CH9102F `1a86:55d4`) and runs `EmberZNet 7.4.4.0`. Still to
+  confirm under Home Assistant OS: cold-boot USB enumeration (`10c4:ea60` / `1a86:55d4`), the exact
+  `/dev/serial/by-id/...` path to pin in ZHA and Zigbee2MQTT, and stack-reported firmware readback.
 - The W6 BIOS exposes *Restore on AC Power Loss* under that name, and the machine actually boots unattended after a
   wall cut, three times in a row.
 - The real door sensor reports `unknown` after reboot and recovers at its first physical opening, and the real plug
   honours its recorded `power_on_behavior` through the cut.
-- The coordinator firmware on the delivered dongle, and whether it needs the update path in section 2 before phase 1.
-- Behaviour of the Home Assistant recorder database across a real cut, and the time the real machine needs for each
-  of the three readiness waits.
+- Behaviour of the Home Assistant recorder database across a real cut, the time the real machine needs for each of
+  the three readiness waits, and the full Day 14 and Day 30 bench runs.
 
 ## 10. Working with ChinaPC: what each side gains
 

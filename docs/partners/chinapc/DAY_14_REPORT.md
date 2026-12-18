@@ -14,7 +14,7 @@ How it was run: [W6 reproducibility guide](W6_REPRODUCIBILITY.md)
 | Hardware received | not yet |
 | W6 BIOS version, *Restore on AC Power Loss* path | not run |
 | Home Assistant OS / Core version | not run |
-| ZBDongle-E firmware (before / after, tool) | not run |
+| ZBDongle-E firmware (before / after, tool) | initial check on Windows 10 Pro 22H2 (2026-12-18, CP2102N `10c4:ea60`, direct serial probe on `COM3`, `rtscts` off): `EmberZNet 7.4.4.0` / `EZSP v13` / `Gecko Bootloader v2.04.02` (latest official ITEAD `v7.4.4`, no flash needed); not yet re-verified under HA OS |
 | Zigbee2MQTT and Mosquitto versions | not run |
 | Door sensor and smart plug (models) | not run |
 | Zigbee channel (ZHA / Zigbee2MQTT) and local Wi-Fi channels | not run |

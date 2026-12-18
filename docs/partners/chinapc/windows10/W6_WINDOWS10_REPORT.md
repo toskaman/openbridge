@@ -12,6 +12,7 @@ This summary translates the measured benefits on the workstation into clear term
 
 - **Up-to-date and supported Windows OS**: the workstation was upgraded from `Microsoft Windows 10 Pro 21H2 (build 19044.1415)` to **`Microsoft Windows 10 Pro 22H2 (build 19045.6466)`**, including recent security updates and a full feature upgrade.
 - **Reliable hardware & display drivers**: chipset / SM Bus controller fixed (`Error` code `28` → **`OK`** code `0`); graphics driver updated (`24.20.100.6292` → **`31.0.101.2145`**, Intel(R) HD Graphics 500).
+- **Verified Zigbee dongle (`ZBDongle-E`, 2026-12-18)**: Sonoff Zigbee 3.0 USB Dongle Plus V2 (`USB\VID_10C4&PID_EA60`, Silicon Labs CP2102N) fixed via official Silicon Labs CP210x driver **`11.5.0.417`** (`Error` / `CM_PROB_FAILED_INSTALL` → **`OK`** / `CM_PROB_NONE`, `COM3` active); serial probe confirmed **`EmberZNet 7.4.4.0`** (`EZSP v13`, `Gecko Bootloader v2.04.02`) — already on the latest official ITEAD baseline (`v7.4.4`) required by Zigbee2MQTT (`ember >= 7.4.4`) and ZHA, with no risky flash needed.
 - **Measured RAM footprint**: used RAM `2153.6 MB` → **`2298.1 MB`** (**+144.5 MB (+6.7%)**), available physical RAM at **`3695.3 MB`** (-144.4 MB (-3.8%)) *(excluding Edge/WebView2 processes or active Defender scan during the snapshot: `MsMpEng` 291.6 MB, `msedge` 181.2 MB, `msedgewebview2` 323.1 MB)*.
 - **Bloatware & telemetry removal**: **187** actions applied (OneDrive, Copilot/Cortana, telemetry, unnecessary Appx packages, unused language packs, caches); active processes `133` → `132` (-1 (-0.8%)), consumer Appx packages (snapshot scope) `85` → `2` (-83 (-97.6%)). *(Audit note: Baseline captured under `LEPCPROW6`, Post captured under `DESKTOP-MO9NGSS$` — `Get-AppxPackage` without `-AllUsers` under `SYSTEM` only lists `2` session system packages vs. `52` `-AllUsers` packages retained, including `en-US` and `PrintDialog`.)*
 - **SSD disk space gain (`C:`)**: free space `84.16 GB` → **`87.29 GB`** (**+3.13 GB (+3.7%)**), with removal of the hibernation file `hiberfil.sys` (`2397.3 MB` → `0.0 MB`) and purging of temporary caches.
@@ -85,13 +86,14 @@ This summary translates the measured benefits on the workstation into clear term
 | Windows OS | `Microsoft Windows 10 Pro 21H2 (build 19044.1415)` | **`Microsoft Windows 10 Pro 22H2 (build 19045.6466)`** |
 | Chipset / SM Bus Controller (`5AD4`) | `Error` (code `28`) | `OK` (code `0`) |
 | Graphics Driver (GPU) | Intel(R) HD Graphics — `24.20.100.6292` (2018-08-27) | Intel(R) HD Graphics 500 — `31.0.101.2145` (2026-09-02) |
+| Zigbee USB Dongle (`ZBDongle-E`, CP2102N `VID_10C4&PID_EA60`) | `Error` (`CM_PROB_FAILED_INSTALL`) | `OK` (`CM_PROB_NONE`, `COM3`, Silicon Labs CP210x `11.5.0.417`, `EmberZNet 7.4.4.0`) |
 | PnP Devices with Errors | `1` | `0` |
 | Windows Update Drivers | — | 5/5 installed (Pass 2) |
 | Windows Update Software Patches | — | 7/8 installed (Passes 1 & 2) |
 | New Hotfixes (`hotfixes_recent`) | — | `KB5011048`, `KB5012170`, `KB5015684`, `KB5027122`, `KB5066130`, `KB5066790`, `KB5071959`, `KB5071982`, `KB5126256` |
 
 - **Drivers installed via Windows Update**: `INTEL - System - 10/3/2016 12:00:00 AM - 10.1.1.38` (`Succeeded`); `Intel - Other hardware - Intel(R) Celeron(R)/Pentium(R) Processor Host bridge - 5AF0` (`Succeeded`); `INTEL - System - 10/3/2016 12:00:00 AM - 10.1.1.38` (`Succeeded`); `Realtek Semiconductor Corp. - Bluetooth - 1/30/2018 12:00:00 AM - 1.5.1009.3` (`Succeeded`); `Intel - net - 19.51.50.2` (`Succeeded`).
-- **Complete W10 x64 driver pack (`w6_driver_pack/`)**: SHA-256 manifest + reproducible installer (`MANIFEST_SHA256.json`, `install_drivers.ps1`, `exported_infs/`) covering Intel Chipset `10.1.20658.8883` (`ApolloLakeSystem.inf`), Intel HD 500 `31.0.101.2145`, Realtek PCIe GbE `10.79.50.1003`, DPTF `8.7.10802.26924`, Everest Audio ES8336 `1.2.9.2`, TXEI `1725.4.0.1191`, Realtek USB WLAN `1030.52.1216.2025`, Realtek BT Filter `1.10.1061.3021`, and exported INFs for Wi-Fi AC 3165 / Intel BT / Serial IO (section 6).
+- **Complete W10 x64 driver pack (`w6_driver_pack/`)**: SHA-256 manifest + reproducible installer (`MANIFEST_SHA256.json`, `install_drivers.ps1`, `exported_infs/`) covering **9 official SHA-256-verified packages** — Intel Chipset `10.1.20658.8883` (`ApolloLakeSystem.inf`), Intel HD 500 `31.0.101.2145`, Realtek PCIe GbE `10.79.50.1003`, DPTF `8.7.10802.26924`, Everest Audio ES8336 `1.2.9.2`, TXEI `1725.4.0.1191`, Realtek USB WLAN `1030.52.1216.2025`, Realtek BT Filter `1.10.1061.3021`, and Silicon Labs CP210x `11.5.0.417` (`SiliconLabs_CP210x_11.5.0.417`) — plus **13 exported INFs** in `exported_infs/` (Wi-Fi AC 3165, Intel BT, Serial IO, and `silabser.inf` + `silabser.cat` + `x64/silabser.sys`; see sections 3.4 and 6).
 
 ## 3. Structured Log of Operations Performed
 
@@ -197,6 +199,24 @@ The **35 error(s)** and **12 skipped action(s)** recorded in `w6_debloat_log.jso
   - `[skipped]` `task/Disable` on `\Microsoft\Windows\DiskDiagnostic\Microsoft-Windows-DiskDiagnosticResolver` — *Already disabled*
   - *... and 2 other similar entry/entries in the full log.*
 
+### 3.4 Sonoff Zigbee Dongle Verification (`ZBDongle-E`) & Driver Pack Update (2026-12-18)
+
+On `2026-12-18`, a full Windows driver installation and serial firmware verification was performed on `DESKTOP-MO9NGSS` (Windows 10 Pro 22H2) with the **Sonoff Zigbee 3.0 USB Dongle Plus V2** (`ZBDongle-E`, EFR32MG21 SoC), equipped on this unit with the **Silicon Labs CP2102N (`USB\VID_10C4&PID_EA60`)** USB-UART bridge.
+
+| Check Item | Verified Result on W6 (`DESKTOP-MO9NGSS`) |
+|---|---|
+| Dongle & USB-UART bridge | Sonoff Zigbee 3.0 USB Dongle Plus V2 (`ZBDongle-E`, EFR32MG21 SoC), Silicon Labs CP2102N (`USB\VID_10C4&PID_EA60`) |
+| Initial Windows PnP state | `Error` (`CM_PROB_FAILED_INSTALL`) — CP210x VCP driver missing |
+| Installed official driver | **Silicon Labs CP210x USB to UART Bridge `11.5.0.417`** (`2025-12-10`, Microsoft Update Catalog, `silabser.inf` → `oem40.inf`) |
+| Driver CAB & SHA-256 | `cp210x_11.5.0.417.cab` — `7ea8a03769a05c7bb78718c360b5079be354ed6437623408d51b9c1e8f5a122a` |
+| Verified Windows PnP & port state | `OK` (`CM_PROB_NONE`), serial port `COM3` active |
+| Serial probe (`COM3`, `DTR=True, RTS=True`) — Bootloader | `Gecko Bootloader v2.04.02` |
+| Serial probe (`COM3`, `DTR=True, RTS=True`) — Zigbee stack | **`EmberZNet 7.4.4.0`** (`EZSP v13`, `stackType = 0x02`, `build = 0`, `type = 0xAA`) |
+| Official firmware update status | Already on latest official ITEAD release (`v7.4.4` / `ncp-uart-sw_EZNet7.4.4_V1.0.0.gbl`) — compliant with Zigbee2MQTT (`ember >= 7.4.4`) & ZHA |
+
+- **No risky firmware flash required**: the dongle is already running the latest official ITEAD `v7.4.4` baseline (`EmberZNet 7.4.4.0` / `EZSP v13`), meeting both Zigbee2MQTT (`ember >= 7.4.4`) and ZHA requirements. Community `8.2.x`/`9.x` builds exist but are not needed for the official baseline.
+- **`w6_driver_pack/` updated (8 → 9 packages, 13 exported INFs)**: added `SiliconLabs_CP210x_11.5.0.417` (`cp210x_11.5.0.417.cab`, SHA-256 verified) to bring the pack to **9 official SHA-256-verified packages**, and added `silabser.inf` + `silabser.cat` + `x64/silabser.sys` to `exported_infs/` for a total of **13 exported INFs**.
+
 ## 4. Language Policy — Audit & Purge of Language Packs
 
 The language policy applied on W6 aims to **strictly retain `en-US` and the workstation's active language**, while purging unnecessary preinstalled language packs (`LanguageExperiencePack`, *Features on Demand* capabilities, and CBS packs) to save SSD disk space and lighten future Windows Update cycles.
@@ -260,7 +280,7 @@ All scripts in the `scripts_w6/` kit are written in **Windows PowerShell 5.1**, 
 | `scripts_w6/w6_debloat.ps1` | Targeted optimization (OneDrive, Copilot, telemetry, unnecessary Appx packages, unused language packs, hibernation, caches/WinSxS) with automatic backup. |
 | `scripts_w6/w6_revert.ps1` | Full rollback from `C:\ProgramData\OpenBridge\w6_debloat_backup.json` (with fallback to Windows defaults). |
 | `scripts_w6/w6_generate_partner_report.py` | Regeneration of the 4 PNG charts (150 DPI) and this Markdown partner report. |
-| `w6_driver_pack/` (`install_drivers.ps1`, `MANIFEST_SHA256.json`, `exported_infs/`) | Complete SHA-256-verified Windows 10 x64 driver pack (online or offline). |
+| `w6_driver_pack/` (`install_drivers.ps1`, `MANIFEST_SHA256.json`, `exported_infs/`) | Complete Windows 10 x64 driver pack: **9 official SHA-256-verified packages** (including `SiliconLabs_CP210x_11.5.0.417`) and **13 exported INFs** (online or offline). |
 
 **Recommended execution order:**
 

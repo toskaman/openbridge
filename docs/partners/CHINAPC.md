@@ -7,8 +7,8 @@
 </p>
 
 **[ChinaPC](https://szboxking.com)** is an OpenBridge hardware partner. ChinaPC sells mini PCs and Home Assistant
-hardware. ChinaPC is sending OpenBridge a W6 mini PC, to be kept on the test bench after the evaluation, with a Zigbee
-kit to test it as a Home Assistant host.
+hardware. ChinaPC provided OpenBridge with a W6 mini PC, to be kept on the test bench after the evaluation, with a
+Zigbee kit to test it as a Home Assistant host.
 
 | Hardware | Role in OpenBridge |
 |---|---|
@@ -39,12 +39,13 @@ every step: [W6 reproducibility guide](chinapc/W6_REPRODUCIBILITY.md). The runne
 | Step | Status |
 |---|---|
 | Partnership confirmed by ChinaPC | Done, evaluation plan opened 30 Nov 2026 ([#243](https://github.com/toskaman/openbridge/issues/243)) |
-| W6, ZBDongle-E, door sensor and smart plug received | Planned / pending hardware delivery |
+| Hardware reception (W6, ZBDongle-E, door sensor & smart plug) | W6 (`DESKTOP-MO9NGSS`) and Sonoff ZBDongle-E received and verified on 18 Dec 2026; door sensor & smart plug Home Assistant OS bench planned |
 | Windows 10 Pro pre-bench audit, drivers & debloat | Done on real W6 (`DESKTOP-MO9NGSS`) — OS `21H2 -> 22H2 (19045.6466)`, SM Bus `5AD4` Error 28 -> OK, GPU Intel HD 500 `31.0.101.2145`, Realtek GbE `10.79.50.1003`, DPTF `8.7.10802.26924`, Everest `1.2.9.2`, TXEI `1725.4.0.1191`, OneDrive/Copilot/telemetry/WSearch + 17 LXP & 59 language FoDs purged (`en-US` retained), `hiberfil.sys` 2397.3 MB -> 0, never-sleep + printers/LAN/Wi-Fi/BT/SMB/Defender preserved. See [Windows 10 report](chinapc/windows10/W6_WINDOWS10_REPORT.md), [reproducible scripts](../../scripts_w6/README.md), and [W10 driver pack](../../w6_driver_pack/README.md) |
-| Phase 1: Home Assistant OS + ZHA | Planned / pending hardware delivery |
-| Phase 2: Zigbee2MQTT + Mosquitto, compared with ZHA | Planned / pending hardware delivery |
-| Phase 3: power loss and auto-boot | Planned / pending hardware delivery |
-| Phase 4: OpenBridge end to end | Planned / pending hardware delivery |
+| Sonoff ZBDongle-E pre-bench check (Windows 10 22H2) | Done on real W6 (`DESKTOP-MO9NGSS`, 18 Dec 2026) — Silicon Labs CP2102N `10C4:EA60` (`USB\VID_10C4&PID_EA60`, `COM3`), initial `CM_PROB_FAILED_INSTALL` resolved via Windows Update Silicon Labs CP210x driver `11.5.0.417` (`2025-12-10`, `silabser.inf` / `oem40.inf` -> `CM_PROB_NONE`, included in `w6_driver_pack/`); direct serial probe on `COM3`: `Gecko Bootloader v2.04.02`, `EmberZNet 7.4.4.0` (`EZSP v13`, `stackType = 0x02`, `build = 0`, `type = 0xAA`) — already on the latest official ITEAD `v7.4.4` (`ncp-uart-sw_EZNet7.4.4_V1.0.0.gbl`), compliant with Zigbee2MQTT `ember >= 7.4.4` |
+| Phase 1: Home Assistant OS + ZHA | Planned (Home Assistant OS bench: door sensor & smart plug) |
+| Phase 2: Zigbee2MQTT + Mosquitto, compared with ZHA | Planned (Home Assistant OS bench: door sensor & smart plug) |
+| Phase 3: power loss and auto-boot | Planned (Home Assistant OS bench) |
+| Phase 4: OpenBridge end to end | Planned (Home Assistant OS bench) |
 | Day 14 report | Planned (template ready) |
 | Day 30 report | Planned (template ready) |
 | Entry in the [hardware compatibility report](../HARDWARE_TEST_MATRIX.md) | Listed as a partner; test rows are added only once a run on the real W6 passes |
