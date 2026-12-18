@@ -995,6 +995,14 @@ class CrowPanelBridge:
             ssl_context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
             ssl_context.minimum_version = ssl.TLSVersion.TLSv1_2
             ssl_context.load_cert_chain(cert, key)
+        if ssl_context is not None:
+            # Every path into the TLS listener gets the floor, including a
+            # caller-supplied context: TLS 1.0/1.1 stay refused everywhere.
+            try:
+                if ssl_context.minimum_version < ssl.TLSVersion.TLSv1_2:
+                    ssl_context.minimum_version = ssl.TLSVersion.TLSv1_2
+            except Exception:
+                pass
         self.ssl_context = ssl_context
         self.tls_enabled = bool(want_tls)
         self.scheme = "https" if self.tls_enabled else "http"
