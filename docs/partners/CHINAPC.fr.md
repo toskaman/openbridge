@@ -32,6 +32,7 @@ Puis deux rapports : **[Jour 14](chinapc/DAY_14_REPORT.md)** et **[Jour 30](chin
 |---|---|
 | Partenariat confirmé par ChinaPC | Fait, plan d’évaluation ouvert le 30 novembre 2026 ([#243](https://github.com/toskaman/openbridge/issues/243)) |
 | W6, ZBDongle-E, capteur d’ouverture et prise connectée reçus | Prévu / en attente de livraison du matériel |
+| Audit pré-banc Windows 10 Pro, pilotes & débloat | Fait sur le vrai W6 (`DESKTOP-MO9NGSS`) — OS `21H2 -> 22H2 (19045.6466)`, SM Bus `5AD4` Erreur 28 -> OK, GPU Intel HD 500 `31.0.101.2145`, Realtek GbE `10.79.50.1003`, DPTF `8.7.10802.26924`, Everest `1.2.9.2`, TXEI `1725.4.0.1191`, OneDrive/Copilot/télémétrie/WSearch + 17 LXP et 59 FoD de langue purgés (`en-US` conservé), `hiberfil.sys` 2397,3 Mo -> 0, mode sans veille + imprimantes/LAN/Wi-Fi/BT/SMB/Defender préservés. Voir [rapport Windows 10](chinapc/windows10/W6_WINDOWS10_REPORT.fr.md), [scripts reproductibles](../../scripts_w6/README.md) et [pack pilotes W10](../../w6_driver_pack/README.md) |
 | Phase 1 : Home Assistant OS + ZHA | Prévu / en attente de livraison du matériel |
 | Phase 2 : Zigbee2MQTT + Mosquitto, comparé à ZHA | Prévu / en attente de livraison du matériel |
 | Phase 3 : coupure de courant et redémarrage automatique | Prévu / en attente de livraison du matériel |

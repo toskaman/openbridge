@@ -58,9 +58,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-18 16:45` **ChinaPC W6 Windows 10 Pro pre-bench audit, drivers & debloat:** full Before/After audit on real W6 (`DESKTOP-MO9NGSS`, `21H2 -> 22H2 19045.6466`), SM Bus `5AD4` fix, updated drivers (HD 500 `2145`, Realtek GbE `10.79`, DPTF `8.7`, Everest `1.2.9.2`, TXEI `1725.4`), OneDrive/Copilot/telemetry/`WSearch` & language pack purge (`en-US` kept), 4 charts, reproducible `scripts_w6/` (`debloat`/`revert`), and SHA-256 `w6_driver_pack/`. Report: [W6_WINDOWS10_REPORT.md](docs/partners/chinapc/windows10/W6_WINDOWS10_REPORT.md).
 - `2026-12-17 14:15` **New hardware partner: [Magedok](https://www.magedok.com/):** Magedok is permanently donating a 16-inch 2K industrial monitor for the OpenBridge continuous Windows and Linux CI/CD testbed. Dispatched 2026-12-17 via Amazon Logistics (`FR3310287056`, pending arrival; no real-hardware results claimed beforehand). Details: [MAGEDOK.md](docs/partners/MAGEDOK.md).
 - `2026-12-16 22:44` **AirGradient media authorization recorded:** AirGradient confirmed the use of its logo and links (airgradient.com, AirGradient ONE I-9PSL-DE kit), so `partners.json` now marks the media permission as granted and [AIRGRADIENT.md](docs/partners/AIRGRADIENT.md) gains a Media authorization section.
-- `2026-12-16 15:52` **P0 packaging, installer, CI and repository hygiene fixes:** removed internal sellable audit notes from the public tree (`docs/partners/sellable/`), switched `pyproject.toml` to clean `openbridge.*` wheels with bundled config/schema data and relaxed optional-dependency pins (`Python 3.12+`), added SHA-256 verification to `install.sh` and `$OB_HOME\app` isolation to `install.ps1`, and enabled Python `3.12`/`3.13` and `macos-15`/`windows-2025` checks in CI. Details: [CHANGELOG](CHANGELOG.md).
 
 <!-- whatsnew:end -->
 

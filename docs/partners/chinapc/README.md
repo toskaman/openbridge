@@ -9,6 +9,14 @@ Everything for the ChinaPC W6 evaluation ([partner page](../CHINAPC.md), [issue 
 | [DAY_14_REPORT.md](DAY_14_REPORT.md) | Phases 1 to 4, first results | Template, planned / pending hardware delivery |
 | [DAY_30_REPORT.md](DAY_30_REPORT.md) | Thirty days on the bench: stability, power cuts, OpenBridge on top | Template, planned / pending hardware delivery |
 
+## Windows 10 pre-bench unit audit & driver pack
+
+Before moving the W6 to the Home Assistant OS / Zigbee bench, the factory Windows 10 Pro image was audited, updated (`21H2 -> 22H2`, build `19045.6466`), fixed (SM Bus `5AD4` Error 28 and platform drivers), and debloated on the real unit (`DESKTOP-MO9NGSS`):
+
+- **Comparative Before/After reports:** [W6_WINDOWS10_REPORT.md](windows10/W6_WINDOWS10_REPORT.md) (English) · [W6_WINDOWS10_REPORT.fr.md](windows10/W6_WINDOWS10_REPORT.fr.md) (Français)
+- **Reproducible debloat & revert scripts:** [`scripts_w6/`](../../../scripts_w6/README.md)
+- **SHA-256 verified Windows 10 driver pack:** [`w6_driver_pack/`](../../../w6_driver_pack/README.md)
+
 ## The runner
 
 `python -m dev.w6_eval` measures each phase and logs it. It uses OpenBridge's own Home Assistant bridge and MQTT client

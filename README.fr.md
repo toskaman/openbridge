@@ -58,9 +58,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-18 16:45` **Audit pré-banc Windows 10 Pro, pilotes & débloat ChinaPC W6 :** audit complet Avant/Après sur le vrai W6 (`DESKTOP-MO9NGSS`, `21H2 -> 22H2 19045.6466`), correction SM Bus `5AD4`, mise à jour des pilotes (HD 500 `2145`, Realtek GbE `10.79`, DPTF `8.7`, Everest `1.2.9.2`, TXEI `1725.4`), purge OneDrive/Copilot/télémétrie/`WSearch` et packs de langues (`en-US` conservé), 4 graphiques, scripts `scripts_w6/` (`debloat`/`revert`) et pack pilotes SHA-256 `w6_driver_pack/`. Rapport : [W6_WINDOWS10_REPORT.fr.md](docs/partners/chinapc/windows10/W6_WINDOWS10_REPORT.fr.md).
 - `2026-12-17 14:15` **Nouveau partenaire matériel : [Magedok](https://www.magedok.com/) :** Magedok fait don permanent d'un moniteur industriel 16 pouces 2K pour le banc de test CI/CD continu Windows et Linux d'OpenBridge. Expédié le 2026-12-17 via Amazon Logistics (`FR3310287056`, matériel en attente d'arrivée ; aucun résultat sur matériel réel revendiqué avant réception). Détails : [MAGEDOK.fr.md](docs/partners/MAGEDOK.fr.md).
 - `2026-12-16 22:44` **Autorisation média AirGradient enregistrée :** AirGradient a confirmé l’utilisation de son logo et de ses liens (airgradient.com, kit AirGradient ONE I-9PSL-DE) ; `partners.json` marque désormais la permission média comme accordée et [AIRGRADIENT.fr.md](docs/partners/AIRGRADIENT.fr.md) gagne une section dédiée.
-- `2026-12-16 15:52` **Correctifs P0 empaquetage, installeurs, CI et hygiène du dépôt :** retrait de la note interne confidentielle de l'arborescence publique (`docs/partners/sellable/`), empaquetage `openbridge.*` propre dans `pyproject.toml` avec ressources intégrées et bornes optionnelles assouplies (`Python 3.12+`), vérification SHA-256 dans `install.sh` et isolation `$OB_HOME\app` dans `install.ps1`, et matrice CI Python `3.12`/`3.13` + `macos-15`/`windows-2025`. Détails : [CHANGELOG](CHANGELOG.md).
 
 <!-- whatsnew:end -->
 
