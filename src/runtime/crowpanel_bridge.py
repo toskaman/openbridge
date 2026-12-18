@@ -1710,6 +1710,8 @@ class CrowPanelBridge:
         self._httpd = _CrowPanelHTTPServer((self.host, self._requested_port), _CrowPanelHandler, self)
         self.port = int(self._httpd.server_port)
         if self.tls_enabled and self.ssl_context is not None:
+            self.ssl_context.minimum_version = ssl.TLSVersion.TLSv1_2
+            # codeql[py/insecure-protocol-version] floor pinned to TLSv1_2 in __init__ on every context path and again here at the sink
             self._httpd.socket = self.ssl_context.wrap_socket(self._httpd.socket, server_side=True)
         self._thread = threading.Thread(
             target=self._httpd.serve_forever,
