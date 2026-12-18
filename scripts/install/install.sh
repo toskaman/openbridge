@@ -12,14 +12,15 @@
 # Nothing runs as root, no system file is touched, no service is started.
 #
 # Options (environment variables):
-#   OB_VERSION=v0.6.0     install this release tag instead of the latest one
+#   OB_VERSION=v0.7.0     install this release tag instead of the latest one
 #   OB_SOURCE_DIR=/path   install from a local checkout instead of downloading (used by CI)
 #   OB_HOME, OB_BIN       install and launcher directories
 #   OB_SKIP_DEMO=1        do not run the offline demo at the end
 #   OB_ALLOW_UNVERIFIED=1 allow fallback to unverified tag archive when .sha256 release asset is absent
 #
-# Uninstall: rm -rf ~/.local/share/openbridge ~/.local/bin/openbridge ~/.local/bin/openbridge-server
-#            (your OpenBridge data stays in ~/.local/share/OpenBridge; remove it too if you want).
+# Uninstall: curl -fsSL https://raw.githubusercontent.com/toskaman/openbridge/main/scripts/install/uninstall.sh | sh
+#            (removes the application folder and launchers; your data in ~/.local/share/OpenBridge
+#            stays unless --purge-data is passed).
 set -eu
 
 REPO="toskaman/openbridge"

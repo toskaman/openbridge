@@ -3,8 +3,7 @@
 How the W6 evaluation is set up and run, step by step, so that ChinaPC or anyone else can repeat it. Part of the
 [ChinaPC W6 evaluation](README.md) ([issue #243](https://github.com/toskaman/openbridge/issues/243)).
 
-> **Status: planned / pending hardware delivery.** Nothing below has been run on the W6 yet. Menu names, versions and
-> timings are recorded in the [Day 14 report](DAY_14_REPORT.md) once they have been seen on the real machine.
+> **Status (updated 2026-12-18):** The real W6 (`DESKTOP-MO9NGSS`) and Sonoff ZBDongle-E (`10c4:ea60`, `COM3`, `EmberZNet 7.4.4.0` / `EZSP v13`) are received and verified on Windows 10 Pro 22H2 with OpenBridge `0.7.0 [all]`, Mosquitto `2.1.4`, Zigbee2MQTT `2.14.4`, and an app-less `SNZB-03P` motion sensor ([host guide](W6_OPENBRIDGE_HOST.md), [evidence](../../evidence/chinapc-w6-18dec.md)). The **Home Assistant OS bare-metal** steps below (ZHA vs Zigbee2MQTT, power-loss BIOS menu, door sensor & smart plug) remain `not run` and are recorded in the [Day 14 report](DAY_14_REPORT.md) once executed.
 
 ## What you need
 
