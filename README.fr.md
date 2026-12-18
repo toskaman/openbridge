@@ -58,9 +58,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-18 20:25` **Hôte OpenBridge complet LIVE sur ChinaPC W6 (`DESKTOP-MO9NGSS`, Win10 22H2) & livrables R&D :** `OpenBridge 0.7.0` (`4b634e2`, `[all]`, Python `3.14.11`), `Mosquitto 2.1.4` (`127.0.0.1:1883`) et `Zigbee2MQTT 2.14.4` (`Node v24.24.0`, `COM3`, `EmberZNet 7.4.4 [GA]`, `EZSP v13`, canal `25`, `rtscts: false`, `127.0.0.1:8080`) actifs via 3 tâches boot persistantes (`HTTP 200`, `openbridge doctor` `required_global: READY`, `SMOKE_RC=0`, `2884/5993 MB` RAM avec `3110 MB` libres, `85.47 GB` disque libres). Découvertes R&D (`TECHNICAL_FEEDBACK.md`) : RAM physique réelle `4×1.5 GB` (`6.0 GB` / `5993 MB` vs `8 GB` attendus), SMBIOS génériques, BIOS `AMI HL0201` (`2026-09-14`), `UNIQCELL Q15.6`, résidu `C:\Test_Tool`, `TPM-WMI 1801`, `GbE 100 Mbps`, CP210x absent usine et SM Bus `5AD4`. Ajouts : guide `SNZB-03P` sans app Android (`W6_OPENBRIDGE_HOST.md`), [preuves](docs/evidence/chinapc-w6-18dec.md), [schéma SVG](docs/assets/partners/chinapc-w6-architecture.svg) et [installeur hôte](scripts_w6/w6_install_openbridge_host.ps1) (`-DryRun`).
 - `2026-12-18 18:25` **Vérification Sonoff ZBDongle-E sur ChinaPC W6 (Windows 10 Pro 22H2) :** pont USB-UART réel identifié en Silicon Labs CP2102N (`10C4:EA60`, `COM3`) ; erreur `CM_PROB_FAILED_INSTALL` corrigée par le pilote officiel Windows Update Silicon Labs CP210x `11.5.0.417` (`2025-12-10`, `silabser.inf` -> `oem40.inf`, ajouté à `w6_driver_pack/` : 9 packages SHA-256, 13 INF exportés). La sonde série directe confirme `Gecko Bootloader v2.04.02` et `EmberZNet 7.4.4.0` (`EZSP v13`, dernière release officielle ITEAD `v7.4.4`), prêt pour Zigbee2MQTT (`ember >= 7.4.4`) et ZHA sans flash risqué ; `dev/w6_eval.py` (`ZBDONGLE_E_USB` couvrant `10c4:ea60` et `1a86:55d4`) et docs du banc ChinaPC mis à jour. Rapport : [W6_WINDOWS10_REPORT.fr.md](docs/partners/chinapc/windows10/W6_WINDOWS10_REPORT.fr.md).
 - `2026-12-18 16:45` **Audit pré-banc Windows 10 Pro, pilotes & débloat ChinaPC W6 :** audit complet Avant/Après sur le vrai W6 (`DESKTOP-MO9NGSS`, `21H2 -> 22H2 19045.6466`), correction SM Bus `5AD4`, mise à jour des pilotes (HD 500 `2145`, Realtek GbE `10.79`, DPTF `8.7`, Everest `1.2.9.2`, TXEI `1725.4`), purge OneDrive/Copilot/télémétrie/`WSearch` et packs de langues (`en-US` conservé), 4 graphiques, scripts `scripts_w6/` (`debloat`/`revert`) et pack pilotes SHA-256 `w6_driver_pack/`. Rapport : [W6_WINDOWS10_REPORT.fr.md](docs/partners/chinapc/windows10/W6_WINDOWS10_REPORT.fr.md).
-- `2026-12-17 14:15` **Nouveau partenaire matériel : [Magedok](https://www.magedok.com/) :** Magedok fait don permanent d'un moniteur industriel 16 pouces 2K pour le banc de test CI/CD continu Windows et Linux d'OpenBridge. Expédié le 2026-12-17 via Amazon Logistics (`FR3310287056`, matériel en attente d'arrivée ; aucun résultat sur matériel réel revendiqué avant réception). Détails : [MAGEDOK.fr.md](docs/partners/MAGEDOK.fr.md).
 
 <!-- whatsnew:end -->
 
@@ -220,7 +220,7 @@ Je le développe seul et je le teste sur mes propres appareils. Voici ce qui mar
 | Windows XP, Windows 7, Linux | Petit agent | machines virtuelles |
 | ESP32, Pixel 6, PICO OS 6 | Agent natif et application compagnon | émulateurs officiels |
 | AirGradient ONE | Qualité de l'air pour des alertes et des automatisations, via son API locale | intégration en cours |
-| ChinaPC W6 avec un kit Zigbee | Hôte Home Assistant avec un capteur d'ouverture et une prise connectée | W6 + ZBDongle-E vérifiés sous Win10 ; capteur/prise/banc HA à venir |
+| ChinaPC W6 avec un kit Zigbee | Hôte Home Assistant avec un capteur d'ouverture et une prise connectée | W6 + ZBDongle-E actifs sous Win10 ; capteur/prise/banc HA à venir |
 
 <!-- device-rows:end -->
 

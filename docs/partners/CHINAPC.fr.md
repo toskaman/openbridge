@@ -26,6 +26,8 @@ Convenu avec ChinaPC et suivi dans le [ticket #243](https://github.com/toskaman/
 
 Puis deux rapports : **[Jour 14](chinapc/DAY_14_REPORT.md)** et **[Jour 30](chinapc/DAY_30_REPORT.md)**. Pour reproduire chaque étape : [guide de reproductibilité W6](chinapc/W6_REPRODUCIBILITY.md). Le runner qui mesure et journalise chaque phase : `python -m dev.w6_eval` ([ce qu’il fait](chinapc/README.md#the-runner)).
 
+![ChinaPC W6 dual-mode architecture](../assets/partners/chinapc-w6-architecture.svg)
+
 ## État
 
 | Étape | État |
@@ -34,6 +36,8 @@ Puis deux rapports : **[Jour 14](chinapc/DAY_14_REPORT.md)** et **[Jour 30](chin
 | Réception du matériel (W6, ZBDongle-E, capteur d’ouverture & prise) | W6 (`DESKTOP-MO9NGSS`) et Sonoff ZBDongle-E reçus et vérifiés le 18 décembre 2026 ; banc Home Assistant OS (capteur d’ouverture et prise connectée) planifié |
 | Audit pré-banc Windows 10 Pro, pilotes & débloat | Fait sur le vrai W6 (`DESKTOP-MO9NGSS`) — OS `21H2 -> 22H2 (19045.6466)`, SM Bus `5AD4` Erreur 28 -> OK, GPU Intel HD 500 `31.0.101.2145`, Realtek GbE `10.79.50.1003`, DPTF `8.7.10802.26924`, Everest `1.2.9.2`, TXEI `1725.4.0.1191`, OneDrive/Copilot/télémétrie/WSearch + 17 LXP et 59 FoD de langue purgés (`en-US` conservé), `hiberfil.sys` 2397,3 Mo -> 0, mode sans veille + imprimantes/LAN/Wi-Fi/BT/SMB/Defender préservés. Voir [rapport Windows 10](chinapc/windows10/W6_WINDOWS10_REPORT.fr.md), [scripts reproductibles](../../scripts_w6/README.md) et [pack pilotes W10](../../w6_driver_pack/README.md) |
 | Vérification pré-banc Sonoff ZBDongle-E (Windows 10 22H2) | Fait sur le vrai W6 (`DESKTOP-MO9NGSS`, 18 décembre 2026) — Silicon Labs CP2102N `10C4:EA60` (`USB\VID_10C4&PID_EA60`, `COM3`), `CM_PROB_FAILED_INSTALL` initial résolu par le pilote Windows Update Silicon Labs CP210x `11.5.0.417` (`2025-12-10`, `silabser.inf` / `oem40.inf` -> `CM_PROB_NONE`, inclus dans `w6_driver_pack/`) ; sonde série directe sur `COM3` : `Gecko Bootloader v2.04.02`, `EmberZNet 7.4.4.0` (`EZSP v13`, `stackType = 0x02`, `build = 0`, `type = 0xAA`) — déjà à jour en dernière version officielle ITEAD `v7.4.4` (`ncp-uart-sw_EZNet7.4.4_V1.0.0.gbl`), conforme Zigbee2MQTT `ember >= 7.4.4` |
+| Hôte permanent OpenBridge Windows 10 Pro (Mode A) | Livré et LIVE sur le vrai W6 (`2026-12-18`) : OpenBridge `0.7.0 [all]` + Mosquitto `2.1.4` + Zigbee2MQTT `2.14.4` installés et vérifiés, avec guide d’appairage `SNZB-03P` (sans application Android) et installateur reproductible `-DryRun`. Voir [guide hôte OpenBridge W6](chinapc/W6_OPENBRIDGE_HOST.md), [installateur hôte](../../scripts_w6/w6_install_openbridge_host.ps1) et [fiche preuve REAL_HARDWARE](../evidence/chinapc-w6-18dec.md) |
+| Retours techniques OEM / R&D (`P1`/`P2`/`P3`) | Livré (`2026-12-18`) : RAM `4x1.5 GB / 5993 MB` vs `8 GB`, BIOS `AMI HL0201`, SMBIOS `UNIQCELL Q15.6`, artefacts d’outil de test usine, `TPM-WMI 1801`, `GbE 100 Mbps`, SM Bus `5AD4`, CP210x `11.5.0.417` (`10C4:EA60`), ES8336 I2C, AC 3165 EOL et hygiène RF USB. Voir [TECHNICAL_FEEDBACK.md](chinapc/TECHNICAL_FEEDBACK.md) |
 | Phase 1 : Home Assistant OS + ZHA | Planifié (banc Home Assistant OS : capteur d’ouverture et prise connectée) |
 | Phase 2 : Zigbee2MQTT + Mosquitto, comparé à ZHA | Planifié (banc Home Assistant OS : capteur d’ouverture et prise connectée) |
 | Phase 3 : coupure de courant et redémarrage automatique | Planifié (banc Home Assistant OS) |

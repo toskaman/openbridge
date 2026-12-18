@@ -1,7 +1,7 @@
 # ChinaPC W6: Day 30 report
 
-> **Status: planned / pending hardware delivery.** This is the template. It is filled in thirty days after the
-> hardware arrives, from runs on the real W6 only, each with its file from `artifacts/partners/chinapc/`.
+> **Status: partial hardware received (W6 + ZBDongle-E received and verified on Windows 10 host, 2026-12-18); door sensor, smart plug, and HA OS bench (`issue #243`) pending.** This is the template. Every HA OS bench cell stays "not run" until filled in thirty days after the
+> HA OS bench starts, from runs on the real W6 only, each with its file from `artifacts/partners/chinapc/`.
 
 Partner: [ChinaPC](../CHINAPC.md) · Plan: [issue #243](https://github.com/toskaman/openbridge/issues/243) ·
 First results: [Day 14 report](DAY_14_REPORT.md)

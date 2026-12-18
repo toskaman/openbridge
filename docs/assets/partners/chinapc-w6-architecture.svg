@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 420" width="980" height="420" font-family="Segoe UI, Inter, system-ui, -apple-system, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1220"/>
+      <stop offset="100%" stop-color="#111a2e"/>
+    </linearGradient>
+    <linearGradient id="panelA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#13223b"/>
+      <stop offset="100%" stop-color="#0e192d"/>
+    </linearGradient>
+    <linearGradient id="panelB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1d1b33"/>
+      <stop offset="100%" stop-color="#131224"/>
+    </linearGradient>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrAmber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#f59e0b"/>
+    </marker>
+  </defs>
+
+  <rect width="980" height="420" rx="16" fill="url(#bg)"/>
+  <text x="32" y="40" fill="#f8fafc" font-size="20" font-weight="700">ChinaPC / SZBOX W6 — Dual-Mode OpenBridge Reference Architecture</text>
+  <text x="32" y="62" fill="#94a3b8" font-size="12">Hardware verified 2026-12-18 · Celeron N3450 · 4×1.5 GB (5993 MB visible) · eMMC 128 GB · AMI BIOS HL0201 · Sonoff ZBDongle-E (CP2102N 10C4:EA60, COM3)</text>
+
+  <!-- MODE A -->
+  <rect x="28" y="84" width="540" height="304" rx="12" fill="url(#panelA)" stroke="#38bdf8" stroke-width="1.5"/>
+  <rect x="44" y="100" width="210" height="22" rx="11" fill="#0ea5e9" fill-opacity="0.2" stroke="#38bdf8" stroke-width="1"/>
+  <text x="58" y="115" fill="#7dd3fc" font-size="11" font-weight="700">MODE A · LIVE ON W6 (2026-12-18)</text>
+  <text x="44" y="144" fill="#f1f5f9" font-size="15" font-weight="600">Windows 10 Pro 22H2 (19045.6466) — OpenBridge Host</text>
+
+  <!-- Device -->
+  <rect x="46" y="168" width="132" height="72" rx="8" fill="#0f2942" stroke="#22c55e" stroke-width="1.2"/>
+  <text x="112" y="191" text-anchor="middle" fill="#86efac" font-size="12" font-weight="700">SONOFF SNZB-03P</text>
+  <text x="112" y="209" text-anchor="middle" fill="#cbd5e1" font-size="10">Zigbee 3.0 PIR + Lux</text>
+  <text x="112" y="225" text-anchor="middle" fill="#94a3b8" font-size="9.5">No Android / cloud app</text>
+
+  <!-- Dongle -->
+  <rect x="206" y="168" width="150" height="72" rx="8" fill="#0f2942" stroke="#38bdf8" stroke-width="1.2"/>
+  <text x="281" y="190" text-anchor="middle" fill="#7dd3fc" font-size="12" font-weight="700">ZBDongle-E (COM3)</text>
+  <text x="281" y="207" text-anchor="middle" fill="#cbd5e1" font-size="10">CP2102N · 10C4:EA60</text>
+  <text x="281" y="222" text-anchor="middle" fill="#94a3b8" font-size="9.5">EmberZNet 7.4.4.0 / EZSP v13</text>
+
+  <!-- Z2M -->
+  <rect x="386" y="168" width="164" height="72" rx="8" fill="#0f2942" stroke="#38bdf8" stroke-width="1.2"/>
+  <text x="468" y="190" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="700">Zigbee2MQTT 2.14.4</text>
+  <text x="468" y="207" text-anchor="middle" fill="#cbd5e1" font-size="10">Node 24.24 · ember · ch 25</text>
+  <text x="468" y="222" text-anchor="middle" fill="#94a3b8" font-size="9.5">rtscts: false · UI :8080</text>
+
+  <!-- Mosquitto -->
+  <rect x="386" y="278" width="164" height="68" rx="8" fill="#172554" stroke="#60a5fa" stroke-width="1.2"/>
+  <text x="468" y="302" text-anchor="middle" fill="#bfdbfe" font-size="12" font-weight="700">Mosquitto 2.1.4</text>
+  <text x="468" y="320" text-anchor="middle" fill="#cbd5e1" font-size="10">MQTT 3.1.1 Service</text>
+  <text x="468" y="335" text-anchor="middle" fill="#94a3b8" font-size="9.5">Loopback 127.0.0.1:1883</text>
+
+  <!-- OpenBridge -->
+  <rect x="46" y="278" width="310" height="68" rx="8" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.6"/>
+  <text x="201" y="300" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">OpenBridge 0.7.0 (full [all])</text>
+  <text x="201" y="318" text-anchor="middle" fill="#bae6fd" font-size="10">Python 3.14.11 · HTTP 127.0.0.1:18765 · Zero-sleep</text>
+  <text x="201" y="334" text-anchor="middle" fill="#94a3b8" font-size="9.5">Zigbee2MqttSensor · Consent · Read-back · Exact Undo</text>
+
+  <!-- Footer stats -->
+  <text x="46" y="370" fill="#94a3b8" font-size="10">Measured live footprint (all 3 running): 2884 / 5993 MB RAM (3110 MB free) · 32.89 GB disk (85.47 GB free) · 3 boot tasks active</text>
+
+  <!-- Arrows Mode A -->
+  <line x1="178" y1="204" x2="203" y2="204" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="356" y1="204" x2="383" y2="204" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="468" y1="240" x2="468" y2="275" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="386" y1="312" x2="359" y2="312" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <!-- MODE B -->
+  <rect x="596" y="84" width="356" height="304" rx="12" fill="url(#panelB)" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <rect x="612" y="100" width="218" height="22" rx="11" fill="#f59e0b" fill-opacity="0.16" stroke="#f59e0b" stroke-width="1"/>
+  <text x="626" y="115" fill="#fcd34d" font-size="11" font-weight="700">MODE B · PLANNED (ISSUE #243)</text>
+  <text x="612" y="144" fill="#f1f5f9" font-size="15" font-weight="600">Home Assistant OS Bare-Metal Bench</text>
+
+  <rect x="614" y="168" width="320" height="58" rx="8" fill="#231f3b" stroke="#f59e0b" stroke-width="1.1"/>
+  <text x="774" y="191" text-anchor="middle" fill="#fde68a" font-size="12" font-weight="700">Phase 1 &amp; 2 · ZHA vs Zigbee2MQTT</text>
+  <text x="774" y="210" text-anchor="middle" fill="#cbd5e1" font-size="10">Same W6 + ZBDongle-E (10c4:ea60 / by-id pinned)</text>
+
+  <rect x="614" y="242" width="320" height="58" rx="8" fill="#231f3b" stroke="#f59e0b" stroke-width="1.1"/>
+  <text x="774" y="265" text-anchor="middle" fill="#fde68a" font-size="12" font-weight="700">Phase 3 · AC Power-Loss Recovery</text>
+  <text x="774" y="284" text-anchor="middle" fill="#cbd5e1" font-size="10">BIOS Restore on AC Power Loss + 3 separate waits</text>
+
+  <rect x="614" y="316" width="320" height="44" rx="8" fill="#231f3b" stroke="#94a3b8" stroke-width="1"/>
+  <text x="774" y="342" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="600">Phase 4 · dev.w6_eval · Day 14 / Day 30 Reports</text>
+
+  <text x="614" y="376" fill="#94a3b8" font-size="9.5">Awaiting door sensor + smart plug; zero VM/Hyper-V bias</text>
+
+  <line x1="774" y1="226" x2="774" y2="239" stroke="#f59e0b" stroke-width="1.6" marker-end="url(#arrAmber)"/>
+  <line x1="774" y1="300" x2="774" y2="313" stroke="#f59e0b" stroke-width="1.6" marker-end="url(#arrAmber)"/>
+</svg>
