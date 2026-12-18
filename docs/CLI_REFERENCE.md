@@ -31,13 +31,14 @@ physical outcome · 11 cancelled.
 ## Consent model
 
 Privileged operations (`approvals approve`, `workflows run`,
-`capabilities publish`, `sessions undo`) require preview-bound consent:
+`capabilities publish`, `sessions undo`, `restore`) require preview-bound consent:
 the preview step prints a `--consent HASH` that must be passed back.
 `--yes` NEVER bypasses mandatory consent and is refused with exit 5.
 
 ## Commands
 
 - `version` `doctor` `init`
+- `backup [--out FILE]` — export the private-root state JSON files (pairings, PC consent, remembered devices) to one zip with a SHA-256 manifest; secret-named files (vault key, tokens, PSKs) are never included and are listed as excluded. `restore FILE --consent H` — verify every hash, snapshot the current state under `backups/pre-restore-<stamp>/`, then write; a failed write rolls back to the snapshot. Vault-held secrets stay on the original machine, so OS-vault pairings may need to be made again after a restore elsewhere.
 - `models list|status|test [--provider local|custom] [--deep]|benchmark`
 - `ai list|add --name N --base-url URL --model M [--kind openai|ollama] [--api-key-env VAR|--store-key] [--timeout-s S] [--max-tokens T] [--json-mode] [--no-activate]|use NAME|test NAME [--consent ALLOW-REMOTE]|remove NAME` — connect your own AI/API by hand ([guide](AI_PROVIDERS.md)).
 - `devices discover [--providers mdns,ssdp,android,freebox,ble]|list|inspect ID|pair ID|status`

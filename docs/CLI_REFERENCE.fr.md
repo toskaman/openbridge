@@ -34,7 +34,7 @@ physique incertaine · 11 annulé.
 ## Modèle de consentement
 
 Les opérations privilégiées (`approvals approve`, `workflows run`,
-`capabilities publish`, `sessions undo`) exigent un consentement lié à l’aperçu :
+`capabilities publish`, `sessions undo`, `restore`) exigent un consentement lié à l’aperçu :
 l’étape d’aperçu affiche un `--consent HASH` qu’il faut renvoyer.
 `--yes` ne contourne JAMAIS un consentement obligatoire et est refusé avec le
 code de sortie 5.
@@ -42,6 +42,7 @@ code de sortie 5.
 ## Commandes
 
 - `version` `doctor` `init`
+- `backup [--out FILE]` — exporter les fichiers d’état JSON du dossier privé (appairages, consentement PC, appareils mémorisés) dans un seul zip avec manifeste SHA-256 ; les fichiers au nom secret (clé de coffre, jetons, PSK) ne sont jamais inclus et sont listés comme exclus. `restore FILE --consent H` — vérifier chaque hash, photographier l’état actuel sous `backups/pre-restore-<stamp>/`, puis écrire ; une écriture en échec revient à la photographie. Les secrets du coffre système restent sur la machine d’origine : après une restauration ailleurs, les appairages du coffre peuvent être à refaire.
 - `models list|status|test [--provider local|custom] [--deep]|benchmark`
 - `ai list|add --name N --base-url URL --model M [--kind openai|ollama] [--api-key-env VAR|--store-key] [--timeout-s S] [--max-tokens T] [--json-mode] [--no-activate]|use NAME|test NAME [--consent ALLOW-REMOTE]|remove NAME` — connecter manuellement votre propre IA ou API ([guide](AI_PROVIDERS.fr.md)).
 - `devices discover [--providers mdns,ssdp,android,freebox,ble]|list|inspect ID|pair ID|status`

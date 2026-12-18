@@ -12,12 +12,12 @@
 # No administrator rights, no service, no change outside your user profile. Works in Windows PowerShell 5.1 and
 # PowerShell 7. The script runs in its own scope, so it leaves no setting behind in your terminal.
 #
-# Options (environment variables): OB_VERSION=v0.6.0, OB_HOME=<folder>, OB_NO_PATH=1, OB_SKIP_DEMO=1,
+# Options (environment variables): OB_VERSION=v0.7.0, OB_HOME=<folder>, OB_NO_PATH=1, OB_SKIP_DEMO=1,
 #   OB_SOURCE_ZIP=<local OpenBridge-Windows-x64.zip> (used by CI; no download, no hash file needed).
 #
-# Uninstall: delete %LOCALAPPDATA%\Programs\OpenBridge and the Start menu shortcut "OpenBridge", and remove the folder
-# from your user PATH (Settings > System > About > Advanced system settings > Environment variables).
-# Your OpenBridge data stays in %LOCALAPPDATA%\OpenBridge; remove it too if you want.
+# Uninstall: irm https://raw.githubusercontent.com/toskaman/openbridge/main/scripts/install/uninstall.ps1 | iex
+# (removes the application folder, the Start menu shortcut and the PATH entry; your data in
+# %LOCALAPPDATA%\OpenBridge stays unless OB_PURGE_DATA=1 is set before running the uninstaller).
 
 & {
     $ErrorActionPreference = 'Stop'
