@@ -50,17 +50,17 @@ OpenBridge est la couche qui manque entre eux :
 Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annule pas. Un changement de réglage (une lampe, une entité Home Assistant, un réglage Android) est annulé exactement.
 
 <p align="center">
-  <a href="https://youtu.be/EU9ymzJjFwE" title="Voir le film OpenBridge sur YouTube"><img src="docs/assets/readme/film-poster.jpg" width="100%" alt="Voir le film OpenBridge (3 min) sur YouTube"></a>
-  <br><sub><b><a href="https://youtu.be/EU9ymzJjFwE">Voir le film</a></b> (3 min, YouTube, en anglais)</sub>
+  <a href="https://youtu.be/HESx2HJ7bas" title="Voir le film OpenBridge sur YouTube"><img src="docs/assets/readme/film-poster.jpg" width="100%" alt="Voir le film OpenBridge (3 min) sur YouTube"></a>
+  <br><sub><b><a href="https://youtu.be/HESx2HJ7bas">Voir le film</a></b> (3 min, YouTube, en anglais)</sub>
 </p>
 
 ## Nouveautés
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-18 02:01` **Nouveau film sur YouTube :** les liens du film dans le README ouvrent désormais le nouveau film OpenBridge de 3 minutes ([youtu.be/HESx2HJ7bas](https://youtu.be/HESx2HJ7bas)), qui présente les partenaires matériels ; le lien de la démo sur vrais appareils ne change pas.
 - `2026-12-17 14:15` **Nouveau partenaire matériel : [Magedok](https://www.magedok.com/) :** Magedok fait don permanent d'un moniteur industriel 16 pouces 2K pour le banc de test CI/CD continu Windows et Linux d'OpenBridge. Expédié le 2026-12-17 via Amazon Logistics (`FR3310287056`, matériel en attente d'arrivée ; aucun résultat sur matériel réel revendiqué avant réception). Détails : [MAGEDOK.fr.md](docs/partners/MAGEDOK.fr.md).
 - `2026-12-16 22:44` **Autorisation média AirGradient enregistrée :** AirGradient a confirmé l’utilisation de son logo et de ses liens (airgradient.com, kit AirGradient ONE I-9PSL-DE) ; `partners.json` marque désormais la permission média comme accordée et [AIRGRADIENT.fr.md](docs/partners/AIRGRADIENT.fr.md) gagne une section dédiée.
-- `2026-12-16 15:52` **Correctifs P0 empaquetage, installeurs, CI et hygiène du dépôt :** retrait de la note interne confidentielle de l'arborescence publique (`docs/partners/sellable/`), empaquetage `openbridge.*` propre dans `pyproject.toml` avec ressources intégrées et bornes optionnelles assouplies (`Python 3.12+`), vérification SHA-256 dans `install.sh` et isolation `$OB_HOME\app` dans `install.ps1`, et matrice CI Python `3.12`/`3.13` + `macos-15`/`windows-2025`. Détails : [CHANGELOG](CHANGELOG.md).
 
 <!-- whatsnew:end -->
 

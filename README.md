@@ -50,17 +50,17 @@ OpenBridge is the missing layer between them:
 A one-shot command (start the vacuum, run a PC command) cannot be undone. A setting change (a light, a Home Assistant entity, an Android setting) is undone exactly.
 
 <p align="center">
-  <a href="https://youtu.be/EU9ymzJjFwE" title="Watch the OpenBridge film on YouTube"><img src="docs/assets/readme/film-poster.jpg" width="100%" alt="Watch the OpenBridge film (3 min) on YouTube"></a>
-  <br><sub><b><a href="https://youtu.be/EU9ymzJjFwE">Watch the film</a></b> (3 min, YouTube)</sub>
+  <a href="https://youtu.be/HESx2HJ7bas" title="Watch the OpenBridge film on YouTube"><img src="docs/assets/readme/film-poster.jpg" width="100%" alt="Watch the OpenBridge film (3 min) on YouTube"></a>
+  <br><sub><b><a href="https://youtu.be/HESx2HJ7bas">Watch the film</a></b> (3 min, YouTube)</sub>
 </p>
 
 ## What's new
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-18 02:01` **New film on YouTube:** the README film links now open the new 3-minute OpenBridge film ([youtu.be/HESx2HJ7bas](https://youtu.be/HESx2HJ7bas)), which presents the hardware partners; the real-device demo link is unchanged.
 - `2026-12-17 14:15` **New hardware partner: [Magedok](https://www.magedok.com/):** Magedok is permanently donating a 16-inch 2K industrial monitor for the OpenBridge continuous Windows and Linux CI/CD testbed. Dispatched 2026-12-17 via Amazon Logistics (`FR3310287056`, pending arrival; no real-hardware results claimed beforehand). Details: [MAGEDOK.md](docs/partners/MAGEDOK.md).
 - `2026-12-16 22:44` **AirGradient media authorization recorded:** AirGradient confirmed the use of its logo and links (airgradient.com, AirGradient ONE I-9PSL-DE kit), so `partners.json` now marks the media permission as granted and [AIRGRADIENT.md](docs/partners/AIRGRADIENT.md) gains a Media authorization section.
-- `2026-12-16 15:52` **P0 packaging, installer, CI and repository hygiene fixes:** removed internal sellable audit notes from the public tree (`docs/partners/sellable/`), switched `pyproject.toml` to clean `openbridge.*` wheels with bundled config/schema data and relaxed optional-dependency pins (`Python 3.12+`), added SHA-256 verification to `install.sh` and `$OB_HOME\app` isolation to `install.ps1`, and enabled Python `3.12`/`3.13` and `macos-15`/`windows-2025` checks in CI. Details: [CHANGELOG](CHANGELOG.md).
 
 <!-- whatsnew:end -->
 
