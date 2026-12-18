@@ -52,8 +52,8 @@ OpenBridge est la couche qui manque entre eux :
 Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annule pas. Un changement de réglage (une lampe, une entité Home Assistant, un réglage Android) est annulé exactement.
 
 <p align="center">
-  <a href="https://youtu.be/EU9ymzJjFwE" title="Voir le film OpenBridge sur YouTube"><img src="docs/assets/readme/film-poster.jpg" width="100%" alt="Voir le film OpenBridge (3 min) sur YouTube"></a>
-  <br><sub><b><a href="https://youtu.be/EU9ymzJjFwE">Voir le film</a></b> (3 min, YouTube, en anglais)</sub>
+  <a href="https://youtu.be/HESx2HJ7bas" title="Voir le film OpenBridge sur YouTube"><img src="docs/assets/readme/film-poster.jpg" width="100%" alt="Voir le film OpenBridge (3 min) sur YouTube"></a>
+  <br><sub><b><a href="https://youtu.be/HESx2HJ7bas">Voir le film</a></b> (3 min, YouTube, en anglais)</sub>
 </p>
 
 ## Nouveautés

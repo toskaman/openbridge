@@ -52,8 +52,8 @@ OpenBridge is the missing layer between them:
 A one-shot command (start the vacuum, run a PC command) cannot be undone. A setting change (a light, a Home Assistant entity, an Android setting) is undone exactly.
 
 <p align="center">
-  <a href="https://youtu.be/EU9ymzJjFwE" title="Watch the OpenBridge film on YouTube"><img src="docs/assets/readme/film-poster.jpg" width="100%" alt="Watch the OpenBridge film (3 min) on YouTube"></a>
-  <br><sub><b><a href="https://youtu.be/EU9ymzJjFwE">Watch the film</a></b> (3 min, YouTube)</sub>
+  <a href="https://youtu.be/HESx2HJ7bas" title="Watch the OpenBridge film on YouTube"><img src="docs/assets/readme/film-poster.jpg" width="100%" alt="Watch the OpenBridge film (3 min) on YouTube"></a>
+  <br><sub><b><a href="https://youtu.be/HESx2HJ7bas">Watch the film</a></b> (3 min, YouTube)</sub>
 </p>
 
 ## What's new
