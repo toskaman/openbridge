@@ -7,7 +7,7 @@
   <a href="https://szboxking.com"><img src="../assets/readme/partner-chinapc.svg" width="100%" alt="Partenaire matériel officiel : ChinaPC, mini-PC W6 (Celeron N3450) avec un Sonoff ZBDongle-E pour Home Assistant et Zigbee"></a>
 </p>
 
-**[ChinaPC](https://szboxking.com)** est un partenaire matériel d’OpenBridge. ChinaPC vend des mini-PC et du matériel Home Assistant. ChinaPC envoie à OpenBridge un mini-PC W6, à conserver sur le banc de test après l’évaluation, avec un kit Zigbee pour le tester comme hôte Home Assistant.
+**[ChinaPC](https://szboxking.com)** est un partenaire matériel d’OpenBridge. ChinaPC vend des mini-PC et du matériel Home Assistant. ChinaPC a envoyé à OpenBridge un mini-PC W6, à conserver sur le banc de test après l’évaluation, avec un kit Zigbee pour le tester comme hôte Home Assistant. Le kit est en main ; le PC W6 est en finition avant les exécutions physiques Home Assistant ci-dessous.
 
 | Matériel | Rôle dans OpenBridge |
 |---|---|
@@ -31,7 +31,7 @@ Puis deux rapports : **[Jour 14](chinapc/DAY_14_REPORT.md)** et **[Jour 30](chin
 | Étape | État |
 |---|---|
 | Partenariat confirmé par ChinaPC | Fait, plan d’évaluation ouvert le 30 novembre 2026 ([#243](https://github.com/toskaman/openbridge/issues/243)) |
-| W6, ZBDongle-E, capteur d’ouverture et prise connectée reçus | Prévu / en attente de livraison du matériel |
+| W6, ZBDongle-E, capteur d’ouverture et prise connectée reçus | Fait, kit en main ; PC W6 en finition, exécutions physiques en attente |
 | Phase 1 : Home Assistant OS + ZHA | Prévu / en attente de livraison du matériel |
 | Phase 2 : Zigbee2MQTT + Mosquitto, comparé à ZHA | Prévu / en attente de livraison du matériel |
 | Phase 3 : coupure de courant et redémarrage automatique | Prévu / en attente de livraison du matériel |

@@ -412,6 +412,65 @@ def cmd_init(args):
     return {'private_root': str(root), 'evidence_dir': str(evidence_dir(args)), 'created': created}
 
 
+def _backup_error(exc):
+    exit_name = 'args' if exc.code == 'BACKUP_NOT_FOUND' else 'verify'
+    return CliError(exit_name, exc.code, exc.message)
+
+
+def cmd_backup(args):
+    """Export the private-root state JSON files to one verified zip (secrets never included)."""
+    from datetime import datetime
+    from src.runtime import config_backup
+    out = Path(args.out) if getattr(args, 'out', None) else Path.cwd() / (
+        'openbridge-config-backup-%s.zip' % datetime.now().strftime('%Y%m%d-%H%M%S'))
+    try:
+        manifest = config_backup.build_backup(private_root(), out)
+    except config_backup.BackupError as exc:
+        raise _backup_error(exc)
+    return {'backup': str(out), 'format_version': manifest['format_version'],
+            'openbridge_version': manifest['openbridge_version'],
+            'files': [entry['name'] for entry in manifest['files']],
+            'bytes': sum(entry['size'] for entry in manifest['files']),
+            'excluded': manifest['excluded']}
+
+
+def cmd_restore(args):
+    """Restore a config backup after verifying it and getting preview-bound consent.
+
+    First call (no --consent) prints the preview and refuses; re-run with the
+    printed --consent hash to write. The current state is snapshotted first
+    and put back if any write fails.
+    """
+    from src.runtime import config_backup
+    zip_path = Path(args.path)
+    try:
+        manifest = config_backup.inspect_backup(zip_path)
+    except config_backup.BackupError as exc:
+        raise _backup_error(exc)
+    digest = hashlib.sha256(zip_path.read_bytes()).hexdigest()
+    preview = {'backup_sha256': digest, 'files': sorted(e['name'] for e in manifest['files']),
+               'target_root': str(private_root()), 'created_at': manifest.get('created_at'),
+               'from_version': manifest.get('openbridge_version')}
+    consent_hash = preview_hash(preview)
+    try:
+        require_consent(args, consent_hash, 'restore')
+    except CliError as exc:
+        if exc.code == 'CONSENT_REQUIRED' and not getattr(args, 'yes', False):
+            # The hash must survive terminal copy-paste: give the whole command
+            # on its own short line instead of burying the hash mid-sentence.
+            raise CliError(exc.exit_name, exc.code,
+                           'restore overwrites the state files listed in the preview above; re-run with:\n'
+                           '  openbridge restore %s --consent %s' % (zip_path, consent_hash),
+                           exc.data)
+        raise
+    try:
+        result = config_backup.restore_backup(zip_path, private_root())
+    except config_backup.BackupError as exc:
+        raise _backup_error(exc)
+    result.update({'preview': preview})
+    return result
+
+
 def cmd_doctor(args):
     from .runtime.readiness import REQUIRED, collect
     avail = local_availability()
@@ -3679,6 +3738,11 @@ def build_parser():
     leaf(subs, 'edition', cmd_edition, 'edition')
     leaf(subs, 'doctor', cmd_doctor, 'doctor')
     leaf(subs, 'init', cmd_init, 'init')
+    backup_parser = leaf(subs, 'backup', cmd_backup, 'backup')
+    backup_parser.add_argument('--out', default=None,
+                               help='backup zip path (default: ./openbridge-config-backup-<stamp>.zip)')
+    restore_parser = leaf(subs, 'restore', cmd_restore, 'restore')
+    restore_parser.add_argument('path', help='config backup zip made by `openbridge backup`')
 
     models = subs.add_parser('models')
     model_subs = models.add_subparsers(dest='models_command')

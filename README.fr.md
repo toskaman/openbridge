@@ -17,6 +17,8 @@
 
 <p align="center"><sub><a href="README.md">Read in English</a> · <a href="https://toskaman.github.io/openbridge/">Site web</a> · <a href="#démarrage-rapide">Démarrage rapide</a> · <a href="docs/README.fr.md">Toute la documentation</a></sub></p>
 
+<p align="center"><sub>Version actuelle : cœur v0.7.0 · Companion Android 0.38.0 · <a href="docs/partners/PLANS.md">Licence commerciale et partenariats matériel</a> · <a href="mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Licence%20commerciale">info@lepcpro.fr</a></sub></p>
+
 <p align="center"><sub><b>Projet en cours.</b> Un seul développeur, pas d'entreprise, pas de financement. Tout ce qui est décrit ici marche déjà sur mes propres appareils ; le reste se construit.</sub></p>
 
 ---
@@ -56,11 +58,11 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 ## Nouveautés
 
-<!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
+<!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
-- `2026-12-18 02:01` **Nouveau film sur YouTube :** les liens du film dans le README ouvrent désormais le nouveau film OpenBridge de 3 minutes ([youtu.be/HESx2HJ7bas](https://youtu.be/HESx2HJ7bas)), qui présente les partenaires matériels ; le lien de la démo sur vrais appareils ne change pas.
-- `2026-12-17 14:15` **Nouveau partenaire matériel : [Magedok](https://www.magedok.com/) :** Magedok fait don permanent d'un moniteur industriel 16 pouces 2K pour le banc de test CI/CD continu Windows et Linux d'OpenBridge. Expédié le 2026-12-17 via Amazon Logistics (`FR3310287056`, matériel en attente d'arrivée ; aucun résultat sur matériel réel revendiqué avant réception). Détails : [MAGEDOK.fr.md](docs/partners/MAGEDOK.fr.md).
-- `2026-12-16 22:44` **Autorisation média AirGradient enregistrée :** AirGradient a confirmé l’utilisation de son logo et de ses liens (airgradient.com, kit AirGradient ONE I-9PSL-DE) ; `partners.json` marque désormais la permission média comme accordée et [AIRGRADIENT.fr.md](docs/partners/AIRGRADIENT.fr.md) gagne une section dédiée.
+- `2026-12-18 17:59` **Jobs CI macOS basculés sur le pool macos-26 :** le pool ARM macos-15 ne parvenait plus à obtenir de runner hébergé sur les runs Verify et Install ; les jobs de test, browser-macos et installateurs tournent désormais sur macos-26.
+- `2026-12-18 16:51` **Plan de monétisation mis à jour après le merge de la PR #377 :** état post-merge, preuves matérielles restantes et décisions owner ouvertes documentés dans `docs/MONETISATION.md`.
+- `2026-12-18 16:35` **Suppression CodeQL placée au-dessus de la ligne d’alerte avec l’identifiant exact :** le marqueur sur la même ligne avec l’identifiant corrigé n’était toujours pas reconnu ; `codeql[py/insecure-protocol]` est maintenant sur la ligne précédant `wrap_socket` (la forme documentée par le scanner), justification inchangée au-dessus.
 
 <!-- whatsnew:end -->
 
@@ -219,8 +221,8 @@ Je le développe seul et je le teste sur mes propres appareils. Voici ce qui mar
 | [Heltec WiFi LoRa 32 V4](docs/partners/HELTEC.fr.md) | LoRa 868 MHz et Meshtastic EU868, par USB et Wi-Fi (4 essais le jour 1 ; badge en attente) | le vrai appareil |
 | Windows XP, Windows 7, Linux | Petit agent | machines virtuelles |
 | ESP32, Pixel 6, PICO OS 6 | Agent natif et application compagnon | émulateurs officiels |
-| AirGradient ONE | Qualité de l'air pour des alertes et des automatisations, via son API locale | intégration en cours |
-| ChinaPC W6 avec un kit Zigbee | Hôte Home Assistant avec un capteur d'ouverture et une prise connectée | matériel en route |
+| AirGradient ONE | Qualité de l'air pour des alertes et des automatisations, via son API locale (vérifié sur l'appareil réel, 2026-12-10 ; exécution MQTT réelle en attente) | le vrai appareil |
+| ChinaPC W6 avec un kit Zigbee | Hôte Home Assistant avec un capteur d'ouverture et une prise connectée (kit reçu ; PC W6 en finition) | appareils en main ; tests physiques en attente |
 
 <!-- device-rows:end -->
 

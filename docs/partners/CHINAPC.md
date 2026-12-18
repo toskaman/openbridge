@@ -7,8 +7,9 @@
 </p>
 
 **[ChinaPC](https://szboxking.com)** is an OpenBridge hardware partner. ChinaPC sells mini PCs and Home Assistant
-hardware. ChinaPC is sending OpenBridge a W6 mini PC, to be kept on the test bench after the evaluation, with a Zigbee
-kit to test it as a Home Assistant host.
+hardware. ChinaPC sent OpenBridge a W6 mini PC, to be kept on the test bench after the evaluation, with a Zigbee
+kit to test it as a Home Assistant host. The kit is on hand; the W6 PC is being finished before the physical
+Home Assistant runs below.
 
 | Hardware | Role in OpenBridge |
 |---|---|
@@ -39,7 +40,7 @@ every step: [W6 reproducibility guide](chinapc/W6_REPRODUCIBILITY.md). The runne
 | Step | Status |
 |---|---|
 | Partnership confirmed by ChinaPC | Done, evaluation plan opened 30 Nov 2026 ([#243](https://github.com/toskaman/openbridge/issues/243)) |
-| W6, ZBDongle-E, door sensor and smart plug received | Planned / pending hardware delivery |
+| W6, ZBDongle-E, door sensor and smart plug received | Done, kit on hand; W6 PC being finished, physical runs pending |
 | Phase 1: Home Assistant OS + ZHA | Planned / pending hardware delivery |
 | Phase 2: Zigbee2MQTT + Mosquitto, compared with ZHA | Planned / pending hardware delivery |
 | Phase 3: power loss and auto-boot | Planned / pending hardware delivery |
