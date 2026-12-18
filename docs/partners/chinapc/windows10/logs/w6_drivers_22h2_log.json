@@ -1,0 +1,242 @@
+{
+    "schema_version":  "w6-drivers-22h2-v1",
+    "hostname":  "DESKTOP-MO9NGSS",
+    "started_utc":  "2026-12-17T20:40:25.3750362Z",
+    "finished_utc":  "2026-12-17T20:51:58.4665218Z",
+    "duration_seconds":  692.96,
+    "power_no_sleep":  {
+                           "standby_ac":  {
+                                              "exit_code":  0,
+                                              "timed_out":  false,
+                                              "stdout":  "",
+                                              "stderr":  ""
+                                          },
+                           "standby_dc":  {
+                                              "exit_code":  0,
+                                              "timed_out":  false,
+                                              "stdout":  "",
+                                              "stderr":  ""
+                                          },
+                           "hibernate_ac":  {
+                                                "exit_code":  0,
+                                                "timed_out":  false,
+                                                "stdout":  "",
+                                                "stderr":  ""
+                                            },
+                           "hibernate_dc":  {
+                                                "exit_code":  0,
+                                                "timed_out":  false,
+                                                "stdout":  "",
+                                                "stderr":  ""
+                                            }
+                       },
+    "bridge_task":  {
+                        "task_name":  "BridgeClientLAN_Boot",
+                        "exe_exists":  true,
+                        "status":  "registered",
+                        "verified":  true,
+                        "error":  null
+                    },
+    "chipset_install":  {
+                            "url":  "https://downloadmirror.intel.com/925343/SetupChipset.exe",
+                            "target_version":  "10.1.20658.8883",
+                            "status":  "timed_out",
+                            "sha256_ok":  true,
+                            "exit_code":  -2,
+                            "error":  "Timeout after 300s"
+                        },
+    "gpu_install":  {
+                        "url":  "https://downloadmirror.intel.com/764512/gfx_win_101.2115.exe",
+                        "target_version":  "31.0.101.2115",
+                        "status":  "already_up_to_date",
+                        "sha256_ok":  null,
+                        "exit_code":  null,
+                        "error":  null
+                    },
+    "cleanup":  {
+                    "path":  "C:\\Temp\\Drivers_N3450",
+                    "removed":  true,
+                    "error":  null
+                },
+    "sm_bus_controller":  [
+                              {
+                                  "name":  "Intel(R) Celeron(R)/Pentium(R) Processor SMBUS - 5AD4",
+                                  "device_id":  "PCI\\VEN_8086\u0026DEV_5AD4\u0026SUBSYS_72708086\u0026REV_0B\\3\u002611583659\u00263\u0026F9",
+                                  "status":  "OK",
+                                  "error_code":  0,
+                                  "ok":  true
+                              }
+                          ],
+    "gpu_drivers":  [
+                        {
+                            "name":  "Intel(R) HD Graphics 500",
+                            "pnp_device_id":  "PCI\\VEN_8086\u0026DEV_5A85\u0026SUBSYS_22128086\u0026REV_0B\\3\u002611583659\u00263\u002610",
+                            "status":  "OK",
+                            "driver_version":  "31.0.101.2140",
+                            "driver_date":  "2025-11-05"
+                        }
+                    ],
+    "windows_build":  {
+                          "product_name":  "Windows 10 Pro",
+                          "display_version":  "22H2",
+                          "release_id":  "2009",
+                          "build_number":  "19045",
+                          "ubr":  6456,
+                          "full_build":  "19045.6456"
+                      },
+    "wu_drivers":  {
+                       "label":  "drivers",
+                       "found_count":  5,
+                       "status":  "Succeeded",
+                       "download_result":  {
+                                               "result_code":  "Succeeded",
+                                               "hresult":  "0x00000000"
+                                           },
+                       "install_result":  {
+                                              "result_code":  "Succeeded",
+                                              "hresult":  "0x00000000",
+                                              "reboot_required":  false
+                                          },
+                       "reboot_required":  false,
+                       "items":  [
+                                     {
+                                         "title":  "INTEL - System - 10/3/2016 12:00:00 AM - 10.1.1.38",
+                                         "update_id":  "a9c0ae8a-9753-4b0d-a24d-9cef3b1d80e9",
+                                         "kbs":  [
+
+                                                 ],
+                                         "max_download_mb":  0.06,
+                                         "is_downloaded":  true,
+                                         "reboot_est":  true,
+                                         "install_result":  "Succeeded",
+                                         "install_hresult":  "0x00000000",
+                                         "reboot_required":  false
+                                     },
+                                     {
+                                         "title":  "Intel - Other hardware - Intel(R) Celeron(R)/Pentium(R) Processor Host bridge - 5AF0",
+                                         "update_id":  "e77780cb-1ab2-41ed-b56e-392e091ff762",
+                                         "kbs":  [
+
+                                                 ],
+                                         "max_download_mb":  0.06,
+                                         "is_downloaded":  true,
+                                         "reboot_est":  true,
+                                         "install_result":  "Succeeded",
+                                         "install_hresult":  "0x00000000",
+                                         "reboot_required":  false
+                                     },
+                                     {
+                                         "title":  "INTEL - System - 10/3/2016 12:00:00 AM - 10.1.1.38",
+                                         "update_id":  "47661f0a-ce7f-4ed4-abd3-f0f28272e773",
+                                         "kbs":  [
+
+                                                 ],
+                                         "max_download_mb":  0.06,
+                                         "is_downloaded":  true,
+                                         "reboot_est":  true,
+                                         "install_result":  "Succeeded",
+                                         "install_hresult":  "0x00000000",
+                                         "reboot_required":  false
+                                     },
+                                     {
+                                         "title":  "Realtek Semiconductor Corp. - Bluetooth - 1/30/2018 12:00:00 AM - 1.5.1009.3",
+                                         "update_id":  "8a9866cb-68f9-4df2-88ed-336413cf1ad6",
+                                         "kbs":  [
+
+                                                 ],
+                                         "max_download_mb":  0.54,
+                                         "is_downloaded":  true,
+                                         "reboot_est":  true,
+                                         "install_result":  "Succeeded",
+                                         "install_hresult":  "0x00000000",
+                                         "reboot_required":  false
+                                     },
+                                     {
+                                         "title":  "Intel - net - 19.51.50.2",
+                                         "update_id":  "a4991093-d0e5-4bb9-b373-d5d1891f9cfe",
+                                         "kbs":  [
+
+                                                 ],
+                                         "max_download_mb":  2.83,
+                                         "is_downloaded":  true,
+                                         "reboot_est":  true,
+                                         "install_result":  "Succeeded",
+                                         "install_hresult":  "0x00000000",
+                                         "reboot_required":  false
+                                     }
+                                 ],
+                       "error":  null
+                   },
+    "wu_software":  {
+                        "free_gb_c":  80.57,
+                        "skip_feature_update":  false,
+                        "regular":  {
+                                        "label":  "software_regular",
+                                        "found_count":  2,
+                                        "status":  "Succeeded",
+                                        "download_result":  {
+                                                                "result_code":  "Succeeded",
+                                                                "hresult":  "0x00000000"
+                                                            },
+                                        "install_result":  {
+                                                               "result_code":  "Succeeded",
+                                                               "hresult":  "0x00000000",
+                                                               "reboot_required":  true
+                                                           },
+                                        "reboot_required":  true,
+                                        "items":  [
+                                                      {
+                                                          "title":  "2025-06 Update for Windows 10 Version 22H2 for x64-based Systems (KB5001716)",
+                                                          "update_id":  "dfc3e926-bfb2-45c0-a386-7553f3b1242d",
+                                                          "kbs":  [
+                                                                      "KB5001716"
+                                                                  ],
+                                                          "max_download_mb":  0.82,
+                                                          "is_downloaded":  true,
+                                                          "reboot_est":  true,
+                                                          "install_result":  "Succeeded",
+                                                          "install_hresult":  "0x00000000",
+                                                          "reboot_required":  false
+                                                      },
+                                                      {
+                                                          "title":  "2025-10 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows 10 Version 22H2 for x64 (KB5066747)",
+                                                          "update_id":  "d9d879de-9ad5-4846-83f7-5a29fa59b8b7",
+                                                          "kbs":  [
+                                                                      "KB5066747"
+                                                                  ],
+                                                          "max_download_mb":  75.57,
+                                                          "is_downloaded":  true,
+                                                          "reboot_est":  true,
+                                                          "install_result":  "Succeeded",
+                                                          "install_hresult":  "0x00000000",
+                                                          "reboot_required":  true
+                                                      }
+                                                  ],
+                                        "error":  null
+                                    },
+                        "feature_update_22h2":  {
+                                                    "label":  "feature_update_22h2",
+                                                    "found_count":  0,
+                                                    "status":  "none",
+                                                    "download_result":  null,
+                                                    "install_result":  null,
+                                                    "reboot_required":  false,
+                                                    "items":  [
+
+                                                              ],
+                                                    "error":  null
+                                                },
+                        "skipped":  [
+
+                                    ],
+                        "error":  null
+                    },
+    "reboot_required":  {
+                            "cbs_reboot_pending":  true,
+                            "wu_reg_reboot_required":  true,
+                            "pending_file_renames":  true,
+                            "driver_installer":  false,
+                            "wu_installer_or_sys":  true,
+                            "any":  true
+                        }
+}

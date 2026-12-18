@@ -127,7 +127,7 @@
     'home.b6.p': 'Exporter un ensemble de commandes vers un autre foyer et le réapprouver. Aucune autorisation n’est héritée.',
     'home.pa.elecrow': 'Panneau Elecrow CrowPanel Advance 4.3 pouces (ESP32-S3) vérifié ; intégration du module ESP32-H2 en cours',
     'home.pa.airgradient': 'AirGradient ONE Indoor Monitor I-9PSL : la qualité de l’air pour les alertes et les automatisations, intégration en cours',
-    'home.pa.chinapc': 'Mini-PC ChinaPC W6 avec clé Sonoff ZBDongle-E : évaluation Home Assistant et Zigbee, matériel en route',
+    'home.pa.chinapc': 'Mini-PC ChinaPC W6 avec Sonoff ZBDongle-E : hôte OpenBridge 0.7.0 & SNZB-03P actifs sous Win10 22H2 (263/263 tests PASS) ; banc HA OS à venir',
     'home.pa.ssk': 'Station d’accueil cloner double baie SSK DK204 NVMe/SATA : stockage du banc ; validation Pro Windows UASP (53,1k IOPS, 45,25 Gio SHA-256), audit Linux VPD/BOS/TRIM et thermie mesurés les 6–7 déc. 2026 (clonage hors ligne à venir)',
     'home.pa.sawatell': 'Sawatell : Shelly H&T Gen3 vérifié en Bluetooth LE et en HTTP Wi-Fi (20,8 °C, 52,5 % HR) ; cadence de 5 minutes sur USB et capteurs Zigbee SONOFF ensuite sur le banc',
     'home.pa.kalea': 'Kalea Informatique : un hub USB 7 ports avec un interrupteur par port, pour alimenter et redémarrer un par un les appareils USB du banc de test, matériel en route',
