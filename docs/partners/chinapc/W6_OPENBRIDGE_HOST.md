@@ -48,6 +48,17 @@ Every component below was installed, executed, and verified live on `DESKTOP-MO9
 - **RAM Footprint:** **`2884 MB` used / `3110 MB` free** (of `5993 MB` OS-visible RAM)
 - **Disk Footprint:** **`32.89 GB` used / `85.47 GB` free**
 
+### Verified App-Less End-Device Pairing (`SONOFF SNZB-03P`) & CLI `z2m_sensor` (`2026-12-18 20:52`)
+
+- **Real Hardware Pairing (No Android App):** `permit_join` opened at `20:49:32` (`254s`) on `ZBDongle-E` (`COM3`, `Zigbee2MQTT 2.14.4`, channel `25`), joined at `20:49:35`, interviewed and configured `20:49:40` to `20:49:43`, renamed to `snzb03p_motion` (`retain: true`), and closed at `20:50:21` (`[STACK STATUS] Network closed.`). Persisted across Zigbee2MQTT restart at `20:51:00` (`Currently 1 devices are joined.`, `availability: online`).
+- **Detected Device Metadata:** `vendor: SONOFF`, `model: SNZB-03P`, `manufacturer: eWeLink`, `date_code: 20231018`, `software_build_id: 2.2.1`, `type: EndDevice`, `supported: true` (IEEE EUI-64 redacted).
+- **Verified MQTT Telemetry:** `occupancy: true`, `motion_timeout: 60`, `battery: 100` (%), `voltage: 2900` (mV), `linkquality: 204` to `220` (LQI).
+- **OpenBridge CLI `z2m_sensor` Fix (`src/cli.py`):** Exposed `'z2m_sensor'` (`Zigbee2MqttSensor`, already implemented in `src/adapters/mqtt.py`) in `choices` / `cmd_mqtt_read` / `cmd_mqtt_do` and deployed on W6:
+  - `openbridge mqtt read --host 127.0.0.1 --port 1883 --family z2m_sensor --id snzb03p_motion` -> `read_only: True`, `READ_RC=0`
+  - `openbridge mqtt do` (`--family z2m_sensor`, `--consent ALLOW`) -> refused `MQTT_REFUSED` (`DO_RC=2`)
+  - Convenience helper deployed on W6: `C:\ProgramData\OpenBridge\read_snzb03p.cmd`
+- **Retained-State Note:** `retain: true` was enabled right after the last `occupancy: true` payload; the next motion event (or timeout expiration) will publish the retained state for `openbridge mqtt discover` / `read`.
+
 ---
 
 ## 3. Boot Persistence & Service Operations

@@ -63,6 +63,22 @@ A reproducible offline driver archive (`w6_driver_pack/`) was assembled and veri
 | **Zigbee Network Parameters** | `channel: 25`, `panId: 55072`, `permit_join: false` |
 | **IEEE EUI-64 / USB Serial** | `[REDACTED — excluded per repository security policy]` |
 
+### Real App-Less End-Device Pairing (`SONOFF SNZB-03P`) & CLI `z2m_sensor` Verification (`2026-12-18 20:52`)
+
+A real **SONOFF `SNZB-03P`** motion sensor was paired directly to the W6 `ZBDongle-E` (`COM3`, `Zigbee2MQTT 2.14.4`, channel `25`) with **no Android app**:
+
+| Attribute | Verified Value (`2026-12-18 20:52`) | Notes |
+| :--- | :--- | :--- |
+| **Pairing Sequence** | `permit_join` opened `20:49:32` (`254s`) -> joined `20:49:35` -> interviewed & configured `20:49:40` to `20:49:43` -> renamed `snzb03p_motion` (`retain: true`) -> `permit_join` closed `20:50:21` | Coordinator confirmed `[STACK STATUS] Network closed.` |
+| **Restart Persistence** | `20:51:00` Z2M restart -> `Currently 1 devices are joined.`, `availability: online` | Device persisted cleanly across restart |
+| **Detected Metadata** | `vendor: SONOFF`, `model: SNZB-03P`, `manufacturer: eWeLink`, `date_code: 20231018`, `software_build_id: 2.2.1`, `type: EndDevice`, `supported: true` | IEEE EUI-64 `[REDACTED]` |
+| **Live MQTT Telemetry** | `occupancy: true`, `motion_timeout: 60`, `battery: 100` (%), `voltage: 2900` (mV), `linkquality: 204` to `220` (LQI) | Observed live on loopback broker (`127.0.0.1:1883`) |
+| **OpenBridge CLI Fix (`src/cli.py`)** | Added missing `'z2m_sensor'` (`Zigbee2MqttSensor`, already supported in `src/adapters/mqtt.py`) to `choices` / `cmd_mqtt_read` / `cmd_mqtt_do`; deployed on W6 | Read helper added: `C:\ProgramData\OpenBridge\read_snzb03p.cmd` |
+| **OpenBridge CLI Read Check** | `openbridge mqtt read --host 127.0.0.1 --port 1883 --family z2m_sensor --id snzb03p_motion` -> `read_only: True`, `READ_RC=0` | PASS |
+| **OpenBridge CLI Write Guard** | `openbridge mqtt do` (`--family z2m_sensor`, `--consent ALLOW`) -> refused `MQTT_REFUSED` (`DO_RC=2`) | PASS (read-only safety enforced) |
+
+> **Retained-state note:** `retain: true` was enabled right after the last `occupancy: true` message; the next motion event (or timeout expiration) will publish the retained state for `openbridge mqtt discover` / `read`.
+
 ---
 
 ## 4. Runtime Software Stack & Live Service Verification
@@ -111,8 +127,7 @@ The following items were **not** completed during the `2026-12-18` hardware sess
 
 | Item | Status on `2026-12-18` | Tracking / Next Step |
 | :--- | :--- | :--- |
-| **SONOFF `SNZB-03P` Zigbee 3.0 Sensor Pairing** | **Not yet paired** at capture time | Pair via `pair_zigbee_on.cmd` -> 5 s side button (3 LED flashes) -> `pair_zigbee_off.cmd` -> `openbridge mqtt discover` |
-| **Additional Zigbee End Devices (Door Sensor & Smart Plug)** | **Not yet tested** | Scheduled post-`SNZB-03P` validation |
+| **Additional Zigbee End Devices (Door Sensor & Smart Plug)** | **Not yet tested** | Next in queue (`SNZB-03P` paired & verified at `20:52`) |
 | **Mode B — Home Assistant OS Bare-Metal (`issue #243`)** | **`not run`** | Bare-metal x86-64 validation (no Hyper-V/VM) deferred to `issue #243` |
 | **Long-Term Soak Milestones (`DAY_14_REPORT.md` / `DAY_30_REPORT.md`)** | **Not yet produced** | Requires 14-day and 30-day continuous runtime logging |
 
