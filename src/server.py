@@ -1569,6 +1569,11 @@ def main():
     parser.add_argument('--crowpanel-port',type=int,default=18799,help='Port for --crowpanel-bridge (default: 18799)')
     parser.add_argument('--crowpanel-token',default=None,help='Shared token for --crowpanel-bridge (fallback: OPENBRIDGE_CROWPANEL_TOKEN, vault crowpanel-bridge-token, or random)')
     parser.add_argument('--local-meta',action='store_true',help='Use the pinned private CPU-local Meta model; never falls back to cloud')
+    parser.add_argument('--auto-discover',dest='auto_discover',action='store_true',
+                        default=os.environ.get('OPENBRIDGE_AUTO_DISCOVER', '1') != '0',
+                        help='Run one non-blocking fabric discovery on startup (default: enabled unless OPENBRIDGE_AUTO_DISCOVER=0)')
+    parser.add_argument('--no-auto-discover',dest='auto_discover',action='store_false',
+                        help='Do not run automatic fabric discovery on startup')
     args = parser.parse_args()
     broker = None
     if args.local_meta:
@@ -1586,6 +1591,13 @@ def main():
         companion_update.start_auto_update(server)   # an outdated attached Companion is always updated
         from .ai import oracle as Oracle
         threading.Thread(target=Oracle.warmup, name='oracle-warmup', daemon=True).start()
+        if args.auto_discover:
+            def _startup_discover():
+                try:
+                    _run_fabric_discovery(server, ('mdns', 'ssdp', 'android', 'freebox', 'ble', 'tuya'))
+                except Exception as exc:
+                    print(f'[AutoDiscover] Background discovery failed: {type(exc).__name__}', flush=True)
+            threading.Thread(target=_startup_discover, name='openbridge-auto-discover', daemon=True).start()
         print(banner(server), flush=True)
         try:
             server.serve_forever()
