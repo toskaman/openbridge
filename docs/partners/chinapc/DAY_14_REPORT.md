@@ -1,8 +1,8 @@
 # ChinaPC W6: Day 14 report
 
-> **Status: planned / bench setup in progress (pending Home Assistant OS install).** This is the template. Every result
-> cell says "not run" until the phase has been run on the real W6; then it holds the measured value and a link to the
-> runner's file in `artifacts/partners/chinapc/`. Nothing in Results is filled in from emulators or estimates.
+> **Status: partial hardware received (W6 + ZBDongle-E received and verified on Windows 10 host, 2026-12-18); door sensor, smart plug, and HA OS bench (`issue #243`) pending.** This is the template. Every HA OS bench cell stays "not run" until the phase has
+> been run on the real W6; then it holds the measured value and a link to the runner's file in
+> `artifacts/partners/chinapc/`. Nothing is filled in from emulators or estimates.
 
 Partner: [ChinaPC](../CHINAPC.md) · Plan: [issue #243](https://github.com/toskaman/openbridge/issues/243) ·
 How it was run: [W6 reproducibility guide](W6_REPRODUCIBILITY.md)
@@ -11,11 +11,11 @@ How it was run: [W6 reproducibility guide](W6_REPRODUCIBILITY.md)
 
 | Item | Value |
 |---|---|
-| Hardware received | Yes (kit on hand; W6 `DESKTOP-MO9NGSS` observed on Windows 10 on 2026-12-20, ports `8123` and `1883` closed — Home Assistant OS not yet installed) |
+| Hardware received | W6 + ZBDongle-E received and verified on Windows 10 host (2026-12-18); door sensor + smart plug / HA OS bench (`issue #243`) pending |
 | W6 BIOS version, *Restore on AC Power Loss* path | `American Megatrends Inc. HL0201` (`2026-09-14`); *Restore on AC Power Loss → Power On* setting and screen photo still pending physically |
 | Network / DHCP reservation | Static DHCP reservation active on router (Freebox OS, label `ChinaPC-W6`, host `DESKTOP-MO9NGSS`, stable LAN IP reserved) |
-| Home Assistant OS / Core version | not run (W6 still on Windows 10; HAOS not yet installed) |
-| ZBDongle-E firmware (before / after, tool) | not run |
+| Home Assistant OS / Core version | not run |
+| ZBDongle-E firmware (before / after, tool) | initial check on Windows 10 Pro 22H2 (2026-12-18, CP2102N `10c4:ea60`, direct serial probe on `COM3`, `rtscts` off): `EmberZNet 7.4.4.0` / `EZSP v13` / `Gecko Bootloader v2.04.02` (latest official ITEAD `v7.4.4`, no flash needed); not yet re-verified under HA OS |
 | Zigbee2MQTT and Mosquitto versions | not run |
 | Door sensor and smart plug (models) | not run |
 | Zigbee channel (ZHA / Zigbee2MQTT) and local Wi-Fi channels | not run |

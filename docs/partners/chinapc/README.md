@@ -5,9 +5,23 @@ Everything for the ChinaPC W6 evaluation ([partner page](../CHINAPC.md), [issue 
 | File | What it is | Status |
 |---|---|---|
 | [W6_REPRODUCIBILITY.md](W6_REPRODUCIBILITY.md) | How to set up the W6 and run each phase, so anyone can repeat it | Ready |
+| [W6_OPENBRIDGE_HOST.md](W6_OPENBRIDGE_HOST.md) | Permanent Windows 10 Pro OpenBridge `0.7.0 [all]` + Mosquitto `2.1.4` + Zigbee2MQTT `2.14.4` host guide (including `SNZB-03P` without Android app) | Delivered (`2026-12-18`, LIVE on W6) |
+| [TECHNICAL_FEEDBACK.md](TECHNICAL_FEEDBACK.md) | OEM/R&D technical feedback (`P1`/`P2`/`P3` findings: RAM, BIOS/SMBIOS, drivers, GbE, CP210x, RF) | Delivered (`2026-12-18`) |
+| [chinapc-w6-18dec.md](../../evidence/chinapc-w6-18dec.md) | `REAL_HARDWARE` evidence record for the W6 audit, ZBDongle-E check, and live OpenBridge host | Delivered (`2026-12-18`) |
 | [DAY14_DAY30_PROTOCOL.md](DAY14_DAY30_PROTOCOL.md) | Exact data to capture on Day 14 and Day 30: fields, sources, units and where each value lands in the reports | Ready, no measurement yet |
-| [DAY_14_REPORT.md](DAY_14_REPORT.md) | Phases 1 to 4, first results | Template, bench setup in progress (2026-12-20); Phases 1–4 pending Home Assistant OS install |
-| [DAY_30_REPORT.md](DAY_30_REPORT.md) | Thirty days on the bench: stability, power cuts, OpenBridge on top | Template, planned / pending Home Assistant OS install |
+| [DAY_14_REPORT.md](DAY_14_REPORT.md) | Phases 1 to 4, first results | Template, planned (HA OS bench pending door sensor & smart plug) |
+| [DAY_30_REPORT.md](DAY_30_REPORT.md) | Thirty days on the bench: stability, power cuts, OpenBridge on top | Template, planned (HA OS bench pending door sensor & smart plug) |
+
+![ChinaPC W6 dual-mode architecture](../../assets/partners/chinapc-w6-architecture.svg)
+
+## Windows 10 pre-bench unit audit & driver pack
+
+Before moving the W6 to the Home Assistant OS / Zigbee bench, the factory Windows 10 Pro image was audited, updated (`21H2 -> 22H2`, build `19045.6466`), fixed (SM Bus `5AD4` Error 28 and platform drivers), and debloated on the real unit (`DESKTOP-MO9NGSS`):
+
+- **Comparative Before/After reports:** [W6_WINDOWS10_REPORT.md](windows10/W6_WINDOWS10_REPORT.md) (English) · [W6_WINDOWS10_REPORT.fr.md](windows10/W6_WINDOWS10_REPORT.fr.md) (Français)
+- **Reproducible debloat & revert scripts:** [`scripts_w6/`](../../../scripts_w6/README.md)
+- **Reproducible OpenBridge host installer (`-DryRun`):** [`scripts_w6/w6_install_openbridge_host.ps1`](../../../scripts_w6/w6_install_openbridge_host.ps1)
+- **SHA-256 verified Windows 10 driver pack:** [`w6_driver_pack/`](../../../w6_driver_pack/README.md)
 
 ## The runner
 

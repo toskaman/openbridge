@@ -1,0 +1,1451 @@
+{
+    "schema_version":  "w6-baseline-v1",
+    "audit_duration_ms":  60650,
+    "identity":  {
+                     "captured_at_utc":  "2026-12-18T12:58:34.2240202Z",
+                     "captured_at_local":  "2026-12-18T13:58:34.2396533+01:00",
+                     "hostname":  "DESKTOP-MO9NGSS",
+                     "username":  "DESKTOP-MO9NGSS$",
+                     "userdomain":  "WORKGROUP",
+                     "userprofile":  "C:\\WINDOWS\\system32\\config\\systemprofile",
+                     "is_admin":  true,
+                     "ps_version":  "5.1.19041.6456"
+                 },
+    "os":  {
+               "caption":  "Microsoft Windows 10 Pro",
+               "edition_id":  "Professional",
+               "display_version":  "22H2",
+               "release_id":  "2009",
+               "version":  "10.0.19045",
+               "build_number":  19045,
+               "ubr":  6466,
+               "architecture":  "64-bit",
+               "install_date":  "2026-12-16T12:42:48.0000000+01:00",
+               "last_boot_utc":  "2026-12-18T12:13:47.5000000Z",
+               "uptime_seconds":  2687.2,
+               "os_language":  1033,
+               "system_drive":  "C:",
+               "total_visible_ram_mb":  5993.35,
+               "free_physical_ram_mb":  3695.26,
+               "used_ram_mb":  2298.09,
+               "ram_used_percent":  38.34,
+               "total_virtual_mem_mb":  6953.35,
+               "free_virtual_mem_mb":  4934.21
+           },
+    "licensing":  {
+                      "name":  "Windows(R), Professional edition",
+                      "partial_product_key":  "T83GX",
+                      "license_status_code":  1,
+                      "license_status":  "Licensed"
+                  },
+    "hotfixes_recent":  [
+                            {
+                                "hotfix_id":  "KB5071959",
+                                "description":  "Security Update",
+                                "installed_on":  "2026-12-18"
+                            },
+                            {
+                                "hotfix_id":  "KB5071982",
+                                "description":  "Security Update",
+                                "installed_on":  "2026-12-18"
+                            },
+                            {
+                                "hotfix_id":  "KB5012170",
+                                "description":  "Security Update",
+                                "installed_on":  "2026-12-17"
+                            },
+                            {
+                                "hotfix_id":  "KB5011048",
+                                "description":  "Update",
+                                "installed_on":  "2026-12-17"
+                            },
+                            {
+                                "hotfix_id":  "KB5126256",
+                                "description":  "Security Update",
+                                "installed_on":  "2026-12-17"
+                            },
+                            {
+                                "hotfix_id":  "KB5015684",
+                                "description":  "Update",
+                                "installed_on":  "2026-12-17"
+                            },
+                            {
+                                "hotfix_id":  "KB5066130",
+                                "description":  "Update",
+                                "installed_on":  "2026-12-17"
+                            },
+                            {
+                                "hotfix_id":  "KB5066790",
+                                "description":  "Security Update",
+                                "installed_on":  "2026-12-16"
+                            },
+                            {
+                                "hotfix_id":  "KB5026037",
+                                "description":  "Update",
+                                "installed_on":  "2026-12-16"
+                            },
+                            {
+                                "hotfix_id":  "KB5027122",
+                                "description":  "Update",
+                                "installed_on":  "2026-12-16"
+                            },
+                            {
+                                "hotfix_id":  "KB5020683",
+                                "description":  "Update",
+                                "installed_on":  "2026-12-16"
+                            },
+                            {
+                                "hotfix_id":  "KB5033052",
+                                "description":  "Update",
+                                "installed_on":  "2026-12-12"
+                            },
+                            {
+                                "hotfix_id":  "KB5005699",
+                                "description":  "Security Update",
+                                "installed_on":  "2025-08-07"
+                            },
+                            {
+                                "hotfix_id":  "KB5007273",
+                                "description":  "Update",
+                                "installed_on":  "2025-08-07"
+                            },
+                            {
+                                "hotfix_id":  "KB5003791",
+                                "description":  "Update",
+                                "installed_on":  "2025-08-07"
+                            }
+                        ],
+    "reboot_pending":  {
+                           "cbs_reboot_pending":  false,
+                           "wu_reboot_required":  false,
+                           "pending_file_renames":  true
+                       },
+    "security":  {
+                     "defender":  {
+                                      "am_service_enabled":  true,
+                                      "antivirus_enabled":  true,
+                                      "antispyware_enabled":  true,
+                                      "realtime_protection_enabled":  true,
+                                      "tamper_protection":  true,
+                                      "signature_version":  "1.467.57.0",
+                                      "signature_last_updated":  "2026-12-18T06:20:33.0000000+01:00",
+                                      "quick_scan_age_days":  0
+                                  },
+                     "av_products":  [
+                                         {
+                                             "displayName":  "Windows Defender",
+                                             "productState":  397568
+                                         }
+                                     ],
+                     "firewall":  [
+                                      {
+                                          "name":  "Domain",
+                                          "enabled":  true,
+                                          "default_inbound":  "NotConfigured",
+                                          "default_outbound":  "NotConfigured"
+                                      },
+                                      {
+                                          "name":  "Private",
+                                          "enabled":  true,
+                                          "default_inbound":  "NotConfigured",
+                                          "default_outbound":  "NotConfigured"
+                                      },
+                                      {
+                                          "name":  "Public",
+                                          "enabled":  true,
+                                          "default_inbound":  "NotConfigured",
+                                          "default_outbound":  "NotConfigured"
+                                      }
+                                  ],
+                     "uac_enabled":  true
+                 },
+    "power":  {
+                  "active_scheme":  "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)",
+                  "batteries":  [
+
+                                ],
+                  "battery_health":  null
+              },
+    "hardware":  {
+                     "system_manufacturer":  "UNIQCELL",
+                     "system_model":  "Q15.6",
+                     "system_type":  "x64-based PC",
+                     "total_ram_hw_gb":  5.85,
+                     "bios_vendor":  "American Megatrends Inc.",
+                     "bios_version":  "HL0201",
+                     "bios_date":  "2026-09-14",
+                     "serial_number":  "Default string",
+                     "baseboard":  "MEDIACOM GTZS",
+                     "cpus":  [
+                                  {
+                                      "name":  "Intel(R) Celeron(R) CPU N3450 @ 1.10GHz",
+                                      "manufacturer":  "GenuineIntel",
+                                      "cores":  4,
+                                      "logical_processors":  4,
+                                      "max_clock_mhz":  1101,
+                                      "current_clock_mhz":  1101,
+                                      "load_percent":  4,
+                                      "l2_cache_kb":  2048,
+                                      "l3_cache_kb":  0
+                                  }
+                              ],
+                     "memory_dimms":  [
+                                          {
+                                              "device_locator":  "ChannelA-DIMM0",
+                                              "capacity_gb":  1.5,
+                                              "speed_mhz":  1600,
+                                              "configured_mhz":  1600,
+                                              "manufacturer":  "ABCD",
+                                              "part_number":  "123456789012345678",
+                                              "form_factor":  8
+                                          },
+                                          {
+                                              "device_locator":  "ChannelB-DIMM0",
+                                              "capacity_gb":  1.5,
+                                              "speed_mhz":  1600,
+                                              "configured_mhz":  1600,
+                                              "manufacturer":  "ABCD",
+                                              "part_number":  "123456789012345678",
+                                              "form_factor":  8
+                                          },
+                                          {
+                                              "device_locator":  "ChannelC-DIMM0",
+                                              "capacity_gb":  1.5,
+                                              "speed_mhz":  1600,
+                                              "configured_mhz":  1600,
+                                              "manufacturer":  "0000",
+                                              "part_number":  "",
+                                              "form_factor":  8
+                                          },
+                                          {
+                                              "device_locator":  "ChannelD-DIMM0",
+                                              "capacity_gb":  1.5,
+                                              "speed_mhz":  1600,
+                                              "configured_mhz":  1600,
+                                              "manufacturer":  "0000",
+                                              "part_number":  "",
+                                              "form_factor":  8
+                                          }
+                                      ],
+                     "gpus":  [
+                                  {
+                                      "name":  "Intel(R) HD Graphics 500",
+                                      "status":  "OK",
+                                      "adapter_ram_mb":  1024,
+                                      "driver_version":  "31.0.101.2145",
+                                      "driver_date":  "2026-09-02",
+                                      "resolution":  "1920x1080",
+                                      "refresh_rate_hz":  59
+                                  }
+                              ],
+                     "physical_disks":  [
+                                            {
+                                                "friendly_name":  "ShiJi 128GB",
+                                                "media_type":  "SSD",
+                                                "bus_type":  "SATA",
+                                                "size_gb":  119.24,
+                                                "health_status":  "Healthy",
+                                                "operational_status":  "OK"
+                                            }
+                                        ],
+                     "volumes":  [
+                                     {
+                                         "drive":  "C:",
+                                         "label":  "Windows",
+                                         "file_system":  "NTFS",
+                                         "size_gb":  118.35,
+                                         "used_gb":  31.07,
+                                         "free_gb":  87.29,
+                                         "used_percent":  26.25
+                                     }
+                                 ],
+                     "thermals_c":  [
+                                        {
+                                            "instance":  "ACPI\\ThermalZone\\TZ01_0",
+                                            "temp_c":  47
+                                        }
+                                    ]
+                 },
+    "perf_baseline":  {
+                          "process_count":  132,
+                          "total_threads":  1287,
+                          "total_handles":  46497,
+                          "sum_working_set_mb":  3101.98,
+                          "cpu_percent_total":  0,
+                          "cpu_interrupts_sec":  238,
+                          "mem_available_mb":  3489,
+                          "mem_committed_mb":  2199.41,
+                          "mem_commit_limit_mb":  6953.35,
+                          "mem_pool_paged_mb":  146.54,
+                          "mem_pool_nonpaged_mb":  114.68,
+                          "mem_pages_per_sec":  0,
+                          "disk_percent_time":  0,
+                          "disk_queue_length":  0,
+                          "pagefiles":  [
+                                            {
+                                                "name":  "C:\\pagefile.sys",
+                                                "allocated_mb":  960,
+                                                "current_usage_mb":  115,
+                                                "peak_usage_mb":  150
+                                            }
+                                        ],
+                          "top_ram_processes":  [
+                                                    {
+                                                        "pid":  3672,
+                                                        "name":  "MsMpEng",
+                                                        "ws_mb":  291.55,
+                                                        "private_mb":  312.12,
+                                                        "cpu_s":  740.14,
+                                                        "handles":  958,
+                                                        "threads":  37,
+                                                        "path":  null
+                                                    },
+                                                    {
+                                                        "pid":  5392,
+                                                        "name":  "explorer",
+                                                        "ws_mb":  184.51,
+                                                        "private_mb":  102.6,
+                                                        "cpu_s":  17.27,
+                                                        "handles":  2095,
+                                                        "threads":  42,
+                                                        "path":  "C:\\WINDOWS\\Explorer.EXE"
+                                                    },
+                                                    {
+                                                        "pid":  5040,
+                                                        "name":  "SearchApp",
+                                                        "ws_mb":  183.17,
+                                                        "private_mb":  100.67,
+                                                        "cpu_s":  12.48,
+                                                        "handles":  1118,
+                                                        "threads":  37,
+                                                        "path":  "C:\\WINDOWS\\SystemApps\\Microsoft.Windows.Search_cw5n1h2txyewy\\SearchApp.exe"
+                                                    },
+                                                    {
+                                                        "pid":  3864,
+                                                        "name":  "powershell",
+                                                        "ws_mb":  179.28,
+                                                        "private_mb":  162.3,
+                                                        "cpu_s":  8.98,
+                                                        "handles":  710,
+                                                        "threads":  25,
+                                                        "path":  "C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+                                                    },
+                                                    {
+                                                        "pid":  7740,
+                                                        "name":  "msedge",
+                                                        "ws_mb":  111.45,
+                                                        "private_mb":  34.02,
+                                                        "cpu_s":  3.8,
+                                                        "handles":  1264,
+                                                        "threads":  55,
+                                                        "path":  "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+                                                    },
+                                                    {
+                                                        "pid":  1060,
+                                                        "name":  "msedgewebview2",
+                                                        "ws_mb":  111.11,
+                                                        "private_mb":  72.61,
+                                                        "cpu_s":  1.83,
+                                                        "handles":  280,
+                                                        "threads":  17,
+                                                        "path":  "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.55\\msedgewebview2.exe"
+                                                    },
+                                                    {
+                                                        "pid":  6896,
+                                                        "name":  "msedgewebview2",
+                                                        "ws_mb":  101.54,
+                                                        "private_mb":  31.91,
+                                                        "cpu_s":  2.17,
+                                                        "handles":  1217,
+                                                        "threads":  59,
+                                                        "path":  "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.55\\msedgewebview2.exe"
+                                                    },
+                                                    {
+                                                        "pid":  108,
+                                                        "name":  "Registry",
+                                                        "ws_mb":  88.45,
+                                                        "private_mb":  7.84,
+                                                        "cpu_s":  2.08,
+                                                        "handles":  0,
+                                                        "threads":  4,
+                                                        "path":  null
+                                                    },
+                                                    {
+                                                        "pid":  6912,
+                                                        "name":  "StartMenuExperienceHost",
+                                                        "ws_mb":  80.78,
+                                                        "private_mb":  26.07,
+                                                        "cpu_s":  3.22,
+                                                        "handles":  620,
+                                                        "threads":  7,
+                                                        "path":  "C:\\WINDOWS\\SystemApps\\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\\StartMenuExperienceHost.exe"
+                                                    },
+                                                    {
+                                                        "pid":  1464,
+                                                        "name":  "dwm",
+                                                        "ws_mb":  78.48,
+                                                        "private_mb":  40.04,
+                                                        "cpu_s":  91.45,
+                                                        "handles":  878,
+                                                        "threads":  13,
+                                                        "path":  "C:\\WINDOWS\\system32\\dwm.exe"
+                                                    },
+                                                    {
+                                                        "pid":  200,
+                                                        "name":  "msedgewebview2",
+                                                        "ws_mb":  72.93,
+                                                        "private_mb":  45.48,
+                                                        "cpu_s":  0.89,
+                                                        "handles":  446,
+                                                        "threads":  19,
+                                                        "path":  "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.55\\msedgewebview2.exe"
+                                                    },
+                                                    {
+                                                        "pid":  7288,
+                                                        "name":  "SearchApp",
+                                                        "ws_mb":  70.53,
+                                                        "private_mb":  17.95,
+                                                        "cpu_s":  1.45,
+                                                        "handles":  634,
+                                                        "threads":  14,
+                                                        "path":  "C:\\WINDOWS\\SystemApps\\Microsoft.Windows.Search_cw5n1h2txyewy\\SearchApp.exe"
+                                                    },
+                                                    {
+                                                        "pid":  2896,
+                                                        "name":  "OneApp.IGCC.WinService",
+                                                        "ws_mb":  40.48,
+                                                        "private_mb":  29.67,
+                                                        "cpu_s":  1.12,
+                                                        "handles":  529,
+                                                        "threads":  7,
+                                                        "path":  "C:\\WINDOWS\\System32\\DriverStore\\FileRepository\\igcc_dch.inf_amd64_008b1d108a8e7446\\OneApp.IGCC.WinService.exe"
+                                                    },
+                                                    {
+                                                        "pid":  7416,
+                                                        "name":  "msedgewebview2",
+                                                        "ws_mb":  37.5,
+                                                        "private_mb":  12.16,
+                                                        "cpu_s":  0.73,
+                                                        "handles":  365,
+                                                        "threads":  21,
+                                                        "path":  "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.55\\msedgewebview2.exe"
+                                                    },
+                                                    {
+                                                        "pid":  5748,
+                                                        "name":  "WmiPrvSE",
+                                                        "ws_mb":  36.46,
+                                                        "private_mb":  25.74,
+                                                        "cpu_s":  1.84,
+                                                        "handles":  421,
+                                                        "threads":  15,
+                                                        "path":  "C:\\WINDOWS\\system32\\wbem\\wmiprvse.exe"
+                                                    },
+                                                    {
+                                                        "pid":  8012,
+                                                        "name":  "msedge",
+                                                        "ws_mb":  35.27,
+                                                        "private_mb":  10.22,
+                                                        "cpu_s":  0.48,
+                                                        "handles":  355,
+                                                        "threads":  18,
+                                                        "path":  "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+                                                    },
+                                                    {
+                                                        "pid":  8020,
+                                                        "name":  "msedge",
+                                                        "ws_mb":  34.48,
+                                                        "private_mb":  22.22,
+                                                        "cpu_s":  0.25,
+                                                        "handles":  332,
+                                                        "threads":  13,
+                                                        "path":  "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+                                                    },
+                                                    {
+                                                        "pid":  6452,
+                                                        "name":  "RuntimeBroker",
+                                                        "ws_mb":  33.46,
+                                                        "private_mb":  8.6,
+                                                        "cpu_s":  7.44,
+                                                        "handles":  538,
+                                                        "threads":  12,
+                                                        "path":  "C:\\Windows\\System32\\RuntimeBroker.exe"
+                                                    },
+                                                    {
+                                                        "pid":  3348,
+                                                        "name":  "svchost",
+                                                        "ws_mb":  29.11,
+                                                        "private_mb":  6.23,
+                                                        "cpu_s":  1.62,
+                                                        "handles":  382,
+                                                        "threads":  2,
+                                                        "path":  "C:\\WINDOWS\\system32\\svchost.exe"
+                                                    },
+                                                    {
+                                                        "pid":  7112,
+                                                        "name":  "RuntimeBroker",
+                                                        "ws_mb":  27.02,
+                                                        "private_mb":  5.88,
+                                                        "cpu_s":  2.3,
+                                                        "handles":  320,
+                                                        "threads":  1,
+                                                        "path":  "C:\\Windows\\System32\\RuntimeBroker.exe"
+                                                    },
+                                                    {
+                                                        "pid":  804,
+                                                        "name":  "svchost",
+                                                        "ws_mb":  25.86,
+                                                        "private_mb":  9.41,
+                                                        "cpu_s":  4.19,
+                                                        "handles":  1436,
+                                                        "threads":  16,
+                                                        "path":  "C:\\WINDOWS\\system32\\svchost.exe"
+                                                    },
+                                                    {
+                                                        "pid":  4584,
+                                                        "name":  "sihost",
+                                                        "ws_mb":  24.8,
+                                                        "private_mb":  5.14,
+                                                        "cpu_s":  1.94,
+                                                        "handles":  470,
+                                                        "threads":  8,
+                                                        "path":  "C:\\WINDOWS\\system32\\sihost.exe"
+                                                    },
+                                                    {
+                                                        "pid":  488,
+                                                        "name":  "svchost",
+                                                        "ws_mb":  23.43,
+                                                        "private_mb":  10.04,
+                                                        "cpu_s":  0.2,
+                                                        "handles":  484,
+                                                        "threads":  24,
+                                                        "path":  "C:\\WINDOWS\\System32\\svchost.exe"
+                                                    },
+                                                    {
+                                                        "pid":  3456,
+                                                        "name":  "svchost",
+                                                        "ws_mb":  22.64,
+                                                        "private_mb":  12.8,
+                                                        "cpu_s":  4.94,
+                                                        "handles":  469,
+                                                        "threads":  21,
+                                                        "path":  "C:\\WINDOWS\\system32\\svchost.exe"
+                                                    },
+                                                    {
+                                                        "pid":  3664,
+                                                        "name":  "MpDefenderCoreService",
+                                                        "ws_mb":  22.16,
+                                                        "private_mb":  8.96,
+                                                        "cpu_s":  1.39,
+                                                        "handles":  489,
+                                                        "threads":  10,
+                                                        "path":  null
+                                                    }
+                                                ],
+                          "top_cpu_processes":  [
+                                                    {
+                                                        "pid":  3672,
+                                                        "name":  "MsMpEng",
+                                                        "cpu_s":  740.22,
+                                                        "ws_mb":  291.55
+                                                    },
+                                                    {
+                                                        "pid":  6076,
+                                                        "name":  "NisSrv",
+                                                        "cpu_s":  157.56,
+                                                        "ws_mb":  11.74
+                                                    },
+                                                    {
+                                                        "pid":  1464,
+                                                        "name":  "dwm",
+                                                        "cpu_s":  91.45,
+                                                        "ws_mb":  78.48
+                                                    },
+                                                    {
+                                                        "pid":  4,
+                                                        "name":  "System",
+                                                        "cpu_s":  79.11,
+                                                        "ws_mb":  0.13
+                                                    },
+                                                    {
+                                                        "pid":  1076,
+                                                        "name":  "svchost",
+                                                        "cpu_s":  52.36,
+                                                        "ws_mb":  13.28
+                                                    },
+                                                    {
+                                                        "pid":  5392,
+                                                        "name":  "explorer",
+                                                        "cpu_s":  17.27,
+                                                        "ws_mb":  184.51
+                                                    },
+                                                    {
+                                                        "pid":  908,
+                                                        "name":  "csrss",
+                                                        "cpu_s":  14.95,
+                                                        "ws_mb":  5.43
+                                                    },
+                                                    {
+                                                        "pid":  5040,
+                                                        "name":  "SearchApp",
+                                                        "cpu_s":  12.48,
+                                                        "ws_mb":  183.17
+                                                    },
+                                                    {
+                                                        "pid":  3864,
+                                                        "name":  "powershell",
+                                                        "cpu_s":  9.08,
+                                                        "ws_mb":  179.28
+                                                    },
+                                                    {
+                                                        "pid":  6452,
+                                                        "name":  "RuntimeBroker",
+                                                        "cpu_s":  7.44,
+                                                        "ws_mb":  33.46
+                                                    },
+                                                    {
+                                                        "pid":  2104,
+                                                        "name":  "svchost",
+                                                        "cpu_s":  5.94,
+                                                        "ws_mb":  15.56
+                                                    },
+                                                    {
+                                                        "pid":  2796,
+                                                        "name":  "svchost",
+                                                        "cpu_s":  5.86,
+                                                        "ws_mb":  15.53
+                                                    },
+                                                    {
+                                                        "pid":  428,
+                                                        "name":  "lsass",
+                                                        "cpu_s":  5.52,
+                                                        "ws_mb":  17.53
+                                                    },
+                                                    {
+                                                        "pid":  4328,
+                                                        "name":  "svchost",
+                                                        "cpu_s":  5.2,
+                                                        "ws_mb":  21.91
+                                                    },
+                                                    {
+                                                        "pid":  3456,
+                                                        "name":  "svchost",
+                                                        "cpu_s":  4.94,
+                                                        "ws_mb":  22.64
+                                                    }
+                                                ]
+                      },
+    "services":  {
+                     "total_count":  263,
+                     "running_count":  90,
+                     "stopped_count":  173,
+                     "auto_start_count":  58,
+                     "manual_start_count":  178,
+                     "disabled_count":  27,
+                     "candidate_services":  [
+                                                {
+                                                    "name":  "BITS",
+                                                    "display_name":  "Background Intelligent Transfer Service",
+                                                    "state":  "Running",
+                                                    "start_mode":  "Auto",
+                                                    "pid":  488
+                                                },
+                                                {
+                                                    "name":  "bthserv",
+                                                    "display_name":  "Bluetooth Support Service",
+                                                    "state":  "Running",
+                                                    "start_mode":  "Manual",
+                                                    "pid":  1260
+                                                },
+                                                {
+                                                    "name":  "diagsvc",
+                                                    "display_name":  "Diagnostic Execution Service",
+                                                    "state":  "Stopped",
+                                                    "start_mode":  "Disabled",
+                                                    "pid":  0
+                                                },
+                                                {
+                                                    "name":  "DiagTrack",
+                                                    "display_name":  "Connected User Experiences and Telemetry",
+                                                    "state":  "Stopped",
+                                                    "start_mode":  "Disabled",
+                                                    "pid":  0
+                                                },
+                                                {
+                                                    "name":  "dmwappushservice",
+                                                    "display_name":  "Device Management Wireless Application Protocol (WAP) Push message Routing Service",
+                                                    "state":  "Stopped",
+                                                    "start_mode":  "Disabled",
+                                                    "pid":  0
+                                                },
+                                                {
+                                                    "name":  "DoSvc",
+                                                    "display_name":  "Delivery Optimization",
+                                                    "state":  "Running",
+                                                    "start_mode":  "Auto",
+                                                    "pid":  4328
+                                                },
+                                                {
+                                                    "name":  "DPS",
+                                                    "display_name":  "Diagnostic Policy Service",
+                                                    "state":  "Running",
+                                                    "start_mode":  "Auto",
+                                                    "pid":  3448
+                                                },
+                                                {
+                                                    "name":  "Fax",
+                                                    "display_name":  "Fax",
+                                                    "state":  "Stopped",
+                                                    "start_mode":  "Disabled",
+                                                    "pid":  0
+                                                },
+                                                {
+                                                    "name":  "lfsvc",
+                                                    "display_name":  "Geolocation Service",
+                                                    "state":  "Stopped",
+                                                    "start_mode":  "Disabled",
+                                                    "pid":  0
+                                                },
+                                                {
+                                                    "name":  "MapsBroker",
+                                                    "display_name":  "Downloaded Maps Manager",
+                                                    "state":  "Stopped",
+                                                    "start_mode":  "Disabled",
+                                                    "pid":  0
+                                                },
+                                                {
+                                                    "name":  "OneSyncSvc_4a3db",
+                                                    "display_name":  "Sync Host_4a3db",
+                                                    "state":  "Stopped",
+                                                    "start_mode":  "Disabled",
+                                                    "pid":  0
+                                                },
+                                                {
+                                                    "name":  "PcaSvc",
+                                                    "display_name":  "Program Compatibility Assistant Service",
+                                                    "state":  "Running",
+                                                    "start_mode":  "Manual",
+                                                    "pid":  6316
+                                                },
+                                                {
+                                                    "name":  "RemoteRegistry",
+                                                    "display_name":  "Remote Registry",
+                                                    "state":  "Stopped",
+                                                    "start_mode":  "Disabled",
+                                                    "pid":  0
+                                                },
+                                                {
+                                                    "name":  "RetailDemo",
+                                                    "display_name":  "Retail Demo Service",
+                                                    "state":  "Stopped",
+                                                    "start_mode":  "Disabled",
+                                                    "pid":  0
+                                                },
+                                                {
+                                                    "name":  "Spooler",
+                                                    "display_name":  "Print Spooler",
+                                                    "state":  "Running",
+                                                    "start_mode":  "Auto",
+                                                    "pid":  2696
+                                                },
+                                                {
+                                                    "name":  "SysMain",
+                                                    "display_name":  "SysMain",
+                                                    "state":  "Stopped",
+                                                    "start_mode":  "Disabled",
+                                                    "pid":  0
+                                                },
+                                                {
+                                                    "name":  "UnistoreSvc_4a3db",
+                                                    "display_name":  "User Data Storage_4a3db",
+                                                    "state":  "Running",
+                                                    "start_mode":  "Manual",
+                                                    "pid":  3312
+                                                },
+                                                {
+                                                    "name":  "UserDataSvc_4a3db",
+                                                    "display_name":  "User Data Access_4a3db",
+                                                    "state":  "Running",
+                                                    "start_mode":  "Manual",
+                                                    "pid":  3312
+                                                },
+                                                {
+                                                    "name":  "UsoSvc",
+                                                    "display_name":  "Update Orchestrator Service",
+                                                    "state":  "Running",
+                                                    "start_mode":  "Auto",
+                                                    "pid":  6884
+                                                },
+                                                {
+                                                    "name":  "WdiServiceHost",
+                                                    "display_name":  "Diagnostic Service Host",
+                                                    "state":  "Running",
+                                                    "start_mode":  "Manual",
+                                                    "pid":  3732
+                                                },
+                                                {
+                                                    "name":  "WdiSystemHost",
+                                                    "display_name":  "Diagnostic System Host",
+                                                    "state":  "Running",
+                                                    "start_mode":  "Manual",
+                                                    "pid":  6276
+                                                },
+                                                {
+                                                    "name":  "WerSvc",
+                                                    "display_name":  "Windows Error Reporting Service",
+                                                    "state":  "Stopped",
+                                                    "start_mode":  "Disabled",
+                                                    "pid":  0
+                                                },
+                                                {
+                                                    "name":  "wisvc",
+                                                    "display_name":  "Windows Insider Service",
+                                                    "state":  "Stopped",
+                                                    "start_mode":  "Disabled",
+                                                    "pid":  0
+                                                },
+                                                {
+                                                    "name":  "WMPNetworkSvc",
+                                                    "display_name":  "Windows Media Player Network Sharing Service",
+                                                    "state":  "Stopped",
+                                                    "start_mode":  "Disabled",
+                                                    "pid":  0
+                                                },
+                                                {
+                                                    "name":  "WpnService",
+                                                    "display_name":  "Windows Push Notifications System Service",
+                                                    "state":  "Running",
+                                                    "start_mode":  "Auto",
+                                                    "pid":  3628
+                                                },
+                                                {
+                                                    "name":  "WSearch",
+                                                    "display_name":  "Windows Search",
+                                                    "state":  "Stopped",
+                                                    "start_mode":  "Disabled",
+                                                    "pid":  0
+                                                },
+                                                {
+                                                    "name":  "wuauserv",
+                                                    "display_name":  "Windows Update",
+                                                    "state":  "Stopped",
+                                                    "start_mode":  "Manual",
+                                                    "pid":  0
+                                                },
+                                                {
+                                                    "name":  "XblAuthManager",
+                                                    "display_name":  "Xbox Live Auth Manager",
+                                                    "state":  "Stopped",
+                                                    "start_mode":  "Disabled",
+                                                    "pid":  0
+                                                },
+                                                {
+                                                    "name":  "XblGameSave",
+                                                    "display_name":  "Xbox Live Game Save",
+                                                    "state":  "Stopped",
+                                                    "start_mode":  "Disabled",
+                                                    "pid":  0
+                                                },
+                                                {
+                                                    "name":  "XboxGipSvc",
+                                                    "display_name":  "Xbox Accessory Management Service",
+                                                    "state":  "Stopped",
+                                                    "start_mode":  "Disabled",
+                                                    "pid":  0
+                                                },
+                                                {
+                                                    "name":  "XboxNetApiSvc",
+                                                    "display_name":  "Xbox Live Networking Service",
+                                                    "state":  "Stopped",
+                                                    "start_mode":  "Disabled",
+                                                    "pid":  0
+                                                }
+                                            ],
+                     "running_third_party":  [
+                                                 {
+                                                     "name":  "MDCoreSvc",
+                                                     "display_name":  "Microsoft Defender Core Service",
+                                                     "start_mode":  "Auto",
+                                                     "path":  "\"C:\\ProgramData\\Microsoft\\Windows Defender\\platform\\4.18.26110.10-0\\MpDefenderCoreService.exe\"",
+                                                     "pid":  3664
+                                                 },
+                                                 {
+                                                     "name":  "TrustedInstaller",
+                                                     "display_name":  "Windows Modules Installer",
+                                                     "start_mode":  "Manual",
+                                                     "path":  "C:\\WINDOWS\\servicing\\TrustedInstaller.exe",
+                                                     "pid":  7540
+                                                 },
+                                                 {
+                                                     "name":  "WdNisSvc",
+                                                     "display_name":  "Microsoft Defender Antivirus Network Inspection Service",
+                                                     "start_mode":  "Manual",
+                                                     "path":  "\"C:\\ProgramData\\Microsoft\\Windows Defender\\platform\\4.18.26110.10-0\\NisSrv.exe\"",
+                                                     "pid":  6076
+                                                 },
+                                                 {
+                                                     "name":  "WinDefend",
+                                                     "display_name":  "Microsoft Defender Antivirus Service",
+                                                     "start_mode":  "Auto",
+                                                     "path":  "\"C:\\ProgramData\\Microsoft\\Windows Defender\\platform\\4.18.26110.10-0\\MsMpEng.exe\"",
+                                                     "pid":  3672
+                                                 }
+                                             ]
+                 },
+    "startup_and_tasks":  {
+                              "wmi_startup_commands":  [
+                                                           {
+                                                               "name":  "MicrosoftEdgeAutoLaunch_2ACA5F2B79E557936ACA11EBD3A27C46",
+                                                               "command":  "\"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\" --no-startup-window --win-session-start",
+                                                               "location":  "HKU\\S-1-5-21-2861673430-3842822048-342256536-1005\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run",
+                                                               "user":  "DESKTOP-MO9NGSS\\LEPCPROW6"
+                                                           },
+                                                           {
+                                                               "name":  "SecurityHealth",
+                                                               "command":  "%windir%\\system32\\SecurityHealthSystray.exe",
+                                                               "location":  "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run",
+                                                               "user":  "Public"
+                                                           }
+                                                       ],
+                              "registry_run_entries":  [
+                                                           {
+                                                               "hive_path":  "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run",
+                                                               "name":  "SecurityHealth",
+                                                               "value":  "C:\\WINDOWS\\system32\\SecurityHealthSystray.exe"
+                                                           }
+                                                       ],
+                              "scheduled_tasks_total":  222,
+                              "scheduled_tasks_ready":  167,
+                              "scheduled_tasks_running":  4,
+                              "scheduled_tasks_disabled":  51,
+                              "non_ms_enabled_tasks":  [
+                                                           {
+                                                               "task_name":  "BridgeClientLAN_Boot",
+                                                               "task_path":  "\\",
+                                                               "state":  "Running"
+                                                           },
+                                                           {
+                                                               "task_name":  "MicrosoftEdgeUpdateTaskMachineCore",
+                                                               "task_path":  "\\",
+                                                               "state":  "Running"
+                                                           },
+                                                           {
+                                                               "task_name":  "MicrosoftEdgeUpdateTaskMachineUA",
+                                                               "task_path":  "\\",
+                                                               "state":  "Ready"
+                                                           }
+                                                       ]
+                          },
+    "software":  {
+                     "win32_apps_count":  5,
+                     "win32_apps":  [
+                                        {
+                                            "name":  "Microsoft Edge",
+                                            "version":  "159.0.4402.55",
+                                            "publisher":  "Microsoft Corporation",
+                                            "install_date":  "20261216",
+                                            "size_mb":  984.97,
+                                            "scope":  "HKLM_x86"
+                                        },
+                                        {
+                                            "name":  "Microsoft Edge WebView2 Runtime",
+                                            "version":  "159.0.4402.55",
+                                            "publisher":  "Microsoft Corporation",
+                                            "install_date":  "20261216",
+                                            "size_mb":  1951.14,
+                                            "scope":  "HKLM_x86"
+                                        },
+                                        {
+                                            "name":  "Microsoft Update Health Tools",
+                                            "version":  "3.74.0.0",
+                                            "publisher":  "Microsoft Corporation",
+                                            "install_date":  "20261216",
+                                            "size_mb":  1.03,
+                                            "scope":  "HKLM_x64"
+                                        },
+                                        {
+                                            "name":  "Update for x64-based Windows Systems (KB5001716)",
+                                            "version":  "8.94.0.0",
+                                            "publisher":  "Microsoft Corporation",
+                                            "install_date":  "20261217",
+                                            "size_mb":  0.84,
+                                            "scope":  "HKLM_x64"
+                                        },
+                                        {
+                                            "name":  "Windows PC Health Check",
+                                            "version":  "3.6.2204.08001",
+                                            "publisher":  "Microsoft Corporation",
+                                            "install_date":  "20261216",
+                                            "size_mb":  11.66,
+                                            "scope":  "HKLM_x64"
+                                        }
+                                    ],
+                     "appx_total_count":  7,
+                     "appx_non_framework_cnt":  2,
+                     "appx_non_framework":  [
+                                                {
+                                                    "name":  "Microsoft.MPEG2VideoExtension",
+                                                    "version":  "1.0.22661.0",
+                                                    "non_removable":  false,
+                                                    "is_framework":  false
+                                                },
+                                                {
+                                                    "name":  "Microsoft.MPEG2VideoExtension",
+                                                    "version":  "1.2.32.0",
+                                                    "non_removable":  false,
+                                                    "is_framework":  false
+                                                }
+                                            ]
+                 },
+    "disk_audit":  {
+                       "hiberfil_mb":  0,
+                       "pagefile_mb":  0,
+                       "swapfile_mb":  0,
+                       "windows_temp_mb":  19.58,
+                       "user_temp_mb":  19.58,
+                       "wu_download_cache_mb":  1051.24,
+                       "c_root_entries":  [
+                                              {
+                                                  "name":  "$Recycle.Bin",
+                                                  "is_dir":  true,
+                                                  "mb":  null
+                                              },
+                                              {
+                                                  "name":  "$WinREAgent",
+                                                  "is_dir":  true,
+                                                  "mb":  null
+                                              },
+                                              {
+                                                  "name":  "Documents and Settings",
+                                                  "is_dir":  true,
+                                                  "mb":  null
+                                              },
+                                              {
+                                                  "name":  "inetpub",
+                                                  "is_dir":  true,
+                                                  "mb":  null
+                                              },
+                                              {
+                                                  "name":  "Intel",
+                                                  "is_dir":  true,
+                                                  "mb":  null
+                                              },
+                                              {
+                                                  "name":  "PerfLogs",
+                                                  "is_dir":  true,
+                                                  "mb":  null
+                                              },
+                                              {
+                                                  "name":  "Program Files",
+                                                  "is_dir":  true,
+                                                  "mb":  null
+                                              },
+                                              {
+                                                  "name":  "Program Files (x86)",
+                                                  "is_dir":  true,
+                                                  "mb":  null
+                                              },
+                                              {
+                                                  "name":  "ProgramData",
+                                                  "is_dir":  true,
+                                                  "mb":  null
+                                              },
+                                              {
+                                                  "name":  "Recovery",
+                                                  "is_dir":  true,
+                                                  "mb":  null
+                                              },
+                                              {
+                                                  "name":  "System Volume Information",
+                                                  "is_dir":  true,
+                                                  "mb":  null
+                                              },
+                                              {
+                                                  "name":  "Temp",
+                                                  "is_dir":  true,
+                                                  "mb":  null
+                                              },
+                                              {
+                                                  "name":  "Test_Tool",
+                                                  "is_dir":  true,
+                                                  "mb":  null
+                                              },
+                                              {
+                                                  "name":  "Users",
+                                                  "is_dir":  true,
+                                                  "mb":  null
+                                              },
+                                              {
+                                                  "name":  "Windows",
+                                                  "is_dir":  true,
+                                                  "mb":  null
+                                              },
+                                              {
+                                                  "name":  "DumpStack.log.tmp",
+                                                  "is_dir":  false,
+                                                  "mb":  0.01
+                                              },
+                                              {
+                                                  "name":  "pagefile.sys",
+                                                  "is_dir":  false,
+                                                  "mb":  960
+                                              },
+                                              {
+                                                  "name":  "swapfile.sys",
+                                                  "is_dir":  false,
+                                                  "mb":  16
+                                              }
+                                          ],
+                       "user_folders":  [
+
+                                        ]
+                   },
+    "network_devices":  {
+                            "adapters":  [
+                                             {
+                                                 "name":  "Wi-Fi 2",
+                                                 "desc":  "Intel(R) Dual Band Wireless-AC 3165",
+                                                 "status":  "Disconnected",
+                                                 "link_speed":  "0 bps",
+                                                 "mac":  "A4-42-3B-A3-FB-E2"
+                                             },
+                                             {
+                                                 "name":  "Bluetooth Network Connection 2",
+                                                 "desc":  "Bluetooth Device (Personal Area Network) #2",
+                                                 "status":  "Disconnected",
+                                                 "link_speed":  "3 Mbps",
+                                                 "mac":  "A4-42-3B-A3-FB-E6"
+                                             },
+                                             {
+                                                 "name":  "Ethernet 2",
+                                                 "desc":  "Realtek PCIe GbE Family Controller #2",
+                                                 "status":  "Up",
+                                                 "link_speed":  "100 Mbps",
+                                                 "mac":  "00-E0-F5-F6-03-2B"
+                                             }
+                                         ],
+                            "ipv4_addresses":  [
+                                                   {
+                                                       "interface":  "Bluetooth Network Connection 2",
+                                                       "ip":  "169.254.232.128",
+                                                       "prefix":  16
+                                                   },
+                                                   {
+                                                       "interface":  "Ethernet 2",
+                                                       "ip":  "192.168.1.28",
+                                                       "prefix":  24
+                                                   },
+                                                   {
+                                                       "interface":  "Local Area Connection* 12",
+                                                       "ip":  "169.254.234.49",
+                                                       "prefix":  16
+                                                   },
+                                                   {
+                                                       "interface":  "Local Area Connection* 11",
+                                                       "ip":  "169.254.122.172",
+                                                       "prefix":  16
+                                                   },
+                                                   {
+                                                       "interface":  "Wi-Fi 2",
+                                                       "ip":  "169.254.5.128",
+                                                       "prefix":  16
+                                                   }
+                                               ],
+                            "dns_servers":  [
+                                                {
+                                                    "interface":  "Ethernet 2",
+                                                    "servers":  [
+                                                                    "192.168.1.254"
+                                                                ]
+                                                }
+                                            ],
+                            "listening_ports":  [
+                                                    {
+                                                        "addr":  "0.0.0.0",
+                                                        "port":  135,
+                                                        "pid":  1076,
+                                                        "process":  "svchost"
+                                                    },
+                                                    {
+                                                        "addr":  "::",
+                                                        "port":  135,
+                                                        "pid":  1076,
+                                                        "process":  "svchost"
+                                                    },
+                                                    {
+                                                        "addr":  "192.168.1.28",
+                                                        "port":  139,
+                                                        "pid":  4,
+                                                        "process":  "System"
+                                                    },
+                                                    {
+                                                        "addr":  "::",
+                                                        "port":  445,
+                                                        "pid":  4,
+                                                        "process":  "System"
+                                                    },
+                                                    {
+                                                        "addr":  "0.0.0.0",
+                                                        "port":  5040,
+                                                        "pid":  5300,
+                                                        "process":  "svchost"
+                                                    },
+                                                    {
+                                                        "addr":  "::",
+                                                        "port":  7680,
+                                                        "pid":  4328,
+                                                        "process":  "svchost"
+                                                    },
+                                                    {
+                                                        "addr":  "0.0.0.0",
+                                                        "port":  49664,
+                                                        "pid":  428,
+                                                        "process":  "lsass"
+                                                    },
+                                                    {
+                                                        "addr":  "::",
+                                                        "port":  49664,
+                                                        "pid":  428,
+                                                        "process":  "lsass"
+                                                    },
+                                                    {
+                                                        "addr":  "::",
+                                                        "port":  49665,
+                                                        "pid":  900,
+                                                        "process":  "wininit"
+                                                    },
+                                                    {
+                                                        "addr":  "0.0.0.0",
+                                                        "port":  49665,
+                                                        "pid":  900,
+                                                        "process":  "wininit"
+                                                    },
+                                                    {
+                                                        "addr":  "0.0.0.0",
+                                                        "port":  49666,
+                                                        "pid":  1652,
+                                                        "process":  "svchost"
+                                                    },
+                                                    {
+                                                        "addr":  "::",
+                                                        "port":  49666,
+                                                        "pid":  1652,
+                                                        "process":  "svchost"
+                                                    },
+                                                    {
+                                                        "addr":  "::",
+                                                        "port":  49667,
+                                                        "pid":  2104,
+                                                        "process":  "svchost"
+                                                    },
+                                                    {
+                                                        "addr":  "0.0.0.0",
+                                                        "port":  49667,
+                                                        "pid":  2104,
+                                                        "process":  "svchost"
+                                                    },
+                                                    {
+                                                        "addr":  "::",
+                                                        "port":  49668,
+                                                        "pid":  2696,
+                                                        "process":  "spoolsv"
+                                                    },
+                                                    {
+                                                        "addr":  "0.0.0.0",
+                                                        "port":  49668,
+                                                        "pid":  2696,
+                                                        "process":  "spoolsv"
+                                                    },
+                                                    {
+                                                        "addr":  "::",
+                                                        "port":  49669,
+                                                        "pid":  1012,
+                                                        "process":  "services"
+                                                    },
+                                                    {
+                                                        "addr":  "0.0.0.0",
+                                                        "port":  49669,
+                                                        "pid":  1012,
+                                                        "process":  "services"
+                                                    }
+                                                ],
+                            "ping_master_lan":  {
+                                                    "error":  "Testing connection to computer \u0027192.168.1.23\u0027 failed: Error due to lack of resources",
+                                                    "reachable":  false
+                                                },
+                            "ping_internet_1111":  {
+                                                       "reachable":  true,
+                                                       "avg_ms":  7
+                                                   },
+                            "dns_resolution_ok":  true,
+                            "pnp_total_count":  230,
+                            "pnp_error_devices":  [
+
+                                                  ],
+                            "dev_tools":  {
+                                              "python":  null,
+                                              "python3":  null,
+                                              "py":  null,
+                                              "node":  null,
+                                              "npm":  null,
+                                              "git":  null,
+                                              "dotnet":  null,
+                                              "java":  null,
+                                              "adb":  null,
+                                              "winget":  null,
+                                              "choco":  null,
+                                              "code":  null,
+                                              "docker":  null,
+                                              "wsl":  {
+                                                          "path":  "C:\\WINDOWS\\system32\\wsl.exe",
+                                                          "version":  null
+                                                      },
+                                              "curl":  {
+                                                           "path":  "",
+                                                           "version":  null
+                                                       },
+                                              "ssh":  {
+                                                          "path":  "C:\\WINDOWS\\System32\\OpenSSH\\ssh.exe",
+                                                          "version":  null
+                                                      }
+                                          }
+                        },
+    "event_log_errors":  {
+                             "system_errors_24h":  [
+                                                       {
+                                                           "time":  "2026-12-18T13:19:02.0422632+01:00",
+                                                           "id":  1801,
+                                                           "level":  "Error",
+                                                           "provider":  "Microsoft-Windows-TPM-WMI",
+                                                           "msg":  "Secure Boot CA/keys need to be updated. This device signature information is included here."
+                                                       },
+                                                       {
+                                                           "time":  "2026-12-18T01:23:26.0261173+01:00",
+                                                           "id":  1801,
+                                                           "level":  "Error",
+                                                           "provider":  "Microsoft-Windows-TPM-WMI",
+                                                           "msg":  "Secure Boot CA/keys need to be updated. This device signature information is included here."
+                                                       },
+                                                       {
+                                                           "time":  "2026-12-17T22:00:08.7459457+01:00",
+                                                           "id":  1801,
+                                                           "level":  "Error",
+                                                           "provider":  "Microsoft-Windows-TPM-WMI",
+                                                           "msg":  "Secure Boot CA/keys need to be updated. This device signature information is included here."
+                                                       },
+                                                       {
+                                                           "time":  "2026-12-17T21:21:27.6345992+01:00",
+                                                           "id":  1801,
+                                                           "level":  "Error",
+                                                           "provider":  "Microsoft-Windows-TPM-WMI",
+                                                           "msg":  "Secure Boot CA/keys need to be updated. This device signature information is included here."
+                                                       },
+                                                       {
+                                                           "time":  "2026-12-17T20:34:51.4958541+01:00",
+                                                           "id":  20,
+                                                           "level":  "Error",
+                                                           "provider":  "Microsoft-Windows-WindowsUpdateClient",
+                                                           "msg":  "Installation Failure: Windows failed to install the following update with error 0x80240017: 2025-10 Cumulative Update for .NET Framework 3.5, 4.8 and 4.8.1 for Windows 10 Version 22H2 for x64 (KB5066747)."
+                                                       },
+                                                       {
+                                                           "time":  "2026-12-17T18:14:27.5231331+01:00",
+                                                           "id":  30,
+                                                           "level":  "Error",
+                                                           "provider":  "Microsoft-Windows-Eventlog",
+                                                           "msg":  "The event logging service encountered an error (5) while enabling publisher {a70ff94f-570b-4979-ba5c-e59c9feab61b} to channel Microsoft-Windows-WinINet/Operational. This does not affect channel operation, but does affect the ability of the publisher to raise events to the channel. One common reason for this error is that the Provider is using ETW Provider Security and has not granted enable permissions to the Event Log service identity."
+                                                       },
+                                                       {
+                                                           "time":  "2026-12-17T18:14:15.7969502+01:00",
+                                                           "id":  30,
+                                                           "level":  "Error",
+                                                           "provider":  "Microsoft-Windows-Eventlog",
+                                                           "msg":  "The event logging service encountered an error (5) while enabling publisher {0bf2fb94-7b60-4b4d-9766-e82f658df540} to channel Microsoft-Windows-Kernel-ShimEngine/Operational. This does not affect channel operation, but does affect the ability of the publisher to raise events to the channel. One common reason for this error is that the Provider is using ETW Provider Security and has not granted enable permissions to the Event Log service identity."
+                                                       },
+                                                       {
+                                                           "time":  "2026-12-17T18:10:24.5898568+01:00",
+                                                           "id":  7023,
+                                                           "level":  "Error",
+                                                           "provider":  "Service Control Manager",
+                                                           "msg":  "The SysMain service terminated with the following error: "
+                                                       },
+                                                       {
+                                                           "time":  "2026-12-17T18:10:24.5586169+01:00",
+                                                           "id":  7000,
+                                                           "level":  "Error",
+                                                           "provider":  "Service Control Manager",
+                                                           "msg":  "The Audiosrv service failed to start due to the following error: "
+                                                       },
+                                                       {
+                                                           "time":  "2026-12-17T18:10:24.5586169+01:00",
+                                                           "id":  7038,
+                                                           "level":  "Error",
+                                                           "provider":  "Service Control Manager",
+                                                           "msg":  "The Audiosrv service was unable to log on as NT AUTHORITY\\LocalService with the currently configured password due to the following error: "
+                                                       },
+                                                       {
+                                                           "time":  "2026-12-17T18:10:24.1524976+01:00",
+                                                           "id":  7023,
+                                                           "level":  "Error",
+                                                           "provider":  "Service Control Manager",
+                                                           "msg":  "The NcbService service terminated with the following error: "
+                                                       },
+                                                       {
+                                                           "time":  "2026-12-17T18:10:24.0900176+01:00",
+                                                           "id":  10005,
+                                                           "level":  "Error",
+                                                           "provider":  "Microsoft-Windows-DistributedCOM",
+                                                           "msg":  "DCOM got error \"1053\" attempting to start the service winmgmt with arguments \"Unavailable\" in order to run the server:"
+                                                       },
+                                                       {
+                                                           "time":  "2026-12-17T18:10:24.0743968+01:00",
+                                                           "id":  10005,
+                                                           "level":  "Error",
+                                                           "provider":  "Microsoft-Windows-DistributedCOM",
+                                                           "msg":  "DCOM got error \"1115\" attempting to start the service netprofm with arguments \"Unavailable\" in order to run the server:"
+                                                       },
+                                                       {
+                                                           "time":  "2026-12-17T18:10:24.0587776+01:00",
+                                                           "id":  7000,
+                                                           "level":  "Error",
+                                                           "provider":  "Service Control Manager",
+                                                           "msg":  "The netprofm service failed to start due to the following error: "
+                                                       },
+                                                       {
+                                                           "time":  "2026-12-17T18:00:57.8859285+01:00",
+                                                           "id":  7043,
+                                                           "level":  "Error",
+                                                           "provider":  "Service Control Manager",
+                                                           "msg":  "The Windows Modules Installer service did not shut down properly after receiving a preshutdown control."
+                                                       },
+                                                       {
+                                                           "time":  "2026-12-17T17:56:22.1627883+01:00",
+                                                           "id":  10029,
+                                                           "level":  "Error",
+                                                           "provider":  "Microsoft-Windows-DistributedCOM",
+                                                           "msg":  "The activation of the CLSID {752073A1-23F2-4396-85F0-8FDB879ED0ED} timed out waiting for the service TrustedInstaller to stop."
+                                                       },
+                                                       {
+                                                           "time":  "2026-12-17T17:00:40.1141252+01:00",
+                                                           "id":  10010,
+                                                           "level":  "Error",
+                                                           "provider":  "Microsoft-Windows-DistributedCOM",
+                                                           "msg":  "The server {9BA05972-F6A8-11CF-A442-00A0C90A8F39} did not register with DCOM within the required timeout."
+                                                       },
+                                                       {
+                                                           "time":  "2026-12-17T16:58:59.3670654+01:00",
+                                                           "id":  20,
+                                                           "level":  "Error",
+                                                           "provider":  "Microsoft-Windows-WindowsUpdateClient",
+                                                           "msg":  "Installation Failure: Windows failed to install the following update with error 0x80240009: Feature update to Windows 10, version 22H2."
+                                                       }
+                                                   ],
+                             "application_errors_24h":  [
+                                                            {
+                                                                "time":  "2026-12-17T21:59:51.8830367+01:00",
+                                                                "id":  10006,
+                                                                "level":  "Error",
+                                                                "provider":  "Microsoft-Windows-RestartManager",
+                                                                "msg":  "Application or service \u0027Microsoft Edge\u0027 could not be shut down."
+                                                            }
+                                                        ]
+                         }
+}

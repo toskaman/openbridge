@@ -222,6 +222,24 @@
      "what": "Reproducibility guide (BIOS AC power recovery, ZBDongle-E firmware, ZHA / Zigbee2MQTT switch)",
      "file": "docs/partners/chinapc/W6_REPRODUCIBILITY.md",
      "status": "ready"
+    },
+    {
+     "id": "w6-technical-feedback",
+     "what": "OEM/R&D technical feedback for the ChinaPC W6 (P1/P2/P3 findings: RAM, BIOS/SMBIOS, drivers, GbE, CP210x, RF)",
+     "file": "docs/partners/chinapc/TECHNICAL_FEEDBACK.md",
+     "status": "delivered"
+    },
+    {
+     "id": "w6-openbridge-host",
+     "what": "Permanent Windows 10 Pro OpenBridge 0.7.0 [all] + Mosquitto 2.1.4 + Zigbee2MQTT 2.14.4 host guide (including SNZB-03P setup)",
+     "file": "docs/partners/chinapc/W6_OPENBRIDGE_HOST.md",
+     "status": "delivered"
+    },
+    {
+     "id": "w6-evidence-18dec",
+     "what": "REAL_HARDWARE evidence record (2026-12-18) for W6 Windows 10 22H2 audit, ZBDongle-E check, and live OpenBridge host",
+     "file": "docs/evidence/chinapc-w6-18dec.md",
+     "status": "delivered"
     }
    ],
    "tracking_issue": "https://github.com/toskaman/openbridge/issues/243"
