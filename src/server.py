@@ -721,8 +721,8 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
             if self.path == '/api/fabric-discover':
                 if body['device_id'] != 'fabric':
                     raise ValueError()
-                providers=body.get('providers',['mdns','ssdp','android','freebox','ble'])
-                if not isinstance(providers,list) or not set(providers) <= {'mdns','ssdp','android','freebox','ble','airgradient_one','shelly_ht_g3'}:
+                providers=body.get('providers',['mdns','ssdp','android','freebox','ble','tuya'])
+                if not isinstance(providers,list) or not set(providers) <= {'mdns','ssdp','android','freebox','ble','airgradient_one','shelly_ht_g3','tuya'}:
                     raise ValueError()
                 if not self.server.fabric_lock.acquire(blocking=False):
                     return self.reply(409,{'error':'A discovery is already running'})
@@ -824,14 +824,29 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
         from .adapters.freebox_auth import FreeboxSession
         from .fabric.credential_vault import Vault
         session=None
-        tuya=None
-        try:
-            from .adapters.tuya_local import TuyaVacuum, owner_link
-            link=owner_link()
-            tuya=getattr(server,'tuya',None) or (TuyaVacuum(link) if link else None)
-            server.tuya=tuya
-        except (ImportError,PermissionError,ValueError):
-            tuya=None
+        tuya=getattr(server,'tuya',None)
+        if tuya is None:
+            tuya_devices=getattr(server,'tuya_devices',None)
+            if tuya_devices is not None:
+                tuya=tuya_devices
+            else:
+                try:
+                    from .adapters.tuya_local import TuyaBlocked, TuyaVacuum, build_tuya_device, owner_links
+                    devs=[]
+                    for link in owner_links():
+                        try:
+                            devs.append(build_tuya_device(link))
+                        except (TuyaBlocked,ValueError):
+                            pass
+                    if devs:
+                        server.tuya_devices=devs
+                        if len(devs)==1 and isinstance(devs[0],TuyaVacuum):
+                            server.tuya=devs[0]
+                            tuya=devs[0]
+                        else:
+                            tuya=devs
+                except (ImportError,PermissionError,ValueError,OSError):
+                    tuya=None
         ha=getattr(server,'home_assistant',None)
         if ha is None:
             try:

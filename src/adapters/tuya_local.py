@@ -13,10 +13,13 @@ moves always end with an automatic `stop` after at most 3 s. Optional dependency
 """
 import json
 import os
+import select
+import socket
 import time
 from pathlib import Path
 
 LEGACY_PROFILE = 'tuya-vacuum-v1'
+SWITCH_PROFILE = 'tuya-switch-v1'
 
 READ_DPS = {'5': 'vacuum_status', '6': 'battery_level', '7': 'main_brush_life', '8': 'side_brush_life', '9': 'filter_life',
             '14': 'suction', '16': 'clean_time_min', '17': 'clean_area_m2', '18': 'fault_code', '20': 'water_level',
@@ -49,7 +52,26 @@ PROFILES = {
         'expect_status': EXPECT_STATUS,
         'busy': BUSY,
     },
+    SWITCH_PROFILE: {
+        'read': {'1': 'switch_1', '9': 'countdown_s'},
+        'units': {'countdown_s': 's'},
+        'writable': {
+            'switch_1': ('1', (True, False)),
+            'countdown_s': ('9', ('range', 0, 86400)),
+        },
+        'commands': {
+            'turn_on': ('1', (True,)),
+            'turn_off': ('1', (False,)),
+        },
+        'expect_status': {},
+        'busy': (),
+    },
 }
+PROFILE_META = {
+    LEGACY_PROFILE: {'category': 'vacuum', 'label': 'Robot vacuum (Tuya)'},
+    SWITCH_PROFILE: {'category': 'switch', 'label': 'Smart socket / switch (Tuya)'},
+}
+SCAN_PORTS = (6666, 6667, 7000)
 
 
 class TuyaBlocked(PermissionError):
@@ -96,6 +118,21 @@ def _is_invalid_key_exception(error):
     return any(marker in signal for marker in INVALID_KEY_MARKERS)
 
 
+def _is_range_spec(allowed):
+    return isinstance(allowed, (tuple, list)) and len(allowed) == 3 and allowed[0] == 'range'
+
+
+def _exact_equal(a, b):
+    return a == b and isinstance(a, bool) == isinstance(b, bool)
+
+
+def _value_allowed(value, allowed):
+    if _is_range_spec(allowed):
+        _, lo, hi = allowed
+        return isinstance(value, int) and not isinstance(value, bool) and lo <= value <= hi
+    return any(_exact_equal(value, item) for item in allowed)
+
+
 def _validate_profile(profile_id, profile):
     """Refuse malformed profile entries at selection time, before any action."""
     if not isinstance(profile, dict) or any(k not in profile for k in PROFILE_KEYS):
@@ -116,6 +153,13 @@ def _validate_profile(profile_id, profile):
                     or not isinstance(entry[0], str) or not entry[0].isdigit()
                     or not isinstance(entry[1], (tuple, list)) or not entry[1]):
                 raise TuyaBlocked(f'Tuya profile {profile_id!r} is malformed')
+            allowed = entry[1]
+            if allowed[0] == 'range':
+                if (len(allowed) != 3
+                        or not isinstance(allowed[1], int) or isinstance(allowed[1], bool)
+                        or not isinstance(allowed[2], int) or isinstance(allowed[2], bool)
+                        or allowed[1] > allowed[2]):
+                    raise TuyaBlocked(f'Tuya profile {profile_id!r} is malformed')
     if not all(isinstance(value, str) for value in profile['busy']):
         raise TuyaBlocked(f'Tuya profile {profile_id!r} is malformed')
     for name, statuses in profile['expect_status'].items():
@@ -126,11 +170,13 @@ def _validate_profile(profile_id, profile):
             raise TuyaBlocked(f'Tuya profile {profile_id!r} is malformed')
 
 
-def _status_dp(profile, profile_id):
-    """Return the selected profile's robot-status DP, or refuse before a device call."""
+def _status_dp(profile, profile_id, required=True):
+    """Return the selected profile's robot-status DP, or None when not required by the profile."""
     for dp, name in profile['read'].items():
         if name == 'vacuum_status':
             return dp
+    if not required and not profile['busy'] and not profile['expect_status']:
+        return None
     raise TuyaBlocked(f'Tuya profile {profile_id!r} has no vacuum_status DP')
 
 
@@ -148,10 +194,10 @@ def _select_profile(link):
     schema = link.get('schema')
     if schema is None:
         profile_id = LEGACY_PROFILE                 # old links keep the current behaviour
-    elif schema == 2:
+    elif schema in (2, 3):
         profile_id = link.get('profile')
         if not isinstance(profile_id, str) or not profile_id.strip():
-            raise TuyaBlocked('Tuya link schema 2 has no profile; relink with a supported profile')
+            raise TuyaBlocked(f'Tuya link schema {schema} has no profile; relink with a supported profile')
         profile_id = profile_id.strip()
     else:
         raise TuyaBlocked(f'Unsupported Tuya link schema {schema!r}; use schema 2 or relink')
@@ -159,28 +205,285 @@ def _select_profile(link):
     return profile_id, validate_profile(profile_id)
 
 
-def owner_link(path=None):
-    p = Path(path or Path(os.environ.get('LOCALAPPDATA', str(Path.home() / '.local/share'))) / 'OpenBridge' / 'tuya.json')
-    try:
-        d = json.loads(p.read_text(encoding='utf-8'))
-    except (OSError, ValueError):
+def _default_link_path(path=None):
+    return Path(path or Path(os.environ.get('LOCALAPPDATA', str(Path.home() / '.local/share'))) / 'OpenBridge' / 'tuya.json')
+
+
+def _normalize_link_entry(d, forced_schema=None):
+    if not isinstance(d, dict):
         return None
     if not all(isinstance(d.get(k), str) and d[k] for k in ('device_id', 'ip', 'local_key')) or len(d['local_key']) != 16:
         return None
     out = {'device_id': d['device_id'], 'ip': d['ip'], 'local_key': d['local_key'], 'version': str(d.get('version', '3.4'))}
-    if d.get('schema') is None:
+    if isinstance(d.get('label'), str) and d['label'].strip():
+        out['label'] = d['label'].strip()
+    schema = forced_schema if forced_schema is not None else d.get('schema')
+    if schema is None:
         out['profile'] = LEGACY_PROFILE             # explicit legacy path
     else:
-        out['schema'] = d['schema']
+        out['schema'] = schema
         out['profile'] = d.get('profile')
     return out
 
 
-class TuyaVacuum:
+def owner_links(path=None):
+    """Return all valid owner-linked Tuya devices (supports legacy, schema 2, and schema 3)."""
+    p = _default_link_path(path)
+    try:
+        d = json.loads(p.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return []
+    if not isinstance(d, dict):
+        return []
+    if d.get('schema') == 3:
+        raw_devices = d.get('devices')
+        if not isinstance(raw_devices, list):
+            return []
+        links = []
+        for entry in raw_devices:
+            item = _normalize_link_entry(entry, forced_schema=2)
+            if item is not None:
+                links.append(item)
+        return links
+    item = _normalize_link_entry(d)
+    return [item] if item is not None else []
+
+
+def owner_link(path=None):
+    links = owner_links(path)
+    if not links:
+        return None
+    for link in links:
+        if link.get('profile') == LEGACY_PROFILE:
+            return link
+    return links[0]
+
+
+def validate_link(entry):
+    """Validate and normalize a Tuya link entry before persisting it."""
+    if not isinstance(entry, dict):
+        raise TuyaBlocked('Tuya link entry must be a dict')
+    device_id = entry.get('device_id')
+    if not isinstance(device_id, str) or not device_id.strip():
+        raise TuyaBlocked("Tuya link is missing 'device_id'")
+    ip = entry.get('ip')
+    if not isinstance(ip, str) or not ip.strip():
+        raise TuyaBlocked("Tuya link is missing 'ip'")
+    local_key = entry.get('local_key')
+    if not isinstance(local_key, str) or len(local_key.strip()) != 16:
+        raise TuyaBlocked('Tuya local_key must be exactly 16 characters')
+    profile = entry.get('profile')
+    if not isinstance(profile, str) or not profile.strip():
+        raise TuyaBlocked('Tuya link is missing a profile')
+    profile = profile.strip()
+    validate_profile(profile)
+    raw_version = entry.get('version')
+    version = str(raw_version).strip() if raw_version not in (None, '') else '3.4'
+    out = {
+        'profile': profile,
+        'device_id': device_id.strip(),
+        'ip': ip.strip(),
+        'local_key': local_key.strip(),
+        'version': version,
+    }
+    if isinstance(entry.get('label'), str) and entry['label'].strip():
+        out['label'] = entry['label'].strip()
+    if isinstance(entry.get('source'), str) and entry['source'].strip():
+        out['source'] = entry['source'].strip()
+    return out
+
+
+def _write_json_atomic(out, payload):
+    import tempfile
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fd = tempfile.NamedTemporaryFile('w', encoding='utf-8', dir=str(out.parent),
+                                     prefix=out.name + '.', suffix='.tmp', delete=False)
+    tmp = Path(fd.name)
+    try:
+        with fd:
+            json.dump(payload, fd)
+            fd.flush()
+            os.fsync(fd.fileno())
+        try:
+            os.chmod(tmp, 0o600)
+        except OSError:
+            pass
+        os.replace(tmp, out)
+    except Exception:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+        raise
+
+
+def save_links(links, path=None):
+    """Atomically write validated Tuya links (schema 2 for 1 link, schema 3 for 0 or >=2 links)."""
+    normalized = [validate_link(item) for item in links]
+    if len(normalized) == 1:
+        payload = {'schema': 2, **normalized[0]}
+    else:
+        payload = {'schema': 3, 'devices': normalized}
+    out = _default_link_path(path)
+    _write_json_atomic(out, payload)
+    return out
+
+
+def upsert_link(entry, path=None):
+    """Validate and upsert a Tuya link entry by device_id, returning the updated link list."""
+    item = validate_link(entry)
+    links = owner_links(path)
+    updated = False
+    for idx, existing in enumerate(links):
+        if existing.get('device_id') == item['device_id']:
+            links[idx] = item
+            updated = True
+            break
+    if not updated:
+        links.append(item)
+    save_links(links, path=path)
+    return links
+
+
+def remove_link(device_id, path=None):
+    """Remove a linked Tuya device by device_id. Returns True if removed, False if not found."""
+    existing = owner_links(path)
+    remaining = [entry for entry in existing if entry.get('device_id') != device_id]
+    if len(remaining) == len(existing):
+        return False
+    save_links(remaining, path=path)
+    return True
+
+
+def _local_ipv4_addrs():
+    addrs = []
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET, socket.SOCK_DGRAM):
+            ip = info[4][0]
+            if ip and not ip.startswith('127.') and ip not in addrs:
+                addrs.append(ip)
+    except OSError:
+        pass
+    return addrs
+
+
+def _decode_udp_payload(data, decrypt_fn):
+    raw = None
+    if decrypt_fn is not None:
+        try:
+            raw = decrypt_fn(data)
+        except Exception:
+            raw = None
+    if raw is None and isinstance(data, (bytes, bytearray)):
+        text = data.decode('utf-8', errors='ignore')
+        start, end = text.find('{'), text.rfind('}')
+        if start != -1 and end > start:
+            raw = text[start:end + 1]
+    if isinstance(raw, (bytes, bytearray)):
+        raw = raw.decode('utf-8', errors='ignore')
+    if isinstance(raw, str):
+        start, end = raw.find('{'), raw.rfind('}')
+        if start != -1 and end > start:
+            try:
+                raw = json.loads(raw[start:end + 1])
+            except ValueError:
+                return None
+        else:
+            return None
+    return raw if isinstance(raw, dict) else None
+
+
+def scan_lan(timeout=4.0):
+    """Listen for Tuya local UDP broadcasts on ports 6666/6667/7000 across all local IPv4 NICs."""
+    try:
+        import tinytuya
+        decrypt_fn = getattr(tinytuya, 'decrypt_udp', None)
+    except Exception:
+        decrypt_fn = None
+
+    bind_addrs = _local_ipv4_addrs()
+    sockets = []
+    try:
+        for port in SCAN_PORTS:
+            bound_for_port = False
+            for ip in (*bind_addrs, '0.0.0.0'):
+                s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+                try:
+                    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                    try:
+                        s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+                    except OSError:
+                        pass
+                    s.setblocking(False)
+                    s.bind((ip, port))
+                    sockets.append(s)
+                    bound_for_port = True
+                except OSError:
+                    s.close()
+            if not bound_for_port:
+                s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+                try:
+                    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                    s.setblocking(False)
+                    s.bind(('', port))
+                    sockets.append(s)
+                except OSError:
+                    s.close()
+
+        if not sockets:
+            return []
+
+        found = {}
+        deadline = time.monotonic() + max(0.05, float(timeout))
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            try:
+                readable, _, _ = select.select(sockets, [], [], min(remaining, 0.25))
+            except OSError:
+                break
+            for sock in readable:
+                try:
+                    data, addr = sock.recvfrom(4096)
+                except OSError:
+                    continue
+                payload = _decode_udp_payload(data, decrypt_fn)
+                if not payload:
+                    continue
+                gw_id = payload.get('gwId') or payload.get('id')
+                if not isinstance(gw_id, str) or not gw_id.strip():
+                    continue
+                gw_id = gw_id.strip()
+                if gw_id in found:
+                    continue
+                ip = payload.get('ip') or (addr[0] if isinstance(addr, tuple) and addr else '')
+                found[gw_id] = {
+                    'device_id': gw_id,
+                    'ip': str(ip) if ip is not None else '',
+                    'version': str(payload.get('version', '') or ''),
+                    'product_key': str(payload.get('productKey', '') or ''),
+                    'active': payload.get('active'),
+                    'encrypt': payload.get('encrypt'),
+                }
+        return list(found.values())
+    finally:
+        for s in sockets:
+            try:
+                s.close()
+            except OSError:
+                pass
+
+
+class TuyaDevice:
     def __init__(self, link, device_factory=None):
         if not link:
             raise TuyaBlocked('Tuya device not linked: run python -m dev.tuya_link --config <config>.json with your Tuya IoT project')
         self.profile_id, self.profile = _select_profile(link)
+        meta = PROFILE_META.get(self.profile_id, {})
+        self.category = meta.get('category', 'iot')
+        raw_label = link.get('label')
+        self.label = raw_label.strip() if isinstance(raw_label, str) and raw_label.strip() else meta.get('label', f'Tuya device ({self.profile_id})')
         self.device_id, self.ip = link['device_id'], link['ip']
         if device_factory is None:
             import tinytuya
@@ -219,13 +522,13 @@ class TuyaVacuum:
         if setting not in writable:
             raise TuyaBlocked(f'{setting} is not an allowlisted reversible setting')
         dp, allowed = writable[setting]
-        if value not in allowed:
+        if not _value_allowed(value, allowed):
             raise TuyaBlocked('value not allowed')
         if setting in self._before:
             raise TuyaBlocked('setting already has a pending restore; undo it before changing again')
-        status_dp = _status_dp(self.profile, self.profile_id)
+        status_dp = _status_dp(self.profile, self.profile_id) if self.profile['busy'] else None
         before = self.dps()
-        if before.get(status_dp) in self.profile['busy']:
+        if status_dp is not None and before.get(status_dp) in self.profile['busy']:
             raise TuyaBlocked('robot is working; settings are changed only when idle or docked')
         if dp not in before:
             raise TuyaBlocked('setting not reported by this device')
@@ -233,7 +536,7 @@ class TuyaVacuum:
         self._dev().set_value(int(dp), value)
         _sleep(1.0)
         after = self.dps().get(dp)
-        return {'setting': setting, 'before': before[dp], 'after': after, 'verified': after == value}
+        return {'setting': setting, 'before': before[dp], 'after': after, 'verified': _exact_equal(after, value)}
 
     def undo(self, setting):
         if setting not in self._before:
@@ -241,15 +544,33 @@ class TuyaVacuum:
         dp, _ = self.profile['writable'][setting]
         target = self._before[setting]
         now = self.dps()                 # checks the local key before any write
-        if now.get(dp) == target:
+        if dp in now and _exact_equal(now.get(dp), target):
             self._before.pop(setting)
             return {'setting': setting, 'restored': target, 'exact': True}
         self._dev().set_value(int(dp), target)
         _sleep(1.0)
-        now = self.dps().get(dp)
-        if now == target:
+        after = self.dps().get(dp)
+        exact = _exact_equal(after, target)
+        if exact:
             self._before.pop(setting)
-        return {'setting': setting, 'restored': now, 'exact': now == target}
+        return {'setting': setting, 'restored': after, 'exact': exact}
+
+
+class TuyaVacuum(TuyaDevice):
+    pass
+
+
+class TuyaSwitch(TuyaDevice):
+    pass
+
+
+def build_tuya_device(link, device_factory=None):
+    """Instantiate the typed TuyaDevice subclass matching the link's validated profile."""
+    if not link:
+        raise TuyaBlocked('Tuya device not linked: run python -m dev.tuya_link --config <config>.json with your Tuya IoT project')
+    profile_id, _ = _select_profile(link)
+    cls = {LEGACY_PROFILE: TuyaVacuum, SWITCH_PROFILE: TuyaSwitch}.get(profile_id, TuyaDevice)
+    return cls(link, device_factory=device_factory)
 
 
 def refuse_dp(dp):
@@ -265,10 +586,10 @@ def command(vac, name, value=None, move_s=1.0):
     if name not in commands:
         raise TuyaBlocked(f'{name} is not available in this profile')
     dp, allowed = commands[name]
-    v = allowed[0] if len(allowed) == 1 and value is None else value
-    if v not in allowed:
+    v = allowed[0] if (not _is_range_spec(allowed) and len(allowed) == 1 and value is None) else value
+    if not _value_allowed(v, allowed):
         raise TuyaBlocked('value not allowed for this command')
-    status_dp = _status_dp(profile, getattr(vac, 'profile_id', 'selected'))
+    status_dp = _status_dp(profile, getattr(vac, 'profile_id', 'selected'), required=False)
     before = vac.dps()
     dev = vac._dev()
     dev.set_value(int(dp), v)
@@ -283,10 +604,14 @@ def command(vac, name, value=None, move_s=1.0):
     if name in expect_status and expect_status[name]:
         verified = after.get(status_dp) in expect_status[name]
     elif name == 'start':
-        verified = after.get(dp) is True or after.get(status_dp) in busy
+        verified = after.get(dp) is True or (status_dp is not None and after.get(status_dp) in busy)
+    elif status_dp is None and dp in after:
+        verified = _exact_equal(after.get(dp), v)
     elif dp in after and not isinstance(v, bool) and name != 'move':
-        verified = after.get(dp) == v
+        verified = _exact_equal(after.get(dp), v)
     else:
         verified = None                                     # momentary command: device reports no lasting state
-    return {'command': name, 'value': v, 'status_before': before.get(status_dp), 'status_after': after.get(status_dp),
+    return {'command': name, 'value': v,
+            'status_before': before.get(status_dp) if status_dp is not None else None,
+            'status_after': after.get(status_dp) if status_dp is not None else None,
             'auto_stopped': stopped, 'verified': verified, 'reversible': False}

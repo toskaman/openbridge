@@ -16,6 +16,50 @@ source de vérité ; cette page décrit le profil actuel. Pour une clé locale
 refusée, voir [Dépannage](TROUBLESHOOTING.fr.md). Pour les limites plus générales
 des appareils, voir [Limites connues](KNOWN_LIMITATIONS.fr.md).
 
+## Démarrage rapide débutant : douilles et prises Wi-Fi (100 % local)
+
+Vous débutez avec des douilles ou prises Wi-Fi Tuya / Livoo (par exemple
+**Livoo TEA232**) ? Vous n’avez besoin d’**aucun compte développeur Tuya IoT
+Cloud** et vous n’avez aucune clé à copier-coller.
+
+1. **Appairez sur votre téléphone :** installez **Smart Life** ou **Tuya Smart**
+   (n’utilisez pas « Livoo Connect »), connectez votre téléphone en **Wi-Fi
+   2,4 GHz**, puis ajoutez votre douille ou prise dans l’application.
+2. **Récupérez votre Code utilisateur :** dans Smart Life / Tuya Smart, ouvrez
+   **Moi → Paramètres → Compte et sécurité → Code utilisateur** (*Me → Settings
+   → Account and Security → User Code*) et notez ce code (ne le partagez jamais
+   publiquement).
+3. **Liez vos appareils en une commande (scan QR) :** installez l’assistant QR
+   une seule fois, puis lancez la commande avec votre code :
+
+   ~~~sh
+   pip install tuya-device-sharing-sdk "qrcode[pil]"
+   python -m dev.tuya_link --qr-login <USER_CODE>
+   ~~~
+
+   Dans Smart Life / Tuya Smart, ouvrez **Moi → Scanner QR** (*Me → QR scanner*,
+   icône en haut à droite) et scannez le QR code affiché dans le terminal.
+   OpenBridge enregistre automatiquement la liaison locale hors du dépôt : zéro
+   compte développeur Tuya IoT Cloud, zéro clé à copier-coller.
+4. **Astuce cruciale en cas d’erreur `901` ou `10054` :** **fermez complètement
+   l’application Smart Life / Tuya Smart** sur votre téléphone (forcer la
+   fermeture). Vérifié sur matériel réel le 2026-12-20 avec 2 douilles Livoo
+   Wi-Fi (protocole `v3.1`, DP `1`) : un module Tuya `v3.1` n’accepte qu’**une
+   seule** connexion TCP locale sur le port `6668` à la fois ; laisser l’app
+   mobile ouverte bloque OpenBridge.
+5. **Pilotez en 100 % local :** une fois liés, vos appareils sont pilotés
+   directement sur votre réseau local via OpenBridge et
+   `openbridge-intent:latest`, sans passer par le cloud :
+
+   ~~~sh
+   openbridge ask "Éteins Lumière Salon"
+   openbridge ask "Allume les deux lumières"
+   ~~~
+
+> **Confidentialité :** ne publiez, ne copiez et ne partagez jamais votre
+> `local_key`, votre `access_token`, votre vrai `<USER_CODE>`, un secret client
+> ou une adresse MAC complète dans un journal, une capture ou un ticket.
+
 ## Ce qu’est un DP
 
 Un DP est un point de données numéroté dans l’état d’un appareil. Le numéro de

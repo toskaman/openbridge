@@ -13,6 +13,48 @@ source code and tests are the source of truth; this page mirrors the current
 profile. For a rejected local key, see [Troubleshooting](TROUBLESHOOTING.md). For
 the wider device limits, see [Known limitations](KNOWN_LIMITATIONS.md).
 
+## Beginner quick start: Wi-Fi sockets and smart plugs (100% local)
+
+New to Tuya / Livoo Wi-Fi lamp sockets or smart plugs (for example **Livoo
+TEA232**)? You do **not** need a Tuya IoT Cloud developer account, and you never
+have to copy-paste keys by hand.
+
+1. **Pair on your phone:** install **Smart Life** or **Tuya Smart** (do not use
+   brand apps such as *Livoo Connect*), connect your phone to **2.4 GHz Wi-Fi**,
+   and add your socket or plug in the app.
+2. **Find your User Code:** in Smart Life / Tuya Smart, open **Me → Settings →
+   Account and Security → User Code** and note your code (never share it
+   publicly).
+3. **Link in one command (QR scan):** install the QR helper once, then run the
+   wizard with your code:
+
+   ~~~sh
+   pip install tuya-device-sharing-sdk "qrcode[pil]"
+   python -m dev.tuya_link --qr-login <USER_CODE>
+   ~~~
+
+   Open **Me → QR scanner** (top-right icon) in Smart Life / Tuya Smart and scan
+   the QR code displayed in the terminal. OpenBridge links your devices locally
+   and saves the link outside the repository—zero Tuya IoT Cloud developer
+   account, zero keys to copy-paste.
+4. **Crucial tip if you see error `901` or `10054`:** **fully close
+   (force-close) the Smart Life / Tuya Smart app** on your phone. Verified on
+   real hardware (2026-12-20, 2 Livoo Wi-Fi sockets, protocol `v3.1`, DP `1`): a
+   Tuya `v3.1` module only accepts **one** local TCP connection on port `6668`
+   at a time, so leaving the mobile app open blocks OpenBridge.
+5. **Control 100% locally:** once linked, OpenBridge drives your sockets and
+   plugs directly over your home network with `openbridge-intent:latest`, with
+   no cloud round-trip:
+
+   ~~~sh
+   openbridge ask "Turn off Living Room Light"
+   openbridge ask "Turn on both lights"
+   ~~~
+
+> **Privacy note:** never commit, paste, or share your `local_key`,
+> `access_token`, real `<USER_CODE>`, client secret, or full MAC address in
+> logs, screenshots, or issues.
+
 ## What a DP is
 
 A DP is one numbered data point in a device status. The DP number and value type

@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-20 14:26` **Douilles Wi-Fi Tuya / Livoo en 100 % local et liaison QR en 1 commande :** support complet `tuya-switch-v1` (skills `tuya.turn_on`/`tuya.turn_off`, provider `tuya` dans `/api/fabric-discover`, alias `douille`/`lumière`/`lampe`/`ampoule` dans `nl_router.py`), assistant débutant 1-commande `python -m dev.tuya_link --qr-login <USER_CODE>` (zéro compte développeur Tuya IoT Cloud, contournement `pyOpenSSL` Python 3.14) documenté dans [docs/TUYA_LOCAL.fr.md](docs/TUYA_LOCAL.fr.md), et vérification sur matériel réel avec 2 douilles Livoo Wi-Fi (`v3.1`, DP `1`, `TURN_OFF`/`TURN_ON` `VERIFIED` en local via `openbridge-intent:latest`).
 - `2026-12-20 12:36` **Pré-requis réels du banc ChinaPC W6 documentés :** état constaté sur `DESKTOP-MO9NGSS` (BIOS `HL0201` du `2026-09-14`, réservation DHCP statique active, Sonoff ZBDongle-E détecté en direct sur `COM3` `VID_10C4&PID_EA60` avec écart rallonge USB 2.0 noté, hôte OpenBridge durci) et suite `SIMULATED` (61 tests passés) ; phases 1–4 toujours en attente de HAOS.
 - `2026-12-18 16:51` **Plan de monétisation mis à jour après le merge de la PR #377 :** état post-merge, preuves matérielles restantes et décisions owner ouvertes documentés dans `docs/MONETISATION.md`.
-- `2026-12-18 16:35` **Suppression CodeQL placée au-dessus de la ligne d’alerte avec l’identifiant exact :** le marqueur sur la même ligne avec l’identifiant corrigé n’était toujours pas reconnu ; `codeql[py/insecure-protocol]` est maintenant sur la ligne précédant `wrap_socket` (la forme documentée par le scanner), justification inchangée au-dessus.
 
 <!-- whatsnew:end -->
 
