@@ -1,15 +1,18 @@
-"""Hermetic unit tests for Lot 2B backend improvements."""
+"""Hermetic unit tests for Lot 2B backend improvements (stdlib unittest)."""
 from __future__ import annotations
 
 import http.client
 import io
 import json
+import os
 import socket
+import tempfile
 import threading
+import unittest
 import urllib.error
+from pathlib import Path
 from types import SimpleNamespace
-
-import pytest
+from unittest import mock
 
 from src import server as server_mod
 from src.ai import oracle as Oracle
@@ -44,19 +47,6 @@ def _http_request(port: int, method: str, path: str, *, headers=None, body=None)
         return resp.status, json.loads(raw), raw
     finally:
         conn.close()
-
-
-@pytest.fixture()
-def live_server():
-    srv = server_mod.create_server(port=0, fabric_salt='lot2b-hermetic-salt')
-    t = threading.Thread(target=srv.serve_forever, daemon=True)
-    t.start()
-    try:
-        yield srv
-    finally:
-        srv.shutdown()
-        srv.server_close()
-        t.join(timeout=3)
 
 
 class _FakeSocketCtx:
@@ -98,336 +88,302 @@ def _make_fake_vault_cls(backing: dict):
     return FakeVault
 
 
-# ---------------------------------------------------------------------------
-# 1. Oracle warmup state transitions + warmup_status()
-# ---------------------------------------------------------------------------
+class TestOracleWarmup(unittest.TestCase):
+    def test_oracle_warmup_idle_warming_ready(self):
+        seen = {}
 
-def test_oracle_warmup_idle_warming_ready(monkeypatch):
-    monkeypatch.setattr(Oracle, '_OLLAMA_URL', 'http://127.0.0.1:11434/api/generate')
-    monkeypatch.setattr(Oracle, '_OLLAMA_MODEL', 'qwen2.5:7b-instruct')
-    _reset_oracle_state('qwen2.5:7b-instruct')
+        def fake_post(url, payload, headers=None, timeout=5.0):
+            seen['in_flight'] = Oracle.warmup_status()
+            seen['url'] = url
+            seen['payload'] = payload
+            seen['timeout'] = timeout
+            return {'done': True}
 
-    initial = Oracle.warmup_status()
-    assert initial == {
-        'state': 'IDLE',
-        'model_id': 'qwen2.5:7b-instruct',
-        'warmup_ms': None,
-        'last_error': None,
-        'updated_at': None,
-    }
-    # Defensive copy check: mutating returned dict must not affect module state.
-    initial['state'] = 'MUTATED'
-    assert Oracle.warmup_status()['state'] == 'IDLE'
+        with mock.patch.object(Oracle, '_OLLAMA_URL', 'http://127.0.0.1:11434/api/generate'), \
+                mock.patch.object(Oracle, '_OLLAMA_MODEL', 'qwen2.5:7b-instruct'), \
+                mock.patch.object(Oracle, '_http_post_json', side_effect=fake_post):
+            _reset_oracle_state('qwen2.5:7b-instruct')
+            initial = Oracle.warmup_status()
+            self.assertEqual(initial, {
+                'state': 'IDLE',
+                'model_id': 'qwen2.5:7b-instruct',
+                'warmup_ms': None,
+                'last_error': None,
+                'updated_at': None,
+            })
+            initial['state'] = 'MUTATED'
+            self.assertEqual(Oracle.warmup_status()['state'], 'IDLE')
 
-    seen = {}
+            self.assertTrue(Oracle.warmup())
+            self.assertEqual(seen['in_flight']['state'], 'WARMING')
+            self.assertEqual(seen['in_flight']['model_id'], 'qwen2.5:7b-instruct')
+            self.assertLessEqual(seen['timeout'], 5.0)
+            self.assertEqual(seen['payload']['model'], 'qwen2.5:7b-instruct')
 
-    def fake_post(url, payload, headers=None, timeout=5.0):
-        seen['in_flight'] = Oracle.warmup_status()
-        seen['url'] = url
-        seen['payload'] = payload
-        seen['timeout'] = timeout
-        return {'done': True}
+            ready = Oracle.warmup_status()
+            self.assertEqual(ready['state'], 'READY')
+            self.assertEqual(ready['model_id'], 'qwen2.5:7b-instruct')
+            self.assertIsInstance(ready['warmup_ms'], int)
+            self.assertGreaterEqual(ready['warmup_ms'], 0)
+            self.assertIsNone(ready['last_error'])
+            self.assertIsInstance(ready['updated_at'], float)
+            self.assertTrue(Oracle._WARMED)
 
-    monkeypatch.setattr(Oracle, '_http_post_json', fake_post)
-    assert Oracle.warmup() is True
-    assert seen['in_flight']['state'] == 'WARMING'
-    assert seen['in_flight']['model_id'] == 'qwen2.5:7b-instruct'
-    assert seen['timeout'] <= 5.0
-    assert seen['payload']['model'] == 'qwen2.5:7b-instruct'
+    def test_oracle_warmup_ollama_offline(self):
+        with mock.patch.object(Oracle, '_OLLAMA_URL', 'http://127.0.0.1:11434/api/generate'), \
+                mock.patch.object(Oracle, '_OLLAMA_MODEL', 'qwen2.5:7b-instruct'), \
+                mock.patch.object(Oracle, '_http_post_json', side_effect=ConnectionRefusedError('connection refused')):
+            _reset_oracle_state('qwen2.5:7b-instruct')
+            self.assertFalse(Oracle.warmup())
+            st = Oracle.warmup_status()
+            self.assertEqual(st['state'], 'OLLAMA_OFFLINE')
+            self.assertEqual(st['model_id'], 'qwen2.5:7b-instruct')
+            self.assertIsInstance(st['warmup_ms'], int)
+            self.assertTrue(st['last_error'])
+            self.assertIsInstance(st['updated_at'], float)
+            self.assertFalse(Oracle._WARMED)
 
-    ready = Oracle.warmup_status()
-    assert ready['state'] == 'READY'
-    assert ready['model_id'] == 'qwen2.5:7b-instruct'
-    assert isinstance(ready['warmup_ms'], int) and ready['warmup_ms'] >= 0
-    assert ready['last_error'] is None
-    assert isinstance(ready['updated_at'], float)
-    assert Oracle._WARMED is True
+    def test_oracle_warmup_model_missing(self):
+        def fail_404(url, *_a, **_kw):
+            raise urllib.error.HTTPError(
+                url,
+                404,
+                'Not Found',
+                hdrs={},
+                fp=io.BytesIO(b'{"error":"model \'missing:7b\' not found"}'),
+            )
 
+        with mock.patch.object(Oracle, '_OLLAMA_URL', 'http://127.0.0.1:11434/api/generate'), \
+                mock.patch.object(Oracle, '_OLLAMA_MODEL', 'missing:7b'), \
+                mock.patch.object(Oracle, '_http_post_json', side_effect=fail_404):
+            _reset_oracle_state('missing:7b')
+            self.assertFalse(Oracle.warmup())
+            st = Oracle.warmup_status()
+            self.assertEqual(st['state'], 'MODEL_MISSING')
+            self.assertEqual(st['model_id'], 'missing:7b')
+            self.assertIn('not found', (st['last_error'] or '').lower())
+            self.assertFalse(Oracle._WARMED)
 
-def test_oracle_warmup_ollama_offline(monkeypatch):
-    monkeypatch.setattr(Oracle, '_OLLAMA_URL', 'http://127.0.0.1:11434/api/generate')
-    monkeypatch.setattr(Oracle, '_OLLAMA_MODEL', 'qwen2.5:7b-instruct')
-    _reset_oracle_state('qwen2.5:7b-instruct')
+    def test_oracle_warmup_refuses_non_loopback(self):
+        called = [False]
 
-    def fail_connect(*_a, **_kw):
-        raise ConnectionRefusedError('connection refused')
+        def boom(*_a, **_kw):
+            called[0] = True
+            return {}
 
-    monkeypatch.setattr(Oracle, '_http_post_json', fail_connect)
-    assert Oracle.warmup() is False
-
-    st = Oracle.warmup_status()
-    assert st['state'] == 'OLLAMA_OFFLINE'
-    assert st['model_id'] == 'qwen2.5:7b-instruct'
-    assert isinstance(st['warmup_ms'], int)
-    assert st['last_error']
-    assert isinstance(st['updated_at'], float)
-    assert Oracle._WARMED is False
-
-
-def test_oracle_warmup_model_missing(monkeypatch):
-    monkeypatch.setattr(Oracle, '_OLLAMA_URL', 'http://127.0.0.1:11434/api/generate')
-    monkeypatch.setattr(Oracle, '_OLLAMA_MODEL', 'missing:7b')
-    _reset_oracle_state('missing:7b')
-
-    def fail_404(url, *_a, **_kw):
-        raise urllib.error.HTTPError(
-            url,
-            404,
-            'Not Found',
-            hdrs={},
-            fp=io.BytesIO(b'{"error":"model \'missing:7b\' not found"}'),
-        )
-
-    monkeypatch.setattr(Oracle, '_http_post_json', fail_404)
-    assert Oracle.warmup() is False
-
-    st = Oracle.warmup_status()
-    assert st['state'] == 'MODEL_MISSING'
-    assert st['model_id'] == 'missing:7b'
-    assert 'not found' in (st['last_error'] or '').lower()
-    assert Oracle._WARMED is False
-
-
-def test_oracle_warmup_refuses_non_loopback(monkeypatch):
-    monkeypatch.setattr(Oracle, '_OLLAMA_URL', 'https://cloud.example.invalid/api/generate')
-    monkeypatch.setattr(Oracle, '_OLLAMA_MODEL', 'qwen2.5:7b-instruct')
-    _reset_oracle_state('qwen2.5:7b-instruct')
-
-    called = False
-
-    def boom(*_a, **_kw):
-        nonlocal called
-        called = True
-        return {}
-
-    monkeypatch.setattr(Oracle, '_http_post_json', boom)
-    assert Oracle.warmup() is False
-    assert called is False
-    st = Oracle.warmup_status()
-    assert st['state'] == 'OLLAMA_OFFLINE'
-    assert 'non-loopback' in (st['last_error'] or '')
+        with mock.patch.object(Oracle, '_OLLAMA_URL', 'https://cloud.example.invalid/api/generate'), \
+                mock.patch.object(Oracle, '_OLLAMA_MODEL', 'qwen2.5:7b-instruct'), \
+                mock.patch.object(Oracle, '_http_post_json', side_effect=boom):
+            _reset_oracle_state('qwen2.5:7b-instruct')
+            self.assertFalse(Oracle.warmup())
+            self.assertFalse(called[0])
+            st = Oracle.warmup_status()
+            self.assertEqual(st['state'], 'OLLAMA_OFFLINE')
+            self.assertIn('non-loopback', (st['last_error'] or ''))
 
 
-# ---------------------------------------------------------------------------
-# 2. GET /api/model-status exposes additive intent_model without touching Ollama
-# ---------------------------------------------------------------------------
+class TestLot2bServerRoutes(unittest.TestCase):
+    def setUp(self):
+        self.live_server = server_mod.create_server(port=0, fabric_salt='lot2b-hermetic-salt')
+        self._thread = threading.Thread(target=self.live_server.serve_forever, daemon=True)
+        self._thread.start()
 
-def test_model_status_includes_intent_model_and_preserves_keys(live_server, monkeypatch):
-    monkeypatch.setattr(Oracle, '_OLLAMA_MODEL', 'qwen2.5:7b-instruct')
-    _reset_oracle_state('qwen2.5:7b-instruct')
-    Oracle._set_warmup_state(
-        'READY',
-        model_id='qwen2.5:7b-instruct',
-        warmup_ms=42,
-        last_error=None,
-        updated_at=1700000000.0,
-    )
+    def tearDown(self):
+        self.live_server.shutdown()
+        self.live_server.server_close()
+        self._thread.join(timeout=3)
 
-    def no_network(*_a, **_kw):
-        raise AssertionError('GET /api/model-status must not contact Ollama')
+    def test_model_status_includes_intent_model_and_preserves_keys(self):
+        def no_network(*_a, **_kw):
+            raise AssertionError('GET /api/model-status must not contact Ollama')
 
-    monkeypatch.setattr(Oracle, '_http_post_json', no_network)
+        with mock.patch.object(Oracle, '_OLLAMA_MODEL', 'qwen2.5:7b-instruct'), \
+                mock.patch.object(Oracle, '_http_post_json', side_effect=no_network):
+            _reset_oracle_state('qwen2.5:7b-instruct')
+            Oracle._set_warmup_state(
+                'READY',
+                model_id='qwen2.5:7b-instruct',
+                warmup_ms=42,
+                last_error=None,
+                updated_at=1700000000.0,
+            )
+            status, body, _ = _http_request(self.live_server.server_port, 'GET', '/api/model-status')
 
-    status, body, _ = _http_request(live_server.server_port, 'GET', '/api/model-status')
-    assert status == 200
-    for key in (
-        'cloud_inference_enabled',
-        'paid_models_built_in',
-        'inference_available',
-        'inference_mode',
-        'model_id',
-        'status',
-        'detail',
-        'agent_enabled',
-        'connected_ai',
-        'intent_model',
-    ):
-        assert key in body
-    assert body['cloud_inference_enabled'] is False
-    assert body['paid_models_built_in'] is False
-    assert body['intent_model'] == {
-        'state': 'READY',
-        'model_id': 'qwen2.5:7b-instruct',
-        'warmup_ms': 42,
-        'last_error': None,
-        'updated_at': 1700000000.0,
-    }
+        self.assertEqual(status, 200)
+        for key in (
+            'cloud_inference_enabled',
+            'paid_models_built_in',
+            'inference_available',
+            'inference_mode',
+            'model_id',
+            'status',
+            'detail',
+            'agent_enabled',
+            'connected_ai',
+            'intent_model',
+        ):
+            self.assertIn(key, body)
+        self.assertFalse(body['cloud_inference_enabled'])
+        self.assertFalse(body['paid_models_built_in'])
+        self.assertEqual(body['intent_model'], {
+            'state': 'READY',
+            'model_id': 'qwen2.5:7b-instruct',
+            'warmup_ms': 42,
+            'last_error': None,
+            'updated_at': 1700000000.0,
+        })
+
+    def test_windows_bridge_toggle_csrf_consent_sealed_and_stop(self):
+        from src.adapters import windows_bridge as wb_mod
+        from src.fabric import credential_vault, mdns
+
+        vault_store: dict[str, str] = {}
+        created: list[_FakeBridge] = []
+
+        def fake_wb_factory(psk, bind_ip, port, require_sealed=True):
+            inst = _FakeBridge(psk, bind_ip, port, require_sealed=require_sealed)
+            created.append(inst)
+            return inst
+
+        with mock.patch.dict(os.environ, {'OPENBRIDGE_ALLOW_PLAIN': '1'}, clear=False), \
+                mock.patch.object(credential_vault, 'Vault', _make_fake_vault_cls(vault_store)), \
+                mock.patch.object(wb_mod, 'WindowsBridge', fake_wb_factory), \
+                mock.patch.object(mdns, 'lan_interface_ip', lambda *_a, **_kw: '192.168.1.50'), \
+                mock.patch.object(mdns, 'default_scope', lambda: 'lan'):
+            os.environ.pop('OPENBRIDGE_WINDOWS_PSK', None)
+            port = self.live_server.server_port
+            origin = f'http://127.0.0.1:{port}'
+            valid_headers = {'Origin': origin, 'X-CSRF-Token': self.live_server.csrf_token}
+
+            st_no_csrf, _, _ = _http_request(
+                port, 'POST', '/api/v2/windows-bridge/toggle', body={'enabled': True, 'consent': True}
+            )
+            self.assertEqual(st_no_csrf, 403)
+
+            for bad_body in ({'enabled': True}, {'enabled': True, 'consent': False}, {'enabled': True, 'consent': 'true'}):
+                st_bad, _, _ = _http_request(
+                    port, 'POST', '/api/v2/windows-bridge/toggle', headers=valid_headers, body=bad_body
+                )
+                self.assertIn(st_bad, (400, 403))
+            self.assertEqual(vault_store, {})
+            self.assertEqual(created, [])
+
+            st_extra, _, _ = _http_request(
+                port,
+                'POST',
+                '/api/v2/windows-bridge/toggle',
+                headers=valid_headers,
+                body={'enabled': True, 'consent': True, 'require_sealed': False},
+            )
+            self.assertEqual(st_extra, 400)
+            self.assertEqual(created, [])
+
+            st_on, body_on, raw_on = _http_request(
+                port,
+                'POST',
+                '/api/v2/windows-bridge/toggle',
+                headers=valid_headers,
+                body={'enabled': True, 'consent': True},
+            )
+            self.assertEqual(st_on, 200)
+            self.assertEqual(body_on, {
+                'ok': True,
+                'enabled': True,
+                'psk_configured': True,
+                'sealed': True,
+                'port': 9876,
+            })
+            self.assertIn('windows-bridge-psk', vault_store)
+            stored_psk = vault_store['windows-bridge-psk']
+            self.assertIsInstance(stored_psk, str)
+            self.assertGreaterEqual(len(stored_psk), 32)
+            self.assertNotIn(stored_psk, raw_on)
+            self.assertEqual(len(created), 1)
+            self.assertTrue(created[0].started)
+            self.assertTrue(created[0].require_sealed)
+            self.assertEqual(created[0].psk, stored_psk)
+            self.assertIs(self.live_server.windows_bridge, created[0])
+
+            st_on2, body_on2, raw_on2 = _http_request(
+                port,
+                'POST',
+                '/api/v2/windows-bridge/toggle',
+                headers=valid_headers,
+                body={'enabled': True, 'consent': True},
+            )
+            self.assertEqual(st_on2, 200)
+            self.assertTrue(body_on2['enabled'])
+            self.assertEqual(len(created), 1)
+            self.assertEqual(vault_store['windows-bridge-psk'], stored_psk)
+            self.assertNotIn(stored_psk, raw_on2)
+
+            st_off, body_off, raw_off = _http_request(
+                port,
+                'POST',
+                '/api/v2/windows-bridge/toggle',
+                headers=valid_headers,
+                body={'enabled': False, 'consent': True},
+            )
+            self.assertEqual(st_off, 200)
+            self.assertEqual(body_off, {
+                'ok': True,
+                'enabled': False,
+                'psk_configured': True,
+                'sealed': True,
+                'port': None,
+            })
+            self.assertTrue(created[0].closed)
+            self.assertIsNone(self.live_server.windows_bridge)
+            self.assertNotIn(stored_psk, raw_off)
+            self.assertFalse(server_mod.stop_windows_bridge(self.live_server))
+
+    def test_smarthome_probe_loopback_only_and_zero_token_leak(self):
+        from src.adapters import home_assistant as ha_mod
+
+        probed = []
+        real_connect = socket.create_connection
+
+        def fake_connect(addr, timeout=None, *args, **kwargs):
+            if addr != ('127.0.0.1', 1883):
+                return real_connect(addr, timeout, *args, **kwargs)
+            probed.append((addr, timeout))
+            if len(probed) == 1:
+                return _FakeSocketCtx()
+            raise ConnectionRefusedError('closed')
+
+        secret_token = 'eyJ_SUPER_SECRET_HA_TOKEN_DO_NOT_LEAK_987654'
+        with tempfile.TemporaryDirectory() as td, \
+                mock.patch.object(socket, 'create_connection', side_effect=fake_connect), \
+                mock.patch.object(server_mod, '_ha_config_path', return_value=Path(td) / 'home_assistant.json'):
+            with mock.patch.object(ha_mod, 'load_config', return_value={'url': 'http://homeassistant.local:8123', 'token': secret_token}):
+                st1, body1, raw1 = _http_request(self.live_server.server_port, 'GET', '/api/v2/smarthome/probe')
+            self.assertEqual(st1, 200)
+            self.assertEqual(body1, {
+                'ok': True,
+                'mqtt_broker': {'reachable': True, 'host': '127.0.0.1', 'port': 1883},
+                'home_assistant': {'configured': True, 'url_present': True, 'reachable': None},
+            })
+            self.assertNotIn(secret_token, raw1)
+            self.assertNotIn('homeassistant.local', raw1)
+            self.assertEqual(probed, [(('127.0.0.1', 1883), 0.25)])
+
+            self.live_server.home_assistant = None
+            with mock.patch.object(ha_mod, 'load_config', return_value=None):
+                st2, body2, _ = _http_request(self.live_server.server_port, 'GET', '/api/v2/smarthome/probe')
+            self.assertEqual(st2, 200)
+            self.assertEqual(body2, {
+                'ok': True,
+                'mqtt_broker': {'reachable': False, 'host': '127.0.0.1', 'port': 1883},
+                'home_assistant': {'configured': False, 'url_present': False, 'reachable': None},
+            })
+            self.assertEqual(probed, [(('127.0.0.1', 1883), 0.25), (('127.0.0.1', 1883), 0.25)])
+
+            self.live_server.home_assistant = SimpleNamespace(url='http://127.0.0.1:8123', token=secret_token)
+            st3, body3 = api_v2.get(self.live_server, '/api/v2/smarthome/probe', '')
+            self.assertEqual(st3, 200)
+            self.assertEqual(body3['home_assistant'], {'configured': True, 'url_present': True, 'reachable': None})
+            self.assertNotIn(secret_token, json.dumps(body3))
 
 
-# ---------------------------------------------------------------------------
-# 3. POST /api/v2/windows-bridge/toggle (CSRF, consent, Vault PSK, sealed, stop)
-# ---------------------------------------------------------------------------
-
-def test_windows_bridge_toggle_csrf_consent_sealed_and_stop(live_server, monkeypatch):
-    from src.adapters import windows_bridge as wb_mod
-    from src.fabric import credential_vault, mdns
-
-    vault_store: dict[str, str] = {}
-    created: list[_FakeBridge] = []
-
-    def fake_wb_factory(psk, bind_ip, port, require_sealed=True):
-        inst = _FakeBridge(psk, bind_ip, port, require_sealed=require_sealed)
-        created.append(inst)
-        return inst
-
-    monkeypatch.delenv('OPENBRIDGE_WINDOWS_PSK', raising=False)
-    # Even if someone set OPENBRIDGE_ALLOW_PLAIN=1 in env, the API toggle must keep require_sealed=True.
-    monkeypatch.setenv('OPENBRIDGE_ALLOW_PLAIN', '1')
-    monkeypatch.setattr(credential_vault, 'Vault', _make_fake_vault_cls(vault_store))
-    monkeypatch.setattr(wb_mod, 'WindowsBridge', fake_wb_factory)
-    monkeypatch.setattr(mdns, 'lan_interface_ip', lambda *_a, **_kw: '192.168.1.50')
-    monkeypatch.setattr(mdns, 'default_scope', lambda: 'lan')
-
-    port = live_server.server_port
-    origin = f'http://127.0.0.1:{port}'
-    valid_headers = {'Origin': origin, 'X-CSRF-Token': live_server.csrf_token}
-
-    # Missing CSRF/Origin -> 403
-    st_no_csrf, _, _ = _http_request(
-        port, 'POST', '/api/v2/windows-bridge/toggle', body={'enabled': True, 'consent': True}
-    )
-    assert st_no_csrf == 403
-
-    # Missing or false consent -> 403, no Vault write, no bridge started
-    for bad_body in ({'enabled': True}, {'enabled': True, 'consent': False}, {'enabled': True, 'consent': 'true'}):
-        st_bad, _, _ = _http_request(
-            port, 'POST', '/api/v2/windows-bridge/toggle', headers=valid_headers, body=bad_body
-        )
-        assert st_bad in (400, 403)
-    assert vault_store == {}
-    assert created == []
-
-    # Rejects attempts to pass allow_plain or require_sealed from API
-    st_extra, _, _ = _http_request(
-        port,
-        'POST',
-        '/api/v2/windows-bridge/toggle',
-        headers=valid_headers,
-        body={'enabled': True, 'consent': True, 'require_sealed': False},
-    )
-    assert st_extra == 400
-    assert created == []
-
-    # Enable with explicit consent: generates PSK in Vault, enforces require_sealed=True, never leaks PSK
-    st_on, body_on, raw_on = _http_request(
-        port,
-        'POST',
-        '/api/v2/windows-bridge/toggle',
-        headers=valid_headers,
-        body={'enabled': True, 'consent': True},
-    )
-    assert st_on == 200
-    assert body_on == {
-        'ok': True,
-        'enabled': True,
-        'psk_configured': True,
-        'sealed': True,
-        'port': 9876,
-    }
-    assert 'windows-bridge-psk' in vault_store
-    stored_psk = vault_store['windows-bridge-psk']
-    assert isinstance(stored_psk, str) and len(stored_psk) >= 32
-    assert stored_psk not in raw_on
-    assert len(created) == 1
-    assert created[0].started is True
-    assert created[0].require_sealed is True
-    assert created[0].psk == stored_psk
-    assert live_server.windows_bridge is created[0]
-
-    # Idempotent enable: does not start a second bridge or overwrite Vault PSK
-    st_on2, body_on2, raw_on2 = _http_request(
-        port,
-        'POST',
-        '/api/v2/windows-bridge/toggle',
-        headers=valid_headers,
-        body={'enabled': True, 'consent': True},
-    )
-    assert st_on2 == 200
-    assert body_on2['enabled'] is True
-    assert len(created) == 1
-    assert vault_store['windows-bridge-psk'] == stored_psk
-    assert stored_psk not in raw_on2
-
-    # Stop with explicit consent: closes bridge cleanly
-    st_off, body_off, raw_off = _http_request(
-        port,
-        'POST',
-        '/api/v2/windows-bridge/toggle',
-        headers=valid_headers,
-        body={'enabled': False, 'consent': True},
-    )
-    assert st_off == 200
-    assert body_off == {
-        'ok': True,
-        'enabled': False,
-        'psk_configured': True,
-        'sealed': True,
-        'port': None,
-    }
-    assert created[0].closed is True
-    assert live_server.windows_bridge is None
-    assert stored_psk not in raw_off
-
-    # Idempotent stop
-    assert server_mod.stop_windows_bridge(live_server) is False
-
-
-# ---------------------------------------------------------------------------
-# 4. GET /api/v2/smarthome/probe (loopback-only, zero token leak)
-# ---------------------------------------------------------------------------
-
-def test_smarthome_probe_loopback_only_and_zero_token_leak(live_server, monkeypatch, tmp_path):
-    from src.adapters import home_assistant as ha_mod
-
-    probed = []
-    real_connect = socket.create_connection
-
-    def fake_connect(addr, timeout=None, *args, **kwargs):
-        if addr != ('127.0.0.1', 1883):
-            return real_connect(addr, timeout, *args, **kwargs)
-        probed.append((addr, timeout))
-        if len(probed) == 1:
-            return _FakeSocketCtx()
-        raise ConnectionRefusedError('closed')
-
-    monkeypatch.setattr(socket, 'create_connection', fake_connect)
-    monkeypatch.setattr(server_mod, '_ha_config_path', lambda: tmp_path / 'home_assistant.json')
-
-    # Case A: MQTT reachable, HA configured with secret token -> zero token/URL leak, reachable is null
-    secret_token = 'eyJ_SUPER_SECRET_HA_TOKEN_DO_NOT_LEAK_987654'
-    monkeypatch.setattr(
-        ha_mod,
-        'load_config',
-        lambda: {'url': 'http://homeassistant.local:8123', 'token': secret_token},
-    )
-
-    st1, body1, raw1 = _http_request(live_server.server_port, 'GET', '/api/v2/smarthome/probe')
-    assert st1 == 200
-    assert body1 == {
-        'ok': True,
-        'mqtt_broker': {'reachable': True, 'host': '127.0.0.1', 'port': 1883},
-        'home_assistant': {'configured': True, 'url_present': True, 'reachable': None},
-    }
-    assert secret_token not in raw1
-    assert 'homeassistant.local' not in raw1
-    assert probed == [(('127.0.0.1', 1883), 0.25)]
-
-    # Case B: MQTT unreachable, HA unconfigured
-    live_server.home_assistant = None
-    monkeypatch.setattr(ha_mod, 'load_config', lambda: None)
-
-    st2, body2, _ = _http_request(live_server.server_port, 'GET', '/api/v2/smarthome/probe')
-    assert st2 == 200
-    assert body2 == {
-        'ok': True,
-        'mqtt_broker': {'reachable': False, 'host': '127.0.0.1', 'port': 1883},
-        'home_assistant': {'configured': False, 'url_present': False, 'reachable': None},
-    }
-    assert probed == [(('127.0.0.1', 1883), 0.25), (('127.0.0.1', 1883), 0.25)]
-
-    # Case C: HA loaded directly as adapter on server (still zero token leak, zero network call)
-    live_server.home_assistant = SimpleNamespace(url='http://127.0.0.1:8123', token=secret_token)
-    st3, body3 = api_v2.get(live_server, '/api/v2/smarthome/probe', '')
-    assert st3 == 200
-    assert body3['home_assistant'] == {'configured': True, 'url_present': True, 'reachable': None}
-    assert secret_token not in json.dumps(body3)
+if __name__ == '__main__':
+    unittest.main()

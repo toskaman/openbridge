@@ -64,6 +64,12 @@ NAMES = {
     'speaker': {'en-US': ['the speaker', 'the Sonos'],
                 'en-GB': ['the speaker', 'the Sonos'],
                 'fr': ["l'enceinte", 'le Sonos']},
+    'light': {'en-US': ['the hallway light', 'the living room lamp', 'the bulb socket'],
+              'en-GB': ['the hall light', 'the lounge lamp', 'the bulb socket'],
+              'fr': ['la lumière du couloir', 'la lampe du salon', 'la douille']},
+    'plug': {'en-US': ['the smart plug', 'the Tuya socket', 'the desk plug'],
+             'en-GB': ['the smart socket', 'the Tuya plug', 'the desk socket'],
+             'fr': ['la prise connectée', 'la prise Tuya', 'la prise du bureau']},
 }
 
 # family -> (skill_id, ref or None for the fabric, refs for {d}, dialect -> templates)
@@ -152,6 +158,30 @@ FAMILIES = {
                'Génère un tableau de bord avec mes appareils', 'Fabrique-moi un panneau de contrôle',
                'Crée une télécommande pour la télé', 'Fais un écran avec mes boutons']}),
     # Read-only probe ("teste ce que la TV sait faire"): distinct from device_facts, which reads what is stored.
+    'v5.motion_schedule': ('motion_schedule', None, [], {
+        'en-US': ['Show the motion sensor schedule', 'Disable the motion sensor from 22:00 to 07:00',
+                  'Pause the motion detector at night', 'Clear the motion sensor schedule',
+                  'Turn off the motion light after 15 seconds', 'Enable the motion sensor schedule'],
+        'en-GB': ['Show the motion sensor schedule', 'Disable the motion detector overnight',
+                  'Quiet hours for the motion sensor', 'Clear the motion detector schedule',
+                  'Motion sensor off delay 10 seconds'],
+        'fr': ['Montre le planning du détecteur de mouvement', 'Désactive le détecteur de 22h à 7h',
+               'Le détecteur ne doit pas fonctionner la nuit', 'Efface le planning du détecteur',
+               'Règle le délai du détecteur à 15 secondes', 'Active le planning du détecteur']}),
+    'v5.tuya_turn_on': ('tuya.turn_on', 'light', ['light', 'plug'], {
+        'en-US': ['Turn on {d} via Tuya', 'Switch on {d} locally', 'Power on {d}',
+                  'Enable {d} using Tuya', 'Switch {d} on with Tuya'],
+        'en-GB': ['Switch on {d} via Tuya', 'Turn {d} on locally', 'Pop on {d}',
+                  'Power up {d} using Tuya'],
+        'fr': ['Allume {d} via Tuya', 'Allume {d} en Tuya local', 'Active {d} sur Tuya',
+               'Mets {d} en marche via Tuya', 'Allume {d}']}),
+    'v5.tuya_turn_off': ('tuya.turn_off', 'light', ['light', 'plug'], {
+        'en-US': ['Turn off {d} via Tuya', 'Switch off {d} locally', 'Power off {d}',
+                  'Cut power to {d} via Tuya', 'Switch {d} off with Tuya'],
+        'en-GB': ['Switch off {d} via Tuya', 'Turn {d} off locally', 'Power down {d}',
+                  'Cut {d} using Tuya'],
+        'fr': ['Éteins {d} via Tuya', 'Éteins {d} en Tuya local', 'Coupe {d} sur Tuya',
+               'Arrête {d} via Tuya', 'Éteins {d}']}),
     'v5.probe': ('capability_probe', None, ['tv', 'phone', 'watch'], {
         'en-US': ['Test what {d} can do', 'What can {d} do?', 'Measure what {d} can do',
                   'Probe the capabilities of {d}', 'Check the capabilities of {d}', 'List what {d} supports'],
@@ -290,6 +320,13 @@ NOVEL_V5 = [
     ('en-US', 'could you make me a remote for the living room', ('fabric', 'ui.generate', {})),
     ('en-GB', 'knock me up a screen for the telly', ('fabric', 'ui.generate', {})),
     ('fr', 'prépare-moi un écran avec mes boutons', ('fabric', 'ui.generate', {})),
+    # --- motion schedule & local tuya sockets
+    ('en-US', 'dont trigger the hallway motion sensor overnight', ('fabric', 'motion_schedule', {})),
+    ('fr', 'ne déclenche pas le détecteur la nuit', ('fabric', 'motion_schedule', {})),
+    ('en-US', 'switch the tuya hall light on', ('device', 'tuya.turn_on', {}, 'light')),
+    ('fr', 'allume la douille du couloir tuya', ('device', 'tuya.turn_on', {}, 'light')),
+    ('en-US', 'switch the tuya hall light off', ('device', 'tuya.turn_off', {}, 'light')),
+    ('fr', 'éteins la douille du couloir tuya', ('device', 'tuya.turn_off', {}, 'light')),
     # --- capability probe (read-only measurement, not the stored facts)
     ('en-US', 'so what is the tv actually capable of', ('device', 'capability_probe', {}, 'tv')),
     ('en-GB', 'run a capability check on the telly', ('device', 'capability_probe', {}, 'tv')),

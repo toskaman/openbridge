@@ -41,7 +41,7 @@ dependencies = []  # standard library only
 
 [project.optional-dependencies]
 ble = ["bleak>=3.0.2,<4"]
-tuya = ["tinytuya==1.21.2", "tuya-device-sharing-sdk==0.2.15"]
+tuya = ["tinytuya>=1.21.2,<2", "tuya-device-sharing-sdk>=0.2.15,<1"]
 hud = ["pillow>=11,<14"]
 voice = ["piper-tts>=1.4,<2"]
 fast = ["cryptography>=42"]
