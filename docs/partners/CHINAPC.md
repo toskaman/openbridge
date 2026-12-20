@@ -40,17 +40,19 @@ every step: [W6 reproducibility guide](chinapc/W6_REPRODUCIBILITY.md). The runne
 | Step | Status |
 |---|---|
 | Partnership confirmed by ChinaPC | Done, evaluation plan opened 30 Nov 2026 ([#243](https://github.com/toskaman/openbridge/issues/243)) |
-| W6, ZBDongle-E, door sensor and smart plug received | Done, kit on hand; W6 PC being finished, physical runs pending |
-| Phase 1: Home Assistant OS + ZHA | Planned / pending hardware delivery |
-| Phase 2: Zigbee2MQTT + Mosquitto, compared with ZHA | Planned / pending hardware delivery |
-| Phase 3: power loss and auto-boot | Planned / pending hardware delivery |
-| Phase 4: OpenBridge end to end | Planned / pending hardware delivery |
-| Day 14 report | Planned (template ready) |
+| W6, ZBDongle-E, door sensor and smart plug received | Done, kit on hand; W6 (`DESKTOP-MO9NGSS`) currently on Windows 10 (ports `8123` and `1883` closed — Home Assistant OS not yet installed) |
+| Bench prerequisites (2026-12-20) | In progress: BIOS `American Megatrends Inc. HL0201` (`2026-09-14`) verified (*Restore on AC Power Loss → Power On* and screen photo still pending); static DHCP reservation active (Freebox OS, `ChinaPC-W6` / `DESKTOP-MO9NGSS`, stable LAN IP reserved); ZBDongle-E detected on Windows (`COM3`, `VID_10C4&PID_EA60`, `Status: OK`, plugged directly — documented deviation vs. USB 2.0 extension cable); OpenBridge bench host hardened (auto-start/recovery without 72h limit, auto fabric discovery -> `graph_ready: true`, 24 LAN devices) |
+| Phase 1: Home Assistant OS + ZHA | Planned / pending Home Assistant OS install |
+| Phase 2: Zigbee2MQTT + Mosquitto, compared with ZHA | Planned / pending Home Assistant OS install |
+| Phase 3: power loss and auto-boot | Planned / pending Home Assistant OS install |
+| Phase 4: OpenBridge end to end | Planned / pending Home Assistant OS install |
+| Day 14 report | Planned (bench setup partially logged; Phases 1–4 not run) |
 | Day 30 report | Planned (template ready) |
 | Entry in the [hardware compatibility report](../HARDWARE_TEST_MATRIX.md) | Listed as a partner; test rows are added only once a run on the real W6 passes |
 
 As for every device, nothing is claimed before it is verified on the real hardware. The runner's automated tests use a
 simulated Home Assistant and a simulated broker; they test the runner, not the W6, and are never counted as results.
+Latest emulated check (`SIMULATED`, 2026-12-20): `pytest tests/unit/test_w6_eval_emulated.py tests/unit/test_partner_commitments.py -q` (`61 passed, 95 subtests passed`).
 
 ## What OpenBridge committed to
 

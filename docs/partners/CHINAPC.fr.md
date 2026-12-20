@@ -31,16 +31,17 @@ Puis deux rapports : **[Jour 14](chinapc/DAY_14_REPORT.md)** et **[Jour 30](chin
 | Étape | État |
 |---|---|
 | Partenariat confirmé par ChinaPC | Fait, plan d’évaluation ouvert le 30 novembre 2026 ([#243](https://github.com/toskaman/openbridge/issues/243)) |
-| W6, ZBDongle-E, capteur d’ouverture et prise connectée reçus | Fait, kit en main ; PC W6 en finition, exécutions physiques en attente |
-| Phase 1 : Home Assistant OS + ZHA | Prévu / en attente de livraison du matériel |
-| Phase 2 : Zigbee2MQTT + Mosquitto, comparé à ZHA | Prévu / en attente de livraison du matériel |
-| Phase 3 : coupure de courant et redémarrage automatique | Prévu / en attente de livraison du matériel |
-| Phase 4 : OpenBridge de bout en bout | Prévu / en attente de livraison du matériel |
-| Rapport Jour 14 | Prévu (modèle prêt) |
+| W6, ZBDongle-E, capteur d’ouverture et prise connectée reçus | Fait, kit en main ; W6 (`DESKTOP-MO9NGSS`) actuellement sous Windows 10 (ports `8123` et `1883` fermés — Home Assistant OS pas encore installé) |
+| Pré-requis banc (2026-12-20) | En cours : BIOS `American Megatrends Inc. HL0201` (`2026-09-14`) relevé (*Restore on AC Power Loss → Power On* et photo écran encore à faire) ; réservation DHCP statique active (Freebox OS, `ChinaPC-W6` / `DESKTOP-MO9NGSS`, IP LAN stable réservée) ; ZBDongle-E détectée sous Windows (`COM3`, `VID_10C4&PID_EA60`, `Status: OK`, branchée en direct — écart documenté vs rallonge USB 2.0) ; hôte OpenBridge durci (auto-démarrage/reprise sans limite 72 h, découverte fabric automatique -> `graph_ready: true`, 24 appareils LAN) |
+| Phase 1 : Home Assistant OS + ZHA | Prévu / en attente d’installation de Home Assistant OS |
+| Phase 2 : Zigbee2MQTT + Mosquitto, comparé à ZHA | Prévu / en attente d’installation de Home Assistant OS |
+| Phase 3 : coupure de courant et redémarrage automatique | Prévu / en attente d’installation de Home Assistant OS |
+| Phase 4 : OpenBridge de bout en bout | Prévu / en attente d’installation de Home Assistant OS |
+| Rapport Jour 14 | Prévu (pré-requis banc partiellement consignés ; phases 1–4 non exécutées) |
 | Rapport Jour 30 | Prévu (modèle prêt) |
 | Entrée dans le [rapport de compatibilité matérielle](../HARDWARE_TEST_MATRIX.md) | Inscrit comme partenaire ; les lignes de test ne sont ajoutées qu’une fois une exécution sur le vrai W6 réussie |
 
-Comme pour chaque appareil, rien n’est revendiqué avant d’être vérifié sur le matériel réel. Les tests automatisés du runner utilisent un Home Assistant simulé et un broker simulé ; ils testent le runner, pas le W6, et ne sont jamais comptés comme résultats.
+Comme pour chaque appareil, rien n’est revendiqué avant d’être vérifié sur le matériel réel. Les tests automatisés du runner utilisent un Home Assistant simulé et un broker simulé ; ils testent le runner, pas le W6, et ne sont jamais comptés comme résultats. Dernière exécution émulée (`SIMULATED`, 2026-12-20) : `pytest tests/unit/test_w6_eval_emulated.py tests/unit/test_partner_commitments.py -q` (`61 passed, 95 subtests passed`).
 
 ## Ce à quoi OpenBridge s’est engagé
 

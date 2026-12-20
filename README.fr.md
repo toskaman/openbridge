@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-20 12:36` **Pré-requis réels du banc ChinaPC W6 documentés :** état constaté sur `DESKTOP-MO9NGSS` (BIOS `HL0201` du `2026-09-14`, réservation DHCP statique active, Sonoff ZBDongle-E détecté en direct sur `COM3` `VID_10C4&PID_EA60` avec écart rallonge USB 2.0 noté, hôte OpenBridge durci) et suite `SIMULATED` (61 tests passés) ; phases 1–4 toujours en attente de HAOS.
 - `2026-12-18 16:51` **Plan de monétisation mis à jour après le merge de la PR #377 :** état post-merge, preuves matérielles restantes et décisions owner ouvertes documentés dans `docs/MONETISATION.md`.
 - `2026-12-18 16:35` **Suppression CodeQL placée au-dessus de la ligne d’alerte avec l’identifiant exact :** le marqueur sur la même ligne avec l’identifiant corrigé n’était toujours pas reconnu ; `codeql[py/insecure-protocol]` est maintenant sur la ligne précédant `wrap_socket` (la forme documentée par le scanner), justification inchangée au-dessus.
-- `2026-12-18 16:31` **Identifiant de règle CodeQL corrigé :** la règle du scanner est `py/insecure-protocol` (et non l’ancien nom `py/insecure-protocol-version` utilisé dans les premiers essais de suppression) ; le marqueur utilise maintenant l’identifiant exact retourné par l’API de scan de code, justification inchangée.
 
 <!-- whatsnew:end -->
 

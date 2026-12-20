@@ -6,8 +6,8 @@ Everything for the ChinaPC W6 evaluation ([partner page](../CHINAPC.md), [issue 
 |---|---|---|
 | [W6_REPRODUCIBILITY.md](W6_REPRODUCIBILITY.md) | How to set up the W6 and run each phase, so anyone can repeat it | Ready |
 | [DAY14_DAY30_PROTOCOL.md](DAY14_DAY30_PROTOCOL.md) | Exact data to capture on Day 14 and Day 30: fields, sources, units and where each value lands in the reports | Ready, no measurement yet |
-| [DAY_14_REPORT.md](DAY_14_REPORT.md) | Phases 1 to 4, first results | Template, planned / pending hardware delivery |
-| [DAY_30_REPORT.md](DAY_30_REPORT.md) | Thirty days on the bench: stability, power cuts, OpenBridge on top | Template, planned / pending hardware delivery |
+| [DAY_14_REPORT.md](DAY_14_REPORT.md) | Phases 1 to 4, first results | Template, bench setup in progress (2026-12-20); Phases 1–4 pending Home Assistant OS install |
+| [DAY_30_REPORT.md](DAY_30_REPORT.md) | Thirty days on the bench: stability, power cuts, OpenBridge on top | Template, planned / pending Home Assistant OS install |
 
 ## The runner
 
@@ -39,4 +39,4 @@ drift, NTP clock skew, a battery door sensor in `unknown`, an uncertain plug cha
 loss and recovery, five emulated power cycles with exact Undo, firmware floor and join checks, computed
 Wi-Fi/Zigbee channel overlap in MHz, device `last_seen` and availability reads, low-battery warnings from the
 Home Assistant door attribute and the device payload, and the soak recorder. `tests/unit/test_ha_soak.py` covers the OpenBridge CLI `ha soak` on the same simulated Home Assistant.
-They say nothing about the W6.
+They say nothing about the W6. Latest emulated check (`SIMULATED`, 2026-12-20): `pytest tests/unit/test_w6_eval_emulated.py tests/unit/test_partner_commitments.py -q` (`61 passed, 95 subtests passed`).

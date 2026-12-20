@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-20 12:36` **ChinaPC W6 bench prerequisites documented:** real host facts recorded for `DESKTOP-MO9NGSS` (BIOS `HL0201` `2026-09-14`, active static DHCP reservation, Sonoff ZBDongle-E detected live on `COM3` `VID_10C4&PID_EA60` with USB 2.0 extension gap noted, hardened OpenBridge host) and `SIMULATED` suite (61 tests passed); phases 1–4 remain pending HAOS.
 - `2026-12-18 16:51` **Monetization plan updated after the PR #377 merge:** post-merge status, remaining hardware proofs and open owner decisions documented in `docs/MONETISATION.md`.
 - `2026-12-18 16:35` **CodeQL suppression placed above the alert line with the exact rule id:** the same-line marker with the corrected id was still not honored; `codeql[py/insecure-protocol]` now sits on the line preceding `wrap_socket` (the form the scanner documents), justification unchanged above it.
-- `2026-12-18 16:31` **CodeQL suppression rule id corrected:** the scanner's rule is `py/insecure-protocol` (not the older `py/insecure-protocol-version` name used in the first suppression attempts); the marker now uses the exact id from the code-scanning API, justification unchanged.
 
 <!-- whatsnew:end -->
 
