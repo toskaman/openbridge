@@ -141,20 +141,21 @@ PRIMITIVES = {p.primitive_id: p for p in (
                      ('none: read-only; frame kept as a hash only',),
                      'CONFIRMED only when structured read and screenshot agree; disagreement is INCONCLUSIVE', '', R.NONE.value,
                      ('DEVICE_UNAVAILABLE', 'IDENTITY_CHANGED'), 330, 'single-per-device', True),
-    ActionDescriptor('tuya_setting', 'Change one allowlisted Tuya vacuum setting (suction or volume) with read-back',
-                     {'type': 'object', 'properties': {'setting': _s('string', enum=['suction', 'volume']), 'value': _s('string', maxLength=16)},
+    ActionDescriptor('tuya_setting', 'Change one allowlisted Tuya setting (vacuum: suction, volume; switch/socket: switch_1, countdown_s) with read-back',
+                     {'type': 'object', 'properties': {'setting': _s('string', enum=['suction', 'volume', 'switch_1', 'countdown_s']), 'value': _s(['string', 'boolean', 'integer'])},
                       'required': ['setting', 'value'], 'additionalProperties': False},
-                     ('owner consent', 'owner-linked Tuya key'), ('robot idle or docked', 'value in the setting allowlist'),
+                     ('owner consent', 'owner-linked Tuya key'), ('device ready (robot idle or docked)', 'value in the setting allowlist'),
                      ('setting equals the requested value',), 'independent status read equals target', 'tuya_undo', R.EXACT.value,
                      ('NOT_LINKED', 'BLOCKED', 'READBACK_MISMATCH'), 30, 'single-per-device', True),
     ActionDescriptor('tuya_undo', 'Restore the Tuya setting value recorded before the change',
-                     {'type': 'object', 'properties': {'setting': _s('string', enum=['suction', 'volume'])}, 'required': ['setting'], 'additionalProperties': False},
+                     {'type': 'object', 'properties': {'setting': _s('string', enum=['suction', 'volume', 'switch_1', 'countdown_s'])}, 'required': ['setting'], 'additionalProperties': False},
                      ('owner consent',), ('a change was recorded',), ('setting equals the recorded before value',),
                      'independent status read equals before value', '', R.EXACT.value, ('NOTHING_TO_UNDO', 'RESTORE_NOT_EXACT'), 30, 'single-per-device', True),
-    ActionDescriptor('tuya_command', 'Send one typed command to the Tuya robot (start, pause, dock, mode, move, seek, empty dust, resets, water, work mode)',
+    ActionDescriptor('tuya_command', 'Send one typed command to a Tuya device (vacuum: start, pause, dock, mode, move, seek, empty dust, resets, water, work mode; switch/socket: turn_on, turn_off)',
                      {'type': 'object', 'properties': {'command': _s('string', enum=['start', 'pause', 'mode', 'dock', 'move', 'seek', 'empty_dust',
-                                                                                        'reset_side_brush', 'reset_main_brush', 'reset_filter', 'water_level', 'work_mode']),
-                                                       'value': _s('string', maxLength=16), 'move_s': _s('number')},
+                                                                                        'reset_side_brush', 'reset_main_brush', 'reset_filter', 'water_level', 'work_mode',
+                                                                                        'turn_on', 'turn_off']),
+                                                       'value': _s(['string', 'boolean']), 'move_s': _s('number')},
                       'required': ['command'], 'additionalProperties': False},
                      ('owner consent for this command',), ('owner-linked Tuya key', 'value in the command allowlist', 'manual moves end with stop after <= 3 s'),
                      ('device acted on the command',), 'status read after the command; momentary commands report verified=null', '',
@@ -414,10 +415,17 @@ def _now():
 def validate(schema, value, path='params'):
     """Small strict JSON-schema subset: object/array/string/integer/boolean, enum, bounds, required, no extras."""
     t = schema.get('type')
-    ok = {'object': lambda v: isinstance(v, dict), 'array': lambda v: isinstance(v, list),
-          'number': lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and abs(v) < 1e12,
-          'string': lambda v: isinstance(v, str), 'boolean': lambda v: isinstance(v, bool),
-          'integer': lambda v: isinstance(v, int) and not isinstance(v, bool)}[t](value)
+    checks = {'object': lambda v: isinstance(v, dict), 'array': lambda v: isinstance(v, list),
+              'number': lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and abs(v) < 1e12,
+              'string': lambda v: isinstance(v, str), 'boolean': lambda v: isinstance(v, bool),
+              'integer': lambda v: isinstance(v, int) and not isinstance(v, bool)}
+    if isinstance(t, (list, tuple)):
+        matched = next((ty for ty in t if checks[ty](value)), None)
+        ok = matched is not None
+        if matched is not None:
+            t = matched
+    else:
+        ok = checks[t](value)
     if not ok:
         raise PrimitiveError('INVALID_PARAMS', f'{path} must be {t}')
     if 'enum' in schema and value not in schema['enum']:
@@ -591,8 +599,14 @@ class Executor:
               and (((self.ctx.fabric_adapters(('shelly_ht_g3',)) or {}).get('shelly_ht_g3') is not None)
                    or bool((dev.get('endpoints') or {}).get('_shelly._tcp')))):
             return self._shelly_ht_g3_read(key, params)
-        elif dev['category'] == 'vacuum':
-            facts = [diagnostics.finding(f['name'], f['value'], f['unit'], 'Tuya local protocol') for f in self._tuya().facts()]
+        elif dev['category'] == 'vacuum' or (
+            dev['category'] == 'switch'
+            and not dev.get('mqtt')
+            and ('TUYA_LOCAL' in (dev.get('handles') or {})
+                 or any((c[0] if isinstance(c, (tuple, list)) else str(c)) == 'tuya_switch_control'
+                        for c in (dev.get('capabilities') or ())))
+        ):
+            facts = [diagnostics.finding(f['name'], f['value'], f['unit'], 'Tuya local protocol') for f in self._tuya(key).facts()]
         elif dev.get('mqtt'):
             # A live broker read: a cached registry observation must not become a
             # VERIFIED receipt while the transport is offline.
@@ -1449,26 +1463,56 @@ class Executor:
         sent = wake_on_lan(mac)
         return 'EXECUTED_UNVERIFIED', None, None, False, {'sent_to': sent, 'note': 'the computer answering on the network later is the read-back'}
 
-    def _tuya(self):
-        v = (self.ctx.fabric_adapters(('tuya',)) or {}).get('tuya')
-        if v is None:
-            raise PrimitiveError('NOT_LINKED', 'Tuya vacuum not linked (python -m dev.tuya_link --config <config>.json)')
-        return v
+    def _tuya(self, key=None):
+        raw = (self.ctx.fabric_adapters(('tuya',)) or {}).get('tuya')
+        if raw is None:
+            raise PrimitiveError('NOT_LINKED', 'Tuya device not linked (python -m dev.tuya_link --config <config>.json)')
+        if isinstance(raw, dict):
+            devs = [d for d in raw.values() if d is not None]
+        elif isinstance(raw, (list, tuple)):
+            devs = [d for d in raw if d is not None]
+        else:
+            devs = [raw]
+        if not devs:
+            raise PrimitiveError('NOT_LINKED', 'Tuya device not linked (python -m dev.tuya_link --config <config>.json)')
+        if key is not None:
+            dev = self._device(key)
+            handle = (dev.get('handles') or {}).get('TUYA_LOCAL')
+            if isinstance(raw, dict) and handle in raw and raw[handle] is not None:
+                return raw[handle]
+            if handle and handle != 'tuya-local':
+                for d in devs:
+                    if getattr(d, 'device_id', None) == handle:
+                        return d
+                if len(devs) == 1 and getattr(devs[0], 'device_id', None) is None:
+                    return devs[0]
+                raise PrimitiveError('NOT_LINKED', 'Tuya device %r not linked (python -m dev.tuya_link --add)' % (handle,))
+            if len(devs) == 1:
+                return devs[0]
+            by_cat = [d for d in devs if getattr(d, 'category', None) == dev.get('category')]
+            if len(by_cat) == 1:
+                return by_cat[0]
+            raise PrimitiveError('NOT_LINKED', 'Multiple Tuya devices linked; re-run discovery to bind handles')
+        if len(devs) == 1:
+            return devs[0]
+        raise PrimitiveError('NOT_LINKED', 'Multiple Tuya devices linked; specify a device key')
 
     def _tuya_setting(self, key, params):
         from ..adapters.tuya_local import TuyaBlocked
-        if self._device(key)['category'] != 'vacuum':
-            raise PrimitiveError('BLOCKED', 'not a Tuya vacuum')
+        if self._device(key)['category'] not in ('vacuum', 'switch'):
+            raise PrimitiveError('BLOCKED', 'not a Tuya device')
         try:
-            r = self._tuya().set_reversible(params['setting'], params['value'])
+            r = self._tuya(key).set_reversible(params['setting'], params['value'])
         except TuyaBlocked as e:
             raise PrimitiveError('BLOCKED', str(e)) from None
         return ('VERIFIED' if r['verified'] else 'FAILED'), r['before'], r['after'], r['verified'], r
 
     def _tuya_undo(self, key, params):
         from ..adapters.tuya_local import TuyaBlocked
+        if self._device(key)['category'] not in ('vacuum', 'switch'):
+            raise PrimitiveError('BLOCKED', 'not a Tuya device')
         try:
-            r = self._tuya().undo(params['setting'])
+            r = self._tuya(key).undo(params['setting'])
         except TuyaBlocked as e:
             raise PrimitiveError('NOTHING_TO_UNDO', str(e)) from None
         if not r['exact']:
@@ -1639,10 +1683,10 @@ class Executor:
 
     def _tuya_command(self, key, params):
         from ..adapters.tuya_local import TuyaBlocked, command
-        if self._device(key)['category'] != 'vacuum':
-            raise PrimitiveError('BLOCKED', 'not a Tuya vacuum')
+        if self._device(key)['category'] not in ('vacuum', 'switch'):
+            raise PrimitiveError('BLOCKED', 'not a Tuya device')
         try:
-            r = command(self._tuya(), params['command'], params.get('value'), params.get('move_s', 1.0))
+            r = command(self._tuya(key), params['command'], params.get('value'), params.get('move_s', 1.0))
         except TuyaBlocked as e:
             raise PrimitiveError('BLOCKED', str(e)) from None
         state = 'FAILED' if r['verified'] is False else 'VERIFIED' if r['verified'] else 'EXECUTED_UNVERIFIED'

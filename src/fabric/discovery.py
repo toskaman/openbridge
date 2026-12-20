@@ -481,24 +481,58 @@ def ingest_ssdp(registry, result, salt):
     return out
 
 
-def ingest_tuya(registry, vacuum, salt):
-    """Owner-linked Tuya vacuum (official IoT project key). Strong identity = Tuya device id (hashed)."""
+def ingest_tuya(registry, tuya_devices, salt):
+    """Owner-linked Tuya device(s) (official IoT project key). Strong identity = Tuya device id (hashed)."""
+    from src.adapters.tuya_local import LEGACY_PROFILE, SWITCH_PROFILE, TuyaInvalidKey
+
+    is_multi = isinstance(tuya_devices, (list, tuple))
+    devices = list(tuya_devices) if is_multi else ([tuya_devices] if tuya_devices is not None else [])
+    if not devices:
+        return {'status': 'UNAVAILABLE', 'devices': 0, 'detail': 'no Tuya devices configured'}
+
     t = now()
-    try:
-        facts = vacuum.facts()
-    except Exception as e:
-        from ..adapters.tuya_local import TuyaInvalidKey
-        detail = str(e)[:160] if isinstance(e, TuyaInvalidKey) else type(e).__name__
-        return {'status': 'UNAVAILABLE', 'detail': detail}
-    ids = [Identifier('tuya_device_id', opaque('tuya_device_id', vacuum.device_id, salt), True)]
-    obs = [DeviceObservation(f['name'], f['value'], 'TUYA_LOCAL', 'LAN', t, True) for f in facts]
-    key = registry.upsert(ids, category='vacuum', label='Robot vacuum (Tuya)', observations=obs, weak=[('ip', vacuum.ip)])
-    registry.link(Link('pc', key, 'LAN', ('observe', 'read', 'control'), 'TUYA_LOCAL'))
-    registry.devices[key].setdefault('handles', {})['TUYA_LOCAL'] = 'tuya-local'
-    registry.capability(key, Capability('tuya_status', 'read', 'IMPLEMENTED_UNVERIFIED', 'TUYA_LOCAL', 'local protocol 3.4, owner-linked key'))
-    registry.capability(key, Capability('tuya_setting', 'write', 'IMPLEMENTED_UNVERIFIED', 'TUYA_LOCAL', 'suction / volume, exact Undo'))
-    registry.capability(key, Capability('robot_control', 'write', 'IMPLEMENTED_UNVERIFIED', 'TUYA_LOCAL', 'start, pause, dock, moves (auto-stop), seek, dust, resets: irreversible, consent per command'))
-    return {'status': 'OK', 'devices': 1}
+    ingested = 0
+    errors = []
+    for dev in devices:
+        try:
+            facts = dev.facts()
+        except Exception as e:
+            detail = str(e)[:160] if isinstance(e, TuyaInvalidKey) else type(e).__name__
+            errors.append({'device_id': opaque('tuya_device_id', str(getattr(dev, 'device_id', '')), salt)[:12], 'detail': detail})
+            continue
+
+        profile_id = getattr(dev, 'profile_id', LEGACY_PROFILE)
+        category = getattr(dev, 'category', 'vacuum')
+        label = getattr(dev, 'label', 'Robot vacuum (Tuya)')
+        ids = [Identifier('tuya_device_id', opaque('tuya_device_id', dev.device_id, salt), True)]
+        obs = [DeviceObservation(f['name'], f['value'], 'TUYA_LOCAL', 'LAN', t, True) for f in facts]
+        obs.append(DeviceObservation('tuya_profile', profile_id, 'TUYA_LOCAL', 'LAN', t, True))
+        key = registry.upsert(ids, category=category, label=label, observations=obs, weak=[('ip', dev.ip)])
+        registry.link(Link('pc', key, 'LAN', ('observe', 'read', 'control'), 'TUYA_LOCAL'))
+        handle = getattr(dev, 'device_id', 'tuya-local') if (is_multi or profile_id != LEGACY_PROFILE) else 'tuya-local'
+        registry.devices[key].setdefault('handles', {})['TUYA_LOCAL'] = handle
+        registry.capability(key, Capability('tuya_status', 'read', 'IMPLEMENTED_UNVERIFIED', 'TUYA_LOCAL', 'local protocol 3.4, owner-linked key'))
+        if profile_id == SWITCH_PROFILE:
+            registry.capability(key, Capability('tuya_setting', 'write', 'IMPLEMENTED_UNVERIFIED', 'TUYA_LOCAL', 'switch_1 / countdown_s, exact Undo'))
+            registry.capability(key, Capability('tuya_switch_control', 'write', 'IMPLEMENTED_UNVERIFIED', 'TUYA_LOCAL', 'turn_on, turn_off: consent per command'))
+        elif profile_id == LEGACY_PROFILE:
+            registry.capability(key, Capability('tuya_setting', 'write', 'IMPLEMENTED_UNVERIFIED', 'TUYA_LOCAL', 'suction / volume, exact Undo'))
+            registry.capability(key, Capability('robot_control', 'write', 'IMPLEMENTED_UNVERIFIED', 'TUYA_LOCAL', 'start, pause, dock, moves (auto-stop), seek, dust, resets: irreversible, consent per command'))
+        else:
+            registry.capability(key, Capability('tuya_setting', 'write', 'IMPLEMENTED_UNVERIFIED', 'TUYA_LOCAL', f'{profile_id} writable settings, exact Undo'))
+            registry.capability(key, Capability('tuya_control', 'write', 'IMPLEMENTED_UNVERIFIED', 'TUYA_LOCAL', f'{profile_id} commands: consent per command'))
+        ingested += 1
+
+    if ingested == 0:
+        res = {'status': 'UNAVAILABLE', 'detail': errors[0]['detail']}
+        if is_multi:
+            res['devices'] = 0
+            res['errors'] = errors
+        return res
+    res = {'status': 'OK', 'devices': ingested}
+    if errors:
+        res['errors'] = errors
+    return res
 
 
 def ingest_windows(registry, bridge, salt):
