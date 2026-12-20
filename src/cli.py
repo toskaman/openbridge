@@ -1918,7 +1918,7 @@ def cmd_mqtt_discover(args):
     finally:
         client.close()
     return {'devices': found, 'count': len(found),
-            'next': 'openbridge mqtt read --host HOST --family shelly_gen3_sensor|tasmota|shelly|z2m --id ID '
+            'next': 'openbridge mqtt read --host HOST --family shelly_gen3_sensor|tasmota|shelly|z2m|z2m_sensor --id ID '
                     '(or `openbridge mqtt do --host HOST --family tasmota|shelly|z2m --id ID --action NAME [--value V] --consent ALLOW`)'}
 
 
@@ -1930,13 +1930,13 @@ def cmd_mqtt_read(args):
     elif args.family == 'shelly':
         desc['shelly_id'] = args.id
         desc['index'] = int(getattr(args, 'index', 0) or 0)
-    elif args.family == 'z2m':
+    elif args.family in ('z2m', 'z2m_sensor'):
         desc['name'] = args.id
     elif args.family == 'shelly_gen3_sensor':
         desc['prefix'] = args.id
         desc['shelly_id'] = args.id
     else:
-        raise CliError('args', 'MQTT_UNKNOWN_FAMILY', 'family is tasmota, shelly, z2m or shelly_gen3_sensor')
+        raise CliError('args', 'MQTT_UNKNOWN_FAMILY', 'family is tasmota, shelly, z2m, z2m_sensor or shelly_gen3_sensor')
     client = _mqtt_client(args)
     try:
         try:
@@ -1960,8 +1960,8 @@ def cmd_mqtt_do(args):
     from .adapters import mqtt as M
     if getattr(args, 'consent', None) != 'ALLOW':
         raise CliError('permission', 'CONSENT_REQUIRED', 'Re-run with --consent ALLOW to approve this one action.')
-    if args.family == 'shelly_gen3_sensor':
-        raise CliError('args', 'MQTT_REFUSED', 'Shelly Gen3 sensor is read-only over MQTT; use `openbridge mqtt read`')
+    if args.family in ('shelly_gen3_sensor', 'z2m_sensor'):
+        raise CliError('args', 'MQTT_REFUSED', 'MQTT sensor (%s) is read-only over MQTT; use `openbridge mqtt read`' % args.family)
     desc = {'family': args.family}
     if args.family == 'tasmota':
         desc['topic'] = args.id
@@ -1971,7 +1971,7 @@ def cmd_mqtt_do(args):
     elif args.family == 'z2m':
         desc['name'] = args.id
     else:
-        raise CliError('args', 'MQTT_UNKNOWN_FAMILY', 'family is tasmota, shelly, z2m or shelly_gen3_sensor')
+        raise CliError('args', 'MQTT_UNKNOWN_FAMILY', 'family is tasmota, shelly, z2m, z2m_sensor or shelly_gen3_sensor')
     client = _mqtt_client(args)
     try:
         try:
@@ -3927,7 +3927,7 @@ def build_parser():
     mq_read.add_argument('--port', type=int, default=1883)
     mq_read.add_argument('--user', default=None)
     mq_read.add_argument('--password-env', default=None)
-    mq_read.add_argument('--family', required=True, choices=['tasmota', 'shelly', 'z2m', 'shelly_gen3_sensor'])
+    mq_read.add_argument('--family', required=True, choices=['tasmota', 'shelly', 'z2m', 'z2m_sensor', 'shelly_gen3_sensor'])
     mq_read.add_argument('--id', required=True, help='topic (tasmota), Shelly id/prefix, or Zigbee2MQTT name')
     mq_read.add_argument('--index', type=int, default=0, help='Shelly Gen1 relay index')
     mq_read.add_argument('--seconds', type=float, default=1.0, help='bounded listen window for retained/live messages')
@@ -3936,7 +3936,7 @@ def build_parser():
     mq_do.add_argument('--port', type=int, default=1883)
     mq_do.add_argument('--user', default=None)
     mq_do.add_argument('--password-env', default=None)
-    mq_do.add_argument('--family', required=True, choices=['tasmota', 'shelly', 'z2m', 'shelly_gen3_sensor'])
+    mq_do.add_argument('--family', required=True, choices=['tasmota', 'shelly', 'z2m', 'z2m_sensor', 'shelly_gen3_sensor'])
     mq_do.add_argument('--id', required=True, help='topic (tasmota), Shelly id/prefix, or Zigbee2MQTT name')
     mq_do.add_argument('--index', type=int, default=0, help='Shelly relay index')
     mq_do.add_argument('--action', required=True, help='power, brightness or toggle')
