@@ -23,8 +23,8 @@
   const SVGNS = 'http://www.w3.org/2000/svg';
   function s(tag, attrs, ...kids) { const n = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v); for (const kid of kids) n.append(kid); return n; }
   function icon(name, cls) { const sv = s('svg', { 'aria-hidden': 'true', class: cls || 'ic' }); sv.append(s('use', { href: '#i-' + name })); return sv; }
-  const ICON = { phone: 'phone', tv: 'tv', watch: 'watch', computer: 'pc', router: 'router', vacuum: 'vacuum', ble: 'ble', media: 'media', apple: 'apple', android: 'phone', tablet: 'phone' };
-  const CAT_LABEL = { phone: 'Android phone', tv: 'TV', watch: 'Wear OS watch', computer: 'Windows PC', router: 'Internet router', vacuum: 'Smart vacuum', ble: 'Bluetooth device', media: 'Media device', apple: 'Apple device', android: 'Android device', iot: 'Smart-home device', nas: 'Storage', printer: 'Printer', hub: 'Hub', network: 'Network device', unknown: 'Unknown device' };
+  const ICON = { phone: 'phone', tv: 'tv', watch: 'watch', computer: 'pc', router: 'router', vacuum: 'vacuum', switch: 'gear', smarthome: 'hub', ble: 'ble', media: 'media', apple: 'apple', android: 'phone', tablet: 'phone' };
+  const CAT_LABEL = { phone: 'Android phone', tv: 'TV', watch: 'Wear OS watch', computer: 'Windows PC', router: 'Internet router', vacuum: 'Smart vacuum', switch: 'Smart plug / bulb socket', smarthome: 'Home Assistant / Zigbee2MQTT', ble: 'Bluetooth device', media: 'Media device', apple: 'Apple device', android: 'Android device', iot: 'Smart-home device', nas: 'Storage', printer: 'Printer', hub: 'Hub', network: 'Network device', unknown: 'Unknown device' };
   const catLabel = c => CAT_LABEL[c] || c;
   const api = (p, o) => request(p, o);
   const post = (p, b) => postJson(p, b);
@@ -385,7 +385,7 @@
     if (st.selected && !sn.devices.some(d => d.key === st.selected)) st.selected = null;
     if (st.selected) renderInspectorHead(sn.devices.find(d => d.key === st.selected));
   }
-  function groupOf(d) { return d.category === 'ble' ? 'bluetooth' : ['phone', 'watch', 'android', 'apple'].includes(d.category) ? 'phones' : ['tv', 'media'].includes(d.category) ? 'screens' : ['router', 'vacuum', 'iot', 'hub', 'network'].includes(d.category) ? 'home' : 'other'; }
+  function groupOf(d) { return d.category === 'ble' ? 'bluetooth' : ['phone', 'watch', 'android', 'apple'].includes(d.category) ? 'phones' : ['tv', 'media'].includes(d.category) ? 'screens' : ['router', 'vacuum', 'switch', 'smarthome', 'iot', 'hub', 'network'].includes(d.category) ? 'home' : 'other'; }
   function selectDevice(key) {
     if (!st.snap) return;
     const d = st.snap.devices.find(x => x.key === key); if (!d) return;
@@ -783,8 +783,8 @@
     for (const [t, steps, why] of [['Watch button → TV remote', ['Watch button pressed', 'This PC authorizes', 'TV receives the key', 'TV state read back'], 'Available now through Capabilities → Create (owner-granted remote controls on a paired Companion, B3). Volume steps are sent, not read back.'], ['Diagnose the TV', ['Collect TV + router facts', 'Build the timeline', 'Meta ranks explanations (optional, consented)', 'Suggest one read-only check'], 'Available manually today from the TV page (“Why did it disconnect?”).'], ['Low battery → dock the vacuum', ['Watch battery level', 'Threshold crossed', 'Ask before sending “dock”'], 'Watchers exist; chaining a watcher to an action is deliberately not allowed yet.']])
       flows.append(h('div', { class: 'flow' }, h('strong', { text: t }), h('ol', { class: 'flow-steps' }, ...steps.map(x => h('li', { text: x }))), h('small', { text: why })));
     const comp = $('#compute'); comp.replaceChildren();
-    const m = st.model || {};
-    comp.append(h('div', { class: 'node-row' }, icon('pc'), h('div', {}, h('strong', { text: 'This PC' }), h('small', { text: m.inference_available ? `${m.model_id} · ${m.inference_mode}` : 'Meta model not running (start with --local-meta)' })), h('span', { class: 'pill ' + (m.inference_available ? 'available' : 'detected'), text: m.inference_available ? 'Ready' : 'Idle' })));
+    const ai = intentModelView(st.model);
+    comp.append(h('div', { class: 'node-row' }, icon('pc'), h('div', {}, h('strong', { text: 'This PC' }), h('small', { text: ai.computeText })), h('span', { class: 'pill ' + ai.pillCls, text: ai.pillText })));
     for (const d of (st.snap ? st.snap.devices.filter(d => d.category === 'computer') : [])) comp.append(h('div', { class: 'node-row' }, icon('pc'), h('div', {}, h('strong', { text: label(d) }), h('small', { text: capOf(d, 'windows_diagnostics') ? 'Agent connected · runs owner commands; not a model worker unless it serves Ollama' : 'Detected only' })), h('span', { class: 'pill ' + (capOf(d, 'windows_diagnostics') ? 'available' : 'detected'), text: capOf(d, 'windows_diagnostics') ? 'Commands' : 'Detected' })));
     comp.append(h('p', { class: 'muted', text: 'Work is assigned per task to one machine. Different CPUs and GPUs are not merged into one faster processor.' }));
   }
@@ -812,7 +812,7 @@
   }
 
   // ---------------- connect wizard ----------------
-  const TYPES = [['phone', 'Phone or tablet', 'phone'], ['watch', 'Smartwatch', 'watch'], ['tv', 'TV', 'tv'], ['pc', 'Windows / Linux PC', 'pc'], ['router', 'Internet box / router', 'router'], ['vacuum', 'Robot vacuum', 'vacuum'], ['iphone', 'iPhone / iPad', 'apple'], ['unknown', 'Something else', 'unknown']];
+  const TYPES = [['phone', 'Phone or tablet', 'phone'], ['watch', 'Smartwatch', 'watch'], ['tv', 'TV', 'tv'], ['pc', 'Windows / Linux PC', 'pc'], ['router', 'Internet box / router', 'router'], ['vacuum', 'Robot vacuum', 'vacuum'], ['switch', 'Smart plug / bulb socket (Tuya)', 'gear'], ['smarthome', 'Home Assistant / Zigbee2MQTT', 'hub'], ['iphone', 'iPhone / iPad', 'apple'], ['unknown', 'Something else', 'unknown']];
   async function openConnect(type) {
     const dlg = $('#connect');
     if (!dlg.open) dlg.showModal();
@@ -824,7 +824,7 @@
   }
   async function renderCandidates(main) {
     main.append(h('h3', { text: 'Devices OpenBridge can see' }), h('p', { class: 'sub', text: 'From your last discovery: phones on Wi-Fi (Android wireless debugging, Apple services), PCs from your router’s device list, Bluetooth seen by relays. Nothing new is probed until you press Scan.' }));
-    const scan = h('button', { class: 'primary small', type: 'button', onclick: async () => { scan.disabled = true; scan.textContent = 'Scanning (read-only)…'; try { await post('/api/fabric-discover', { device_id: 'fabric', providers: ['mdns', 'ssdp', 'android', 'freebox'] }).then(s2 => { renderFabric(s2); }); } catch (e) { toast('Scan blocked: ' + e.message, 'bad'); } openConnect(); } }, 'Scan again');
+    const scan = h('button', { class: 'primary small', type: 'button', onclick: async () => { scan.disabled = true; scan.textContent = 'Scanning (read-only)…'; try { await post('/api/fabric-discover', { device_id: 'fabric', providers: ['mdns', 'ssdp', 'android', 'freebox', 'tuya'] }).then(s2 => { renderFabric(s2); }); } catch (e) { toast('Scan blocked: ' + e.message, 'bad'); } openConnect(); } }, 'Scan again');
     main.append(scan);
     let data;
     try { data = await api('/api/v2/onboarding'); } catch (e) { main.append(h('p', { class: 'bad', text: 'Onboarding view unavailable: ' + e.message })); return; }
@@ -858,6 +858,38 @@
   function installPanel(state, refresh) {
     const box = h('section', { class: 'install-panel', 'aria-live': 'polite' });
     let last = JSON.stringify(((state || {}).visits || []).map(v => [v.ip, v.summary, v.downloads.length]));
+    let lastState = state || { running: false, visits: [] };
+    let bridgeConsent = false, bridgeLast = null, bridgeMsg = '';
+    const bridgeControl = listening => {
+      const on = Boolean(listening);
+      if (bridgeLast !== on) { bridgeLast = on; bridgeConsent = false; }
+      const consent = h('input', { type: 'checkbox' });
+      consent.checked = bridgeConsent;
+      const out = h('p', { class: 'muted small', role: 'status', text: bridgeMsg });
+      const toggle = h('button', { class: on ? 'ghost small' : 'primary small', type: 'button', disabled: !bridgeConsent }, on ? 'Disable Windows Bridge' : 'Enable Windows Bridge');
+      consent.addEventListener('change', () => { bridgeConsent = consent.checked; toggle.disabled = !bridgeConsent; });
+      toggle.addEventListener('click', async () => {
+        if (!consent.checked) return;
+        toggle.disabled = true; consent.disabled = true; bridgeConsent = false; consent.checked = false;
+        out.textContent = on ? 'Stopping Windows Bridge…' : 'Starting Windows Bridge…';
+        try {
+          const r = await post('/api/v2/windows-bridge/toggle', { enabled: !on, consent: true });
+          const nextOn = typeof r.enabled === 'boolean' ? r.enabled : !on;
+          bridgeMsg = nextOn ? 'Windows Bridge is running on this PC.' : 'Windows Bridge is stopped.';
+          toast(bridgeMsg);
+          try { draw(await api('/api/v2/onboarding/install-portal')); } catch { draw(Object.assign({}, lastState, { agent_listening: nextOn })); }
+        } catch (err) {
+          bridgeMsg = 'Windows Bridge blocked: ' + err.message;
+          out.textContent = bridgeMsg;
+          consent.disabled = false;
+        }
+      });
+      return h('div', { class: 'bridge-toggle' },
+        h('p', { class: on ? 'sub' : 'bad', text: on ? 'Windows Bridge is ON — approved computers on your network can connect.' : 'Windows Bridge is OFF — enable it below so computers can connect.' }),
+        h('label', { class: 'transaction-consent' }, consent, on ? ' I consent to stop the Windows Bridge listener on this PC.' : ' I consent to enable the local Windows Bridge listener on my network.'),
+        toggle,
+        out);
+    };
     const poll = async () => {
       if (!box.isConnected) return;
       try {
@@ -869,10 +901,12 @@
       } catch (e) { setTimeout(poll, 8000); }
     };
     const draw = s2 => {
+      lastState = s2;
       box.replaceChildren(h('div', { class: 'ip-head' }, h('strong', { text: 'Install page for a new device' }), h('small', { text: 'Open one address on the new computer, phone or tablet: OpenBridge recognises it from its browser and offers the right agent or Companion. Nothing installs without you: a computer connects only after you approve it here.' })));
       if (!s2.running) {
         const btn = h('button', { class: 'primary small', type: 'button', onclick: async () => { btn.disabled = true; try { const r = await post('/api/v2/onboarding/install-portal', { minutes: 30 }); draw(r); setTimeout(poll, 2000); } catch (err) { toast('Install page blocked: ' + err.message, 'bad'); btn.disabled = false; } } }, 'Open the install page (30 min)');
         box.append(btn);
+        if (typeof s2.agent_listening === 'boolean') box.append(bridgeControl(s2.agent_listening));
         if ((s2.visits || []).length) box.append(visitList(s2.visits));
         return;
       }
@@ -881,12 +915,7 @@
       const close = h('button', { class: 'ghost small', type: 'button', onclick: async () => { close.disabled = true; try { draw(await post('/api/v2/onboarding/install-portal', { stop: true })); } catch (err) { toast(err.message, 'bad'); } } }, 'Close the page');
       box.append(h('div', { class: 'ip-live' }, qrEl, h('div', { class: 'ip-text' },
         h('p', { class: 'sub', text: 'On the new device (same network), open:' }), h('p', { class: 'ip-url' }, h('code', { text: s2.url })),
-        h('p', { class: 'sub', text: `Closes by itself in ${Math.max(1, Math.round(s2.expires_in_s / 60))} min.` }),
-        s2.agent_listening ? null : h('p', { class: 'bad', text: 'Computers cannot link yet: start OpenBridge with --windows-bridge so the agent can connect back.' }),
-        close)));
-      const pend = (s2.enrollments || []).filter(r => r.status === 'pending');
-      for (const r of pend) {
-        const decide = ok => async () => { try { draw(await post('/api/v2/onboarding/install-portal', ok ? { approve: r.id } : { refuse: r.id })); toast(ok ? `${r.summary}: approved — it can now download its connection file` : 'Request refused'); } catch (err) { toast(err.message, 'bad'); } };
+        h('p', { class: 'sub', text: `Closes by itself in ${Math.max(1, Math.round(s2.expires_in_s / 60))} min.` }), bridgeControl(Boolean(s2.agent_listening)), close))); const pend = (s2.enrollments || []).filter(r => r.status === 'pending'); for (const r of pend) { const decide = ok => async () => { try { draw(await post('/api/v2/onboarding/install-portal', ok ? { approve: r.id } : { refuse: r.id })); toast(ok ? `${r.summary}: approved — it can now download its connection file` : 'Request refused'); } catch (err) { toast(err.message, 'bad'); } };
         box.append(h('div', { class: 'ip-ask', role: 'alert' },
           h('div', {}, h('strong', { text: `${r.summary} (${r.ip}) wants to connect` }),
             h('small', { text: 'Approve only if the same code shows on that device. It then downloads its connection file (with the agent key), once.' })),
@@ -897,7 +926,7 @@
       if (!s2.can_enroll) box.append(h('p', { class: 'sub', text: 'Computers will need the agent key typed by hand: no agent key is set on this PC (vault entry windows-bridge-psk or OPENBRIDGE_WINDOWS_PSK).' }));
       box.append((s2.visits || []).length ? visitList(s2.visits) : h('p', { class: 'sub', text: 'Waiting for a device to open the page…' }));
     };
-    draw(state || { running: false, visits: [] });
+    draw(lastState);
     if (state && state.running) setTimeout(poll, 2000);
     return box;
   }
@@ -958,42 +987,125 @@
     const [t, cls] = MSTATE[status] || [status, ''];
     return h('details', { class: 'method ' + cls, open: true }, h('summary', {}, h('strong', { text: title }), h('span', { class: 'pill ' + cls, text: t })), detail ? h('p', { class: 'sub', text: detail }) : null, steps ? h('ol', {}, ...steps.map(x => h('li', { text: x }))) : null, ...(extra || []));
   }
-  function guideFor(type, main) {
-    if (type === 'pc' || type === 'phone' || type === 'tv') { const holder = h('div'); api('/api/v2/onboarding/install-portal').then(s2 => holder.replaceChildren(installPanel(s2, () => openConnect(type)))).catch(() => {}); setTimeout(() => main.prepend(holder), 0); }
-    const G = {
-      phone: ['Android phone or tablet', 'Pick the simplest way. Wi-Fi needs no cable; USB gives the most complete control; the Companion app adds Bluetooth reach.'],
-      watch: ['Wear OS watch (e.g. Galaxy Watch7)', 'Watches connect over Wi-Fi debugging. Control actions stay consent-gated.'],
-      tv: ['Android TV / Google TV', null, ['On the TV: Settings → Device preferences → About → press “Build” 7 times.', 'Developer options → Network debugging (or USB debugging): on.', 'Run discovery, open the TV in My Devices and press “Connect over ADB Wi-Fi”; accept the prompt on the TV.']],
-      pc: ['Windows or Linux PC', 'Pick the build below that matches the other computer. The agent connects back to this PC with your pre-shared key; every command needs your approval.', ['Start OpenBridge with --windows-bridge so the agent can link.', 'Pick the matching build below, open the time-limited link on that computer, and run the agent as administrator.', 'It appears in My Devices as connected.']],
-      router: ['Internet box / router (Freebox OS, UPnP-IGD)', null, ['Run discovery. A Freebox appears automatically; press “Authorize read-only Freebox inventory” and confirm on the box’s screen.', 'Other gateways: UPnP-IGD status is read automatically when the router allows it.', 'OpenBridge never changes router settings.']],
-      vacuum: ['Tuya robot vacuum', null, ['Link it once with your own Tuya IoT project: python -m dev.tuya_link --config <your config.json>.', 'Run discovery: the robot appears with its status and controls.']],
-      iphone: ['iPhone / iPad', 'OpenBridge can see Apple devices on your network and read the model identifier they publish.'],
-      unknown: ['Something else', null, ['Run discovery: OpenBridge shows what it can identify (mDNS, UPnP, router inventory, Bluetooth via relays).', 'Open the device in My Devices: unsupported capabilities are listed honestly.', 'Use “Teach a new skill” to check what is actually possible.']]
-    }[type];
-    main.append(h('h3', { text: G[0] }));
-    if (G[1]) main.append(h('p', { class: 'sub', text: G[1] }));
-    const found = h('div', { class: 'cand-list' });
-    if (KIND_OF[type]) { main.append(found); api('/api/v2/onboarding').then(data => { const m = data.candidates.filter(KIND_OF[type]); if (m.length) found.replaceChildren(h('h4', { text: 'Found on your network' }), ...m.map(c => candidateCard(c, data.apk_portal, data.agent_matrix))); }).catch(() => {}); }
-    const ms = h('div', { class: 'methods' });
-    if (type === 'phone' || type === 'watch') {
-      if (type === 'phone') ms.append(methodCard('USB cable (ADB debugging)', 'NEEDS_STEP', 'Most complete control. Some vendors (e.g. Xiaomi MIUI) also need “USB debugging (Security settings)” for taps and settings.', ['Settings → About phone → tap “Build number” 7 times', 'Settings → Developer options → USB debugging: on', 'Plug the cable into this PC, accept “Allow USB debugging” on the phone, then run discovery'], [h('button', { class: 'ghost small', type: 'button', onclick: () => { $('#connect').close(); discoverAndOpen(); } }, 'Run discovery')]));
-      ms.append(methodCard('Wi-Fi pairing (ADB wireless debugging)', 'NEEDS_STEP', 'No cable (Android 11+ and Wear OS). The device shows a 6-digit code; OpenBridge runs the official adb pairing with it.', ['Developer options → Wireless debugging: on', 'Tap “Pair device with pairing code”', 'Type the IP address:port and the code shown under it'], [pairForm(type === 'watch' ? 'watch' : 'android', '')]));
-      if (type === 'phone') ms.append(methodCard('OpenBridge Companion app (APK)', 'NEEDS_STEP', 'Adds Bluetooth relay for this PC. Android always asks before installing; OpenBridge cannot install silently.', ['Open the time-limited link below on the phone (same Wi-Fi)', 'Allow the install when Android asks, then open the app and pair'], [apkPortal(null)]));
-    } else if (type === 'iphone') {
-      ms.append(methodCard('OpenBridge Companion for iOS', 'UNAVAILABLE', 'No iOS Companion app exists yet, and iOS has no debugging bridge like Android ADB, so OpenBridge cannot control an iPhone today. It stays visible as a detected device.', null));
-    } else if (type === 'pc') {
-      ms.append(h('ol', { class: 'guide-steps' }, ...G[2].map(x => h('li', { text: x }))));
-      api('/api/v2/onboarding').then(data => { ms.append(methodCard('Agent build for that computer', 'NEEDS_STEP', 'One row per hardware. Open the time-limited link on that computer and run the agent as administrator with your pre-shared key.', null, [agentPicker((data.agent_matrix || []).filter(e => e.id !== 'android-apk'))])); }).catch(() => { ms.append(methodCard('Agent build for that computer', 'UNAVAILABLE', 'Onboarding data unavailable.', null)); });
-    } else ms.append(h('ol', { class: 'guide-steps' }, ...G[2].map(x => h('li', { text: x }))));
-    main.append(ms);
-    if (type === 'router' || type === 'tv' || type === 'unknown') main.append(h('button', { class: 'ghost small', type: 'button', onclick: () => { $('#connect').close(); discoverAndOpen(); } }, 'Run discovery'));
+  function renderSafeSvg(host, svgText) {
+    host.replaceChildren();
+    if (typeof svgText !== 'string' || !svgText.trim()) return false;
+    const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+    const root = doc && doc.documentElement;
+    if (!root || root.tagName.toLowerCase() !== 'svg' || doc.querySelector('parsererror')) return false;
+    for (const el of [root, ...root.querySelectorAll('*')]) {
+      const tag = el.tagName.toLowerCase();
+      if (tag === 'script' || tag === 'foreignobject') return false;
+      for (const attr of Array.from(el.attributes || [])) {
+        const name = attr.name.toLowerCase();
+        if (name.startsWith('on') || /javascript:|data:text\/html/i.test(attr.value || '')) return false;
+      }
+    }
+    host.append(document.importNode(root, true));
+    return true;
   }
-
-
-  // ---------------- assistant ----------------
+  function tuyaQrWizard() {
+    const MISSING_DEP_MSG = 'Optional Tuya support is not installed on this PC. Install it with scripts/setup/setup.ps1 -WithTuya (Windows) or pip install "openbridge[tuya]", then restart OpenBridge.';
+    const isMissingDep = x => Boolean(x && (x.status === 409 || x.error === 'MISSING_DEPENDENCY' || x.code === 'MISSING_DEPENDENCY' || /409|MISSING_DEPENDENCY/i.test(String(x.message || x))));
+    const codeInp = h('input', { 'aria-label': 'Smart Life / Tuya Smart User Code', placeholder: 'User Code (Smart Life → Settings → Account & Security)', autocomplete: 'off', spellcheck: 'false' });
+    const qrBox = h('div', { class: 'ip-qr' });
+    const status = h('p', { role: 'status', class: 'sub' });
+    let pollTimer = null, activeSession = null;
+    const stopPoll = () => { if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; } activeSession = null; cancelBtn.hidden = true; };
+    const cancelBtn = h('button', { class: 'ghost small', type: 'button', hidden: true, onclick: () => { stopPoll(); qrBox.replaceChildren(); status.className = 'sub'; status.textContent = 'QR pairing cancelled.'; startBtn.disabled = false; } }, 'Cancel');
+    const startBtn = h('button', { class: 'primary small', type: 'button', onclick: async () => {
+      const userCode = codeInp.value.trim();
+      codeInp.value = '';
+      if (!userCode) { status.className = 'bad'; status.textContent = 'Enter your Smart Life / Tuya Smart User Code first.'; return; }
+      stopPoll();
+      startBtn.disabled = true;
+      qrBox.replaceChildren();
+      status.className = 'sub';
+      status.textContent = 'Requesting QR code…';
+      try {
+        const r = await post('/api/v2/tuya/qr-start', { user_code: userCode });
+        if (isMissingDep(r)) { status.className = 'bad'; status.textContent = MISSING_DEP_MSG; startBtn.disabled = false; return; }
+        if (!r || !r.session_id || !renderSafeSvg(qrBox, r.qr_svg)) {
+          status.className = 'bad';
+          status.textContent = 'Server did not return a valid QR SVG.';
+          startBtn.disabled = false;
+          return;
+        }
+        const sid = String(r.session_id);
+        activeSession = sid;
+        cancelBtn.hidden = false;
+        status.textContent = 'Scan this QR code in the Smart Life or Tuya Smart app to link your device…';
+        const poll = async () => {
+          if (!wrap.isConnected || activeSession !== sid) { stopPoll(); return; }
+          try {
+            const p = await post('/api/v2/tuya/qr-poll', { session_id: sid });
+            if (!wrap.isConnected || activeSession !== sid) return;
+            if (isMissingDep(p)) { stopPoll(); status.className = 'bad'; status.textContent = MISSING_DEP_MSG; startBtn.disabled = false; return; }
+            const state = String((p && (p.status || p.state)) || (p && p.linked ? 'linked' : 'pending')).toLowerCase();
+            if (state === 'linked') {
+              stopPoll();
+              qrBox.replaceChildren();
+              status.className = 'ok';
+              status.textContent = 'Linked! Close the Smart Life / Tuya Smart app completely while OpenBridge refreshes your devices…';
+              startBtn.disabled = false;
+              toast('Tuya account linked — refreshing devices');
+              try {
+                const s2 = await post('/api/fabric-discover', { device_id: 'fabric', providers: ['mdns', 'ssdp', 'android', 'freebox', 'tuya'] });
+                if (typeof renderFabric === 'function') renderFabric(s2);
+              } catch {
+                try { onSnapshot(await api('/api/fabric')); } catch { /* keep current snapshot */ }
+              }
+              return;
+            }
+            if (['expired', 'failed', 'error', 'refused', 'cancelled'].includes(state)) {
+              stopPoll();
+              qrBox.replaceChildren();
+              status.className = 'bad';
+              status.textContent = (p && (p.detail || p.reason)) ? `QR pairing ended: ${p.detail || p.reason}` : 'QR session expired or failed. Generate a new QR code to try again.'; startBtn.disabled = false; return; } status.textContent = state === 'scanned' ? 'QR scanned — confirm in the Smart Life / Tuya Smart app…' : 'Waiting for Smart Life / Tuya Smart scan…'; pollTimer = setTimeout(poll, 2000); } catch (err) { if (!wrap.isConnected || activeSession !== sid) return; stopPoll(); status.className = 'bad'; status.textContent = isMissingDep(err) ? MISSING_DEP_MSG : 'QR polling interrupted: ' + err.message; startBtn.disabled = false; } }; pollTimer = setTimeout(poll, 2000); } catch (err) { status.className = 'bad'; status.textContent = isMissingDep(err) ? MISSING_DEP_MSG : 'QR pairing failed: ' + err.message; startBtn.disabled = false; } } }, 'Generate QR code'); const wrap = h('div', { class: 'pair-form tuya-qr' }, codeInp, h('div', { class: 'row wrap' }, startBtn, cancelBtn), qrBox, status, h('p', { class: 'muted small', text: 'Tip: close the Smart Life / Tuya Smart app completely after pairing. Tuya v3.1 plugs and bulb sockets allow only one local TCP 6668 socket at a time (keeping the phone app open causes errors 901 / 10054).' })); return wrap; } function smarthomeProbeWidget() { const out = h('div', { role: 'status', 'aria-live': 'polite' }); const safeHost = obj => { if (!obj || typeof obj !== 'object') return ''; if (typeof obj.address === 'string' && obj.address) return obj.address; if (typeof obj.host === 'string' && obj.host) return obj.port ? `${obj.host}:${obj.port}` : obj.host; if (typeof obj.url === 'string' && obj.url) { try { const u = new URL(obj.url); return `${u.protocol}//${u.host}`; } catch { return ''; } } return ''; }; const isUp = obj => Boolean(obj && (obj === true || obj.reachable || obj.online || obj.detected || obj.ok || ['reachable', 'ready', 'ok', 'online'].includes(String(obj.status || '').toLowerCase()))); const btn = h('button', { class: 'primary small', type: 'button', onclick: async () => { btn.disabled = true; btn.textContent = 'Detecting (read-only)…'; out.replaceChildren(h('p', { class: 'muted small', text: 'Probing local MQTT broker and Home Assistant…' })); try { const r = await api('/api/v2/smarthome/probe'); const mqtt = r && r.mqtt_broker; const ha = r && r.home_assistant; const mqttUp = isUp(mqtt); const haUp = isUp(ha); const mqttAddr = safeHost(mqtt) || '127.0.0.1:1883'; const haAddr = safeHost(ha); const haAuth = ha && typeof ha === 'object' && (typeof ha.token_configured === 'boolean' || typeof ha.has_token === 'boolean') ? ((ha.token_configured || ha.has_token) ? ' · token configured' : ' · no token configured') : ''; out.replaceChildren( h('div', { class: 'node-row' }, icon('hub'), h('div', {}, h('strong', { text: 'MQTT broker (Zigbee2MQTT)' }), h('small', { text: `${mqttAddr} · ${mqttUp ? 'Reachable on your network' : 'Not detected'}` })), h('span', { class: 'pill ' + (mqttUp ? 'available' : 'detected'), text: mqttUp ? 'Reachable' : 'Not found' })), h('div', { class: 'node-row' }, icon('hub'), h('div', {}, h('strong', { text: 'Home Assistant' }), h('small', { text: `${haUp ? (haAddr ? `Reachable at ${haAddr}` : 'Reachable on your network') : 'Not detected'}${haAuth}` })), h('span', { class: 'pill ' + (haUp ? 'available' : 'detected'), text: haUp ? 'Reachable' : 'Not found' }))); } catch (err) { out.replaceChildren(h('p', { class: 'bad', text: 'Detection failed: ' + err.message })); } finally { btn.disabled = false; btn.textContent = 'Detect on my network'; } } }, 'Detect on my network'); return h('div', { class: 'smarthome-probe' }, btn, out); } function guideFor(type, main) { if (type === 'pc' || type === 'phone' || type === 'tv') { const holder = h('div'); api('/api/v2/onboarding/install-portal').then(s2 => holder.replaceChildren(installPanel(s2, () => openConnect(type)))).catch(() => {}); setTimeout(() => main.prepend(holder), 0); } const G = { phone: ['Android phone or tablet', 'Pick the simplest way. Wi-Fi needs no cable; USB gives the most complete control; the Companion app adds Bluetooth reach.'], watch: ['Wear OS watch (e.g. Galaxy Watch7)', 'Watches connect over Wi-Fi debugging. Control actions stay consent-gated.'], tv: ['Android TV / Google TV', null, ['On the TV: Settings → Device preferences → About → press “Build” 7 times.', 'Developer options → Network debugging (or USB debugging): on.', 'Run discovery, open the TV in My Devices and press “Connect over ADB Wi-Fi”; accept the prompt on the TV.']], pc: ['Windows or Linux PC', 'Pick the build below that matches the other computer. The agent connects back to this PC with your pre-shared key; every command needs your approval.', ['Enable Windows Bridge in the install panel above (with your consent) so the agent can link.', 'Pick the matching build below, open the time-limited link on that computer, and run the agent as administrator.', 'It appears in My Devices as connected.']], router: ['Internet box / router (Freebox OS, UPnP-IGD)', null, ['Run discovery. A Freebox appears automatically; press “Authorize read-only Freebox inventory” and confirm on the box’s screen.', 'Other gateways: UPnP-IGD status is read automatically when the router allows it.', 'OpenBridge never changes router settings.']], vacuum: ['Tuya robot vacuum', 'Link your Tuya / Smart Life account with a QR code below, or use the advanced CLI setup.', ['Link it once with your own Tuya IoT project: python -m dev.tuya_link --config <your config.json>.', 'Run discovery: the robot appears with its status and controls.']], switch: ['Smart plug / bulb socket (Tuya)', 'Link a Tuya / Livoo smart plug or bulb socket with the Smart Life or Tuya Smart app — no CLI or developer account needed.'], smarthome: ['Home Assistant / Zigbee2MQTT', 'Check whether a local MQTT broker (127.0.0.1:1883) or Home Assistant instance is reachable on your network. Read-only; tokens are never displayed.'], iphone: ['iPhone / iPad', 'OpenBridge can see Apple devices on your network and read the model identifier they publish.'], unknown: ['Something else', null, ['Run discovery: OpenBridge shows what it can identify (mDNS, UPnP, router inventory, Bluetooth via relays).', 'Open the device in My Devices: unsupported capabilities are listed honestly.', 'Use “Teach a new skill” to check what is actually possible.']] }[type]; if (!G) return; main.append(h('h3', { text: G[0] })); if (G[1]) main.append(h('p', { class: 'sub', text: G[1] })); const found = h('div', { class: 'cand-list' }); if (KIND_OF[type]) { main.append(found); api('/api/v2/onboarding').then(data => { const m = data.candidates.filter(KIND_OF[type]); if (m.length) found.replaceChildren(h('h4', { text: 'Found on your network' }), ...m.map(c => candidateCard(c, data.apk_portal, data.agent_matrix))); }).catch(() => {}); } const ms = h('div', { class: 'methods' }); if (type === 'phone' || type === 'watch') { if (type === 'phone') ms.append(methodCard('USB cable (ADB debugging)', 'NEEDS_STEP', 'Most complete control. Some vendors (e.g. Xiaomi MIUI) also need “USB debugging (Security settings)” for taps and settings.', ['Settings → About phone → tap “Build number” 7 times', 'Settings → Developer options → USB debugging: on', 'Plug the cable into this PC, accept “Allow USB debugging” on the phone, then run discovery'], [h('button', { class: 'ghost small', type: 'button', onclick: () => { $('#connect').close(); discoverAndOpen(); } }, 'Run discovery')])); ms.append(methodCard('Wi-Fi pairing (ADB wireless debugging)', 'NEEDS_STEP', 'No cable (Android 11+ and Wear OS). The device shows a 6-digit code; OpenBridge runs the official adb pairing with it.', ['Developer options → Wireless debugging: on', 'Tap “Pair device with pairing code”', 'Type the IP address:port and the code shown under it'], [pairForm(type === 'watch' ? 'watch' : 'android', '')])); if (type === 'phone') ms.append(methodCard('OpenBridge Companion app (APK)', 'NEEDS_STEP', 'Adds Bluetooth relay for this PC. Android always asks before installing; OpenBridge cannot install silently.', ['Open the time-limited link below on the phone (same Wi-Fi)', 'Allow the install when Android asks, then open the app and pair'], [apkPortal(null)])); } else if (type === 'switch') { ms.append(methodCard('Link with Smart Life / Tuya Smart QR code', 'NEEDS_STEP', 'Enter your Smart Life / Tuya Smart User Code and scan the generated QR code in the app.', null, [tuyaQrWizard()])); } else if (type === 'vacuum') { ms.append(methodCard('1. Link with Smart Life / Tuya Smart QR code (recommended)', 'NEEDS_STEP', 'Scan the QR code below with the Smart Life or Tuya Smart app — no CLI or developer account needed.', null, [tuyaQrWizard()])); ms.append(methodCard('2. Link with a Tuya IoT project (advanced CLI)', 'NEEDS_STEP', null, G[2])); } else if (type === 'smarthome') { ms.append(methodCard('Detect on my network (read-only)', 'NEEDS_STEP', 'Checks local MQTT broker (127.0.0.1:1883) and Home Assistant reachability without changing settings or displaying tokens.', null, [smarthomeProbeWidget()])); } else if (type === 'iphone') { ms.append(methodCard('OpenBridge Companion for iOS', 'UNAVAILABLE', 'No iOS Companion app exists yet, and iOS has no debugging bridge like Android ADB, so OpenBridge cannot control an iPhone today. It stays visible as a detected device.', null)); } else if (type === 'pc') { ms.append(h('ol', { class: 'guide-steps' }, ...G[2].map(x => h('li', { text: x })))); api('/api/v2/onboarding').then(data => { ms.append(methodCard('Agent build for that computer', 'NEEDS_STEP', 'One row per hardware. Open the time-limited link on that computer and run the agent as administrator with your pre-shared key.', null, [agentPicker((data.agent_matrix || []).filter(e => e.id !== 'android-apk'))])); }).catch(() => { ms.append(methodCard('Agent build for that computer', 'UNAVAILABLE', 'Onboarding data unavailable.', null)); }); } else ms.append(h('ol', { class: 'guide-steps' }, ...G[2].map(x => h('li', { text: x })))); main.append(ms); if (type === 'router' || type === 'tv' || type === 'unknown') main.append(h('button', { class: 'ghost small', type: 'button', onclick: () => { $('#connect').close(); discoverAndOpen(); } }, 'Run discovery')); }   // ---------------- assistant & local AI model status ----------------
+function intentModelView(m) { const im = (m && m.intent_model) || null; const state = im && im.state ? String(im.state).toUpperCase() : null; const mid = (im && im.model_id) || (m && m.model_id) || ''; const warmMs = im && Number.isFinite(Number(im.warmup_ms)) ? Math.round(Number(im.warmup_ms)) : null; if (state === 'READY') { const readyLabel = mid ? `Ready (${mid})` : 'Ready';
+      return { state, dotCls: 'ok', pillCls: 'available', pillText: 'Ready', modeText: readyLabel, computeText: warmMs !== null ? `${readyLabel} ·${warmMs} ms` : readyLabel, assistantText: readyLabel };
+    }
+    if (state === 'WARMING') return { state, dotCls: 'warn', pillCls: 'permission', pillText: 'Warming up', modeText: 'Local model warming up…', computeText: mid ? `Local model warming up… (${mid})` : 'Local model warming up…', assistantText: 'Local model warming up…' };
+    if (state === 'OLLAMA_OFFLINE') return { state, dotCls: '', pillCls: 'detected', pillText: 'Offline', modeText: 'Ollama not running', computeText: 'Ollama not running', assistantText: 'Ollama not running' };
+    if (state === 'MODEL_MISSING') {
+      const miss = mid ? `Local model missing (${mid})` : 'Local model not installed';
+      return { state, dotCls: '', pillCls: 'permission', pillText: 'Missing', modeText: 'Local model missing', computeText: miss, assistantText: miss };
+    }
+    if (state === 'IDLE') {
+      const idleLabel = mid ? `Local model idle (${mid})` : 'Local model idle'; return { state, dotCls: '', pillCls: 'detected', pillText: 'Idle', modeText: m && m.connected_ai ? 'Local + your AI' : 'Local AI idle', computeText: idleLabel, assistantText: idleLabel }; } if (m && m.inference_available) { const readyLabel = mid ? `Ready (${mid})` : 'Local model ready';
+      return { state: 'READY', dotCls: 'ok', pillCls: 'available', pillText: 'Ready', modeText: m.inference_mode === 'local' ? readyLabel : m.connected_ai ? 'Local + your AI' : 'Local', computeText: readyLabel, assistantText: readyLabel };
+    }
+    return { state: 'IDLE', dotCls: '', pillCls: 'detected', pillText: 'Idle', modeText: m && m.connected_ai ? 'Local + your AI' : 'Local', computeText: 'Local AI model idle', assistantText: 'Local AI model idle' };
+  }
+  let modelPollTimer = null;
+  function updateModelStatusUI() {
+    const ai = intentModelView(st.model);
+    const dot = $('#runtime-dot'); if (dot) dot.className = 'dot ' + ai.dotCls;
+    const pill = $('#mode-pill'); if (pill) pill.textContent = ai.modeText;
+    const ams = $('#assistant-model-status');
+    if (ams) ams.replaceChildren(h('span', { class: 'pill ' + ai.pillCls, text: ai.pillText }), ' ', h('small', { class: 'muted', text: ai.assistantText }));
+    if (current === 'automations') renderAutomations();
+    if (current === 'skills') renderSkills();
+  }
+  function refreshModelStatus() {
+    if (modelPollTimer) { clearTimeout(modelPollTimer); modelPollTimer = null; }
+    return api('/api/model-status').then(m => {
+      st.model = m;
+      updateModelStatusUI();
+      if (intentModelView(m).state === 'WARMING' && !document.hidden) modelPollTimer = setTimeout(refreshModelStatus, 3000);
+    }).catch(() => {});
+  }
   function openAssistant() {
     const d = $('#assistant'); d.hidden = false; d.classList.add('open');
     const voice = $('.voice-panel'); if (voice && voice.parentElement !== $('#assistant-voice')) $('#assistant-voice').append(voice);
+    let ams = $('#assistant-model-status');
+    if (!ams) {
+      ams = h('div', { id: 'assistant-model-status', class: 'sub', role: 'status', 'aria-live': 'polite' });
+      const av = $('#assistant-voice');
+      if (av && av.parentElement) av.parentElement.insertBefore(ams, av); else d.prepend(ams);
+    }
+    updateModelStatusUI();
+    refreshModelStatus();
     const chips = $('#assistant-chips');
     if (!chips.childElementCount) for (const q of ['Find my Bluetooth devices through the TV', 'Why does my TV disconnect?', 'Discover my devices', 'Run a diagnostic report']) chips.append(h('button', { class: 'chip link', type: 'button', onclick: () => { const inp = $('.voice-panel input:not([type])') || $('.voice-panel input'); if (inp) { inp.value = q; const b = $$('.voice-panel button').find(x => x.textContent === 'Propose' || (window.OBI18N && x.textContent === OBI18N.t('Propose'))); if (b) b.click(); } } }, q));
     setTimeout(() => (($('.voice-panel input') || d).focus()), 30);
@@ -1105,7 +1217,7 @@
     st.selected = device.key; renderInspectorHead(device); setTab('controls'); $('#device-inspector').classList.add('open');
   };
   // Runtime status pill.
-  api('/api/model-status').then(m => { st.model = m; $('#runtime-dot').className = 'dot ' + (m.inference_available ? 'ok' : ''); $('#mode-pill').textContent = m.inference_mode === 'local' ? 'Local Meta' : m.connected_ai ? 'Local + your AI' : 'Local'; if (current === 'automations') renderAutomations(); if (current === 'skills') renderSkills(); }).catch(() => {});
+  refreshModelStatus();
   window.addEventListener('hashchange', route);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pollEvents(); });
   setInterval(pollEvents, 8000);

@@ -7,11 +7,14 @@ from types import SimpleNamespace
 from unittest import mock
 
 from src.adapters import tuya_local as t
+from src.fabric import capability_explorer
 from src.fabric.discovery import ingest_tuya
 from src.fabric.registry import Registry
 from src.runtime.primitives import Executor
 
 LINK = {'device_id': 'bfxxxxxxxxxxxxxxxxxxds', 'ip': '192.168.1.25', 'local_key': 'k' * 16, 'version': '3.4'}
+SWITCH_LINK = {'schema': 2, 'profile': 'tuya-switch-v1', 'device_id': 'bfswitch000000000001',
+               'ip': '192.168.1.42', 'local_key': 's' * 16, 'version': '3.3', 'label': 'Lampe salon'}
 
 
 class FakeDev:
@@ -385,6 +388,341 @@ class Tuya(unittest.TestCase):
         self.assertEqual((r['state'], r['verified']), ('REVERTED', True))
         self.assertEqual(ex.execute('tuya_command', key, {'command': 'seek'})['state'], 'BLOCKED')
         self.assertEqual(ex.execute('tuya_command', key, {'command': 'seek'}, consent=True)['state'], 'EXECUTED_UNVERIFIED')
+
+    def test_switch_profile_facts_reversible_and_undo(self):
+        dev = ProfileDev({'1': False, '9': 0})
+        t._sleep = lambda s: None
+        sw = t.build_tuya_device(SWITCH_LINK, device_factory=lambda: dev)
+        self.assertIsInstance(sw, t.TuyaSwitch)
+        self.assertIsInstance(sw, t.TuyaDevice)
+        self.assertEqual(sw.profile_id, 'tuya-switch-v1')
+        self.assertEqual(sw.category, 'switch')
+        self.assertEqual(sw.label, 'Lampe salon')
+        default_sw = t.build_tuya_device({k: v for k, v in SWITCH_LINK.items() if k != 'label'}, device_factory=lambda: dev)
+        self.assertEqual(default_sw.label, 'Smart socket / switch (Tuya)')
+
+        facts = {f['name']: (f['value'], f['unit']) for f in sw.facts()}
+        self.assertEqual(facts, {'switch_1': (False, ''), 'countdown_s': (0, 's')})
+
+        changed = sw.set_reversible('switch_1', True)
+        self.assertEqual((changed['before'], changed['after'], changed['verified']), (False, True, True))
+        self.assertEqual(dev.sets, [(1, True)])
+
+        undone = sw.undo('switch_1')
+        self.assertEqual((undone['restored'], undone['exact']), (False, True))
+        self.assertEqual(dev.dps['1'], False)
+
+        # Int 1/0 must never sneak past boolean allowlist (True, False).
+        for bad in (1, 0, 'on', None):
+            with self.subTest(bad=bad), self.assertRaises(t.TuyaBlocked):
+                sw.set_reversible('switch_1', bad)
+
+    def test_switch_commands_boolean_verification(self):
+        dev = ProfileDev({'1': False, '9': 0})
+        t._sleep = lambda s: None
+        sw = t.TuyaSwitch(SWITCH_LINK, device_factory=lambda: dev)
+
+        on_res = t.command(sw, 'turn_on')
+        self.assertEqual(dev.sets[-1], (1, True))
+        self.assertTrue(on_res['value'])
+        self.assertTrue(on_res['verified'])
+        self.assertIsNone(on_res['status_before'])
+        self.assertIsNone(on_res['status_after'])
+
+        off_res = t.command(sw, 'turn_off')
+        self.assertEqual(dev.sets[-1], (1, False))
+        self.assertFalse(off_res['value'])
+        self.assertTrue(off_res['verified'])
+
+        # If the device does not reflect the target boolean, verified must be False.
+        stuck = StatusDev({'dps': {'1': True, '9': 0}})
+        sw_stuck = t.TuyaSwitch(SWITCH_LINK, device_factory=lambda: stuck)
+        self.assertFalse(t.command(sw_stuck, 'turn_off')['verified'])
+
+        for name, val in (('turn_on', False), ('turn_on', 1), ('turn_off', True), ('dock', None)):
+            with self.subTest(name=name, val=val), self.assertRaises(t.TuyaBlocked):
+                t.command(sw, name, val)
+
+    def test_switch_countdown_range_validation(self):
+        dev = ProfileDev({'1': True, '9': 0})
+        t._sleep = lambda s: None
+        sw = t.TuyaSwitch(SWITCH_LINK, device_factory=lambda: dev)
+
+        r = sw.set_reversible('countdown_s', 300)
+        self.assertEqual((r['before'], r['after'], r['verified']), (0, 300, True))
+        self.assertTrue(sw.undo('countdown_s')['exact'])
+
+        r_max = sw.set_reversible('countdown_s', 86400)
+        self.assertTrue(r_max['verified'])
+        self.assertTrue(sw.undo('countdown_s')['exact'])
+
+        dev.sets.clear()
+        for bad in (-1, 86401, True, False, '60', 3.5, None):
+            with self.subTest(bad=bad), self.assertRaises(t.TuyaBlocked):
+                sw.set_reversible('countdown_s', bad)
+        self.assertEqual(dev.sets, [])
+
+        for bad_range in (('range', 10, 5), ('range', True, 10), ('range', 0, False), ('range', 0), ('range', '0', 10)):
+            bad_profile = {
+                'read': {'9': 'countdown_s'}, 'units': {}, 'writable': {'countdown_s': ('9', bad_range)},
+                'commands': {}, 'expect_status': {}, 'busy': (),
+            }
+            with self.subTest(bad_range=bad_range), mock.patch.dict(t.PROFILES, {'bad-range': bad_profile}):
+                with self.assertRaises(t.TuyaBlocked):
+                    t.validate_profile('bad-range')
+
+    def test_owner_links_schema_2_and_3_and_build(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / 'tuya.json'
+            self.assertEqual(t.owner_links(p), [])
+
+            # Schema 2 switch-only
+            p.write_text(json.dumps(SWITCH_LINK), encoding='utf-8')
+            links = t.owner_links(p)
+            self.assertEqual(len(links), 1)
+            self.assertEqual(links[0]['profile'], 'tuya-switch-v1')
+            self.assertEqual(links[0]['label'], 'Lampe salon')
+            self.assertEqual(t.owner_link(p)['device_id'], SWITCH_LINK['device_id'])
+
+            # Schema 3 multi-device: switch listed first, vacuum second -> owner_link prefers vacuum
+            vac_entry = dict(LINK, profile='tuya-vacuum-v1', label='Aspirateur')
+            sw_entry = {k: v for k, v in SWITCH_LINK.items() if k != 'schema'}
+            p.write_text(json.dumps({'schema': 3, 'devices': [sw_entry, vac_entry]}), encoding='utf-8')
+            links = t.owner_links(p)
+            self.assertEqual(len(links), 2)
+            self.assertEqual([l['profile'] for l in links], ['tuya-switch-v1', 'tuya-vacuum-v1'])
+            self.assertEqual(t.owner_link(p)['profile'], 'tuya-vacuum-v1')
+            built = [t.build_tuya_device(l, device_factory=FakeDev) for l in links]
+            self.assertIsInstance(built[0], t.TuyaSwitch)
+            self.assertIsInstance(built[1], t.TuyaVacuum)
+
+            # Schema 3 switches only -> owner_link falls back to first device
+            sw2 = dict(sw_entry, device_id='bfswitch000000000002', ip='192.168.1.43')
+            p.write_text(json.dumps({'schema': 3, 'devices': [sw_entry, sw2]}), encoding='utf-8')
+            self.assertEqual(t.owner_link(p)['device_id'], sw_entry['device_id'])
+
+    def test_ingest_tuya_multi_devices_and_error_isolation(self):
+        v = vac()
+        sw_dev = ProfileDev({'1': True, '9': 60})
+        sw = t.build_tuya_device(SWITCH_LINK, device_factory=lambda: sw_dev)
+        reg = Registry()
+
+        res = ingest_tuya(reg, [v, sw], b's')
+        self.assertEqual(res, {'status': 'OK', 'devices': 2})
+        by_cat = {d['category']: d for d in reg.devices.values()}
+        self.assertEqual(set(by_cat), {'vacuum', 'switch'})
+        self.assertEqual(by_cat['vacuum']['handles'], {'TUYA_LOCAL': v.device_id})
+        self.assertEqual(by_cat['switch']['handles'], {'TUYA_LOCAL': sw.device_id})
+        self.assertEqual(by_cat['switch']['label'], 'Lampe salon')
+
+        def _obs_value(v):
+            if hasattr(v, 'value'):
+                return v.value
+            if isinstance(v, dict):
+                if 'value' in v:
+                    return v['value']
+                if v:
+                    return _obs_value(next(iter(v.values())))
+            if isinstance(v, (list, tuple)) and v:
+                return _obs_value(v[-1])
+            return v
+
+        raw_obs = by_cat['switch']['observations']
+        if isinstance(raw_obs, dict):
+            sw_obs = {(k[0] if isinstance(k, tuple) else k): _obs_value(v) for k, v in raw_obs.items()}
+        else:
+            sw_obs = {o.key: o.value for o in raw_obs}
+        self.assertEqual(sw_obs['tuya_profile'], 'tuya-switch-v1')
+        self.assertTrue(sw_obs['switch_1'])
+        self.assertEqual(sw_obs['countdown_s'], 60)
+
+        def _cap_names(entry):
+            caps = entry['capabilities']
+            items = caps.values() if isinstance(caps, dict) else caps
+            names = set()
+            for c in items:
+                if hasattr(c, 'name'):
+                    names.add(c.name)
+                elif isinstance(c, dict) and 'name' in c:
+                    names.add(c['name'])
+                elif isinstance(c, dict):
+                    for inner in c.values():
+                        if hasattr(inner, 'name'):
+                            names.add(inner.name)
+                        elif isinstance(inner, dict) and 'name' in inner:
+                            names.add(inner['name'])
+            if not names and isinstance(caps, dict):
+                names = {k[0] if isinstance(k, tuple) else k for k in caps.keys()}
+            return names
+
+        sw_caps = _cap_names(by_cat['switch'])
+        vac_caps = _cap_names(by_cat['vacuum'])
+        self.assertIn('tuya_switch_control', sw_caps)
+        self.assertNotIn('robot_control', sw_caps)
+        self.assertIn('robot_control', vac_caps)
+
+        # Error in one device must not block ingestion of the healthy device.
+        broken = t.TuyaVacuum(LINK, device_factory=lambda: StatusDev(error=RuntimeError('offline')))
+        reg2 = Registry()
+        partial = ingest_tuya(reg2, [broken, sw], b's')
+        self.assertEqual(partial['status'], 'OK')
+        self.assertEqual(partial['devices'], 1)
+        self.assertEqual(len(partial['errors']), 1)
+        self.assertEqual(len(reg2.devices), 1)
+
+    def test_capability_explorer_switch_and_vacuum(self):
+        devices = [
+            {'key': 'vac-1', 'category': 'vacuum', 'label': 'Robot vacuum (Tuya)',
+             'observations': [{'key': 'tuya_profile', 'value': 'tuya-vacuum-v1'}]},
+            {'key': 'sw-1', 'category': 'switch', 'label': 'Lampe salon',
+             'observations': [{'key': 'tuya_profile', 'value': 'tuya-switch-v1'}]},
+        ]
+        links = [
+            {'parent': 'pc', 'child': 'vac-1', 'grants': ['observe', 'read', 'control']},
+            {'parent': 'pc', 'child': 'sw-1', 'grants': ['observe', 'read', 'control']},
+        ]
+        explored = capability_explorer.explore(devices, links, {}, fingerprints={'vac-1': 'fp-v', 'sw-1': 'fp-s'})
+        by_key = {d['key']: d for d in explored['devices']}
+        sw_caps = by_key['sw-1']['capabilities']
+        cmds = {c['args'].get('command'): c for c in sw_caps if c['primitive_id'] == 'tuya_command'}
+        settings = {c['args'].get('setting'): c for c in sw_caps if c['primitive_id'] == 'tuya_setting'}
+        self.assertEqual(set(cmds), {'turn_on', 'turn_off'})
+        self.assertEqual(cmds['turn_on']['status'], 'READY')
+        self.assertEqual(settings['switch_1']['widget'], 'button')
+        self.assertEqual(settings['switch_1']['prompt']['options'], [True, False])
+        self.assertEqual(settings['countdown_s']['widget'], 'slider')
+        self.assertEqual(settings['countdown_s']['range'], [0, 86400])
+        self.assertIn('tuya_undo', {c['primitive_id'] for c in sw_caps})
+
+        layout = capability_explorer.draft_layout(explored)
+        self.assertTrue(any(w['kind'] == 'slider' and w['args'] == {'setting': 'countdown_s'} for w in layout['widgets']))
+
+        # Alias _vacuum_caps remains usable
+        vac_caps = capability_explorer._vacuum_caps(devices[0], {'control'}, 'fp-v')
+        self.assertTrue(any(c['args'].get('command') == 'dock' for c in vac_caps))
+
+    def test_scan_lan_decodes_and_deduplicates(self):
+        packets = [
+            (b'pkt1', ('192.168.1.42', 6667)),
+            (b'pkt1-dup', ('192.168.1.42', 6667)),
+            (b'pkt2', ('192.168.1.50', 6667)),
+        ]
+        decoded = {
+            b'pkt1': json.dumps({'gwId': 'bfdev1', 'ip': '192.168.1.42', 'version': '3.3',
+                                 'productKey': 'pk1', 'active': 2, 'encrypt': True}),
+            b'pkt1-dup': json.dumps({'gwId': 'bfdev1', 'ip': '192.168.1.42', 'version': '3.3',
+                                     'productKey': 'pk1', 'active': 2, 'encrypt': True}),
+            b'pkt2': json.dumps({'gwId': 'bfdev2', 'ip': '192.168.1.50', 'version': '3.4',
+                                 'productKey': 'pk2', 'active': 2, 'encrypt': True}),
+        }
+
+        class FakeSock:
+            def __init__(self, *args, **kwargs):
+                self.closed = False
+            def setsockopt(self, *a): pass
+            def setblocking(self, flag): pass
+            def bind(self, addr): pass
+            def recvfrom(self, n):
+                return packets.pop(0)
+            def close(self):
+                self.closed = True
+
+        fake_mod = SimpleNamespace(decrypt_udp=lambda data: decoded[data])
+        calls = {'n': 0}
+
+        def fake_select(rlist, wlist, xlist, timeout):
+            calls['n'] += 1
+            return ([rlist[0]] if packets else [], [], [])
+
+        times = iter([0.0, 0.01, 0.02, 0.03, 1.0])
+        with mock.patch.dict('sys.modules', {'tinytuya': fake_mod}), \
+                mock.patch.object(t.socket, 'getaddrinfo', return_value=[(2, 2, 0, '', ('192.168.1.10', 0))]), \
+                mock.patch.object(t.socket, 'socket', side_effect=FakeSock), \
+                mock.patch.object(t.select, 'select', side_effect=fake_select), \
+                mock.patch.object(t.time, 'monotonic', side_effect=lambda: next(times, 1.0)):
+            found = t.scan_lan(timeout=0.5)
+
+        self.assertEqual(len(found), 2)
+        self.assertEqual([d['device_id'] for d in found], ['bfdev1', 'bfdev2'])
+        self.assertEqual(set(found[0]), {'device_id', 'ip', 'version', 'product_key', 'active', 'encrypt'})
+        self.assertEqual(found[0]['ip'], '192.168.1.42')
+        self.assertEqual(found[1]['version'], '3.4')
+
+    def test_primitives_switch_and_multi_device_resolution(self):
+        v = vac()
+        sw_dev = ProfileDev({'1': False, '9': 0})
+        t._sleep = lambda s: None
+        sw = t.build_tuya_device(SWITCH_LINK, device_factory=lambda: sw_dev)
+        reg = Registry()
+        self.assertEqual(ingest_tuya(reg, [v, sw], b's'), {'status': 'OK', 'devices': 2})
+
+        vac_key = next(k for k, d in reg.devices.items() if d['category'] == 'vacuum')
+        sw_key = next(k for k, d in reg.devices.items() if d['category'] == 'switch')
+        self.assertEqual(reg.devices[vac_key]['handles'], {'TUYA_LOCAL': v.device_id})
+        self.assertEqual(reg.devices[sw_key]['handles'], {'TUYA_LOCAL': sw.device_id})
+
+        c = SimpleNamespace(
+            fabric_registry=reg,
+            fabric_snapshot=reg.snapshot(),
+            fabric_adapters=lambda p=None: {'tuya': [v, sw]},
+        )
+        ex = Executor(c)
+
+        # read_facts routes each device_key to its own TuyaDevice
+        vac_facts = ex.execute('read_facts', vac_key, {})
+        self.assertEqual(vac_facts['state'], 'VERIFIED')
+        self.assertIn('battery_level', repr(vac_facts))
+        self.assertNotIn('switch_1', repr(vac_facts))
+
+        sw_facts = ex.execute('read_facts', sw_key, {})
+        self.assertEqual(sw_facts['state'], 'VERIFIED')
+        self.assertIn('switch_1', repr(sw_facts))
+        self.assertIn('countdown_s', repr(sw_facts))
+        self.assertNotIn('battery_level', repr(sw_facts))
+
+        # tuya_command turn_on / turn_off on switch requires consent and verifies read-back
+        self.assertEqual(ex.execute('tuya_command', sw_key, {'command': 'turn_on'})['state'], 'BLOCKED')
+        r_on = ex.execute('tuya_command', sw_key, {'command': 'turn_on'}, consent=True)
+        self.assertEqual((r_on['state'], r_on['verified']), ('VERIFIED', True))
+        self.assertTrue(sw_dev.dps['1'])
+        self.assertEqual(FakeDev.sets, [])
+
+        r_off = ex.execute('tuya_command', sw_key, {'command': 'turn_off'}, consent=True)
+        self.assertEqual((r_off['state'], r_off['verified']), ('VERIFIED', True))
+        self.assertFalse(sw_dev.dps['1'])
+
+        # Vacuum-only command rejected on switch
+        self.assertEqual(ex.execute('tuya_command', sw_key, {'command': 'dock'}, consent=True)['state'], 'BLOCKED')
+
+        # tuya_setting switch_1 + tuya_undo on switch
+        self.assertEqual(ex.execute('tuya_setting', sw_key, {'setting': 'switch_1', 'value': True})['state'], 'BLOCKED')
+        r_set = ex.execute('tuya_setting', sw_key, {'setting': 'switch_1', 'value': True}, consent=True)
+        self.assertEqual((r_set['state'], r_set['before'], r_set['after'], r_set['verified']), ('VERIFIED', False, True, True))
+        self.assertTrue(sw_dev.dps['1'])
+        r_undo = ex.execute('tuya_undo', sw_key, {'setting': 'switch_1'}, consent=True)
+        self.assertEqual((r_undo['state'], r_undo['after'], r_undo['verified']), ('REVERTED', False, True))
+        self.assertFalse(sw_dev.dps['1'])
+
+        # tuya_setting countdown_s + tuya_undo on switch
+        r_cd = ex.execute('tuya_setting', sw_key, {'setting': 'countdown_s', 'value': 120}, consent=True)
+        self.assertEqual((r_cd['state'], r_cd['before'], r_cd['after'], r_cd['verified']), ('VERIFIED', 0, 120, True))
+        r_cd_undo = ex.execute('tuya_undo', sw_key, {'setting': 'countdown_s'}, consent=True)
+        self.assertEqual((r_cd_undo['state'], r_cd_undo['after'], r_cd_undo['verified']), ('REVERTED', 0, True))
+
+        # Vacuum primitives still resolve to the vacuum inside the same multi-device list
+        r_vac = ex.execute('tuya_setting', vac_key, {'setting': 'suction', 'value': 'gentle'}, consent=True)
+        self.assertEqual((r_vac['state'], r_vac['before'], r_vac['after']), ('VERIFIED', 'strong', 'gentle'))
+        self.assertEqual(ex.execute('tuya_undo', vac_key, {'setting': 'suction'}, consent=True)['state'], 'REVERTED')
+
+        # Unlinked handle raises NOT_LINKED even when another Tuya device is linked
+        ex_only_vac = Executor(SimpleNamespace(
+            fabric_registry=reg,
+            fabric_snapshot=reg.snapshot(),
+            fabric_adapters=lambda p=None: {'tuya': [v]},
+        ))
+        r_missing = ex_only_vac.execute('tuya_command', sw_key, {'command': 'turn_on'}, consent=True)
+        self.assertEqual(r_missing['state'], 'BLOCKED')
+        self.assertIn('NOT_LINKED', r_missing['errors'][0])
 
 
 if __name__ == '__main__':

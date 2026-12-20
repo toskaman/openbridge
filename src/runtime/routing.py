@@ -91,6 +91,17 @@ SKILLS = {
                                               'control_port': {'type': 'integer', 'minimum': 1024, 'maximum': 65535}},
                                'required': ['op'], 'additionalProperties': False},
                      'plain': 'Control ENGO 3 / ActiveLook by Microoled glasses (navigation, screens, luma, ALS, optics, rotation, privacy) or switch watch ENGO control pages.'},
+    'motion_schedule': {'version': 1, 'reversibility': 'IRREVERSIBLE', 'idempotent': True, 'consent': 'per_invocation', 'targeted': False,
+                        'input': {'type': 'object',
+                                  'properties': {'op': {'type': 'string', 'enum': ['show', 'clear', 'set_enabled', 'set_off_delay', 'add_quiet_window', 'set_active_window', 'add_quiet_days', 'set_quiet_days']},
+                                                 'start': {'type': 'string', 'maxLength': 5},
+                                                 'end': {'type': 'string', 'maxLength': 5},
+                                                 'days': {'type': 'array', 'maxItems': 7, 'items': {'type': 'integer', 'minimum': 0, 'maximum': 6}},
+                                                 'enabled': {'type': 'boolean'},
+                                                 'off_delay_s': {'type': 'number', 'minimum': 1, 'maximum': 3600},
+                                                 'lang': {'type': 'string', 'enum': ['fr', 'en']}},
+                                  'required': ['op'], 'additionalProperties': False},
+                        'plain': 'Configure quiet hours, active windows, weekdays, or off-delay for the local motion-light automation.'},
     'companion_show_sensors': {'version': 1, 'reversibility': 'NONE', 'idempotent': True, 'consent': 'per_invocation', 'targeted': False,
                                'input': {'type': 'object',
                                          'properties': {'relay_id': {'type': 'string', 'maxLength': 64},
@@ -359,6 +370,13 @@ class Router:
             r = self._route(skill_id, snap, 'fabric', hops, 'op:engo_control', 'engo_control',
                             self.clock(), LEASE_S['LAN'], 'ENGO 3 / ActiveLook by Microoled hub', None, None)
             r['_params'] = lambda p: {k: p[k] for k in ('op', 'value', 'relay_id', 'control_port') if k in p}
+            return [r]
+        if skill_id == 'motion_schedule':
+            hops = [{'device_key': 'fabric', 'transport': 'LAN', 'primitive_id': 'motion_schedule',
+                     'grant': 'read', 'required_grant': 'read'}]
+            r = self._route(skill_id, snap, 'fabric', hops, 'op:motion_schedule', 'motion_schedule',
+                            self.clock(), LEASE_S['LAN'], 'local motion schedule', None, None)
+            r['_params'] = lambda p: {k: p[k] for k in ('op', 'start', 'end', 'days', 'enabled', 'off_delay_s', 'lang') if k in p}
             return [r]
         if skill_id == 'companion_show_sensors':
             relays = getattr(getattr(self.server, 'relays', None), 'relays', {}) or {}

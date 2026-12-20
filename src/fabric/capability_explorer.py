@@ -23,6 +23,8 @@ LAYOUT_VERSION = 1
 
 _VACUUM_LABELS = {'dock': 'Return to Dock', 'empty_dust': 'Empty dustbin',
                   'reset_side_brush': 'Reset side brush', 'seek': 'Find robot'}
+_TUYA_LABELS = {**_VACUUM_LABELS, 'turn_on': 'Turn on', 'turn_off': 'Turn off',
+                'switch_1': 'Power', 'countdown_s': 'Countdown (s)'}
 
 
 class ExplorerError(ValueError):
@@ -148,9 +150,46 @@ def _android_caps(device, grants, probe, fp, blocked_write):
     return out
 
 
-def _vacuum_caps(device, grants, fp):
+def _extract_obs_value(entry):
+    if hasattr(entry, 'value'):
+        return entry.value
+    if isinstance(entry, dict):
+        if 'value' in entry:
+            return entry['value']
+        if entry:
+            return _extract_obs_value(next(iter(entry.values())))
+    if isinstance(entry, (list, tuple)) and entry:
+        return _extract_obs_value(entry[-1])
+    return entry
+
+
+def _tuya_profile_for(device):
+    obs_col = device.get('observations')
+    if isinstance(obs_col, dict):
+        entry = obs_col.get('tuya_profile')
+        if entry is not None:
+            val = _extract_obs_value(entry)
+            if val in tuya.PROFILES:
+                return val
+    elif obs_col:
+        for obs in obs_col:
+            if isinstance(obs, dict) and obs.get('key') == 'tuya_profile' and obs.get('value') in tuya.PROFILES:
+                return obs['value']
+            if getattr(obs, 'key', None) == 'tuya_profile' and getattr(obs, 'value', None) in tuya.PROFILES:
+                return obs.value
+    if device.get('profile') in tuya.PROFILES:
+        return device['profile']
+    if device.get('category') == 'switch':
+        return tuya.SWITCH_PROFILE
+    return tuya.LEGACY_PROFILE
+
+
+def _tuya_caps(device, grants, fp, profile_id='tuya-vacuum-v1'):
+    profile = tuya.PROFILES.get(profile_id)
+    if not isinstance(profile, dict):
+        return []
     out = []
-    for cmd in tuya.COMMANDS:
+    for cmd in profile['commands']:
         st, req, reason = _status(grants, ['control'], {}, None, False, True)
         extra = {}
         if cmd == 'mode':
@@ -158,18 +197,29 @@ def _vacuum_caps(device, grants, fp):
         elif cmd == 'move':
             extra = {'prompt': {'type': 'number', 'name': 'move_s', 'label': 'Seconds'}}
         out.append(_cap(fp, device['category'], 'tuya_command', 'command', {'command': cmd},
-                         _VACUUM_LABELS.get(cmd, _pretty(cmd)), 'button', st, req, reason,
+                         _TUYA_LABELS.get(cmd, _pretty(cmd)), 'button', st, req, reason,
                          'model-table', extra, effect=True))
-    for name, (_dp, values) in tuya.WRITABLE.items():
+    for name, (_dp, values) in profile['writable'].items():
         st, req, reason = _status(grants, ['control'], {}, None, False, True)
-        out.append(_cap(fp, device['category'], 'tuya_setting', 'setting', {'setting': name},
-                         _pretty(name), 'button', st, req, reason, 'model-table',
-                         {'prompt': {'type': 'enum', 'name': 'value', 'label': _pretty(name),
-                                     'options': list(values)}}, effect=True))
+        label = _TUYA_LABELS.get(name, _pretty(name))
+        if isinstance(values, (tuple, list)) and len(values) == 3 and values[0] == 'range':
+            lo, hi = int(values[1]), int(values[2])
+            step = max(1, (hi - lo) // 20)
+            out.append(_cap(fp, device['category'], 'tuya_setting', 'setting', {'setting': name},
+                             label, 'slider', st, req, reason, 'model-table',
+                             {'range': [lo, hi], 'step': step}, effect=True))
+        else:
+            out.append(_cap(fp, device['category'], 'tuya_setting', 'setting', {'setting': name},
+                             label, 'button', st, req, reason, 'model-table',
+                             {'prompt': {'type': 'enum', 'name': 'value', 'label': label,
+                                         'options': list(values)}}, effect=True))
     st, req, reason = _status(grants, ['control'], {}, None, False, True)
     out.append(_cap(fp, device['category'], 'tuya_undo', 'undo', {}, 'Undo last change',
                      'button', st, req, reason, 'model-table', effect=True))
     return out
+
+
+_vacuum_caps = _tuya_caps
 
 
 def explore(devices, links, catalog, probes=None, fingerprints=None, registry=(), blocked=None):
@@ -188,8 +238,8 @@ def explore(devices, links, catalog, probes=None, fingerprints=None, registry=()
         bl = blocked.get(key) or []
         if d.get('category') in ANDROID:
             caps = _android_caps(d, grants, probe, fp, '; '.join(bl))
-        elif d.get('category') == 'vacuum':
-            caps = _vacuum_caps(d, grants, fp)
+        elif d.get('category') in ('vacuum', 'switch'):
+            caps = _tuya_caps(d, grants, fp, profile_id=_tuya_profile_for(d))
         else:
             caps = []  # pc/relay/room: no safely tappable executor primitive in v1 (§7/§10)
         out.append({'key': key, 'category': d.get('category'), 'label': d.get('label', key),
@@ -201,8 +251,8 @@ def explore(devices, links, catalog, probes=None, fingerprints=None, registry=()
         fp = None
         if d.get('category') in ANDROID:
             caps = _android_caps(d, set(), None, fp, '')
-        elif d.get('category') == 'vacuum':
-            caps = _vacuum_caps(d, set(), fp)
+        elif d.get('category') in ('vacuum', 'switch'):
+            caps = _tuya_caps(d, set(), fp, profile_id=_tuya_profile_for(d))
         else:
             caps = []
         out.append({'key': d.get('key'), 'category': d.get('category'),

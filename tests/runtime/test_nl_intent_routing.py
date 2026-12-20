@@ -417,6 +417,15 @@ PARITY = (
     ('companion_show_sensors', 'show sensors on companion',
      'affiche les capteurs du companion', 'companion show sensors',
      [{'kind': 'category', 'ref': 'fabric'}]),
+    ('motion_schedule', 'disable motion sensor from 22:00 to 07:00',
+     'planning du detecteur de mouvement', 'motion schedule',
+     [{'kind': 'category', 'ref': 'fabric'}]),
+    ('tuya.turn_on', 'turn on the tuya smart socket',
+     'allume la douille tuya', 'tuya turn on',
+     [{'kind': 'device', 'ref': 'light'}]),
+    ('tuya.turn_off', 'turn off the tuya smart socket',
+     'eteins la douille tuya', 'tuya turn off',
+     [{'kind': 'device', 'ref': 'light'}]),
 )
 
 VOICE_PARITY = (

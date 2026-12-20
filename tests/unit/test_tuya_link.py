@@ -70,15 +70,18 @@ class TuyaLinkTests(unittest.TestCase):
         path.write_text(json.dumps(data), encoding='utf-8')
         return path
 
-    def run_link(self, config, *args, extra_env=None, fake_dir=None):
+    def run_cli(self, *args, extra_env=None, fake_dir=None):
         env = os.environ.copy()
         env['PYTHONPATH'] = os.pathsep.join([str(fake_dir or self.fake), str(ROOT)])
         env['LOCALAPPDATA'] = str(self.local)
         if extra_env:
             env.update(extra_env)
         return subprocess.run(
-            [sys.executable, '-m', 'dev.tuya_link', '--config', str(config), *args],
+            [sys.executable, '-m', 'dev.tuya_link', *args],
             cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
+
+    def run_link(self, config, *args, extra_env=None, fake_dir=None):
+        return self.run_cli('--config', str(config), *args, extra_env=extra_env, fake_dir=fake_dir)
 
     def linked(self):
         path = self.local / 'OpenBridge' / 'tuya.json'
@@ -258,6 +261,239 @@ class TuyaLinkTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(self.linked()['local_key'], 'abcdef1234567890')
         self.assertIn('local handshake skipped', result.stdout)
+
+    def test_add_list_and_remove_multi_device_lifecycle(self):
+        vac_cfg = self.write_config('vac.json', {
+            'profile': 'tuya-vacuum-v1', 'device_id': 'dev-vac', 'ip_address': '192.168.1.25',
+            'local_key': '1111222233334444', 'label': 'Aspirateur'})
+        sw_cfg = self.write_config('sw.json', {
+            'profile': 'tuya-switch-v1', 'device_id': 'dev-sw', 'ip_address': '192.168.1.42',
+            'local_key': '5555666677778888', 'protocol_version': '3.3', 'label': 'Lampe salon'})
+
+        # First --add writes schema 2
+        r1 = self.run_link(vac_cfg, '--add', '--no-cloud', '--no-verify')
+        self.assertEqual(r1.returncode, 0, r1.stdout + r1.stderr)
+        d1 = self.linked()
+        self.assertEqual(d1['schema'], 2)
+        self.assertEqual(d1['device_id'], 'dev-vac')
+        self.assertEqual(d1['label'], 'Aspirateur')
+
+        # Second --add upgrades to schema 3
+        r2 = self.run_link(sw_cfg, '--add', '--no-cloud', '--no-verify')
+        self.assertEqual(r2.returncode, 0, r2.stdout + r2.stderr)
+        d2 = self.linked()
+        self.assertEqual(d2['schema'], 3)
+        self.assertEqual([x['device_id'] for x in d2['devices']], ['dev-vac', 'dev-sw'])
+
+        # Upsert existing device_id updates in place without duplicating
+        sw_cfg_updated = self.write_config('sw-upd.json', {
+            'profile': 'tuya-switch-v1', 'device_id': 'dev-sw', 'ip_address': '192.168.1.99',
+            'local_key': '5555666677778888', 'protocol_version': '3.3', 'label': 'Lampe salon'})
+        r3 = self.run_link(sw_cfg_updated, '--add', '--no-cloud', '--no-verify')
+        self.assertEqual(r3.returncode, 0, r3.stdout + r3.stderr)
+        d3 = self.linked()
+        self.assertEqual(d3['schema'], 3)
+        self.assertEqual(len(d3['devices']), 2)
+        self.assertEqual(d3['devices'][1]['ip'], '192.168.1.99')
+
+        # --list displays linked devices without ever printing local keys
+        r_list = self.run_cli('--list')
+        self.assertEqual(r_list.returncode, 0, r_list.stdout + r_list.stderr)
+        self.assertIn('dev-vac', r_list.stdout)
+        self.assertIn('dev-sw', r_list.stdout)
+        self.assertIn('tuya-switch-v1', r_list.stdout)
+        self.assertIn('Lampe salon', r_list.stdout)
+        self.assertNotIn('1111222233334444', r_list.stdout + r_list.stderr)
+        self.assertNotIn('5555666677778888', r_list.stdout + r_list.stderr)
+
+        # --remove unknown device fails cleanly
+        r_bad = self.run_cli('--remove', 'does-not-exist')
+        self.assertNotEqual(r_bad.returncode, 0)
+
+        # --remove downgrades schema 3 back to schema 2 when 1 device remains
+        r_rem1 = self.run_cli('--remove', 'dev-sw')
+        self.assertEqual(r_rem1.returncode, 0, r_rem1.stdout + r_rem1.stderr)
+        d4 = self.linked()
+        self.assertEqual(d4['schema'], 2)
+        self.assertEqual(d4['device_id'], 'dev-vac')
+
+        # --remove last device deletes tuya.json
+        r_rem2 = self.run_cli('--remove', 'dev-vac')
+        self.assertEqual(r_rem2.returncode, 0, r_rem2.stdout + r_rem2.stderr)
+        self.assertFalse((self.local / 'OpenBridge' / 'tuya.json').exists())
+
+    def test_scan_and_auto_ip_use_scan_lan(self):
+        fake_found = [{'device_id': 'bf-auto-1', 'ip': '192.168.1.77', 'version': '3.3',
+                       'product_key': 'pk-tea232', 'active': 2, 'encrypt': True}]
+        with mock.patch.object(t, 'scan_lan', return_value=fake_found) as scan_mock, \
+                mock.patch.dict(os.environ, {'LOCALAPPDATA': str(self.local)}), \
+                mock.patch.object(sys, 'argv', ['dev.tuya_link', '--scan', '--scan-timeout', '0.5']), \
+                mock.patch('builtins.print') as print_mock:
+            tuya_link.main()
+        scan_mock.assert_called_once_with(timeout=0.5)
+        printed = '\n'.join(' '.join(str(x) for x in call.args) for call in print_mock.call_args_list)
+        self.assertIn('bf-auto-1', printed)
+        self.assertIn('192.168.1.77', printed)
+
+        cfg = self.write_config('auto-ip.json', {
+            'profile': 'tuya-switch-v1', 'device_id': 'bf-auto-1', 'ip_address': 'auto',
+            'local_key': 'abcd1234efgh5678', 'label': 'Douille salon'})
+        with mock.patch.object(t, 'scan_lan', return_value=fake_found), \
+                mock.patch.dict(os.environ, {'LOCALAPPDATA': str(self.local)}), \
+                mock.patch.object(sys, 'argv', ['dev.tuya_link', '--config', str(cfg), '--no-cloud', '--no-verify']):
+            tuya_link.main()
+        linked = self.linked()
+        self.assertEqual(linked['ip'], '192.168.1.77')
+        self.assertEqual(linked['version'], '3.3')
+        self.assertEqual(linked['profile'], 'tuya-switch-v1')
+        self.assertEqual(linked['label'], 'Douille salon')
+
+    def test_handshake_warns_non_blocking_when_profile_dps_missing(self):
+        cfg = self.write_config('switch-warn.json', {
+            'profile': 'tuya-switch-v1', 'device_id': 'dev-sw-warn', 'ip_address': '127.0.0.20',
+            'local_key': '1234567890abcdef', 'protocol_version': '3.3'})
+        result = self.run_link(cfg, '--no-cloud')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('local handshake: OK, 1 DPs', result.stdout)
+        self.assertIn('Warning:', result.stdout)
+        self.assertIn('9', result.stdout)
+
+
+class CliTuyaAndHaMqttTests(unittest.TestCase):
+
+    def setUp(self):
+        from src import cli
+        if not hasattr(cli, '_load_ha_mqtt_bridge'):
+            self.skipTest('ha_mqtt_bridge CLI helper is not part of this branch')
+
+    def _parse(self, cli, argv):
+        builder = getattr(cli, 'build_parser', None) or getattr(cli, 'make_parser', None)
+        self.assertIsNotNone(builder, 'src.cli must expose build_parser or make_parser')
+        return builder().parse_args(argv)
+
+    def test_cli_tuya_and_ha_publish_mqtt_dry_run_without_sockets(self):
+        import socket
+        from src import cli
+
+        links = [
+            {
+                'schema': 3,
+                'profile': 'tuya-switch-v1',
+                'device_id': 'bf-salon-01',
+                'ip': '192.168.1.42',
+                'local_key': 'secretkey1234567',
+                'version': '3.3',
+                'label': 'Douille Salon',
+            },
+            {
+                'schema': 3,
+                'profile': 'tuya-switch-v1',
+                'device_id': 'bf-bureau-02',
+                'ip': '192.168.1.43',
+                'local_key': 'othersecret67890',
+                'version': '3.3',
+                'label': 'Lampe Bureau',
+            },
+        ]
+
+        class FakeDevice:
+            def __init__(self, link):
+                self.link = link
+                self.calls = []
+
+            def set_reversible(self, key, value):
+                self.calls.append((key, value))
+                return {'ok': True, key: value}
+
+        built = []
+
+        def fake_build(link):
+            d = FakeDevice(link)
+            built.append(d)
+            return d
+
+        class FakeBridge:
+            last_instance = None
+
+            def __init__(self, devices=None, host='127.0.0.1', port=1883, username=None, password=None):
+                self.devices = list(devices or [])
+                self.host = host
+                self.port = port
+                self.username = username
+                self.password = password
+                self.published = False
+                self.served = False
+                FakeBridge.last_instance = self
+
+            def discovery_configs(self):
+                return [
+                    {
+                        'topic': f'homeassistant/switch/{d.link["device_id"]}/config',
+                        'payload': {'name': d.link['label'], 'unique_id': d.link['device_id']},
+                    }
+                    for d in self.devices
+                ]
+
+            def publish_discovery(self):
+                self.published = True
+                return {'ok': True}
+
+            def serve(self):
+                self.served = True
+
+        def _forbid_socket(*args, **kwargs):
+            raise AssertionError('real socket must not be opened')
+
+        fake_mod = type('FakeHaMqttMod', (), {
+            'HaMqttBridge': FakeBridge,
+            'build_tuya_device': staticmethod(fake_build),
+        })
+
+        with mock.patch.object(socket, 'socket', side_effect=_forbid_socket), \
+                mock.patch.object(t, 'owner_links', return_value=links), \
+                mock.patch.object(t, 'command', return_value={'ok': True}) as cmd_mock, \
+                mock.patch.object(cli, '_load_ha_mqtt_bridge', return_value=(fake_mod, FakeBridge)), \
+                mock.patch.object(cli, '_load_build_tuya_device', return_value=fake_build):
+
+            # tuya list never exposes local_key
+            args_list = self._parse(cli, ['tuya', 'list'])
+            out_list = cli.cmd_tuya_list(args_list)
+            self.assertEqual(out_list['count'], 2)
+            dumped = json.dumps(out_list)
+            self.assertIn('bf-salon-01', dumped)
+            self.assertNotIn('secretkey1234567', dumped)
+            self.assertNotIn('othersecret67890', dumped)
+            self.assertNotIn('local_key', dumped)
+
+            # tuya on resolves case-insensitive label
+            args_on = self._parse(cli, ['tuya', 'on', 'douille salon'])
+            out_on = cli.cmd_tuya_on(args_on)
+            self.assertEqual(out_on['device_id'], 'bf-salon-01')
+            self.assertEqual(out_on['action'], 'turn_on')
+            cmd_mock.assert_called_with(links[0], 'turn_on')
+
+            # tuya off resolves device_id prefix
+            args_off = self._parse(cli, ['tuya', 'off', 'bf-bureau'])
+            out_off = cli.cmd_tuya_off(args_off)
+            self.assertEqual(out_off['device_id'], 'bf-bureau-02')
+            self.assertEqual(out_off['action'], 'turn_off')
+            cmd_mock.assert_called_with(links[1], 'turn_off')
+
+            # tuya timer calls set_reversible('countdown_s', int(seconds))
+            args_timer = self._parse(cli, ['tuya', 'timer', 'bf-salon-01', '120'])
+            with mock.patch.object(t, 'set_reversible', None, create=True):
+                out_timer = cli.cmd_tuya_timer(args_timer)
+            self.assertEqual(out_timer['countdown_s'], 120)
+            self.assertEqual(built[-1].calls, [('countdown_s', 120)])
+
+            # ha publish-mqtt --dry-run prints configs without connecting or serving
+            args_pub = self._parse(cli, ['ha', 'publish-mqtt', '--dry-run', '--host', '127.0.0.1', '--port', '1883'])
+            out_pub = cli.cmd_ha_publish_mqtt(args_pub)
+            self.assertTrue(out_pub['dry_run'])
+            self.assertEqual(out_pub['devices'], 2)
+            self.assertEqual(len(out_pub['configs']), 2)
+            self.assertFalse(FakeBridge.last_instance.published)
+            self.assertFalse(FakeBridge.last_instance.served)
 
 
 if __name__ == '__main__':

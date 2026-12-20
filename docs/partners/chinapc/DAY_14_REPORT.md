@@ -12,15 +12,17 @@ How it was run: [W6 reproducibility guide](W6_REPRODUCIBILITY.md)
 | Item | Value |
 |---|---|
 | Hardware received | W6 + ZBDongle-E received and verified on Windows 10 host (2026-12-18); door sensor + smart plug / HA OS bench (`issue #243`) pending |
-| W6 BIOS version, *Restore on AC Power Loss* path | not run |
+| W6 BIOS version, *Restore on AC Power Loss* path | `American Megatrends Inc. HL0201` (`2026-09-14`); *Restore on AC Power Loss → Power On* setting and screen photo still pending physically |
+| Network / DHCP reservation | Static DHCP reservation active on router (Freebox OS, label `ChinaPC-W6`, host `DESKTOP-MO9NGSS`, stable LAN IP reserved) |
 | Home Assistant OS / Core version | not run |
 | ZBDongle-E firmware (before / after, tool) | initial check on Windows 10 Pro 22H2 (2026-12-18, CP2102N `10c4:ea60`, direct serial probe on `COM3`, `rtscts` off): `EmberZNet 7.4.4.0` / `EZSP v13` / `Gecko Bootloader v2.04.02` (latest official ITEAD `v7.4.4`, no flash needed); not yet re-verified under HA OS |
 | Zigbee2MQTT and Mosquitto versions | not run |
 | Door sensor and smart plug (models) | not run |
 | Zigbee channel (ZHA / Zigbee2MQTT) and local Wi-Fi channels | not run |
-| Coordinator serial path (`/dev/serial/by-id/...`) and USB port | not run |
+| Coordinator serial path (`/dev/serial/by-id/...`) and USB port | Linux `/dev/serial/by-id/...` not run (HAOS not yet installed). Observed on Windows 10 (2026-12-20): `Silicon Labs CP210x USB to UART Bridge (COM3)`, `VID_10C4&PID_EA60`, `Status: OK`, plugged directly into the W6 (documented deviation vs. recommended USB 2.0 extension cable for 2.4 GHz interference mitigation) |
 | Availability settings (Z2M passive/active, ZHA battery timeout) | not run |
-| OpenBridge version (commit) | not run |
+| OpenBridge version (commit) | not run (bench host hardened 2026-12-20: auto-start/auto-recovery with no 72h cap, restart on failure, automatic fabric discovery after boot -> `graph_ready: true`, 24 LAN devices detected) |
+| Runner self-test (`SIMULATED` — not a W6 result) | `pytest tests/unit/test_w6_eval_emulated.py tests/unit/test_partner_commitments.py -q` -> `61 passed, 95 subtests passed` (2026-12-20, `SIMULATED`) |
 
 ## Results
 

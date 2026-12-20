@@ -70,6 +70,8 @@ def _word_hit(keyword, hay):
 
 TIERS = {'low': ('llama3.2:3b-instruct-q4_K_M', 'http://127.0.0.1:11437'),
          'medium': ('muse-glimmer:30b-q4_K_M', 'http://127.0.0.1:11438')}
+DEFAULT_TOP_K_SKILLS = 10
+MAX_COMPOSED_ACTIONS = 8
 
 
 def high_tier(providers_path=None):
@@ -90,35 +92,173 @@ class _GateBlocked(Exception):
     pass
 
 
+_TARGET_ITEM_SCHEMA = {
+    'type': 'object',
+    'additionalProperties': False,
+    'required': ['kind', 'ref'],
+    'properties': {
+        'kind': {'type': 'string',
+                 'enum': ['device', 'group', 'category', 'room', 'originator']},
+        'ref': {'type': 'string'},
+    },
+}
+
+_ACTION_ITEM_SCHEMA = {
+    'type': 'object',
+    'additionalProperties': False,
+    'required': ['skill_id', 'targets', 'params'],
+    'properties': {
+        'skill_id': {'type': 'string'},
+        'targets': {'type': 'array', 'maxItems': 8, 'items': _TARGET_ITEM_SCHEMA},
+        'params': {'type': 'object'},
+        'outcome': {'type': 'string'},
+    },
+}
+
 INTENT_SCHEMA = {'type': 'object', 'additionalProperties': False,
     'required': ['outcome', 'skill_id', 'targets', 'params', 'confidence',
                  'ambiguities', 'clarifying_question'],
     'properties': {
         'outcome': {'type': 'string'},
         'skill_id': {'type': ['string', 'null']},
-        'targets': {'type': 'array', 'maxItems': 8, 'items': {
-            'type': 'object', 'additionalProperties': False,
-            'required': ['kind', 'ref'],
-            'properties': {'kind': {'type': 'string',
-                                    'enum': ['device', 'group', 'category', 'room', 'originator']},
-                           'ref': {'type': 'string'}}}},
+        'targets': {'type': 'array', 'maxItems': 8, 'items': _TARGET_ITEM_SCHEMA},
         'params': {'type': 'object'},
+        'actions': {'type': 'array', 'maxItems': MAX_COMPOSED_ACTIONS, 'items': _ACTION_ITEM_SCHEMA},
         'confidence': {'type': 'number'},
         'ambiguities': {'type': 'array', 'maxItems': 8, 'items': {'type': 'string'}},
         'clarifying_question': {'type': ['string', 'null']}}}
+
+
+def build_ollama_tools(skills=None):
+    """Build Ollama native tool definitions for registered (or Top-K) skills."""
+    catalog = S.all_skills() if skills is None else skills
+    tools = []
+    for c in catalog:
+        sid = c['skill_id']
+        props = {
+            'target': {'type': 'string', 'description': 'Device name, room, or category'},
+        }
+        for pname in (c.get('param_names') or ()):
+            props[pname] = {'type': 'string'}
+        tools.append({
+            'type': 'function',
+            'function': {
+                'name': sid,
+                'description': c.get('description') or sid,
+                'parameters': {
+                    'type': 'object',
+                    'properties': props,
+                },
+            },
+        })
+    return tools
+
+
+def _normalize_tool_targets(raw_targets, raw_target, skill_id):
+    if raw_targets is not None:
+        if not isinstance(raw_targets, list):
+            raise TransportError('tool_call targets must be a list')
+        out = []
+        for item in raw_targets[:8]:
+            if isinstance(item, dict) and isinstance(item.get('kind'), str) and isinstance(item.get('ref'), str):
+                out.append({'kind': item['kind'], 'ref': item['ref']})
+            elif isinstance(item, str) and item.strip():
+                out.append({'kind': 'device', 'ref': item.strip()})
+            else:
+                raise TransportError('invalid tool_call target entry')
+        return out
+    if raw_target is not None:
+        if isinstance(raw_target, dict) and isinstance(raw_target.get('kind'), str) and isinstance(raw_target.get('ref'), str):
+            return [{'kind': raw_target['kind'], 'ref': raw_target['ref']}]
+        if isinstance(raw_target, str) and raw_target.strip():
+            ref = raw_target.strip()
+            kind = 'category' if ref.lower() == 'fabric' else 'device'
+            return [{'kind': kind, 'ref': ref}]
+        raise TransportError('invalid tool_call target')
+    contract = S.get(skill_id)
+    if isinstance(contract, dict) and contract.get('targets') == ['fabric']:
+        return [{'kind': 'category', 'ref': 'fabric'}]
+    return []
+
+
+def _intent_from_tool_calls(tool_calls):
+    """Convert native Ollama message.tool_calls into a single or composed intent reply dict."""
+    if not isinstance(tool_calls, list) or not tool_calls or len(tool_calls) > MAX_COMPOSED_ACTIONS:
+        raise TransportError('unexpected tool_calls shape')
+    json_mod = __import__('json')
+    actions = []
+    outcomes = []
+    confidences = []
+    for call in tool_calls:
+        if not isinstance(call, dict):
+            raise TransportError('invalid tool_call entry')
+        fn = call.get('function')
+        if not isinstance(fn, dict):
+            raise TransportError('tool_call missing function')
+        name = fn.get('name')
+        if not isinstance(name, str) or not name.strip():
+            raise TransportError('tool_call missing function name')
+        sid = name.strip()
+        raw_args = fn.get('arguments')
+        if raw_args is None:
+            args = {}
+        elif isinstance(raw_args, str):
+            try:
+                args = json_mod.loads(raw_args)
+            except ValueError:
+                raise TransportError('tool_call arguments invalid JSON') from None
+        elif isinstance(raw_args, dict):
+            args = dict(raw_args)
+        else:
+            raise TransportError('tool_call arguments must be an object')
+        if not isinstance(args, dict):
+            raise TransportError('tool_call arguments must be an object')
+        raw_targets = args.pop('targets', None)
+        raw_target = args.pop('target', None)
+        outcome = args.pop('outcome', None)
+        conf = args.pop('confidence', None)
+        if isinstance(outcome, str) and outcome.strip():
+            outcomes.append(outcome.strip())
+        if isinstance(conf, (int, float)) and not isinstance(conf, bool):
+            confidences.append(float(conf))
+        if 'params' in args and isinstance(args['params'], dict) and len(args) == 1:
+            params = dict(args['params'])
+        else:
+            params = dict(args)
+        targets = _normalize_tool_targets(raw_targets, raw_target, sid)
+        action = {'skill_id': sid, 'targets': targets, 'params': params}
+        if isinstance(outcome, str) and outcome.strip():
+            action['outcome'] = outcome.strip()
+        actions.append(action)
+
+    first = actions[0]
+    reply = {
+        'outcome': '; '.join(outcomes) if outcomes else ' + '.join(a['skill_id'] for a in actions),
+        'skill_id': first['skill_id'],
+        'targets': first['targets'],
+        'params': first['params'],
+        'confidence': min(confidences) if confidences else 0.9,
+        'ambiguities': [],
+        'clarifying_question': None,
+    }
+    if len(actions) > 1:
+        reply['actions'] = actions
+    return reply
 
 
 class OllamaIntentTransport:
     """Strict NL-parse transport over a pinned local Ollama endpoint.
 
     Mirrors LocalMetaBroker's identity/digest/shape checks; the endpoint must be
-    declared in the runtime manifest. Any deviation becomes TransportError, which
+    declared in the runtime manifest. Supports both structured JSON replies and
+    native Ollama message.tool_calls. Any deviation becomes TransportError, which
     the router turns into escalation_required — never a guessed command.
     """
 
-    def __init__(self, model_id, endpoint, digest=None, catalog=None, chat=None, timeout=120):
+    def __init__(self, model_id, endpoint, digest=None, catalog=None, chat=None, timeout=120, tools=None):
         from ..ai.local_meta import local_request
         self.model_id, self.endpoint, self.digest = model_id, endpoint, digest
+        self.tools = list(tools) if tools else None
         self.last_ok = None   # last inference outcome: tags-present does not imply inference works
         self._catalog = catalog or (lambda: local_request('/api/tags', endpoint=endpoint))
         self._chat = chat or (lambda payload: local_request('/api/chat', payload,
@@ -143,26 +283,35 @@ class OllamaIntentTransport:
         except registry.RegistryInvalid as e:
             self.last_ok = False
             raise TransportError(str(e)) from None
-        payload = {'model': self.model_id, 'stream': False, 'format': INTENT_SCHEMA,
+        payload = {'model': self.model_id, 'stream': False,
                    'keep_alive': '10m', 'options': {'temperature': 0, 'num_ctx': 4096},
                    'messages': [{'role': 'system', 'content':
                                   'Reply in English only as compact JSON matching the schema.'},
                                  {'role': 'user', 'content': prompt}]}
+        if self.tools:
+            payload['tools'] = self.tools
+        else:
+            payload['format'] = INTENT_SCHEMA
         try:
             r = self._chat(payload)
-            if r.get('model') != self.model_id or r.get('done') is not True \
-                    or r.get('done_reason') != 'stop':
+            msg = r.get('message') if isinstance(r, dict) else None
+            tool_calls = msg.get('tool_calls') if isinstance(msg, dict) else None
+            done_reason = r.get('done_reason') if isinstance(r, dict) else None
+            valid_done = (done_reason == 'stop') or (bool(tool_calls) and done_reason == 'tool_calls')
+            if not isinstance(r, dict) or r.get('model') != self.model_id \
+                    or r.get('done') is not True or not valid_done or not isinstance(msg, dict):
                 raise TransportError('model identity or completion state invalid')
-            msg = r['message']
-            if msg.get('tool_calls') or not isinstance(msg.get('content'), str) \
-                    or len(msg['content']) > 16384:
-                raise TransportError('unexpected output shape')
             for k in ('prompt_eval_count', 'eval_count'):
                 if type(r.get(k)) is not int or not 0 <= r[k] <= 8192:
                     raise TransportError('usage metadata invalid')
-            out = __import__('json').loads(msg['content'])
-            if not isinstance(out, dict):
-                raise TransportError('reply is not an object')
+            if tool_calls:
+                out = _intent_from_tool_calls(tool_calls)
+            else:
+                if not isinstance(msg.get('content'), str) or len(msg['content']) > 16384:
+                    raise TransportError('unexpected output shape')
+                out = __import__('json').loads(msg['content'])
+                if not isinstance(out, dict):
+                    raise TransportError('reply is not an object')
             self.last_ok = True
             return out
         except TransportError:
@@ -240,24 +389,256 @@ def _format_devices_hint(devices_hint):
     return '; '.join(parts)
 
 
+_SKILL_SYNONYMS = {
+    'tele': ('tv', 'media'), 'television': ('tv', 'media'), 'telly': ('tv', 'media'),
+    'ecran': ('tv', 'display'), 'son': ('volume', 'audio'), 'bruit': ('volume', 'audio'),
+    'muet': ('mute', 'volume'), 'sourdine': ('mute', 'volume'),
+    'baisse': ('down', 'step', 'volume', 'dim', 'brightness'),
+    'diminue': ('down', 'step', 'volume', 'dim', 'brightness'),
+    'moins': ('down', 'step', 'volume', 'dim'),
+    'monte': ('up', 'step', 'volume', 'brightness'),
+    'augmente': ('up', 'step', 'volume', 'brightness'),
+    'plus': ('up', 'step', 'volume'), 'fort': ('volume', 'up'), 'faible': ('volume', 'down'),
+    'aspirateur': ('vacuum', 'clean'), 'aspi': ('vacuum', 'clean'), 'robot': ('vacuum',),
+    'menage': ('vacuum', 'clean', 'start'), 'nettoie': ('vacuum', 'clean', 'start'),
+    'nettoyer': ('vacuum', 'clean', 'start'), 'sol': ('vacuum', 'clean'),
+    'poussiere': ('vacuum', 'dust', 'empty'), 'bac': ('vacuum', 'dust', 'empty'),
+    'vide': ('empty', 'dust', 'vacuum'), 'vider': ('empty', 'dust', 'vacuum'),
+    'base': ('dock', 'vacuum'), 'lumiere': ('light', 'lamp'), 'lumieres': ('light', 'lamp'),
+    'lampe': ('light', 'lamp'), 'lampes': ('light', 'lamp'), 'ampoule': ('light', 'lamp'),
+    'ampoules': ('light', 'lamp'), 'eclairage': ('light', 'lamp'),
+    'douille': ('switch', 'plug', 'socket', 'light', 'lamp'),
+    'douilles': ('switch', 'plug', 'socket', 'light', 'lamp'),
+    'allume': ('on', 'turn_on', 'wake', 'start'), 'allumer': ('on', 'turn_on', 'wake', 'start'),
+    'eteins': ('off', 'turn_off', 'sleep', 'stop'), 'eteindre': ('off', 'turn_off', 'sleep', 'stop'),
+    'coupe': ('off', 'mute', 'stop'), 'tamise': ('dim', 'brightness', 'light'),
+    'luminosite': ('brightness', 'dim', 'light'), 'chauffage': ('thermostat', 'climate', 'temperature'),
+    'clim': ('thermostat', 'climate', 'temperature'), 'temperature': ('thermostat', 'climate', 'temperature'),
+    'degres': ('thermostat', 'climate', 'temperature'), 'volet': ('cover', 'blind', 'shutter'),
+    'volets': ('cover', 'blind', 'shutter'), 'rideau': ('cover', 'curtain'),
+    'store': ('cover', 'blind'), 'ouvre': ('open', 'cover', 'launch', 'app'),
+    'ferme': ('close', 'cover', 'off', 'lock'), 'porte': ('lock', 'door'),
+    'serrure': ('lock', 'door'), 'verrouille': ('lock',), 'ordi': ('pc', 'computer'),
+    'ordinateur': ('pc', 'computer'), 'lance': ('start', 'launch', 'play'),
+    'demarre': ('start', 'launch', 'play'), 'arrete': ('stop', 'pause', 'off'),
+    'musique': ('media', 'media_player', 'play', 'speaker'), 'enceinte': ('media', 'media_player', 'speaker'),
+    'combien': ('status', 'fabric', 'count'), 'online': ('status', 'fabric'),
+    'ligne': ('status', 'fabric'), 'statut': ('status', 'fabric'), 'etat': ('status', 'fabric'),
+    'bluetooth': ('ble', 'scan'), 'aide': ('help', 'tutorial'), 'comment': ('help', 'tutorial'),
+    'tutoriel': ('help', 'tutorial'), 'pareil': ('same', 'repeat'), 'encore': ('step', 'more'),
+}
+
+
+def _format_live_states_hint(devices_hint, max_devices=24):
+    """Build a compact real-time home state summary from live device snapshots."""
+    if not devices_hint or isinstance(devices_hint, str):
+        return ''
+    if isinstance(devices_hint, dict):
+        items = (list(devices_hint.values())
+                 if all(isinstance(v, dict) for v in devices_hint.values()) else [devices_hint])
+    elif isinstance(devices_hint, (list, tuple)):
+        items = list(devices_hint)
+    else:
+        return ''
+    parts = []
+    for d in items[:max_devices]:
+        if not isinstance(d, dict):
+            continue
+        label = (d.get('label') or d.get('name') or d.get('display_name')
+                 or d.get('friendly_name') or d.get('key') or d.get('id'))
+        if not label:
+            continue
+        attrs = d.get('attributes') if isinstance(d.get('attributes'), dict) else {}
+        room = d.get('room') or d.get('area') or d.get('area_name') or attrs.get('area')
+        metrics = []
+        state = d.get('state')
+        if isinstance(state, str) and state.strip():
+            metrics.append(f'state={state.strip()}')
+        elif isinstance(d.get('power'), str) and d['power'].strip():
+            metrics.append(f'state={d["power"].strip()}')
+        elif isinstance(d.get('online'), bool):
+            metrics.append('online' if d['online'] else 'offline')
+
+        bri = d.get('brightness_pct') if d.get('brightness_pct') is not None else (
+            d.get('brightness') if d.get('brightness') is not None else (
+                attrs.get('brightness_pct') if attrs.get('brightness_pct') is not None else attrs.get('brightness')))
+        if isinstance(bri, (int, float)) and not isinstance(bri, bool):
+            pct = int(round(bri * 100 / 255)) if bri > 100 else int(round(bri))
+            metrics.append(f'brightness={pct}%')
+
+        vol = d.get('volume') if d.get('volume') is not None else (
+            attrs.get('volume') if attrs.get('volume') is not None else attrs.get('volume_level'))
+        if isinstance(vol, (int, float)) and not isinstance(vol, bool):
+            vpct = int(round(vol * 100)) if 0 <= vol <= 1 and isinstance(vol, float) else int(round(vol))
+            metrics.append(f'volume={vpct}%')
+
+        temp = d.get('temperature') if d.get('temperature') is not None else (
+            attrs.get('current_temperature') if attrs.get('current_temperature') is not None
+            else attrs.get('temperature'))
+        if isinstance(temp, (int, float)) and not isinstance(temp, bool):
+            metrics.append(f'temp={temp}C')
+
+        pos = d.get('position') if d.get('position') is not None else attrs.get('current_position')
+        if isinstance(pos, (int, float)) and not isinstance(pos, bool):
+            metrics.append(f'pos={int(round(pos))}%')
+
+        bat = d.get('battery') if d.get('battery') is not None else attrs.get('battery_level')
+        if isinstance(bat, (int, float)) and not isinstance(bat, bool):
+            metrics.append(f'battery={int(round(bat))}%')
+
+        if not metrics:
+            continue
+        head = f'{label} [{room}]' if isinstance(room, str) and room.strip() else str(label)
+        parts.append(f'{head}: {", ".join(metrics)}')
+    return '; '.join(parts)
+
+
 def _format_context_hint(context_hint):
     if isinstance(context_hint, str):
         return context_hint.strip()
     if isinstance(context_hint, dict):
-        parts = [f'{k}={v}' for k, v in context_hint.items()
-                 if v is not None and v != '' and v != [] and v != {}]
-        return ', '.join(parts)
+        sections = []
+        active = context_hint.get('active') or context_hint.get('active_device')
+        if isinstance(active, dict):
+            a_bits = [f'{k}={v}' for k, v in active.items()
+                      if v is not None and v != '' and k in ('label', 'device_key', 'category', 'room', 'skill_id')]
+            if a_bits:
+                sections.append('active(' + ', '.join(a_bits) + ')')
+        turns = context_hint.get('recent_turns') or context_hint.get('turns')
+        if isinstance(turns, list) and turns:
+            t_strs = []
+            for idx, turn in enumerate(turns[-5:], 1):
+                if not isinstance(turn, dict):
+                    continue
+                t_text = str(turn.get('text') or '').strip()[:80]
+                t_sid = turn.get('skill_id') or 'none'
+                t_devs = [
+                    str(d.get('label') or d.get('device_key'))
+                    for d in (turn.get('devices') or ())
+                    if isinstance(d, dict) and (d.get('label') or d.get('device_key'))
+                ]
+                dev_str = f' [{", ".join(t_devs[:3])}]' if t_devs else ''
+                t_params = turn.get('params')
+                p_str = f' params={t_params}' if isinstance(t_params, dict) and t_params else ''
+                t_strs.append(f'T{idx}: "{t_text}" -> {t_sid}{dev_str}{p_str}')
+            if t_strs:
+                sections.append('recent_turns(' + ' | '.join(t_strs) + ')')
+        prefs = context_hint.get('preferences')
+        if isinstance(prefs, dict) and prefs:
+            p_bits = [f'{k}={v}' for k, v in prefs.items() if v is not None and v != '' and v != {}]
+            if p_bits:
+                sections.append('preferences(' + ', '.join(p_bits) + ')')
+        aliases = context_hint.get('aliases')
+        if isinstance(aliases, dict) and aliases:
+            al_bits = [f'{k}->{v}' for k, v in aliases.items() if v]
+            if al_bits:
+                sections.append('aliases(' + ', '.join(al_bits) + ')')
+        skip = {'active', 'active_device', 'recent_turns', 'turns', 'preferences', 'aliases', 'live_states'}
+        other = [f'{k}={v}' for k, v in context_hint.items()
+                 if k not in skip and v is not None and v != '' and v != [] and v != {}]
+        if other:
+            sections.append(', '.join(other))
+        return '; '.join(sections)
     return str(context_hint).strip() if context_hint else ''
 
 
-def build_prompt(text, lang, context_hint=None, devices_hint=None):
-    lines = ['You map a user request to ONE registered OpenBridge skill.',
-             'Reply with ONLY a JSON object with exactly these keys: outcome (string),',
+def _context_skill_and_categories(context_hint, devices_hint):
+    ctx_skills = set()
+    ctx_cats = set()
+    live_cats = set()
+    if isinstance(context_hint, dict):
+        active = context_hint.get('active') or context_hint.get('active_device')
+        if isinstance(active, dict):
+            if active.get('skill_id'):
+                ctx_skills.add(str(active['skill_id']))
+            if active.get('category'):
+                ctx_cats.add(_fold(active['category']))
+        if context_hint.get('skill_id'):
+            ctx_skills.add(str(context_hint['skill_id']))
+        if context_hint.get('category'):
+            ctx_cats.add(_fold(context_hint['category']))
+        for turn in (context_hint.get('recent_turns') or context_hint.get('turns') or ())[-5:]:
+            if isinstance(turn, dict):
+                if turn.get('skill_id'):
+                    ctx_skills.add(str(turn['skill_id']))
+                for d in (turn.get('devices') or ()):
+                    if isinstance(d, dict) and d.get('category'):
+                        ctx_cats.add(_fold(d['category']))
+    for d in _iter_devices(devices_hint):
+        live_cats.update(_device_categories(d))
+    return ctx_skills, ctx_cats, live_cats
+
+
+def select_top_k_skills(text, skills=None, k=DEFAULT_TOP_K_SKILLS, devices_hint=None, context_hint=None):
+    """Deterministically rank and return the Top-K relevant skills for an utterance.
+
+    When k is None or <= 0, returns the full skill catalog for backward compatibility.
+    """
+    catalog = list(S.all_skills() if skills is None else skills)
+    if k is None or k <= 0 or len(catalog) <= k:
+        return catalog
+    folded = _fold(text)
+    raw_toks = [t for t in re.findall(r'[a-z0-9]+', folded) if len(t) > 1 and t not in _LIVE_STOPWORDS]
+    query_toks = set(raw_toks)
+    expanded = set()
+    for tok in raw_toks:
+        expanded.update(_SKILL_SYNONYMS.get(tok, ()))
+    expanded -= query_toks
+    ctx_skills, ctx_cats, live_cats = _context_skill_and_categories(context_hint, devices_hint)
+
+    scored = []
+    for c in catalog:
+        sid = c['skill_id']
+        sid_toks = set(re.findall(r'[a-z0-9]+', _fold(sid)))
+        kws = [_fold(w) for w in (c.get('keywords') or ()) if isinstance(w, str)]
+        kw_toks = set(re.findall(r'[a-z0-9]+', ' '.join(kws)))
+        desc_toks = set(re.findall(r'[a-z0-9]+', _fold(c.get('description') or '')))
+        targ_toks = set(re.findall(r'[a-z0-9]+', ' '.join(str(t) for t in (c.get('targets') or ()))))
+
+        score = 0.0
+        for kw in kws:
+            if kw and _word_hit(kw, folded):
+                score += 5.0
+        for q in query_toks:
+            if q in sid_toks:
+                score += 4.0
+            elif len(q) >= 4 and any(t.startswith(q) or q.startswith(t) for t in sid_toks if len(t) >= 4):
+                score += 1.5
+            if q in kw_toks:
+                score += 3.0
+            elif len(q) >= 4 and any(t.startswith(q) or q.startswith(t) for t in kw_toks if len(t) >= 4):
+                score += 1.25
+            if q in targ_toks:
+                score += 2.0
+            if q in desc_toks:
+                score += 1.25
+        for eq in expanded:
+            if eq in sid_toks or eq in kw_toks or eq in targ_toks:
+                score += 2.5
+            elif eq in desc_toks:
+                score += 1.0
+        if sid in ctx_skills:
+            score += 3.0
+        if ctx_cats and (targ_toks & ctx_cats):
+            score += 1.5
+        if live_cats and (targ_toks & live_cats):
+            score += 0.3
+        scored.append((-score, sid, c))
+
+    scored.sort(key=lambda item: (item[0], item[1]))
+    return [c for _, _, c in scored[:k]]
+
+
+def build_prompt(text, lang, context_hint=None, devices_hint=None, top_k=None):
+    lines = ['You map a user request to ONE registered OpenBridge skill (or a composed list in actions[] when the user asks for multiple actions).',
+             'Reply with ONLY a JSON object with these keys: outcome (string),',
              'skill_id (string or null), targets (array of {kind, ref}), params (object),',
-             'confidence (0..1), ambiguities (string array), clarifying_question (string or null).',
+             'confidence (0..1), ambiguities (string array), clarifying_question (string or null),',
+             'and optional actions (array of {skill_id, targets, params}) for multi-action requests.',
              'Use skill_id null + clarifying_question when ambiguous; unknown requests get',
              'skill_id null and confidence 0. Never invent a skill_id. Registered skills:']
-    for c in S.all_skills():
+    selected = select_top_k_skills(text, k=top_k, devices_hint=devices_hint, context_hint=context_hint)
+    for c in selected:
         lines.append(f"- {c['skill_id']}: {c['description']} (targets: {','.join(c['targets'])}; "
                      f"words: {', '.join(c['keywords'])})")
     lines.append('Prefer resolving with the closest registered skill. Ask a clarifying '
@@ -290,12 +671,19 @@ def build_prompt(text, lang, context_hint=None, devices_hint=None):
         dev_text = _format_devices_hint(devices_hint)
         if dev_text:
             lines.append(f'Available devices: {dev_text}')
+        state_text = _format_live_states_hint(devices_hint)
+        if state_text:
+            lines.append(f'Live home state: {state_text}')
     if context_hint:
+        if isinstance(context_hint, dict) and context_hint.get('live_states'):
+            lines.append(f'Live home state: {context_hint["live_states"]}')
         ctx_text = _format_context_hint(context_hint)
         if ctx_text:
             lines.append(
-                f'Conversation context (active device): {ctx_text}. '
-                'Do NOT switch to another device unless the user explicitly names it; '
+                f'Conversation context (active device, recent turns & preferences): {ctx_text}. '
+                'Use recent turns, live state, and user preferences to resolve follow-ups and anaphoras '
+                '(e.g. "baisse encore un peu", "fais pareil dans la chambre"). '
+                'Do NOT switch to another device unless the user explicitly names it or a room; '
                 'if the target device is unclear, return skill_id null and ask a clarifying_question.'
             )
     lines.append(f'User language: {lang}. User request: {text}')
@@ -596,16 +984,29 @@ def _skill_family(sid):
     return 'appliance'
 
 
-def mentions_device(family, text):
+_TUYA_SWITCH_EXTRA_WORDS = (
+    'douille', 'douilles', 'lumiere', 'lumieres', 'lampe', 'lampes',
+    'ampoule', 'ampoules', 'light', 'lights', 'lamp', 'lamps', 'socket', 'sockets',
+)
+_SKILL_EXTRA_DEVICE_WORDS = {
+    'tuya.turn_on': _TUYA_SWITCH_EXTRA_WORDS,
+    'tuya.turn_off': _TUYA_SWITCH_EXTRA_WORDS,
+}
+
+
+def _mentions_words(words, text):
     import difflib
     from ..ai.voice_normalize import fold
     toks = fold(text).split()
-    words = _DEVICE_WORDS.get(family, ())
     for t in toks + [a + b for a, b in zip(toks, toks[1:])]:
         for w in words:
             if t == w or (len(w) >= 4 and len(t) >= 4 and difflib.SequenceMatcher(None, t, w).ratio() >= 0.8):
                 return True
     return False
+
+
+def mentions_device(family, text):
+    return _mentions_words(_DEVICE_WORDS.get(family, ()), text)
 
 
 def _iter_devices(devices):
@@ -712,6 +1113,9 @@ def _hesitation_guard(resolved, devices=None):
     raw_text = resolved.get('raw_text') or ''
     if any(mentions_device(f, raw_text) for f in fams):
         return resolved
+    extra_words = _SKILL_EXTRA_DEVICE_WORDS.get(sid)
+    if extra_words and _mentions_words(extra_words, raw_text):
+        return resolved
     if devices and _mentions_live_device(sid, fams, raw_text, devices):
         return resolved
     fam = _skill_family(sid) or fams[0]
@@ -735,16 +1139,73 @@ def _invalid_model_doc(doc, devices=None):
                 ambiguities=['the model target was incomplete'])
 
 
+_REQUIRED_REPLY_KEYS = frozenset({
+    'outcome', 'skill_id', 'targets', 'params', 'confidence',
+    'ambiguities', 'clarifying_question',
+})
+_OPTIONAL_REPLY_KEYS = frozenset({'actions', 'schema_version'})
+
+
+def _validate_composed_actions(raw_actions, doc, conf, devices):
+    if not isinstance(raw_actions, list) or not raw_actions or len(raw_actions) > MAX_COMPOSED_ACTIONS:
+        return None, dict(doc, status='escalation_required', ambiguities=['model actions shape invalid'])
+    validated = []
+    for item in raw_actions:
+        if not isinstance(item, dict) or set(item) - {'skill_id', 'targets', 'params', 'outcome'}:
+            return None, dict(doc, status='escalation_required', ambiguities=['model action malformed'])
+        a_sid = item.get('skill_id')
+        if not isinstance(a_sid, str) or S.get(a_sid) is None:
+            return None, dict(doc, status='unsupported',
+                              ambiguities=[f'model proposed unknown skill {a_sid}'])
+        a_tg = item.get('targets')
+        a_params = item.get('params', {})
+        if not isinstance(a_tg, list) or len(a_tg) > 8 or not isinstance(a_params, dict):
+            return None, dict(doc, status='escalation_required', ambiguities=['model action shape invalid'])
+        folded_tg = _fold_targets(a_tg)
+        try:
+            S.resolve(a_sid, a_params)
+        except (S.SkillError, ValueError, TypeError, AttributeError):
+            return None, _invalid_model_doc(doc, devices)
+        sub_doc = dict(doc, status='resolved',
+                       outcome=str(item.get('outcome') or a_sid)[:300],
+                       skill_id=a_sid, targets=folded_tg, params=dict(a_params),
+                       confidence=float(conf), ambiguities=[])
+        if I.validate_intent(sub_doc):
+            return None, _invalid_model_doc(doc, devices)
+        entry = {'skill_id': a_sid, 'targets': folded_tg, 'params': dict(a_params)}
+        if isinstance(item.get('outcome'), str) and item['outcome'].strip():
+            entry['outcome'] = item['outcome'].strip()[:300]
+        validated.append(entry)
+    return validated, None
+
+
 def _interpret(doc, reply, parser, model_id, devices=None):
     doc = dict(doc, provenance={'parser': parser, 'model_id': model_id})
-    if (not isinstance(reply, dict) or set(reply) !=
-            {'outcome', 'skill_id', 'targets', 'params', 'confidence',
-             'ambiguities', 'clarifying_question'}):
+    if not isinstance(reply, dict):
         return dict(doc, status='escalation_required',
                     ambiguities=['model reply malformed'])
+    extra_keys = set(reply) - (_REQUIRED_REPLY_KEYS | _OPTIONAL_REPLY_KEYS)
+    has_actions = 'actions' in reply and reply['actions'] is not None
+    if extra_keys:
+        return dict(doc, status='escalation_required',
+                    ambiguities=['model reply malformed'])
+    if not _REQUIRED_REPLY_KEYS.issubset(set(reply)):
+        if has_actions and isinstance(reply.get('actions'), list) and reply['actions'] and isinstance(reply['actions'][0], dict):
+            first = reply['actions'][0]
+            reply = dict(reply)
+            reply.setdefault('outcome', str(first.get('outcome') or first.get('skill_id') or ''))
+            reply.setdefault('skill_id', first.get('skill_id'))
+            reply.setdefault('targets', first.get('targets', []))
+            reply.setdefault('params', first.get('params', {}))
+            reply.setdefault('confidence', 0.9)
+            reply.setdefault('ambiguities', [])
+            reply.setdefault('clarifying_question', None)
+        else:
+            return dict(doc, status='escalation_required',
+                        ambiguities=['model reply malformed'])
     reply = _repair_help_reply(reply, doc.get('raw_text') or '')
     sid = reply['skill_id']
-    if sid is None:
+    if sid is None and not has_actions:
         if reply['clarifying_question']:
             amb = reply['ambiguities'] if isinstance(reply['ambiguities'], list) else []
             return dict(doc, status='needs_clarification',
@@ -752,13 +1213,22 @@ def _interpret(doc, reply, parser, model_id, devices=None):
                         ambiguities=[str(a)[:200] for a in amb][:8])
         return dict(doc, status='unsupported',
                     ambiguities=['no registered skill matches'])
-    if S.get(sid) is None:
-        return dict(doc, status='unsupported',
-                    ambiguities=[f'model proposed unknown skill {sid}'])
     conf = reply['confidence']
     if not isinstance(conf, (int, float)) or isinstance(conf, bool) or conf < MIN_CONFIDENCE:
         return dict(doc, status='escalation_required',
                     ambiguities=['model confidence below 0.5'])
+    validated_actions = None
+    if has_actions:
+        validated_actions, err_doc = _validate_composed_actions(reply['actions'], doc, conf, devices)
+        if err_doc is not None:
+            return err_doc
+        if sid is None:
+            sid = validated_actions[0]['skill_id']
+            reply = dict(reply, skill_id=sid, targets=validated_actions[0]['targets'],
+                         params=validated_actions[0]['params'])
+    if S.get(sid) is None:
+        return dict(doc, status='unsupported',
+                    ambiguities=[f'model proposed unknown skill {sid}'])
     tg, amb = reply['targets'], reply['ambiguities']
     if not isinstance(tg, list) or len(tg) > 8 or not isinstance(amb, list):
         return dict(doc, status='escalation_required',
@@ -774,6 +1244,8 @@ def _interpret(doc, reply, parser, model_id, devices=None):
         return _invalid_model_doc(doc, devices)
     if I.validate_intent(resolved):
         return _invalid_model_doc(doc, devices)
+    if validated_actions and len(validated_actions) > 1:
+        resolved = dict(resolved, actions=validated_actions)
     return resolved
 
 

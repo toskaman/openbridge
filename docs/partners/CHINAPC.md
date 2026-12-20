@@ -51,11 +51,13 @@ every step: [W6 reproducibility guide](chinapc/W6_REPRODUCIBILITY.md). The runne
 | Phase 3: power loss and auto-boot | Planned (Home Assistant OS bench) |
 | Phase 4: OpenBridge end to end | Planned (Home Assistant OS bench) |
 | Day 14 report | Planned (template ready) |
+| Bench prerequisites (2026-12-20) | In progress: BIOS `American Megatrends Inc. HL0201` (`2026-09-14`) verified (*Restore on AC Power Loss → Power On* and screen photo still pending); static DHCP reservation active (Freebox OS, `ChinaPC-W6` / `DESKTOP-MO9NGSS`, stable LAN IP reserved); ZBDongle-E detected on Windows (`COM3`, `VID_10C4&PID_EA60`, `Status: OK`, plugged directly — documented deviation vs. USB 2.0 extension cable); OpenBridge bench host hardened (auto-start/recovery without 72h limit, auto fabric discovery -> `graph_ready: true`, 24 LAN devices) |
 | Day 30 report | Planned (template ready) |
 | Entry in the [hardware compatibility report](../HARDWARE_TEST_MATRIX.md) | Listed as a partner; test rows are added only once a run on the real W6 passes |
 
 As for every device, nothing is claimed before it is verified on the real hardware. The runner's automated tests use a
 simulated Home Assistant and a simulated broker; they test the runner, not the W6, and are never counted as results.
+Latest emulated check (`SIMULATED`, 2026-12-20): `pytest tests/unit/test_w6_eval_emulated.py tests/unit/test_partner_commitments.py -q` (`61 passed, 95 subtests passed`).
 
 ## What OpenBridge committed to
 

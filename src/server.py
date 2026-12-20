@@ -169,8 +169,7 @@ class LocalServer(GuardedServerMixin, ThreadingHTTPServer):
         if voice is not None:
             try:voice.close()
             except Exception:pass
-        wb=getattr(self,'windows_bridge',None)
-        if wb is not None:wb.close()
+        stop_windows_bridge(self)
         monitor=getattr(self,'android_events',None)
         if monitor is not None:monitor.close()
         ex=getattr(self,'runtime_executor',None)
@@ -460,7 +459,7 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
                 return self.reply(400, {'error': 'Unknown inventory source'})
             return self.reply(200, {'devices': discover(), 'status': 'SIMULATED'})
         if path == '/api/model-status':
-            from .ai import custom_provider
+            from .ai import custom_provider, oracle as Oracle
             broker=self.server.model_broker
             local=broker is not None and getattr(broker,'local_only',False) is True
             available=local and broker.ready()
@@ -468,6 +467,10 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
                 connected=custom_provider.public_view(custom_provider.active())
             except Exception:
                 connected=None
+            try:
+                intent_model=Oracle.warmup_status()
+            except Exception:
+                intent_model={'state': 'IDLE', 'model_id': None, 'warmup_ms': None, 'last_error': None, 'updated_at': None}
             return self.reply(200, {'cloud_inference_enabled': False, 'paid_models_built_in': False,
                                    'inference_available':available,'inference_mode':'local' if local else 'blocked',
                                    'model_id':broker.model_id if local else None,
@@ -475,7 +478,8 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
                                    'detail': 'No paid model is built in. Local models run on this PC; '
                                              'you can connect your own AI by hand (Settings or `openbridge ai add`).',
                                    'agent_enabled': self.server.agent is not None,
-                                   'connected_ai': connected})
+                                   'connected_ai': connected,
+                                   'intent_model': intent_model})
         if path == '/api/session-changes':
             from .fabric.session import SessionError
             try:
@@ -721,27 +725,12 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
             if self.path == '/api/fabric-discover':
                 if body['device_id'] != 'fabric':
                     raise ValueError()
-                providers=body.get('providers',['mdns','ssdp','android','freebox','ble'])
-                if not isinstance(providers,list) or not set(providers) <= {'mdns','ssdp','android','freebox','ble','airgradient_one','shelly_ht_g3'}:
+                providers=body.get('providers',['mdns','ssdp','android','freebox','ble','tuya'])
+                if not isinstance(providers,list) or not set(providers) <= {'mdns','ssdp','android','freebox','ble','airgradient_one','shelly_ht_g3','tuya'}:
                     raise ValueError()
-                if not self.server.fabric_lock.acquire(blocking=False):
+                snap = _run_fabric_discovery(self.server, tuple(providers))
+                if snap is None:
                     return self.reply(409,{'error':'A discovery is already running'})
-                try:
-                    snap,_=fabric_discovery.run(self.server.fabric_adapters(tuple(providers)),self.server.fabric_salt,providers=tuple(providers))
-                finally:
-                    self.server.fabric_lock.release()
-                self.server.fabric_snapshot=snap
-                self.server.fabric_registry=_
-                if 'android' in providers:
-                    self.server.restore_relays()
-                    paired=[(rid,r.get('device_key')) for rid,r in (self.server.relays.relays or {}).items()]
-                    if fabric_discovery.merge_paired(_,paired,self.server.fabric_salt):   # one entry per paired phone
-                        snap=dict(_.snapshot(),**{k:snap[k] for k in ('providers','elapsed_ms','generated_at') if k in snap})
-                        self.server.fabric_snapshot=snap
-                    from .runtime import auto_probe
-                    auto_probe.start(self.server)        # read-only: what each Android device can do (volume range...)
-                from .runtime import device_names
-                device_names.apply(self.server)          # the owner's names on the fresh discovery
                 return self.reply(200,snap)
             if self.path.startswith('/api/agent-'):
                 agent=self.server.agent
@@ -800,6 +789,67 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
         return self.reply(200, result)
 
 
+_TUYA_ERROR_RE = re.compile(r'(?<!\d)(?:901|904|914|10054|28841002)(?!\d)')
+_SECRET_KV_RE = re.compile(
+    r'(?i)\b(local_key|localkey|access_secret|api_secret|client_secret|secret_key|secret|token|password)\s*[:=]\s*[\'"]?[^\s\'",;}]+[\'"]?'
+)
+
+
+def _redact_secret(text):
+    return _SECRET_KV_RE.sub(r'\1=<redacted>', text)
+
+
+def _file_stamp(path):
+    try:
+        return (True, Path(path).stat().st_mtime_ns)
+    except OSError:
+        return (False, None)
+
+
+def _ha_config_path():
+    try:
+        from .adapters import home_assistant as _ha_mod
+        for attr in ('config_path', 'default_config_path', 'default_path', 'config_file'):
+            fn = getattr(_ha_mod, attr, None)
+            if callable(fn):
+                return Path(fn())
+        for attr in ('CONFIG_PATH', 'CONFIG_FILE', 'DEFAULT_PATH'):
+            val = getattr(_ha_mod, attr, None)
+            if val is not None:
+                return Path(val)
+    except Exception:
+        pass
+    env_path = os.environ.get('OPENBRIDGE_HA_CONFIG')
+    if env_path:
+        return Path(env_path)
+    from .runtime.paths import data_dir
+    return data_dir() / 'home_assistant.json'
+
+
+def _run_fabric_discovery(server, providers=('mdns', 'ssdp', 'android', 'freebox', 'ble', 'tuya')):
+    """Run one bounded fabric discovery and update server state; returns None if already running."""
+    providers = tuple(providers)
+    if not server.fabric_lock.acquire(blocking=False):
+        return None
+    try:
+        snap, reg = fabric_discovery.run(server.fabric_adapters(providers), server.fabric_salt, providers=providers)
+    finally:
+        server.fabric_lock.release()
+    server.fabric_snapshot = snap
+    server.fabric_registry = reg
+    if 'android' in providers:
+        server.restore_relays()
+        paired = [(rid, r.get('device_key')) for rid, r in (server.relays.relays or {}).items()]
+        if fabric_discovery.merge_paired(reg, paired, server.fabric_salt):   # one entry per paired phone
+            snap = dict(reg.snapshot(), **{k: snap[k] for k in ('providers', 'elapsed_ms', 'generated_at') if k in snap})
+            server.fabric_snapshot = snap
+        from .runtime import auto_probe
+        auto_probe.start(server)        # read-only: what each Android device can do (volume range...)
+    from .runtime import device_names
+    device_names.apply(server)          # the owner's names on the fresh discovery
+    return server.fabric_snapshot if server.fabric_snapshot is not None else snap
+
+
 def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=None, fabric_salt=None, session_journal=None,
                   relay_store=None, pc_consent=None, adb_remember=None, host='127.0.0.1'):
     # host: the interface to listen on. 127.0.0.1 by default. Requests are still only answered when their Host header
@@ -823,15 +873,42 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
     def fabric_adapters(providers=None):
         from .adapters.freebox_auth import FreeboxSession
         from .fabric.credential_vault import Vault
+        from .runtime.paths import data_dir
         session=None
-        tuya=None
-        try:
-            from .adapters.tuya_local import TuyaVacuum, owner_link
-            link=owner_link()
-            tuya=getattr(server,'tuya',None) or (TuyaVacuum(link) if link else None)
-            server.tuya=tuya
-        except (ImportError,PermissionError,ValueError):
-            tuya=None
+        tuya_stamp=_file_stamp(data_dir() / 'tuya.json')
+        prev_tuya_stamp=getattr(server,'_tuya_config_stamp',None)
+        if prev_tuya_stamp is not None and tuya_stamp != prev_tuya_stamp:
+            server.tuya=None
+            server.tuya_devices=None
+        server._tuya_config_stamp=tuya_stamp
+        tuya=getattr(server,'tuya',None)
+        if tuya is None:
+            tuya_devices=getattr(server,'tuya_devices',None)
+            if tuya_devices is not None:
+                tuya=tuya_devices
+            else:
+                try:
+                    from .adapters.tuya_local import TuyaBlocked, TuyaVacuum, build_tuya_device, owner_links
+                    devs=[]
+                    for link in owner_links():
+                        try:
+                            devs.append(build_tuya_device(link))
+                        except (TuyaBlocked,ValueError):
+                            pass
+                    if devs:
+                        server.tuya_devices=devs
+                        if len(devs)==1 and isinstance(devs[0],TuyaVacuum):
+                            server.tuya=devs[0]
+                            tuya=devs[0]
+                        else:
+                            tuya=devs
+                except (ImportError,PermissionError,ValueError,OSError):
+                    tuya=None
+        ha_stamp=_file_stamp(_ha_config_path())
+        prev_ha_stamp=getattr(server,'_ha_config_stamp',None)
+        if prev_ha_stamp is not None and ha_stamp != prev_ha_stamp:
+            server.home_assistant=None
+        server._ha_config_stamp=ha_stamp
         ha=getattr(server,'home_assistant',None)
         if ha is None:
             try:
@@ -863,6 +940,7 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
         return adapters
     server.fabric_adapters = fabric_adapters
     server.windows_bridge = None
+    server._windows_bridge_lock = threading.Lock()
     server.freebox_auth = {'state': 'IDLE'}
     def start_freebox_authorization(session_factory=None):
         from .fabric.session import SessionError
@@ -1221,14 +1299,34 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
                 sdk = val('sdk')
                 return {'manufacturer': val('manufacturer'), 'sdk': int(sdk) if str(sdk).isdigit() else None, 'television': bool(val('is_television'))}
         return {}
-    def guide_for_error(message, handle=None):
-        from .fabric.guidance import guide
-        m = message.lower()
+    def guide_for_error(error_text, device_id=None, *, handle=None):
+        from .fabric import guidance
+        text = str(error_text or '')
+        m = text.lower()
+        tuya_match = _TUYA_ERROR_RE.search(text)
+        tuya_fn = getattr(guidance, 'tuya_error_guide', None)
+        if callable(tuya_fn) and (tuya_match or 'tuya' in m):
+            tg = tuya_fn(text)
+            if isinstance(tg, dict):
+                raw_steps = tg.get('steps') or ()
+                if isinstance(raw_steps, str):
+                    raw_steps = [raw_steps]
+                code = tg.get('code')
+                if code is None and tuya_match:
+                    code = tuya_match.group(0)
+                action = tg.get('action')
+                return {
+                    'title': _redact_secret(str(tg.get('title') or 'Tuya device error')),
+                    'steps': [_redact_secret(str(step)) for step in raw_steps],
+                    'code': str(code) if code is not None else None,
+                    'action': _redact_secret(action) if isinstance(action, str) else action,
+                }
+        target = device_id if device_id is not None else handle
         issue = ('companion_not_running' if ('refused' in m and 'relay' not in m) or 'connection' in m or 'not an openbridge' in m or 'unreachable' in m else
                  'bluetooth_service_disabled' if 'system bluetooth app is disabled' in m else
                  'bluetooth_off' if 'bluetooth is off' in m else 'ble_permission' if 'permission not granted' in m else
                  'owner_scan_disabled' if 'owner has not enabled' in m or 'lacks permission' in m else None)
-        return guide(issue, tried=[message[:120]], **device_profile(handle)) if issue else None
+        return guidance.guide(issue, tried=[_redact_secret(text[:120])], **device_profile(target)) if issue else None
     server.guide_for_error = guide_for_error
     server.companion_install = {'state': 'IDLE'}
     server.companion_apk = Path(os.environ.get('OPENBRIDGE_COMPANION_APK', 'artifacts/companion/openbridge-companion.apk'))
@@ -1368,39 +1466,92 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
     return server
 
 
-def start_windows_bridge(port=9876):
-    """Start the BridgeWindows master. v5 sealed (encrypted) links are required by default; set
-    OPENBRIDGE_ALLOW_PLAIN=1 to also accept protocol v4 agents (authenticated, not encrypted)."""
+_WINDOWS_BRIDGE_LOCK = threading.Lock()
+
+
+def _windows_bridge_alive(wb):
+    if wb is None:
+        return False
+    running = getattr(wb, 'running', None)
+    if callable(running):
+        try:
+            return bool(running())
+        except Exception:
+            return False
+    if isinstance(running, bool):
+        return running
+    if getattr(wb, 'closed', False) is True:
+        return False
+    return True
+
+
+def stop_windows_bridge(server=None):
+    """Stop and detach the running WindowsBridge on `server` (idempotent, never raises)."""
+    if server is None:
+        return False
+    lock = getattr(server, '_windows_bridge_lock', None) or _WINDOWS_BRIDGE_LOCK
+    with lock:
+        wb = getattr(server, 'windows_bridge', None)
+        if wb is None:
+            return False
+        server.windows_bridge = None
+    try:
+        close = getattr(wb, 'close', None) or getattr(wb, 'stop', None)
+        if callable(close):
+            close()
+    except Exception:
+        pass
+    return True
+
+
+def start_windows_bridge(port=9876, *, server=None, psk=None, force_sealed=False):
+    """Start the BridgeWindows master (idempotent when `server` is provided). v5 sealed (encrypted)
+    links are required by default; set OPENBRIDGE_ALLOW_PLAIN=1 to also accept protocol v4 agents
+    (authenticated, not encrypted). `force_sealed=True` (used by the API/UI toggle) always enforces
+    `require_sealed=True` regardless of environment variables."""
     from .adapters.windows_bridge import WindowsBridge, BridgeUnavailable
     from .fabric.credential_vault import Vault
     from .fabric.mdns import lan_interface_ip, default_scope
-    psk=None
-    try:
-        psk=Vault().get('windows-bridge-psk')
-    except Exception:
-        pass
-    psk=psk or os.environ.get('OPENBRIDGE_WINDOWS_PSK')
-    allow_plain = os.environ.get('OPENBRIDGE_ALLOW_PLAIN') == '1'
-    if allow_plain and os.environ.get('OPENBRIDGE_REQUIRE_SEALED') == '1':
-        raise BridgeUnavailable('OPENBRIDGE_ALLOW_PLAIN=1 and OPENBRIDGE_REQUIRE_SEALED=1 contradict each other; '
-                                'unset one of them')
-    require_sealed = not allow_plain     # OPENBRIDGE_REQUIRE_SEALED=1 is still accepted: it is now the default
-    bridge = WindowsBridge(psk, lan_interface_ip(default_scope()), port, require_sealed=require_sealed)
-    if require_sealed:
-        print('Windows bridge: v5 sealed channel required (encrypted); agents that cannot seal are refused. '
-              'Set OPENBRIDGE_ALLOW_PLAIN=1 to accept older protocol v4 agents (not encrypted).', flush=True)
-    else:
-        print('Windows bridge: OPENBRIDGE_ALLOW_PLAIN=1: agents that offer v5 get an encrypted sealed channel; older '
-              'agents fall back to protocol v4 (HMAC-authenticated, NOT encrypted, anyone on the LAN can read it), '
-              'with a warning at each such connection. A strong pre-shared key is required.', flush=True)
-    return bridge.start()
+    lock = (getattr(server, '_windows_bridge_lock', None) if server is not None else None) or _WINDOWS_BRIDGE_LOCK
+    with lock:
+        if server is not None:
+            existing = getattr(server, 'windows_bridge', None)
+            if _windows_bridge_alive(existing):
+                return existing
+        if psk is None:
+            try:
+                psk = Vault().get('windows-bridge-psk')
+            except Exception:
+                psk = None
+            psk = psk or os.environ.get('OPENBRIDGE_WINDOWS_PSK')
+        if force_sealed:
+            require_sealed = True
+        else:
+            allow_plain = os.environ.get('OPENBRIDGE_ALLOW_PLAIN') == '1'
+            if allow_plain and os.environ.get('OPENBRIDGE_REQUIRE_SEALED') == '1':
+                raise BridgeUnavailable('OPENBRIDGE_ALLOW_PLAIN=1 and OPENBRIDGE_REQUIRE_SEALED=1 contradict each other; '
+                                        'unset one of them')
+            require_sealed = not allow_plain     # OPENBRIDGE_REQUIRE_SEALED=1 is still accepted: it is now the default
+        bridge = WindowsBridge(psk, lan_interface_ip(default_scope()), port, require_sealed=require_sealed)
+        if require_sealed:
+            print('Windows bridge: v5 sealed channel required (encrypted); agents that cannot seal are refused. '
+                  'Set OPENBRIDGE_ALLOW_PLAIN=1 to accept older protocol v4 agents (not encrypted).', flush=True)
+        else:
+            print('Windows bridge: OPENBRIDGE_ALLOW_PLAIN=1: agents that offer v5 get an encrypted sealed channel; older '
+                  'agents fall back to protocol v4 (HMAC-authenticated, NOT encrypted, anyone on the LAN can read it), '
+                  'with a warning at each such connection. A strong pre-shared key is required.', flush=True)
+        started = bridge.start()
+        if server is not None:
+            server.windows_bridge = started
+        return started
 
 
 def owner_server(port=18765, broker=None, agent=False, host='127.0.0.1'):
     """The server as the owner runs it: saved Companion pairings, PC consent, remembered Wi-Fi adb devices and the
     simulated sandbox journal, all under %LOCALAPPDATA%/OpenBridge. `python -m src.server` and `openbridge serve`
     both start this, so a pairing made with one is there with the other."""
-    private_root = Path(os.environ.get('LOCALAPPDATA', str(Path.home() / '.local/share'))) / 'OpenBridge'
+    from .runtime.paths import data_dir
+    private_root = data_dir()
     try:
         from src.runtime.rotating_log import install_rotating_log
         install_rotating_log(private_root)
@@ -1444,8 +1595,14 @@ def banner(server):
     paired = len(server.relay_store.load()) if getattr(server, 'relay_store', None) is not None else 0
     model = _model_state(server)
     from .runtime import edition
-    return (f'OpenBridge: http://127.0.0.1:{server.server_port} ({edition.current()} edition; real devices, owner-approved actions; '
+    from .runtime.paths import data_dir, is_system_profile
+    line = (f'OpenBridge: http://127.0.0.1:{server.server_port} ({edition.current()} edition; real devices, owner-approved actions; '
             f'{paired} paired Companion(s); {model}; demo sandbox SIMULATED)')
+    root = data_dir()
+    if is_system_profile(root):
+        line += (f'\nWARNING: OpenBridge data directory ({root}) is inside a system profile; '
+                 'set OPENBRIDGE_DATA_DIR to your user profile path so pairings and credentials stay accessible.')
+    return line
 
 
 def local_model_broker(glimmer=False):
@@ -1469,6 +1626,11 @@ def main():
     parser.add_argument('--crowpanel-port',type=int,default=18799,help='Port for --crowpanel-bridge (default: 18799)')
     parser.add_argument('--crowpanel-token',default=None,help='Shared token for --crowpanel-bridge (fallback: OPENBRIDGE_CROWPANEL_TOKEN, vault crowpanel-bridge-token, or random)')
     parser.add_argument('--local-meta',action='store_true',help='Use the pinned private CPU-local Meta model; never falls back to cloud')
+    parser.add_argument('--auto-discover',dest='auto_discover',action='store_true',
+                        default=os.environ.get('OPENBRIDGE_AUTO_DISCOVER', '1') != '0',
+                        help='Run one non-blocking fabric discovery on startup (default: enabled unless OPENBRIDGE_AUTO_DISCOVER=0)')
+    parser.add_argument('--no-auto-discover',dest='auto_discover',action='store_false',
+                        help='Do not run automatic fabric discovery on startup')
     args = parser.parse_args()
     broker = None
     if args.local_meta:
@@ -1486,6 +1648,13 @@ def main():
         companion_update.start_auto_update(server)   # an outdated attached Companion is always updated
         from .ai import oracle as Oracle
         threading.Thread(target=Oracle.warmup, name='oracle-warmup', daemon=True).start()
+        if args.auto_discover:
+            def _startup_discover():
+                try:
+                    _run_fabric_discovery(server, ('mdns', 'ssdp', 'android', 'freebox', 'ble', 'tuya'))
+                except Exception as exc:
+                    print(f'[AutoDiscover] Background discovery failed: {type(exc).__name__}', flush=True)
+            threading.Thread(target=_startup_discover, name='openbridge-auto-discover', daemon=True).start()
         print(banner(server), flush=True)
         try:
             server.serve_forever()

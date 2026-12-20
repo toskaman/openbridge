@@ -13,6 +13,74 @@ source code and tests are the source of truth; this page mirrors the current
 profile. For a rejected local key, see [Troubleshooting](TROUBLESHOOTING.md). For
 the wider device limits, see [Known limitations](KNOWN_LIMITATIONS.md).
 
+## Beginner quick start: Wi-Fi sockets and smart plugs (100% local)
+
+New to Tuya / Livoo Wi-Fi lamp sockets or smart plugs (for example **Livoo
+TEA232**)? You do **not** need a Tuya IoT Cloud developer account, you never
+have to copy-paste keys by hand, and the whole flow runs from the browser UI.
+
+1. **Pair on your phone:** install **Smart Life** or **Tuya Smart** (do not use
+   brand apps such as *Livoo Connect*), connect your phone to **2.4 GHz Wi-Fi**,
+   and add your socket or plug in the app.
+2. **Find your User Code:** in Smart Life / Tuya Smart, open **Me → Settings →
+   Account and Security → User Code** and note your code (never share it
+   publicly).
+3. **Launch OpenBridge in 1 click:** double-click `Start OpenBridge.cmd` (or
+   open **OpenBridge** from the Start menu; from a Windows source clone, run
+   `.\scripts\run\run.ps1`). OpenBridge checks whether `http://127.0.0.1:18765`
+   is already running and opens your browser automatically.
+4. **Link in the UI (native SVG QR wizard):** click **Connect a device → Smart
+   plug / bulb socket (Tuya)**, enter your User Code, and scan the native SVG
+   QR code displayed in the browser using **Me → QR scanner** (top-right icon)
+   in Smart Life / Tuya Smart. OpenBridge links your devices locally and saves
+   the link outside the repository—zero Tuya IoT Cloud developer account, zero
+   keys to copy-paste, and no `qrcode[pil]` dependency needed.
+5. **Crucial tip if you see error `901` or `10054`:** **fully close
+   (force-close) the Smart Life / Tuya Smart app** on your phone. Verified on
+   real hardware (2026-12-20, 2 Livoo Wi-Fi sockets, protocol `v3.1`, DP `1`): a
+   Tuya `v3.1` module only accepts **one** local TCP connection on port `6668`
+   at a time, so leaving the mobile app open blocks OpenBridge.
+6. **Control 100% locally (and other UI connectors):** once linked, OpenBridge
+   drives your sockets and plugs directly from the UI over your home network
+   with `openbridge-intent:latest` and no cloud round-trip. From the same
+   **Connect a device** panel, you can also run the built-in **Home Assistant /
+   Zigbee2MQTT** probe or flip the **Windows Bridge** toggle with zero CLI
+   commands.
+
+> **Privacy note:** never commit, paste, or share your `local_key`,
+> `access_token`, real `<USER_CODE>`, client secret, or full MAC address in
+> logs, screenshots, or issues.
+
+### Advanced / CLI
+
+Prefer the terminal or running from a source checkout?
+
+1. **Install optional pinned Tuya packages** (off by default—zero automatic
+   downloads):
+
+   ~~~sh
+   .\scripts\setup\setup.ps1 -WithTuya
+   # or via pip:
+   pip install -e ".[tuya]"
+   ~~~
+
+   This installs pinned `tinytuya==1.21.2` and `tuya-device-sharing-sdk==0.2.15`
+   (no `qrcode[pil]` needed).
+2. **Run the CLI QR wizard and control from the terminal:**
+
+   ~~~sh
+   python -m dev.tuya_link --qr-login <USER_CODE>
+   openbridge ask "Turn off Living Room Light"
+   openbridge ask "Turn on both lights"
+   ~~~
+
+3. **Data directory (`OPENBRIDGE_DATA_DIR` / `systemprofile`):** owner links
+   (`tuya.json`) are saved outside the repository in `%LOCALAPPDATA%\OpenBridge`
+   by default (override with `OPENBRIDGE_DATA_DIR`). Do not run `dev.tuya_link`
+   or the server under the Windows `SYSTEM` account (which resolves to
+   `C:\Windows\System32\config\systemprofile`), or set `OPENBRIDGE_DATA_DIR`
+   explicitly so the UI and CLI read the same link file.
+
 ## What a DP is
 
 A DP is one numbered data point in a device status. The DP number and value type

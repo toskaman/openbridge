@@ -90,6 +90,7 @@
         "media_command",
         "media_set",
         "media_undo",
+        "motion_schedule",
         "mqtt_command",
         "mqtt_set",
         "mqtt_undo",

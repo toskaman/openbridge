@@ -19,6 +19,8 @@ import os
 import re
 import threading
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Optional
 
@@ -380,18 +382,162 @@ def _call_llamacpp(prompt: str, web_ctx: str = '', timeout: float = 4.0) -> Opti
         return None
 
 
-def warmup() -> bool:
-    """Preload local Ollama model into VRAM so first voice query has zero cold start."""
-    global _WARMED
+WARMUP_STATES = ('IDLE', 'WARMING', 'READY', 'OLLAMA_OFFLINE', 'MODEL_MISSING')
+_WARMUP_TIMEOUT_S = 5.0
+_WARMUP_LOCK = threading.Lock()
+_WARMUP_STATE: dict = {
+    "state": "IDLE",
+    "model_id": _OLLAMA_MODEL,
+    "warmup_ms": None,
+    "last_error": None,
+    "updated_at": None,
+}
+
+
+def _is_loopback_url(url: str) -> bool:
     try:
-        _http_post_json(
-            _OLLAMA_URL,
-            {"model": _OLLAMA_MODEL, "prompt": "", "keep_alive": -1, "options": {"num_ctx": 1024}},
-            timeout=20.0,
-        )
-        _WARMED = True
-        return True
+        parsed = urllib.parse.urlsplit(str(url))
+        return parsed.scheme in ('http', 'https') and parsed.hostname in ('127.0.0.1', 'localhost', '::1')
     except Exception:
+        return False
+
+
+def _sanitize_warmup_error(text: str) -> str:
+    clean = re.sub(
+        r'(?i)\b(api[_-]?key|token|secret|password|authorization)\s*[:=]\s*\S+',
+        r'\1=<redacted>',
+        str(text or ''),
+    )
+    clean = re.sub(r'https?://[^\s@]+@', 'http://<redacted>@', clean)
+    return ' '.join(clean.split())[:160]
+
+
+def _classify_warmup_error(exc: BaseException) -> tuple[str, str]:
+    code = getattr(exc, 'code', None)
+    resp = getattr(exc, 'response', None)
+    if code is None and resp is not None:
+        code = getattr(resp, 'status_code', None)
+    detail = ''
+    if resp is not None:
+        try:
+            detail = str(getattr(resp, 'text', '') or '')
+        except Exception:
+            detail = ''
+    elif isinstance(exc, urllib.error.HTTPError):
+        try:
+            raw = exc.read()
+            detail = raw.decode('utf-8', errors='replace') if isinstance(raw, (bytes, bytearray)) else str(raw or '')
+        except Exception:
+            detail = ''
+    msg = detail or str(exc) or type(exc).__name__
+    low = msg.lower()
+    if code == 404 or 'not found' in low or 'no such model' in low or 'model_missing' in low or 'does not exist' in low:
+        return 'MODEL_MISSING', _sanitize_warmup_error(f'{type(exc).__name__}: {msg}')
+    return 'OLLAMA_OFFLINE', _sanitize_warmup_error(f'{type(exc).__name__}: {msg}')
+
+
+def _set_warmup_state(
+    state: str,
+    *,
+    model_id: Optional[str],
+    warmup_ms: Optional[int],
+    last_error: Optional[str],
+    updated_at: Optional[float],
+) -> dict:
+    global _WARMUP_STATE
+    snap = {
+        "state": state,
+        "model_id": model_id,
+        "warmup_ms": warmup_ms,
+        "last_error": last_error,
+        "updated_at": updated_at,
+    }
+    with _WARMUP_LOCK:
+        _WARMUP_STATE = snap
+    return dict(snap)
+
+
+def warmup_status() -> dict:
+    """Return an atomic plain-dict snapshot of local intent-model warmup state without touching Ollama."""
+    with _WARMUP_LOCK:
+        snap = dict(_WARMUP_STATE)
+    if not snap.get("model_id"):
+        snap["model_id"] = _OLLAMA_MODEL
+    return snap
+
+
+def warmup(timeout: float = _WARMUP_TIMEOUT_S) -> bool:
+    """Preload local loopback Ollama model into VRAM without raising or falling back to cloud."""
+    global _WARMED
+    model_id = _OLLAMA_MODEL
+    t0 = time.monotonic()
+    try:
+        effective_timeout = min(max(float(timeout), 0.1), 15.0)
+    except Exception:
+        effective_timeout = _WARMUP_TIMEOUT_S
+
+    if not _is_loopback_url(_OLLAMA_URL):
+        _WARMED = False
+        _set_warmup_state(
+            'OLLAMA_OFFLINE',
+            model_id=model_id,
+            warmup_ms=0,
+            last_error='non-loopback Ollama URL refused',
+            updated_at=time.time(),
+        )
+        return False
+
+    _set_warmup_state(
+        'WARMING',
+        model_id=model_id,
+        warmup_ms=None,
+        last_error=None,
+        updated_at=time.time(),
+    )
+    try:
+        resp = _http_post_json(
+            _OLLAMA_URL,
+            {"model": model_id, "prompt": "", "stream": False, "keep_alive": -1, "options": {"num_ctx": 1024}},
+            timeout=effective_timeout,
+        )
+        elapsed_ms = int((time.monotonic() - t0) * 1000)
+        if isinstance(resp, dict) and resp.get("error"):
+            err_text = str(resp["error"])
+            low = err_text.lower()
+            next_state = (
+                'MODEL_MISSING'
+                if ('not found' in low or 'no such model' in low or 'does not exist' in low)
+                else 'OLLAMA_OFFLINE'
+            )
+            _WARMED = False
+            _set_warmup_state(
+                next_state,
+                model_id=model_id,
+                warmup_ms=elapsed_ms,
+                last_error=_sanitize_warmup_error(err_text),
+                updated_at=time.time(),
+            )
+            return False
+        _WARMED = True
+        _set_warmup_state(
+            'READY',
+            model_id=model_id,
+            warmup_ms=elapsed_ms,
+            last_error=None,
+            updated_at=time.time(),
+        )
+        return True
+    except Exception as exc:
+        elapsed_ms = int((time.monotonic() - t0) * 1000)
+        next_state, err_msg = _classify_warmup_error(exc)
+        _WARMED = False
+        _set_warmup_state(
+            next_state,
+            model_id=model_id,
+            warmup_ms=elapsed_ms,
+            last_error=err_msg,
+            updated_at=time.time(),
+        )
         return False
 
 
@@ -467,6 +613,7 @@ def status() -> dict:
     return {
         "model": _OLLAMA_MODEL,
         "warmed": _WARMED,
+        "warmup": warmup_status(),
         "cache_entries": cache_len,
         "cloud_gemini": bool((os.environ.get('GEMINI_API_KEY') or os.environ.get('GOOGLE_API_KEY')) and _GEMINI_URL_BASE),
         "cloud_groq": bool(os.environ.get('GROQ_API_KEY')),

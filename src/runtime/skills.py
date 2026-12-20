@@ -44,6 +44,18 @@ def _tuya(skill_id, display_name, command, risk_level, keywords):
             'keywords': keywords}
 
 
+def _tuya_switch(skill_id, display_name, command, keywords):
+    return {'skill_id': skill_id, 'version': 1, 'display_name': display_name,
+            'description': 'Local Tuya switch/socket typed command: ' + command,
+            'capability_id': 'tuya.switch', 'targets': ['switch'],
+            'permissions': ['tuya:command'], 'risk_level': 'low',
+            'idempotent': True, 'verification': 'claimed',
+            'verification_ref': 'local Tuya switch/socket adapter (tuya-switch-v1)',
+            'provenance': 'builtin', 'primitive_id': 'tuya_command',
+            'param_names': (), 'params': {'command': command},
+            'keywords': keywords}
+
+
 HA_REF = 'docs/evidence/device-learning-soak-22nov.md (real Home Assistant, demo devices, read-back verified)'
 
 
@@ -166,6 +178,12 @@ for _c in (
              ('engo', 'engo 3', 'activelook', 'lunettes', 'glasses', 'hud', 'luma')),
          param_names=('op', 'value', 'relay_id', 'control_port'),
          params={'op': 'status'}),
+    dict(_b2('motion_schedule', 'Motion sensor schedule', 'motion.schedule', ['fabric'],
+             'low', 'claimed', 'local motion_schedule.json shared with motion_light daemon',
+             ('detecteur', 'capteur', 'mouvement', 'planning', 'horaire', 'horaires',
+              'motion', 'sensor', 'detector', 'schedule', 'quiet hours')),
+         param_names=('op', 'start', 'end', 'days', 'enabled', 'off_delay_s', 'lang'),
+         params={'op': 'show'}),
     dict(_b2('companion_show_sensors', 'Show AirGradient and Shelly sensors on Companion', 'companion.sensors', ['fabric'],
              'low', 'claimed', 'unit-covered AirGradient ONE and Shelly H&T Gen3 Companion status widgets',
              ('airgradient', 'shelly', 'qualite air', 'air quality', 'co2', 'pm2.5',
@@ -195,6 +213,10 @@ for _c in (
           ('vacuum', 'seek', 'find', 'beep', 'where', 'aspirateur', 'trouver', 'bip', 'ou')),
     _tuya('vacuum.empty_dust', 'Empty the dustbin', 'empty_dust', 'medium',
           ('vacuum', 'empty', 'dust', 'dustbin', 'aspirateur', 'vider', 'poussiere')),
+    _tuya_switch('tuya.turn_on', 'Switch a local Tuya switch/socket on', 'turn_on',
+                 ('tuya', 'switch', 'socket', 'douille', 'turn on', 'switch on', 'allume', 'allumer')),
+    _tuya_switch('tuya.turn_off', 'Switch a local Tuya switch/socket off', 'turn_off',
+                 ('tuya', 'switch', 'socket', 'douille', 'turn off', 'switch off', 'eteins', 'eteindre')),
     {'skill_id': 'app_launch', 'version': 1,
      'display_name': 'Launch app on Android device',
      'description': B2_SKILLS['app_launch']['plain'],

@@ -444,6 +444,66 @@ def find_candidates(server_or_devices, text, devices=None):
     return hits
 
 
+def _tuya_profile(d):
+    facts = d.get('facts')
+    if isinstance(facts, dict):
+        raw = facts.get('tuya_profile')
+        if isinstance(raw, str):
+            return raw
+        if isinstance(raw, dict):
+            return raw.get('value')
+        if hasattr(raw, 'value'):
+            return getattr(raw, 'value')
+        if isinstance(raw, (list, tuple)) and raw:
+            first = raw[0]
+            if isinstance(first, str):
+                return first
+            if isinstance(first, dict):
+                return first.get('value')
+            if hasattr(first, 'value'):
+                return getattr(first, 'value')
+    elif isinstance(facts, (list, tuple)):
+        for item in facts:
+            if isinstance(item, dict) and item.get('key') == 'tuya_profile':
+                return item.get('value')
+    return None
+
+
+def _has_capability(d, name):
+    caps = d.get('capabilities')
+    if isinstance(caps, dict):
+        for k, v in caps.items():
+            if k == name or (isinstance(k, tuple) and k and k[0] == name):
+                return True
+            if isinstance(v, dict) and (v.get('name') == name or v.get('capability') == name):
+                return True
+            if getattr(v, 'name', None) == name:
+                return True
+    elif isinstance(caps, (list, tuple, set, frozenset)):
+        for item in caps:
+            if item == name:
+                return True
+            if isinstance(item, dict) and (item.get('name') == name or item.get('capability') == name):
+                return True
+            if getattr(item, 'name', None) == name:
+                return True
+    return False
+
+
+def _is_local_tuya_switch(d):
+    if (d.get('category') or '').lower() != 'switch':
+        return False
+    profile = _tuya_profile(d)
+    if profile == 'tuya-vacuum-v1':
+        return False
+    handles = d.get('handles') or {}
+    return (
+        (isinstance(handles, dict) and 'TUYA_LOCAL' in handles)
+        or _has_capability(d, 'tuya_switch_control')
+        or profile == 'tuya-switch-v1'
+    )
+
+
 def action_for(d, order):
     """(skill_id, params) for an order on this device, or (None, why)."""
     dom, cat = _ha_domain(d), d.get('category')
@@ -457,6 +517,11 @@ def action_for(d, order):
         if order == 'close':
             return 'home.lock', {}
         return None, 'unlocking is not allowed'
+    if dom is None and _is_local_tuya_switch(d):
+        if order in ('on', 'open'):
+            return 'tuya.turn_on', {}
+        if order in ('off', 'close'):
+            return 'tuya.turn_off', {}
     if dom in _SWITCHABLE_DOMAINS or (dom is None and cat in ('light', 'plug', 'fan', 'media_player', 'appliance')):
         if order in ('on', 'open'):
             return 'home.turn_on', {}
@@ -477,9 +542,9 @@ def _outcome_phrase(order, skill, label, lang):
             'stop': ('arrêter', 'stop')}.get(order, ('exécuter', 'run'))
     if skill == 'pc.wake':
         verb = ('démarrer', 'start')
-    elif skill == 'home.turn_on':
+    elif skill in ('home.turn_on', 'tuya.turn_on'):
         verb = ('allumer', 'turn on')
-    elif skill == 'home.turn_off':
+    elif skill in ('home.turn_off', 'tuya.turn_off'):
         verb = ('éteindre', 'turn off')
     elif skill == 'home.cover_stop':
         verb = ('arrêter', 'stop')

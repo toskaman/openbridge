@@ -53,4 +53,4 @@ drift, NTP clock skew, a battery door sensor in `unknown`, an uncertain plug cha
 loss and recovery, five emulated power cycles with exact Undo, firmware floor and join checks, computed
 Wi-Fi/Zigbee channel overlap in MHz, device `last_seen` and availability reads, low-battery warnings from the
 Home Assistant door attribute and the device payload, and the soak recorder. `tests/unit/test_ha_soak.py` covers the OpenBridge CLI `ha soak` on the same simulated Home Assistant.
-They say nothing about the W6.
+They say nothing about the W6. Latest emulated check (`SIMULATED`, 2026-12-20): `pytest tests/unit/test_w6_eval_emulated.py tests/unit/test_partner_commitments.py -q` (`61 passed, 95 subtests passed`).

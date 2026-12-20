@@ -52,7 +52,8 @@ GET_ROUTES = ('/api/v2/ai/providers', '/api/v2/hardware/facts', '/api/v2/permiss
               '/api/v2/companion_modules',
               '/api/v2/engo_watch_controls',
               '/api/v2/crowpanel/status',
-              '/api/v2/audio/status')
+              '/api/v2/audio/status',
+              '/api/v2/smarthome/probe')
 POST_ROUTES = ('/api/v2/ai/providers', '/api/v2/ai/providers/test', '/api/v2/ai/providers/remove', '/api/v2/ai/providers/activate', '/api/v2/hardware/rank', '/api/v2/hardware/bench', '/api/v2/permissions/open', '/api/v2/permissions/recheck', '/api/v2/workflows/grant', '/api/v2/workflows/run', '/api/v2/workflows/revoke', '/api/v2/manifests/ui_install', '/api/v2/manifests/compile', '/api/v2/manifests/grant', '/api/v2/manifests/revoke', '/api/v2/manifests/invoke', '/api/v2/remote_controls', '/api/v2/remote_controls/invoke',
               '/api/v2/remote_controls/full_control', '/api/v2/skill_policy', '/api/v2/skill_arm', '/api/v2/skill_invoke', '/api/v2/onboarding/apk-portal', '/api/v2/onboarding/install-portal', '/api/v2/execute', '/api/v2/recovery/acknowledge', '/api/v2/voice/intent', '/api/v2/voice/transcribe', '/api/v2/command/parse', '/api/v2/command/approve', '/api/v2/command/execute', '/api/v2/capabilities/layouts', '/api/v2/capabilities/followup', '/api/v2/orchestration/run', '/api/v2/orchestration/approve', '/api/v2/orchestration/cancel', '/api/v2/dashboards/create', '/api/v2/control_profiles/save', '/api/v2/control_profiles/delete', '/api/v2/control_profiles/apply', '/api/v2/control_profiles/capture', '/api/v2/control_profiles/clear', '/api/v2/control_profiles/generate', '/api/v2/control_profiles/live', '/api/v2/control_profiles/device_edit', '/api/v2/custom_ui/validate', '/api/v2/custom_ui/import', '/api/v2/custom_ui/export', '/api/v2/companion/update', '/api/v2/device_names', '/api/v2/dashboards/patch', '/api/v2/dashboards/save', '/api/v2/dashboards/load', '/api/v2/dashboards/delete', '/api/v2/dashboards/restore', '/api/v2/migrate/propose', '/api/v2/migrate/apply', '/api/v2/migrate/rollback', '/api/v2/composer/compose', '/api/v2/route_intel/dispatch', '/api/v2/route_intel/failover', '/api/v2/route_intel/simulate_loss', '/api/v2/diagnose', '/api/v2/transplant/run', '/api/v2/transplant/revoke', '/api/v2/transplant/report', '/api/v2/transplant/get',
  '/api/v2/pc/full-control',
@@ -60,7 +61,9 @@ POST_ROUTES = ('/api/v2/ai/providers', '/api/v2/ai/providers/test', '/api/v2/ai/
  '/api/v2/remote_controls/skills',
  '/api/v2/voice/oracle', '/api/v2/companion_modules', '/api/v2/engo_watch_controls', '/api/v2/crowpanel/ask', '/api/v2/crowpanel/execute',
  '/api/v2/audio/bt-scan', '/api/v2/audio/bt-connect', '/api/v2/audio/stream/start', '/api/v2/audio/stream/stop',
- '/api/v2/command/context/reset')
+ '/api/v2/command/context/reset',
+ '/api/v2/tuya/qr-start', '/api/v2/tuya/qr-poll',
+ '/api/v2/windows-bridge/toggle')
 
 
 import threading
@@ -69,6 +72,7 @@ _REMOTE_CONTROL_INIT_LOCK = threading.Lock()
 _HTTP_IDEM_INIT_LOCK = threading.Lock()
 _TRANSPLANT_LOCK = threading.Lock()
 _SKILL_SERVICE_LOCK = threading.Lock()
+_WINDOWS_BRIDGE_LOCK = threading.Lock()
 
 
 def router(server):
@@ -477,6 +481,53 @@ def get(server, path, query):
         except Exception as exc:
             out['relay_error'] = str(exc)
         return 200, out
+    if path == '/api/v2/smarthome/probe':
+        import json as _json
+        import socket
+        mqtt_reachable = False
+        try:
+            with socket.create_connection(('127.0.0.1', 1883), timeout=0.25):
+                mqtt_reachable = True
+        except OSError:
+            mqtt_reachable = False
+        ha_configured = False
+        ha_url_present = False
+        ha = getattr(server, 'home_assistant', None)
+        if ha is not None:
+            ha_configured = True
+            ha_url = getattr(ha, 'url', None)
+            ha_url_present = isinstance(ha_url, str) and bool(ha_url.strip())
+        else:
+            cfg = None
+            try:
+                from ..adapters import home_assistant as ha_mod
+                if callable(getattr(ha_mod, 'load_config', None)):
+                    cfg = ha_mod.load_config()
+            except Exception:
+                cfg = None
+            if isinstance(cfg, dict) and (cfg.get('url') or cfg.get('token')):
+                ha_configured = True
+                ha_url_present = isinstance(cfg.get('url'), str) and bool(cfg['url'].strip())
+            else:
+                try:
+                    from .. import server as server_mod
+                    cfg_path = server_mod._ha_config_path()
+                    if cfg_path is not None and cfg_path.is_file():
+                        raw_cfg = _json.loads(cfg_path.read_text(encoding='utf-8'))
+                        if isinstance(raw_cfg, dict) and (raw_cfg.get('url') or raw_cfg.get('token')):
+                            ha_configured = True
+                            ha_url_present = isinstance(raw_cfg.get('url'), str) and bool(raw_cfg['url'].strip())
+                except Exception:
+                    pass
+        return 200, {
+            'ok': True,
+            'mqtt_broker': {'reachable': mqtt_reachable, 'host': '127.0.0.1', 'port': 1883},
+            'home_assistant': {
+                'configured': ha_configured,
+                'url_present': ha_url_present,
+                'reachable': None,
+            },
+        }
     err, q = _parse_query(query)
     if err is not None:
         return err
@@ -1790,6 +1841,124 @@ def post(server, path, body):
             if str(e) == 'unknown skill':
                 return 404, {'error': 'unknown skill'}
             return 400, {'error': str(e)}
+    if path == '/api/v2/tuya/qr-start':
+        if not isinstance(body, dict):
+            return 400, {'error': 'body must be an object'}
+        if set(body) - {'user_code'}:
+            return 400, {'error': 'unexpected fields: %s' % ', '.join(sorted(set(body) - {'user_code'}))}
+        user_code = body.get('user_code')
+        if not isinstance(user_code, str) or not user_code.strip():
+            return 400, {'error': 'user_code is required'}
+        clean_uc = user_code.strip()
+        from ..adapters import tuya_qr
+        try:
+            res = tuya_qr.start_qr_session(clean_uc)
+        except tuya_qr.MissingDependencyError as e:
+            return 409, {'error': str(e), 'code': e.code}
+        except ValueError as e:
+            return 400, {'error': tuya_qr._redact(str(e), clean_uc)}
+        except Exception as e:
+            return 502, {'error': tuya_qr._redact(str(e), clean_uc)}
+        out = {'ok': True}
+        for k in ('session_id', 'qr_svg', 'expires_in_s', 'pairing_tip'):
+            if k in res:
+                out[k] = res[k]
+        return 200, out
+    if path == '/api/v2/tuya/qr-poll':
+        if not isinstance(body, dict):
+            return 400, {'error': 'body must be an object'}
+        if set(body) - {'session_id'}:
+            return 400, {'error': 'unexpected fields: %s' % ', '.join(sorted(set(body) - {'session_id'}))}
+        session_id = body.get('session_id')
+        if not isinstance(session_id, str) or not session_id.strip():
+            return 400, {'error': 'session_id is required'}
+        from ..adapters import tuya_qr
+        res = tuya_qr.poll_qr_session(session_id.strip())
+        if not isinstance(res, dict):
+            return 502, {'error': 'invalid poll response'}
+        if res.get('status') == 'linked':
+            server.tuya = None
+            server.tuya_devices = None
+        out = {'ok': res.get('status') in ('pending', 'linked')}
+        for k in ('status', 'expires_in_s', 'count', 'pairing_tip', 'error'):
+            if k in res:
+                out[k] = res[k]
+        if isinstance(res.get('devices'), list):
+            out['devices'] = [
+                {dk: dv for dk, dv in dev.items()
+                 if dk not in ('local_key', 'localKey', 'access_token', 'user_code')}
+                for dev in res['devices'] if isinstance(dev, dict)
+            ]
+        return 200, out
+    if path == '/api/v2/windows-bridge/toggle':
+        if not isinstance(body, dict):
+            return 400, {'error': 'body must be an object'}
+        if set(body) - {'enabled', 'consent'}:
+            return 400, {'error': 'unexpected fields: %s' % ', '.join(sorted(set(body) - {'enabled', 'consent'}))}
+        if not isinstance(body.get('enabled'), bool):
+            return 400, {'error': 'enabled must be a boolean'}
+        if body.get('consent') is not True:
+            return 403, {'error': 'explicit consent: true is required'}
+        from .. import server as server_mod
+        with _WINDOWS_BRIDGE_LOCK:
+            if not body['enabled']:
+                server_mod.stop_windows_bridge(server)
+                return 200, {
+                    'ok': True,
+                    'enabled': False,
+                    'psk_configured': bool(agent_key()),
+                    'sealed': True,
+                    'port': None,
+                }
+            existing = getattr(server, 'windows_bridge', None)
+            if existing is not None:
+                return 200, {
+                    'ok': True,
+                    'enabled': True,
+                    'psk_configured': bool(agent_key()),
+                    'sealed': bool(getattr(existing, 'require_sealed', True)),
+                    'port': getattr(existing, 'port', 9876),
+                }
+            import inspect
+            import secrets as _secrets
+            from ..fabric.credential_vault import Vault
+            psk = agent_key()
+            if not psk:
+                psk = _secrets.token_urlsafe(32)
+                try:
+                    Vault().set('windows-bridge-psk', psk)
+                except Exception as e:
+                    return 503, {'error': f'Cannot store bridge key in vault: {type(e).__name__}'}
+            params = inspect.signature(server_mod.start_windows_bridge).parameters
+            kw = {}
+            if 'psk' in params:
+                kw['psk'] = psk
+            if 'force_sealed' in params:
+                kw['force_sealed'] = True
+            if 'require_sealed' in params:
+                kw['require_sealed'] = True
+            if 'bind_ip' in params and params['bind_ip'].default is inspect.Parameter.empty:
+                from ..fabric.mdns import default_scope, lan_interface_ip
+                kw['bind_ip'] = lan_interface_ip(default_scope())
+            try:
+                if 'server' in params and params['server'].kind == inspect.Parameter.KEYWORD_ONLY:
+                    started = server_mod.start_windows_bridge(9876, server=server, **kw)
+                else:
+                    started = server_mod.start_windows_bridge(server, **kw)
+            except (ValueError, OSError) as e:
+                return 409, {'error': f'Cannot start Windows bridge: {type(e).__name__}'}
+            bridge = getattr(server, 'windows_bridge', None)
+            if bridge is None and started and not isinstance(started, bool):
+                bridge = started
+            if bridge is None or started is False:
+                return 409, {'error': 'Cannot start Windows bridge (no private LAN interface)'}
+            return 200, {
+                'ok': True,
+                'enabled': True,
+                'psk_configured': True,
+                'sealed': bool(getattr(bridge, 'require_sealed', True)),
+                'port': getattr(bridge, 'port', 9876),
+            }
     if path != '/api/v2/execute' or not isinstance(body, dict):
         return 404, {'error': 'Operation unavailable'}
     allowed = {'primitive_id', 'device_key', 'params', 'consent', 'idempotency_key'}

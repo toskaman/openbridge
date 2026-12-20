@@ -43,10 +43,11 @@ Puis deux rapports : **[Jour 14](chinapc/DAY_14_REPORT.md)** et **[Jour 30](chin
 | Phase 3 : coupure de courant et redémarrage automatique | Planifié (banc Home Assistant OS) |
 | Phase 4 : OpenBridge de bout en bout | Planifié (banc Home Assistant OS) |
 | Rapport Jour 14 | Prévu (modèle prêt) |
+| Pré-requis banc (2026-12-20) | En cours : BIOS `American Megatrends Inc. HL0201` (`2026-09-14`) relevé (*Restore on AC Power Loss → Power On* et photo écran encore à faire) ; réservation DHCP statique active (Freebox OS, `ChinaPC-W6` / `DESKTOP-MO9NGSS`, IP LAN stable réservée) ; ZBDongle-E détectée sous Windows (`COM3`, `VID_10C4&PID_EA60`, `Status: OK`, branchée en direct — écart documenté vs rallonge USB 2.0) ; hôte OpenBridge durci (auto-démarrage/reprise sans limite 72 h, découverte fabric automatique -> `graph_ready: true`, 24 appareils LAN) |
 | Rapport Jour 30 | Prévu (modèle prêt) |
 | Entrée dans le [rapport de compatibilité matérielle](../HARDWARE_TEST_MATRIX.md) | Inscrit comme partenaire ; les lignes de test ne sont ajoutées qu’une fois une exécution sur le vrai W6 réussie |
 
-Comme pour chaque appareil, rien n’est revendiqué avant d’être vérifié sur le matériel réel. Les tests automatisés du runner utilisent un Home Assistant simulé et un broker simulé ; ils testent le runner, pas le W6, et ne sont jamais comptés comme résultats.
+Comme pour chaque appareil, rien n’est revendiqué avant d’être vérifié sur le matériel réel. Les tests automatisés du runner utilisent un Home Assistant simulé et un broker simulé ; ils testent le runner, pas le W6, et ne sont jamais comptés comme résultats. Dernière exécution émulée (`SIMULATED`, 2026-12-20) : `pytest tests/unit/test_w6_eval_emulated.py tests/unit/test_partner_commitments.py -q` (`61 passed, 95 subtests passed`).
 
 ## Ce à quoi OpenBridge s’est engagé
 

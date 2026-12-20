@@ -1089,7 +1089,13 @@
 "Vacuum + TV + PC + Phone + Lights": "Aspirateur + TV + PC + Tel + Lumières",
 "Show all devices": "Afficher tous les appareils",
 "Scan LAN": "Scanner le LAN",
-"Refresh Hub": "Actualiser le Hub"
+"Refresh Hub": "Actualiser le Hub",
+"Detection failed:": "Échec de la détection :",
+"MQTT broker (Zigbee2MQTT)": "Broker MQTT (Zigbee2MQTT)",
+"Probing local MQTT broker and Home Assistant…": "Sonde du broker MQTT local et de Home Assistant…",
+"Smart Life / Tuya Smart User Code": "Code utilisateur Smart Life / Tuya Smart",
+"Tip: close the Smart Life / Tuya Smart app completely after pairing. Tuya v3.1 plugs and bulb sockets allow only one local TCP 6668 socket at a time (keeping the phone app open causes errors 901 / 10054).": "Astuce : fermez complètement l’application Smart Life / Tuya Smart après l’appairage. Les prises et douilles Tuya v3.1 n’acceptent qu’une seule connexion TCP 6668 locale à la fois (laisser l’app ouverte provoque les erreurs 901 / 10054).",
+"User Code (Smart Life → Settings → Account & Security)": "Code utilisateur (Smart Life → Paramètres → Compte et sécurité)"
 },
 "patterns": [
 [
