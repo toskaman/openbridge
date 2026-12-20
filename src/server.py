@@ -169,8 +169,7 @@ class LocalServer(GuardedServerMixin, ThreadingHTTPServer):
         if voice is not None:
             try:voice.close()
             except Exception:pass
-        wb=getattr(self,'windows_bridge',None)
-        if wb is not None:wb.close()
+        stop_windows_bridge(self)
         monitor=getattr(self,'android_events',None)
         if monitor is not None:monitor.close()
         ex=getattr(self,'runtime_executor',None)
@@ -460,7 +459,7 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
                 return self.reply(400, {'error': 'Unknown inventory source'})
             return self.reply(200, {'devices': discover(), 'status': 'SIMULATED'})
         if path == '/api/model-status':
-            from .ai import custom_provider
+            from .ai import custom_provider, oracle as Oracle
             broker=self.server.model_broker
             local=broker is not None and getattr(broker,'local_only',False) is True
             available=local and broker.ready()
@@ -468,6 +467,10 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
                 connected=custom_provider.public_view(custom_provider.active())
             except Exception:
                 connected=None
+            try:
+                intent_model=Oracle.warmup_status()
+            except Exception:
+                intent_model={'state': 'IDLE', 'model_id': None, 'warmup_ms': None, 'last_error': None, 'updated_at': None}
             return self.reply(200, {'cloud_inference_enabled': False, 'paid_models_built_in': False,
                                    'inference_available':available,'inference_mode':'local' if local else 'blocked',
                                    'model_id':broker.model_id if local else None,
@@ -475,7 +478,8 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
                                    'detail': 'No paid model is built in. Local models run on this PC; '
                                              'you can connect your own AI by hand (Settings or `openbridge ai add`).',
                                    'agent_enabled': self.server.agent is not None,
-                                   'connected_ai': connected})
+                                   'connected_ai': connected,
+                                   'intent_model': intent_model})
         if path == '/api/session-changes':
             from .fabric.session import SessionError
             try:
@@ -936,6 +940,7 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
         return adapters
     server.fabric_adapters = fabric_adapters
     server.windows_bridge = None
+    server._windows_bridge_lock = threading.Lock()
     server.freebox_auth = {'state': 'IDLE'}
     def start_freebox_authorization(session_factory=None):
         from .fabric.session import SessionError
@@ -1461,32 +1466,84 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
     return server
 
 
-def start_windows_bridge(port=9876):
-    """Start the BridgeWindows master. v5 sealed (encrypted) links are required by default; set
-    OPENBRIDGE_ALLOW_PLAIN=1 to also accept protocol v4 agents (authenticated, not encrypted)."""
+_WINDOWS_BRIDGE_LOCK = threading.Lock()
+
+
+def _windows_bridge_alive(wb):
+    if wb is None:
+        return False
+    running = getattr(wb, 'running', None)
+    if callable(running):
+        try:
+            return bool(running())
+        except Exception:
+            return False
+    if isinstance(running, bool):
+        return running
+    if getattr(wb, 'closed', False) is True:
+        return False
+    return True
+
+
+def stop_windows_bridge(server=None):
+    """Stop and detach the running WindowsBridge on `server` (idempotent, never raises)."""
+    if server is None:
+        return False
+    lock = getattr(server, '_windows_bridge_lock', None) or _WINDOWS_BRIDGE_LOCK
+    with lock:
+        wb = getattr(server, 'windows_bridge', None)
+        if wb is None:
+            return False
+        server.windows_bridge = None
+    try:
+        close = getattr(wb, 'close', None) or getattr(wb, 'stop', None)
+        if callable(close):
+            close()
+    except Exception:
+        pass
+    return True
+
+
+def start_windows_bridge(port=9876, *, server=None, psk=None, force_sealed=False):
+    """Start the BridgeWindows master (idempotent when `server` is provided). v5 sealed (encrypted)
+    links are required by default; set OPENBRIDGE_ALLOW_PLAIN=1 to also accept protocol v4 agents
+    (authenticated, not encrypted). `force_sealed=True` (used by the API/UI toggle) always enforces
+    `require_sealed=True` regardless of environment variables."""
     from .adapters.windows_bridge import WindowsBridge, BridgeUnavailable
     from .fabric.credential_vault import Vault
     from .fabric.mdns import lan_interface_ip, default_scope
-    psk=None
-    try:
-        psk=Vault().get('windows-bridge-psk')
-    except Exception:
-        pass
-    psk=psk or os.environ.get('OPENBRIDGE_WINDOWS_PSK')
-    allow_plain = os.environ.get('OPENBRIDGE_ALLOW_PLAIN') == '1'
-    if allow_plain and os.environ.get('OPENBRIDGE_REQUIRE_SEALED') == '1':
-        raise BridgeUnavailable('OPENBRIDGE_ALLOW_PLAIN=1 and OPENBRIDGE_REQUIRE_SEALED=1 contradict each other; '
-                                'unset one of them')
-    require_sealed = not allow_plain     # OPENBRIDGE_REQUIRE_SEALED=1 is still accepted: it is now the default
-    bridge = WindowsBridge(psk, lan_interface_ip(default_scope()), port, require_sealed=require_sealed)
-    if require_sealed:
-        print('Windows bridge: v5 sealed channel required (encrypted); agents that cannot seal are refused. '
-              'Set OPENBRIDGE_ALLOW_PLAIN=1 to accept older protocol v4 agents (not encrypted).', flush=True)
-    else:
-        print('Windows bridge: OPENBRIDGE_ALLOW_PLAIN=1: agents that offer v5 get an encrypted sealed channel; older '
-              'agents fall back to protocol v4 (HMAC-authenticated, NOT encrypted, anyone on the LAN can read it), '
-              'with a warning at each such connection. A strong pre-shared key is required.', flush=True)
-    return bridge.start()
+    lock = (getattr(server, '_windows_bridge_lock', None) if server is not None else None) or _WINDOWS_BRIDGE_LOCK
+    with lock:
+        if server is not None:
+            existing = getattr(server, 'windows_bridge', None)
+            if _windows_bridge_alive(existing):
+                return existing
+        if psk is None:
+            try:
+                psk = Vault().get('windows-bridge-psk')
+            except Exception:
+                psk = None
+            psk = psk or os.environ.get('OPENBRIDGE_WINDOWS_PSK')
+        if force_sealed:
+            require_sealed = True
+        else:
+            allow_plain = os.environ.get('OPENBRIDGE_ALLOW_PLAIN') == '1'
+            if allow_plain and os.environ.get('OPENBRIDGE_REQUIRE_SEALED') == '1':
+                raise BridgeUnavailable('OPENBRIDGE_ALLOW_PLAIN=1 and OPENBRIDGE_REQUIRE_SEALED=1 contradict each other; '
+                                        'unset one of them')
+            require_sealed = not allow_plain     # OPENBRIDGE_REQUIRE_SEALED=1 is still accepted: it is now the default
+        bridge = WindowsBridge(psk, lan_interface_ip(default_scope()), port, require_sealed=require_sealed)
+        if require_sealed:
+            print('Windows bridge: v5 sealed channel required (encrypted); agents that cannot seal are refused. '
+                  'Set OPENBRIDGE_ALLOW_PLAIN=1 to accept older protocol v4 agents (not encrypted).', flush=True)
+        else:
+            print('Windows bridge: OPENBRIDGE_ALLOW_PLAIN=1: agents that offer v5 get an encrypted sealed channel; older '
+                  'agents fall back to protocol v4 (HMAC-authenticated, NOT encrypted, anyone on the LAN can read it), '
+                  'with a warning at each such connection. A strong pre-shared key is required.', flush=True)
+        started = bridge.start()
+        if server is not None:
+            server.windows_bridge = started
+        return started
 
 
 def owner_server(port=18765, broker=None, agent=False, host='127.0.0.1'):

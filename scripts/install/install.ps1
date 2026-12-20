@@ -93,7 +93,25 @@
         }
         $cliCmd = "@echo off`r`nsetlocal`r`nset `"APP=%~dp0app`"`r`nif defined PYTHONPATH (set `"PYTHONPATH=%APP%;%PYTHONPATH%`") else (set `"PYTHONPATH=%APP%`")`r`n`"%APP%\python\python.exe`" -P -m src.cli %*`r`n"
         $srvCmd = "@echo off`r`nsetlocal`r`nset `"APP=%~dp0app`"`r`nif defined PYTHONPATH (set `"PYTHONPATH=%APP%;%PYTHONPATH%`") else (set `"PYTHONPATH=%APP%`")`r`n`"%APP%\python\python.exe`" -P -m src.server %*`r`n"
-        $startCmd = "@echo off`r`nsetlocal`r`nif exist `"%~dp0app\Start OpenBridge.cmd`" (`r`n    call `"%~dp0app\Start OpenBridge.cmd`" %*`r`n    exit /b %ERRORLEVEL%`r`n)`r`ncall `"%~dp0openbridge-server.cmd`" %*`r`n"
+        $startCmd = @(
+            '@echo off'
+            'setlocal'
+            'set "APP=%~dp0app"'
+            'set "OB_URL=http://127.0.0.1:18765"'
+            'set "OB_PROBE=%OB_URL%/api/session"'
+            '"%APP%\python\python.exe" -P -c "import sys,urllib.request; urllib.request.build_opener(urllib.request.ProxyHandler({})).open(sys.argv[1], timeout=1.5).close()" "%OB_PROBE%" >nul 2>&1'
+            'if not errorlevel 1 ('
+            '    start "" "%OB_URL%"'
+            '    exit /b 0'
+            ')'
+            'start "" /b "%APP%\python\python.exe" -P -c "import sys,time,urllib.request,webbrowser; o=urllib.request.build_opener(urllib.request.ProxyHandler({})); exec(''d=time.monotonic()+15.0\nwhile time.monotonic()<d:\n try:\n  o.open(sys.argv[1],timeout=1.0).close(); webbrowser.open(sys.argv[2]); break\n except Exception:\n  time.sleep(0.3)'')" "%OB_PROBE%" "%OB_URL%"'
+            'if exist "%APP%\Start OpenBridge.cmd" ('
+            '    call "%APP%\Start OpenBridge.cmd" %*'
+            '    exit /b %ERRORLEVEL%'
+            ')'
+            'call "%~dp0openbridge-server.cmd" %*'
+            ''
+        ) -join "`r`n"
         Set-Content -Path (Join-Path $target 'openbridge.cmd') -Value $cliCmd -Encoding ascii
         Set-Content -Path (Join-Path $target 'openbridge-server.cmd') -Value $srvCmd -Encoding ascii
         Set-Content -Path (Join-Path $target 'Start OpenBridge.cmd') -Value $startCmd -Encoding ascii

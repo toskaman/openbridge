@@ -20,7 +20,8 @@ des appareils, voir [Limites connues](KNOWN_LIMITATIONS.fr.md).
 
 Vous débutez avec des douilles ou prises Wi-Fi Tuya / Livoo (par exemple
 **Livoo TEA232**) ? Vous n’avez besoin d’**aucun compte développeur Tuya IoT
-Cloud** et vous n’avez aucune clé à copier-coller.
+Cloud**, vous n’avez aucune clé à copier-coller, et tout le parcours se fait
+dans l’interface navigateur.
 
 1. **Appairez sur votre téléphone :** installez **Smart Life** ou **Tuya Smart**
    (n’utilisez pas « Livoo Connect »), connectez votre téléphone en **Wi-Fi
@@ -29,36 +30,67 @@ Cloud** et vous n’avez aucune clé à copier-coller.
    **Moi → Paramètres → Compte et sécurité → Code utilisateur** (*Me → Settings
    → Account and Security → User Code*) et notez ce code (ne le partagez jamais
    publiquement).
-3. **Liez vos appareils en une commande (scan QR) :** installez l’assistant QR
-   une seule fois, puis lancez la commande avec votre code :
-
-   ~~~sh
-   pip install tuya-device-sharing-sdk "qrcode[pil]"
-   python -m dev.tuya_link --qr-login <USER_CODE>
-   ~~~
-
-   Dans Smart Life / Tuya Smart, ouvrez **Moi → Scanner QR** (*Me → QR scanner*,
-   icône en haut à droite) et scannez le QR code affiché dans le terminal.
-   OpenBridge enregistre automatiquement la liaison locale hors du dépôt : zéro
-   compte développeur Tuya IoT Cloud, zéro clé à copier-coller.
-4. **Astuce cruciale en cas d’erreur `901` ou `10054` :** **fermez complètement
+3. **Lancez OpenBridge en 1 clic :** double-cliquez sur `Start OpenBridge.cmd`
+   (ou ouvrez **OpenBridge** depuis le menu Démarrer ; depuis un clone source
+   Windows, exécutez `.\scripts\run\run.ps1`). OpenBridge vérifie si
+   `http://127.0.0.1:18765` tourne déjà et ouvre automatiquement votre
+   navigateur.
+4. **Liez dans l’interface (assistant QR SVG natif) :** cliquez sur
+   **Connecter un appareil → Prise connectée / douille d’ampoule (Tuya)**,
+   saisissez votre Code utilisateur, puis scannez le QR code SVG natif affiché
+   dans le navigateur avec **Moi → Scanner QR** (*Me → QR scanner*, icône en
+   haut à droite) dans Smart Life / Tuya Smart. OpenBridge enregistre
+   automatiquement la liaison locale hors du dépôt : zéro compte développeur
+   Tuya IoT Cloud, zéro clé à copier-coller et aucune dépendance `qrcode[pil]`
+   requise.
+5. **Astuce cruciale en cas d’erreur `901` ou `10054` :** **fermez complètement
    l’application Smart Life / Tuya Smart** sur votre téléphone (forcer la
    fermeture). Vérifié sur matériel réel le 2026-12-20 avec 2 douilles Livoo
    Wi-Fi (protocole `v3.1`, DP `1`) : un module Tuya `v3.1` n’accepte qu’**une
    seule** connexion TCP locale sur le port `6668` à la fois ; laisser l’app
    mobile ouverte bloque OpenBridge.
-5. **Pilotez en 100 % local :** une fois liés, vos appareils sont pilotés
-   directement sur votre réseau local via OpenBridge et
-   `openbridge-intent:latest`, sans passer par le cloud :
-
-   ~~~sh
-   openbridge ask "Éteins Lumière Salon"
-   openbridge ask "Allume les deux lumières"
-   ~~~
+6. **Pilotez en 100 % local (et autres connecteurs UI) :** une fois liés, vos
+   appareils sont pilotés directement depuis l’interface sur votre réseau local
+   via OpenBridge et `openbridge-intent:latest`, sans passer par le cloud.
+   Depuis le même panneau **Connecter un appareil**, vous pouvez aussi lancer la
+   sonde locale **Home Assistant / Zigbee2MQTT** ou basculer l’interrupteur
+   **Pont Windows** sans aucune commande CLI.
 
 > **Confidentialité :** ne publiez, ne copiez et ne partagez jamais votre
 > `local_key`, votre `access_token`, votre vrai `<USER_CODE>`, un secret client
 > ou une adresse MAC complète dans un journal, une capture ou un ticket.
+
+### Avancé / CLI
+
+Vous préférez le terminal ou un clone depuis les sources ?
+
+1. **Installez les paquets Tuya facultatifs épinglés** (désactivés par défaut —
+   zéro téléchargement automatique) :
+
+   ~~~sh
+   .\scripts\setup\setup.ps1 -WithTuya
+   # ou via pip :
+   pip install -e ".[tuya]"
+   ~~~
+
+   Ceci installe les versions épinglées `tinytuya==1.21.2` et
+   `tuya-device-sharing-sdk==0.2.15` (sans `qrcode[pil]`).
+2. **Lancez l’assistant QR en CLI et pilotez depuis le terminal :**
+
+   ~~~sh
+   python -m dev.tuya_link --qr-login <USER_CODE>
+   openbridge ask "Éteins Lumière Salon"
+   openbridge ask "Allume les deux lumières"
+   ~~~
+
+3. **Dossier de données (`OPENBRIDGE_DATA_DIR` / `systemprofile`) :** les liens
+   propriétaire (`tuya.json`) sont enregistrés hors du dépôt dans
+   `%LOCALAPPDATA%\OpenBridge` par défaut (modifiable via
+   `OPENBRIDGE_DATA_DIR`). Ne lancez pas `dev.tuya_link` ni le serveur sous le
+   compte Windows `SYSTEM` (qui pointe vers
+   `C:\Windows\System32\config\systemprofile`), ou définissez explicitement
+   `OPENBRIDGE_DATA_DIR` afin que l’interface et le CLI lisent le même fichier
+   de liaison.
 
 ## Ce qu’est un DP
 
