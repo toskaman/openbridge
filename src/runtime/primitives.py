@@ -385,6 +385,26 @@ PRIMITIVES = {p.primitive_id: p for p in (
                      ('executes the requested display, optical, navigation or watch-page control',),
                      'ENGO 3 hub reply or BLE write receipt returned', '',
                      R.IRREVERSIBLE.value, ('ENGO_UNAVAILABLE', 'UNKNOWN_ENGO_OP'), 15, 'single-global', True),
+    ActionDescriptor('motion_schedule', 'Configure quiet hours, active windows, weekdays, or off-delay for the local motion-light automation',
+                     {'type': 'object',
+                      'properties': {
+                          'op': _s('string', enum=['show', 'clear', 'set_enabled', 'set_off_delay',
+                                                   'add_quiet_window', 'set_active_window',
+                                                   'add_quiet_days', 'set_quiet_days']),
+                          'start': _s('string', maxLength=5),
+                          'end': _s('string', maxLength=5),
+                          'days': {'type': 'array', 'maxItems': 7,
+                                   'items': {'type': 'integer', 'minimum': 0, 'maximum': 6}},
+                          'enabled': {'type': 'boolean'},
+                          'off_delay_s': {'type': 'number', 'minimum': 1, 'maximum': 3600},
+                          'lang': _s('string', enum=['fr', 'en']),
+                      },
+                      'required': ['op'], 'additionalProperties': False},
+                     ('owner consent to update the local motion schedule',),
+                     ('writable data_dir() / motion_schedule.json',),
+                     ('writes motion_schedule.json atomically with a 1-step .prev.json backup',),
+                     'updated schedule JSON and human summary returned', '',
+                     R.IRREVERSIBLE.value, ('INVALID_SCHEDULE',), 10, 'single-global', True),
     ActionDescriptor('file_push', 'Push stored transfer bytes to /sdcard/OpenBridge/<name>, hash-verified',
                      {'type': 'object', 'properties': {'transfer_id': _s('string', maxLength=32), 'name': _s('string', maxLength=64)},
                       'required': ['transfer_id', 'name'], 'additionalProperties': False},
@@ -1826,6 +1846,11 @@ class Executor:
         from ..glasses.watch_controls import execute_engo_action
         return execute_engo_action(self.ctx, params)
 
+    def _motion_schedule(self, key, params):
+        from . import motion_schedule as _MS
+        sched, summary = _MS.apply_schedule_op(params)
+        return 'EXECUTED', None, summary[:120], True, {'schedule': sched, 'summary': summary}
+
     def _tv_sleep(self, key, params):
         handle = self._adb_handle(key)
         try:
@@ -2229,7 +2254,7 @@ class Executor:
                'relay_revoke': _relay_revoke, 'android_optional_app_state': _app_state, 'undo_transaction': _undo,
                'session_cleanup': _session_cleanup, 'screen_capture': _screen_capture, 'capture_send': _capture_send,
                'capture_montage': _capture_montage, 'file_pull': _file_pull, 'file_push': _file_push,
-               'retro_command': _retro_command, 'engo_control': _engo_control, 'tv_sleep': _tv_sleep, 'tv_wake': _tv_wake,
+               'retro_command': _retro_command, 'engo_control': _engo_control, 'motion_schedule': _motion_schedule, 'tv_sleep': _tv_sleep, 'tv_wake': _tv_wake,
                'companion_foreground': _companion_foreground}
 
     # ---------- recovery backlog ----------

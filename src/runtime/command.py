@@ -672,6 +672,35 @@ def parse_request(server, body):
                 store.record_resolved(session_id, quick, _active_records_for_intent(quick, devs))
             return _build_parse_response(quick, cloud, session_id, store, candidates=cands)
 
+        from ..runtime import motion_schedule as _MS
+        _sched_op = _MS.parse_schedule_command(text_clean, lang=lang)
+        if _sched_op is not None:
+            doc = I.new_intent(text_clean, lang)
+            doc['provenance'] = {'parser': 'rules', 'model_id': None}
+            doc['targets'] = [{'kind': 'category', 'ref': 'fabric'}]
+            doc['skill_id'] = 'motion_schedule'
+            doc['params'] = {k: v for k, v in _sched_op.items() if v is not None}
+            doc['confidence'] = 0.96
+            doc['risk_level'] = 'low'
+            doc['status'] = 'resolved'
+            preview_sched = _MS.load_schedule()
+            if _sched_op.get('op') == 'show':
+                doc['outcome'] = _MS.format_schedule(preview_sched, lang)
+            elif _sched_op.get('op') == 'clear':
+                doc['outcome'] = 'Supprimer le planning du détecteur' if lang == 'fr' else 'Clear motion sensor schedule'
+            elif _sched_op.get('op') == 'set_enabled':
+                doc['outcome'] = ('Activer le détecteur' if _sched_op.get('enabled') else 'Désactiver le détecteur') if lang == 'fr' else ('Enable motion sensor' if _sched_op.get('enabled') else 'Disable motion sensor')
+            elif _sched_op.get('op') == 'set_off_delay':
+                doc['outcome'] = (f"Extinction après {int(_sched_op['off_delay_s'])} s" if lang == 'fr' else f"Turn off after {int(_sched_op['off_delay_s'])} s")
+            elif _sched_op.get('op') == 'add_quiet_window':
+                doc['outcome'] = f"Désactiver le détecteur de {_sched_op['start']} à {_sched_op['end']}" if lang == 'fr' else f"Disable motion sensor from {_sched_op['start']} to {_sched_op['end']}"
+            elif _sched_op.get('op') == 'set_active_window':
+                doc['outcome'] = f"Détecteur actif uniquement de {_sched_op['start']} à {_sched_op['end']}" if lang == 'fr' else f"Motion sensor active only from {_sched_op['start']} to {_sched_op['end']}"
+            elif _sched_op.get('op') in ('add_quiet_days', 'set_quiet_days'):
+                doc['outcome'] = 'Mettre à jour les jours du planning détecteur' if lang == 'fr' else 'Update motion sensor scheduled days'
+            store.record_resolved(session_id, doc, [])
+            return _build_parse_response(doc, cloud, session_id, store, candidates=[])
+
         from ..glasses import watch_controls as _WC
         _engo = _WC.match_engo_watch_command(text_clean, lang_hint=lang)
         if _engo is not None:
