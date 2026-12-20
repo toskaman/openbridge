@@ -1,0 +1,230 @@
+{
+  "schema_version": "w6-driver-pack-manifest-v1",
+  "target_hardware": {
+    "machine": "ChinaPC / SZBOX W6",
+    "hostname_ref": "DESKTOP-MO9NGSS",
+    "platform": "Intel Apollo Lake (Celeron N3450 / Gen9 LP)",
+    "os": "Windows 10 x64 (1903 - 22H2)"
+  },
+  "packages": [
+    {
+      "nom": "Intel_Chipset_10.1.20658.8883",
+      "filename": "SetupChipset.exe",
+      "composant": "Intel Chipset Device Software (Apollo Lake System / SMBus / LPC / SATA)",
+      "category": "chipset",
+      "hardware_id": "PCI\\VEN_8086&DEV_5AD4;PCI\\VEN_8086&DEV_5AF0;PCI\\VEN_8086&DEV_5AE8",
+      "version": "10.1.20658.8883",
+      "inf_version": "10.1.17.4",
+      "date_inf": "1968-07-18",
+      "source_url": "https://downloadmirror.intel.com/925343/SetupChipset.exe",
+      "referer": "https://www.intel.com/",
+      "sha256": "f20b9f97e9a81e613d4d529aad5d3948f5e449998cd118c6def4037ca6536446",
+      "taille_octets": 102896464,
+      "install_method": "exe_silent",
+      "install_args": "-overall -s -norestart",
+      "inf_filter": [
+        "ApolloLakeSystem.inf"
+      ],
+      "exclude_infs": [],
+      "notes": "Installe ApolloLakeSystem.inf 10.1.17.4 (date INF volontairement fixee au 1968-07-18 par Intel ; paquet publie le 2026-01-08). Le commutateur -overall force la mise a jour des peripheriques deja en 10.1.1.38."
+    },
+    {
+      "nom": "Intel_HD500_31.0.101.2145",
+      "filename": "intel_gfx_2145.cab",
+      "composant": "Intel HD Graphics 500 (Apollo Lake DCH)",
+      "category": "gpu",
+      "hardware_id": "PCI\\VEN_8086&DEV_5A85",
+      "version": "31.0.101.2145",
+      "date_inf": "2026-09-22",
+      "source_url": "https://catalog.s.download.windowsupdate.com/c/msdownload/update/driver/drvs/2026/12/2b5ca6f1-89f4-4202-a9b6-c40f474d1025_c2b01130e08b9080181296a7b0d49c9c63327a4f.cab",
+      "referer": null,
+      "sha256": "f7c6741b21b38b9b2b032832995bf2abff3d118be38274e7732f25d5ad3437b4",
+      "taille_octets": 338185221,
+      "install_method": "cab_pnputil",
+      "install_args": null,
+      "inf_filter": [
+        "cui_dch.inf",
+        "HdBusExt.inf",
+        "igcc_dch.inf",
+        "iigd_dch.inf",
+        "MSHdaDac.inf"
+      ],
+      "exclude_infs": [],
+      "notes": "Pilote graphique DCH officiel Microsoft Update Catalog (branche Legacy 7th-10th Gen / Apollo Lake). Seuls les 5 INF filtres sont installes via pnputil."
+    },
+    {
+      "nom": "Realtek_PCIe_GbE_10.79.50.1003",
+      "filename": "rtk_gbe_10.79.cab",
+      "composant": "Realtek PCIe GbE Family Controller (Ethernet Gigabit)",
+      "category": "lan",
+      "hardware_id": "PCI\\VEN_10EC&DEV_8168&REV_15",
+      "version": "10.79.50.1003",
+      "date_inf": "2025-10-03",
+      "source_url": "https://catalog.s.download.windowsupdate.com/d/msdownload/update/driver/drvs/2026/01/16270d4d-ca9d-4fb6-a0f4-e4354f3f98bb_63e362b5d90631a42779ff2986cd9e92eb2dc96f.cab",
+      "referer": null,
+      "sha256": "e6cb34f14ff3365036f2ad2e1d26bb03a986a00d41c868d3a78853230e7dbd6f",
+      "taille_octets": 598115,
+      "install_method": "cab_pnputil",
+      "install_args": null,
+      "inf_filter": [
+        "rt640x64.inf"
+      ],
+      "exclude_infs": [],
+      "notes": "Pilote reseau filaire Realtek RTL8111/8168B (NDIS 6.40 Windows 10 x64) issu du Microsoft Update Catalog."
+    },
+    {
+      "nom": "Intel_DPTF_8.7.10802.26924",
+      "filename": "dptf_8.7.cab",
+      "composant": "Intel Dynamic Platform and Thermal Framework (DPTF / Dynamic Tuning)",
+      "category": "dptf",
+      "hardware_id": "PCI\\VEN_8086&DEV_5A8C;ACPI\\INT3400;ACPI\\INT3407",
+      "version": "8.7.10802.26924",
+      "date_inf": "2022-04-10",
+      "source_url": "https://catalog.s.download.windowsupdate.com/d/msdownload/update/driver/drvs/2022/07/0f500713-d36b-41e2-b9f0-85b56150532f_95f94116ea27c6994603bcce31eef0e314da9c16.cab",
+      "referer": null,
+      "sha256": "c77fcd7f6f4fc4c68d7ef34ca045bb685ce9fa34565dda4228fd57f192d0c53d",
+      "taille_octets": 5023281,
+      "install_method": "cab_pnputil",
+      "install_args": null,
+      "inf_filter": [
+        "*.inf"
+      ],
+      "exclude_infs": [],
+      "notes": "Gestion thermique et energetique Apollo Lake (Manager, Processor Participant, Generic Participants ACPI INT3400/INT3407)."
+    },
+    {
+      "nom": "Intel_TXEI_1725.4.0.1191",
+      "filename": "txei_1725.cab",
+      "composant": "Intel Trusted Execution Engine Interface (TXEI)",
+      "category": "txei",
+      "hardware_id": "PCI\\VEN_8086&DEV_5A9A",
+      "version": "1725.4.0.1191",
+      "date_inf": "2017-06-20",
+      "source_url": "https://catalog.s.download.windowsupdate.com/d/msdownload/update/driver/drvs/2018/05/txei_4601086888f727d9daf2f0dbafe69afe4df1919a.cab",
+      "referer": null,
+      "sha256": "1d6888cd67cf5844130831550fedb4494ca9a9a702c76b6d047e2bb7dc3310e3",
+      "taille_octets": 120311,
+      "install_method": "cab_pnputil",
+      "install_args": null,
+      "inf_filter": [
+        "txei.inf"
+      ],
+      "exclude_infs": [],
+      "notes": "Interface securisee Intel TXE pour SoC Apollo Lake. Ignorable avec le commutateur -SkipTxei."
+    },
+    {
+      "nom": "Everest_ESAuDriver_1.2.9.2",
+      "filename": "essx_1.2.9.2.cab",
+      "composant": "Everest Semiconductor ES8336 I2S Audio Codec (ESAuDriver)",
+      "category": "audio",
+      "hardware_id": "ACPI\\ESSX8336",
+      "version": "1.2.9.2",
+      "date_inf": "2024-07-15",
+      "source_url": "https://catalog.s.download.windowsupdate.com/d/msdownload/update/driver/drvs/2024/09/600960f6-c93a-4511-beb6-0ed436e042d8_b90d538f891c641ec2867e0a51f27e0c638a2b99.cab",
+      "referer": null,
+      "sha256": "e16924252d048f92289c07da5d18365791d5726cf6865adf1b003bddb1cf2954",
+      "taille_octets": 110561,
+      "install_method": "cab_pnputil",
+      "install_args": null,
+      "inf_filter": [
+        "ESAuDriver.inf"
+      ],
+      "exclude_infs": [
+        "ESAuDriver-Emdoor.inf"
+      ],
+      "notes": "Exclure imperativement ESAuDriver-Emdoor.inf (variante OEM Emdoor incompatible avec le routage audio SZBOX W6). Ignorable avec -SkipAudio."
+    },
+    {
+      "nom": "Realtek_USB_WLAN_1030.52.1216.2025",
+      "filename": "rtk_usbwlan_1030.52.cab",
+      "composant": "Realtek Wireless LAN 802.11ac/n USB Adapter",
+      "category": "wlan_usb",
+      "hardware_id": "USB\\VID_0BDA",
+      "version": "1030.52.1216.2025",
+      "date_inf": "2026-01-08",
+      "source_url": "https://catalog.s.download.windowsupdate.com/d/msdownload/update/driver/drvs/2026/05/6f1a065c-84c3-4485-82c3-abe1b16f7885_92fc698ac7e2c0dd20293266c96b6dd3c27596a2.cab",
+      "referer": null,
+      "sha256": "978127aa83ce8dae75b24ee4004e401e36c4f623ff7d5bd6be8644b83263f565",
+      "taille_octets": 2968246,
+      "install_method": "cab_pnputil",
+      "install_args": null,
+      "inf_filter": [
+        "*.inf"
+      ],
+      "exclude_infs": [],
+      "notes": "Pilote Wi-Fi USB Realtek (dongles ou revisions W6 equipees en WLAN USB Realtek). Pre-charge sans effet de bord dans le Driver Store."
+    },
+    {
+      "nom": "Realtek_BT_Filter_1.10.1061.3021",
+      "filename": "rtkfilter_1.10.1061.3021.cab",
+      "composant": "Realtek Bluetooth Filter Driver",
+      "category": "bt_realtek",
+      "hardware_id": "USB\\VID_0BDA",
+      "version": "1.10.1061.3021",
+      "date_inf": "2024-04-29",
+      "source_url": "https://catalog.s.download.windowsupdate.com/c/msdownload/update/driver/drvs/2024/06/83eb0e02-4cb4-4895-8814-4bb3b485de83_6ca76860a71408f1504838048a7afaf3be47f0e2.cab",
+      "referer": null,
+      "sha256": "eb23b05ad0d0c8436ad51724e3924f2686c1c8a378c8f6f20d2ea856b853a7e5",
+      "taille_octets": 748220,
+      "install_method": "cab_pnputil",
+      "install_args": null,
+      "inf_filter": [
+        "*.inf"
+      ],
+      "exclude_infs": [],
+      "notes": "Pilote filtre Bluetooth Realtek (dongles ou revisions W6 equipees en Bluetooth Realtek). Pre-charge sans effet de bord dans le Driver Store."
+    },
+    {
+      "nom": "SiliconLabs_CP210x_11.5.0.417",
+      "filename": "cp210x_11.5.0.417.cab",
+      "composant": "Silicon Labs CP210x USB to UART Bridge (Sonoff Zigbee 3.0 USB Dongle Plus V2)",
+      "category": "usb_uart_zigbee",
+      "hardware_id": "USB\\VID_10C4&PID_EA60",
+      "version": "11.5.0.417",
+      "date_inf": "2025-12-10",
+      "source_url": "https://catalog.s.download.windowsupdate.com/c/msdownload/update/driver/drvs/2026/02/3bc68c22-eb83-4383-b451-4c581d06d3fb_6092f1062939e09f524b5d8e9108530f7f516f13.cab",
+      "referer": null,
+      "sha256": "7ea8a03769a05c7bb78718c360b5079be354ed6437623408d51b9c1e8f5a122a",
+      "taille_octets": 210360,
+      "install_method": "cab_pnputil",
+      "install_args": null,
+      "inf_filter": [
+        "silabser.inf"
+      ],
+      "exclude_infs": [],
+      "notes": "Pont USB-UART Silicon Labs CP2102N du dongle Sonoff Zigbee 3.0 USB Dongle Plus V2 (EFR32MG21, EmberZNet 7.4.4.0 / EZSP v13). Corrige CM_PROB_FAILED_INSTALL sur Windows 10 22H2 (COM3)."
+    }
+  ],
+  "exported_infs_reference": [
+    {
+      "composant": "Intel Dual Band Wireless-AC 3165 (Wi-Fi)",
+      "version": "19.51.50.2",
+      "status": "EOL",
+      "notes": "Retire des telechargements autonomes Intel. A conserver et reinstaller depuis exported_infs/ avec -IncludeExportedInfs."
+    },
+    {
+      "composant": "Intel Wireless Bluetooth (AC 3165)",
+      "version": "20.100.10.11",
+      "status": "EOL",
+      "notes": "Retire des telechargements autonomes Intel. A conserver et reinstaller depuis exported_infs/ avec -IncludeExportedInfs."
+    },
+    {
+      "composant": "Intel Serial IO (I2C / UART / SPI / GPIO - Apollo Lake)",
+      "version": "30.100.1816.1",
+      "status": "OEM / Exported",
+      "notes": "Requis pour le bus I2C utilise par le codec audio Everest ES8336. A conserver dans exported_infs/."
+    },
+    {
+      "composant": "Intel Display Audio (HDMI / DisplayPort)",
+      "version": "OEM / Bundled",
+      "status": "Exported",
+      "notes": "Complete l'audio numerique HDMI/DP si non couvert par MSHdaDac.inf."
+    },
+    {
+      "composant": "Silicon Labs CP210x USB to UART Bridge (silabser.inf / oem40.inf)",
+      "version": "11.5.0.417",
+      "status": "Official / Exported",
+      "notes": "silabser.inf/.cat et x64/silabser.sys exportés dans exported_infs/ en secours hors-ligne du CAB officiel Windows Update."
+    }
+  ]
+}

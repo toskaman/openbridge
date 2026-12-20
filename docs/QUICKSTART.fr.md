@@ -35,7 +35,7 @@ OpenBridge est testé sur de vrais appareils, dont certains fournis par ses part
 - **[AirGradient](https://www.airgradient.com)** : [AirGradient ONE Indoor Monitor I-9PSL (Kit)](https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501)
   (intégration en cours, [page partenaire](partners/AIRGRADIENT.fr.md)).
 - **[ChinaPC](https://szboxking.com)** : mini-PC W6 (Intel Celeron N3450) avec un Sonoff ZBDongle-E, comme hôte Home Assistant
-  (évaluation prévue, en attente de la livraison du matériel, [page partenaire](partners/CHINAPC.fr.md)).
+  (W6 + ZBDongle-E vérifiés sur hôte Windows 10 ; banc HA OS en attente du capteur d’ouverture et de la prise, [page partenaire](partners/CHINAPC.fr.md)).
 
 ## Première session
 

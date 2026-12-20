@@ -1,0 +1,1666 @@
+{
+    "schema_version":  "w6-debloat-log-v1",
+    "started_at_utc":  "2026-12-17T20:58:13.2929729Z",
+    "finished_at_utc":  "2026-12-17T23:51:44.2739231Z",
+    "duration_ms":  10410994.7,
+    "dry_run":  false,
+    "hostname":  "DESKTOP-MO9NGSS",
+    "username":  "LEPCPROW6",
+    "os_version":  "10.0.19045.0",
+    "ps_version":  "5.1.19041.6456",
+    "is_admin":  true,
+    "backup_path":  "C:\\ProgramData\\OpenBridge\\w6_debloat_backup.json",
+    "backup_status":  "created",
+    "keep_languages":  [
+                           "en-US"
+                       ],
+    "disk_before_gb":  80.294,
+    "disk_after_gb":  85.978,
+    "disk_freed_gb":  5.684,
+    "summary":  {
+                    "applied":  187,
+                    "skipped":  12,
+                    "would_apply":  0,
+                    "errors":  35
+                },
+    "actions":  [
+                    {
+                        "category":  "backup",
+                        "target":  "C:\\ProgramData\\OpenBridge\\w6_debloat_backup.json",
+                        "action":  "CaptureState",
+                        "status":  "applied",
+                        "detail":  "Services=18, Reg=34, Tasks=22, Appx=69, LangCaps=84, LangPkgs=6"
+                    },
+                    {
+                        "category":  "onedrive",
+                        "target":  "OneDrive.exe",
+                        "action":  "StopProcess",
+                        "status":  "applied",
+                        "detail":  "Stopped 1"
+                    },
+                    {
+                        "category":  "onedrive",
+                        "target":  "C:\\WINDOWS\\SysWOW64\\OneDriveSetup.exe",
+                        "action":  "Uninstall",
+                        "status":  "applied",
+                        "detail":  "ExitCode="
+                    },
+                    {
+                        "category":  "onedrive",
+                        "target":  "Registry::HKEY_USERS\\S-1-5-19\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run\\OneDriveSetup",
+                        "action":  "RemoveRunEntry",
+                        "status":  "applied",
+                        "detail":  ""
+                    },
+                    {
+                        "category":  "onedrive",
+                        "target":  "Registry::HKEY_USERS\\S-1-5-20\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run\\OneDriveSetup",
+                        "action":  "RemoveRunEntry",
+                        "status":  "applied",
+                        "detail":  ""
+                    },
+                    {
+                        "category":  "onedrive",
+                        "target":  "\\OneDrive Reporting Task-S-1-5-21-2861673430-3842822048-342256536-1005",
+                        "action":  "RemoveTask",
+                        "status":  "applied",
+                        "detail":  "Disabled \u0026 unregistered"
+                    },
+                    {
+                        "category":  "onedrive",
+                        "target":  "\\OneDrive Reporting Task-S-1-5-21-2861673430-3842822048-342256536-500",
+                        "action":  "RemoveTask",
+                        "status":  "applied",
+                        "detail":  "Disabled \u0026 unregistered"
+                    },
+                    {
+                        "category":  "onedrive",
+                        "target":  "\\OneDrive Standalone Update Task-S-1-5-21-2861673430-3842822048-342256536-1005",
+                        "action":  "RemoveTask",
+                        "status":  "error",
+                        "detail":  "No matching MSFT_ScheduledTask objects found by CIM query for instances of the Root/Microsoft/Windows/TaskScheduler/MSFT_ScheduledTask class on the  CIM server: SELECT * FROM MSFT_ScheduledTask  WHERE ((TaskName LIKE \u0027OneDrive Standalone Update Task-S-1-5-21-2861673430-3842822048-342256536-1005\u0027)) AND ((TaskPath LIKE \u0027\\\\\u0027)). Verify query parameters and retry."
+                    },
+                    {
+                        "category":  "onedrive",
+                        "target":  "\\OneDrive Standalone Update Task-S-1-5-21-2861673430-3842822048-342256536-500",
+                        "action":  "RemoveTask",
+                        "status":  "applied",
+                        "detail":  "Disabled \u0026 unregistered"
+                    },
+                    {
+                        "category":  "onedrive",
+                        "target":  "\\OneDrive Startup Task-S-1-5-21-2861673430-3842822048-342256536-1005",
+                        "action":  "RemoveTask",
+                        "status":  "applied",
+                        "detail":  "Disabled \u0026 unregistered"
+                    },
+                    {
+                        "category":  "onedrive",
+                        "target":  "\\OneDrive Startup Task-S-1-5-21-2861673430-3842822048-342256536-500",
+                        "action":  "RemoveTask",
+                        "status":  "applied",
+                        "detail":  "Disabled \u0026 unregistered"
+                    },
+                    {
+                        "category":  "onedrive",
+                        "target":  "C:\\Users\\LEPCPROW6\\AppData\\Local\\Microsoft\\OneDrive",
+                        "action":  "RemoveResidualDir",
+                        "status":  "error",
+                        "detail":  "Access to the path \u0027adal.dll\u0027 is denied."
+                    },
+                    {
+                        "category":  "copilot",
+                        "target":  "Copilot",
+                        "action":  "Uninstall",
+                        "status":  "applied",
+                        "detail":  "ExitCode="
+                    },
+                    {
+                        "category":  "service",
+                        "target":  "DiagTrack",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Set-Service"
+                    },
+                    {
+                        "category":  "service",
+                        "target":  "dmwappushservice",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Set-Service"
+                    },
+                    {
+                        "category":  "service",
+                        "target":  "diagsvc",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Set-Service"
+                    },
+                    {
+                        "category":  "service",
+                        "target":  "MapsBroker",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Set-Service"
+                    },
+                    {
+                        "category":  "service",
+                        "target":  "RetailDemo",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Set-Service"
+                    },
+                    {
+                        "category":  "service",
+                        "target":  "Fax",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Set-Service"
+                    },
+                    {
+                        "category":  "service",
+                        "target":  "wisvc",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Set-Service"
+                    },
+                    {
+                        "category":  "service",
+                        "target":  "RemoteRegistry",
+                        "action":  "Disable",
+                        "status":  "skipped",
+                        "detail":  "Already stopped \u0026 disabled"
+                    },
+                    {
+                        "category":  "service",
+                        "target":  "WerSvc",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Set-Service"
+                    },
+                    {
+                        "category":  "service",
+                        "target":  "SysMain",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Set-Service"
+                    },
+                    {
+                        "category":  "service",
+                        "target":  "XblAuthManager",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Set-Service"
+                    },
+                    {
+                        "category":  "service",
+                        "target":  "XblGameSave",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Set-Service"
+                    },
+                    {
+                        "category":  "service",
+                        "target":  "XboxGipSvc",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Set-Service"
+                    },
+                    {
+                        "category":  "service",
+                        "target":  "XboxNetApiSvc",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Set-Service"
+                    },
+                    {
+                        "category":  "service",
+                        "target":  "WMPNetworkSvc",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Set-Service"
+                    },
+                    {
+                        "category":  "service",
+                        "target":  "lfsvc",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Set-Service"
+                    },
+                    {
+                        "category":  "service",
+                        "target":  "OneSyncSvc",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Set-Service"
+                    },
+                    {
+                        "category":  "service",
+                        "target":  "OneSyncSvc_4f376",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "RegistryFallback(Start=4)"
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\OneDrive\\DisableFileSyncNGSC",
+                        "action":  "SetDWord(1)",
+                        "status":  "applied",
+                        "detail":  "Previous="
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsCopilot\\TurnOffWindowsCopilot",
+                        "action":  "SetDWord(1)",
+                        "status":  "applied",
+                        "detail":  "Previous="
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKCU:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsCopilot\\TurnOffWindowsCopilot",
+                        "action":  "SetDWord(1)",
+                        "status":  "applied",
+                        "detail":  "Previous="
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search\\AllowCortana",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous="
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge\\HubsSidebarEnabled",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous="
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge\\CopilotCDPActivityTracking",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous="
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection\\AllowTelemetry",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous="
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection\\DoNotShowFeedbackNotifications",
+                        "action":  "SetDWord(1)",
+                        "status":  "applied",
+                        "detail":  "Previous="
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo\\Enabled",
+                        "action":  "SetDWord(0)",
+                        "status":  "skipped",
+                        "detail":  "Already set"
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AdvertisingInfo\\DisabledByGroupPolicy",
+                        "action":  "SetDWord(1)",
+                        "status":  "applied",
+                        "detail":  "Previous="
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Privacy\\TailoredExperiencesWithDiagnosticDataEnabled",
+                        "action":  "SetDWord(0)",
+                        "status":  "skipped",
+                        "detail":  "Already set"
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\CloudContent\\DisableWindowsConsumerFeatures",
+                        "action":  "SetDWord(1)",
+                        "status":  "applied",
+                        "detail":  "Previous="
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System\\EnableActivityFeed",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous="
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System\\PublishUserActivities",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous="
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System\\UploadUserActivities",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous="
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge\\MetricsReportingEnabled",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous="
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge\\DiagnosticData",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous="
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge\\UserFeedbackAllowed",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous="
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager\\ContentDeliveryAllowed",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous=1"
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager\\OemPreInstalledAppsEnabled",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous=1"
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager\\PreInstalledAppsEnabled",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous=1"
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager\\PreInstalledAppsEverEnabled",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous=1"
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager\\SilentInstalledAppsEnabled",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous=1"
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager\\SoftLandingEnabled",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous=1"
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager\\SystemPaneSuggestionsEnabled",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous=1"
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager\\RotatingLockScreenEnabled",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous=1"
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager\\RotatingLockScreenOverlayEnabled",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous=1"
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager\\SubscribedContent-338387Enabled",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous="
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager\\SubscribedContent-338388Enabled",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous=1"
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager\\SubscribedContent-338389Enabled",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous=1"
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager\\SubscribedContent-338393Enabled",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous="
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager\\SubscribedContent-353694Enabled",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous="
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager\\SubscribedContent-353696Enabled",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous="
+                    },
+                    {
+                        "category":  "registry",
+                        "target":  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Control Panel\\International\\BlockCleanupOfUnusedPreinstalledLangPacks",
+                        "action":  "SetDWord(0)",
+                        "status":  "applied",
+                        "detail":  "Previous="
+                    },
+                    {
+                        "category":  "task",
+                        "target":  "\\Microsoft\\Windows\\Application Experience\\MareBackup",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Previous=Ready"
+                    },
+                    {
+                        "category":  "task",
+                        "target":  "\\Microsoft\\Windows\\Application Experience\\Microsoft Compatibility Appraiser",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Previous=Ready"
+                    },
+                    {
+                        "category":  "task",
+                        "target":  "\\Microsoft\\Windows\\Application Experience\\PcaPatchDbTask",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Previous=Ready"
+                    },
+                    {
+                        "category":  "task",
+                        "target":  "\\Microsoft\\Windows\\Application Experience\\PcaWallpaperAppDetect",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Previous=Ready"
+                    },
+                    {
+                        "category":  "task",
+                        "target":  "\\Microsoft\\Windows\\Application Experience\\ProgramDataUpdater",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Previous=Ready"
+                    },
+                    {
+                        "category":  "task",
+                        "target":  "\\Microsoft\\Windows\\Application Experience\\StartupAppTask",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Previous=Ready"
+                    },
+                    {
+                        "category":  "task",
+                        "target":  "\\Microsoft\\Windows\\Autochk\\Proxy",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Previous=Ready"
+                    },
+                    {
+                        "category":  "task",
+                        "target":  "\\Microsoft\\Windows\\Customer Experience Improvement Program\\Consolidator",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Previous=Ready"
+                    },
+                    {
+                        "category":  "task",
+                        "target":  "\\Microsoft\\Windows\\Customer Experience Improvement Program\\UsbCeip",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Previous=Ready"
+                    },
+                    {
+                        "category":  "task",
+                        "target":  "\\Microsoft\\Windows\\DiskDiagnostic\\Microsoft-Windows-DiskDiagnosticDataCollector",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Previous=Ready"
+                    },
+                    {
+                        "category":  "task",
+                        "target":  "\\Microsoft\\Windows\\DiskDiagnostic\\Microsoft-Windows-DiskDiagnosticResolver",
+                        "action":  "Disable",
+                        "status":  "skipped",
+                        "detail":  "Already disabled"
+                    },
+                    {
+                        "category":  "task",
+                        "target":  "\\Microsoft\\Windows\\Feedback\\Siuf\\DmClient",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Previous=Ready"
+                    },
+                    {
+                        "category":  "task",
+                        "target":  "\\Microsoft\\Windows\\Feedback\\Siuf\\DmClientOnScenarioDownload",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Previous=Ready"
+                    },
+                    {
+                        "category":  "task",
+                        "target":  "\\Microsoft\\Windows\\Maps\\MapsToastTask",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Previous=Ready"
+                    },
+                    {
+                        "category":  "task",
+                        "target":  "\\Microsoft\\Windows\\Maps\\MapsUpdateTask",
+                        "action":  "Disable",
+                        "status":  "skipped",
+                        "detail":  "Already disabled"
+                    },
+                    {
+                        "category":  "task",
+                        "target":  "\\Microsoft\\Windows\\Windows Error Reporting\\QueueReporting",
+                        "action":  "Disable",
+                        "status":  "applied",
+                        "detail":  "Previous=Ready"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.LanguageExperiencePackar-SA",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.LanguageExperiencePackar-SA_19038.0.1.0_neutral__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.LanguageExperiencePackde-DE",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.LanguageExperiencePackde-DE_19038.0.1.0_neutral__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.LanguageExperiencePackel-GR",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.LanguageExperiencePackel-GR_19038.0.1.0_neutral__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.LanguageExperiencePacken-GB",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.LanguageExperiencePacken-GB_19038.0.1.0_neutral__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.LanguageExperiencePackes-ES",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.LanguageExperiencePackes-ES_19038.0.1.0_neutral__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.LanguageExperiencePackhe-IL",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.LanguageExperiencePackhe-IL_19038.0.1.0_neutral__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.LanguageExperiencePackit-IT",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.LanguageExperiencePackit-IT_19038.0.1.0_neutral__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.LanguageExperiencePackja-JP",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.LanguageExperiencePackja-JP_19038.0.1.0_neutral__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.LanguageExperiencePackko-KR",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.LanguageExperiencePackko-KR_19038.0.1.0_neutral__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.LanguageExperiencePacknl-NL",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.LanguageExperiencePacknl-NL_19038.0.1.0_neutral__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.LanguageExperiencePackpl-PL",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.LanguageExperiencePackpl-PL_19038.0.1.0_neutral__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.LanguageExperiencePackpt-PT",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.LanguageExperiencePackpt-PT_19038.0.1.0_neutral__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.LanguageExperiencePackru-RU",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.LanguageExperiencePackru-RU_19038.0.1.0_neutral__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.LanguageExperiencePackth-TH",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.LanguageExperiencePackth-TH_19038.0.1.0_neutral__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.LanguageExperiencePacktr-TR",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.LanguageExperiencePacktr-TR_19038.0.1.0_neutral__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.LanguageExperiencePackzh-CN",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.LanguageExperiencePackzh-CN_19038.0.1.0_neutral__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.LanguageExperiencePackzh-TW",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.LanguageExperiencePackzh-TW_19038.0.1.0_neutral__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.Microsoft3DViewer",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.Microsoft3DViewer_6.1908.2042.0_x64__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.Office.OneNote",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.Office.OneNote_16001.12026.20112.0_x64__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.549981C3F5F10",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.549981C3F5F10_4.2308.1005.0_x64__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.SkypeApp",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.SkypeApp_15.150.3125.0_x64__kzf8qxf38zg5c"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.Office.OneNote",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.Office.OneNote_16001.14326.22594.0_x64__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.XboxGameOverlay",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.XboxGameOverlay_1.54.4001.0_x64__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.WindowsSoundRecorder",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.WindowsSoundRecorder_10.2103.28.0_x64__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.MixedReality.Portal",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.MixedReality.Portal_2000.21051.1282.0_x64__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.XboxSpeechToTextOverlay",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.XboxSpeechToTextOverlay_1.21.13002.0_x64__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.ZuneVideo",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.ZuneVideo_10.26091.10011.0_x64__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.WindowsFeedbackHub",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.WindowsFeedbackHub_1.2608.17301.0_x64__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.YourPhone",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.YourPhone_1.25072.81.0_x64__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.XboxGamingOverlay",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.XboxGamingOverlay_7.326.11042.0_x64__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "microsoft.windowscommunicationsapps",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "microsoft.windowscommunicationsapps_16005.14326.22342.0_x64__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.WindowsAlarms",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.WindowsAlarms_11.2610.8.0_x64__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.BingWeather",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.BingWeather_4.54.63057.0_x64__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx",
+                        "target":  "Microsoft.ZuneMusic",
+                        "action":  "RemoveAppxPackage",
+                        "status":  "applied",
+                        "detail":  "Microsoft.ZuneMusic_11.2610.16.0_x64__8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx_provisioned",
+                        "target":  "Microsoft.549981C3F5F10",
+                        "action":  "RemoveProvisioned",
+                        "status":  "applied",
+                        "detail":  "Microsoft.549981C3F5F10_4.2308.1005.0_neutral_~_8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx_provisioned",
+                        "target":  "Microsoft.BingWeather",
+                        "action":  "RemoveProvisioned",
+                        "status":  "applied",
+                        "detail":  "Microsoft.BingWeather_4.54.63057.0_neutral_~_8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx_provisioned",
+                        "target":  "Microsoft.Microsoft3DViewer",
+                        "action":  "RemoveProvisioned",
+                        "status":  "applied",
+                        "detail":  "Microsoft.Microsoft3DViewer_6.1908.2042.0_neutral_~_8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx_provisioned",
+                        "target":  "Microsoft.MixedReality.Portal",
+                        "action":  "RemoveProvisioned",
+                        "status":  "applied",
+                        "detail":  "Microsoft.MixedReality.Portal_2000.21051.1282.0_neutral_~_8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx_provisioned",
+                        "target":  "Microsoft.Office.OneNote",
+                        "action":  "RemoveProvisioned",
+                        "status":  "applied",
+                        "detail":  "Microsoft.Office.OneNote_16001.12026.20112.0_neutral_~_8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx_provisioned",
+                        "target":  "Microsoft.SkypeApp",
+                        "action":  "RemoveProvisioned",
+                        "status":  "applied",
+                        "detail":  "Microsoft.SkypeApp_15.150.3125.0_neutral_~_kzf8qxf38zg5c"
+                    },
+                    {
+                        "category":  "appx_provisioned",
+                        "target":  "Microsoft.WindowsAlarms",
+                        "action":  "RemoveProvisioned",
+                        "status":  "applied",
+                        "detail":  "Microsoft.WindowsAlarms_2021.2610.8.0_neutral_~_8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx_provisioned",
+                        "target":  "microsoft.windowscommunicationsapps",
+                        "action":  "RemoveProvisioned",
+                        "status":  "applied",
+                        "detail":  "microsoft.windowscommunicationsapps_16005.14326.22342.0_neutral_~_8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx_provisioned",
+                        "target":  "Microsoft.WindowsFeedbackHub",
+                        "action":  "RemoveProvisioned",
+                        "status":  "applied",
+                        "detail":  "Microsoft.WindowsFeedbackHub_2026.818.113.0_neutral_~_8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx_provisioned",
+                        "target":  "Microsoft.WindowsSoundRecorder",
+                        "action":  "RemoveProvisioned",
+                        "status":  "applied",
+                        "detail":  "Microsoft.WindowsSoundRecorder_2021.2103.28.0_neutral_~_8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx_provisioned",
+                        "target":  "Microsoft.XboxGameOverlay",
+                        "action":  "RemoveProvisioned",
+                        "status":  "applied",
+                        "detail":  "Microsoft.XboxGameOverlay_1.54.4001.0_neutral_~_8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx_provisioned",
+                        "target":  "Microsoft.XboxGamingOverlay",
+                        "action":  "RemoveProvisioned",
+                        "status":  "applied",
+                        "detail":  "Microsoft.XboxGamingOverlay_7.326.11042.0_neutral_~_8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx_provisioned",
+                        "target":  "Microsoft.XboxSpeechToTextOverlay",
+                        "action":  "RemoveProvisioned",
+                        "status":  "applied",
+                        "detail":  "Microsoft.XboxSpeechToTextOverlay_1.21.13002.0_neutral_~_8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx_provisioned",
+                        "target":  "Microsoft.YourPhone",
+                        "action":  "RemoveProvisioned",
+                        "status":  "applied",
+                        "detail":  "Microsoft.YourPhone_1.25072.81.0_neutral_~_8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx_provisioned",
+                        "target":  "Microsoft.ZuneMusic",
+                        "action":  "RemoveProvisioned",
+                        "status":  "applied",
+                        "detail":  "Microsoft.ZuneMusic_11.2610.16.0_neutral_~_8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "appx_provisioned",
+                        "target":  "Microsoft.ZuneVideo",
+                        "action":  "RemoveProvisioned",
+                        "status":  "applied",
+                        "detail":  "Microsoft.ZuneVideo_2019.26091.10011.0_neutral_~_8wekyb3d8bbwe"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Basic~~~ar-SA~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Basic~~~de-DE~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Basic~~~el-GR~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Basic~~~en-GB~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Basic~~~es-ES~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Basic~~~fr-FR~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Basic~~~he-IL~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=he-IL"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Basic~~~it-IT~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Basic~~~ja-JP~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Basic~~~ko-KR~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Basic~~~nl-NL~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Basic~~~pl-PL~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Basic~~~pt-PT~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Basic~~~ru-RU~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Basic~~~th-TH~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Basic~~~tr-TR~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Basic~~~zh-CN~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Basic~~~zh-TW~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Handwriting~~~de-DE~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=de-DE"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Handwriting~~~el-GR~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=el-GR"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Handwriting~~~en-GB~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=en-GB"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Handwriting~~~es-ES~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=es-ES"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Handwriting~~~fr-FR~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=fr-FR"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Handwriting~~~it-IT~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=it-IT"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Handwriting~~~ja-JP~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=ja-JP"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Handwriting~~~ko-KR~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=ko-KR"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Handwriting~~~nl-NL~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=nl-NL"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Handwriting~~~pl-PL~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=pl-PL"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Handwriting~~~pt-PT~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=pt-PT"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Handwriting~~~ru-RU~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=ru-RU"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Handwriting~~~tr-TR~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=tr-TR"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Handwriting~~~zh-CN~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=zh-CN"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Handwriting~~~zh-TW~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=zh-TW"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.OCR~~~ar-SA~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=ar-SA"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.OCR~~~de-DE~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=de-DE"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.OCR~~~el-GR~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=el-GR"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.OCR~~~en-GB~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=en-GB"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.OCR~~~es-ES~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=es-ES"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.OCR~~~fr-FR~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=fr-FR"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.OCR~~~it-IT~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=it-IT"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.OCR~~~ja-JP~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=ja-JP"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.OCR~~~ko-KR~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=ko-KR"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.OCR~~~nl-NL~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=nl-NL"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.OCR~~~pl-PL~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=pl-PL"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.OCR~~~pt-PT~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=pt-PT"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.OCR~~~ru-RU~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=ru-RU"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.OCR~~~tr-TR~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=tr-TR"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.OCR~~~zh-CN~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=zh-CN"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.OCR~~~zh-TW~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=zh-TW"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Speech~~~de-DE~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=de-DE"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Speech~~~en-GB~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=en-GB"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Speech~~~es-ES~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=es-ES"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Speech~~~fr-FR~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=fr-FR"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Speech~~~it-IT~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=it-IT"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Speech~~~ja-JP~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=ja-JP"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Speech~~~zh-CN~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=zh-CN"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.Speech~~~zh-TW~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=zh-TW"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~ar-EG~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=ar-EG"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~ar-SA~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=ar-SA"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~de-AT~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=de-AT"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~de-CH~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=de-CH"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~de-DE~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~el-GR~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=el-GR"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~en-AU~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=en-AU"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~en-CA~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=en-CA"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~en-GB~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~en-IE~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=en-IE"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~en-IN~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=en-IN"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~es-ES~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~fr-CH~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=fr-CH"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~fr-FR~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~he-IL~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=he-IL"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~it-IT~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~ja-JP~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~ko-KR~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=ko-KR"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~nl-BE~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=nl-BE"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~nl-NL~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=nl-NL"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~pl-PL~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=pl-PL"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~pt-PT~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=pt-PT"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~ru-RU~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=ru-RU"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~th-TH~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=th-TH"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~tr-TR~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "applied",
+                        "detail":  "Locale=tr-TR"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~zh-CN~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_capability",
+                        "target":  "Language.TextToSpeech~~~zh-TW~0.0.1.0",
+                        "action":  "RemoveCapability",
+                        "status":  "error",
+                        "detail":  "Permanent package cannot be uninstalled.\r\n"
+                    },
+                    {
+                        "category":  "language_package",
+                        "target":  "Microsoft-Windows-Client-LanguagePack-Package~31bf3856ad364e35~amd64~pt-PT~10.0.19041.6456",
+                        "action":  "RemovePackage",
+                        "status":  "error",
+                        "detail":  "The specified package is not valid Windows package.\r\n"
+                    },
+                    {
+                        "category":  "language_package",
+                        "target":  "Microsoft-Windows-Client-LanguagePack-Package~31bf3856ad364e35~amd64~ru-RU~10.0.19041.6456",
+                        "action":  "RemovePackage",
+                        "status":  "error",
+                        "detail":  "The specified package is not valid Windows package.\r\n"
+                    },
+                    {
+                        "category":  "language_package",
+                        "target":  "Microsoft-Windows-Client-LanguagePack-Package~31bf3856ad364e35~amd64~th-TH~10.0.19041.6456",
+                        "action":  "RemovePackage",
+                        "status":  "error",
+                        "detail":  "The specified package is not valid Windows package.\r\n"
+                    },
+                    {
+                        "category":  "language_package",
+                        "target":  "Microsoft-Windows-Client-LanguagePack-Package~31bf3856ad364e35~amd64~tr-TR~10.0.19041.6456",
+                        "action":  "RemovePackage",
+                        "status":  "error",
+                        "detail":  "The specified package is not valid Windows package.\r\n"
+                    },
+                    {
+                        "category":  "language_package",
+                        "target":  "Microsoft-Windows-Client-LanguagePack-Package~31bf3856ad364e35~amd64~zh-CN~10.0.19041.6456",
+                        "action":  "RemovePackage",
+                        "status":  "error",
+                        "detail":  "The specified package is not valid Windows package.\r\n"
+                    },
+                    {
+                        "category":  "language_package",
+                        "target":  "Microsoft-Windows-Client-LanguagePack-Package~31bf3856ad364e35~amd64~zh-TW~10.0.19041.6456",
+                        "action":  "RemovePackage",
+                        "status":  "error",
+                        "detail":  "The specified package is not valid Windows package.\r\n"
+                    },
+                    {
+                        "category":  "disk",
+                        "target":  "Hibernation",
+                        "action":  "PowerCfgOff",
+                        "status":  "error",
+                        "detail":  "ExitCode="
+                    },
+                    {
+                        "category":  "power",
+                        "target":  "standby-timeout-ac",
+                        "action":  "PowerCfg",
+                        "status":  "skipped",
+                        "detail":  "Already 0 (never sleep)"
+                    },
+                    {
+                        "category":  "power",
+                        "target":  "standby-timeout-dc",
+                        "action":  "PowerCfg",
+                        "status":  "skipped",
+                        "detail":  "Already 0 (never sleep)"
+                    },
+                    {
+                        "category":  "power",
+                        "target":  "hibernate-timeout-ac",
+                        "action":  "PowerCfg",
+                        "status":  "skipped",
+                        "detail":  "Already 0 (never sleep)"
+                    },
+                    {
+                        "category":  "power",
+                        "target":  "hibernate-timeout-dc",
+                        "action":  "PowerCfg",
+                        "status":  "skipped",
+                        "detail":  "Already 0 (never sleep)"
+                    },
+                    {
+                        "category":  "power",
+                        "target":  "HYBRIDSLEEP(AC)",
+                        "action":  "PowerCfg",
+                        "status":  "skipped",
+                        "detail":  "powercfg /setacvalueindex SCHEME_CURRENT SUB_SLEEP HYBRIDSLEEP 0 (ExitCode=)"
+                    },
+                    {
+                        "category":  "power",
+                        "target":  "HYBRIDSLEEP(DC)",
+                        "action":  "PowerCfg",
+                        "status":  "skipped",
+                        "detail":  "powercfg /setdcvalueindex SCHEME_CURRENT SUB_SLEEP HYBRIDSLEEP 0 (ExitCode=)"
+                    },
+                    {
+                        "category":  "power",
+                        "target":  "SCHEME_CURRENT",
+                        "action":  "PowerCfg",
+                        "status":  "error",
+                        "detail":  "powercfg /setactive SCHEME_CURRENT (ExitCode=)"
+                    },
+                    {
+                        "category":  "disk",
+                        "target":  "C:\\WINDOWS\\Temp",
+                        "action":  "Purge",
+                        "status":  "applied",
+                        "detail":  "Removed 68/68 item(s) (locked files skipped)"
+                    },
+                    {
+                        "category":  "disk",
+                        "target":  "C:\\Users\\LEPCPR~1\\AppData\\Local\\Temp",
+                        "action":  "Purge",
+                        "status":  "applied",
+                        "detail":  "Removed 35/35 item(s) (locked files skipped)"
+                    },
+                    {
+                        "category":  "disk",
+                        "target":  "C:\\WINDOWS\\SoftwareDistribution\\Download",
+                        "action":  "Purge",
+                        "status":  "applied",
+                        "detail":  "Removed 34/34 item(s) (locked files skipped)"
+                    },
+                    {
+                        "category":  "disk",
+                        "target":  "RecycleBin",
+                        "action":  "Clear",
+                        "status":  "applied",
+                        "detail":  ""
+                    },
+                    {
+                        "category":  "disk",
+                        "target":  "WinSxS",
+                        "action":  "DismComponentCleanup",
+                        "status":  "skipped",
+                        "detail":  "Non-fatal ExitCode="
+                    }
+                ]
+}
