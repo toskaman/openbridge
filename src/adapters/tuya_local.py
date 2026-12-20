@@ -18,6 +18,8 @@ import socket
 import time
 from pathlib import Path
 
+from src.runtime.paths import data_dir
+
 LEGACY_PROFILE = 'tuya-vacuum-v1'
 SWITCH_PROFILE = 'tuya-switch-v1'
 
@@ -206,7 +208,7 @@ def _select_profile(link):
 
 
 def _default_link_path(path=None):
-    return Path(path or Path(os.environ.get('LOCALAPPDATA', str(Path.home() / '.local/share'))) / 'OpenBridge' / 'tuya.json')
+    return Path(path) if path else data_dir() / 'tuya.json'
 
 
 def _normalize_link_entry(d, forced_schema=None):

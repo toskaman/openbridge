@@ -1,6 +1,10 @@
 """Deterministic, vendor-aware guidance for steps only the owner can perform. No model involved.
 Each guide states: goal, why, what OpenBridge already tried, minimal owner action, and how waiting resolves."""
 
+from __future__ import annotations
+
+import re
+
 VENDORS = {
     'xiaomi': ('xiaomi', 'redmi', 'poco'), 'samsung': ('samsung',), 'bbk': ('oppo', 'realme', 'oneplus', 'vivo', 'iqoo'),
     'huawei': ('huawei', 'honor'), 'google': ('google',), 'sony': ('sony',), 'motorola': ('motorola', 'lenovo'),
@@ -126,3 +130,62 @@ def classify_install(output):
         if code in output:
             return code, issue
     return ('SUCCESS', None) if 'Success' in output else ('UNKNOWN_FAILURE', None)
+
+
+_TUYA_ERROR_PATTERNS = (
+    (
+        re.compile(r'(?<![a-z0-9])28841002(?![a-z0-9])|subscription\s+has\s+expired', re.IGNORECASE),
+        {
+            'code': 'tuya_cloud_expired',
+            'title': 'Abonnement Tuya IoT Core Cloud expiré',
+            'steps': [
+                'Votre abonnement Tuya IoT Core Cloud a expiré (erreur 28841002).',
+                "Utilisez l'assistant QR (Smart Life / Tuya Smart), qui ne nécessite aucun compte développeur Tuya IoT.",
+            ],
+            'action': "Utiliser l'assistant QR sans compte développeur",
+        },
+    ),
+    (
+        re.compile(r'(?<![a-z0-9])(?:904|914)(?![a-z0-9])|tuyainvalidkey', re.IGNORECASE),
+        {
+            'code': 'tuya_key_invalid',
+            'title': 'Clé locale Tuya invalide',
+            'steps': [
+                "La clé locale de l'appareil a été modifiée (souvent après un ré-appairage ou une réinitialisation).",
+                "Relancez l'assistant QR pour récupérer la nouvelle clé locale.",
+            ],
+            'action': "Relancer l'assistant QR",
+        },
+    ),
+    (
+        re.compile(
+            r'(?<![a-z0-9])(?:901|10054)(?![a-z0-9])|connectionreseterror|unable\s+to\s+connect',
+            re.IGNORECASE,
+        ),
+        {
+            'code': 'tuya_socket_busy',
+            'title': 'Connexion locale Tuya occupée',
+            'steps': [
+                "Fermez complètement Smart Life / Tuya Smart sur votre téléphone (y compris en arrière-plan).",
+                "Une prise Tuya v3.1 n'accepte qu'une seule connexion TCP 6668 à la fois.",
+                'Patientez quelques secondes puis réessayez.',
+            ],
+            'action': 'Fermer Smart Life / Tuya Smart puis réessayer',
+        },
+    ),
+)
+
+
+def tuya_error_guide(error_text: str) -> dict | None:
+    """Return a deterministic, secret-free human guide for known Tuya errors, or None."""
+    if not isinstance(error_text, str) or not error_text.strip():
+        return None
+    for pattern, guide_data in _TUYA_ERROR_PATTERNS:
+        if pattern.search(error_text):
+            return {
+                'code': guide_data['code'],
+                'title': guide_data['title'],
+                'steps': list(guide_data['steps']),
+                'action': guide_data['action'],
+            }
+    return None

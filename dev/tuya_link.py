@@ -18,36 +18,23 @@ local handshake unless `--no-verify` is given. With `--local-key` or `--no-cloud
 `--no-verify` writes the file and makes no network call at all. Nothing prints the key.
 """
 import argparse
-import importlib.util
 import json
 import os
 from pathlib import Path
-import sys
 import tempfile
 import time
-import types
 
-SWITCH_CATEGORIES = frozenset({
-    'cz', 'kg', 'pc', 'dj', 'dd', 'fwd', 'xdd', 'dc', 'cl', 'switch', 'socket', 'light',
-})
+from src.adapters.tuya_qr import (
+    HA_CLIENT_ID,
+    HA_ENDPOINT,
+    HA_SCHEMA,
+    PAIRING_TIP as _QR_PAIRING_TIP,
+    SWITCH_CATEGORIES,
+    _TUYA_SHARING_SUBMODULES,
+    _load_tuya_sharing_modules,
+)
+
 VACUUM_CATEGORIES = frozenset({'sd'})
-
-HA_CLIENT_ID = 'HA_3y9q4ak7g4ephrvke'
-HA_SCHEMA = 'haauthorize'
-HA_ENDPOINT = 'https://apigw.iotbing.com'
-_TUYA_SHARING_SUBMODULES = (
-    'const',
-    'customerlogging',
-    'exceptions',
-    'customerapi',
-    'user',
-    'home',
-)
-_QR_PAIRING_TIP = (
-    "Fermez complètement l'application Tuya Smart / Smart Life sur votre téléphone après "
-    "appairage si vous voyez une erreur 901/10054 (une prise Tuya v3.1 n'accepte qu'une "
-    "connexion TCP 6668 à la fois)."
-)
 
 
 def _valid_local_key(value):
@@ -55,7 +42,8 @@ def _valid_local_key(value):
 
 
 def _tuya_json_path():
-    return Path(os.environ.get('LOCALAPPDATA', str(Path.home() / '.local/share'))) / 'OpenBridge' / 'tuya.json'
+    from src.runtime.paths import data_dir
+    return data_dir() / 'tuya.json'
 
 
 def _profile_for_category(category):
@@ -145,51 +133,6 @@ def cloud_fetch_devices(api_key, api_secret, known_device_id=None, region='eu',
             'source': 'Tuya IoT Cloud import',
         })
     return devices
-
-
-def _load_tuya_sharing_modules():
-    """Load tuya_sharing REST/QR submodules without executing tuya_sharing/__init__.py.
-
-    Avoids the Python 3.14 import chain (__init__ -> manager -> mq -> paho.mqtt ->
-    dnspython -> aioquic -> pyOpenSSL GEN_EMAIL failure).
-    """
-    spec = importlib.util.find_spec('tuya_sharing')
-    if spec is None or not spec.submodule_search_locations:
-        raise RuntimeError(
-            'tuya-device-sharing-sdk is not installed. '
-            'Install it with: pip install tuya-device-sharing-sdk qrcode[pil]'
-        )
-    pkg_dir = Path(next(iter(spec.submodule_search_locations)))
-    pkg = sys.modules.get('tuya_sharing')
-    if pkg is None:
-        pkg = types.ModuleType('tuya_sharing')
-        pkg.__path__ = list(spec.submodule_search_locations)
-        pkg.__package__ = 'tuya_sharing'
-        pkg.__spec__ = spec
-        sys.modules['tuya_sharing'] = pkg
-
-    loaded = {}
-    for name in _TUYA_SHARING_SUBMODULES:
-        full_name = f'tuya_sharing.{name}'
-        mod = sys.modules.get(full_name)
-        if mod is None:
-            mod_file = pkg_dir / f'{name}.py'
-            if not mod_file.is_file():
-                raise RuntimeError(f'tuya_sharing submodule missing: {mod_file}')
-            sub_spec = importlib.util.spec_from_file_location(full_name, str(mod_file))
-            if sub_spec is None or sub_spec.loader is None:
-                raise RuntimeError(f'Cannot load tuya_sharing submodule: {full_name}')
-            mod = importlib.util.module_from_spec(sub_spec)
-            mod.__package__ = 'tuya_sharing'
-            sys.modules[full_name] = mod
-            setattr(pkg, name, mod)
-            try:
-                sub_spec.loader.exec_module(mod)
-            except Exception:
-                sys.modules.pop(full_name, None)
-                raise
-        loaded[name] = mod
-    return loaded
 
 
 def _write_qr_png(qr_url, qr_out=None, open_qr=True):
