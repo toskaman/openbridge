@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-20 15:34` **Boot auto-discovery, unified data dir, Tuya error guides & live motion-light automation on W6:** `src/server.py` adds opt-in `--auto-discover` startup discovery, `mtime`-based `tuya.json`/HA adapter reload, unified `OPENBRIDGE_DATA_DIR` (`src/runtime/paths.py`) with `systemprofile` warning, native SVG QR module (`src/adapters/tuya_qr.py`), and human Tuya guides (`901`/`10054`, `904`/`914`, `28841002`); verified live on `DESKTOP-MO9NGSS` (`DEV_COUNT=17`, `TUYA=OK`, plus local `snzb03p_motion` → `Lumière Couloir` ON → 10 s → OFF `verified=True`).
 - `2026-12-20 14:26` **Local Tuya / Livoo Wi-Fi sockets & 1-command QR onboarding:** full `tuya-switch-v1` support (`tuya.turn_on`/`tuya.turn_off`, `tuya` provider in `/api/fabric-discover`, `douille`/`lumière`/`lampe`/`ampoule` aliases in `nl_router.py`), 1-command beginner QR wizard `python -m dev.tuya_link --qr-login <USER_CODE>` (no Tuya IoT Cloud developer account, Python 3.14 `pyOpenSSL` workaround) documented in [docs/TUYA_LOCAL.md](docs/TUYA_LOCAL.md), and real-hardware verification on 2 Livoo Wi-Fi sockets (`v3.1`, DP `1`, `TURN_OFF`/`TURN_ON` `VERIFIED` locally via `openbridge-intent:latest`).
 - `2026-12-20 12:36` **ChinaPC W6 bench prerequisites documented:** real host facts recorded for `DESKTOP-MO9NGSS` (BIOS `HL0201` `2026-09-14`, active static DHCP reservation, Sonoff ZBDongle-E detected live on `COM3` `VID_10C4&PID_EA60` with USB 2.0 extension gap noted, hardened OpenBridge host) and `SIMULATED` suite (61 tests passed); phases 1–4 remain pending HAOS.
-- `2026-12-18 16:51` **Monetization plan updated after the PR #377 merge:** post-merge status, remaining hardware proofs and open owner decisions documented in `docs/MONETISATION.md`.
 
 <!-- whatsnew:end -->
 
