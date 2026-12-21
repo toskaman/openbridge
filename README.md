@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-22 01:01` **Installer smoke test no longer races its own server:** OB_NO_LAUNCH is set in CI (Linux, macOS, Windows).
 - `2026-12-22 01:00` **Tests aligned with the pinned Glimmer design:** consent inventory, kernel expectations and pytest-free files updated; duplicate llama manifest entry removed.
 - `2026-12-22 00:59` **Evidence counters aligned:** public docs now read 62 verified entries (52 on real hardware) and the partner brief was regenerated.
-- `2026-12-22 00:58` **TLS 1.2 floor enforced:** Home Assistant websocket and industrial feed contexts now refuse older TLS versions.
 
 <!-- whatsnew:end -->
 

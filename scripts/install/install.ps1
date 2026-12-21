@@ -157,7 +157,7 @@
             'call "%~dp0openbridge-server.cmd" %*'
             ''
         ) -join "`r`n"
-        # UTF-8 without BOM: accented usernames (C:\Users\Élodie) survive cmd.exe + chcp 65001.
+        # UTF-8 without BOM: accented usernames (in an accented user folder) survive cmd.exe + chcp 65001.
         $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
         [IO.File]::WriteAllText((Join-Path $target 'openbridge.cmd'), $cliCmd, $utf8NoBom)
         [IO.File]::WriteAllText((Join-Path $target 'openbridge-server.cmd'), $srvCmd, $utf8NoBom)

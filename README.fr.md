@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-22 01:01` **Le test de fumée de l'installateur ne course plus son propre serveur :** OB_NO_LAUNCH est positionné en CI (Linux, macOS, Windows).
 - `2026-12-22 01:00` **Tests alignés sur le design Glimmer figé :** inventaire de consentement, attentes du noyau et fichiers sans pytest mis à jour ; entrée llama dupliquée retirée du manifeste.
 - `2026-12-22 00:59` **Compteurs de preuves alignés :** la documentation publique indique désormais 62 entrées vérifiées (52 sur matériel réel) et le brief partenaire a été régénéré.
-- `2026-12-22 00:58` **Plancher TLS 1.2 appliqué :** les contextes WebSocket Home Assistant et du flux industriel refusent désormais les anciennes versions TLS.
 
 <!-- whatsnew:end -->
 
