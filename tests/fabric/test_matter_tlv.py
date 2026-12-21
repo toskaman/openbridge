@@ -164,5 +164,308 @@ def _to_python(tag, value):
     return value
 
 
+class Phase1PaseTests(unittest.TestCase):
+    def setUp(self):
+        self.rand_i = bytes(range(32))
+        self.rand_r = bytes(range(32, 64))
+        self.pub_a = b'\x04' + bytes(range(64))
+        self.pub_b = b'\x04' + bytes(range(64, 128))
+        self.confirm_a = b'\xaa' * 32
+        self.confirm_b = b'\xbb' * 32
+        self.session_params = T.SessionParams(
+            idle_interval=5000,
+            active_interval=300,
+            active_threshold=4000,
+            data_model_revision=17,
+            interaction_model_revision=11,
+            specification_version=0x01030000,
+            max_paths_per_invoke=10,
+        )
+
+    def test_pbkdf_param_request_roundtrip(self):
+        for params in (None, self.session_params):
+            req = T.PBKDFParamRequest(
+                initiator_random=self.rand_i,
+                initiator_session_id=0x1234,
+                passcode_id=0,
+                has_pbkdf_parameters=False,
+                initiator_session_params=params,
+            )
+            raw = req.encode()
+            self.assertEqual(T.PBKDFParamRequest.decode(raw), req)
+
+    def test_pbkdf_param_response_roundtrip(self):
+        pbkdf = T.PBKDFParams(iterations=2000, salt=b'\x11' * 24)
+        for p_set, s_params in ((None, None), (pbkdf, self.session_params)):
+            resp = T.PBKDFParamResponse(
+                initiator_random=self.rand_i,
+                responder_random=self.rand_r,
+                responder_session_id=0x5678,
+                pbkdf_parameters=p_set,
+                responder_session_params=s_params,
+            )
+            raw = resp.encode()
+            self.assertEqual(T.PBKDFParamResponse.decode(raw), resp)
+
+    def test_pake1_pake2_pake3_roundtrip(self):
+        p1 = T.Pake1(pA=self.pub_a)
+        p2 = T.Pake2(pB=self.pub_b, cB=self.confirm_b)
+        p3 = T.Pake3(cA=self.confirm_a)
+        self.assertEqual(T.Pake1.decode(p1.encode()), p1)
+        self.assertEqual(T.Pake2.decode(p2.encode()), p2)
+        self.assertEqual(T.Pake3.decode(p3.encode()), p3)
+
+    def test_pase_malformed_rejected(self):
+        # Missing mandatory fields
+        with self.assertRaises(T.TlvError):
+            T.PBKDFParamRequest.decode(T.encode({1: self.rand_i, 2: 1, 3: 0}))
+        with self.assertRaises(T.TlvError):
+            T.PBKDFParamResponse.decode(T.encode({1: self.rand_i, 2: self.rand_r}))
+        with self.assertRaises(T.TlvError):
+            T.Pake1.decode(T.encode({}))
+        with self.assertRaises(T.TlvError):
+            T.Pake2.decode(T.encode({1: self.pub_b}))
+        with self.assertRaises(T.TlvError):
+            T.Pake3.decode(T.encode({}))
+        # Bad lengths / ranges / types
+        with self.assertRaises(T.TlvError):
+            T.PBKDFParamRequest(b'\x00' * 31, 1, 0, False).encode()
+        with self.assertRaises(T.TlvError):
+            T.PBKDFParamRequest(self.rand_i, True, 0, False).encode()
+        with self.assertRaises(T.TlvError):
+            T.PBKDFParamResponse(self.rand_i, self.rand_r, 1, T.PBKDFParams(999, b'\x00' * 16)).encode()
+        with self.assertRaises(T.TlvError):
+            T.PBKDFParamResponse(self.rand_i, self.rand_r, 1, T.PBKDFParams(1000, b'\x00' * 15)).encode()
+        with self.assertRaises(T.TlvError):
+            T.Pake1(b'\x04' + b'\x00' * 63).encode()
+        with self.assertRaises(T.TlvError):
+            T.Pake2(self.pub_b, b'\x00' * 31).encode()
+        # Duplicate tag & non-anonymous top-level struct
+        dup = bytes([T.T_STRUCT]) + T.encode(self.pub_a, tag=1) + T.encode(self.pub_a, tag=1) + bytes([T.T_END])
+        with self.assertRaises(T.TlvError):
+            T.Pake1.decode(dup)
+        with self.assertRaises(T.TlvError):
+            T.Pake3.decode(T.encode({1: self.confirm_a}, tag=1))
+
+
+class Phase1CaseTests(unittest.TestCase):
+    def setUp(self):
+        self.rand_i = bytes(range(32))
+        self.rand_r = bytes(range(32, 64))
+        self.dest_id = b'\xcc' * 32
+        self.eph_i = b'\x04' + bytes(range(64))
+        self.eph_r = b'\x04' + bytes(range(64, 128))
+        self.enc2 = b'\xde\xad\xbe\xef' * 8
+        self.enc3 = b'\xca\xfe\xba\xbe' * 8
+        self.session_params = T.SessionParams(idle_interval=2000, active_interval=200)
+
+    def test_sigma1_roundtrip(self):
+        s1_base = T.Sigma1(
+            initiator_random=self.rand_i,
+            initiator_session_id=0x0102,
+            destination_id=self.dest_id,
+            initiator_eph_pub_key=self.eph_i,
+        )
+        self.assertEqual(T.Sigma1.decode(s1_base.encode()), s1_base)
+
+        s1_full = T.Sigma1(
+            initiator_random=self.rand_i,
+            initiator_session_id=0x0102,
+            destination_id=self.dest_id,
+            initiator_eph_pub_key=self.eph_i,
+            initiator_session_params=self.session_params,
+            resumption_id=b'\x01' * 16,
+            initiator_resume_mic=b'\x02' * 16,
+        )
+        self.assertEqual(T.Sigma1.decode(s1_full.encode()), s1_full)
+
+    def test_sigma2_and_sigma3_roundtrip(self):
+        for params in (None, self.session_params):
+            s2 = T.Sigma2(
+                responder_random=self.rand_r,
+                responder_session_id=0x0304,
+                responder_eph_pub_key=self.eph_r,
+                encrypted2=self.enc2,
+                responder_session_params=params,
+            )
+            self.assertEqual(T.Sigma2.decode(s2.encode()), s2)
+        s3 = T.Sigma3(encrypted3=self.enc3)
+        self.assertEqual(T.Sigma3.decode(s3.encode()), s3)
+
+    def test_case_malformed_rejected(self):
+        # Missing mandatory fields
+        with self.assertRaises(T.TlvError):
+            T.Sigma1.decode(T.encode({1: self.rand_i, 2: 1, 3: self.dest_id}))
+        with self.assertRaises(T.TlvError):
+            T.Sigma2.decode(T.encode({1: self.rand_r, 2: 1, 3: self.eph_r}))
+        with self.assertRaises(T.TlvError):
+            T.Sigma3.decode(T.encode({}))
+        # Unpaired resumption fields (both encode & decode)
+        with self.assertRaises(T.TlvError):
+            T.Sigma1(self.rand_i, 1, self.dest_id, self.eph_i, resumption_id=b'\x01' * 16).encode()
+        with self.assertRaises(T.TlvError):
+            T.Sigma1.decode(T.encode({
+                1: self.rand_i, 2: 1, 3: self.dest_id, 4: self.eph_i, 7: b'\x02' * 16,
+            }))
+        # Empty ciphertexts & bad key lengths
+        with self.assertRaises(T.TlvError):
+            T.Sigma2(self.rand_r, 1, self.eph_r, b'').encode()
+        with self.assertRaises(T.TlvError):
+            T.Sigma3(b'').encode()
+        with self.assertRaises(T.TlvError):
+            T.Sigma1(self.rand_i, 1, self.dest_id, b'\x04' * 64).encode()
+
+
+class Phase1OperationalCredentialsTests(unittest.TestCase):
+    def setUp(self):
+        self.pub_key = b'\x04' + bytes(range(64))
+        self.root_pk = b'\x04' + bytes(range(64, 128))
+        self.sig = b'\x55' * 64
+        self.ski = b'\x22' * 20
+        self.aki = b'\x33' * 20
+
+    def test_noc_tlv_roundtrip_rcac_and_icac(self):
+        raw_rcac = T.build_noc_tlv(
+            serial_num=b'\x01\x02\x03\x04',
+            issuer_rcac_id=0x0000000000000001,
+            fabric_id=0x1122334455667788,
+            node_id=0x0000000000000042,
+            not_before=1000,
+            not_after=2000,
+            ec_pub_key=self.pub_key,
+            signature=self.sig,
+            noc_cats=[0x00010001, 0x00020001],
+            subject_key_id=self.ski,
+            authority_key_id=self.aki,
+        )
+        parsed = T.parse_noc_tlv(raw_rcac)
+        self.assertEqual(parsed['issuer_rcac_id'], 1)
+        self.assertIsNone(parsed['issuer_icac_id'])
+        self.assertEqual(parsed['fabric_id'], 0x1122334455667788)
+        self.assertEqual(parsed['node_id'], 0x42)
+        self.assertEqual(parsed['noc_cats'], [0x00010001, 0x00020001])
+        self.assertEqual(T.build_noc_tlv(**parsed), raw_rcac)
+
+        raw_icac = T.build_noc_tlv(
+            serial_num=b'\x09',
+            issuer_icac_id=0xABCDEF01,
+            fabric_id=1,
+            node_id=1,
+            not_before=500,
+            not_after=0,
+            ec_pub_key=self.pub_key,
+            signature=self.sig,
+        )
+        parsed_icac = T.parse_noc_tlv(raw_icac)
+        self.assertEqual(parsed_icac['issuer_icac_id'], 0xABCDEF01)
+        self.assertIsNone(parsed_icac['issuer_rcac_id'])
+        self.assertEqual(T.build_noc_tlv(**parsed_icac), raw_icac)
+
+    def test_noc_tlv_malformed_rejected(self):
+        base = dict(
+            serial_num=b'\x01',
+            issuer_rcac_id=1,
+            fabric_id=1,
+            node_id=1,
+            not_before=100,
+            not_after=200,
+            ec_pub_key=self.pub_key,
+            signature=self.sig,
+        )
+        # Missing or dual issuer IDs
+        with self.assertRaises(T.TlvError):
+            T.build_noc_tlv(**{**base, 'issuer_rcac_id': None})
+        with self.assertRaises(T.TlvError):
+            T.build_noc_tlv(**{**base, 'issuer_icac_id': 2})
+        # Invalid fabric/node IDs, validity window, CAT count, key/sig lengths
+        with self.assertRaises(T.TlvError):
+            T.build_noc_tlv(**{**base, 'fabric_id': 0})
+        with self.assertRaises(T.TlvError):
+            T.build_noc_tlv(**{**base, 'node_id': T.MAX_OPERATIONAL_NODE_ID + 1})
+        with self.assertRaises(T.TlvError):
+            T.build_noc_tlv(**{**base, 'not_after': 99})
+        with self.assertRaises(T.TlvError):
+            T.build_noc_tlv(**{**base, 'noc_cats': [1, 2, 3, 4]})
+        with self.assertRaises(T.TlvError):
+            T.build_noc_tlv(**{**base, 'signature': b'\x00' * 63})
+        # Reject CA cert parsed as NOC (is_ca=True)
+        bad_ca = T.encode({
+            T.CERT_TAG_SERIAL_NUM: b'\x01',
+            T.CERT_TAG_SIG_ALGO: 1,
+            T.CERT_TAG_ISSUER: T.tagged_list([(T.DN_TAG_RCAC_ID, 1)]),
+            T.CERT_TAG_NOT_BEFORE: 1,
+            T.CERT_TAG_NOT_AFTER: 0,
+            T.CERT_TAG_SUBJECT: T.tagged_list([(T.DN_TAG_FABRIC_ID, 1), (T.DN_TAG_NODE_ID, 1)]),
+            T.CERT_TAG_PUB_KEY_ALGO: 1,
+            T.CERT_TAG_EC_CURVE_ID: 1,
+            T.CERT_TAG_EC_PUB_KEY: self.pub_key,
+            T.CERT_TAG_EXTENSIONS: T.tagged_list([(T.CERT_EXT_BASIC_CONSTRAINTS, {1: True})]),
+            T.CERT_TAG_SIGNATURE: self.sig,
+        })
+        with self.assertRaises(T.TlvError):
+            T.parse_noc_tlv(bad_ca)
+
+    def test_operational_dataset_tlv_roundtrip(self):
+        noc = T.build_noc_tlv(
+            serial_num=b'\x01\x02',
+            issuer_rcac_id=1,
+            fabric_id=0x42,
+            node_id=0x100,
+            not_before=10,
+            not_after=0,
+            ec_pub_key=self.pub_key,
+            signature=self.sig,
+        )
+        rcac = T.encode({1: b'\x01', 2: 1})
+        icac = T.encode({1: b'\x02', 2: 1})
+        raw = T.build_operational_dataset_tlv(
+            fabric_id=0x42,
+            node_id=0x100,
+            root_public_key=self.root_pk,
+            vendor_id=0xFFF1,
+            label='OpenBridge Home',
+            ipk=b'\x77' * 16,
+            noc=noc,
+            rcac=rcac,
+            icac=icac,
+            case_admin_subject=0x112233,
+            fabric_index=1,
+        )
+        parsed = T.parse_operational_dataset_tlv(raw)
+        self.assertEqual(parsed['fabric_id'], 0x42)
+        self.assertEqual(parsed['node_id'], 0x100)
+        self.assertEqual(parsed['label'], 'OpenBridge Home')
+        self.assertEqual(parsed['noc'], noc)
+        self.assertEqual(T.build_operational_dataset_tlv(**parsed), raw)
+
+    def test_operational_dataset_malformed_rejected(self):
+        base = dict(fabric_id=1, node_id=2, root_public_key=self.root_pk, vendor_id=0xFFF1)
+        # Missing mandatory fields
+        with self.assertRaises(T.TlvError):
+            T.parse_operational_dataset_tlv(T.encode({1: 1, 2: 2, 3: self.root_pk}))
+        # Oversized UTF-8 label, bad IPK length, invalid fabric_index
+        with self.assertRaises(T.TlvError):
+            T.build_operational_dataset_tlv(**base, label='é' * 17)
+        with self.assertRaises(T.TlvError):
+            T.build_operational_dataset_tlv(**base, ipk=b'\x00' * 15)
+        with self.assertRaises(T.TlvError):
+            T.build_operational_dataset_tlv(**base, fabric_index=0)
+        with self.assertRaises(T.TlvError):
+            T.build_operational_dataset_tlv(**base, fabric_index=255)
+        # NOC with mismatched fabric_id/node_id rejected
+        wrong_noc = T.build_noc_tlv(
+            serial_num=b'\x01',
+            issuer_rcac_id=1,
+            fabric_id=999,
+            node_id=2,
+            not_before=0,
+            not_after=0,
+            ec_pub_key=self.pub_key,
+            signature=self.sig,
+        )
+        with self.assertRaises(T.TlvError):
+            T.build_operational_dataset_tlv(**base, noc=wrong_noc)
+
+
 if __name__ == '__main__':
     unittest.main()

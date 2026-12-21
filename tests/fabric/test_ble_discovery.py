@@ -16,6 +16,38 @@ class BleTests(unittest.TestCase):
         async def boom():raise OSError('radio off')
         self.assertEqual(ble_local.scan(1,scanner=boom)['status'],'BLE_UNAVAILABLE')
 
+    def test_scan_subprocess_path_normalizes_child_rows(self):
+        import json as _json
+        import subprocess as _sp
+        from types import SimpleNamespace
+        from unittest import mock
+
+        rows = [['C1:22:33:44:55:66', 'Thermo', -60, {'76': '78'}, ['0000181a-0000-1000-8000-00805f9b34fb'], {}]]
+        fake = SimpleNamespace(returncode=0, stdout=_json.dumps(rows), stderr='')
+        with mock.patch.object(ble_local, 'available', return_value=True), \
+                mock.patch.object(ble_local.subprocess, 'run', return_value=fake) as run_mock:
+            r = ble_local.scan(2)
+        self.assertEqual(r['status'], 'OK')
+        self.assertEqual(r['devices'][0]['name'], 'Thermo')
+        self.assertEqual(r['devices'][0]['company_ids'], [76])
+        self.assertEqual(run_mock.call_args.kwargs['timeout'], 12)
+        self.assertNotIn(_sp.TimeoutExpired, ())  # sanity: subprocess imported in parent too
+
+    def test_scan_subprocess_timeout_and_child_error_are_statuses(self):
+        import subprocess as _sp
+        from types import SimpleNamespace
+        from unittest import mock
+
+        with mock.patch.object(ble_local, 'available', return_value=True), \
+                mock.patch.object(ble_local.subprocess, 'run',
+                                  side_effect=_sp.TimeoutExpired(cmd='ble', timeout=12)):
+            self.assertEqual(ble_local.scan(2), {'status': 'TIMEOUT', 'devices': []})
+        fake = SimpleNamespace(returncode=1, stdout='', stderr='noise\nBLE_ERR:OSError\n')
+        with mock.patch.object(ble_local, 'available', return_value=True), \
+                mock.patch.object(ble_local.subprocess, 'run', return_value=fake):
+            self.assertEqual(ble_local.scan(2),
+                             {'status': 'BLE_UNAVAILABLE', 'reason': 'OSError', 'devices': []})
+
     def test_ble_devices_observe_only_and_private_addresses_not_merged(self):
         r=Registry()
         devs=[ble_local.normalize('4A:22:33:44:55:66','Watch',-70,{},[],{}),ble_local.normalize('C1:22:33:44:55:66','Thermo',-60,{76:b''},[],{})]

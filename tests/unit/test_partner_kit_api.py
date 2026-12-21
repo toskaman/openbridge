@@ -56,6 +56,125 @@ class ApiSpec(unittest.TestCase):
         self.assertEqual(api.pylit(['x']), "('x',)")
         self.assertEqual(api.pylit({'min': 0, 'max': 9}), 'range(0, 10)')
 
+    def test_yaml_path_params_auth_and_nested_objects(self):
+        yaml_doc = """
+openapi: 3.1.0
+info:
+  title: Smart Valve Pro
+servers:
+  - url: https://valve.local/api
+components:
+  securitySchemes:
+    oauth2Auth:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://auth.valve.local/token
+          scopes:
+            device:read: Read state
+            device:write: Update state
+    clientCert:
+      type: mutualTLS
+      description: Client X.509 certificate
+    apiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-Device-Key
+    bearerAuth:
+      type: http
+      scheme: bearer
+security:
+  - oauth2Auth: [device:read, device:write]
+  - clientCert: []
+paths:
+  /devices/{id}/state:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          example: valve-1
+    get:
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  power:
+                    type: boolean
+                    default: false
+                  color:
+                    type: object
+                    properties:
+                      hue:
+                        type: integer
+                        minimum: 0
+                        maximum: 360
+                        default: 120
+                      saturation:
+                        type: integer
+                        minimum: 0
+                        maximum: 100
+                        default: 80
+                  credentials:
+                    type: object
+                    properties:
+                      password:
+                        type: string
+    patch:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                power:
+                  type: boolean
+                color:
+                  type: object
+                  properties:
+                    hue:
+                      type: integer
+                      minimum: 0
+                      maximum: 360
+  /devices/{id}/identify:
+    post: {}
+"""
+        parsed = api.parse_yaml_subset(yaml_doc)
+        self.assertEqual(parsed['openapi'], '3.1.0')
+        self.assertEqual(parsed['servers'][0]['url'], 'https://valve.local/api')
+
+        spec = api.api_spec(yaml_doc)
+        self.assertEqual(spec['read']['path'], '/devices/{id}/state')
+        self.assertIn('id', spec['path_params'])
+        self.assertEqual(spec['path_params']['id']['default'], 'valve-1')
+        self.assertEqual(sorted(spec['read']['fields']), ['color_hue', 'color_saturation', 'power'])
+        self.assertEqual(spec['read']['fields']['color_hue']['key'], 'color.hue')
+        self.assertEqual(spec['read']['fields']['color_hue']['path'], ['color', 'hue'])
+        self.assertEqual(sorted(spec['writable']), ['color_hue', 'power'])
+        self.assertEqual(spec['writable']['color_hue']['body_path'], ['color', 'hue'])
+        self.assertEqual(sorted(spec['commands']), ['identify'])
+        self.assertIn('credentials', spec['policy'])
+        self.assertNotIn('credentials_password', spec['read']['fields'])
+
+        schemes = spec['auth']['schemes']
+        self.assertEqual(schemes['oauth2Auth']['type'], 'oauth2')
+        self.assertEqual(schemes['oauth2Auth']['flows']['clientCredentials']['tokenUrl'], 'https://auth.valve.local/token')
+        self.assertEqual(schemes['clientCert'], {'type': 'mtls', 'requires_client_cert': True, 'description': 'Client X.509 certificate'})
+        self.assertEqual(schemes['apiKeyAuth'], {'type': 'api_key', 'in': 'header', 'name': 'X-Device-Key'})
+        self.assertEqual(schemes['bearerAuth']['type'], 'bearer')
+
+        bound = api.api_spec(parsed, path_params={'id': 'valve-42'})
+        self.assertEqual(bound['read']['path'], '/devices/valve-42/state')
+        self.assertEqual(bound['writable']['color_hue']['path'], '/devices/valve-42/state')
+        self.assertEqual(bound['commands']['identify']['path'], '/devices/valve-42/identify')
+
+        with self.assertRaises(api.SpecError):
+            api.api_spec(parsed, path_params={'id': '../escape'})
+
 
 class GeneratedFromApi(unittest.TestCase):
     def test_generated_integration_passes_its_own_tests(self):
@@ -135,7 +254,9 @@ class BrowserParity(unittest.TestCase):
                 _, files = kit.plan(name, None, category, root='/', spec=spec)
                 files = {str(p.relative_to(Path('/'))).replace('\\', '/'):
                          (kit.PY_HEADER + t) if p.suffix == '.py' else (t + kit.MD_FOOTER) for p, t in files.items()}
-                self.assertEqual(js['spec'], json.loads(json.dumps(spec)))
+                py_spec = json.loads(json.dumps(spec))
+                py_spec_core = {k: v for k, v in py_spec.items() if k in js['spec']}
+                self.assertEqual(js['spec'], py_spec_core)
                 self.assertEqual(sorted(js['files']), sorted(files))
                 for path, text in files.items():
                     self.assertEqual(js['files'][path], text, path)

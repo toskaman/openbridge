@@ -20,9 +20,15 @@ Safety, on top of OpenBridge's consent gate:
 Status: verified on a real Home Assistant instance with its demo devices (docs/evidence/home-assistant-real-instance-22nov.md);
 physical devices through Home Assistant not yet tested.
 """
+import base64
+import hashlib
 import json
 import os
 import re
+import socket
+import ssl
+import struct
+import threading
 import time
 from http.client import HTTPException
 from pathlib import Path
@@ -36,17 +42,35 @@ from ..fabric.atomic_write import write_text_atomic
 SECRET_NAME = 'home-assistant-token'
 DEFAULT_TOKEN_ENV = 'OPENBRIDGE_HA_TOKEN'
 MAX_BYTES = 4 * 1024 * 1024
-MAX_ENTITIES = 300
+MAX_ENTITIES = 2000
+MAX_ENTITIES_ENV = 'OB_HA_MAX_ENTITIES'
+UNDO_DIR_ENV = 'OPENBRIDGE_DATA_DIR'
+UNDO_FILENAME = 'ha_undo.json'
+WS_ENABLED_ENV = 'OB_HA_WS_ENABLED'
+MAX_CALENDAR_EVENTS = 200
 TIMEOUT_S = 6
 ENTITY_ID = re.compile(r'[a-z_]{2,32}\.[a-z0-9_]{1,96}')
+NOTIFY_TARGET = re.compile(r'[a-z0-9_]{1,64}')
+ISO_TS = re.compile(r'\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)?')
+_WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
 _sleep = time.sleep
 
 # domain -> OpenBridge device category (kept distinct from native adapters: Tuya uses 'vacuum', Android TVs 'tv').
 CATEGORY = {'light': 'light', 'switch': 'plug', 'fan': 'fan', 'climate': 'thermostat', 'media_player': 'media_player',
             'cover': 'cover', 'lock': 'lock', 'vacuum': 'robot', 'sensor': 'sensor', 'binary_sensor': 'sensor',
             'alarm_control_panel': 'alarm'}
-# Never listed: their state is personal data (images, whereabouts) and OpenBridge has no action for them.
+# Never listed by default: their state is personal data (images, whereabouts) and OpenBridge has no control action for them.
 EXCLUDED = ('camera', 'person', 'device_tracker', 'zone', 'image', 'calendar', 'conversation', 'tts', 'stt', 'notify')
+# Safe read-only domains available via explicit observation APIs or states(include_extended=True).
+OBSERVABLE_DOMAINS = ('camera', 'person', 'device_tracker', 'zone', 'calendar')
+OBSERVABLE_ATTRS = {
+    'camera': ('entity_picture', 'frontend_stream_type', 'motion_detection', 'is_streaming', 'brand', 'model_name',
+               'supported_features'),
+    'person': ('source', 'user_id', 'latitude', 'longitude', 'gps_accuracy', 'entity_picture'),
+    'device_tracker': ('source_type', 'latitude', 'longitude', 'gps_accuracy', 'battery_level', 'ip', 'host_name'),
+    'zone': ('latitude', 'longitude', 'radius', 'passive', 'persons'),
+    'calendar': ('message', 'all_day', 'start_time', 'end_time', 'location', 'description'),
+}
 
 # action -> (domain, service, kind). kind: 'onoff' (exact undo), 'value' (exact undo), 'momentary' (irreversible)
 ACTIONS = {
@@ -168,6 +192,29 @@ class HAError(OSError):
 
 def config_path():
     return Path(os.environ.get('LOCALAPPDATA', str(Path.home() / '.local/share'))) / 'OpenBridge' / 'home_assistant.json'
+
+
+def default_undo_store_path():
+    data_dir = os.environ.get(UNDO_DIR_ENV)
+    if data_dir:
+        return Path(data_dir) / UNDO_FILENAME
+    return config_path().parent / UNDO_FILENAME
+
+
+def _resolve_max_entities(max_entities=None):
+    if max_entities is not None:
+        if isinstance(max_entities, bool) or not isinstance(max_entities, int) or max_entities < 0:
+            raise HABlocked('max_entities must be an integer >= 0')
+        return max_entities
+    raw = os.environ.get(MAX_ENTITIES_ENV)
+    if raw is not None and raw.strip() != '':
+        try:
+            val = int(raw.strip())
+            if val >= 0:
+                return val
+        except ValueError:
+            pass
+    return MAX_ENTITIES
 
 
 def _host_is_private(host):
@@ -310,24 +357,503 @@ def policy_refusal(domain, action, state=None):
     return None
 
 
+class _StdlibWSConn:
+    """Minimal stdlib-only RFC 6455 text WebSocket client (used when optional `websockets` is unavailable)."""
+    def __init__(self, ws_url, timeout=TIMEOUT_S):
+        u = urlsplit(ws_url)
+        if u.scheme not in ('ws', 'wss') or not u.hostname:
+            raise HAError('invalid websocket url')
+        port = u.port or (443 if u.scheme == 'wss' else 80)
+        path = u.path or '/'
+        if u.query:
+            path = path + '?' + u.query
+        sock = socket.create_connection((u.hostname, port), timeout=timeout)
+        if u.scheme == 'wss':
+            sock = ssl.create_default_context().wrap_socket(sock, server_hostname=u.hostname)
+        sock.settimeout(timeout)
+        self._sock = sock
+        self._buf = bytearray()
+        try:
+            key = base64.b64encode(os.urandom(16)).decode('ascii')
+            req = (
+                'GET %s HTTP/1.1\r\n'
+                'Host: %s\r\n'
+                'Upgrade: websocket\r\n'
+                'Connection: Upgrade\r\n'
+                'Sec-WebSocket-Key: %s\r\n'
+                'Sec-WebSocket-Version: 13\r\n\r\n'
+            ) % (path, u.netloc, key)
+            self._sock.sendall(req.encode('ascii'))
+            hdr = self._read_until(b'\r\n\r\n', 16384)
+            lines = hdr.decode('latin-1').split('\r\n')
+            if not lines or ' 101 ' not in lines[0]:
+                raise HAError('WebSocket upgrade refused')
+            headers = {}
+            for line in lines[1:]:
+                if ':' in line:
+                    k, v = line.split(':', 1)
+                    headers[k.strip().lower()] = v.strip()
+            expected = base64.b64encode(hashlib.sha1((key + _WS_GUID).encode('ascii')).digest()).decode('ascii')
+            if headers.get('sec-websocket-accept') != expected:
+                raise HAError('WebSocket handshake verification failed')
+        except Exception:
+            self.close()
+            raise
+
+    def _read_exact(self, n):
+        while len(self._buf) < n:
+            chunk = self._sock.recv(max(4096, n - len(self._buf)))
+            if not chunk:
+                raise EOFError('WebSocket closed')
+            self._buf.extend(chunk)
+        out = bytes(self._buf[:n])
+        del self._buf[:n]
+        return out
+
+    def _read_until(self, marker, limit):
+        while True:
+            idx = self._buf.find(marker)
+            if idx != -1:
+                out = bytes(self._buf[:idx])
+                del self._buf[:idx + len(marker)]
+                return out
+            if len(self._buf) > limit:
+                raise HAError('WebSocket response headers too large')
+            chunk = self._sock.recv(4096)
+            if not chunk:
+                raise EOFError('WebSocket closed during handshake')
+            self._buf.extend(chunk)
+
+    def _send_frame(self, opcode, payload):
+        mask = os.urandom(4)
+        n = len(payload)
+        header = bytearray([0x80 | opcode])
+        if n < 126:
+            header.append(0x80 | n)
+        elif n < 65536:
+            header.append(0x80 | 126)
+            header.extend(struct.pack('!H', n))
+        else:
+            header.append(0x80 | 127)
+            header.extend(struct.pack('!Q', n))
+        header.extend(mask)
+        masked = bytes(b ^ mask[i & 3] for i, b in enumerate(payload))
+        self._sock.sendall(bytes(header) + masked)
+
+    def send(self, text):
+        self._send_frame(0x1, text.encode('utf-8'))
+
+    def recv(self, timeout=None):
+        if timeout is not None and self._sock is not None:
+            self._sock.settimeout(timeout)
+        chunks = []
+        total = 0
+        while True:
+            b1, b2 = self._read_exact(2)
+            fin = bool(b1 & 0x80)
+            opcode = b1 & 0x0F
+            masked = bool(b2 & 0x80)
+            length = b2 & 0x7F
+            if length == 126:
+                length = struct.unpack('!H', self._read_exact(2))[0]
+            elif length == 127:
+                length = struct.unpack('!Q', self._read_exact(8))[0]
+            if total + length > MAX_BYTES:
+                raise HAError('WebSocket message too large')
+            mask = self._read_exact(4) if masked else None
+            payload = self._read_exact(length) if length else b''
+            if mask is not None:
+                payload = bytes(b ^ mask[i & 3] for i, b in enumerate(payload))
+            if opcode == 0x8:
+                raise EOFError('WebSocket closed by server')
+            if opcode == 0x9:
+                self._send_frame(0xA, payload)
+                continue
+            if opcode == 0xA:
+                continue
+            chunks.append(payload)
+            total += length
+            if fin:
+                return b''.join(chunks).decode('utf-8')
+
+    def close(self):
+        sock, self._sock = self._sock, None
+        if sock is not None:
+            try:
+                sock.close()
+            except Exception:
+                pass
+
+
+def _open_ws(ws_url, timeout=TIMEOUT_S):
+    try:
+        from websockets.sync.client import connect as ws_connect
+    except Exception:
+        ws_connect = None
+    if ws_connect is not None:
+        return ws_connect(ws_url, open_timeout=timeout, close_timeout=2, max_size=MAX_BYTES)
+    return _StdlibWSConn(ws_url, timeout=timeout)
+
+
+class HAWebSocketClient:
+    """Real-time Home Assistant /api/websocket client subscribing to `state_changed` events."""
+    def __init__(self, base_url, token, on_state_changed, on_status=None, ws_factory=None,
+                 timeout=TIMEOUT_S, reconnect=True):
+        scheme = 'wss' if base_url.startswith('https://') else 'ws'
+        self.ws_url = scheme + base_url[base_url.index('://'):] + '/api/websocket'
+        self._token = token
+        self._on_state_changed = on_state_changed
+        self._on_status = on_status
+        self._ws_factory = ws_factory
+        self._timeout = timeout
+        self._reconnect = reconnect
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self._ready = threading.Event()
+        self._thread = None
+        self._conn = None
+        self._connected = False
+        self._msg_id = 0
+        self.auth_failed = False
+
+    @property
+    def connected(self):
+        return self._connected
+
+    def start(self, wait_s=2.0):
+        with self._lock:
+            if self._thread is not None and self._thread.is_alive():
+                return self._connected
+            self._stop.clear()
+            self._ready.clear()
+            self.auth_failed = False
+            self._thread = threading.Thread(target=self._run, name='openbridge-ha-ws', daemon=True)
+            self._thread.start()
+        self._ready.wait(timeout=max(0.0, float(wait_s)))
+        return self._connected
+
+    def stop(self):
+        self._stop.set()
+        with self._lock:
+            conn, self._conn = self._conn, None
+            thread = self._thread
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(timeout=2.0)
+        self._set_connected(False)
+
+    def _set_connected(self, value):
+        changed = (self._connected != value)
+        self._connected = value
+        if changed and self._on_status is not None:
+            try:
+                self._on_status(value)
+            except Exception:
+                pass
+
+    @staticmethod
+    def _recv_raw(conn, timeout=1.0):
+        try:
+            return conn.recv(timeout=timeout)
+        except TypeError:
+            return conn.recv()
+
+    def _recv_json(self, conn, timeout=None):
+        raw = self._recv_raw(conn, timeout=self._timeout if timeout is None else timeout)
+        if isinstance(raw, bytes):
+            raw = raw.decode('utf-8')
+        try:
+            return json.loads(raw)
+        except (TypeError, ValueError):
+            raise HAError('invalid JSON over WebSocket')
+
+    def handle_message(self, raw_or_msg):
+        if isinstance(raw_or_msg, (str, bytes)):
+            try:
+                msg = json.loads(raw_or_msg.decode('utf-8') if isinstance(raw_or_msg, bytes) else raw_or_msg)
+            except ValueError:
+                return
+        else:
+            msg = raw_or_msg
+        if not isinstance(msg, dict) or msg.get('type') != 'event':
+            return
+        ev = msg.get('event')
+        if not isinstance(ev, dict) or ev.get('event_type') != 'state_changed':
+            return
+        data = ev.get('data')
+        if not isinstance(data, dict):
+            return
+        eid = data.get('entity_id')
+        if isinstance(eid, str) and ENTITY_ID.fullmatch(eid):
+            self._on_state_changed(eid, data.get('old_state'), data.get('new_state'))
+
+    def _handshake(self, conn):
+        first = self._recv_json(conn)
+        if not isinstance(first, dict) or first.get('type') != 'auth_required':
+            raise HAError('unexpected WebSocket greeting')
+        conn.send(json.dumps({'type': 'auth', 'access_token': self._token}))
+        auth_resp = self._recv_json(conn)
+        if not isinstance(auth_resp, dict):
+            raise HAError('unexpected WebSocket auth reply')
+        if auth_resp.get('type') == 'auth_invalid':
+            self.auth_failed = True
+            raise HABlocked('Home Assistant WebSocket refused the token')
+        if auth_resp.get('type') != 'auth_ok':
+            raise HAError('unexpected WebSocket auth status')
+        self._msg_id += 1
+        sub_id = self._msg_id
+        conn.send(json.dumps({'id': sub_id, 'type': 'subscribe_events', 'event_type': 'state_changed'}))
+        for _ in range(8):
+            reply = self._recv_json(conn)
+            if isinstance(reply, dict) and reply.get('type') == 'result' and reply.get('id') == sub_id:
+                if not reply.get('success'):
+                    raise HAError('WebSocket subscribe_events refused')
+                return
+            self.handle_message(reply)
+        raise HAError('WebSocket subscribe_events confirmation missing')
+
+    def _run(self):
+        backoff = 0.5
+        while not self._stop.is_set():
+            conn = None
+            try:
+                factory = self._ws_factory or _open_ws
+                conn = factory(self.ws_url, self._timeout)
+                with self._lock:
+                    if self._stop.is_set():
+                        conn.close()
+                        break
+                    self._conn = conn
+                self._handshake(conn)
+                backoff = 0.5
+                self._set_connected(True)
+                self._ready.set()
+                while not self._stop.is_set():
+                    try:
+                        raw = self._recv_raw(conn, timeout=1.0)
+                    except (TimeoutError, socket.timeout):
+                        continue
+                    self.handle_message(raw)
+            except Exception:
+                self._set_connected(False)
+                self._ready.set()
+            finally:
+                with self._lock:
+                    if self._conn is conn:
+                        self._conn = None
+                if conn is not None:
+                    try:
+                        conn.close()
+                    except Exception:
+                        pass
+                self._set_connected(False)
+                self._ready.set()
+            if self.auth_failed or not self._reconnect or self._stop.is_set():
+                break
+            self._stop.wait(backoff)
+            backoff = min(backoff * 2.0, 30.0)
+
+
 class HomeAssistant:
-    def __init__(self, url, token, http=_http, poll_s=0.5, verify_s=6.0, windows=None, latency_hint=None):
+    def __init__(self, url, token, http=_http, poll_s=0.5, verify_s=6.0, windows=None, latency_hint=None,
+                 undo_store_path=None, undo_depth=1, max_entities=None, ws_enabled=None, ws_factory=None,
+                 ws_reconnect=True):
         """verify_s: default read-back window. windows: per (domain, action) windows (default VERIFY_WINDOWS).
         latency_hint(entity_id, action) -> learned p95 latency in seconds, or None."""
         if not token:
             raise HABlocked('No Home Assistant token: run `openbridge ha connect --url ... --store-token`')
+        if isinstance(undo_depth, bool) or not isinstance(undo_depth, int) or undo_depth < 1:
+            raise HABlocked('undo_depth must be an integer >= 1')
         self.url, self._token, self._http = validate_url(url), token, http
         self.poll_s, self.verify_s = poll_s, verify_s
         self.windows = VERIFY_WINDOWS if windows is None else windows
         self.latency_hint = latency_hint
+        self.max_entities = _resolve_max_entities(max_entities)
+        self._undo_depth = undo_depth
+        self._undo_lock = threading.RLock()
+        if undo_store_path is False or undo_store_path == '':
+            self._undo_store_path = None
+        elif undo_store_path is not None:
+            self._undo_store_path = Path(undo_store_path)
+        elif os.environ.get(UNDO_DIR_ENV):
+            self._undo_store_path = Path(os.environ[UNDO_DIR_ENV]) / UNDO_FILENAME
+        else:
+            self._undo_store_path = None
+        self._undo_stack = []
         self._before = {}
+        self._load_undo_store()
+        self._cache_lock = threading.RLock()
+        self._cache_cond = threading.Condition(self._cache_lock)
+        self._state_cache = {}
+        self._state_cache_seeded = False
+        self._state_listeners = []
+        self._ws_factory = ws_factory
+        self._ws_reconnect = ws_reconnect
+        self._ws = None
+        if ws_enabled is None:
+            ws_enabled = os.environ.get(WS_ENABLED_ENV, '').strip().lower() in ('1', 'true', 'yes', 'on')
+        if ws_enabled:
+            self.start_ws()
 
     @classmethod
     def from_config(cls, config=None, vault=None, **kw):
         config = config or load_config()
         if not config:
             raise HABlocked('Home Assistant not connected: run `openbridge ha connect --url ...`')
+        if 'undo_store_path' not in kw:
+            kw['undo_store_path'] = default_undo_store_path()
         return cls(config['url'], resolve_token(config, vault), **kw)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.stop_ws()
+
+    @staticmethod
+    def _copy_state(s):
+        out = dict(s)
+        if isinstance(out.get('attributes'), dict):
+            out['attributes'] = dict(out['attributes'])
+        return out
+
+    @property
+    def ws_connected(self):
+        return bool(self._ws is not None and self._ws.connected)
+
+    def subscribe_state_changes(self, callback):
+        with self._cache_cond:
+            self._state_listeners.append(callback)
+
+    def _on_ws_state_changed(self, entity_id, old_state, new_state):
+        with self._cache_cond:
+            if new_state is None:
+                self._state_cache.pop(entity_id, None)
+            elif isinstance(new_state, dict) and new_state.get('entity_id') == entity_id:
+                self._state_cache[entity_id] = self._copy_state(new_state)
+            self._cache_cond.notify_all()
+            listeners = list(self._state_listeners)
+        for cb in listeners:
+            try:
+                cb(entity_id, old_state, new_state)
+            except Exception:
+                pass
+
+    def _on_ws_status(self, connected):
+        with self._cache_cond:
+            if not connected:
+                self._state_cache_seeded = False
+            self._cache_cond.notify_all()
+
+    def start_ws(self, timeout=2.0):
+        """Start real-time /api/websocket listener; falls back transparently to REST on failure."""
+        if self._ws is None:
+            self._ws = HAWebSocketClient(
+                self.url, self._token,
+                on_state_changed=self._on_ws_state_changed,
+                on_status=self._on_ws_status,
+                ws_factory=self._ws_factory,
+                reconnect=self._ws_reconnect,
+            )
+        connected = self._ws.start(wait_s=timeout)
+        if connected:
+            try:
+                rows = self._get('/api/states')
+                if isinstance(rows, list):
+                    with self._cache_cond:
+                        for s in rows:
+                            eid = s.get('entity_id') if isinstance(s, dict) else None
+                            if isinstance(eid, str) and ENTITY_ID.fullmatch(eid):
+                                self._state_cache.setdefault(eid, self._copy_state(s))
+                        self._state_cache_seeded = True
+            except (HAError, HABlocked):
+                pass
+        return connected
+
+    def stop_ws(self):
+        if self._ws is not None:
+            self._ws.stop()
+
+    @staticmethod
+    def _valid_undo_entry(entry):
+        if not isinstance(entry, dict):
+            return False
+        eid = entry.get('entity_id')
+        domain = entry.get('domain')
+        snap = entry.get('snap')
+        if not isinstance(eid, str) or not ENTITY_ID.fullmatch(eid):
+            return False
+        if domain != domain_of(eid):
+            return False
+        return isinstance(snap, dict) and isinstance(snap.get('kind'), str)
+
+    def _sync_before(self):
+        latest = {}
+        for entry in self._undo_stack:
+            latest[entry['entity_id']] = (entry['domain'], entry['snap'])
+        self._before.clear()
+        self._before.update(latest)
+
+    def _load_undo_store(self):
+        if self._undo_store_path is None:
+            return
+        with self._undo_lock:
+            try:
+                doc = json.loads(self._undo_store_path.read_text(encoding='utf-8'))
+            except (OSError, ValueError):
+                return
+            rows = doc.get('stack') if isinstance(doc, dict) else None
+            if not isinstance(rows, list):
+                return
+            self._undo_stack = [e for e in rows if self._valid_undo_entry(e)]
+            self._sync_before()
+
+    def _save_undo_store(self):
+        if self._undo_store_path is None:
+            return
+        with self._undo_lock:
+            self._undo_store_path.parent.mkdir(parents=True, exist_ok=True)
+            payload = json.dumps({'version': 1, 'stack': self._undo_stack}, indent=1)
+            tmp = self._undo_store_path.with_name(
+                '%s.%d.%d.tmp' % (self._undo_store_path.name, os.getpid(), threading.get_ident()))
+            try:
+                tmp.write_text(payload, encoding='utf-8')
+                os.replace(tmp, self._undo_store_path)
+            except OSError:
+                try:
+                    tmp.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                raise
+
+    def _push_undo(self, entity_id, domain, snap):
+        with self._undo_lock:
+            if self._undo_store_path is not None:
+                self._load_undo_store()
+            self._undo_stack.append({
+                'entity_id': entity_id,
+                'domain': domain,
+                'snap': snap,
+                'ts': round(time.time(), 3),
+            })
+            indices = [i for i, e in enumerate(self._undo_stack) if e['entity_id'] == entity_id]
+            if len(indices) > self._undo_depth:
+                drop = set(indices[:-self._undo_depth])
+                self._undo_stack = [e for i, e in enumerate(self._undo_stack) if i not in drop]
+            self._sync_before()
+            self._save_undo_store()
+
+    def undo_history(self, entity_id=None):
+        """Return a copy of the pending LIFO undo stack (all entities or one entity)."""
+        with self._undo_lock:
+            if self._undo_store_path is not None:
+                self._load_undo_store()
+            items = self._undo_stack if entity_id is None else [e for e in self._undo_stack if e['entity_id'] == entity_id]
+            return [dict(e) for e in items]
 
     def _get(self, path):
         return self._http('GET', self.url + path, self._token)
@@ -347,36 +873,166 @@ class HomeAssistant:
         return {'version': str(c.get('version', ''))[:32],
                 'components': sorted({x for x in comps if isinstance(x, str) and len(x) <= 64})[:1000]}
 
-    def states(self):
-        rows = self._get('/api/states')
-        if not isinstance(rows, list):
-            raise HAError('unexpected /api/states answer')
+    def _filter_states(self, rows, include_extended=False):
         out = []
+        allowed_extended = set(OBSERVABLE_DOMAINS) if include_extended else ()
         for s in rows:
             eid = s.get('entity_id') if isinstance(s, dict) else None
             if not isinstance(eid, str) or not ENTITY_ID.fullmatch(eid):
                 continue
-            if domain_of(eid) in EXCLUDED or domain_of(eid) not in CATEGORY:
+            dom = domain_of(eid)
+            if dom in allowed_extended:
+                out.append(self._copy_state(s))
+            elif dom in EXCLUDED or dom not in CATEGORY:
                 continue
-            out.append(s)
-            if len(out) >= MAX_ENTITIES:
+            else:
+                out.append(self._copy_state(s))
+            if self.max_entities > 0 and len(out) >= self.max_entities:
                 break
         return out
 
-    def state(self, entity_id):
+    def states(self, include_extended=False, use_cache=True):
+        if use_cache and self.ws_connected:
+            with self._cache_cond:
+                if self._state_cache_seeded:
+                    return self._filter_states(list(self._state_cache.values()), include_extended=include_extended)
+        rows = self._get('/api/states')
+        if not isinstance(rows, list):
+            raise HAError('unexpected /api/states answer')
+        if self.ws_connected:
+            with self._cache_cond:
+                for s in rows:
+                    eid = s.get('entity_id') if isinstance(s, dict) else None
+                    if isinstance(eid, str) and ENTITY_ID.fullmatch(eid):
+                        self._state_cache.setdefault(eid, self._copy_state(s))
+                self._state_cache_seeded = True
+        return self._filter_states(rows, include_extended=include_extended)
+
+    def state(self, entity_id, use_cache=True):
         if not ENTITY_ID.fullmatch(entity_id or ''):
             raise HABlocked('invalid entity id')
+        if use_cache and self.ws_connected:
+            with self._cache_cond:
+                cached = self._state_cache.get(entity_id)
+                if cached is not None:
+                    return self._copy_state(cached)
         s = self._get('/api/states/' + quote(entity_id, safe='._'))
         if not isinstance(s, dict) or s.get('entity_id') != entity_id:
             raise HAError('unexpected state answer')
+        if self.ws_connected:
+            with self._cache_cond:
+                self._state_cache[entity_id] = self._copy_state(s)
         return s
+
+    @staticmethod
+    def _sanitize_observable(state):
+        eid = state['entity_id']
+        dom = domain_of(eid)
+        attrs = state.get('attributes') or {}
+        safe_attrs = {k: attrs[k] for k in OBSERVABLE_ATTRS.get(dom, ()) if k in attrs}
+        out = {
+            'entity_id': eid,
+            'domain': dom,
+            'state': state.get('state'),
+            'friendly_name': attrs.get('friendly_name'),
+            'attributes': safe_attrs,
+        }
+        if dom == 'camera':
+            out['entity_picture'] = safe_attrs.get('entity_picture')
+        return out
+
+    def observe(self, entity_id, use_cache=True):
+        """Safe read-only observation for camera, person, device_tracker, zone and calendar entities."""
+        if not ENTITY_ID.fullmatch(entity_id or ''):
+            raise HABlocked('invalid entity id')
+        dom = domain_of(entity_id)
+        if dom not in OBSERVABLE_DOMAINS:
+            raise HABlocked('domain %s is not observable' % dom)
+        return self._sanitize_observable(self.state(entity_id, use_cache=use_cache))
+
+    def observe_domain(self, domain, use_cache=True):
+        """Safe read-only listing for one observable domain (camera, person, device_tracker, zone, calendar)."""
+        if domain not in OBSERVABLE_DOMAINS:
+            raise HABlocked('domain %s is not observable' % domain)
+        rows = None
+        if use_cache and self.ws_connected:
+            with self._cache_cond:
+                if self._state_cache_seeded:
+                    rows = list(self._state_cache.values())
+        if rows is None:
+            rows = self._get('/api/states')
+            if not isinstance(rows, list):
+                raise HAError('unexpected /api/states answer')
+        out = []
+        for s in rows:
+            eid = s.get('entity_id') if isinstance(s, dict) else None
+            if not isinstance(eid, str) or not ENTITY_ID.fullmatch(eid) or domain_of(eid) != domain:
+                continue
+            out.append(self._sanitize_observable(s))
+            if self.max_entities > 0 and len(out) >= self.max_entities:
+                break
+        return out
+
+    def camera_info(self, entity_id, use_cache=True):
+        """Safe read-only metadata (including entity_picture) for a camera entity."""
+        if not ENTITY_ID.fullmatch(entity_id or '') or domain_of(entity_id) != 'camera':
+            raise HABlocked('entity must be a camera.* entity')
+        return self.observe(entity_id, use_cache=use_cache)
+
+    def calendar_events(self, entity_id, start, end):
+        """Safe read-only events for a Home Assistant calendar entity in [start, end] (ISO-8601)."""
+        if not ENTITY_ID.fullmatch(entity_id or '') or domain_of(entity_id) != 'calendar':
+            raise HABlocked('entity must be a calendar.* entity')
+        if not isinstance(start, str) or not ISO_TS.fullmatch(start.strip()) \
+                or not isinstance(end, str) or not ISO_TS.fullmatch(end.strip()):
+            raise HABlocked('start and end must be ISO-8601 timestamps')
+        path = '/api/calendars/%s?start=%s&end=%s' % (
+            quote(entity_id, safe='._'), quote(start.strip(), safe=''), quote(end.strip(), safe=''))
+        rows = self._get(path)
+        if not isinstance(rows, list):
+            raise HAError('unexpected /api/calendars answer')
+        events = []
+        for ev in rows[:MAX_CALENDAR_EVENTS]:
+            if not isinstance(ev, dict):
+                continue
+            events.append({
+                'summary': ev.get('summary'),
+                'start': ev.get('start'),
+                'end': ev.get('end'),
+                'location': ev.get('location'),
+                'description': ev.get('description'),
+            })
+        return events
+
+    def notify(self, target, message, title=None, data=None):
+        """Send a safe notification through Home Assistant's notify.<target> service."""
+        if not isinstance(target, str):
+            raise HABlocked('notify target must be a string')
+        service = target[len('notify.'):] if target.startswith('notify.') else target
+        if not NOTIFY_TARGET.fullmatch(service):
+            raise HABlocked('invalid notify target')
+        if not isinstance(message, str) or not message.strip() or len(message) > 2000:
+            raise HABlocked('notify message must be a non-empty string (<= 2000 chars)')
+        payload = {'message': message}
+        if title is not None:
+            if not isinstance(title, str) or len(title) > 200:
+                raise HABlocked('notify title must be a string (<= 200 chars)')
+            payload['title'] = title
+        if data is not None:
+            if not isinstance(data, dict):
+                raise HABlocked('notify data must be a dict')
+            payload['data'] = data
+        self._post('notify', service, payload)
+        return {'service': 'notify.' + service, 'sent': True, 'title': title, 'message_len': len(message)}
 
     def device_info(self, entity_ids):
         """{entity_id: {manufacturer, model, firmware}} from Home Assistant's device registry (template API).
 
         Used only for quality reports the owner turned on. Entity ids are validated, so the template holds no
         free text. Returns {} if Home Assistant refuses templates."""
-        ids = [e for e in entity_ids if ENTITY_ID.fullmatch(e or '')][:MAX_ENTITIES]
+        ids = [e for e in entity_ids if ENTITY_ID.fullmatch(e or '')]
+        if self.max_entities > 0:
+            ids = ids[:self.max_entities]
         if not ids:
             return {}
         tpl = ('[{%- for e in ' + json.dumps(ids) + ' -%}'
@@ -520,9 +1176,14 @@ class HomeAssistant:
             last = self.state(entity_id)
             if ok(last):
                 return last, True
-            if time.monotonic() >= deadline:
+            rem = deadline - time.monotonic()
+            if rem <= 0:
                 return last, (None if last.get('state') in moving else False)
-            _sleep(self.poll_s)
+            if self.ws_connected:
+                with self._cache_cond:
+                    self._cache_cond.wait(timeout=min(self.poll_s, rem))
+            else:
+                _sleep(self.poll_s)
 
     def act(self, entity_id, action, value=None):
         """One allowlisted action, then an independent read-back. Raises HABlocked before sending if not allowed."""
@@ -540,7 +1201,9 @@ class HomeAssistant:
         if before.get('state') == 'unavailable':
             raise HABlocked('the device is unavailable in Home Assistant')
         service, kind = allowed[action]
-        if kind != 'momentary' and entity_id in self._before:
+        if self._undo_store_path is not None:
+            self._load_undo_store()
+        if kind != 'momentary' and self._undo_depth == 1 and entity_id in self._before:
             raise HABlocked('this device has a pending Undo; undo it before changing it again')
         data = self._service_data(domain, action, value, before)
         snap = self._snapshot(action, before)
@@ -549,7 +1212,7 @@ class HomeAssistant:
         t0 = time.monotonic()
         after, verified = self._wait(entity_id, lambda s: EXPECT[action](s, action, value), MOVING.get(action, ()), window)
         if verified and snap is not None:
-            self._before[entity_id] = (domain, snap)
+            self._push_undo(entity_id, domain, snap)
         return {'entity': entity_id, 'action': action, 'value': value, 'before': before.get('state'), 'after': after.get('state'),
                 'verified': verified, 'reversible': snap is not None, 'window_s': round(window, 1),
                 'readback_s': round(time.monotonic() - t0, 2)}
@@ -564,10 +1227,41 @@ class HomeAssistant:
     def _post(self, domain, service, data):
         self._http('POST', '%s/api/services/%s/%s' % (self.url, domain, service), self._token, data)
 
-    def undo(self, entity_id):
-        if entity_id not in self._before:
+    def _peek_undo(self, entity_id=None):
+        with self._undo_lock:
+            if self._undo_store_path is not None:
+                self._load_undo_store()
+            if entity_id is None:
+                if self._undo_stack:
+                    e = self._undo_stack[-1]
+                    return e['entity_id'], e['domain'], e['snap'], True
+                if self._before:
+                    eid = next(reversed(self._before))
+                    domain, snap = self._before[eid]
+                    return eid, domain, snap, False
+                raise HABlocked('nothing to undo')
+            for e in reversed(self._undo_stack):
+                if e['entity_id'] == entity_id:
+                    return entity_id, e['domain'], e['snap'], True
+            if entity_id in self._before:
+                domain, snap = self._before[entity_id]
+                return entity_id, domain, snap, False
             raise HABlocked('nothing to undo for this device')
-        domain, snap = self._before[entity_id]
+
+    def _pop_undo(self, entity_id, from_stack):
+        with self._undo_lock:
+            if from_stack:
+                for i in range(len(self._undo_stack) - 1, -1, -1):
+                    if self._undo_stack[i]['entity_id'] == entity_id:
+                        self._undo_stack.pop(i)
+                        break
+                self._sync_before()
+                self._save_undo_store()
+            else:
+                self._before.pop(entity_id, None)
+
+    def undo(self, entity_id=None):
+        entity_id, domain, snap, from_stack = self._peek_undo(entity_id)
         k = snap['kind']
         window = None
         if k == 'light':
@@ -626,5 +1320,5 @@ class HomeAssistant:
             window = self.window(entity_id, 'set_temperature')
         after, exact = self._wait(entity_id, ok, (), window)
         # One-shot: the Undo is spent either way; `exact` tells whether the old state came back.
-        self._before.pop(entity_id, None)
+        self._pop_undo(entity_id, from_stack)
         return {'entity': entity_id, 'restored': after.get('state'), 'exact': bool(exact)}

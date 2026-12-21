@@ -35,6 +35,7 @@ import multiprocessing
 import os
 import shutil
 import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -49,6 +50,7 @@ WHISPER_COMPUTE_ENV = 'OB_STT_WHISPER_COMPUTE' # faster-whisper compute_type, de
 IDLE_TTL_ENV = 'OB_STT_IDLE_TTL_S'             # seconds of idleness before unloading a warm worker; 0 disables
 _WORKER_BACKEND_ENV = 'OB_STT_WORKER_BACKEND'  # parent-to-child channel, same pattern as DEVICE_ENV
 WHISPER_MIN_FREE_RAM_MB = 1024                 # tiny/base whisper profiles fit in 1 GB free; the model is chosen by the owner
+WHISPER_MIN_FREE_VRAM_MB = 1024                # whisper int8 on GPU needs far less VRAM than MMS fp32
 MIN_FREE_RAM_MB = 6 * 1024     # mms-1b-all weights (~4 GB fp32) + torch working set, with margin
 MIN_FREE_VRAM_MB = 5 * 1024    # same weights on the GPU + activations for a 15 s clip
 DEVICE_ENV = 'OB_STT_DEVICE'    # how the parent tells the spawned worker where to load the model ('cpu' or 'auto')
@@ -96,9 +98,17 @@ def find_snapshot():
     return best
 
 
+_WHISPER_REPO_RANK = {
+    'models--Systran--faster-whisper-tiny': 0,
+    'models--Systran--faster-whisper-base': 1,
+    'models--Systran--faster-whisper-small': 2,
+}
+
+
 def find_whisper_model():
-    """Newest local faster-whisper snapshot dir (Systran repos in the HF cache), or None."""
+    """Preferred local faster-whisper snapshot dir (tiny > base > small > others, newest snapshot), or None."""
     best = None
+    best_key = None
     homes = _candidate_homes() if _home_override is None else [Path(_home_override)]
     for home in homes:
         hub = _hub_dir(home)
@@ -108,9 +118,13 @@ def find_whisper_model():
             snaps = repo / 'snapshots'
             if not snaps.is_dir():
                 continue
+            rank = _WHISPER_REPO_RANK.get(repo.name, 3)
             for snap in snaps.iterdir():
-                if (snap / 'model.bin').is_file() and (best is None or snap.stat().st_mtime > best.stat().st_mtime):
-                    best = snap
+                if (snap / 'model.bin').is_file():
+                    key = (rank, repo.name, -snap.stat().st_mtime)
+                    if best_key is None or key < best_key:
+                        best_key = key
+                        best = snap
     return str(best) if best is not None else None
 
 
@@ -148,6 +162,39 @@ def available():
     if backend == 'faster-whisper':
         return _faster_whisper_installed() and ref is not None
     return ref is not None
+
+
+def status():
+    """Return local STT availability and active backend/model info. Never raises."""
+    try:
+        pkg = bool(_faster_whisper_installed())
+        avail = bool(available())
+        backend, ref = resolve_backend()
+        return {
+            'available': avail,
+            'backend': backend if avail else None,
+            'model': str(ref) if (avail and ref is not None) else None,
+            'package': pkg,
+        }
+    except Exception:  # noqa: BLE001 - status must never raise
+        return {'available': False, 'backend': None, 'model': None, 'package': False}
+
+
+def install_tiny_model(timeout=300):
+    """Download the faster-whisper 'tiny' model into the local HuggingFace cache."""
+    if not _faster_whisper_installed():
+        raise STTBlocked('Voice is not set up yet. One-time fix: run '
+                         '.\\scripts\\setup\\setup.ps1 -WithVoice, then try again.')
+    try:
+        proc = subprocess.run(
+            [sys.executable, '-c', "from faster_whisper import WhisperModel; WhisperModel('tiny')"],
+            timeout=timeout, capture_output=True, text=True, check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise STTBlocked('voice model download failed') from exc
+    if proc.returncode != 0:
+        raise STTBlocked('voice model download failed')
+    return find_whisper_model() is not None
 
 
 def _free_ram_mb():
@@ -220,11 +267,16 @@ def _load_backend(snapshot, device='auto'):
 def _run_inference(backend, language, pcm16):
     import torch
     model, processors, loaded = backend
+    raw = torch.frombuffer(bytearray(pcm16), dtype=torch.int16) if pcm16 else torch.empty(0, dtype=torch.int16)
+    seconds = round(len(pcm16) / 2 / RATE, 1)
+    if raw.numel() == 0 or int(raw.to(torch.int32).abs().max().item()) < 64:
+        return backend, {'transcript': '', 'model': MODEL_ID,
+                         'language': language, 'seconds': seconds, 'backend': 'local-mms'}
     if loaded != language:
         model.load_adapter(LANG_CODE[language])
         backend = (model, processors, language)
     processor = processors[language]
-    samples = torch.frombuffer(bytearray(pcm16), dtype=torch.int16).to(torch.float32) / 32768.0
+    samples = raw.to(torch.float32) / 32768.0
     device = next(model.parameters()).device
     inputs = processor(samples.tolist(), sampling_rate=RATE, return_tensors='pt')
     input_values = inputs.input_values.to(device)
@@ -236,22 +288,37 @@ def _run_inference(backend, language, pcm16):
     ids = torch.argmax(logits, dim=-1)
     text = processor.batch_decode(ids)[0]
     return backend, {'transcript': ' '.join(str(text).split())[:400], 'model': MODEL_ID,
-                     'language': language, 'seconds': round(len(pcm16) / 2 / RATE, 1), 'backend': 'local-mms'}
+                     'language': language, 'seconds': seconds, 'backend': 'local-mms'}
 
 
-def _load_whisper(model_ref, compute_type):
+def _load_whisper(model_ref, compute_type, device='auto'):
     """Worker-side only: load a faster-whisper model. Never runs in the server."""
     from faster_whisper import WhisperModel
-    return WhisperModel(str(model_ref), compute_type=compute_type)
+    ref = str(model_ref)
+    local_only = Path(ref).is_dir()
+    try:
+        return WhisperModel(ref, device=device, compute_type=compute_type, local_files_only=local_only)
+    except Exception:
+        if device != 'cpu':
+            return WhisperModel(ref, device='cpu', compute_type='int8', local_files_only=local_only)
+        raise
 
 
 def _run_whisper_inference(model, compute_type, language, pcm16):
     import numpy as np
-    samples = np.frombuffer(bytes(pcm16), dtype=np.int16).astype(np.float32) / 32768.0
-    segments, _info = model.transcribe(samples, language=language)
+    raw = np.frombuffer(bytes(pcm16), dtype=np.int16)
+    model_name = str(model.model_path) if hasattr(model, 'model_path') else 'faster-whisper'
+    seconds = round(len(pcm16) / 2 / RATE, 1)
+    if raw.size == 0 or int(np.max(np.abs(raw.astype(np.int32)))) < 64:
+        return {'transcript': '', 'model': model_name, 'language': language,
+                'seconds': seconds, 'backend': 'local-faster-whisper',
+                'compute_type': compute_type}
+    samples = raw.astype(np.float32) / 32768.0
+    segments, _info = model.transcribe(samples, language=language,
+                                       vad_filter=True, condition_on_previous_text=False)
     text = ' '.join(seg.text.strip() for seg in segments).strip()
-    return {'transcript': ' '.join(text.split())[:4000], 'model': str(model.model_path) if hasattr(model, 'model_path') else 'faster-whisper',
-            'language': language, 'seconds': round(len(pcm16) / 2 / RATE, 1), 'backend': 'local-faster-whisper',
+    return {'transcript': ' '.join(text.split())[:4000], 'model': model_name,
+            'language': language, 'seconds': seconds, 'backend': 'local-faster-whisper',
             'compute_type': compute_type}
 
 
@@ -269,7 +336,7 @@ def _worker_main(conn, snapshot):
                 return
             if backend is None:
                 try:
-                    backend = _load_whisper(snapshot, compute_type) if worker_backend == 'faster-whisper' \
+                    backend = _load_whisper(snapshot, compute_type, device) if worker_backend == 'faster-whisper' \
                         else _load_backend(snapshot, device)
                 except Exception as error:  # noqa: BLE001 - unloadable install: report once, exit, no retry loop
                     try:
@@ -313,7 +380,11 @@ class _Worker:
         self.backend = backend
         self.idle_ttl_s = _idle_ttl_s()
         self._idle_timer = None
-        self.device = choose_device() if device is None else device    # VRAM admission
+        if device is None and backend == 'faster-whisper':
+            free = _free_vram_mb()
+            self.device = 'cpu' if (free is not None and free < WHISPER_MIN_FREE_VRAM_MB) else 'auto'
+        else:
+            self.device = choose_device() if device is None else device    # VRAM admission
         self.parent, child = _ctx.Pipe(duplex=True)
         self.proc = _ctx.Process(target=_worker_target, args=(child, str(snapshot)), daemon=True)
         with _env_lock:      # the spawned child inherits the environment at start: pass device, backend and compute type that way
@@ -450,7 +521,8 @@ def transcribe_pcm(pcm16, language='fr'):
         raise STTBlocked('language must be fr or en')
     backend, ref = resolve_backend()
     if ref is None:
-        raise STTBlocked('local STT model not installed')
+        raise STTBlocked('Voice is not set up yet. One-time fix: run '
+                         '.\\scripts\\setup\\setup.ps1 -WithVoice, then try again.')
     global _worker, _worker_key
     with _lock:
         if _cooling_down():
@@ -483,6 +555,22 @@ def transcribe_pcm(pcm16, language='fr'):
             _failures.clear()
             worker._arm_idle_timer()
             return result
+
+
+def prewarm():
+    """Spawn a background daemon thread to warm up the local STT worker."""
+    if os.environ.get('OB_STT_WARMUP') == '0' or not available():
+        return None
+
+    def _run():
+        try:
+            transcribe_pcm(b'\x00\x01' * 8000, 'fr')
+        except Exception:  # noqa: BLE001, S110 - warmup is best-effort; a cold first clip still works
+            pass
+
+    t = threading.Thread(target=_run, name='stt-prewarm', daemon=True)
+    t.start()
+    return t
 
 
 def _join_stream(stream):

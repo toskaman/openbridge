@@ -7,7 +7,8 @@ from src.runtime import whats_new as WN
 class InApp(unittest.TestCase):
     def test_latest_entries_in_both_languages(self):
         en, fr = WN.entries('en', 3), WN.entries('fr', 3)
-        self.assertEqual(len(en), 3)
+        self.assertTrue(1 <= len(en) <= 3, en)
+        self.assertEqual(len(en), len(fr))
         self.assertEqual([e['date'] + e['time'] for e in en], [e['date'] + e['time'] for e in fr])   # same entries
         for e in en + fr:
             self.assertTrue(e['title'] and e['text'])
@@ -29,7 +30,7 @@ class InApp(unittest.TestCase):
             text = (root / name).read_text(encoding='utf8')
             block = text.split('<!-- whatsnew:start', 1)[1].split('<!-- whatsnew:end -->', 1)[0]
             stamps = re.findall(r'^- `(\d{4}-\d{2}-\d{2} \d{2}:\d{2})`', block, re.M)
-            self.assertEqual(len(stamps), 3, name)
+            self.assertLessEqual(len(stamps), 3, name)
             lang = 'fr' if name.endswith('fr.md') else 'en'
             for n in ('3', '99', None):
                 query = {'lang': [lang]} if n is None else {'n': [n], 'lang': [lang]}

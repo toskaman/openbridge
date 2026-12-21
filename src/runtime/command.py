@@ -282,13 +282,30 @@ def _low(server):
         from ..runtime import edition
         from ..runtime.nl_router import OllamaIntentTransport, PreferredTransport, TIERS
         model, endpoint = TIERS['low']
-        public = OllamaIntentTransport(model, endpoint, digest=MODEL_DIGEST)
+        public = OllamaIntentTransport(model, endpoint, digest=MODEL_DIGEST, timeout=LOW_CHAT_TIMEOUT_S)
         if not edition.own_model_allowed():
             t = server.command_low = public   # demo edition: public Llama 3.2 3B only, never the own model
         else:
             t = server.command_low = PreferredTransport(
-                OllamaIntentTransport(own_model.MODEL_ID, own_model.ENDPOINT, digest=own_model.MODEL_DIGEST), public)
+                OllamaIntentTransport(own_model.MODEL_ID, own_model.ENDPOINT,
+                                      digest=own_model.MODEL_DIGEST, timeout=LOW_CHAT_TIMEOUT_S),
+                public)
     return t
+
+
+def prewarm_low_tier(server):
+    """Spawn a background daemon thread to warm up the low-tier local intent model."""
+    def _run():
+        try:
+            t = _low(server)
+            if hasattr(t, 'warmup'):
+                t.warmup()
+        except Exception:  # noqa: BLE001, S110 - warmup is best-effort
+            pass
+
+    thread = threading.Thread(target=_run, name='intent-prewarm', daemon=True)
+    thread.start()
+    return thread
 
 
 def _medium(server):
@@ -497,6 +514,7 @@ def _is_short_elliptical(text):
 # A local command model that just refused to answer is not retried on every phrase: the next minute uses the
 # deterministic rules. The first request still waits for the model timeout once, as before.
 LOCAL_DOWN_S = 60
+LOW_CHAT_TIMEOUT_S = 30
 
 
 def _local_down(server) -> bool:
@@ -531,7 +549,7 @@ def _local_down_doc(text, lang, devs):
 
 def _call_nl_parse(N, text, lang, quality, low, cloud, medium, allowed, before_cloud, devs, context_hint,
                    server=None):
-    if server is not None and cloud is None and _local_down(server):
+    if server is not None and not allowed and _local_down(server):
         return _local_down_doc(text, lang, devs)
     kwargs = {'cloud_allowed': allowed, 'before_cloud': before_cloud}
     try:

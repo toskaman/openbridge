@@ -7,4 +7,24 @@
     <string name="shortcut_devices">Appareils</string>
     <string name="shortcut_glasses">Lunettes</string>
     <string name="dash_desc">Station : lien PC et appareils en direct</string>
+    <string name="vr_a11y_label">Contrôle tactile VR OpenBridge</string>
+    <string name="vr_a11y_desc">Permet à OpenBridgeVR d\'appuyer, glisser et naviguer sur ce téléphone uniquement lorsque le contrôle tactile en VR est explicitement activé.</string>
+    <string name="vr_title">Utiliser en VR</string>
+    <string name="vr_input_title">Autoriser le contrôle tactile en VR</string>
+    <string name="vr_stop">Arrêter le partage VR</string>
+    <string name="vr_a11y_btn_allow">Activer le service d\'accessibilité VR</string>
+    <string name="vr_a11y_btn_allowed">Service d\'accessibilité VR : actif</string>
+    <string name="vr_a11y_dialog_title">Activer le contrôle tactile ?</string>
+    <string name="vr_a11y_dialog_msg">Pour interagir avec ce téléphone depuis OpenBridgeVR, activez « Contrôle tactile VR OpenBridge » dans les paramètres d\'accessibilité Android. Aucun contenu d\'écran n\'est lu.</string>
+    <string name="vr_open_settings">Ouvrir les paramètres</string>
+    <string name="vr_cancel">Annuler</string>
+    <string name="vr_url_label">URL VR locale</string>
+    <string name="vr_token_label">Jeton VR</string>
+    <string name="vr_token_copy">Copier le jeton</string>
+    <string name="vr_token_copied">Jeton VR copié.</string>
+    <string name="vr_token_regen">Régénérer le jeton</string>
+    <string name="vr_token_regenerated">Nouveau jeton VR généré ; les casques précédents sont révoqués.</string>
+    <string name="vr_help">Partage l\'écran de ce téléphone avec OpenBridgeVR sur votre Wi-Fi local. Couper ce bouton ou la notification révoque l\'accès immédiatement.</string>
+    <string name="vr_cast_denied">Autorisation de capture d\'écran refusée.</string>
+    <string name="vr_enable_first">Activez d\'abord Utiliser en VR.</string>
 </resources>

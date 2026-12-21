@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- VR screen sharing (owner switch, off by default, explicit MediaProjection consent + ongoing notification). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <!-- mDNS self-advertisement so the PC finds this relay with no setup (normal permission, auto-granted). -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <!-- Android 12+: scan only, never used to derive location. -->
@@ -124,6 +126,17 @@
         <provider android:name=".PhotoProvider" android:authorities="fr.openbridge.companion.photo" android:exported="false" android:grantUriPermissions="true" />
         <service android:name=".RelayService" android:exported="false"
             android:foregroundServiceType="connectedDevice" />
+        <service android:name=".VrScreenService" android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+        <service android:name=".VrAccessibilityService" android:exported="false"
+            android:label="@string/vr_a11y_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice"
+                android:resource="@xml/vr_accessibility_service" />
+        </service>
         <!-- Messages on the glasses: active only after the owner allows notification access in Android settings. -->
         <service android:name=".NotifListener" android:exported="true" android:label="OpenBridge glasses messages"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">

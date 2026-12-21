@@ -14,9 +14,11 @@ binds to 127.0.0.1 unless told otherwise and then requires a token.
 """
 from __future__ import annotations
 
+import hashlib
 import hmac
 import json
 import socket
+import ssl
 import struct
 import threading
 import time
@@ -27,6 +29,81 @@ from ..glasses.industrial import HudMessageError, MAX_MESSAGE_BYTES
 
 IN_TOPIC = 'openbridge/hud/in/#'
 OUT_PREFIX = 'openbridge/hud/out'
+SIGNATURE_HEADER = 'X-OpenBridge-Signature'
+
+
+def _build_ssl_context(ssl_context=None, ca_cert=None, client_cert=None, client_key=None,
+                       tls=False, server_side=False):
+    if ssl_context is not None:
+        return ssl_context
+    if client_key and not client_cert:
+        raise ValueError('client_key requires client_cert')
+    if not (tls or ca_cert or client_cert):
+        return None
+    if server_side:
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+        if client_cert:
+            ctx.load_cert_chain(certfile=client_cert, keyfile=client_key)
+        if ca_cert:
+            ctx.load_verify_locations(cafile=ca_cert)
+            ctx.verify_mode = ssl.CERT_REQUIRED
+        return ctx
+    ctx = ssl.create_default_context(cafile=ca_cert)
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+    if client_cert:
+        ctx.load_cert_chain(certfile=client_cert, keyfile=client_key)
+    return ctx
+
+
+def sign_payload(secret, body: bytes) -> str:
+    """Return an HMAC-SHA256 signature header value ('sha256=<hex>') for a raw payload."""
+    key = secret.encode('utf-8') if isinstance(secret, str) else bytes(secret)
+    return 'sha256=' + hmac.new(key, body, hashlib.sha256).hexdigest()
+
+
+def verify_signature(secret, body: bytes, signature: str) -> bool:
+    """Verify an HMAC-SHA256 signature ('sha256=<hex>' or raw hex) in constant time."""
+    if not secret or not signature:
+        return False
+    expected = sign_payload(secret, body)
+    got = signature.strip()
+    if not got.startswith('sha256='):
+        got = 'sha256=' + got
+    return hmac.compare_digest(got.encode('ascii', 'ignore'), expected.encode('ascii'))
+
+
+class _TokenBucket:
+    """Thread-safe token bucket rate limiter."""
+
+    def __init__(self, rate, burst=None, clock=None):
+        rate = float(rate)
+        if rate <= 0:
+            raise ValueError('max_requests_per_second must be > 0')
+        self.rate = rate
+        self.capacity = float(burst if burst is not None else max(1.0, rate))
+        if self.capacity <= 0:
+            raise ValueError('rate_limit_burst must be > 0')
+        self._clock = clock or time.monotonic
+        self.tokens = self.capacity
+        self.updated = self._clock()
+        self._lock = threading.Lock()
+
+    def allow(self, cost=1.0) -> bool:
+        with self._lock:
+            now = self._clock()
+            elapsed = max(0.0, now - self.updated)
+            self.updated = now
+            self.tokens = min(self.capacity, self.tokens + elapsed * self.rate)
+            if self.tokens >= cost:
+                self.tokens -= cost
+                return True
+            return False
+
+    def retry_after(self, cost=1.0) -> float:
+        with self._lock:
+            deficit = max(0.0, cost - self.tokens)
+            return deficit / self.rate if deficit > 0 else 0.0
 
 
 def _locked(lock):
@@ -46,10 +123,16 @@ def _deliver(engine, hub, lock, payload):
 class MqttFeed:
     """Subscribe to the site's HUD topic on a LAN broker; publish the wearer's answers back."""
 
-    def __init__(self, engine, host, port=1883, topic=IN_TOPIC, out_prefix=OUT_PREFIX, username=None, password=None,
-                 hub=None, lock=None, client_factory=None):
+    def __init__(self, engine, host, port=None, topic=IN_TOPIC, out_prefix=OUT_PREFIX, username=None, password=None,
+                 hub=None, lock=None, client_factory=None, tls=False, ssl_context=None, ca_cert=None,
+                 client_cert=None, client_key=None):
         self.engine, self.hub, self.lock = engine, hub, lock
-        self.host, self.port, self.topic, self.out_prefix = host, int(port), topic, out_prefix.rstrip('/')
+        self.ssl_context = _build_ssl_context(ssl_context=ssl_context, ca_cert=ca_cert,
+                                              client_cert=client_cert, client_key=client_key, tls=tls)
+        default_port = 8883 if self.ssl_context is not None else 1883
+        self.host = host
+        self.port = int(default_port if port is None else port)
+        self.topic, self.out_prefix = topic, out_prefix.rstrip('/')
         self.username, self.password = username, password
         self._factory = client_factory
         self.client = None
@@ -59,10 +142,27 @@ class MqttFeed:
         self._stop = threading.Event()
         engine.listeners.append(self._queue_out)
 
+    @property
+    def tls(self):
+        return self.ssl_context is not None
+
+    def wrap_socket(self, sock, server_hostname=None):
+        if self.ssl_context is None:
+            return sock
+        return self.ssl_context.wrap_socket(sock, server_hostname=server_hostname or self.host)
+
     def _new_client(self):
         if self._factory:
             return self._factory()
         from ..adapters.mqtt import Client
+        if self.ssl_context is not None:
+            try:
+                return Client(self.host, self.port, self.username, self.password,
+                              client_id='openbridge-hud', ssl_context=self.ssl_context)
+            except TypeError:
+                client = Client(self.host, self.port, self.username, self.password, client_id='openbridge-hud')
+                client.ssl_context = self.ssl_context
+                return client
         return Client(self.host, self.port, self.username, self.password, client_id='openbridge-hud')
 
     def _queue_out(self, rec):
@@ -125,14 +225,41 @@ class MqttFeed:
 class WebhookFeed:
     """POST /hud with a JSON message (or a list). GET /hud/state for what the wearer sees, /hud/events for answers."""
 
-    def __init__(self, engine, port=8795, host='127.0.0.1', token=None, callback=None, hub=None, lock=None):
-        if host not in ('127.0.0.1', 'localhost', '::1') and not token:
+    def __init__(self, engine, port=8795, host='127.0.0.1', token=None, callback=None, hub=None, lock=None,
+                 callback_token=None, hmac_secret=None, max_requests_per_second=None, rate_limit_burst=None,
+                 rate_clock=None, ssl_context=None, ca_cert=None, client_cert=None, client_key=None,
+                 server_cert=None, server_key=None):
+        if host not in ('127.0.0.1', 'localhost', '::1') and not (token or callback_token or hmac_secret):
             raise ValueError('a webhook reachable from the network needs a token (--webhook-token)')
         self.engine, self.hub, self.lock = engine, hub, lock
         self.token, self.callback = token, _check_callback(callback)
+        self.callback_token = callback_token
+        self.hmac_secret = hmac_secret
+        self._limiter = (None if max_requests_per_second is None
+                         else _TokenBucket(max_requests_per_second, burst=rate_limit_burst, clock=rate_clock))
+        self._server_ssl_context = None
+        self._callback_ssl_context = None
+        if ssl_context is not None:
+            if getattr(ssl_context, 'protocol', None) == ssl.PROTOCOL_TLS_SERVER:
+                self._server_ssl_context = ssl_context
+            else:
+                self._callback_ssl_context = ssl_context
+        if server_cert or server_key:
+            self._server_ssl_context = _build_ssl_context(ca_cert=ca_cert, client_cert=server_cert,
+                                                          client_key=server_key, server_side=True)
+        elif self._callback_ssl_context is None and (ca_cert or client_cert or client_key):
+            self._callback_ssl_context = _build_ssl_context(ca_cert=ca_cert, client_cert=client_cert,
+                                                            client_key=client_key, server_side=False)
+        self.ssl_context = self._server_ssl_context or self._callback_ssl_context
+        self._callback_opener = (
+            urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect,
+                                        urllib.request.HTTPSHandler(context=self._callback_ssl_context))
+            if self._callback_ssl_context is not None else None
+        )
         self.events = []                                   # (seq, record) answers, for GET /hud/events
         self.seq = 0
-        self.stats = {'accepted': 0, 'refused': 0, 'unauthorised': 0, 'callbacks': 0, 'callback_errors': 0}
+        self.stats = {'accepted': 0, 'refused': 0, 'unauthorised': 0, 'rate_limited': 0,
+                      'callbacks': 0, 'callback_errors': 0}
         engine.listeners.append(self._on_record)
         feed = self
 
@@ -142,27 +269,91 @@ class WebhookFeed:
             def log_message(self, *a):                     # quiet
                 pass
 
-            def _send(self, code, doc):
+            def _send(self, code, doc, extra_headers=None):
                 body = json.dumps(doc, default=str).encode('utf-8')
                 self.send_response(code)
                 self.send_header('Content-Type', 'application/json')
                 self.send_header('Content-Length', str(len(body)))
                 self.send_header('Cache-Control', 'no-store')
                 self.send_header('X-Content-Type-Options', 'nosniff')
+                if extra_headers:
+                    for k, v in extra_headers.items():
+                        self.send_header(k, v)
                 self.end_headers()
                 self.wfile.write(body)
 
-            def _authorised(self):
-                if not feed.token:
+            def _drain_body(self):
+                # Consume a small request body before closing on 401/429: an unread
+                # body can make Windows reset the connection instead of
+                # delivering the error response.
+                try:
+                    n = int(self.headers.get('Content-Length') or 0)
+                except ValueError:
+                    n = 0
+                if 0 < n <= MAX_MESSAGE_BYTES:
+                    self.rfile.read(n)
+
+            def _check_rate_limit(self):
+                if feed._limiter is None or feed._limiter.allow():
                     return True
+                feed.stats['rate_limited'] += 1
+                return False
+
+            def _match_token(self, expected):
                 got = self.headers.get('Authorization', '')
-                ok = hmac.compare_digest(got.encode(), ('Bearer ' + feed.token).encode())
+                if hmac.compare_digest(got.encode(), ('Bearer ' + expected).encode()):
+                    return True
+                alt = self.headers.get('X-OpenBridge-Token', '')
+                return bool(alt) and hmac.compare_digest(alt.encode(), expected.encode())
+
+            def _authorised_get(self):
+                if feed.token:
+                    ok = hmac.compare_digest(self.headers.get('Authorization', '').encode(),
+                                             ('Bearer ' + feed.token).encode())
+                elif feed.callback_token:
+                    ok = self._match_token(feed.callback_token)
+                elif feed.hmac_secret:
+                    ok = self._match_token(feed.hmac_secret)
+                else:
+                    return True
                 if not ok:
                     feed.stats['unauthorised'] += 1
                 return ok
 
+            def _authorised_post_headers(self):
+                if feed.token:
+                    ok = hmac.compare_digest(self.headers.get('Authorization', '').encode(),
+                                             ('Bearer ' + feed.token).encode())
+                    if not ok:
+                        feed.stats['unauthorised'] += 1
+                        return False
+                elif feed.callback_token:
+                    if not self._match_token(feed.callback_token) and not self.headers.get(SIGNATURE_HEADER):
+                        feed.stats['unauthorised'] += 1
+                        return False
+                if feed.hmac_secret and not self.headers.get(SIGNATURE_HEADER):
+                    feed.stats['unauthorised'] += 1
+                    return False
+                return True
+
+            def _authorised_post_body(self, raw):
+                sig = self.headers.get(SIGNATURE_HEADER, '')
+                if feed.hmac_secret:
+                    if not verify_signature(feed.hmac_secret, raw, sig):
+                        feed.stats['unauthorised'] += 1
+                        return False
+                elif sig:
+                    secret = feed.callback_token or feed.token
+                    if secret and not verify_signature(secret, raw, sig):
+                        feed.stats['unauthorised'] += 1
+                        return False
+                return True
+
             def do_GET(self):
-                if not self._authorised():
+                if not self._check_rate_limit():
+                    retry = max(1, int(round(feed._limiter.retry_after() + 0.499)))
+                    return self._send(429, {'error': 'rate limit exceeded'}, {'Retry-After': str(retry)})
+                if not self._authorised_get():
                     return self._send(401, {'error': 'unauthorised'})
                 path, _, query = self.path.partition('?')
                 if path == '/hud/state':
@@ -187,16 +378,12 @@ class WebhookFeed:
             def do_POST(self):
                 if self.path.partition('?')[0] != '/hud':
                     return self._send(404, {'error': 'not found'})
-                if not self._authorised():
-                    # Consume a small request body before closing on 401: an unread
-                    # body can make Windows reset the connection instead of
-                    # delivering the error response.
-                    try:
-                        n = int(self.headers.get('Content-Length') or 0)
-                    except ValueError:
-                        n = 0
-                    if 0 < n <= MAX_MESSAGE_BYTES:
-                        self.rfile.read(n)
+                if not self._check_rate_limit():
+                    self._drain_body()
+                    retry = max(1, int(round(feed._limiter.retry_after() + 0.499)))
+                    return self._send(429, {'error': 'rate limit exceeded'}, {'Retry-After': str(retry)})
+                if not self._authorised_post_headers():
+                    self._drain_body()
                     return self._send(401, {'error': 'unauthorised'})
                 try:
                     n = int(self.headers.get('Content-Length') or 0)
@@ -206,6 +393,8 @@ class WebhookFeed:
                     feed.stats['refused'] += 1
                     return self._send(413 if n > 0 else 400, {'error': 'body must be 1..%d bytes' % MAX_MESSAGE_BYTES})
                 raw = self.rfile.read(n)
+                if not self._authorised_post_body(raw):
+                    return self._send(401, {'error': 'unauthorised'})
                 try:
                     out = _deliver(feed.engine, feed.hub, feed.lock, raw)
                 except HudMessageError as e:
@@ -216,7 +405,10 @@ class WebhookFeed:
 
         self.server = ThreadingHTTPServer((host, int(port)), Handler)
         self.server.daemon_threads = True
+        if self._server_ssl_context is not None:
+            self.server.socket = self._server_ssl_context.wrap_socket(self.server.socket, server_side=True)
         self.port = self.server.server_address[1]
+        self._started = False
 
     def _on_record(self, rec):
         self.seq += 1
@@ -227,19 +419,30 @@ class WebhookFeed:
 
     def _post_callback(self, rec):
         try:
-            req = urllib.request.Request(self.callback, data=json.dumps(rec, default=str).encode('utf-8'),
-                                         headers={'Content-Type': 'application/json'}, method='POST')
-            _CALLBACK_OPENER.open(req, timeout=5).close()
+            body = json.dumps(rec, default=str).encode('utf-8')
+            headers = {'Content-Type': 'application/json'}
+            if self.callback_token:
+                headers['Authorization'] = 'Bearer ' + self.callback_token
+            sig_key = self.hmac_secret or self.callback_token
+            if sig_key:
+                headers[SIGNATURE_HEADER] = sign_payload(sig_key, body)
+            req = urllib.request.Request(self.callback, data=body, headers=headers, method='POST')
+            opener = self._callback_opener or _CALLBACK_OPENER
+            opener.open(req, timeout=5).close()
             self.stats['callbacks'] += 1
         except OSError:
             self.stats['callback_errors'] += 1
 
     def start(self):
-        threading.Thread(target=self.server.serve_forever, name='hud-webhook', daemon=True).start()
+        if not self._started:
+            self._started = True
+            threading.Thread(target=self.server.serve_forever, name='hud-webhook', daemon=True).start()
         return self
 
     def stop(self):
-        self.server.shutdown()
+        if self._started:
+            self._started = False
+            self.server.shutdown()
         self.server.server_close()
 
 

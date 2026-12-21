@@ -22,11 +22,36 @@ def _reset_fail_counter(handler):
         handler._fail_count = 0
 
 
+class _Server(ThreadingHTTPServer):
+    """ThreadingHTTPServer whose close first stops and joins the serve thread.
+
+    Closing the listening socket while `serve_forever` is still selecting on it
+    raises WinError 10038 inside that thread (unhandled-thread warnings in
+    pytest). Joining before the socket closes removes the race entirely.
+    """
+
+    def server_close(self):
+        thread = getattr(self, '_serve_thread', None)
+        if thread is not None and thread is threading.current_thread():
+            # Called from the serve thread itself: shutdown()/join would deadlock.
+            # Close the socket only; serve() callers never do this.
+            super().server_close()
+            return
+        if not getattr(self, '_close_started', False):
+            self._close_started = True
+            self.shutdown()
+        if thread is not None:
+            thread.join(timeout=5.0)
+        super().server_close()
+
+
 def serve(handler):
     _reset_fail_counter(handler)
-    srv = ThreadingHTTPServer(('127.0.0.1', 0), handler)
+    srv = _Server(('127.0.0.1', 0), handler)
     srv.fault_errors = []   # cleanup errors from injected fault modes, recorded not swallowed
-    threading.Thread(target=srv.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True).start()
+    srv._serve_thread = threading.Thread(
+        target=srv.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
+    srv._serve_thread.start()
     return srv
 
 

@@ -33,8 +33,11 @@ DEFAULT_CONFIG = {
     'enabled': True,      # the PC may speak at all
     'auto': True,         # automatic air-quality alerts; explicit tests and answers are separate
     'volume': 80,         # software volume, 0 to 100
-    'lang': 'fr',         # last interface language, so the voice works with the page closed
+    'lang': 'fr',         # ultimate fallback only; load_config prefers the PC's own detected language
 }
+
+# After a boot-time network failure (Wi-Fi not up yet), the background install retries at these delays.
+VOICE_INSTALL_RETRY_DELAYS = (30, 120)
 
 
 def _config_path() -> Path:
@@ -167,8 +170,13 @@ def _clean_settings_patch(patch) -> dict:
 
 
 def load_config(path=None) -> dict:
-    """Stored settings, completed with defaults; an unreadable file never silences the voice."""
+    """Stored settings, completed with defaults; an unreadable file never silences the voice.
+
+    An unsaved language defaults to this PC's detected language, resolved here (first real use) rather
+    than frozen at import time; a stored choice always wins.
+    """
     config = dict(DEFAULT_CONFIG)
+    config['lang'] = tts.detect_default_lang()
     target = Path(path) if path else _config_path()
     try:
         stored = json.loads(target.read_text(encoding='utf-8'))
@@ -197,7 +205,7 @@ def save_config(config: dict, path=None) -> dict:
     except (TypeError, ValueError):
         volume = clean['volume']
     clean['volume'] = max(0, min(100, volume))
-    clean['lang'] = config.get('lang') if config.get('lang') in tts.LANGS else clean['lang']
+    clean['lang'] = config.get('lang') if config.get('lang') in tts.LANGS else tts.detect_default_lang()
     target = Path(path) if path else _config_path()
     target.parent.mkdir(parents=True, exist_ok=True)
     write_text_atomic(target, json.dumps(clean, ensure_ascii=False, indent=2) + '\n')
@@ -349,7 +357,7 @@ class SystemPlayer:
 class VoicePlayer:
     """Queue, synthesise and play alert sentences on this PC. One worker keeps the monitor thread free."""
 
-    def __init__(self, config_path=None, synth=None, player=None, clock=time.time):
+    def __init__(self, config_path=None, synth=None, player=None, clock=time.time, vad=None):
         self.config_path = Path(config_path) if config_path else _config_path()
         self._configured = self.config_path.exists()
         self.config = load_config(self.config_path)
@@ -370,6 +378,9 @@ class VoicePlayer:
         self._closed = False
         self._generation = 0
         self._speaking = False
+        self._busy = False
+        self._vad = vad
+        self._barge_in_count = 0
         self.last_text = None
         self.last_lang = None
         self.last_at = None
@@ -377,6 +388,7 @@ class VoicePlayer:
         self.last_voice = None
         self.last_error = None
         self._warm_lang = None
+        self._warm_wake = None    # Event that wakes the install thread the moment it must stop
         self._worker = threading.Thread(target=self._run, name='openbridge-voice', daemon=True)
         self._worker.start()
         if self._owner:
@@ -411,14 +423,59 @@ class VoicePlayer:
         return self._owner
 
     def _warm_voice(self) -> None:
-        """Load the neural voice in the background; the first alert then starts at once, not after 2 s."""
+        """Install (when missing) then load the neural voice in the background.
+
+        A fresh PC has no Piper voice yet: the background thread downloads it once (about 63 MB), so the
+        first alert speaks with the neural voice instead of the robotic fallback, with nothing to click.
+        """
         if not self._owner or not self._warm_enabled:
             return
-        language = self.config['lang']
-        if self._warm_lang == language:
+        with self._lock:
+            if self._closed:
+                return
+            language = self.config['lang']
+            if self._warm_lang == language:
+                return
+            previous_wake = self._warm_wake
+            wake = threading.Event()
+            self._warm_wake = wake
+            self._warm_lang = language
+        if previous_wake is not None:
+            previous_wake.set()      # the previous language's thread stops waiting and re-checks
+        threading.Thread(target=self._install_and_warm, args=(language, wake), name='openbridge-voice-warm', daemon=True).start()
+
+    def _install_and_warm(self, language: str, wake: threading.Event) -> None:
+        """Background: download the Piper voice if missing, then load it. Never blocks speech.
+
+        A PC that boots before its network (Wi-Fi still associating) retries after a bounded backoff;
+        if every attempt fails, the warm marker is cleared so the next start, settings change or spoken
+        sentence retries instead of staying on the robotic fallback for the whole session. The backoff
+        wait is interruptible: closing the player or switching language wakes the thread at once, and
+        staleness is re-checked after every wake before any download or model load.
+        """
+        installed = False
+        for attempt, delay in enumerate((0,) + tuple(VOICE_INSTALL_RETRY_DELAYS)):
+            if attempt and wake.wait(delay):
+                break                # woken: closed or superseded; the stale checks below decide
+            with self._lock:
+                still_current = not self._closed and self.config['lang'] == language and not wake.is_set()
+            if not still_current:
+                break
+            if tts.ensure_voice(language):
+                installed = True
+                break
+        if not installed:
+            with self._lock:
+                # Only clear the marker if it is still this thread's: an fr->en->fr round trip means a
+                # newer thread owns 'fr' now, and clearing it would spawn a duplicate download.
+                if self._warm_lang == language and self._warm_wake is wake:
+                    self._warm_lang = None
             return
-        self._warm_lang = language
-        threading.Thread(target=tts.warm, args=(language,), name='openbridge-voice-warm', daemon=True).start()
+        with self._lock:
+            current = self.config['lang']
+            closed = self._closed
+        if current == language and not closed and not wake.is_set():
+            tts.warm(language)
 
     def speak(self, text, lang=None, kind='manual') -> bool:
         """Queue one sentence. Alerts also need `auto`; a test may speak while the voice is off.
@@ -431,6 +488,7 @@ class VoicePlayer:
         except tts.TTSError:
             return False
         self._reload()
+        self._warm_voice()      # a failed voice install retries here, on the next sentence
         with self._condition:
             if self._closed:
                 return False
@@ -480,6 +538,8 @@ class VoicePlayer:
                     return
                 text, language, kind = self._queue.popleft()
                 generation = self._generation
+                with self._lock:
+                    self._busy = True
             self._reload()
             try:
                 result = self._synth(text, language)
@@ -510,6 +570,7 @@ class VoicePlayer:
             finally:
                 with self._lock:
                     self._speaking = False
+                    self._busy = False
                 # A test may speak while the main switch is off. It takes the lease for its own sample and
                 # gives it back here, so a muted server never keeps the speaker away from another one.
                 with self._condition:
@@ -522,6 +583,102 @@ class VoicePlayer:
                             with self._lock:
                                 self._owner = False
 
+    @property
+    def is_speaking(self) -> bool:
+        with self._lock:
+            return self._speaking
+
+    @property
+    def is_active(self) -> bool:
+        with self._condition:
+            with self._lock:
+                return self._speaking or self._busy or bool(self._queue)
+
+    def _get_vad(self, vad=None):
+        if vad is not None:
+            return vad
+        if self._vad is None:
+            from src.ai.vad import SileroVad
+            self._vad = SileroVad()
+        return self._vad
+
+    def speak_stream(self, text, lang=None, kind='manual', max_chunk_chars: int = 140) -> bool:
+        """Queue a multi-sentence response clause-by-clause for fast first-byte playback."""
+        try:
+            clauses = tts.split_clauses(text, max_chunk_chars=max_chunk_chars)
+        except tts.TTSError:
+            return False
+        queued = False
+        for clause in clauses:
+            queued = self.speak(clause, lang=lang, kind=kind) or queued
+        return queued
+
+    def listen_with_barge_in(
+        self,
+        audio_chunks,
+        vad=None,
+        on_event=None,
+        on_barge_in=None,
+        stop_event=None,
+    ) -> list:
+        """Monitor a PCM audio stream with VAD and immediately call `stop()` on `speech_start`."""
+        detector = self._get_vad(vad)
+        events = []
+        for chunk in audio_chunks:
+            if stop_event is not None and stop_event.is_set():
+                break
+            for event in detector.process_chunk(chunk):
+                if event.type == 'speech_start' and self.is_active:
+                    self.stop()
+                    with self._lock:
+                        self._barge_in_count += 1
+                    if on_barge_in is not None:
+                        on_barge_in(event)
+                if on_event is not None:
+                    on_event(event)
+                events.append(event)
+        return events
+
+    def speak_with_barge_in(
+        self,
+        text,
+        audio_chunks,
+        lang=None,
+        kind='manual',
+        vad=None,
+        stream: bool = False,
+        on_event=None,
+        on_barge_in=None,
+        stop_event=None,
+    ) -> dict:
+        """Start speaking and monitor incoming audio full-duplex, cutting TTS on user speech."""
+        spoken = self.speak_stream(text, lang=lang, kind=kind) if stream else self.speak(text, lang=lang, kind=kind)
+        if not spoken:
+            return {'spoken': False, 'interrupted': False, 'barge_in_event': None, 'events': []}
+
+        interrupted = {'flag': False, 'event': None}
+
+        def _handle_barge_in(event):
+            interrupted['flag'] = True
+            if interrupted['event'] is None:
+                interrupted['event'] = event
+            if on_barge_in is not None:
+                on_barge_in(event)
+
+        events = self.listen_with_barge_in(
+            audio_chunks,
+            vad=vad,
+            on_event=on_event,
+            on_barge_in=_handle_barge_in,
+            stop_event=stop_event,
+        )
+        return {
+            'spoken': True,
+            'interrupted': interrupted['flag'],
+            'barge_in_event': interrupted['event'],
+            'events': events,
+        }
+
     def stop(self) -> None:
         with self._condition:
             self._generation += 1
@@ -529,12 +686,17 @@ class VoicePlayer:
         self._player.stop()
         with self._lock:
             self._speaking = False
+            self._busy = False
 
     def close(self) -> None:
         with self._condition:
             self._closed = True
             self._queue.clear()
             self._condition.notify_all()
+        with self._lock:
+            wake = self._warm_wake
+        if wake is not None:
+            wake.set()      # wake the install thread out of its backoff wait at once
         self._player.stop()
         self._worker.join(timeout=2)
         self._lease.release()
@@ -586,5 +748,6 @@ class VoicePlayer:
                 'last_engine': self.last_engine,
                 'last_voice': self.last_voice,
                 'error': self.last_error,
+                'barge_ins': self._barge_in_count,
                 'voices': tts.status(),
             }

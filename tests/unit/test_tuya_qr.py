@@ -1,11 +1,8 @@
 """Unit tests for native SVG Tuya QR pairing (src/adapters/tuya_qr.py) and api_v2 routes."""
 import importlib.util
 import json
-import tempfile
 import types
-import unittest
-from pathlib import Path
-from unittest import mock
+import pytest
 
 from src.adapters import tuya_local, tuya_qr
 from src.runtime import api_v2
@@ -49,211 +46,229 @@ def _make_fake_sharing_mods(
                 return {'success': True, 'result': devices_payload}
             return {'success': False, 'msg': f'unexpected path {path}'}
 
+    user_mod = types.SimpleNamespace(LoginControl=FakeLoginControl)
+    api_mod = types.SimpleNamespace(
+        CustomerApi=FakeCustomerApi,
+        CustomerTokenInfo=FakeCustomerTokenInfo,
+    )
+    const_mod = types.SimpleNamespace(URL_PATH=tuya_qr.HA_ENDPOINT)
+    home_mod = types.SimpleNamespace(HomeRepository=None)
     return {
-        'user': types.SimpleNamespace(LoginControl=FakeLoginControl),
-        'customerapi': types.SimpleNamespace(
-            CustomerApi=FakeCustomerApi,
-            CustomerTokenInfo=FakeCustomerTokenInfo,
-        ),
-        'const': types.SimpleNamespace(URL_PATH=tuya_qr.HA_ENDPOINT),
-        'home': types.SimpleNamespace(HomeRepository=None),
+        'user': user_mod,
+        'customerapi': api_mod,
+        'const': const_mod,
+        'home': home_mod,
     }
 
 
-class TestTuyaQr(unittest.TestCase):
-    def setUp(self):
-        tuya_qr.clear_qr_sessions()
+@pytest.fixture(autouse=True)
+def _clean_sessions():
+    tuya_qr.clear_qr_sessions()
+    yield
+    tuya_qr.clear_qr_sessions()
 
-    def tearDown(self):
-        tuya_qr.clear_qr_sessions()
 
-    def test_start_qr_session_generates_native_svg_and_hides_user_code(self):
-        secret_user_code = 'eu171234567890SECRET'
-        mods = _make_fake_sharing_mods(qr_token='TOK_ABC_999')
+def test_start_qr_session_generates_native_svg_and_hides_user_code():
+    secret_user_code = 'eu171234567890SECRET'
+    mods = _make_fake_sharing_mods(qr_token='TOK_ABC_999')
 
-        res = tuya_qr.start_qr_session(
-            secret_user_code,
-            ttl_s=180,
-            sharing_loader=lambda: mods,
-        )
+    res = tuya_qr.start_qr_session(
+        secret_user_code,
+        ttl_s=180,
+        sharing_loader=lambda: mods,
+    )
 
-        self.assertIsInstance(res['session_id'], str)
-        self.assertGreaterEqual(len(res['session_id']), 12)
-        self.assertEqual(res['expires_in_s'], 180)
-        self.assertTrue(res['qr_svg'].startswith('<svg '))
-        self.assertTrue(res['qr_svg'].endswith('</svg>'))
-        self.assertTrue(res.get('pairing_tip'))
-        serialized = json.dumps(res)
-        self.assertNotIn(secret_user_code, serialized)
-        self.assertNotIn('user_code', res)
-        self.assertNotIn('local_key', res)
-        self.assertNotIn('access_token', res)
+    assert isinstance(res['session_id'], str) and len(res['session_id']) >= 12
+    assert res['expires_in_s'] == 180
+    assert res['qr_svg'].startswith('<svg ')
+    assert res['qr_svg'].endswith('</svg>')
+    assert 'pairing_tip' in res and res['pairing_tip']
+    serialized = json.dumps(res)
+    assert secret_user_code not in serialized
+    assert 'user_code' not in res
+    assert 'local_key' not in res
+    assert 'access_token' not in res
 
-    def test_poll_qr_session_pending_then_linked_preserves_vacuum_and_hides_secrets(self):
-        with tempfile.TemporaryDirectory() as td:
-            link_file = Path(td) / 'tuya.json'
-            vacuum_key = 'VACUUMKEY1234567'
-            switch_key = 'SWITCHKEY1234567'
-            access_token = 'SUPER_SECRET_ACCESS_TOKEN_XYZ'
 
-            tuya_local.upsert_link(
-                {
-                    'profile': 'tuya-vacuum-v1',
-                    'device_id': 'vac_001',
-                    'ip': '192.168.1.50',
-                    'local_key': vacuum_key,
-                    'version': '3.4',
-                    'label': 'Robot Salon',
-                },
-                path=link_file,
-            )
+def test_poll_qr_session_pending_then_linked_preserves_vacuum_and_hides_secrets(tmp_path):
+    link_file = tmp_path / 'tuya.json'
+    vacuum_key = 'VACUUMKEY1234567'
+    switch_key = 'SWITCHKEY1234567'
+    access_token = 'SUPER_SECRET_ACCESS_TOKEN_XYZ'
 
-            mods = _make_fake_sharing_mods(
-                login_results=[
-                    (False, {}),
-                    (True, {'access_token': access_token, 'endpoint': tuya_qr.HA_ENDPOINT}),
-                ],
-                detail_devices=[
-                    {
-                        'id': 'vac_001',
-                        'name': 'Robot Overwrite Attempt',
-                        'category': 'cz',
-                        'local_key': '0000000000000000',
-                        'ip': '192.168.1.50',
-                        'version': '3.3',
-                    },
-                    {
-                        'id': 'sw_001',
-                        'name': 'Prise Bureau',
-                        'category': 'cz',
-                        'local_key': switch_key,
-                        'ip': '192.168.1.88',
-                        'version': '3.1',
-                    },
-                ],
-            )
+    # Pre-seed an existing Tuya vacuum that must NEVER be overwritten
+    tuya_local.upsert_link(
+        {
+            'profile': 'tuya-vacuum-v1',
+            'device_id': 'vac_001',
+            'ip': '192.168.1.50',
+            'local_key': vacuum_key,
+            'version': '3.4',
+            'label': 'Robot Salon',
+        },
+        path=link_file,
+    )
 
-            def fake_scan():
-                return [
-                    {'device_id': 'vac_001', 'ip': '192.168.1.50', 'version': '3.4'},
-                    {'device_id': 'sw_001', 'ip': '192.168.1.88', 'version': '3.1'},
-                ]
-
-            started = tuya_qr.start_qr_session(
-                'euUSERCODE42',
-                ttl_s=180,
-                scan_fn=fake_scan,
-                sharing_loader=lambda: mods,
-            )
-            sid = started['session_id']
-
-            pending = tuya_qr.poll_qr_session(sid, link_path=link_file)
-            self.assertEqual(pending['status'], 'pending')
-            self.assertIn('expires_in_s', pending)
-
-            linked = tuya_qr.poll_qr_session(sid, link_path=link_file)
-            self.assertEqual(linked['status'], 'linked')
-            self.assertEqual(linked['count'], 1)
-            self.assertEqual(linked['devices'], [
-                {
-                    'device_id': 'sw_001',
-                    'label': 'Prise Bureau',
-                    'profile': 'tuya-switch-v1',
-                    'ip': '192.168.1.88',
-                    'version': '3.1',
-                }
-            ])
-            serialized = json.dumps(linked)
-            for forbidden in (switch_key, vacuum_key, access_token, 'local_key', 'access_token'):
-                self.assertNotIn(forbidden, serialized)
-
-            saved = {d['device_id']: d for d in tuya_local.owner_links(link_file)}
-            self.assertEqual(set(saved), {'vac_001', 'sw_001'})
-            self.assertEqual(saved['vac_001']['profile'], 'tuya-vacuum-v1')
-            self.assertEqual(saved['vac_001']['local_key'], vacuum_key)
-            self.assertEqual(saved['sw_001']['profile'], 'tuya-switch-v1')
-            self.assertEqual(saved['sw_001']['local_key'], switch_key)
-
-            after = tuya_qr.poll_qr_session(sid, link_path=link_file)
-            self.assertEqual(after['status'], 'not_found')
-
-    def test_poll_qr_session_expired(self):
-        now = [1000.0]
-        mods = _make_fake_sharing_mods()
-        with mock.patch.object(tuya_qr.time, 'monotonic', side_effect=lambda: now[0]):
-            started = tuya_qr.start_qr_session('euCODE', ttl_s=10, sharing_loader=lambda: mods)
-            now[0] += 11.0
-            res = tuya_qr.poll_qr_session(started['session_id'])
-            self.assertEqual(res['status'], 'expired')
-            self.assertEqual(tuya_qr.poll_qr_session(started['session_id'])['status'], 'not_found')
-
-    def test_missing_dependency_error(self):
-        with mock.patch.object(importlib.util, 'find_spec', return_value=None):
-            with self.assertRaises(tuya_qr.MissingDependencyError) as ctx:
-                tuya_qr.start_qr_session('euCODE')
-        self.assertEqual(ctx.exception.code, 'MISSING_DEPENDENCY')
-
-    def test_api_v2_tuya_qr_routes(self):
-        server = types.SimpleNamespace(tuya='cached_tuya', tuya_devices=['cached_dev'])
-
-        status, body = api_v2.post(server, '/api/v2/tuya/qr-start', {'user_code': '   '})
-        self.assertEqual(status, 400)
-        self.assertIn('error', body)
-
-        def raise_missing(_user_code):
-            raise tuya_qr.MissingDependencyError('SDK absent')
-
-        with mock.patch.object(tuya_qr, 'start_qr_session', side_effect=raise_missing):
-            status, body = api_v2.post(server, '/api/v2/tuya/qr-start', {'user_code': 'euCODE'})
-        self.assertEqual(status, 409)
-        self.assertEqual(body['code'], 'MISSING_DEPENDENCY')
-
-        with mock.patch.object(
-            tuya_qr,
-            'start_qr_session',
-            return_value={
-                'session_id': 'sess_123',
-                'qr_svg': '<svg></svg>',
-                'expires_in_s': 180,
-                'pairing_tip': tuya_qr.PAIRING_TIP,
+    mods = _make_fake_sharing_mods(
+        login_results=[
+            (False, {}),
+            (True, {'access_token': access_token, 'endpoint': tuya_qr.HA_ENDPOINT}),
+        ],
+        detail_devices=[
+            {
+                'id': 'vac_001',
+                'name': 'Robot Overwrite Attempt',
+                'category': 'cz',
+                'local_key': '0000000000000000',
+                'ip': '192.168.1.50',
+                'version': '3.3',
             },
-        ):
-            status, body = api_v2.post(server, '/api/v2/tuya/qr-start', {'user_code': 'euCODE'})
-        self.assertEqual(status, 200)
-        self.assertTrue(body['ok'])
-        self.assertEqual(body['session_id'], 'sess_123')
-        self.assertEqual(body['qr_svg'], '<svg></svg>')
-
-        status, body = api_v2.post(server, '/api/v2/tuya/qr-poll', {'session_id': ''})
-        self.assertEqual(status, 400)
-
-        with mock.patch.object(
-            tuya_qr,
-            'poll_qr_session',
-            return_value={'status': 'pending', 'expires_in_s': 120},
-        ):
-            status, body = api_v2.post(server, '/api/v2/tuya/qr-poll', {'session_id': 'sess_123'})
-        self.assertEqual(status, 200)
-        self.assertEqual(body['status'], 'pending')
-        self.assertEqual(server.tuya, 'cached_tuya')
-        self.assertEqual(server.tuya_devices, ['cached_dev'])
-
-        with mock.patch.object(
-            tuya_qr,
-            'poll_qr_session',
-            return_value={
-                'status': 'linked',
-                'count': 1,
-                'devices': [{'device_id': 'sw_1', 'label': 'Lampe', 'profile': 'tuya-switch-v1', 'ip': '192.168.1.9', 'version': '3.3'}],
-                'pairing_tip': tuya_qr.PAIRING_TIP,
+            {
+                'id': 'sw_001',
+                'name': 'Prise Bureau',
+                'category': 'cz',
+                'local_key': switch_key,
+                'ip': '192.168.1.88',
+                'version': '3.1',
             },
-        ):
-            status, body = api_v2.post(server, '/api/v2/tuya/qr-poll', {'session_id': 'sess_123'})
-        self.assertEqual(status, 200)
-        self.assertEqual(body['status'], 'linked')
-        self.assertIsNone(server.tuya)
-        self.assertIsNone(server.tuya_devices)
+        ],
+    )
+
+    def fake_scan():
+        return [
+            {'device_id': 'vac_001', 'ip': '192.168.1.50', 'version': '3.4'},
+            {'device_id': 'sw_001', 'ip': '192.168.1.88', 'version': '3.1'},
+        ]
+
+    started = tuya_qr.start_qr_session(
+        'euUSERCODE42',
+        ttl_s=180,
+        scan_fn=fake_scan,
+        sharing_loader=lambda: mods,
+    )
+    sid = started['session_id']
+
+    # First poll: pending
+    pending = tuya_qr.poll_qr_session(sid, link_path=link_file)
+    assert pending['status'] == 'pending'
+    assert 'expires_in_s' in pending
+
+    # Second poll: linked
+    linked = tuya_qr.poll_qr_session(sid, link_path=link_file)
+    assert linked['status'] == 'linked'
+    assert linked['count'] == 1
+    assert linked['devices'] == [
+        {
+            'device_id': 'sw_001',
+            'label': 'Prise Bureau',
+            'profile': 'tuya-switch-v1',
+            'ip': '192.168.1.88',
+            'version': '3.1',
+        }
+    ]
+    serialized = json.dumps(linked)
+    assert switch_key not in serialized
+    assert vacuum_key not in serialized
+    assert access_token not in serialized
+    assert 'local_key' not in serialized
+    assert 'access_token' not in serialized
+
+    # Verify vacuum was preserved untouched and switch was persisted
+    saved = {d['device_id']: d for d in tuya_local.owner_links(link_file)}
+    assert set(saved) == {'vac_001', 'sw_001'}
+    assert saved['vac_001']['profile'] == 'tuya-vacuum-v1'
+    assert saved['vac_001']['local_key'] == vacuum_key
+    assert saved['sw_001']['profile'] == 'tuya-switch-v1'
+    assert saved['sw_001']['local_key'] == switch_key
+
+    # Session must be purged immediately after linking
+    after = tuya_qr.poll_qr_session(sid, link_path=link_file)
+    assert after['status'] == 'not_found'
 
 
-if __name__ == '__main__':
-    unittest.main()
+def test_poll_qr_session_expired(monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr(tuya_qr.time, 'monotonic', lambda: now[0])
+    mods = _make_fake_sharing_mods()
+
+    started = tuya_qr.start_qr_session('euCODE', ttl_s=10, sharing_loader=lambda: mods)
+    now[0] += 11.0
+
+    res = tuya_qr.poll_qr_session(started['session_id'])
+    assert res['status'] == 'expired'
+    assert tuya_qr.poll_qr_session(started['session_id'])['status'] == 'not_found'
+
+
+def test_missing_dependency_error(monkeypatch):
+    monkeypatch.setattr(importlib.util, 'find_spec', lambda name: None)
+    with pytest.raises(tuya_qr.MissingDependencyError) as exc_info:
+        tuya_qr.start_qr_session('euCODE')
+    assert exc_info.value.code == 'MISSING_DEPENDENCY'
+
+
+def test_api_v2_tuya_qr_routes(monkeypatch):
+    server = types.SimpleNamespace(tuya='cached_tuya', tuya_devices=['cached_dev'])
+
+    # 400 on empty user_code
+    status, body = api_v2.post(server, '/api/v2/tuya/qr-start', {'user_code': '   '})
+    assert status == 400
+    assert 'error' in body
+
+    # 409 MISSING_DEPENDENCY when SDK is absent
+    def raise_missing(_user_code):
+        raise tuya_qr.MissingDependencyError('SDK absent')
+
+    monkeypatch.setattr(tuya_qr, 'start_qr_session', raise_missing)
+    status, body = api_v2.post(server, '/api/v2/tuya/qr-start', {'user_code': 'euCODE'})
+    assert status == 409
+    assert body['code'] == 'MISSING_DEPENDENCY'
+
+    # 200 on qr-start
+    monkeypatch.setattr(
+        tuya_qr,
+        'start_qr_session',
+        lambda uc: {
+            'session_id': 'sess_123',
+            'qr_svg': '<svg></svg>',
+            'expires_in_s': 180,
+            'pairing_tip': tuya_qr.PAIRING_TIP,
+        },
+    )
+    status, body = api_v2.post(server, '/api/v2/tuya/qr-start', {'user_code': 'euCODE'})
+    assert status == 200
+    assert body['ok'] is True
+    assert body['session_id'] == 'sess_123'
+    assert body['qr_svg'] == '<svg></svg>'
+
+    # 400 on empty session_id for qr-poll
+    status, body = api_v2.post(server, '/api/v2/tuya/qr-poll', {'session_id': ''})
+    assert status == 400
+
+    # 200 pending does not invalidate cache
+    monkeypatch.setattr(
+        tuya_qr,
+        'poll_qr_session',
+        lambda sid: {'status': 'pending', 'expires_in_s': 120},
+    )
+    status, body = api_v2.post(server, '/api/v2/tuya/qr-poll', {'session_id': 'sess_123'})
+    assert status == 200
+    assert body['status'] == 'pending'
+    assert server.tuya == 'cached_tuya'
+    assert server.tuya_devices == ['cached_dev']
+
+    # 200 linked invalidates server.tuya and server.tuya_devices
+    monkeypatch.setattr(
+        tuya_qr,
+        'poll_qr_session',
+        lambda sid: {
+            'status': 'linked',
+            'count': 1,
+            'devices': [{'device_id': 'sw_1', 'label': 'Lampe', 'profile': 'tuya-switch-v1', 'ip': '192.168.1.9', 'version': '3.3'}],
+            'pairing_tip': tuya_qr.PAIRING_TIP,
+        },
+    )
+    status, body = api_v2.post(server, '/api/v2/tuya/qr-poll', {'session_id': 'sess_123'})
+    assert status == 200
+    assert body['status'] == 'linked'
+    assert server.tuya is None
+    assert server.tuya_devices is None

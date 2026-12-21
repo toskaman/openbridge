@@ -115,3 +115,126 @@ class Hesitation(unittest.TestCase):
         rows = [r for r in train + test + novel if (r['reply'].get('skill_id') or '').startswith(('vacuum.', 'tv_', 'app_'))]
         missed = [r['text'] for r in rows if not NR.mentions_device(NR._skill_family(r['reply']['skill_id']), r['text'])]
         self.assertLess(len(missed) / len(rows), 0.01, missed[:10])     # fewer than 1 % asked back (heavy typos)
+
+
+class OwnModelV5Compatibility(unittest.TestCase):
+    def test_v4_single_skill_reply_is_preserved(self):
+        v4 = reply('vacuum.start')
+        norm = own_model.normalize_reply(v4)
+        self.assertEqual(norm['version'], 'v4')
+        self.assertFalse(norm['is_composed'])
+        self.assertEqual(norm['skill_id'], 'vacuum.start')
+        self.assertEqual(len(norm['actions']), 1)
+        self.assertEqual(norm['actions'][0]['skill_id'], 'vacuum.start')
+
+    def test_v5_composed_actions_reply_is_supported(self):
+        v5 = {
+            'schema_version': 'v5',
+            'outcome': 'dim lights and start vacuum',
+            'actions': [
+                {'skill_id': 'light.dim', 'targets': [{'kind': 'device', 'ref': 'salon'}], 'params': {'level': 25}},
+                {'skill_id': 'vacuum.start', 'targets': [{'kind': 'device', 'ref': 'vacuum'}], 'params': {}},
+            ],
+            'confidence': 0.94,
+            'ambiguities': [],
+            'clarifying_question': None,
+        }
+        norm = own_model.normalize_reply(v5)
+        self.assertEqual(norm['version'], 'v5')
+        self.assertTrue(norm['is_composed'])
+        self.assertTrue(own_model.is_composed(v5))
+        self.assertEqual([a['skill_id'] for a in norm['actions']], ['light.dim', 'vacuum.start'])
+        self.assertEqual(norm['skill_id'], 'light.dim')
+        self.assertIn('v5', own_model.SUPPORTED_VERSIONS)
+        self.assertIn(own_model.V5_MODEL_ID, own_model.names())
+
+
+class TopKAndToolCalls(unittest.TestCase):
+    def _sample_catalog(self, total=80):
+        skills = {
+            'tv_volume_step': {
+                'targeted': True, 'reversibility': 'reversible', 'consent': 'none',
+                'description': 'Step television audio volume up or down',
+                'input': {'properties': {'direction': {'type': 'string', 'enum': ['up', 'down']}}},
+            },
+            'vacuum.start': {
+                'targeted': True, 'reversibility': 'reversible', 'consent': 'none',
+                'description': 'Start robot vacuum floor cleaning cycle',
+                'input': {'properties': {'mode': {'type': 'string', 'enum': ['auto', 'quiet', 'turbo']}}},
+            },
+            'light.dim': {
+                'targeted': True, 'reversibility': 'reversible', 'consent': 'none',
+                'description': 'Adjust lamp brightness level',
+                'input': {'properties': {'level': {'type': 'integer'}}},
+            },
+        }
+        for i in range(total - len(skills)):
+            skills['sensor.metric_%02d' % i] = {
+                'targeted': True, 'reversibility': 'read_only', 'consent': 'none',
+                'description': 'Inspect diagnostic telemetry channel %02d' % i,
+                'input': {'properties': {'window_sec': {'type': 'integer'}, 'unit': {'type': 'string', 'enum': ['raw', 'si']}}},
+            }
+        return skills
+
+    def test_select_top_k_skills_ranks_relevant_and_shrinks_prompt_over_70_percent(self):
+        from src.runtime import nl_plan
+        catalog = self._sample_catalog(80)
+        devices = [{'label': 'Salon TV', 'category': 'tv'}, {'label': 'RoboVac', 'category': 'vacuum'}]
+
+        top_tv = nl_plan.select_top_k_skills('baisse le son de la télé', catalog, k=10, devices=devices)
+        self.assertEqual(len(top_tv), 10)
+        self.assertIn('tv_volume_step', top_tv)
+
+        top_vac = nl_plan.select_top_k_skills('lance le robot aspirateur', catalog, k=10, devices=devices)
+        self.assertEqual(len(top_vac), 10)
+        self.assertIn('vacuum.start', top_vac)
+
+        full_prompt = nl_plan.build_prompt('baisse le son de la télé', devices, top_k=len(catalog), skills=catalog)
+        filtered_prompt = nl_plan.build_prompt('baisse le son de la télé', devices, top_k=10, skills=catalog)
+        reduction = 1.0 - (len(filtered_prompt) / len(full_prompt))
+        self.assertGreater(reduction, 0.70)
+
+    def test_local_chat_parses_native_tool_calls_and_preserves_json_fallback(self):
+        from src.runtime import nl_plan
+        seen_payloads = []
+
+        def fake_tool_chat(payload):
+            seen_payloads.append(payload)
+            return {
+                'model': 'qwen3:8b',
+                'done': True,
+                'done_reason': 'stop',
+                'message': {
+                    'role': 'assistant',
+                    'content': '',
+                    'tool_calls': [
+                        {'function': {'name': 'tv_volume_step',
+                                      'arguments': {'target': 'Salon TV', 'direction': 'down'}}},
+                        {'function': {'name': 'vacuum.start',
+                                      'arguments': json.dumps({'target': 'RoboVac', 'params': {}})}},
+                    ],
+                },
+            }
+
+        tools = nl_plan.build_ollama_tools({'tv_volume_step': self._sample_catalog(4)['tv_volume_step']})
+        transport = nl_plan.local_chat('qwen3:8b', 'http://127.0.0.1:11434', chat=fake_tool_chat, tools=tools)
+        res = transport('baisse le son et lance le robot')
+        self.assertIn('tools', seen_payloads[0])
+        self.assertEqual(len(res['tool_calls']), 2)
+        parsed = json.loads(res['content'])
+        self.assertEqual(parsed['outcome'], 'proposal')
+        self.assertEqual(parsed['steps'], [
+            {'skill_id': 'tv_volume_step', 'target': 'Salon TV', 'params': {'direction': 'down'}},
+            {'skill_id': 'vacuum.start', 'target': 'RoboVac', 'params': {}},
+        ])
+
+        def fake_json_chat(payload):
+            return {
+                'model': 'qwen3:8b',
+                'done': True,
+                'done_reason': 'stop',
+                'message': {'role': 'assistant', 'content': '{"steps": [{"skill_id": "vacuum.start", "target": "RoboVac", "params": {}}]}'},
+            }
+
+        json_res = nl_plan.local_chat('qwen3:8b', 'http://127.0.0.1:11434', chat=fake_json_chat)('lance')
+        self.assertIn('"vacuum.start"', json_res['content'])

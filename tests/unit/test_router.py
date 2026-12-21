@@ -1,7 +1,26 @@
 """Router tiers: explicit choice, auditable AUTO, no paid model built in, no silent local->remote switch."""
+import json
+import os
 import unittest
+from pathlib import Path
+from unittest import mock
 
-from src.ai.router import TIERS, route, RoutingError
+from src.ai.glimmer import DEFAULT_SMART_MODEL, GLIMMER_ID, GlimmerBroker, resolve_ollama_endpoint
+from src.ai.router import TIERS, ollama_endpoint, route, RoutingError
+"""
+====
+<<<< SEARCH
+    def test_reasons_never_carry_raw_user_text(self):
+        decision = route('AUTO', task='intent', availability={'local_fast': True}, user_text='my secret lamp')
+        for reason in decision['reasons']:
+            self.assertNotIn('secret', reason)
+====
+    def test_reasons_never_carry_raw_user_text(self):
+        decision = route('AUTO', task='intent', availability={'local_fast': True}, user_text='my secret lamp')
+        for reason in decision['reasons']:
+            self.assertNotIn('secret', reason)
+
+"""
 
 REMOTE = {'custom': True, 'custom_model': 'my-model', 'custom_execution': 'remote'}
 LOCAL_CUSTOM = {'custom': True, 'custom_model': 'lmstudio-model', 'custom_execution': 'local'}
@@ -76,3 +95,31 @@ class RouterTests(unittest.TestCase):
         decision = route('AUTO', task='intent', availability={'local_fast': True}, user_text='my secret lamp')
         for reason in decision['reasons']:
             self.assertNotIn('secret', reason)
+
+    def test_local_quality_defaults_to_non_oom_slm_and_supports_env_overrides(self):
+        self.assertEqual(DEFAULT_SMART_MODEL, 'qwen3:8b')
+        self.assertNotIn('30b', GLIMMER_ID.lower())
+        with mock.patch.dict(os.environ, {}, clear=True):
+            decision = route('LOCAL-QUALITY', task='planning', availability={'local_quality': True})
+            self.assertEqual(decision['model_id'], 'qwen3:8b')
+        with mock.patch.dict(os.environ, {'OB_SMART_MODEL': 'qwen2.5:7b'}, clear=True):
+            decision = route('LOCAL-QUALITY', task='planning', availability={'local_quality': True})
+            self.assertEqual(decision['model_id'], 'qwen2.5:7b')
+        with mock.patch.dict(os.environ, {'OB_GLIMMER_MODEL': 'qwen2.5:14b'}, clear=True):
+            decision = route('LOCAL-QUALITY', task='planning', availability={'local_quality': True})
+            self.assertEqual(decision['model_id'], 'qwen2.5:14b')
+
+    def test_unified_ollama_port_11434_and_env_overrides(self):
+        self.assertEqual(resolve_ollama_endpoint({}), 'http://127.0.0.1:11434')
+        self.assertEqual(ollama_endpoint({}), 'http://127.0.0.1:11434')
+        self.assertEqual(GlimmerBroker.endpoint, 'http://127.0.0.1:11434')
+        self.assertEqual(resolve_ollama_endpoint({'OB_OLLAMA_PORT': '11440'}), 'http://127.0.0.1:11440')
+        self.assertEqual(resolve_ollama_endpoint({'OLLAMA_HOST': '127.0.0.1:11455'}), 'http://127.0.0.1:11455')
+        self.assertEqual(resolve_ollama_endpoint({'OLLAMA_HOST': 'http://127.0.0.1:11456/'}), 'http://127.0.0.1:11456')
+
+        manifest_path = Path(__file__).resolve().parents[2] / 'config' / 'runtime_models.json'
+        manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+        for entry in manifest['model_calls']:
+            self.assertTrue(entry['endpoint'].startswith('http://127.0.0.1:11434'), entry)
+            for legacy_port in (':11437', ':11438', ':11439'):
+                self.assertNotIn(legacy_port, entry['endpoint'])

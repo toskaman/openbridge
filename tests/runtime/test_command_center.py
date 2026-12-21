@@ -208,10 +208,11 @@ class NLRouter(unittest.TestCase):
         self.assertEqual(d['provenance']['parser'], 'cloud')
 
     def test_explicit_medium_uses_medium_transport(self):
-        from src.runtime.nl_router import parse
+        from src.runtime.nl_router import parse, TIERS
         low, medium = FakeTransport(good_reply()), FakeTransport(good_reply())
         d = parse('Start my vacuum', 'en', 'medium', low, None, medium)
         self.assertEqual(d['status'], 'resolved')
+        self.assertEqual(d['provenance']['model_id'], TIERS['medium'][0])
         self.assertEqual(d['provenance']['model_id'], 'muse-glimmer:30b-q4_K_M')
         self.assertEqual(len(medium.calls), 1)
         self.assertEqual(low.calls, [])
@@ -258,6 +259,78 @@ class NLRouter(unittest.TestCase):
         # Direct-resolution examples must outnumber the clarification example,
         # else small models over-ask (observed live with Llama 3B).
         self.assertGreater(p.count('"confidence": 0.9'), p.count('clarifying_question": "'))
+
+    def test_top_k_prompt_shrinks_catalog_and_supports_full_fallback(self):
+        from src.runtime.nl_router import build_prompt, select_top_k_skills
+        from src.runtime import skills as S
+        all_count = len(S.all_skills())
+        top10 = select_top_k_skills('Baisse le volume de la télé', k=10)
+        self.assertEqual(len(top10), min(10, all_count))
+        self.assertIn('tv_volume_step', [c['skill_id'] for c in top10])
+
+        p_topk = build_prompt('Baisse le volume de la télé', 'fr', top_k=10)
+        p_full = build_prompt('Baisse le volume de la télé', 'fr', top_k=None)
+        p_zero = build_prompt('Baisse le volume de la télé', 'fr', top_k=0)
+        self.assertEqual(p_full, p_zero)
+        self.assertLess(len(p_topk), len(p_full))
+        self.assertIn('tv_volume_step', p_topk)
+
+    def test_composed_multi_action_json_reply_resolves(self):
+        from src.runtime.nl_router import parse
+        composed = {
+            'outcome': 'turn on salon light and lower TV volume',
+            'skill_id': 'home.turn_on',
+            'targets': [{'kind': 'device', 'ref': 'light_salon'}],
+            'params': {},
+            'actions': [
+                {'skill_id': 'home.turn_on', 'targets': [{'kind': 'device', 'ref': 'light_salon'}], 'params': {}},
+                {'skill_id': 'tv_volume_step', 'targets': [{'kind': 'device', 'ref': 'tv-1'}], 'params': {'direction': 'down'}},
+            ],
+            'confidence': 0.92,
+            'ambiguities': [],
+            'clarifying_question': None,
+        }
+        d = parse('Allume la lumière du salon et baisse le volume de la télé', 'fr', 'low',
+                  FakeTransport(composed), None)
+        self.assertEqual(d['status'], 'resolved')
+        self.assertEqual(d['skill_id'], 'home.turn_on')
+        self.assertIn('actions', d)
+        self.assertEqual([a['skill_id'] for a in d['actions']], ['home.turn_on', 'tv_volume_step'])
+        self.assertEqual(d['actions'][1]['params'], {'direction': 'down'})
+
+    def test_ollama_transport_supports_native_tool_calls_single_and_composed(self):
+        import json
+        from src.runtime.nl_router import OllamaIntentTransport, build_ollama_tools, parse
+        seen = []
+
+        def fake_chat(payload):
+            seen.append(payload)
+            return {
+                'model': 'qwen3:8b',
+                'done': True,
+                'done_reason': 'tool_calls',
+                'prompt_eval_count': 42,
+                'eval_count': 18,
+                'message': {
+                    'role': 'assistant',
+                    'content': '',
+                    'tool_calls': [
+                        {'function': {'name': 'home.turn_on', 'arguments': {'target': 'light_salon'}}},
+                        {'function': {'name': 'tv_volume_step',
+                                      'arguments': json.dumps({'target': 'tv-1', 'direction': 'down'})}},
+                    ],
+                },
+            }
+
+        tools = build_ollama_tools()
+        t = OllamaIntentTransport('qwen3:8b', 'http://127.0.0.1:11434',
+                                  catalog=lambda: {'models': [{'name': 'qwen3:8b'}]},
+                                  chat=fake_chat, tools=tools)
+        d = parse('Allume la lumière du salon et baisse le volume de la télé', 'fr', 'medium', None, None, t)
+        self.assertTrue(seen[0].get('tools'))
+        self.assertEqual(d['status'], 'resolved')
+        self.assertEqual([a['skill_id'] for a in d['actions']], ['home.turn_on', 'tv_volume_step'])
+        self.assertEqual(d['actions'][1]['params'], {'direction': 'down'})
 
 
 def vacuum_intent(**kw):
@@ -384,7 +457,7 @@ class CommandService(unittest.TestCase):
     def test_ollama_transport_parses_strict_json(self):
         from src.runtime.nl_router import OllamaIntentTransport, TransportError
         t = OllamaIntentTransport(
-            'llama3.2:3b-instruct-q4_K_M', 'http://127.0.0.1:11437',
+            'llama3.2:3b-instruct-q4_K_M', 'http://127.0.0.1:11434',
             catalog=lambda: {'models': [{'name': 'llama3.2:3b-instruct-q4_K_M',
                                           'digest': 'sha256:a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72'}]},
             chat=lambda p: {'model': 'llama3.2:3b-instruct-q4_K_M', 'done': True, 'done_reason': 'stop',
@@ -403,10 +476,25 @@ class CommandService(unittest.TestCase):
             seen.append(p)
             return {'model': 'llama3.2:3b-instruct-q4_K_M', 'done': True, 'done_reason': 'stop',
                     'message': {'content': '{"a": 1}'}, 'prompt_eval_count': 10, 'eval_count': 5}
-        t = OllamaIntentTransport('llama3.2:3b-instruct-q4_K_M', 'http://127.0.0.1:11437',
+        t = OllamaIntentTransport('llama3.2:3b-instruct-q4_K_M', 'http://127.0.0.1:11434',
                                   catalog=lambda: {'models': []}, chat=chat)
         t('prompt')
         self.assertEqual(seen[0]['keep_alive'], '10m')
+
+    def test_ollama_transport_ready_is_cached_briefly(self):
+        # ready() hits /api/tags every call (up to 3 s when the endpoint is
+        # dead); PreferredTransport calls it twice per parse. A short cache
+        # keeps repeated parses from paying it again.
+        from src.runtime.nl_router import OllamaIntentTransport
+        calls = []
+        def catalog():
+            calls.append(1)
+            return {'models': [{'name': 'm1', 'digest': 'd1'}]}
+        t = OllamaIntentTransport('m1', 'http://127.0.0.1:9', digest='d1',
+                                  catalog=catalog, chat=lambda p: {})
+        self.assertTrue(t.ready())
+        self.assertTrue(t.ready())
+        self.assertEqual(len(calls), 1)
 
     def test_approve_execute_app_launch_dispatches_once(self):
         # W1-005 dispatch proof: the registered app_launch intent
@@ -688,7 +776,7 @@ class CommandAPI(unittest.TestCase):
     def test_ollama_transport_tracks_last_inference(self):
         from src.runtime.nl_router import OllamaIntentTransport, TransportError
         t = OllamaIntentTransport(
-            'llama3.2:3b-instruct-q4_K_M', 'http://127.0.0.1:11437',
+            'llama3.2:3b-instruct-q4_K_M', 'http://127.0.0.1:11434',
             catalog=lambda: {'models': [{'name': 'llama3.2:3b-instruct-q4_K_M'}]},
             chat=lambda p: {'model': 'llama3.2:3b-instruct-q4_K_M', 'done': True, 'done_reason': 'stop',
                             'message': {'content': '{"a": 1}'}, 'prompt_eval_count': 1, 'eval_count': 1})
@@ -987,6 +1075,33 @@ class CompanionChannel(unittest.TestCase):
                                False, None, {}, None, server=srv)
         self.assertEqual(doc['status'], 'escalation_required')
         self.assertGreater(srv.command_local_down_until, time.monotonic())
+
+    def test_local_down_applies_when_cloud_present_but_not_allowed(self):
+        # Drain/companion parses carry cloud_consent=False: a configured cloud
+        # transport must not disable the local-down fast path (it took ~2 min
+        # per miss, repeated, because `cloud is None` was the gate).
+        import time
+        from types import SimpleNamespace
+        from src.runtime import command as C
+
+        class NoRouter:
+            @staticmethod
+            def parse(*args, **kwargs):
+                raise AssertionError('the router must not run while the local model is down')
+
+        srv = SimpleNamespace(command_local_down_until=time.monotonic() + 60)
+        doc = C._call_nl_parse(NoRouter, 'allume la lumière du salon', 'fr', 'low', None,
+                               object(), None, False, None, {}, None, server=srv)
+        self.assertEqual(doc['status'], 'needs_clarification')
+
+    def test_low_tier_transports_have_bounded_chat_timeout(self):
+        from types import SimpleNamespace
+        from src.runtime import command as C
+        t = C._low(SimpleNamespace())
+        transports = [t.preferred, t.fallback] if hasattr(t, 'preferred') else [t]
+        for one in transports:
+            self.assertEqual(one.timeout, C.LOW_CHAT_TIMEOUT_S)
+            self.assertLessEqual(one.timeout, 60)
 
     def test_api_lists_and_polls(self):
         from src.runtime.api_v2 import get

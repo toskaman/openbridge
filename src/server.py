@@ -161,6 +161,11 @@ class LocalServer(GuardedServerMixin, ThreadingHTTPServer):
             try:cp.stop()
             except Exception:pass
             self.crowpanel_bridge=None
+        sg=getattr(self,'spatial_gateway',None)
+        if sg is not None:
+            try:sg.stop()
+            except Exception:pass
+            self.spatial_gateway=None
         air=getattr(self,'airquality',None)
         if air is not None:
             try:air.stop()
@@ -725,8 +730,8 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
             if self.path == '/api/fabric-discover':
                 if body['device_id'] != 'fabric':
                     raise ValueError()
-                providers=body.get('providers',['mdns','ssdp','android','freebox','ble','tuya'])
-                if not isinstance(providers,list) or not set(providers) <= {'mdns','ssdp','android','freebox','ble','airgradient_one','shelly_ht_g3','tuya'}:
+                providers=body.get('providers', list(fabric_discovery.DEFAULT_PROVIDERS))
+                if not isinstance(providers,list) or not set(providers) <= set(fabric_discovery.DEFAULT_PROVIDERS):
                     raise ValueError()
                 snap = _run_fabric_discovery(self.server, tuple(providers))
                 if snap is None:
@@ -826,7 +831,7 @@ def _ha_config_path():
     return data_dir() / 'home_assistant.json'
 
 
-def _run_fabric_discovery(server, providers=('mdns', 'ssdp', 'android', 'freebox', 'ble', 'tuya')):
+def _run_fabric_discovery(server, providers=fabric_discovery.DEFAULT_PROVIDERS):
     """Run one bounded fabric discovery and update server state; returns None if already running."""
     providers = tuple(providers)
     if not server.fabric_lock.acquire(blocking=False):
@@ -1489,6 +1494,13 @@ def stop_windows_bridge(server=None):
     """Stop and detach the running WindowsBridge on `server` (idempotent, never raises)."""
     if server is None:
         return False
+    driver = getattr(server, 'panel_driver', None)
+    if driver is not None:
+        server.panel_driver = None
+        try:
+            driver.stop()
+        except Exception:
+            pass
     lock = getattr(server, '_windows_bridge_lock', None) or _WINDOWS_BRIDGE_LOCK
     with lock:
         wb = getattr(server, 'windows_bridge', None)
@@ -1543,6 +1555,13 @@ def start_windows_bridge(port=9876, *, server=None, psk=None, force_sealed=False
         started = bridge.start()
         if server is not None:
             server.windows_bridge = started
+            try:
+                from .runtime.panel_driver import PanelDriver
+                driver = PanelDriver(server, started)
+                driver.start()
+                server.panel_driver = driver
+            except Exception:
+                pass
         return started
 
 
@@ -1625,6 +1644,12 @@ def main():
     parser.add_argument('--no-crowpanel-bridge',dest='crowpanel_bridge',action='store_false',help='Disable the Elecrow CrowPanel LAN bridge')
     parser.add_argument('--crowpanel-port',type=int,default=18799,help='Port for --crowpanel-bridge (default: 18799)')
     parser.add_argument('--crowpanel-token',default=None,help='Shared token for --crowpanel-bridge (fallback: OPENBRIDGE_CROWPANEL_TOKEN, vault crowpanel-bridge-token, or random)')
+    parser.add_argument('--spatial-bind',default=None,help='Opt-in LAN IP for the Spatial MR/AR gateway (Meta Quest / WebXR); refuses 0.0.0.0 and ::')
+    parser.add_argument('--spatial-port',type=int,default=18766,help='Port for --spatial-bind gateway (default: 18766)')
+    parser.add_argument('--spatial-pin',default=None,help='Optional 6-digit pairing PIN for --spatial-bind gateway (default: random 6 digits)')
+    parser.add_argument('--spatial-tls',action='store_true',help='Enable HTTPS/WSS TLS on the Spatial gateway (auto self-signed cert for Meta Quest WebXR)')
+    parser.add_argument('--spatial-cert',default=None,help='Optional custom PEM certificate file for --spatial-bind TLS')
+    parser.add_argument('--spatial-key',default=None,help='Optional custom PEM private key file for --spatial-bind TLS')
     parser.add_argument('--local-meta',action='store_true',help='Use the pinned private CPU-local Meta model; never falls back to cloud')
     parser.add_argument('--auto-discover',dest='auto_discover',action='store_true',
                         default=os.environ.get('OPENBRIDGE_AUTO_DISCOVER', '1') != '0',
@@ -1642,8 +1667,45 @@ def main():
     with owner_server(args.port, broker=broker, agent=args.agent, host=host) as server, _crowpanel_lifecycle(server, enabled=args.crowpanel_bridge, port=args.crowpanel_port, token=args.crowpanel_token):
         if args.windows_bridge:
             server.windows_bridge=start_windows_bridge()
+        if args.spatial_bind is not None:
+            from .spatial.gateway import SpatialGateway
+            from .runtime.paths import data_dir
+            private_root = data_dir()
+            server.spatial_gateway = SpatialGateway(
+                bind_ip=args.spatial_bind,
+                port=args.spatial_port,
+                upstream_port=server.server_port,
+                pin=args.spatial_pin,
+                anchors_path=private_root / 'spatial_anchors.json',
+                local_server=server,
+                tls=args.spatial_tls,
+                cert_file=args.spatial_cert,
+                key_file=args.spatial_key,
+                tls_dir=private_root / 'spatial_tls',
+            ).start()
+            print(
+                f'[SpatialGateway] Listening on {server.spatial_gateway.url} '
+                f'| WebXR: {server.spatial_gateway.url}/xr/ '
+                f'(pairing PIN: {server.spatial_gateway.pin})',
+                flush=True,
+            )
+            if server.spatial_gateway.tls and server.spatial_gateway.cert_sha256:
+                print(
+                    f'[SpatialGateway] TLS enabled (cert SHA-256: {server.spatial_gateway.cert_sha256})',
+                    flush=True,
+                )
         from .runtime import command_drain
         command_drain.start(server)   # Companion typed/spoken orders -> parse -> report back
+        try:
+            from .ai import stt_local as _stt
+            _stt.prewarm()   # warm local STT worker in background
+        except Exception:
+            pass
+        try:
+            from .runtime import command as _cmd
+            _cmd.prewarm_low_tier(server)   # warm low-tier local intent model in background
+        except Exception:
+            pass
         from .runtime import companion_update
         companion_update.start_auto_update(server)   # an outdated attached Companion is always updated
         from .ai import oracle as Oracle
@@ -1651,7 +1713,7 @@ def main():
         if args.auto_discover:
             def _startup_discover():
                 try:
-                    _run_fabric_discovery(server, ('mdns', 'ssdp', 'android', 'freebox', 'ble', 'tuya'))
+                    _run_fabric_discovery(server, fabric_discovery.DEFAULT_PROVIDERS)
                 except Exception as exc:
                     print(f'[AutoDiscover] Background discovery failed: {type(exc).__name__}', flush=True)
             threading.Thread(target=_startup_discover, name='openbridge-auto-discover', daemon=True).start()
@@ -1660,6 +1722,10 @@ def main():
             server.serve_forever()
         except KeyboardInterrupt:
             pass
+        finally:
+            sg = getattr(server, 'spatial_gateway', None)
+            if sg is not None:
+                sg.stop()
 
 
 if __name__ == '__main__':

@@ -405,5 +405,296 @@ class IngestMdnsShellyHtG3(unittest.TestCase):
         self.assertNotIn('192.168.1.28', dumped_awake)
 
 
+class DiscoveryAirGradientProbe(unittest.TestCase):
+    """Startup discovery must find the AirGradient and the Shelly by itself: probe, read, prove."""
+
+    def setUp(self):
+        self.AG_MDNS = {
+            'status': 'OK',
+            'packets': 1,
+            'instances': [{
+                'service': '_airgradient._tcp',
+                'instance': 'AirGradient Office',
+                'host': 'airgradient-office.local',
+                'category': 'sensor',
+                'addresses': ['192.168.1.42'],
+                'port': 80,
+                'txt': {'serialno': 'AG-SECRET-1234', 'model': 'I-9PSL'},
+            }],
+        }
+
+    class _FakeAG:
+        allow_writes = False
+
+        def facts(self):
+            return [{'name': 'pm02', 'value': 7}, {'name': 'rco2', 'value': 612},
+                    {'name': 'serialno', 'value': 'AG-SECRET-1234'}]
+
+    def test_default_providers_cover_airgradient_and_shelly(self):
+        from src.fabric import discovery
+
+        self.assertIn('airgradient_one', discovery.DEFAULT_PROVIDERS)
+        self.assertIn('shelly_ht_g3', discovery.DEFAULT_PROVIDERS)
+        self.assertEqual(discovery.run.__defaults__[0], discovery.DEFAULT_PROVIDERS)
+
+    def test_server_discovery_defaults_match_the_fabric_defaults(self):
+        import inspect
+
+        from src import server as srv
+        from src.fabric import discovery
+
+        default = inspect.signature(srv._run_fabric_discovery).parameters['providers'].default
+        self.assertEqual(tuple(default), tuple(discovery.DEFAULT_PROVIDERS))
+
+    def test_airgradient_probe_reads_measures_onto_the_mdns_device(self):
+        from src.fabric.discovery import run
+
+        snap, _ = run(
+            {'airgradient_probe': lambda ip, port: self._FakeAG()},
+            b'\x66' * 32,
+            providers=('mdns', 'airgradient_one'),
+            mdns_fn=lambda t: self.AG_MDNS,
+        )
+        probed = snap['providers']['airgradient_probe']
+        self.assertEqual(probed['checked'], 1)
+        self.assertEqual(probed['ok'], 1)
+        self.assertEqual(probed['errors'], [])
+        dumped = json.dumps(snap)
+        self.assertIn('612', dumped)
+        self.assertNotIn('AG-SECRET-1234', dumped)
+        self.assertNotIn('192.168.1.42', dumped)
+
+    def test_airgradient_probe_failure_is_reported_not_fatal(self):
+        from src.fabric.discovery import run
+
+        def boom(ip, port):
+            raise OSError('unreachable')
+
+        snap, _ = run(
+            {'airgradient_probe': boom},
+            b'\x77' * 32,
+            providers=('mdns', 'airgradient_one'),
+            mdns_fn=lambda t: self.AG_MDNS,
+        )
+        probed = snap['providers']['airgradient_probe']
+        self.assertEqual(probed['checked'], 1)
+        self.assertEqual(probed['ok'], 0)
+        self.assertEqual(len(probed['errors']), 1)
+
+    def test_probe_endpoint_parsing_never_crashes(self):
+        from src.fabric.discovery import _probe_endpoint
+
+        self.assertEqual(_probe_endpoint(('192.168.1.42', 80)), ('192.168.1.42', 80))
+        self.assertEqual(_probe_endpoint({'ip': '192.168.1.42'}), ('192.168.1.42', 80))
+        self.assertEqual(_probe_endpoint('192.168.1.42:8080'), ('192.168.1.42', 8080))
+        self.assertEqual(_probe_endpoint('[fe80::1]:8080'), ('fe80::1', 8080))
+        self.assertEqual(_probe_endpoint('fe80::1'), ('fe80::1', 80))
+        self.assertIsNone(_probe_endpoint(None))
+        self.assertIsNone(_probe_endpoint(''))
+        with self.assertRaises(ValueError):
+            _probe_endpoint(('192.168.1.42', 'notaport'))
+        with self.assertRaises(ValueError):
+            _probe_endpoint(('192.168.1.42', 99999))
+
+    def test_airgradient_probe_false_is_a_real_opt_out(self):
+        from src.fabric.discovery import run
+
+        called = []
+        snap, _ = run(
+            {'airgradient_probe': False, 'airgradient_one': None},
+            b'\x99' * 32,
+            providers=('mdns', 'airgradient_one'),
+            mdns_fn=lambda t: self.AG_MDNS,
+        )
+        self.assertNotIn('airgradient_probe', snap['providers'])
+        self.assertEqual(called, [])
+
+    def test_airgradient_probe_refuses_loopback_targets(self):
+        # A spoofed mDNS announcement must not aim the probe at this PC's own services.
+        from src.fabric.discovery import run
+
+        loopback_mdns = {
+            'status': 'OK', 'packets': 1,
+            'instances': [dict(self.AG_MDNS['instances'][0], addresses=['127.0.0.1'])],
+        }
+        called = []
+
+        def fake_probe(ip, port):
+            called.append((ip, port))
+            return self._FakeAG()
+
+        snap, _ = run(
+            {'airgradient_probe': fake_probe},
+            b'\xaa' * 32,
+            providers=('mdns', 'airgradient_one'),
+            mdns_fn=lambda t: loopback_mdns,
+        )
+        probed = snap['providers']['airgradient_probe']
+        self.assertEqual(probed['ok'], 0)
+        self.assertEqual(len(probed['errors']), 1)
+        self.assertEqual(called, [])
+
+    def test_lan_probe_target_rejects_mapped_and_metadata_addresses(self):
+        from src.fabric.discovery import _lan_probe_target
+
+        self.assertTrue(_lan_probe_target('192.168.1.42'))
+        self.assertTrue(_lan_probe_target('::ffff:192.168.1.42'))
+        self.assertFalse(_lan_probe_target('127.0.0.1'))
+        self.assertFalse(_lan_probe_target('::1'))
+        self.assertFalse(_lan_probe_target('::ffff:127.0.0.1'))
+        self.assertFalse(_lan_probe_target('::ffff:0.0.0.0'))
+        self.assertFalse(_lan_probe_target('::ffff:8.8.8.8'))
+        self.assertFalse(_lan_probe_target('8.8.8.8'))
+        self.assertFalse(_lan_probe_target('169.254.169.254'))
+        self.assertFalse(_lan_probe_target('localhost'))
+        self.assertFalse(_lan_probe_target('2002:c0a8:101::1'))   # 6to4 encapsulating a private v4
+        self.assertFalse(_lan_probe_target('2001:db8::1'))        # documentation range
+        self.assertFalse(_lan_probe_target('2001:4860:4860::8888'))  # public v6
+        self.assertTrue(_lan_probe_target('fd00::1'))             # unique-local
+        self.assertTrue(_lan_probe_target('fe80::1'))             # link-local v6
+
+    def test_airgradient_probe_timeout_is_capped_at_the_transport_default(self):
+        # One dead monitor must cost its own timeout (5 s), not the whole 15 s branch budget.
+        from unittest import mock
+
+        from src.fabric.discovery import run
+
+        captured = {}
+
+        class FakeTransport:
+            def __init__(self, host, port=80, timeout=None):
+                captured['timeout'] = timeout
+
+        class FakeAG:
+            def __init__(self, transport):
+                pass
+
+            def facts(self):
+                return [{'name': 'pm02', 'value': 1}]
+
+        with mock.patch('src.adapters.airgradient_one.AirgradientOneTransport', FakeTransport), \
+                mock.patch('src.adapters.airgradient_one.AirgradientOne', FakeAG):
+            snap, _ = run({}, b'\xcc' * 32, providers=('mdns', 'airgradient_one'),
+                          mdns_fn=lambda t: self.AG_MDNS)
+        self.assertEqual(snap['providers']['airgradient_probe']['ok'], 1)
+        self.assertLessEqual(captured['timeout'], 5.0 + 0.01)
+        self.assertGreater(captured['timeout'], 0)
+
+    def test_probe_endpoint_edge_cases(self):
+        from src.fabric.discovery import _probe_endpoint
+
+        self.assertIsNone(_probe_endpoint((None, 80)))
+        with self.assertRaises(ValueError):
+            _probe_endpoint({'ip': '192.168.1.5', 'port': 0})
+        with self.assertRaises(ValueError):
+            _probe_endpoint('[::1]foo')
+        with self.assertRaises(ValueError):
+            _probe_endpoint('http://192.168.1.1:80')
+
+    def test_esphome_probe_is_bounded_and_refuses_loopback(self):
+        from src.fabric.discovery import run
+
+        called = []
+
+        def fake_probe(ip):
+            called.append(ip)
+            raise AssertionError('must not probe loopback')
+
+        fake_mdns = lambda t: {
+            'status': 'OK', 'packets': 1,
+            'instances': [{
+                'service': '_esphomelib._tcp', 'instance': 'lamp', 'host': 'lamp.local',
+                'category': 'iot', 'addresses': ['127.0.0.1'], 'port': 80, 'txt': {},
+            }],
+        }
+        snap, _ = run(
+            {'esphome_probe': fake_probe}, b'\xbb' * 32,
+            providers=('mdns', 'esphome_light'), mdns_fn=fake_mdns,
+        )
+        probed = snap['providers']['esphome_probe']
+        self.assertEqual(probed['verified'], 0)
+        self.assertEqual(len(probed['errors']), 1)
+        self.assertEqual(called, [])
+
+    def test_esphome_probe_timeout_is_capped_at_the_transport_default(self):
+        from unittest import mock
+
+        from src.fabric.discovery import run
+
+        captured = {}
+
+        class FakeTransport:
+            def __init__(self, host, light_id, port=80, timeout=None, **kw):
+                captured['timeout'] = timeout
+
+        class FakeLight:
+            def __init__(self, transport):
+                pass
+
+            def facts(self):
+                return [{'name': 'power', 'value': True}]
+
+        fake_mdns = lambda t: {
+            'status': 'OK', 'packets': 1,
+            'instances': [{
+                'service': '_esphomelib._tcp', 'instance': 'lamp', 'host': 'lamp.local',
+                'category': 'iot', 'addresses': ['192.168.1.50'], 'port': 80, 'txt': {},
+            }],
+        }
+        with mock.patch('src.adapters.esphome_light.EsphomeLightTransport', FakeTransport), \
+                mock.patch('src.adapters.esphome_light.EsphomeLight', FakeLight):
+            snap, _ = run({}, b'\xdd' * 32, providers=('mdns', 'esphome_light'), mdns_fn=fake_mdns)
+        self.assertEqual(snap['providers']['esphome_probe']['verified'], 1)
+        self.assertLessEqual(captured['timeout'], 5.0 + 0.01)
+        self.assertGreater(captured['timeout'], 0)
+
+    def test_default_discovery_probes_esphome_devices(self):
+        # A plain "discover everything" run (no explicit providers/adapters) must
+        # include the ESPHome probe: CrowPanel and ESPHome lights are found without
+        # the caller having to know the provider name.
+        from unittest import mock
+
+        from src.fabric import discovery
+
+        self.assertIn('esphome_light', discovery.DEFAULT_PROVIDERS)
+
+        class FakeTransport:
+            def __init__(self, host, light_id, port=80, timeout=None, **kw):
+                pass
+
+        class FakeLight:
+            def __init__(self, transport):
+                pass
+
+            def facts(self):
+                return [{'name': 'power', 'value': True}]
+
+        fake_mdns = lambda t: {
+            'status': 'OK', 'packets': 1,
+            'instances': [{
+                'service': '_esphomelib._tcp', 'instance': 'lamp', 'host': 'lamp.local',
+                'category': 'iot', 'addresses': ['192.168.1.50'], 'port': 80, 'txt': {},
+            }],
+        }
+        with mock.patch('src.adapters.esphome_light.EsphomeLightTransport', FakeTransport), \
+                mock.patch('src.adapters.esphome_light.EsphomeLight', FakeLight):
+            snap, _ = discovery.run({}, b'\xdd' * 32, mdns_fn=fake_mdns)
+        self.assertEqual(snap['providers']['esphome_probe']['verified'], 1)
+
+    def test_airgradient_adapter_branch_ingests_the_device(self):
+        from src.fabric.discovery import run
+
+        snap, reg = run(
+            {'airgradient_one': self._FakeAG(), 'airgradient_serial': 'AG-SECRET-1234',
+             'airgradient_emulated': True},
+            b'\x88' * 32,
+            providers=('airgradient_one',),
+            mdns_fn=lambda t: {'status': 'OK', 'packets': 0, 'instances': []},
+        )
+        self.assertEqual(snap['providers']['airgradient_one']['status'], 'OK')
+        self.assertEqual(len(reg.devices), 1)
+        self.assertNotIn('AG-SECRET-1234', json.dumps(snap))
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

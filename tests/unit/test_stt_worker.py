@@ -161,14 +161,21 @@ class SupervisedWorker(unittest.TestCase):
 
     def test_repeated_low_memory_refuses_without_spawning(self):
         # §3.6: repeated low-memory failures stay contained; the server (this process) is unaffected.
+        # Backend must be mocked explicitly: ambient resolution depends on the machine
+        # (PC2 resolves faster-whisper), and exactly-at-minimum free RAM must NOT block
+        # there (1024 MB == WHISPER_MIN_FREE_RAM_MB) — patch 1 MB below each threshold.
         self._ram.stop()
-        low = patch.object(stt_local, '_free_ram_mb', return_value=1024)
-        low.start()
-        self.addCleanup(low.stop)
-        for _ in range(3):
-            with self.assertRaisesRegex(STTBlocked, 'free RAM'):
-                stt_local.transcribe_pcm(CLIP, 'fr')
-        self.assertIsNone(stt_local._worker)
+        for backend, ref, required_mb in (
+            ('mms', '/fake/snap', stt_local.MIN_FREE_RAM_MB),
+            ('faster-whisper', '/fake/whisper', stt_local.WHISPER_MIN_FREE_RAM_MB),
+        ):
+            with self.subTest(backend=backend):
+                with patch.object(stt_local, 'resolve_backend', return_value=(backend, ref)), \
+                        patch.object(stt_local, '_free_ram_mb', return_value=required_mb - 1):
+                    for _ in range(3):
+                        with self.assertRaisesRegex(STTBlocked, 'free RAM'):
+                            stt_local.transcribe_pcm(CLIP, 'fr')
+                    self.assertIsNone(stt_local._worker)
 
     def test_worker_crash_reports_unavailable_and_cleans_up(self):
         self._target.stop()
@@ -407,3 +414,139 @@ class ChunkedTranscription(unittest.TestCase):
         self.assertFalse(first['is_final'])
         with self.assertRaises(STTBlocked):
             next(gen)                                     # chunk 2 fails: loud, never a silent merge
+
+
+class _FakeWhisperModel:
+    """Records transcribe kwargs; stands in for a faster-whisper WhisperModel."""
+
+    class _Seg:
+        text = 'bonjour'
+
+    def __init__(self):
+        self.kwargs = None
+
+    def transcribe(self, samples, language=None, **kwargs):
+        self.kwargs = dict(kwargs)
+        return [self._Seg()], {}
+
+
+class VoiceSpeedRegressions(unittest.TestCase):
+    """Companion voice latency: VAD on, tiny-first model pick, startup prewarm, one-press install."""
+
+    def setUp(self):
+        self._env = patch.dict(os.environ, {}, clear=False)
+        self._env.start()
+        for key in (stt_local.BACKEND_ENV, stt_local.WHISPER_MODEL_ENV, stt_local.IDLE_TTL_ENV, 'OB_STT_LOCAL'):
+            os.environ.pop(key, None)
+        self._whisper = patch.object(stt_local, 'find_whisper_model', return_value=None)
+        self._whisper.start()
+        self._snap = patch.object(stt_local, 'find_snapshot', return_value='/fake/snap')
+        self._snap.start()
+        self._ram = patch.object(stt_local, '_free_ram_mb', return_value=16 * 1024)
+        self._ram.start()
+        self._target = patch.object(stt_local, '_worker_target', _echo)
+        self._target.start()
+        self.addCleanup(stt_local.shutdown)
+        for p in (self._target, self._ram, self._snap, self._whisper, self._env):
+            self.addCleanup(p.stop)
+        stt_local._failures.clear()
+
+    def test_whisper_inference_enables_vad(self):
+        import importlib.util
+        if importlib.util.find_spec('numpy') is None:
+            self.skipTest('numpy not installed')
+        fake = _FakeWhisperModel()
+        out = stt_local._run_whisper_inference(fake, 'int8', 'fr', CLIP)
+        self.assertEqual(out['transcript'], 'bonjour')
+        self.assertIs(fake.kwargs.get('vad_filter'), True,
+                      'silence/tails must be VAD-trimmed: without it a silent clip decodes for seconds')
+
+    def test_find_whisper_prefers_tiny_over_newer_base(self):
+        import tempfile
+        self._whisper.stop()   # exercise the real finder against the temp hub
+        old = stt_local._home_override
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                hub = os.path.join(tmp, 'hub')
+                tiny = os.path.join(hub, 'models--Systran--faster-whisper-tiny', 'snapshots', 'w1')
+                base = os.path.join(hub, 'models--Systran--faster-whisper-base', 'snapshots', 'w2')
+                for d in (tiny, base):
+                    os.makedirs(d)
+                    with open(os.path.join(d, 'model.bin'), 'wb') as f:
+                        f.write(b'x')
+                older = 1000000000
+                os.utime(tiny, (older, older))
+                os.utime(base, (older + 1000, older + 1000))   # base downloaded later: newest-mtime would pick it
+                stt_local._home_override = hub
+                found = stt_local.find_whisper_model()
+                self.assertTrue(str(found).endswith('w1'), 'fastest adequate model (tiny) must win: %r' % found)
+        finally:
+            stt_local._home_override = old
+
+    def test_prewarm_warms_the_worker(self):
+        import time as _time
+        thread = stt_local.prewarm()
+        if thread is not None:
+            thread.join(timeout=10)
+        deadline = _time.monotonic() + 10
+        while _time.monotonic() < deadline and stt_local._worker is None:
+            _time.sleep(0.05)
+        self.assertIsNotNone(stt_local._worker, 'prewarm must spawn the worker before the first real clip')
+        self.assertTrue(stt_local._worker.alive())
+
+    def test_install_tiny_model_downloads_snapshot(self):
+        import tempfile, types as _types
+        self._whisper.stop()   # the real finder must see the fake-downloaded snapshot
+        old = stt_local._home_override
+        calls = []
+
+        def fake_run(argv, **kwargs):
+            calls.append((list(argv), dict(kwargs)))
+            hub = stt_local._home_override
+            snap = os.path.join(hub, 'models--Systran--faster-whisper-tiny', 'snapshots', 'w9')
+            os.makedirs(snap, exist_ok=True)
+            with open(os.path.join(snap, 'model.bin'), 'wb') as f:
+                f.write(b'x')
+            return _types.SimpleNamespace(returncode=0, stdout='', stderr='')
+
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                stt_local._home_override = os.path.join(tmp, 'hub')
+                with patch.object(stt_local.subprocess, 'run', fake_run):
+                    result = stt_local.install_tiny_model()
+                self.assertTrue(result)
+                self.assertTrue(str(stt_local.find_whisper_model()).endswith('w9'))
+                self.assertIn('tiny', ' '.join(calls[0][0]))
+        finally:
+            stt_local._home_override = old
+
+    def test_status_reports_availability_without_raising(self):
+        st = stt_local.status()
+        self.assertIn('available', st)
+        self.assertIn('backend', st)
+        self.assertIn('model', st)
+        self.assertIn('package', st)
+        self.assertTrue(st['available'])   # setUp stubs the MMS snapshot as present
+
+    def test_stt_status_and_install_endpoints(self):
+        from types import SimpleNamespace
+        from src.runtime import api_v2
+        fake_status = {'available': False, 'backend': None, 'model': None, 'package': True}
+        with patch.object(stt_local, 'status', return_value=dict(fake_status)):
+            code, body = api_v2.get(SimpleNamespace(), '/api/v2/voice/stt/status', '')
+        self.assertEqual(code, 200)
+        self.assertEqual(body['package'], True)
+        self.assertFalse(body['available'])
+
+        with patch.object(stt_local, 'install_tiny_model', return_value=True), \
+                patch.object(stt_local, 'status', return_value={'available': True, 'backend': 'faster-whisper',
+                                                                 'model': '/fake/tiny', 'package': True}), \
+                patch.object(stt_local, 'prewarm', return_value=None):
+            code, body = api_v2.post(SimpleNamespace(), '/api/v2/voice/stt/install', {})
+        self.assertEqual(code, 200)
+        self.assertTrue(body['installed'])
+        self.assertTrue(body['status']['available'])
+
+        with patch.object(stt_local, 'install_tiny_model', side_effect=STTBlocked('not installed')):
+            code, body = api_v2.post(SimpleNamespace(), '/api/v2/voice/stt/install', {})
+        self.assertEqual(code, 409)

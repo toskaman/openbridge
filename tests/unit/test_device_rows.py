@@ -97,8 +97,11 @@ class TestDeviceRows(unittest.TestCase):
             device_rows.validate_rows(rows_doc2, entries)
 
         # received_setup_pending state row pointing to a VERIFIED device id
+        # (synthetic since 2026-12-21: the on-hand row moved to in_progress,
+        # so no real row carries this state anymore)
         rows_doc3 = copy.deepcopy(device_rows.load_rows())
-        state_row = next(r for r in rows_doc3['rows'] if r['state'] == 'received_setup_pending')
+        state_row = rows_doc3['rows'][-1]
+        state_row['state'] = 'received_setup_pending'
         state_row['evidence'] = ['vacuum-tuya-01']
         with self.assertRaises(ValueError):
             device_rows.validate_rows(rows_doc3, entries)

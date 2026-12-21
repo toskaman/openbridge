@@ -12,7 +12,7 @@
 # No administrator rights, no service, no change outside your user profile. Works in Windows PowerShell 5.1 and
 # PowerShell 7. The script runs in its own scope, so it leaves no setting behind in your terminal.
 #
-# Options (environment variables): OB_VERSION=v0.7.0, OB_HOME=<folder>, OB_NO_PATH=1, OB_SKIP_DEMO=1,
+# Options (environment variables): OB_VERSION=v0.7.0, OB_HOME=<folder>, OB_NO_PATH=1, OB_SKIP_DEMO=1, OB_NO_LAUNCH=1,
 #   OB_SOURCE_ZIP=<local OpenBridge-Windows-x64.zip> (used by CI; no download, no hash file needed).
 #
 # Uninstall: irm https://raw.githubusercontent.com/toskaman/openbridge/main/scripts/install/uninstall.ps1 | iex
@@ -27,10 +27,37 @@
     $target = if ($env:OB_HOME) { $env:OB_HOME } else { Join-Path $env:LOCALAPPDATA 'Programs\OpenBridge' }
     $target = [IO.Path]::GetFullPath($target)
     $appDir = Join-Path $target 'app'
+    # Installer log outside the app folder, so upgrades never wipe the evidence.
+    $logDir = Join-Path $env:LOCALAPPDATA 'OpenBridge\logs'
+    New-Item -ItemType Directory -Force $logDir | Out-Null
+    $logFile = Join-Path $logDir ('install-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
+    try { Start-Transcript -Path $logFile -Force | Out-Null } catch { }
 
     function Say($m) { Write-Host "OpenBridge installer: $m" }
     function Fail($m) { throw "OpenBridge installer: $m" }
 
+    function Download-WithRetry([string]$Url, [string]$OutFile) {
+        # Visible progress + 3 attempts: a silent multi-minute download looks broken.
+        $oldProgress = $ProgressPreference
+        $ProgressPreference = 'Continue'
+        try {
+            for ($attempt = 1; $attempt -le 3; $attempt++) {
+                try {
+                    Invoke-WebRequest -UseBasicParsing $Url -OutFile $OutFile
+                    return
+                } catch {
+                    if (Test-Path $OutFile) { Remove-Item $OutFile -Force -ErrorAction SilentlyContinue }
+                    if ($attempt -eq 3) { throw }
+                    Say "download failed (attempt $attempt/3), retrying in $attempt sec..."
+                    Start-Sleep -Seconds $attempt
+                }
+            }
+        } finally { $ProgressPreference = $oldProgress }
+    }
+
+    if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') {
+        Say 'Windows ARM64 detected: the x64 edition below runs through Windows emulation (slower, but works).'
+    }
     New-Item -ItemType Directory -Force $target | Out-Null
     # Work inside the install folder (same volume), so the final moves never cross volumes
     # and cleanup never touches anything outside $stage.
@@ -38,13 +65,18 @@
     New-Item -ItemType Directory -Force $stage | Out-Null
     $oldPyEnc = $env:PYTHONIOENCODING
     try {
+        if ($env:OB_DRY_RUN -eq '1') {
+            Say "dry run: target=$target asset=$Asset version=$($env:OB_VERSION) sourceZip=$($env:OB_SOURCE_ZIP) log=$logFile"
+            Say 'dry run: would download, verify SHA-256, unpack, write launchers + Start menu/Desktop shortcuts + PATH, run the offline demo, then start and open the UI. Nothing was changed.'
+            return
+        }
         # 1. Download and verify
         if ($env:OB_SOURCE_ZIP) {
             if (-not (Test-Path $env:OB_SOURCE_ZIP)) { Fail "OB_SOURCE_ZIP not found: $($env:OB_SOURCE_ZIP)" }
             $zip = $env:OB_SOURCE_ZIP
             Say "installing from the local bundle $zip"
         } else {
-            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+            [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
             $tag = $env:OB_VERSION
             if (-not $tag) {
                 # The web redirect to the latest release, never api.github.com: the
@@ -60,9 +92,9 @@
             $base = "https://github.com/$Repo/releases/download/$tag"
             $zip = Join-Path $stage $Asset
             Say "downloading OpenBridge $tag ($Asset, Python included)"
-            Invoke-WebRequest -UseBasicParsing "$base/$Asset" -OutFile $zip
+            Download-WithRetry "$base/$Asset" $zip
             $shaFile = Join-Path $stage "$Asset.sha256"
-            Invoke-WebRequest -UseBasicParsing "$base/$Asset.sha256" -OutFile $shaFile
+            Download-WithRetry "$base/$Asset.sha256" $shaFile
             $expected = ((Get-Content $shaFile -Raw).Trim() -split '\s+')[0].ToLower()
             $actual = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLower()
             if ($expected -ne $actual) { Fail "SHA-256 mismatch for $Asset (expected $expected, got $actual): refused" }
@@ -75,6 +107,18 @@
         $app = Join-Path $unpack 'OpenBridge'
         if (-not (Test-Path (Join-Path $app 'src\cli.py'))) { Fail 'the archive does not contain OpenBridge' }
         Set-Content -Path (Join-Path $app 'EDITION') -Value 'demo' -Encoding ascii
+        # Stop a running install first: Windows locks its python.exe, so the swap below would fail.
+        $escApp = [regex]::Escape($appDir)
+        Get-CimInstance Win32_Process -Filter "Name='python.exe'" -ErrorAction SilentlyContinue |
+            Where-Object { $_.CommandLine -match $escApp } |
+            ForEach-Object { Say "stopping the running OpenBridge (pid $($_.ProcessId)) to update it"; Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        # Wait (up to 5 s) for python.exe to actually release its file locks.
+        $waitDeadline = (Get-Date).AddSeconds(5)
+        while ((Get-Date) -lt $waitDeadline) {
+            $stillRunning = @(Get-CimInstance Win32_Process -Filter "Name='python.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -match $escApp })
+            if ($stillRunning.Count -eq 0) { break }
+            Start-Sleep -Milliseconds 250
+        }
         $previous = $null
         if (Test-Path $appDir) {
             $hasEntries = @(Get-ChildItem -Force $appDir).Count -gt 0
@@ -91,10 +135,11 @@
             if ($previous) { Move-Item $previous $appDir }   # put the previous app install back
             throw
         }
-        $cliCmd = "@echo off`r`nsetlocal`r`nset `"APP=%~dp0app`"`r`nif defined PYTHONPATH (set `"PYTHONPATH=%APP%;%PYTHONPATH%`") else (set `"PYTHONPATH=%APP%`")`r`n`"%APP%\python\python.exe`" -P -m src.cli %*`r`n"
-        $srvCmd = "@echo off`r`nsetlocal`r`nset `"APP=%~dp0app`"`r`nif defined PYTHONPATH (set `"PYTHONPATH=%APP%;%PYTHONPATH%`") else (set `"PYTHONPATH=%APP%`")`r`n`"%APP%\python\python.exe`" -P -m src.server %*`r`n"
+        $cliCmd = "@echo off`r`nchcp 65001 >nul`r`nsetlocal`r`nset `"APP=%~dp0app`"`r`nif defined PYTHONPATH (set `"PYTHONPATH=%APP%;%PYTHONPATH%`") else (set `"PYTHONPATH=%APP%`")`r`n`"%APP%\python\python.exe`" -P -m src.cli %*`r`n"
+        $srvCmd = "@echo off`r`nchcp 65001 >nul`r`nsetlocal`r`nset `"APP=%~dp0app`"`r`nif defined PYTHONPATH (set `"PYTHONPATH=%APP%;%PYTHONPATH%`") else (set `"PYTHONPATH=%APP%`")`r`n`"%APP%\python\python.exe`" -P -m src.server %*`r`n"
         $startCmd = @(
             '@echo off'
+            'chcp 65001 >nul'
             'setlocal'
             'set "APP=%~dp0app"'
             'set "OB_URL=http://127.0.0.1:18765"'
@@ -104,7 +149,7 @@
             '    start "" "%OB_URL%"'
             '    exit /b 0'
             ')'
-            'start "" /b "%APP%\python\python.exe" -P -c "import sys,time,urllib.request,webbrowser; o=urllib.request.build_opener(urllib.request.ProxyHandler({})); exec(''d=time.monotonic()+15.0\nwhile time.monotonic()<d:\n try:\n  o.open(sys.argv[1],timeout=1.0).close(); webbrowser.open(sys.argv[2]); break\n except Exception:\n  time.sleep(0.3)'')" "%OB_PROBE%" "%OB_URL%"'
+            'start "" /b "%APP%\python\python.exe" -P -c "import sys,time,urllib.request,webbrowser; o=urllib.request.build_opener(urllib.request.ProxyHandler({})); exec(''d=time.monotonic()+30.0\nwhile time.monotonic()<d:\n try:\n  o.open(sys.argv[1],timeout=1.0).close(); break\n except Exception:\n  time.sleep(0.3)\nwebbrowser.open(sys.argv[2])'')" "%OB_PROBE%" "%OB_URL%"'
             'if exist "%APP%\Start OpenBridge.cmd" ('
             '    call "%APP%\Start OpenBridge.cmd" %*'
             '    exit /b %ERRORLEVEL%'
@@ -112,9 +157,11 @@
             'call "%~dp0openbridge-server.cmd" %*'
             ''
         ) -join "`r`n"
-        Set-Content -Path (Join-Path $target 'openbridge.cmd') -Value $cliCmd -Encoding ascii
-        Set-Content -Path (Join-Path $target 'openbridge-server.cmd') -Value $srvCmd -Encoding ascii
-        Set-Content -Path (Join-Path $target 'Start OpenBridge.cmd') -Value $startCmd -Encoding ascii
+        # UTF-8 without BOM: accented usernames (C:\Users\Élodie) survive cmd.exe + chcp 65001.
+        $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+        [IO.File]::WriteAllText((Join-Path $target 'openbridge.cmd'), $cliCmd, $utf8NoBom)
+        [IO.File]::WriteAllText((Join-Path $target 'openbridge-server.cmd'), $srvCmd, $utf8NoBom)
+        [IO.File]::WriteAllText((Join-Path $target 'Start OpenBridge.cmd'), $startCmd, $utf8NoBom)
         Say "installed into $appDir"
 
         # 3. Start menu shortcut and user PATH
@@ -127,6 +174,15 @@
         $sc.Description = 'OpenBridge (demo edition)'
         $sc.Save()
         Say "Start menu shortcut: $lnk"
+        try {
+            $desktopLnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'OpenBridge.lnk'
+            $scDesk = $shell.CreateShortcut($desktopLnk)
+            $scDesk.TargetPath = Join-Path $target 'Start OpenBridge.cmd'
+            $scDesk.WorkingDirectory = $appDir
+            $scDesk.Description = 'OpenBridge (demo edition)'
+            $scDesk.Save()
+            Say "Desktop shortcut: $desktopLnk"
+        } catch { Say 'could not create the Desktop shortcut (the Start menu one still works)' }
         if ($env:OB_NO_PATH -ne '1') {
             $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
             $parts = @($userPath -split ';' | Where-Object { $_ })
@@ -141,18 +197,31 @@
             Say 'running the offline demo (no device needed)'
             $py = Join-Path $appDir 'python\python.exe'
             $env:PYTHONIOENCODING = 'utf-8'
+            $oldPyPath = $env:PYTHONPATH
+            $env:PYTHONPATH = $appDir
             $ErrorActionPreference = 'Continue'
             Push-Location $appDir
-            try { $out = & $py -m src.cli demo 2>&1 | Out-String; $code = $LASTEXITCODE } finally { Pop-Location }
+            try { $out = & $py -P -m src.cli demo 2>&1 | Out-String; $code = $LASTEXITCODE } finally { Pop-Location; $env:PYTHONPATH = $oldPyPath }
             $ErrorActionPreference = 'Stop'
             if ($code -ne 0 -or $out -notmatch 'DEMO_COMPLETE') { Write-Host $out; Fail 'the offline demo did not complete' }
             Say 'offline demo: DEMO_COMPLETE'
         }
-        Say "done. Open 'OpenBridge' from the Start menu (or run 'Start OpenBridge.cmd' in $target), then http://127.0.0.1:18765
-  This is the demo edition: public models only. For a local AI model: install Ollama, then
-  'ollama pull llama3.2:3b-instruct-q4_K_M'. The full edition runs from source: https://github.com/$Repo"
+        Say 'done. OpenBridge is installed and starting now in your browser.'
+        Say "  Later: launch 'OpenBridge' from the Start menu, or 'Start OpenBridge.cmd' in $target."
+        Say '  This is the demo edition: public models only. For a local AI model: install Ollama (https://ollama.com), then'
+        Say "  'ollama pull llama3.2:3b-instruct-q4_K_M'. The full edition runs from source: https://github.com/$Repo"
+        if ($env:OB_NO_LAUNCH -ne '1') {
+            Start-Process (Join-Path $target 'Start OpenBridge.cmd')
+        }
+    } catch {
+        Write-Host ''
+        Write-Host "Installation failed. Details were written to: $logFile"
+        Write-Host "L'installation a échoué. Les détails ont été écrits dans : $logFile"
+        Write-Host 'Check your internet connection, then re-run the installer. / Vérifiez votre connexion Internet, puis relancez l''installateur.'
+        throw
     } finally {
         $env:PYTHONIOENCODING = $oldPyEnc
         Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
+        try { Stop-Transcript | Out-Null } catch { }
     }
 }

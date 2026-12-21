@@ -277,6 +277,45 @@
       finally { install.disabled = false; }
       updateVoiceStatus();
     });
+    const sttStatus = h('p', { class: 'muted small', id: 'air-stt-status', role: 'status' });
+    const sttInstallLabel = () => english() ? 'Install voice recognition (75 MB)' : 'Installer la reconnaissance vocale (75 Mo)';
+    const sttInstall = h('button', { class: 'ghost small', type: 'button', id: 'air-stt-install', hidden: true }, sttInstallLabel());
+    function renderStt(doc) {
+      if (!doc) return;
+      if (doc.available) {
+        sttStatus.textContent = english() ? 'Voice recognition ready' : 'Reconnaissance vocale prête';
+        sttInstall.hidden = true;
+      } else if (!doc.package) {
+        sttStatus.textContent = english()
+          ? 'Run scripts/setup/setup.ps1 -WithVoice once to enable local voice recognition.'
+          : 'Exécutez scripts/setup/setup.ps1 -WithVoice une fois pour activer la reconnaissance vocale locale.';
+        sttInstall.hidden = true;
+      } else {
+        sttStatus.textContent = english()
+          ? 'Voice recognition model not installed yet.'
+          : 'Modèle de reconnaissance vocale pas encore installé.';
+        sttInstall.textContent = sttInstallLabel();
+        sttInstall.hidden = false;
+      }
+    }
+    async function refreshStt() {
+      const doc = await getJson('/api/v2/voice/stt/status');
+      renderStt(doc);
+    }
+    sttInstall.addEventListener('click', async () => {
+      sttInstall.disabled = true;
+      sttInstall.textContent = english() ? 'Downloading the voice model...' : 'Téléchargement du modèle vocal...';
+      try {
+        await postJson('/api/v2/voice/stt/install', {});
+        await refreshStt();
+      } catch (e) {
+        sttStatus.textContent = e.message;
+        sttInstall.textContent = sttInstallLabel();
+      } finally {
+        sttInstall.disabled = false;
+      }
+    });
+    refreshStt().catch(() => {});
     const tests = h('div', { class: 'row wrap air-tests' },
       h('button', { class: 'secondary small', type: 'button', onclick: () => speakTest('pm25') }, 'Test PM2.5'),
       h('button', { class: 'secondary small', type: 'button', id: 'air-test-co2', onclick: () => speakTest('co2') }, 'Test CO2'),
@@ -289,7 +328,7 @@
       h('label', { class: 'toggle-row', for: 'air-voice-auto' }, autoBox, h('span', {}, h('strong', { text: 'Automatic announcements' }), h('small', { text: 'Off: alerts and answers stay silent. Test and Listen still speak.' }))),
       h('div', { class: 'air-row' }, h('label', { for: 'air-volume', text: 'Volume' }), slider, out),
       h('p', { class: 'muted small', text: 'The PC voice follows the interface language (FR / EN at the top), and the PC remembers it for alerts with the page closed. Each phone keeps its own language.' }),
-      tests, testOut, status, install);
+      tests, testOut, status, install, sttStatus, sttInstall);
   }
 
   function devicePanel() {

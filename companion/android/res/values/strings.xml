@@ -7,4 +7,24 @@
     <string name="shortcut_devices">Devices</string>
     <string name="shortcut_glasses">Glasses</string>
     <string name="dash_desc">Station: PC link and live devices</string>
+    <string name="vr_a11y_label">OpenBridge VR touch control</string>
+    <string name="vr_a11y_desc">Allows OpenBridgeVR to tap, swipe, and navigate this phone only when VR touch control is explicitly enabled.</string>
+    <string name="vr_title">Use in VR</string>
+    <string name="vr_input_title">Allow touch control in VR</string>
+    <string name="vr_stop">Stop VR sharing</string>
+    <string name="vr_a11y_btn_allow">Enable VR accessibility service</string>
+    <string name="vr_a11y_btn_allowed">VR accessibility service: active</string>
+    <string name="vr_a11y_dialog_title">Enable touch control?</string>
+    <string name="vr_a11y_dialog_msg">To interact with this phone from OpenBridgeVR, enable OpenBridge VR touch control in Android Accessibility settings. No screen content is ever read.</string>
+    <string name="vr_open_settings">Open settings</string>
+    <string name="vr_cancel">Cancel</string>
+    <string name="vr_url_label">Local VR URL</string>
+    <string name="vr_token_label">VR token</string>
+    <string name="vr_token_copy">Copy token</string>
+    <string name="vr_token_copied">VR token copied.</string>
+    <string name="vr_token_regen">Regenerate token</string>
+    <string name="vr_token_regenerated">New VR token generated; previous headsets disconnected.</string>
+    <string name="vr_help">Shares this phone screen with OpenBridgeVR on your local Wi-Fi. Turning this off or tapping the notification revokes access at once.</string>
+    <string name="vr_cast_denied">Screen capture permission was not granted.</string>
+    <string name="vr_enable_first">Enable Use in VR first.</string>
 </resources>

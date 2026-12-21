@@ -2,6 +2,7 @@
 import array
 import io
 import json
+import math
 import os
 import subprocess
 import sys
@@ -14,7 +15,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from src import voice
+from src import tts, voice
+from src.ai.vad import SileroVad
+from src.ai.wake_word import WakeWordDetector
 
 
 def make_wav(samples=(1000, -1000, 2000, -2000), rate=16000):
@@ -98,7 +101,7 @@ class VoiceTests(unittest.TestCase):
         self.assertTrue(status['enabled'])
         self.assertTrue(status['auto'])
         self.assertEqual(status['volume'], 80)
-        self.assertEqual(status['lang'], 'fr')
+        self.assertEqual(status['lang'], tts.detect_default_lang())   # nothing saved yet: the PC's language
         self.assertTrue(status['available'])
         saved = self.voice.set_settings({'volume': 40, 'lang': 'en', 'auto': False})
         self.assertEqual((saved['volume'], saved['lang'], saved['auto']), (40, 'en', False))
@@ -370,7 +373,9 @@ class VoiceTests(unittest.TestCase):
 
     @unittest.skipUnless(voice.tts.piper_available('fr'), 'Piper French voice is not installed')
     def test_the_server_path_really_uses_piper(self):
-        real = voice.VoicePlayer(config_path=Path(self.folder.name) / 'real.json', player=self.player)
+        real_path = Path(self.folder.name) / 'real.json'
+        voice.save_config({'lang': 'fr'}, path=real_path)   # pin French: the default now follows the PC locale
+        real = voice.VoicePlayer(config_path=real_path, player=self.player)
         try:
             self.assertTrue(real.speak('Bonjour.'))
             self.assertTrue(wait_until(lambda: real.status()['last_engine'] is not None, timeout=15))
@@ -522,6 +527,511 @@ class StatusShapeTests(unittest.TestCase):
                 self.assertIsInstance(status['voices'], dict)
             finally:
                 player.close()
+
+
+def make_silence_pcm(duration_ms=32, rate=16000):
+    count = int(rate * duration_ms / 1000)
+    return array.array('h', [0] * count).tobytes()
+
+
+def make_tone_pcm(freq=440.0, amplitude=12000, duration_ms=32, rate=16000):
+    count = int(rate * duration_ms / 1000)
+    samples = array.array(
+        'h',
+        (int(amplitude * math.sin(2.0 * math.pi * freq * i / rate)) for i in range(count)),
+    )
+    if sys.byteorder == 'big':
+        samples.byteswap()
+    return samples.tobytes()
+
+
+def make_nyquist_noise_pcm(amplitude=12000, duration_ms=32, rate=16000):
+    count = int(rate * duration_ms / 1000)
+    samples = array.array('h', (amplitude if i % 2 == 0 else -amplitude for i in range(count)))
+    if sys.byteorder == 'big':
+        samples.byteswap()
+    return samples.tobytes()
+
+
+class SileroVadTests(unittest.TestCase):
+    def test_fallback_detects_speech_and_rejects_silence_and_nyquist_noise(self):
+        vad = SileroVad(sample_rate=16000, backend='fallback', threshold=0.5)
+        self.assertEqual(vad.backend, 'fallback')
+        self.assertFalse(vad.is_speech(make_silence_pcm()))
+        self.assertTrue(vad.is_speech(make_tone_pcm(freq=440.0, amplitude=12000)))
+        self.assertFalse(vad.is_speech(make_nyquist_noise_pcm(amplitude=12000)))
+
+    def test_turn_taking_emits_start_frames_and_end_after_silence_ms(self):
+        vad = SileroVad(
+            sample_rate=16000,
+            backend='fallback',
+            threshold=0.5,
+            min_speech_ms=64.0,
+            silence_ms=160.0,
+        )
+        silence = make_silence_pcm(32)
+        speech = make_tone_pcm(freq=440.0, amplitude=12000, duration_ms=32)
+        stream = [silence] * 2 + [speech] * 4 + [silence] * 6 + [speech] * 3 + [silence] * 5
+        events = list(vad.process_stream(stream))
+        types = [event.type for event in events]
+        self.assertEqual(types.count('speech_start'), 2)
+        self.assertEqual(types.count('speech_end'), 2)
+        self.assertGreaterEqual(types.count('speech_frame'), 7)
+        ends = [event for event in events if event.type == 'speech_end']
+        self.assertTrue(all(len(event.speech_audio) > 0 for event in ends))
+        self.assertGreaterEqual(ends[0].duration_ms, 120.0)
+
+
+class WakeWordDetectorTests(unittest.TestCase):
+    def test_pluggable_scorer_triggers_and_enforces_cooldown(self):
+        now = [10.0]
+        scores = iter([0.2, 0.9, 0.95, 0.92])
+        detector = WakeWordDetector(
+            wake_words=('hey openbridge',),
+            threshold=0.5,
+            cooldown_s=2.0,
+            scorer=lambda _chunk: next(scores, 0.0),
+            clock=lambda: now[0],
+        )
+        chunk = make_tone_pcm()
+        self.assertIsNone(detector.process_chunk(chunk))
+        hit = detector.process_chunk(chunk)
+        self.assertIsNotNone(hit)
+        self.assertEqual(hit.wake_word, 'hey openbridge')
+        self.assertTrue(hit.confirmed)
+
+        # Within cooldown window: suppressed
+        now[0] = 11.0
+        self.assertIsNone(detector.process_chunk(chunk))
+        self.assertEqual(detector.cooldown_suppressed_count, 1)
+
+        # After cooldown expires: triggers again
+        now[0] = 12.5
+        second = detector.process_chunk(chunk)
+        self.assertIsNotNone(second)
+        self.assertEqual(detector.detections_count, 2)
+
+    def test_second_opinion_filters_tv_radio_false_positives(self):
+        now = [1.0]
+        verdicts = iter([False, True])
+        seen_windows = []
+
+        def verifier(audio_window, candidate):
+            seen_windows.append((len(audio_window), candidate.wake_word))
+            return next(verdicts)
+
+        detector = WakeWordDetector(
+            wake_words=('openbridge',),
+            threshold=0.5,
+            cooldown_s=3.0,
+            scorer=lambda _chunk: 0.85,
+            second_opinion=verifier,
+            clock=lambda: now[0],
+        )
+        chunk = make_tone_pcm()
+        # First hit rejected as TV/radio false positive (must not start cooldown)
+        self.assertIsNone(detector.process_chunk(chunk))
+        self.assertEqual(detector.rejected_count, 1)
+        self.assertEqual(detector.detections_count, 0)
+
+        # Immediate genuine hit confirmed by second opinion
+        now[0] = 1.2
+        confirmed = detector.process_chunk(chunk)
+        self.assertIsNotNone(confirmed)
+        self.assertTrue(confirmed.confirmed)
+        self.assertEqual(confirmed.second_opinion_score, 1.0)
+        self.assertEqual(len(seen_windows), 2)
+        self.assertTrue(all(size > 0 for size, _ in seen_windows))
+
+    def test_fallback_energy_and_keyword_text_detection(self):
+        now = [5.0]
+        detector = WakeWordDetector(
+            wake_words=('hey openbridge',),
+            backend='fallback',
+            threshold=0.5,
+            cooldown_s=1.0,
+            clock=lambda: now[0],
+        )
+        self.assertEqual(detector.backend, 'fallback')
+        self.assertIsNone(detector.process_chunk(make_silence_pcm()))
+        hit = detector.process_chunk(make_tone_pcm(amplitude=14000))
+        self.assertIsNotNone(hit)
+        now[0] = 7.0
+        text_hit = detector.detect_text('Hey OpenBridge, quelle est la qualité de l air ?')
+        self.assertIsNotNone(text_hit)
+        self.assertEqual(text_hit.wake_word, 'hey openbridge')
+
+
+class StreamingTTSTests(unittest.TestCase):
+    def test_split_clauses_handles_sentences_and_long_clauses(self):
+        clauses = tts.split_clauses('Bonjour ! Voici une alerte. Tout va bien ?')
+        self.assertEqual(clauses, ['Bonjour !', 'Voici une alerte.', 'Tout va bien ?'])
+        long_text = (
+            'Première partie assez longue pour dépasser la limite configurée, '
+            'deuxième partie également assez longue pour forcer un découpage propre'
+        )
+        split = tts.split_clauses(long_text, max_chunk_chars=70)
+        self.assertGreaterEqual(len(split), 2)
+        self.assertTrue(all(len(part) <= 70 for part in split))
+        with self.assertRaises(tts.TTSError):
+            tts.split_clauses('   ')
+
+    def test_synthesize_stream_is_lazy_and_supports_pluggable_backend(self):
+        calls = []
+
+        def fake_backend(clause, lang):
+            calls.append((clause, lang))
+            return {'wav': make_wav(), 'engine': 'mock_kokoro', 'lang': lang, 'text': clause, 'cached': False}
+
+        tts.register_backend('mock_kokoro', fake_backend, available_fn=lambda _lang: True)
+        try:
+            stream = tts.synthesize_stream(
+                'Première phrase. Deuxième phrase ! Troisième phrase ?',
+                lang='fr',
+                backend='mock_kokoro',
+            )
+            first = next(stream)
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(first['index'], 0)
+            self.assertEqual(first['total'], 3)
+            self.assertFalse(first['final'])
+            self.assertEqual(first['engine'], 'mock_kokoro')
+            self.assertEqual(first['text'], 'Première phrase.')
+
+            rest = list(stream)
+            self.assertEqual(len(rest), 2)
+            self.assertTrue(rest[-1]['final'])
+            self.assertEqual([c['text'] for c in [first] + rest],
+                             ['Première phrase.', 'Deuxième phrase !', 'Troisième phrase ?'])
+        finally:
+            tts.unregister_backend('mock_kokoro')
+
+
+class LanguageDetectionTests(unittest.TestCase):
+    """The default voice language follows the PC, so a French PC speaks French with nothing to configure."""
+
+    def _detect(self, lang_value, windows_primary=''):
+        env = {'LC_ALL': '', 'LC_MESSAGES': '', 'LANG': lang_value, 'LANGUAGE': ''}
+        with mock.patch.dict(os.environ, env, clear=False), \
+                mock.patch.object(tts, '_windows_primary_lang', return_value=windows_primary):
+            return tts.detect_default_lang()
+
+    def test_french_locale_defaults_to_french(self):
+        self.assertEqual(self._detect('fr_FR.UTF-8'), 'fr')
+        self.assertEqual(self._detect('fr-FR'), 'fr')
+
+    def test_english_locale_defaults_to_english(self):
+        self.assertEqual(self._detect('en_US.UTF-8'), 'en')
+        self.assertEqual(self._detect('en-GB'), 'en')
+
+    def test_unknown_locale_falls_back_to_french(self):
+        self.assertEqual(self._detect('de_DE.UTF-8'), 'fr')
+        self.assertEqual(self._detect(''), 'fr')
+
+    def test_windows_ui_language_is_used_without_env(self):
+        self.assertEqual(self._detect('', windows_primary='fr'), 'fr')
+        self.assertEqual(self._detect('', windows_primary='en'), 'en')
+        self.assertEqual(self._detect('', windows_primary='de'), 'fr')
+
+    def test_neutral_c_locale_falls_through_to_windows(self):
+        # Git Bash, MSYS2, CI and services often run with LANG=C: that is "no opinion", not French.
+        self.assertEqual(self._detect('C', windows_primary='en'), 'en')
+        self.assertEqual(self._detect('C.UTF-8', windows_primary='fr'), 'fr')
+        self.assertEqual(self._detect('POSIX', windows_primary='en'), 'en')
+
+    def test_windows_full_locale_names_are_mapped(self):
+        # locale.getlocale() on Windows returns 'English_United States', not 'en_US'.
+        env = {'LC_ALL': '', 'LC_MESSAGES': '', 'LANG': '', 'LANGUAGE': ''}
+        with mock.patch.dict(os.environ, env, clear=False), \
+                mock.patch.object(tts, '_windows_primary_lang', return_value=''), \
+                mock.patch('locale.getlocale', return_value=('English_United States', 'cp1252')):
+            self.assertEqual(tts.detect_default_lang(), 'en')
+        with mock.patch.dict(os.environ, env, clear=False), \
+                mock.patch.object(tts, '_windows_primary_lang', return_value=''), \
+                mock.patch('locale.getlocale', return_value=('French_France', 'cp1252')):
+            self.assertEqual(tts.detect_default_lang(), 'fr')
+
+    def test_load_config_defaults_to_the_pc_language(self):
+        with tempfile.TemporaryDirectory() as folder:
+            missing = Path(folder) / 'voice.json'
+            base = {'LC_ALL': '', 'LC_MESSAGES': '', 'LANGUAGE': ''}
+            with mock.patch.dict(os.environ, dict(base, LANG='en_US.UTF-8'), clear=False):
+                self.assertEqual(voice.load_config(missing)['lang'], 'en')
+            with mock.patch.dict(os.environ, dict(base, LANG='fr_FR.UTF-8'), clear=False):
+                self.assertEqual(voice.load_config(missing)['lang'], 'fr')
+
+
+class EnsureVoiceTests(unittest.TestCase):
+    """A missing Piper voice is downloaded automatically; an offline PC fails soft, never loud."""
+
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.model = Path(self.folder.name) / 'voice.onnx'
+        self.config = Path(self.folder.name) / 'voice.onnx.json'
+        patcher = mock.patch.object(tts, 'voice_paths', return_value=(self.model, self.config))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        bytes_patcher = mock.patch.dict(tts.VOICES['fr'], {'bytes': 1000})
+        bytes_patcher.start()
+        self.addCleanup(bytes_patcher.stop)
+        self.addCleanup(self.folder.cleanup)
+
+    def _write_voice(self, model_bytes=2000):
+        self.model.write_bytes(b'x' * model_bytes)
+        self.config.write_text('{"audio": {}, "phoneme_id_map": {}}', encoding='utf-8')
+
+    def test_present_voice_is_not_downloaded_again(self):
+        self._write_voice()
+        with mock.patch.object(tts, 'download_voice', side_effect=AssertionError('must not download')):
+            self.assertTrue(tts.ensure_voice('fr'))
+
+    def test_missing_voice_is_downloaded(self):
+        def fake_download(lang, timeout=240):
+            self._write_voice()
+            return {'lang': lang, 'voice': 'fake', 'bytes': 100}
+
+        with mock.patch.object(tts, 'download_voice', side_effect=fake_download):
+            self.assertTrue(tts.ensure_voice('fr'))
+        self.assertTrue(self.model.exists())
+
+    def test_download_failure_returns_false_instead_of_raising(self):
+        with mock.patch.object(tts, 'download_voice', side_effect=tts.TTSError('offline')):
+            self.assertFalse(tts.ensure_voice('fr'))
+
+    def test_unknown_language_is_refused(self):
+        self.assertFalse(tts.ensure_voice('de'))
+
+    def test_poisoned_model_is_redownloaded(self):
+        # A captive-portal HTML page saved as the .onnx must not be trusted because it is non-empty.
+        self.model.write_text('<html>portal sign-in</html>', encoding='utf-8')
+        self.config.write_text('{"audio": {}, "phoneme_id_map": {}}', encoding='utf-8')
+        calls = []
+
+        def fake_download(lang, timeout=240):
+            calls.append(lang)
+            self._write_voice()
+            return {'lang': lang, 'voice': 'fake', 'bytes': 2000}
+
+        with mock.patch.object(tts, 'download_voice', side_effect=fake_download):
+            self.assertTrue(tts.ensure_voice('fr'))
+        self.assertEqual(calls, ['fr'])
+
+    def test_download_promotes_nothing_when_the_config_is_invalid(self):
+        # Both files are fetched and validated first; a portal page must leave no half-installed voice.
+        folder = Path(self.folder.name)
+
+        class PortalResponse:
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def __init__(self):
+                self._sent = False
+
+            def read(self, size=-1):
+                if self._sent:
+                    return b''
+                self._sent = True
+                return b'<html>portal</html>'
+
+        with mock.patch.object(tts, 'voices_dir', return_value=folder), \
+                mock.patch('urllib.request.urlopen', return_value=PortalResponse()):
+            with self.assertRaises(tts.TTSError):
+                tts.download_voice('fr')
+        self.assertFalse(self.model.exists())
+        self.assertFalse(self.config.exists())
+        self.assertEqual(list(folder.glob('*.part')), [])
+
+    def test_truncated_model_is_not_available_and_is_redownloaded(self):
+        # Valid config but a model stopped at 10% of its size: NOT available, and ensure repairs it.
+        self.model.write_bytes(b'x' * 100)
+        self.config.write_text('{"audio": {}, "phoneme_id_map": {}}', encoding='utf-8')
+        self.assertFalse(tts.piper_available('fr'))
+        calls = []
+
+        def fake_download(lang, timeout=240):
+            calls.append(lang)
+            self._write_voice()
+            return {'lang': lang, 'voice': 'fake', 'bytes': 2000}
+
+        with mock.patch.object(tts, 'download_voice', side_effect=fake_download):
+            self.assertTrue(tts.ensure_voice('fr'))
+        self.assertEqual(calls, ['fr'])
+
+    def test_piper_available_rejects_a_corrupt_config(self):
+        self.model.write_bytes(b'x' * 2000)
+        self.config.write_text('<html>portal</html>', encoding='utf-8')
+        self.assertFalse(tts.piper_available('fr'))
+
+    def test_corrupt_config_json_is_repaired_by_redownload(self):
+        # A captive-portal error page saved as the voice config must not be trusted forever.
+        self.model.write_bytes(b'x' * 100)
+        self.config.write_text('<html>sign in</html>', encoding='utf-8')
+        calls = []
+
+        def fake_download(lang, timeout=240):
+            calls.append(lang)
+            self._write_voice()
+            return {'lang': lang, 'voice': 'fake', 'bytes': 100}
+
+        with mock.patch.object(tts, 'download_voice', side_effect=fake_download):
+            self.assertTrue(tts.ensure_voice('fr'))
+        self.assertEqual(calls, ['fr'])   # the corrupt config was actually re-downloaded, not trusted
+
+    def test_download_failure_is_logged(self):
+        with mock.patch.object(tts, 'download_voice', side_effect=tts.TTSError('offline')), \
+                self.assertLogs('openbridge.tts', level='WARNING'):
+            self.assertFalse(tts.ensure_voice('fr'))
+
+    def test_concurrent_installs_are_serialized_per_language(self):
+        # The automatic warm download and a manual POST /api/tts/install must never fetch at once.
+        active = {'now': 0, 'peak': 0}
+        guard = threading.Lock()
+
+        def slow_fetch(lang, timeout=240):
+            with guard:
+                active['now'] += 1
+                active['peak'] = max(active['peak'], active['now'])
+            time.sleep(0.2)
+            self._write_voice()
+            with guard:
+                active['now'] -= 1
+            return {'lang': lang, 'voice': 'fake', 'bytes': 100}
+
+        with mock.patch.object(tts, '_download_voice_locked', side_effect=slow_fetch):
+            threads = [threading.Thread(target=tts.ensure_voice, args=('fr',)) for _ in range(4)]
+            threads += [threading.Thread(target=tts.download_voice, args=('fr',))]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(10)
+        self.assertEqual(active['peak'], 1)
+
+    def test_voice_player_retries_the_install_until_the_network_is_up(self):
+        attempts = []
+
+        def flaky_ensure(lang):
+            attempts.append(lang)
+            return len(attempts) >= 3
+
+        with mock.patch.object(voice, 'VOICE_INSTALL_RETRY_DELAYS', (0, 0)), \
+                mock.patch.object(tts, 'ensure_voice', side_effect=flaky_ensure), \
+                mock.patch.object(tts, 'warm', return_value='piper'):
+            player = voice.VoicePlayer(config_path=Path(self.folder.name) / 'retry.json', player=FakePlayer())
+            try:
+                self.assertTrue(wait_until(lambda: len(attempts) == 3))
+            finally:
+                player.close()
+
+    def test_install_aborts_promptly_when_the_player_closes(self):
+        attempts = []
+
+        def always_fail(lang):
+            attempts.append(lang)
+            return False
+
+        with mock.patch.object(voice, 'VOICE_INSTALL_RETRY_DELAYS', (30, 120)), \
+                mock.patch.object(tts, 'ensure_voice', side_effect=always_fail), \
+                mock.patch.object(tts, 'warm', return_value='piper'):
+            player = voice.VoicePlayer(config_path=Path(self.folder.name) / 'close.json', player=FakePlayer())
+            try:
+                self.assertTrue(wait_until(lambda: len(attempts) == 1))
+                player.close()
+                warm_threads = lambda: [t for t in threading.enumerate() if t.name == 'openbridge-voice-warm' and t.is_alive()]
+                self.assertTrue(wait_until(lambda: not warm_threads(), timeout=3))
+            finally:
+                player.close()
+        self.assertEqual(len(attempts), 1)   # no download attempt on a closed player
+
+    def test_install_aborts_the_old_language_when_the_user_switches(self):
+        attempts = []
+
+        def always_fail(lang):
+            attempts.append(lang)
+            return False
+
+        with mock.patch.object(voice, 'VOICE_INSTALL_RETRY_DELAYS', (30, 120)), \
+                mock.patch.object(tts, 'ensure_voice', side_effect=always_fail), \
+                mock.patch.object(tts, 'warm', return_value='piper'):
+            player = voice.VoicePlayer(config_path=Path(self.folder.name) / 'switch.json', player=FakePlayer())
+            try:
+                self.assertTrue(wait_until(lambda: attempts == ['fr'] or attempts == ['en']))
+                first_lang = attempts[0]
+                other = 'en' if first_lang == 'fr' else 'fr'
+                player.set_settings({'lang': other})
+                self.assertTrue(wait_until(lambda: other in attempts))
+                # The old language's thread must stop retrying promptly, not after its 30 s backoff.
+                time.sleep(0.3)
+                self.assertEqual(attempts.count(first_lang), 1)
+            finally:
+                player.close()
+
+    def test_the_voice_player_installs_then_warms_its_language(self):
+        calls = []
+        with mock.patch.object(tts, 'ensure_voice', side_effect=lambda lang: calls.append(('ensure', lang)) or True), \
+                mock.patch.object(tts, 'warm', side_effect=lambda lang: calls.append(('warm', lang)) or 'piper'):
+            player = voice.VoicePlayer(config_path=Path(self.folder.name) / 'v.json', player=FakePlayer())
+            try:
+                language = player.config['lang']
+                self.assertTrue(wait_until(lambda: len(calls) == 2))
+            finally:
+                player.close()
+        self.assertEqual(calls, [('ensure', language), ('warm', language)])
+
+
+class BargeInTests(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.path = Path(self.folder.name) / 'voice.json'
+        self.player = FakePlayer()
+        self.synth = FakeSynth()
+        self.voice = voice.VoicePlayer(config_path=self.path, synth=self.synth, player=self.player)
+
+    def tearDown(self):
+        self.voice.close()
+        self.folder.cleanup()
+
+    def test_listen_with_barge_in_cuts_active_playback_on_speech_start(self):
+        self.player.release.clear()
+        self.assertTrue(self.voice.speak('Première phrase en cours de lecture.'))
+        self.assertTrue(wait_until(self.player.started.is_set))
+        self.assertTrue(self.voice.speak('Deuxième phrase en attente.'))
+
+        vad = SileroVad(sample_rate=16000, backend='fallback', min_speech_ms=32.0, silence_ms=96.0)
+        barge_ins = []
+        mic_chunks = [make_silence_pcm(32)] * 2 + [make_tone_pcm(duration_ms=32)] * 3 + [make_silence_pcm(32)] * 4
+        events = self.voice.listen_with_barge_in(mic_chunks, vad=vad, on_barge_in=barge_ins.append)
+
+        self.assertEqual(len(barge_ins), 1)
+        self.assertEqual(barge_ins[0].type, 'speech_start')
+        self.assertGreaterEqual(self.player.stops, 1)
+        self.assertEqual(self.voice.status()['barge_ins'], 1)
+        self.assertIn('speech_end', [ev.type for ev in events])
+        time.sleep(0.1)
+        self.assertEqual(len(self.player.played), 1)
+
+    def test_speak_with_barge_in_interrupts_streaming_tts(self):
+        self.player.release.clear()
+        vad = SileroVad(sample_rate=16000, backend='fallback', min_speech_ms=32.0, silence_ms=96.0)
+        mic_chunks = [make_silence_pcm(32)] * 2 + [make_tone_pcm(duration_ms=32)] * 3 + [make_silence_pcm(32)] * 4
+
+        result = self.voice.speak_with_barge_in(
+            'Première phrase. Deuxième phrase. Troisième phrase.',
+            mic_chunks,
+            vad=vad,
+            stream=True,
+        )
+        self.assertTrue(result['spoken'])
+        self.assertTrue(result['interrupted'])
+        self.assertIsNotNone(result['barge_in_event'])
+        self.assertEqual(result['barge_in_event'].type, 'speech_start')
+        self.assertGreaterEqual(self.player.stops, 1)
+        time.sleep(0.1)
+        self.assertLessEqual(len(self.player.played), 1)
 
 
 if __name__ == '__main__':
