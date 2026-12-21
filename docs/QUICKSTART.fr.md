@@ -113,7 +113,7 @@ python3 -m src.server                         # serveur en boucle locale uniquem
   dossier.
 
 > **Mini-PC Windows sans écran (W6) :** Pour un hôte Windows sans écran
-> toujours actif (tel que le ChinaPC W6), voir [scripts_w6/RUNBOOK.md](../scripts_w6/RUNBOOK.md).
+> toujours actif (tel que le ChinaPC W6), voir [scripts_w6/README.md](../scripts_w6/README.md).
 > Sur les machines à faible RAM, un `llama-server` local sur `127.0.0.1:8081`
 > peut être enregistré comme IA personnalisée (`openbridge ai`) à la place
 > d’Ollama.

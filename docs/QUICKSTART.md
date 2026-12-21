@@ -105,7 +105,7 @@ python3 -m src.server                         # loopback-only server, default po
   explicitly so the UI and CLI share the same folder.
 
 > **Headless Windows mini-PC (W6):** For an always-on headless Windows host
-> (such as the ChinaPC W6), see [scripts_w6/RUNBOOK.md](../scripts_w6/RUNBOOK.md).
+> (such as the ChinaPC W6), see [scripts_w6/README.md](../scripts_w6/README.md).
 > On low-RAM machines, a local `llama-server` on `127.0.0.1:8081` can be
 > registered as custom AI (`openbridge ai`) instead of Ollama.
 

@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-22 00:59` **Evidence counters aligned:** public docs now read 62 verified entries (52 on real hardware) and the partner brief was regenerated.
 - `2026-12-22 00:58` **TLS 1.2 floor enforced:** Home Assistant websocket and industrial feed contexts now refuse older TLS versions.
 - `2026-12-22 00:57` **TLS 1.2 floor enforced:** Home Assistant websocket and industrial feed contexts now refuse older TLS versions.
-- `2026-12-21 22:45` **CrowPanel gets a modern cockpit UI, and its tile refresh loop is fixed:** redesigned LVGL firmware 0.3 (night palette, state-shaped tiles with geometric glyphs, link-status pill, French device rows with state pills, confirmation modal with danger styling, link-loss card); the panel runs on Wi-Fi to the W6 server with a keepalive ping and priority slot; fixed a JSON-RPC envelope bug where a flattened `panel.set_state` tile `id` param replaced the request id, so tile refreshes never matched a reply and the panel loop restarted every ~15 s (regression test, mutation-checked, verified live on W6); French tile states and device-list push from the panel driver.
 
 <!-- whatsnew:end -->
 

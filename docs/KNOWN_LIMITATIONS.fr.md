@@ -3,6 +3,8 @@
 
 # Limites connues
 
+Registre des preuves : 62 entrées vérifiées — 52 sur du vrai matériel, 7 dans des machines virtuelles avec OS invité complet, 3 sur des émulateurs officiels.
+
 - Les preuves physiques sur téléphone couvrent Xiaomi Android 14 et Blackview BV9300 Pro ; la prise en charge des actions dépend du fabricant. Les écritures d’entrée/réglages Xiaomi restent refusées dans la campagne enregistrée, tandis que la campagne d’actions Blackview a réussi. Voir [résultats par appareil](DEVICE_CAPABILITIES.fr.md).
 - Le BLE n’est vérifié que via les relais téléphone et TV ; ce PC n’a pas d’adaptateur Bluetooth. Les preuves Android TV proviennent d’une seule TV (Android 11).
 - Un contrôleur Matter natif n’est pas implémenté. Les lumières ESPHome, les routeurs OpenWrt et les routeurs FRITZ!Box ont des adaptateurs écrits (validés par émulateur avec des tests de bouclage, exécutions matérielles en attente). La passerelle MQTT (Tasmota, Shelly Gen1, Zigbee2MQTT) est écrite et testée en bouclage avec un CLI, mais pas testée contre un vrai broker. Home Assistant est pris en charge (v0.4.0) : les appareils Matter, Thread et Zigbee appairés dans Home Assistant sont joignables via lui, vérifiés uniquement avec les appareils de démonstration Home Assistant ([guide](HOME_ASSISTANT.fr.md)). Le premier hôte Home Assistant physique, un ChinaPC W6 avec un Sonoff ZBDongle-E (ZHA, puis Zigbee2MQTT sur un vrai broker Mosquitto), est prévu et en attente de livraison matérielle ([évaluation](partners/CHINAPC.fr.md)) ; son runner (`python -m dev.w6_eval`) n’est testé que contre un Home Assistant simulé.

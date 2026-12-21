@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-22 00:59` **Compteurs de preuves alignés :** la documentation publique indique désormais 62 entrées vérifiées (52 sur matériel réel) et le brief partenaire a été régénéré.
 - `2026-12-22 00:58` **Plancher TLS 1.2 appliqué :** les contextes WebSocket Home Assistant et du flux industriel refusent désormais les anciennes versions TLS.
 - `2026-12-22 00:57` **Plancher TLS 1.2 appliqué :** les contextes WebSocket Home Assistant et du flux industriel refusent désormais les anciennes versions TLS.
-- `2026-12-21 22:45` **Le CrowPanel reçoit une interface moderne, et sa boucle de rafraîchissement est réparée :** firmware LVGL 0.3 repensé (palette nocturne, tuiles d'état avec glyphes géométriques, pilule de liaison, lignes d'appareils en français avec pilules d'état, modale de confirmation avec style danger, carte de perte de liaison) ; le panneau tourne en Wi-Fi vers le serveur W6 avec ping keepalive et créneau prioritaire ; correction d'un bug d'enveloppe JSON-RPC où le paramètre `id` aplati de `panel.set_state` remplaçait l'identifiant de requête, donc les rafraîchissements ne correspondaient jamais à une réponse et la boucle du panneau redémarrait toutes les ~15 s (test de régression, mutation vérifiée, confirmé en live sur W6) ; états de tuiles en français et envoi de la liste d'appareils depuis le pilote panneau.
 
 <!-- whatsnew:end -->
 

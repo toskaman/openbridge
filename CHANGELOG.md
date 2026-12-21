@@ -7,6 +7,7 @@ The newest changes first. Planned work is in the [roadmap](docs/ROADMAP.md).
 Evidence registry: 62 verified entries — 52 on real hardware, 7 in full guest-OS virtual machines, 3 on official platform emulators.
 
 ## Unreleased
+- `2026-12-22 00:59` **Evidence counters aligned:** public docs now read 62 verified entries (52 on real hardware) and the partner brief was regenerated.
 - `2026-12-22 00:58` **TLS 1.2 floor enforced:** Home Assistant websocket and industrial feed contexts now refuse older TLS versions.
 - `2026-12-22 00:57` **TLS 1.2 floor enforced:** Home Assistant websocket and industrial feed contexts now refuse older TLS versions.
 - `2026-12-21 22:45` **CrowPanel cockpit UI + tile-refresh envelope fix:** LVGL firmware 0.3 redesign (night palette, state tiles with geometric glyphs, link pill, FR device rows, danger-aware confirm modal, link-loss card); Wi-Fi panel to W6 with keepalive + priority slot; `WindowsBridge._send` no longer lets flattened params clobber the JSON-RPC envelope `id` (panel.set_state tile id) — regression test + mutation check, verified live on `DESKTOP-MO9NGSS` (zero loop restarts after fix); panel driver pushes French tile states and the device list.
