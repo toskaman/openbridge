@@ -279,31 +279,27 @@ class TransportDropReconnectTests(unittest.TestCase):
         self.assertEqual(b.hello['agent_id'], AGENT_ID)
         b.close()
 
-    def test_one_agent_slot_freed_after_drop_next_agent_accepted(self):
+    def test_agent_session_freed_after_drop_next_agent_accepted(self):
         listener = FakeListener()
         b = WindowsBridge(PSK, '127.0.0.1', sock_factory=lambda *a: listener)
         b.start()
         try:
             c1 = PipeConn()
             c1.feed(agent_handshake_bytes(PSK, A_NONCE, M_NONCE_1))
-            with mock.patch.object(WB.secrets, 'token_hex', side_effect=[M_NONCE_1, M_NONCE_3]):
+            with mock.patch.object(WB.secrets, 'token_hex', side_effect=[M_NONCE_1, M_NONCE_2]):
                 listener.conns.put(c1)
                 self.assertTrue(wait(b.connected), 'first agent never authenticated')
                 self.assertIs(b._conn, c1)
+                c1.eof()                            # transport drop
+                self.assertTrue(wait(lambda: not b.connected()), 'drop never noticed')
+                self.assertFalse(b.connected(AGENT_ID))
                 c2 = PipeConn()
                 c2.feed(agent_handshake_bytes(PSK, A_NONCE_2, M_NONCE_2))
                 listener.conns.put(c2)
-                self.assertTrue(wait(lambda: c2.closed), 'second agent not refused')
-                self.assertIs(b._conn, c1)          # slot kept by the live agent
-                c1.eof()                            # transport drop
-                self.assertTrue(wait(lambda: not b.connected()), 'drop never noticed')
-                c3 = PipeConn()
-                c3.feed(agent_handshake_bytes(PSK, A_NONCE_2, M_NONCE_3))
-                listener.conns.put(c3)
                 self.assertTrue(wait(b.connected), 'reconnect never authenticated')
-                self.assertIs(b._conn, c3)
+                self.assertIs(b._conn, c2)
                 self.assertEqual(b.hello['agent_id'], AGENT_ID)
-                c3.eof()
+                c2.eof()
                 self.assertTrue(wait(lambda: not b.connected()))
         finally:
             b.close()

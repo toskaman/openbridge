@@ -363,7 +363,7 @@ class TestWindowsBridgeSealed(unittest.TestCase):
 
 class TestWindowsBridgeKeeperPriority(unittest.TestCase):
     """Keeper ping keeps idle ESP32 agents (60 s ob_serve timeout) connected;
-    a sealed priority agent (CrowPanel) preempts the single slot."""
+    sessions are per agent_id: agents coexist, a reconnect replaces only its own session."""
 
     def _make_bridge(self, **kw):
         port = _free_port()
@@ -389,10 +389,10 @@ class TestWindowsBridgeKeeperPriority(unittest.TestCase):
         pings = []
         orig_send = bridge._send
 
-        def spy(method, params, timeout, expected_conn=None):
+        def spy(method, params, timeout, **kw):
             if method == 'sys.ping':
                 pings.append(time.monotonic())
-            return orig_send(method, params, timeout, expected_conn=expected_conn)
+            return orig_send(method, params, timeout, **kw)
 
         bridge._send = spy
         end = time.monotonic() + 0.8
@@ -412,28 +412,36 @@ class TestWindowsBridgeKeeperPriority(unittest.TestCase):
         keeper.join(timeout=2.0)
         self.assertFalse(keeper.is_alive())
 
-    def test_priority_agent_preempts_incumbent(self):
+    def test_agents_coexist_and_same_id_replaces(self):
         bridge, port = self._make_bridge(keepalive_s=0)
         heltec = FakeAgent(port, agent_id='HELTEC-1', offer_sealed=True).start()
         self.addCleanup(heltec.stop)
-        self.assertTrue(_wait_until(
-            lambda: (bridge.hello or {}).get('agent_id') == 'HELTEC-1', 3.0))
+        self.assertTrue(_wait_until(lambda: bridge.connected('HELTEC-1'), 3.0))
         panel = FakeAgent(port, agent_id='CROWPANEL-43', offer_sealed=True).start()
         self.addCleanup(panel.stop)
-        self.assertTrue(_wait_until(
-            lambda: (bridge.hello or {}).get('agent_id') == 'CROWPANEL-43', 3.0))
-        self.assertTrue(_wait_until(lambda: heltec.error is not None, 3.0))
-        # Non-priority newcomer is rejected while the panel holds the slot.
+        self.assertTrue(_wait_until(lambda: bridge.connected('CROWPANEL-43'), 3.0))
+        # The panel session must not displace the Heltec session: both stay connected.
+        self.assertTrue(bridge.connected('HELTEC-1'))
+        self.assertIsNone(heltec.error)
+        self.assertEqual(set(bridge.connected_agents()), {'HELTEC-1', 'CROWPANEL-43'})
+        # Default routing prefers the priority agent; explicit agent_id reaches the Heltec.
+        self.assertEqual((bridge.hello or {}).get('agent_id'), 'CROWPANEL-43')
+        res = bridge.call('sys.ping', agent_id='HELTEC-1')
+        self.assertEqual(res, {'pong': True, 'method': 'sys.ping'})
+        # A second non-priority agent is admitted too (registry, not a single slot).
         heltec2 = FakeAgent(port, agent_id='HELTEC-2', offer_sealed=True).start()
         self.addCleanup(heltec2.stop)
-        time.sleep(0.5)
-        self.assertEqual((bridge.hello or {}).get('agent_id'), 'CROWPANEL-43')
-        # A fresh panel preempts even a same-id incumbent (hello object is replaced on claim).
+        self.assertTrue(_wait_until(lambda: bridge.connected('HELTEC-2'), 3.0))
+        # A fresh connection with the same agent_id replaces only its own previous session.
         hello1 = bridge.hello
         panel2 = FakeAgent(port, agent_id='CROWPANEL-43', offer_sealed=True).start()
         self.addCleanup(panel2.stop)
         self.assertTrue(_wait_until(lambda: bridge.hello is not hello1, 3.0))
         self.assertEqual((bridge.hello or {}).get('agent_id'), 'CROWPANEL-43')
+        self.assertTrue(_wait_until(lambda: bool(panel.error), 3.0))
+        self.assertTrue(bridge.connected('HELTEC-1'))
+        res2 = bridge.call('sys.ping', agent_id='HELTEC-1')
+        self.assertEqual(res2, {'pong': True, 'method': 'sys.ping'})
 
 
 if __name__ == '__main__':

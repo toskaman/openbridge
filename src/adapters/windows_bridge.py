@@ -4,8 +4,9 @@ The agent dials the PC (reverse TCP). OpenBridge plays the master side. `call()`
 methods; the one exception is `run_job()`, reachable only from the consent-gated `pc_job` primitive (the client PC
 runs what the owner asks, like any other client device).
 The agent's own command, file, registry-write, input and update methods are never sent: the allowlist is enforced
-here before any byte leaves the PC. Listening is bound to the LAN interface (never 0.0.0.0), one agent at a time,
-frames capped at 1 MiB, every call time-bounded. The pre-shared key comes from the OS vault or the environment,
+here before any byte leaves the PC. Listening is bound to the LAN interface (never 0.0.0.0), one session per
+agent_id (several agents may stay connected simultaneously; a reconnecting agent_id replaces its own previous
+session), frames capped at 1 MiB, every call time-bounded. The pre-shared key comes from the OS vault or the environment,
 proves possession via HMAC challenge-response, and is never sent, logged or returned."""
 import base64
 import hashlib
@@ -65,6 +66,33 @@ def frame(obj):
     return struct.pack('!I', len(data)) + data
 
 
+MAX_AGENTS = 8
+
+
+class _AgentSession:
+    """All per-connection state of one authenticated agent (one per agent_id)."""
+
+    __slots__ = ('agent_id', 'conn', 'peer_ip', 'hello', 'channel', 'sesskey', 'sealed',
+                 'sealed_since', 'sealed_bytes', 'pending', 'send_lock', 'lock',
+                 'last_tx', 'last_rx', 'keeper_thread')
+
+    def __init__(self, agent_id, conn, peer_ip, hello, channel, sesskey, sealed_sess):
+        self.agent_id = agent_id
+        self.conn = conn
+        self.peer_ip = peer_ip
+        self.hello = hello
+        self.channel = channel
+        self.sesskey = sesskey
+        self.sealed = sealed_sess
+        self.sealed_since = time.monotonic() if sealed_sess is not None else None
+        self.sealed_bytes = 0
+        self.pending = {}
+        self.send_lock = threading.Lock()
+        self.lock = threading.Lock()
+        self.last_tx = self.last_rx = time.monotonic()
+        self.keeper_thread = None
+
+
 class WindowsBridge:
     # Older agents read params from the top level of the request; agents with their own `id`
     # parameter (the CrowPanel) need them nested only, or the param would overwrite the request id.
@@ -81,28 +109,176 @@ class WindowsBridge:
         self.require_sealed = bool(require_sealed)
         self._sock_factory = sock_factory
         self._lock = threading.Lock()
-        self._send_lock = threading.Lock()
+        self._send_lock = threading.Lock()   # kept for compatibility; sends lock per session now
         self._auth_lock = threading.Lock()
         self._handshake_sem = threading.Semaphore(4)
-        self._conn = None
-        self._sesskey = None
-        self._sealed = None
-        self._sealed_since = None
-        self._sealed_bytes = 0
-        self.channel = None
-        self._pending = {}
+        self._sessions = {}                  # agent_id -> _AgentSession (claimed sessions only)
         self._next = 1
-        self.hello = None
-        self.peer_ip = None
         self._listener = None
         self._stop = threading.Event()
         self.last_error = None          # why the last agent link ended (never contains secrets)
         self.plain_links = 0            # v4 (unencrypted) links accepted since start; only with require_sealed off
         self._keepalive_s = float(keepalive_s) if keepalive_s else 0.0
         self._priority_agent_ids = frozenset(priority_agent_ids or ())
-        self._last_tx = 0.0
-        self._last_rx = 0.0
-        self._keeper_thread = None
+
+    # ---------- session registry ----------
+    def _default_session(self):
+        """Session used when no agent_id is given: a connected priority agent if any, else the first claimed."""
+        with self._auth_lock:
+            if not self._sessions:
+                return None
+            for pid in self._priority_agent_ids:
+                if pid in self._sessions:
+                    return self._sessions[pid]
+            return next(iter(self._sessions.values()))
+
+    def _session_for(self, agent_id=None):
+        if agent_id is not None:
+            with self._auth_lock:
+                return self._sessions.get(agent_id)
+        return self._default_session()
+
+    def _session_for_conn(self, conn):
+        with self._auth_lock:
+            for sess in self._sessions.values():
+                if sess.conn is conn:
+                    return sess
+        return None
+
+    def _is_current(self, sess):
+        with self._auth_lock:
+            return self._sessions.get(sess.agent_id) is sess
+
+    def _legacy_session(self):
+        """Session for direct test doubles driving _handshake/_read_loop without _accept_client."""
+        ds = self._default_session()
+        if ds is not None:
+            return ds
+        sess = _AgentSession('__legacy__', None, None, None, None, None, None)
+        with self._auth_lock:
+            self._sessions.setdefault('__legacy__', sess)
+        return self._default_session() or sess
+
+    def connected_agents(self):
+        with self._auth_lock:
+            return list(self._sessions.keys())
+
+    # Compatibility views over the default session (existing callers/tests read bridge.hello,
+    # bridge.channel, bridge._sealed, ... and the keeper test writes bridge._sealed_since).
+    def _compat_get(self, slot, default=None):
+        ds = self._default_session()
+        return getattr(ds, slot) if ds is not None else default
+
+    def _compat_set(self, slot, value):
+        ds = self._legacy_session()
+        setattr(ds, slot, value)
+        if slot == 'hello' and isinstance(value, dict):
+            aid = value.get('agent_id')
+            if aid and ds.agent_id == '__legacy__':
+                with self._auth_lock:
+                    if aid not in self._sessions:
+                        del self._sessions['__legacy__']
+                        ds.agent_id = aid
+                        self._sessions[aid] = ds
+
+    @property
+    def _conn(self):
+        return self._compat_get('conn')
+
+    @_conn.setter
+    def _conn(self, value):
+        self._compat_set('conn', value)
+
+    @property
+    def _sesskey(self):
+        return self._compat_get('sesskey')
+
+    @_sesskey.setter
+    def _sesskey(self, value):
+        self._compat_set('sesskey', value)
+
+    @property
+    def _sealed(self):
+        return self._compat_get('sealed')
+
+    @_sealed.setter
+    def _sealed(self, value):
+        self._compat_set('sealed', value)
+
+    @property
+    def _sealed_since(self):
+        return self._compat_get('sealed_since')
+
+    @_sealed_since.setter
+    def _sealed_since(self, value):
+        self._compat_set('sealed_since', value)
+
+    @property
+    def _sealed_bytes(self):
+        return self._compat_get('sealed_bytes', 0)
+
+    @_sealed_bytes.setter
+    def _sealed_bytes(self, value):
+        self._compat_set('sealed_bytes', value)
+
+    @property
+    def channel(self):
+        return self._compat_get('channel')
+
+    @channel.setter
+    def channel(self, value):
+        self._compat_set('channel', value)
+
+    @property
+    def hello(self):
+        return self._compat_get('hello')
+
+    @hello.setter
+    def hello(self, value):
+        self._compat_set('hello', value)
+
+    @property
+    def peer_ip(self):
+        return self._compat_get('peer_ip')
+
+    @peer_ip.setter
+    def peer_ip(self, value):
+        self._compat_set('peer_ip', value)
+
+    @property
+    def _pending(self):
+        # Compat shim for direct test doubles that register a waiter before any session
+        # exists (b._pending[rid] = ev): materialize the legacy session so the registration
+        # lands in the real pending dict instead of a throwaway one.
+        return self._legacy_session().pending
+
+    @_pending.setter
+    def _pending(self, value):
+        self._compat_set('pending', value)
+
+    @property
+    def _last_tx(self):
+        return self._compat_get('last_tx', 0.0)
+
+    @_last_tx.setter
+    def _last_tx(self, value):
+        self._compat_set('last_tx', value)
+
+    @property
+    def _last_rx(self):
+        return self._compat_get('last_rx', 0.0)
+
+    @_last_rx.setter
+    def _last_rx(self, value):
+        self._compat_set('last_rx', value)
+
+    @property
+    def _keeper_thread(self):
+        return self._compat_get('keeper_thread')
+
+    @_keeper_thread.setter
+    def _keeper_thread(self, value):
+        self._compat_set('keeper_thread', value)
 
     # ---------- lifecycle ----------
     def start(self):
@@ -117,14 +293,17 @@ class WindowsBridge:
 
     def close(self):
         self._stop.set()
-        for s in (self._listener, self._conn):
+        with self._auth_lock:
+            conns = [sess.conn for sess in self._sessions.values()]
+        for s in [self._listener] + conns:
             try:
                 s and s.close()
             except OSError:
-                pass
+                _log.debug('windows bridge socket close failed', exc_info=True)
 
-    def connected(self):
-        return self._conn is not None and self.hello is not None
+    def connected(self, agent_id=None):
+        sess = self._session_for(agent_id)
+        return sess is not None and sess.hello is not None and sess.conn is not None
 
     def _accept_loop(self):
         while not self._stop.is_set():
@@ -138,39 +317,33 @@ class WindowsBridge:
                 try:
                     conn.close()
                 except OSError:
-                    pass
+                    _log.debug('windows bridge socket close failed', exc_info=True)
                 continue
             threading.Thread(target=self._accept_client, args=(conn, addr[0]), daemon=True).start()
 
     def _accept_client(self, conn, peer_ip):
         hello = None
-        sesskey = None
-        sealed_sess = None
-        channel = None
-        claimed = False
+        session = None
         try:
             hello, sesskey, sealed_sess, channel = self._handshake_conn(conn)
+            agent_id = (hello or {}).get('agent_id')
+            new_session = _AgentSession(agent_id, conn, peer_ip, hello, channel, sesskey, sealed_sess)
+            incumbent = None
             with self._auth_lock:
                 if self._stop.is_set():
                     raise ConnectionError('bridge stopped')
-                incumbent = self._conn
-                if incumbent is not None:
-                    newcomer_id = (hello or {}).get('agent_id')
-                    if channel == 'sealed' and newcomer_id in self._priority_agent_ids:
-                        self._drop(incumbent)
-                    else:
-                        raise ConnectionError('agent slot occupied')
-                self._conn = conn
-                self.peer_ip = peer_ip
-                self.hello = hello
-                self._sesskey = sesskey
-                self._sealed = sealed_sess
-                self._sealed_since = time.monotonic() if sealed_sess is not None else None
-                self._sealed_bytes = 0
-                self.channel = channel
-                self._last_tx = self._last_rx = time.monotonic()
-                claimed = True
-            _log.info('Windows bridge: agent %s (%s) connected over %s', (hello or {}).get('agent_id'), peer_ip, channel)
+                incumbent = self._sessions.get(agent_id)
+                if incumbent is None and len(self._sessions) >= MAX_AGENTS:
+                    raise ConnectionError('agent registry full')
+                # Store the new session BEFORE dropping any incumbent of the same agent_id:
+                # observers never see a transient "no agent" state, and the stale reader of the
+                # old session cannot detach the new one (it only removes itself when still current).
+                # A different agent_id never collides: sessions coexist, one per agent.
+                self._sessions[agent_id] = new_session
+                session = new_session
+            if incumbent is not None:
+                self._drop_session(incumbent)
+            _log.info('Windows bridge: agent %s (%s) connected over %s', agent_id, peer_ip, channel)
             if channel == 'plain':
                 self.plain_links += 1
                 _log.warning('Windows bridge: agent %s (%s) is connected over protocol v4: authenticated '
@@ -178,16 +351,18 @@ class WindowsBridge:
                              hello.get('agent_id'), peer_ip)
         except (OSError, ValueError, ConnectionError, struct.error) as e:
             self.last_error = f'{type(e).__name__}: {str(e)[:80]}'
+            _log.warning('Windows bridge: agent connection rejected peer=%s agent=%s error=%s',
+                         peer_ip, (hello or {}).get('agent_id'), self.last_error)
             try:
                 conn.close()
             except OSError:
-                pass
+                _log.debug('windows bridge socket close failed', exc_info=True)
             return
         finally:
             self._handshake_sem.release()
-        if claimed:
-            self._start_keeper(conn)
-            self._read_loop(conn, preauthenticated=True)
+        if session is not None:
+            self._start_keeper(session)
+            self._read_loop(conn, preauthenticated=True, session=session)
 
     def _recv(self, conn, n):
         buf = b''
@@ -198,24 +373,34 @@ class WindowsBridge:
             buf += chunk
         return buf
 
-    def _drop(self, conn):
+    def _drop_session(self, sess):
         # Detach before closing: the reader thread wakes on the closed socket and must already see that this
-        # connection is gone, otherwise it overwrites the reason set by the caller (e.g. rotation) with an OSError.
-        # Pending waiters are failed only when the dropped connection was the claimed one: a stale reader
-        # exiting after a priority preemption must not fail the new owner's in-flight calls.
-        was_current = self._conn is conn
-        if was_current:
-            self._conn, self.hello, self._sesskey = None, None, None
-            self._sealed, self.channel = None, None
-            self._sealed_since, self._sealed_bytes = None, 0
+        # session is gone, otherwise it overwrites the reason set by the caller (e.g. rotation) with an OSError.
+        # Pending waiters are failed only when the dropped session was still current: a stale reader exiting
+        # after a same-id replacement must not detach the new session nor fail its in-flight calls.
+        with self._auth_lock:
+            was_current = self._sessions.get(sess.agent_id) is sess
+            if was_current:
+                del self._sessions[sess.agent_id]
         try:
-            conn.close()
+            sess.conn and sess.conn.close()
         except OSError:
-            pass
+            _log.debug('windows bridge socket close failed', exc_info=True)
         if was_current:
-            for ev in list(self._pending.values()):
+            for ev in list(sess.pending.values()):
                 ev['error'] = 'agent disconnected'
                 ev['event'].set()
+
+    def _drop(self, conn):
+        """Compatibility wrapper: drop the session owning this connection, if any."""
+        sess = self._session_for_conn(conn)
+        if sess is not None:
+            self._drop_session(sess)
+        else:
+            try:
+                conn.close()
+            except OSError:
+                _log.debug('windows bridge socket close failed', exc_info=True)
 
     def _read_frame(self, conn):
         (n,) = struct.unpack('!I', self._recv(conn, 4))
@@ -226,7 +411,7 @@ class WindowsBridge:
             raise ValueError('bad frame')
         return msg
 
-    def _read_sealed(self, conn, sess):
+    def _read_sealed(self, conn, sess, session=None):
         (n,) = struct.unpack('!I', self._recv(conn, 4))
         if not SEALED_MIN_RECORD <= n <= MAX_FRAME:
             raise ValueError('bad sealed frame length')
@@ -235,8 +420,12 @@ class WindowsBridge:
             plain = sess.open(record)
         except sealed.SealedError as e:
             raise ValueError(f'bad sealed record: {e}') from None
-        with self._lock:
-            self._sealed_bytes += len(plain)
+        if session is not None:
+            with session.lock:
+                session.sealed_bytes += len(plain)
+        else:
+            with self._lock:
+                self._sealed_bytes += len(plain)
         try:
             msg = json.loads(plain.decode('utf-8'))
         except (ValueError, UnicodeDecodeError):
@@ -322,30 +511,44 @@ class WindowsBridge:
         finally:
             conn.settimeout(None)
 
-    def _handshake(self, conn):
+    def _handshake(self, conn, session=None):
         """Compatibility wrapper used by direct unit-test doubles."""
         hello, sesskey, sealed_sess, channel = self._handshake_conn(conn)
-        self._sesskey = sesskey
-        self._sealed = sealed_sess
-        self._sealed_since = time.monotonic() if sealed_sess is not None else None
-        self._sealed_bytes = 0
-        self.channel = channel
+        if session is None:
+            session = self._session_for_conn(conn) or self._legacy_session()
+        session.conn = conn
+        session.sesskey = sesskey
+        session.sealed = sealed_sess
+        session.sealed_since = time.monotonic() if sealed_sess is not None else None
+        session.sealed_bytes = 0
+        session.channel = channel
+        session.hello = hello
+        aid = hello.get('agent_id') if isinstance(hello, dict) else None
+        if aid and session.agent_id == '__legacy__':
+            with self._auth_lock:
+                if aid not in self._sessions:
+                    del self._sessions['__legacy__']
+                    session.agent_id = aid
+                    self._sessions[aid] = session
         return hello
 
-    def _read_loop(self, conn, preauthenticated=False):
+    def _read_loop(self, conn, preauthenticated=False, session=None):
+        if session is None:
+            session = self._session_for_conn(conn) or self._legacy_session()
+            session.conn = conn
         try:
             if not preauthenticated:
-                self.hello = self._handshake(conn)
+                session.hello = self._handshake(conn, session)
             while True:
-                sess = self._sealed
+                sess = session.sealed
                 if sess is not None:
-                    msg = self._read_sealed(conn, sess)
+                    msg = self._read_sealed(conn, sess, session)
                 else:
                     env = self._read_frame(conn)
                     body_b64, mac = env.get('body_b64'), env.get('mac')
                     if env.get('v') != 4 or not isinstance(body_b64, str) or not _is_hex(mac, 64) \
                             or not hmac.compare_digest(hmac.new(
-                                self._sesskey, body_b64.encode('ascii'), hashlib.sha256).hexdigest(), mac):
+                                session.sesskey, body_b64.encode('ascii'), hashlib.sha256).hexdigest(), mac):
                         raise ValueError('bad session MAC')
                     try:
                         msg = json.loads(base64.b64decode(body_b64, validate=True).decode('utf-8'))
@@ -353,42 +556,42 @@ class WindowsBridge:
                         raise ValueError('bad envelope body')
                     if not isinstance(msg, dict):
                         raise ValueError('bad frame')
-                self._last_rx = time.monotonic()
-                pend = self._pending.get(msg.get('id'))
+                session.last_rx = time.monotonic()
+                pend = session.pending.get(msg.get('id'))
                 if pend and 'reply' not in pend:
                     pend['reply'] = msg
                     pend['event'].set()
         except (OSError, ValueError, ConnectionError, struct.error) as e:
-            if self._conn is conn:
+            if self._is_current(session):
                 self.last_error = f'{type(e).__name__}: {str(e)[:80]}'
-            self._drop(conn)
+            self._drop_session(session)
 
     # ---------- keepalive (ESP32 agents drop after ~60 s of silence) ----------
-    def _start_keeper(self, conn):
+    def _start_keeper(self, session):
         if not self._keepalive_s:
             return
-        t = threading.Thread(target=self._keeper_loop, args=(conn,), daemon=True,
+        t = threading.Thread(target=self._keeper_loop, args=(session,), daemon=True,
                              name='windows-bridge-keepalive')
-        self._keeper_thread = t
+        session.keeper_thread = t
         t.start()
 
-    def _keeper_loop(self, conn):
+    def _keeper_loop(self, session):
         interval = self._keepalive_s
-        while not self._stop.is_set() and self._conn is conn:
+        while not self._stop.is_set() and self._is_current(session):
             if self._stop.wait(interval):
                 break
-            if self._conn is not conn:
+            if not self._is_current(session):
                 break
-            last = max(self._last_tx, self._last_rx)
+            last = max(session.last_tx, session.last_rx)
             if last and time.monotonic() - last < interval:
                 continue    # traffic flowed recently (e.g. PanelLoop): no ping needed
             try:
-                self._send('sys.ping', {}, timeout=5, expected_conn=conn)
+                self._send('sys.ping', {}, timeout=5, expected_session=session)
             except Exception:
                 _log.debug('windows bridge keepalive ping failed', exc_info=True)
 
     # ---------- jobs (owner-requested, consent-gated by the pc_job primitive) ----------
-    def run_job(self, command, shell, timeout_s):
+    def run_job(self, command, shell, timeout_s, agent_id=None):
         """Run ONE owner-consented command on the client PC through the agent's exec.run. Only reachable through the
         pc_job / pc_open_url primitives (owner consent per call); bounds checked here too."""
         if not isinstance(command, str) or not 0 < len(command) <= 2000 or '\x00' in command:
@@ -397,42 +600,44 @@ class WindowsBridge:
             raise BridgeUnavailable('shell must be cmd or powershell')
         if not isinstance(timeout_s, int) or not 1 <= timeout_s <= 600:
             raise BridgeUnavailable('timeout must be 1..600 s')
-        return self._send('exec.run', {'command': command, 'shell': shell, 'timeout_ms': timeout_s * 1000}, timeout_s + 15)
+        return self._send('exec.run', {'command': command, 'shell': shell, 'timeout_ms': timeout_s * 1000}, timeout_s + 15,
+                          agent_id=agent_id)
 
     # ---------- calls ----------
-    def call(self, method, params=None, timeout=CALL_TIMEOUT):
+    def call(self, method, params=None, timeout=CALL_TIMEOUT, agent_id=None):
         if method not in ALLOWED_METHODS:
             raise BridgeUnavailable(f'method not allowed: {method}')
         if method == 'reg.read':
             key = (params or {}).get('hive'), (params or {}).get('subkey'), (params or {}).get('value_name')
             if key not in REG_ALLOWLIST:
                 raise BridgeUnavailable('registry value not allowlisted')
-        return self._send(method, params, timeout)
+        return self._send(method, params, timeout, agent_id=agent_id)
 
-    def _needs_rotation(self, sess):
-        if self._sealed_since is not None and (time.monotonic() - self._sealed_since) >= ROTATE_MAX_AGE_S:
+    def _needs_rotation(self, sess, session):
+        if session.sealed_since is not None and (time.monotonic() - session.sealed_since) >= ROTATE_MAX_AGE_S:
             return True
         sess_bytes = getattr(sess, 'bytes_sent', 0) + getattr(sess, 'bytes_received', 0)
-        with self._lock:
-            tracked = self._sealed_bytes
+        with session.lock:
+            tracked = session.sealed_bytes
         return max(tracked, sess_bytes) >= ROTATE_MAX_BYTES
 
-    def _send(self, method, params, timeout, expected_conn=None):
-        conn = self._conn
-        sess = self._sealed
-        sesskey = self._sesskey
-        if conn is None or self.hello is None or (sess is None and sesskey is None):
+    def _send(self, method, params, timeout, expected_conn=None, agent_id=None, expected_session=None):
+        session = expected_session if expected_session is not None else self._session_for(agent_id)
+        if session is None or session.hello is None or (session.sealed is None and session.sesskey is None):
             raise BridgeUnavailable('no authenticated agent connected')
+        conn = session.conn
+        sess = session.sealed
+        sesskey = session.sesskey
         if expected_conn is not None and conn is not expected_conn:
             raise BridgeUnavailable('connection changed')
-        if sess is not None and self._needs_rotation(sess):
+        if sess is not None and self._needs_rotation(sess, session):
             self.last_error = 'rotation: re-handshake'
-            self._drop(conn)
+            self._drop_session(session)
             raise BridgeUnavailable('rotation: re-handshake')
         with self._lock:
             rid = self._next; self._next += 1
             ev = {'event': threading.Event()}
-            self._pending[rid] = ev
+            session.pending[rid] = ev
         req = {'jsonrpc': '2.0', 'id': rid, 'method': method}
         if params:
             if self.FLATTEN_PARAMS:
@@ -447,41 +652,41 @@ class WindowsBridge:
             req['params'] = params
         inner = json.dumps(req, separators=(',', ':')).encode()
         try:
-            with self._send_lock:
+            with session.send_lock:
                 if sess is not None:
-                    if self._conn is not conn or self._sealed is not sess:
+                    if not self._is_current(session) or session.sealed is not sess:
                         raise BridgeUnavailable('agent disconnected')
-                    if self._needs_rotation(sess):
+                    if self._needs_rotation(sess, session):
                         self.last_error = 'rotation: re-handshake'
-                        self._drop(conn)
+                        self._drop_session(session)
                         raise BridgeUnavailable('rotation: re-handshake')
                     try:
                         record = sess.seal(inner)
                     except sealed.SealedError as e:
                         self.last_error = f'SealedError: {str(e)[:80]}'
-                        self._drop(conn)
+                        self._drop_session(session)
                         raise BridgeUnavailable('sealed session error') from None
                     if len(record) > MAX_FRAME:
                         # The send counter has already advanced: this session cannot continue.
                         self.last_error = 'frame too large'
-                        self._drop(conn)
+                        self._drop_session(session)
                         raise BridgeUnavailable('frame too large')
                     conn.sendall(struct.pack('!I', len(record)) + record)
-                    with self._lock:
-                        self._sealed_bytes += len(inner)
+                    with session.lock:
+                        session.sealed_bytes += len(inner)
                 else:
                     body_b64 = base64.b64encode(inner).decode('ascii')
                     env = {'v': 4, 'body_b64': body_b64,
                            'mac': hmac.new(sesskey, body_b64.encode('ascii'), hashlib.sha256).hexdigest()}
                     conn.sendall(frame(env))
-            self._last_tx = time.monotonic()
+            session.last_tx = time.monotonic()
             if not ev['event'].wait(timeout):
                 raise BridgeUnavailable(f'{method}: no answer in {timeout:.0f}s')
         except OSError:
-            self._drop(conn)
+            self._drop_session(session)
             raise BridgeUnavailable('agent link lost') from None
         finally:
-            self._pending.pop(rid, None)
+            session.pending.pop(rid, None)
         if 'error' in ev and 'reply' not in ev:
             raise BridgeUnavailable(ev['error'])
         reply = ev['reply']
