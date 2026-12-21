@@ -35,14 +35,6 @@
       "manifest_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
     },
     {
-      "purpose": "explicit_local_numeric_evidence_advisory_and_agent_plan",
-      "provider": "ollama",
-      "model_id": "llama3.2:3b-instruct-q4_K_M",
-      "execution": "local",
-      "endpoint": "http://127.0.0.1:11437",
-      "manifest_digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72"
-    },
-    {
       "purpose": "explicit_local_agent_plan_open_weights",
       "provider": "ollama",
       "model_id": "muse-glimmer:30b-q4_K_M",

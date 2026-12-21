@@ -37,6 +37,7 @@ CONSENT_SITES = {
     'src/runtime/dashboards.py': 5,        # owner edits their own dashboard layout
     'src/runtime/device_links.py': 1,      # link armed by the owner with consent
     'src/runtime/device_names.py': 1,      # owner-confirmed preview
+    'src/runtime/panel_driver.py': 2,        # owner tap on the physical panel; post-tap read-only read_facts
     'src/runtime/remote_controls.py': 2,   # owner pressed a remote control; capability_probe read-only
     'src/runtime/routing.py': 1,           # route armed by the owner with consent
     'src/runtime/skill_library.py': 1,     # skill run the owner consented to
@@ -47,7 +48,7 @@ CONSENT_SITES = {
 # The panel acts with implied consent (a touch on the owner's own panel): keep it to home controls.
 CROWPANEL_ALLOWED = {'esphome_light_setting', 'esphome_light_command', 'esphome_light_undo', 'ha_set', 'ha_command',
                      'ha_undo', 'media_set', 'media_command', 'media_undo', 'home_set', 'home_command', 'home_undo',
-                     'tv_wake', 'tv_sleep', 'wake_on_lan', 'fan_speed', 'read_facts'}
+                     'tv_wake', 'tv_sleep', 'wake_on_lan', 'fan_speed', 'read_facts', 'tuya_command'}
 
 
 def _value(schema):

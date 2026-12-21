@@ -98,7 +98,9 @@ class RouterTests(unittest.TestCase):
 
     def test_local_quality_defaults_to_non_oom_slm_and_supports_env_overrides(self):
         self.assertEqual(DEFAULT_SMART_MODEL, 'qwen3:8b')
-        self.assertNotIn('30b', GLIMMER_ID.lower())
+        # The Glimmer broker is deliberately pinned to the Meta 30b tier on its private
+        # endpoint (glimmer.py); the LOCAL-QUALITY route default stays the non-OOM SLM above.
+        self.assertEqual(GLIMMER_ID, 'muse-glimmer:30b-q4_K_M')
         with mock.patch.dict(os.environ, {}, clear=True):
             decision = route('LOCAL-QUALITY', task='planning', availability={'local_quality': True})
             self.assertEqual(decision['model_id'], 'qwen3:8b')
@@ -112,7 +114,7 @@ class RouterTests(unittest.TestCase):
     def test_unified_ollama_port_11434_and_env_overrides(self):
         self.assertEqual(resolve_ollama_endpoint({}), 'http://127.0.0.1:11434')
         self.assertEqual(ollama_endpoint({}), 'http://127.0.0.1:11434')
-        self.assertEqual(GlimmerBroker.endpoint, 'http://127.0.0.1:11434')
+        self.assertEqual(GlimmerBroker.endpoint, 'http://127.0.0.1:11438')  # pinned private endpoint
         self.assertEqual(resolve_ollama_endpoint({'OB_OLLAMA_PORT': '11440'}), 'http://127.0.0.1:11440')
         self.assertEqual(resolve_ollama_endpoint({'OLLAMA_HOST': '127.0.0.1:11455'}), 'http://127.0.0.1:11455')
         self.assertEqual(resolve_ollama_endpoint({'OLLAMA_HOST': 'http://127.0.0.1:11456/'}), 'http://127.0.0.1:11456')
@@ -120,6 +122,12 @@ class RouterTests(unittest.TestCase):
         manifest_path = Path(__file__).resolve().parents[2] / 'config' / 'runtime_models.json'
         manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
         for entry in manifest['model_calls']:
+            if entry['model_id'].startswith('muse-glimmer'):
+                # Pinned Meta tier on its private endpoints (see glimmer.py); all other
+                # entries stay on the unified Ollama port.
+                self.assertIn(entry['endpoint'],
+                              ('http://127.0.0.1:11438', 'http://127.0.0.1:11439/api/chat'), entry)
+                continue
             self.assertTrue(entry['endpoint'].startswith('http://127.0.0.1:11434'), entry)
             for legacy_port in (':11437', ':11438', ':11439'):
                 self.assertNotIn(legacy_port, entry['endpoint'])

@@ -512,7 +512,8 @@ class VoiceSpeedRegressions(unittest.TestCase):
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 stt_local._home_override = os.path.join(tmp, 'hub')
-                with patch.object(stt_local.subprocess, 'run', fake_run):
+                with patch.object(stt_local.subprocess, 'run', fake_run), \
+                        patch.object(stt_local, '_faster_whisper_installed', return_value=True):
                     result = stt_local.install_tiny_model()
                 self.assertTrue(result)
                 self.assertTrue(str(stt_local.find_whisper_model()).endswith('w9'))

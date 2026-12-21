@@ -15,6 +15,7 @@ Le journal complet reste la source de vérité. Pour les changements de fond, co
 
 ## Décembre 2026
 
+- `2026-12-22 01:00` **Tests alignés sur le design Glimmer figé :** inventaire de consentement, attentes du noyau et fichiers sans pytest mis à jour ; entrée llama dupliquée retirée du manifeste.
 - `2026-12-22 00:59` **Compteurs de preuves alignés :** la documentation publique indique désormais 62 entrées vérifiées (52 sur matériel réel) et le brief partenaire a été régénéré.
 - `2026-12-22 00:58` **Plancher TLS 1.2 appliqué :** les contextes WebSocket Home Assistant et du flux industriel refusent désormais les anciennes versions TLS.
 - `2026-12-21` **Corrections de l'audit partenaires + deux badges obtenus :** sonde lumière ESPHome activée par défaut ; nouvel adaptateur/ingest SONOFF Zigbee (`src/adapters/sonoff_zigbee.py`) et runner runtime Heltec (`src/runtime/heltec_bridge.py`) ; garde CI pour qu'un livrable marqué terminé ne porte plus de bannière modèle ; sessions Jour 2 qualifiantes Heltec V4R8 et Kalea VL822 (registre à 60 entrées vérifiées, 50 sur matériel réel) obtenant leurs badges Verified by OpenBridge ; rapports ChinaPC Jour 14/30 réécrits sur le déploiement Windows réel. Les bancs PC2 (phase 4, latence Z2M, MQTT live AirGradient, cadence Shelly) attendent le redémarrage de l'agent — scripts prêts.
