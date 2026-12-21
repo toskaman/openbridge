@@ -15,39 +15,31 @@ dist/
 .pytest_cache/
 shots/
 TEST_RESULTS/
-
 .xbuild/
-
 # HUD Studio / ActiveLook bridge (local artefacts: captures, extracted third-party bundle, backups)
 captures/
 dev/bundle.v*.check.js
 dev/hud_studio.log
 *.bak-2026*
-
 # Local research lab output (1.8 GB of captures, VMs and videos) and scratch previews
 FRONTIER_LAB/
 dev/*.png
 final-video-SHA256SUMS.txt
-
 # Local benchmark baselines (scripts/verify/bench.py --save)
 bench-baseline.json
-
 # Local model training runs (dev/whisper_finetune.py --out runs/...): GBs of weights
 runs/
-
 # Python packaging (pip install -e .)
 *.egg-info/
-
 # Generated site copies: site/ is the only source. Rebuild with python scripts/site/build_assets.py --out _site
 _site/
 _site_final5/
-
 # Local README preview: generated page and its image cache
 readme-review/index.html
 readme-review/thumbs/
-
 # Internal legal review notes for partner pack (never commit)
 docs/partners/sellable/_REVIEW.md
-
 # Local W6 offline driver binaries (>100 MB packages fetched via install_drivers.ps1)
 w6_driver_pack/official_packages/
+tests/xr/**/obj/
+tests/xr/**/bin/
