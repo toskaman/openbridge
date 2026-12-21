@@ -389,6 +389,8 @@ class VoicePlayer:
         self.last_error = None
         self._warm_lang = None
         self._warm_wake = None    # Event that wakes the install thread the moment it must stop
+        self._installing = set()       # languages with a voice download currently running
+        self._install_errors = {}     # language -> last install failure message (never secrets)
         self._worker = threading.Thread(target=self._run, name='openbridge-voice', daemon=True)
         self._worker.start()
         if self._owner:
@@ -453,29 +455,78 @@ class VoicePlayer:
         wait is interruptible: closing the player or switching language wakes the thread at once, and
         staleness is re-checked after every wake before any download or model load.
         """
-        installed = False
-        for attempt, delay in enumerate((0,) + tuple(VOICE_INSTALL_RETRY_DELAYS)):
-            if attempt and wake.wait(delay):
-                break                # woken: closed or superseded; the stale checks below decide
-            with self._lock:
-                still_current = not self._closed and self.config['lang'] == language and not wake.is_set()
-            if not still_current:
-                break
-            if tts.ensure_voice(language):
-                installed = True
-                break
-        if not installed:
-            with self._lock:
-                # Only clear the marker if it is still this thread's: an fr->en->fr round trip means a
-                # newer thread owns 'fr' now, and clearing it would spawn a duplicate download.
-                if self._warm_lang == language and self._warm_wake is wake:
-                    self._warm_lang = None
-            return
         with self._lock:
-            current = self.config['lang']
-            closed = self._closed
-        if current == language and not closed and not wake.is_set():
-            tts.warm(language)
+            self._installing.add(language)
+        installed = False
+        last_error = None
+        try:
+            for attempt, delay in enumerate((0,) + tuple(VOICE_INSTALL_RETRY_DELAYS)):
+                if attempt and wake.wait(delay):
+                    break                # woken: closed or superseded; the stale checks below decide
+                with self._lock:
+                    still_current = not self._closed and self.config['lang'] == language and not wake.is_set()
+                if not still_current:
+                    break
+                try:
+                    ok = tts.ensure_voice(language)
+                except Exception as exc:   # never let the install thread die silently
+                    ok, last_error = False, f'{type(exc).__name__}: {str(exc)[:120]}'
+                if ok:
+                    installed = True
+                    break
+                last_error = last_error or 'voice download failed (offline or interrupted)'
+            if not installed:
+                with self._lock:
+                    # Only clear the marker if it is still this thread's: an fr->en->fr round trip means a
+                    # newer thread owns 'fr' now, and clearing it would spawn a duplicate download.
+                    if self._warm_lang == language and self._warm_wake is wake:
+                        self._warm_lang = None
+                    if not wake.is_set() and not self._closed:
+                        self._install_errors[language] = last_error or 'voice download failed'
+                return
+            with self._lock:
+                self._install_errors.pop(language, None)
+                current = self.config['lang']
+                closed = self._closed
+            if current == language and not closed and not wake.is_set():
+                tts.warm(language)
+        finally:
+            with self._lock:
+                self._installing.discard(language)
+
+    def install_voice(self, lang: str) -> dict:
+        """Start (or join) the background download of one Piper voice; never blocks. Returns status."""
+        if lang not in tts.LANGS:
+            raise ValueError('lang must be fr or en')
+        with self._lock:
+            if self._closed:
+                raise ValueError('voice player is closed')
+            already = lang in self._installing
+        if not already:
+            threading.Thread(target=self._install_only, args=(lang,), daemon=True,
+                             name='openbridge-voice-install').start()
+        return self.status()
+
+    def _install_only(self, language: str) -> None:
+        with self._lock:
+            self._installing.add(language)
+        try:
+            try:
+                ok = tts.ensure_voice(language)
+                error = None if ok else 'voice download failed (offline or interrupted)'
+            except Exception as exc:   # never let the install thread die silently
+                ok, error = False, f'{type(exc).__name__}: {str(exc)[:120]}'
+            with self._lock:
+                if ok:
+                    self._install_errors.pop(language, None)
+                elif error:
+                    self._install_errors[language] = error
+                current = self.config['lang']
+            if ok and current == language:
+                self._warm_voice()      # load it now that it exists (no-owner case is a no-op)
+        finally:
+            with self._lock:
+                self._installing.discard(language)
 
     def speak(self, text, lang=None, kind='manual') -> bool:
         """Queue one sentence. Alerts also need `auto`; a test may speak while the voice is off.
@@ -731,12 +782,16 @@ class VoicePlayer:
         return self.status()
 
     def status(self) -> dict:
+        self._reload()   # reflect another process's settings change (e.g. voice.json written by a setup step)
         with self._lock:
             return {
                 'enabled': self.config['enabled'],
                 'auto': self.config['auto'],
                 'volume': self.config['volume'],
                 'lang': self.config['lang'],
+                'default_lang': tts.detect_default_lang(),
+                'installing': sorted(self._installing),
+                'install_errors': dict(self._install_errors),
                 'configured': self._configured,
                 'owner': self._owner,
                 'available': self._player.available(),

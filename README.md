@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-22 01:04` **Voice install runs in the background:** pick the voice language independently of the interface, in one click (FR/EN).
 - `2026-12-22 01:03` **Panel v2: real states, no duplicates, taps that stick both ways:** verified command results now persist in the fabric registry.
 - `2026-12-22 01:02` **CrowPanel and Heltec now coexist on the Windows bridge:** per-agent sessions replace the single priority slot.
-- `2026-12-22 01:01` **Installer smoke test no longer races its own server:** OB_NO_LAUNCH is set in CI (Linux, macOS, Windows).
 
 <!-- whatsnew:end -->
 

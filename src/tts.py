@@ -445,6 +445,9 @@ def synthesize(text, lang='fr') -> dict:
             except Exception as error:  # noqa: BLE001 - a broken model must not silence the alert
                 if sys.platform == 'win32':
                     engine, wav = 'sapi', _sapi_wav(text, lang)
+                    # Recompute the cache path for the fallback engine: SAPI audio must never be
+                    # stored under the Piper cache key (it would poison later Piper cache hits).
+                    cached = folder / (_cache_key(text, lang, 'sapi') + '.wav')
                 else:
                     raise TTSError('speech synthesis failed: %s' % error) from None
         else:

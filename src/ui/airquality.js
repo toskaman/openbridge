@@ -68,8 +68,9 @@
         const r = await postJson('/api/voice/settings', Object.assign({ device_id: 'air' }, legacy));
         voice = await r.json();
         for (const key of Object.values(LEGACY)) { try { localStorage.removeItem(key); } catch { /* private window */ } }
-      } else if (voice.lang !== lang()) {
-        // The page owns the interface language; the PC remembers it for the next alert with the page closed.
+      } else if (!voice.configured && voice.lang !== lang()) {
+        // Until the owner explicitly picks a voice language, it follows the interface language.
+        // Once configured (settings page choice), the saved voice language always wins.
         const r = await postJson('/api/voice/settings', { device_id: 'air', lang: lang() });
         voice = await r.json();
       }
@@ -171,6 +172,8 @@
     if (box) box.checked = on;
     const autoBox = $('#air-voice-auto');
     if (autoBox) autoBox.checked = auto();
+    const langSel = $('#air-voice-lang');
+    if (langSel && state.voice && state.voice.lang) langSel.value = state.voice.lang;
     const slider = $('#air-volume');
     if (slider && document.activeElement !== slider) slider.value = String(Math.round(volume() * 100));
     const out = $('#air-volume-out');
@@ -264,19 +267,38 @@
     slider.addEventListener('input', () => { out.textContent = `${slider.value} %`; });
     slider.addEventListener('change', () => { patchVoice({ volume: Number(slider.value) }); });
     const status = h('p', { class: 'muted small', id: 'air-voice-status', role: 'status' });
-    const install = h('button', { class: 'ghost small', type: 'button', id: 'air-install-en', hidden: true }, 'Install the English voice (63 MB)');
-    install.addEventListener('click', async () => {
-      install.disabled = true; install.textContent = 'Downloading the voice…';
+    async function installVoice(lang) {
+      const btn = $(lang === 'fr' ? '#air-install-fr' : '#air-install-en');
+      if (btn) btn.disabled = true;
       try {
-        const r = await postJson('/api/tts/install', { device_id: 'air', lang: 'en' });
+        const r = await postJson('/api/tts/install', { device_id: 'air', lang });
         const doc = await r.json();
-        state.snap = Object.assign({}, state.snap || {}, { tts: doc.status });
-        if (state.voice) state.voice.voices = doc.status;   // /api/voice stays the voice source
-      }
-      catch (e) { status.textContent = `Install failed: ${e.message}`; }
-      finally { install.disabled = false; }
-      updateVoiceStatus();
-    });
+        if (doc && doc.lang) { state.voice = doc; if (doc.status) state.voice.voices = doc.status; }
+        syncVoiceUI(); updateVoiceStatus();
+        let failures = 0;
+        for (let i = 0; i < 80; i++) {   // background download: poll until this language leaves `installing`
+          const installing = (state.voice && state.voice.installing) || [];
+          if (!installing.includes(lang)) break;
+          await new Promise(res => setTimeout(res, 3000));
+          try { state.voice = await getJson('/api/voice'); failures = 0; }
+          catch (e) { if (++failures >= 3) { state.voiceError = e.message; break; } continue; }
+          syncVoiceUI(); updateVoiceStatus();
+        }
+      } catch (e) { state.voiceError = e.message; updateVoiceStatus(); }
+      finally { if (btn) btn.disabled = false; syncVoiceUI(); updateVoiceStatus(); }
+    }
+    const installFr = h('button', { class: 'ghost small', type: 'button', id: 'air-install-fr', hidden: true },
+      english() ? 'Install the French voice (63 MB)' : 'Installer la voix française (63 Mo)');
+    installFr.addEventListener('click', () => installVoice('fr'));
+    const install = h('button', { class: 'ghost small', type: 'button', id: 'air-install-en', hidden: true },
+      english() ? 'Install the English voice (63 MB)' : 'Installer la voix anglaise (63 Mo)');
+    install.addEventListener('click', () => installVoice('en'));
+    const langSel = h('select', { id: 'air-voice-lang' },
+      h('option', { value: 'fr', text: english() ? 'French — Siwis (Piper)' : 'Français — Siwis (Piper)' }),
+      h('option', { value: 'en', text: english() ? 'English — Amy (Piper)' : 'Anglais — Amy (Piper)' }));
+    langSel.addEventListener('change', () => { patchVoice({ lang: langSel.value }); });
+    const langRow = h('div', { class: 'air-row' },
+      h('label', { for: 'air-voice-lang', text: english() ? 'Spoken voice language' : 'Langue de la voix parlée' }), langSel);
     const sttStatus = h('p', { class: 'muted small', id: 'air-stt-status', role: 'status' });
     const sttInstallLabel = () => english() ? 'Install voice recognition (75 MB)' : 'Installer la reconnaissance vocale (75 Mo)';
     const sttInstall = h('button', { class: 'ghost small', type: 'button', id: 'air-stt-install', hidden: true }, sttInstallLabel());
@@ -327,8 +349,11 @@
       h('label', { class: 'toggle-row', for: 'air-voice-on' }, on, h('span', {}, h('strong', { text: 'Speak the air quality alerts' }), h('small', { text: 'A sentence only when a threshold is crossed, then at most once every five minutes while it lasts.' }))),
       h('label', { class: 'toggle-row', for: 'air-voice-auto' }, autoBox, h('span', {}, h('strong', { text: 'Automatic announcements' }), h('small', { text: 'Off: alerts and answers stay silent. Test and Listen still speak.' }))),
       h('div', { class: 'air-row' }, h('label', { for: 'air-volume', text: 'Volume' }), slider, out),
-      h('p', { class: 'muted small', text: 'The PC voice follows the interface language (FR / EN at the top), and the PC remembers it for alerts with the page closed. Each phone keeps its own language.' }),
-      tests, testOut, status, install, sttStatus, sttInstall);
+      langRow,
+      h('p', { class: 'muted small', text: english()
+        ? 'The spoken voice language is remembered by this PC, even with the page closed, and can differ from the interface language. A missing voice downloads in the background (about 63 MB). Each phone keeps its own language.'
+        : 'La langue de la voix parlée est mémorisée par ce PC, même page fermée, et peut différer de la langue de l’interface. Une voix absente se télécharge en arrière-plan (environ 63 Mo). Chaque téléphone garde sa langue.' }),
+      tests, testOut, status, installFr, install, sttStatus, sttInstall);
   }
 
   function devicePanel() {
@@ -412,9 +437,28 @@
         parts.push(`${name}${fr ? ' : ' : ': '}${engine}`);
       }
     }
+    if (voice && Array.isArray(voice.installing)) {
+      for (const code of voice.installing) {
+        const name = fr ? (code === 'fr' ? 'Français' : 'Anglais') : (code === 'fr' ? 'French' : 'English');
+        parts.push(`${name} : ${fr ? 'téléchargement en cours…' : 'downloading…'}`);
+      }
+    }
+    if (voice && voice.install_errors) {
+      for (const [code, msg] of Object.entries(voice.install_errors)) {
+        const name = fr ? (code === 'fr' ? 'Français' : 'Anglais') : (code === 'fr' ? 'French' : 'English');
+        parts.push(`${name} : ${fr ? 'installation échouée' : 'install failed'} (${msg})`);
+      }
+    }
     status.textContent = parts.join(' · ');
-    const install = $('#air-install-en');
-    if (install) install.hidden = !(tts && tts.languages && tts.languages.en && !tts.languages.en.installed);
+    for (const code of ['fr', 'en']) {
+      const btn = $(`#air-install-${code}`);
+      if (!btn) continue;
+      const info = tts && tts.languages && tts.languages[code];
+      const installingNow = !!(voice && Array.isArray(voice.installing) && voice.installing.includes(code));
+      btn.hidden = !(info && !info.installed);
+      btn.disabled = installingNow;
+      if (installingNow) btn.textContent = fr ? 'Téléchargement…' : 'Downloading…';
+    }
   }
 
   function update() {

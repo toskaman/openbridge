@@ -529,6 +529,112 @@ class StatusShapeTests(unittest.TestCase):
                 player.close()
 
 
+class VoiceInstallStatusTests(unittest.TestCase):
+    """Voice install/change is pilotable from OpenBridge: async install, visible progress, live status."""
+
+    def _player(self, folder):
+        return voice.VoicePlayer(config_path=Path(folder) / 'voice.json',
+                                 synth=FakeSynth(), player=FakePlayer())
+
+    @staticmethod
+    def _wait_until(predicate, timeout=3.0):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if predicate():
+                return True
+            time.sleep(0.02)
+        return predicate()
+
+    def test_status_exposes_install_state_and_default_lang(self):
+        with tempfile.TemporaryDirectory() as folder:
+            player = self._player(folder)
+            try:
+                status = player.status()
+                self.assertEqual(status['installing'], [])
+                self.assertEqual(status['install_errors'], {})
+                self.assertEqual(status['default_lang'], tts.detect_default_lang())
+            finally:
+                player.close()
+
+    def test_status_reloads_external_settings_change(self):
+        with tempfile.TemporaryDirectory() as folder:
+            player = self._player(folder)
+            try:
+                other = 'en' if tts.detect_default_lang() == 'fr' else 'fr'
+                voice.save_config({**player.config, 'lang': other}, player.config_path)
+                self.assertEqual(player.status()['lang'], other)
+            finally:
+                player.close()
+
+    def test_install_voice_background_dedupes_and_clears(self):
+        started = threading.Event()
+        release = threading.Event()
+        calls = []
+
+        def fake_ensure(lang):
+            calls.append(lang)
+            started.set()
+            release.wait(5.0)
+            return True
+
+        with tempfile.TemporaryDirectory() as folder:
+            player = self._player(folder)
+            try:
+                with mock.patch.object(tts, 'ensure_voice', side_effect=fake_ensure):
+                    status = player.install_voice('fr')
+                    self.assertTrue(started.wait(2.0))
+                    self.assertIn('fr', status['installing'])
+                    again = player.install_voice('fr')   # already installing: no second thread
+                    self.assertIn('fr', again['installing'])
+                    release.set()
+                    self.assertTrue(self._wait_until(
+                        lambda: 'fr' not in player.status()['installing']))
+                self.assertEqual(calls, ['fr'])
+                final = player.status()
+                self.assertNotIn('fr', final['install_errors'])
+            finally:
+                release.set()
+                player.close()
+
+    def test_install_voice_failure_is_recorded(self):
+        with tempfile.TemporaryDirectory() as folder:
+            player = self._player(folder)
+            try:
+                with mock.patch.object(tts, 'ensure_voice', return_value=False):
+                    player.install_voice('fr')
+                    self.assertTrue(self._wait_until(
+                        lambda: 'fr' not in player.status()['installing']))
+                errors = player.status()['install_errors']
+                self.assertIn('fr', errors)
+                self.assertTrue(errors['fr'])
+            finally:
+                player.close()
+
+    def test_install_voice_rejects_unknown_lang(self):
+        with tempfile.TemporaryDirectory() as folder:
+            player = self._player(folder)
+            try:
+                with self.assertRaises(ValueError):
+                    player.install_voice('de')
+            finally:
+                player.close()
+
+    def test_sapi_fallback_caches_under_sapi_key_not_piper(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cache_dir = Path(folder) / 'cache'
+            with mock.patch.object(tts, 'cache_dir', return_value=cache_dir), \
+                    mock.patch.object(tts, 'piper_available', return_value=True), \
+                    mock.patch.object(tts._PIPER, 'wav', side_effect=RuntimeError('model broken')), \
+                    mock.patch.object(tts, '_sapi_wav', return_value=b'RIFFfake') as sapi:
+                result = tts.synthesize('Bonjour le monde.', 'fr')
+            self.assertEqual(result['engine'], 'sapi')
+            self.assertTrue(sapi.called)
+            self.assertTrue((cache_dir / (tts._cache_key('Bonjour le monde.', 'fr', 'sapi')
+                                            + '.wav')).exists())
+            self.assertFalse((cache_dir / (tts._cache_key('Bonjour le monde.', 'fr', 'piper')
+                                             + '.wav')).exists())
+
+
 def make_silence_pcm(duration_ms=32, rate=16000):
     count = int(rate * duration_ms / 1000)
     return array.array('h', [0] * count).tobytes()

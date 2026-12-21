@@ -321,11 +321,14 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
             lang = body.get('lang', 'fr')
             if lang not in tts.LANGS:
                 return self.reply(400, {'error': 'lang must be fr or en'})
+            player = getattr(self.server, 'voice', None)
+            if player is None:
+                return self.reply(503, {'error': 'Voice player is not running'})
             try:
-                done = tts.download_voice(lang)
-            except tts.TTSError as error:
-                return self.reply(409, {'error': str(error)})
-            return self.reply(200, dict(done, status=tts.status()))
+                status = player.install_voice(lang)   # background download; poll /api/voice for completion
+            except ValueError as error:
+                return self.reply(400, {'error': str(error)})
+            return self.reply(202, dict(status, status=tts.status()))
         # /api/tts: text to a WAV file with a local voice. Nothing leaves this PC. The caller names the
         # language of the sentence it sends (the page uses the interface language).
         lang = body.get('lang', 'fr')
