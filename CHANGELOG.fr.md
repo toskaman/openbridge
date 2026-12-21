@@ -15,6 +15,7 @@ Le journal complet reste la source de vérité. Pour les changements de fond, co
 
 ## Décembre 2026
 
+- `2026-12-22 01:03` **Panneau v2 : états réels, aucun doublon, appuis qui tiennent dans les deux sens :** les résultats de commandes vérifiés persistent désormais dans le registre fabric.
 - `2026-12-22 01:02` **CrowPanel et Heltec coexistent désormais sur le pont Windows :** des sessions par agent remplacent le slot prioritaire unique.
 - `2026-12-22 01:01` **Le test de fumée de l'installateur ne course plus son propre serveur :** OB_NO_LAUNCH est positionné en CI (Linux, macOS, Windows).
 - `2026-12-22 01:00` **Tests alignés sur le design Glimmer figé :** inventaire de consentement, attentes du noyau et fichiers sans pytest mis à jour ; entrée llama dupliquée retirée du manifeste.

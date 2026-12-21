@@ -100,6 +100,7 @@ class Registry:
         with self._lock:
             dev = self.devices[key]
             bucket = dev['observations'].setdefault(obs.key, {})
+            bucket.pop(obs.source, None)    # re-insert at the end: insertion order tracks write recency
             bucket[obs.source] = obs        # keep distinct sources; never overwrite another source's view
             if sum(len(b) for b in dev['observations'].values()) > MAX_OBSERVATIONS_PER_DEVICE:
                 raise OverflowError('Too many observations for one device')
@@ -155,7 +156,10 @@ class Registry:
         obs = self.devices[key]['observations'].get(field)
         if not obs:
             return None
-        return sorted(obs.values(), key=lambda o: (o.verified, o.confidence, o.observed_at), reverse=True)[0]
+        # Reversed input + stable sort: on an exact (verified, confidence, observed_at) tie
+        # the most recently written observation (last inserted) wins deterministically.
+        return sorted(reversed(list(obs.values())),
+                      key=lambda o: (o.verified, o.confidence, o.observed_at), reverse=True)[0]
 
     def snapshot(self):
         with self._lock:

@@ -200,6 +200,7 @@ ALLOWED_CROWPANEL_PRIMITIVES = frozenset(
         "tv_sleep",
         "wake_on_lan",
         "fan_speed",
+        "tuya_command",
         "read_facts",
     }
 )
@@ -593,9 +594,17 @@ def _device_actions(dev: dict[str, Any]) -> list[dict[str, Any]]:
             actions.append({"label": "Pause", "primitive_id": "media_command", "params": {"action": "pause"}})
             actions.append({"label": "Stop", "primitive_id": "media_command", "params": {"action": "stop"}})
             actions.append({"label": "Undo", "primitive_id": "media_undo", "params": {}})
-        elif category == "tv":
+        if category == "tv":
             actions.append({"label": "Wake", "primitive_id": "tv_wake", "params": {}})
             actions.append({"label": "Sleep", "primitive_id": "tv_sleep", "params": {}})
+
+        # Tuya switch/socket/light (tuya-switch-v1): typed on/off commands.
+        _facts_now = dev.get("facts") if isinstance(dev.get("facts"), dict) else {}
+        if category in ("switch", "plug", "light", "lamp") and (
+                "tuya" in adapter or "tuya" in str(dev.get("profile") or "").lower()
+                or isinstance(dev.get("tuya"), dict) or "switch_1" in _facts_now):
+            actions.append({"label": "On", "primitive_id": "tuya_command", "params": {"command": "turn_on"}})
+            actions.append({"label": "Off", "primitive_id": "tuya_command", "params": {"command": "turn_off"}})
 
         if category == "vacuum":
             actions.append({"label": "Start", "primitive_id": "tuya_command", "params": {"command": "start"}})
