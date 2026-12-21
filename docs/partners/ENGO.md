@@ -70,6 +70,17 @@ Details and measurements: [glasses guide](../GLASSES.md) · [evidence, 26 Nov 20
 
 Every step will be logged in the [evidence registry](../DEVICE_EVIDENCE.json) once it runs on the real glasses, with the same rules as the rest of the project: nothing simulated is ever counted as physical proof.
 
+## Status (2026-12-21)
+
+| Item | Status |
+|---|---|
+| Partner credit + link (README, website) | Done (CI-enforced, see `partners.json`) |
+| ENGO AI bridge adapter (`src/adapters/engo_ai_bridge.py`) | Done — registered deliverable in `partners.json` |
+| ActiveLook adapter + emulator (`src/adapters/activelook.py`) | Done — registered deliverable in `partners.json` |
+| Unit coverage | 6× `tests/unit/test_engo_*.py` + `tests/unit/test_activelook.py` |
+| Fabric ingest / auto-discovery probe | Not wired — glasses pair manually over BLE; no ingest module by design |
+| Specification pack (`docs/partners/engo/`, 31 files, 38 recursive) | Internal R&D reference (protocol, HUD, layout engines) — outside the credit-only partner agreement; not a tracked deliverable |
+
 ## Links
 
 - ENGO glasses: [engoeyewear.com](https://www.engoeyewear.com)

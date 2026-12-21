@@ -6,14 +6,14 @@ Fastest: install the **demo edition** in one command (Windows, Linux, macOS or D
 [Try it in 2 minutes](../README.md#try-it-in-2-minutes-no-hardware-needed). It uses public AI models only. This
 guide is the **full edition**, from source.
 
-Requirements: Windows, Linux, or macOS (x64 + ARM64 install clean-room:
-the check script's 8 checks pass in CI; macOS GUI first-run is CI-covered,
-not hand-tested), Python 3.14 (standard library only — no third-party
-runtime packages; use `python3` on Linux/macOS where this guide writes
-`python`). Optional: Android platform-tools (`adb`, https://developer.android.com/tools/releases/platform-tools)
-for Android devices, Ollama (https://ollama.com) for local Meta models,
-`bleak` for PC Bluetooth, `tinytuya` for owner-linked Tuya devices
-(see `[project.optional-dependencies]` in `pyproject.toml`).
+Requirements: Windows, Linux, or macOS, and Python 3.12 or newer
+(https://www.python.org/downloads/). Nothing else is needed to start:
+OpenBridge itself uses only the Python standard library. On Windows
+without Python, `Start OpenBridge.cmd` and `setup.ps1` tell you exactly
+where to get it. Optional extras, installed only if you ask
+(`pyproject.toml`): Android platform-tools (`adb`) for Android devices,
+Ollama (https://ollama.com) for a local AI model, `bleak` for PC
+Bluetooth, `tinytuya` for owner-linked Tuya devices.
 
 ## 1-click UI flow (recommended)
 
@@ -35,6 +35,14 @@ for Android devices, Ollama (https://ollama.com) for local Meta models,
    - **Windows Bridge (zero-CLI):** switch the Windows Bridge on or off from
      the UI toggle without running any terminal commands.
 
+### Voice from a Companion (push-to-talk)
+
+1. Run `.\scripts\setup\setup.ps1 -WithVoice` once to install local voice
+   recognition (the `faster-whisper` package and the `tiny` model download,
+   about 40 MB).
+2. Start OpenBridge and open the **Voice** panel on the **Air quality** page.
+3. Pair the Companion app from **Connect a device**, then hold to talk.
+
 ## Hardware partners
 
 OpenBridge is tested on real devices, some of them provided by its hardware partners:
@@ -45,12 +53,13 @@ OpenBridge is tested on real devices, some of them provided by its hardware part
 - **[AirGradient](https://www.airgradient.com)**: [AirGradient ONE Indoor Monitor I-9PSL (Kit)](https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501)
   (integration in progress, [partner page](partners/AIRGRADIENT.md)).
 - **[ChinaPC](https://szboxking.com)**: W6 mini PC (Intel Celeron N3450) with a Sonoff ZBDongle-E, as a Home Assistant host
-  (W6 + ZBDongle-E verified on Windows 10 host; HA OS bench pending door sensor & plug, [partner page](partners/CHINAPC.md)).
+  (active bench testing on the delivered W6, [partner page](partners/CHINAPC.md)).
 
 ## First session
 
 1. Press **Discover my environment** (bounded, read-only look at your network).
-2. Or stay offline: run `python -m src.cli demo` for the labeled demo.
+2. Or stay offline with the [demo edition](../README.md#demo-edition-one-command)
+   (no device, no model needed) — or run `python -m src.cli demo` from a clone.
 3. Open a device sheet to see sources, capabilities, and statuses.
 4. To connect a real device, follow the on-screen pairing steps for that device
    kind (ADB Wi-Fi for Android, signed pairing for the Companion app).
@@ -60,15 +69,27 @@ OpenBridge is tested on real devices, some of them provided by its hardware part
 
 ## Advanced / CLI
 
+**Windows (PowerShell):**
+
 ```sh
 git clone https://github.com/toskaman/openbridge.git
 cd openbridge
 .\scripts\setup\setup.ps1                     # pure stdlib check (no downloads)
+.\scripts\setup\setup.ps1 -WithVoice          # one time: faster-whisper package + tiny model download (~40 MB)
 .\scripts\setup\setup.ps1 -WithTuya           # optional: pinned tinytuya + QR linking SDK
 python -m unittest discover -s tests          # controlled tests; no hardware needed
 .\scripts\run\run.ps1 -NoBrowser              # headless launch without auto-opening browser
 python -m src.server                          # loopback-only server, default port 18765
 ```
+
+**Linux / macOS:**
+
+~~~sh
+git clone https://github.com/toskaman/openbridge.git
+cd openbridge
+python3 -m unittest discover -s tests         # controlled tests; no hardware needed
+python3 -m src.server                         # loopback-only server, default port 18765
+~~~
 
 - **Optional Tuya extra via pip:** `pip install -e ".[tuya]"` installs pinned
   `tinytuya==1.21.2` and `tuya-device-sharing-sdk==0.2.15` (no `qrcode[pil]`
@@ -82,6 +103,11 @@ python -m src.server                          # loopback-only server, default po
   account (which resolves profile paths to
   `C:\Windows\System32\config\systemprofile`), or set `OPENBRIDGE_DATA_DIR`
   explicitly so the UI and CLI share the same folder.
+
+> **Headless Windows mini-PC (W6):** For an always-on headless Windows host
+> (such as the ChinaPC W6), see [scripts_w6/RUNBOOK.md](../scripts_w6/RUNBOOK.md).
+> On low-RAM machines, a local `llama-server` on `127.0.0.1:8081` can be
+> registered as custom AI (`openbridge ai`) instead of Ollama.
 
 ## Diagnostics
 

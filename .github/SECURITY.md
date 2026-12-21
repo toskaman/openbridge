@@ -18,8 +18,10 @@ Email **[info@lepcpro.fr](mailto:info@lepcpro.fr?subject=%5BSECURITY%5D%20OpenBr
 
 What happens next:
 
-1. You get an acknowledgement, normally within **3 working days**.
-2. The report is reproduced and assessed, and you are kept informed of progress.
+1. You get an acknowledgement within **24 hours** for actively exploited or critical vulnerabilities (aligned with the
+   **EU Cyber Resilience Act (CRA)** early-warning SLA), and within **3 working days** for non-critical reports.
+2. The report is reproduced and assessed (initial assessment within **72 hours** for actively exploited or critical
+   issues), and you are kept informed of progress.
 3. A fix is prepared privately, tested, and released. Advisories are published once users can update.
 4. With your permission, you are credited in the advisory and the [changelog](../CHANGELOG.md).
 

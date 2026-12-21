@@ -23,9 +23,12 @@ a pass. It covers the two points Sawatell asked for:
 2. **A Zigbee coordinator and the SONOFF sensors**: the coordinator is expected from a collaborator; if it does not
    arrive in time, OpenBridge buys one at its own cost.
 
-Status is honest: the Shelly is on the bench and two real runs are verified. The 60-minute live USB-C cadence run,
-the physical Mosquitto broker run, and the physical Zigbee bench (coordinator and SONOFF sensors expected in the
-coming weeks) remain **planned**. In parallel, Milestones 1–3 have `EMULATED / SIMULATED + HA` loopback
+Status is honest: the Shelly is on the bench and two real runs are verified. The 60-minute live USB-C cadence run
+and the physical Mosquitto broker run remain **planned** (both need the sensor awake on USB-C; at the 2026-12-21
+audit it was asleep/unreachable). **Update 2026-12-21:** the Zigbee bench is no longer waiting on a coordinator —
+a SONOFF ZBDongle-E is running on the W6 bench host under Zigbee2MQTT 2.14.4 (EmberZNet 7.4.4) with an SNZB-03P
+motion sensor and an SNZB-04P door sensor joined, and OpenBridge now ships a dedicated SONOFF adapter + fabric
+ingest (`src/adapters/sonoff_zigbee.py`). The earlier "expected in the coming weeks" note below is superseded. In parallel, Milestones 1–3 have `EMULATED / SIMULATED + HA` loopback
 pre-validation suites and a Home Assistant MQTT YAML config documented in
 [sawatell-simulated-suite-11dec.md](../../evidence/sawatell-simulated-suite-11dec.md) — ready to be re-executed on
 physical hardware upon arrival without altering any real-hardware pass/fail gate. No physical result is claimed
@@ -148,7 +151,9 @@ read-only sensor enforcement) are pre-validated in `docs/partners/sawatell/tests
 | **SONOFF ZBDongle-E** | EFR32MG21 | Zigbee 3.0, widely supported by Zigbee2MQTT and ZHA, easy to source | Recommended |
 | **SONOFF ZBDongle-P** | CC2652P | Proven alternative if the E model is out of stock | Fallback |
 
-Neither coordinator is on the bench today. No result is claimed for either model.
+Superseded 2026-12-21: a SONOFF ZBDongle-E **is** on the bench (on the W6 host, COM3, EmberZNet 7.4.4 [GA]),
+running Zigbee2MQTT 2.14.4 with SNZB-03P + SNZB-04P joined. No coordinator result is claimed for the ZBDongle-P
+fallback (not on the bench).
 
 ### Sourcing plan
 
@@ -210,8 +215,8 @@ can disable the automation at any time.
 | 11 Dec 2026 | Shelly BLE GATT, Wi-Fi commissioning, HTTP RPC and mDNS verified | **Done** |
 | 12–16 Dec 2026 | 60-minute cadence capture on USB-C, first run | Planned |
 | 17–19 Dec 2026 | Real Mosquitto broker run and MQTT acceptance | Planned |
-| 18 Dec 2026 | Zigbee coordinator decision point | Pending |
-| 22–31 Dec 2026 | Zigbee coordinator, Zigbee2MQTT and SONOFF integration | Planned, depends on hardware |
+| 18 Dec 2026 | Zigbee coordinator decision point | Settled early: ZBDongle-E already on the W6 bench (see update above) |
+| 22–31 Dec 2026 | Zigbee coordinator, Zigbee2MQTT and SONOFF integration | In progress 2026-12-21: Z2M 2.14.4 live, SNZB-03P/04P joined, SONOFF adapter+ingest shipped; counted event/latency runs pending |
 | January 2027 | Second cadence run, overnight soak, partner report | Planned |
 
 Dates are targets for a small bench. A hardware delay moves the dependent rows; it does not change the acceptance

@@ -25,8 +25,11 @@ réussite. Il couvre les deux points demandés par Sawatell :
    n’arrive pas à temps, OpenBridge en achète un à ses frais.
 
 Le statut est honnête : le Shelly est sur le banc et deux exécutions réelles sont vérifiées. L’exécution live de
-cadence USB-C de 60 minutes, l’exécution sur broker Mosquitto physique et le banc Zigbee physique (coordinateur et
-capteurs SONOFF attendus dans les prochaines semaines) restent **prévus**. En parallèle, les jalons 1 à 3 disposent
+cadence USB-C de 60 minutes et l’exécution sur broker Mosquitto physique restent **prévues** (les deux exigent le
+capteur éveillé sur USB-C ; à l’audit du 2026-12-21 il était endormi/injoignable). **Mise à jour 2026-12-21 :** le
+banc Zigbee n’attend plus de coordinateur — un SONOFF ZBDongle-E tourne sur l’hôte banc W6 sous Zigbee2MQTT 2.14.4
+(EmberZNet 7.4.4) avec un capteur de mouvement SNZB-03P et un capteur d’ouverture SNZB-04P appairés, et OpenBridge
+fournit désormais un adaptateur + ingest SONOFF dédié (`src/adapters/sonoff_zigbee.py`). En parallèle, les jalons 1 à 3 disposent
 de suites de pré-validation en boucle locale `EMULATED / SIMULATED + HA` et d’une configuration YAML MQTT Home
 Assistant documentées dans [sawatell-simulated-suite-11dec.fr.md](../../evidence/sawatell-simulated-suite-11dec.fr.md)
 — prêtes à être rejouées sur le matériel physique dès son arrivée sans modifier aucun critère d’acceptation

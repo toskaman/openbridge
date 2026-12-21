@@ -102,7 +102,7 @@ Pour les formules **Partenaire** et **OEM**, le matériel est fourni à titre gr
 
 ## 7. Preuves, sécurité et transparence
 
-OpenBridge applique un principe simple : **une capacité n'est annoncée comme vérifiée que si elle a été exécutée sur le matériel réel**. Le registre public distingue les exécutions sur matériel réel, les machines virtuelles et les émulateurs. À la date du dossier, le registre compte **58 entrées vérifiées : 48 sur matériel réel, 7 en machine virtuelle et 3 sur émulateur officiel**.
+OpenBridge applique un principe simple : **une capacité n'est annoncée comme vérifiée que si elle a été exécutée sur le matériel réel**. Le registre public distingue les exécutions sur matériel réel, les machines virtuelles et les émulateurs. À la date du dossier, le registre compte **60 entrées vérifiées : 50 sur matériel réel, 7 en machine virtuelle et 3 sur émulateur officiel** (mise à jour du 2026-12-21 : sessions Jour 2 Heltec et Kalea).
 
 Les points suivants sont explicitement reconnus dans [`SECURITY.md`](SECURITY.md) et ne doivent pas être présentés comme acquis :
 
@@ -133,6 +133,22 @@ Le cœur OpenBridge est publié sous **AGPL-3.0** : le code source est déjà di
 - [ ] [`CONTINUITY.md`](CONTINUITY.md) lu ; suppléance et escrow traités pour un OEM.
 - [ ] Matériel, accès, contacts et date de kickoff convenus.
 - [ ] Coordonnées bancaires vérifiées par un canal séparé avant tout paiement.
+
+## 9 bis. Correspondance avec les partenariats matériels existants (2026-12-21)
+
+Ce dossier commercial est **générique** : il ne remplace pas les engagements nominatifs suivis dans
+`docs/partners/partners.json` et `docs/partners/COMMITMENTS.md`. Correspondance des formes rencontrées :
+
+| Forme pratiquée | Partenaires concernés | Lien avec ce dossier |
+|---|---|---|
+| Prêt longue durée R&D (matériel conservé au banc) | AirGradient ONE, ThermoCeram (prévu), SSK DK204 | Hors formules payantes : prêt gratuit contre intégration + preuves publiques ; les obligations de retour/assurance se négocient au cas par cas |
+| Don définitif pour banc d'essai CI | Magedok (écran 16″, prévu) | Idem : don contre intégration, feedback et visibilité ; pas de redevance |
+| Pool open-source sans obligation de retour | ELMICRO (CANUSB, prévu) | Idem |
+| Matériel acheté / prêté v1 par l'équipe | Heltec, Elecrow, Kalea, Sawatell, ChinaPC | Achats ou prêts ponctuels ; les engagements pris (crédits, rapports, badges) sont ceux de `partners.json` |
+| Retours clients non vérifiés à évaluer | RetroGear (Anbernic) | Évaluation sans engagement de résultat avant réception |
+
+Les formules payantes (§2) s'appliquent aux futurs partenaires OEM/distributeurs ; elles ne rétro-modifient
+aucun engagement listé dans `partners.json`.
 
 ## 10. Contact
 

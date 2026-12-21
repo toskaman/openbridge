@@ -126,7 +126,7 @@ Requires Companion **0.38.0** or newer; older Companions answer `unknown op` and
 | `POST /api/voice/stop` | Stops the sentence that is playing and drops the queued ones (the mute button). |
 | `POST /api/tts` | `text` and `lang`: returns a WAV file (`audio/wav`) from the local voice. |
 | `GET /api/tts/status` | Installed voices, engine per language, cache size. |
-| `POST /api/tts/install` | `lang: fr \| en`: download that Piper voice (explicit owner press). |
+| `POST /api/tts/install` | `lang: fr \| en`: download that Piper voice (explicit owner press). The configured language's voice also installs itself automatically at startup (detected from the PC language, with retries), so a fresh PC speaks its own language with nothing to press. |
 
 Every POST needs the page's CSRF token and the exact origin. Settings and readings stay on this PC.
 

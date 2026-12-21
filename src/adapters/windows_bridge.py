@@ -70,7 +70,8 @@ class WindowsBridge:
     # parameter (the CrowPanel) need them nested only, or the param would overwrite the request id.
     FLATTEN_PARAMS = True
 
-    def __init__(self, psk, bind_ip, port=9876, sock_factory=socket.socket, require_sealed=False):
+    def __init__(self, psk, bind_ip, port=9876, sock_factory=socket.socket, require_sealed=False,
+                 keepalive_s=15.0, priority_agent_ids=('CROWPANEL-43',)):
         if not isinstance(psk, str) or len(psk) < MIN_PSK_LENGTH:
             raise BridgeUnavailable(
                 'a pre-shared key of at least %d characters is required' % MIN_PSK_LENGTH)
@@ -97,13 +98,18 @@ class WindowsBridge:
         self._stop = threading.Event()
         self.last_error = None          # why the last agent link ended (never contains secrets)
         self.plain_links = 0            # v4 (unencrypted) links accepted since start; only with require_sealed off
+        self._keepalive_s = float(keepalive_s) if keepalive_s else 0.0
+        self._priority_agent_ids = frozenset(priority_agent_ids or ())
+        self._last_tx = 0.0
+        self._last_rx = 0.0
+        self._keeper_thread = None
 
     # ---------- lifecycle ----------
     def start(self):
         s = self._sock_factory(socket.AF_INET, socket.SOCK_STREAM)
         s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         s.bind((self.bind_ip, self.port))
-        s.listen(1)
+        s.listen(8)
         s.settimeout(1.0)
         self._listener = s
         threading.Thread(target=self._accept_loop, daemon=True).start()
@@ -128,7 +134,7 @@ class WindowsBridge:
                 continue
             except OSError:
                 return
-            if self._conn is not None or not self._handshake_sem.acquire(blocking=False):
+            if not self._handshake_sem.acquire(blocking=False):
                 try:
                     conn.close()
                 except OSError:
@@ -145,8 +151,15 @@ class WindowsBridge:
         try:
             hello, sesskey, sealed_sess, channel = self._handshake_conn(conn)
             with self._auth_lock:
-                if self._stop.is_set() or self._conn is not None:
-                    raise ConnectionError('agent slot occupied')
+                if self._stop.is_set():
+                    raise ConnectionError('bridge stopped')
+                incumbent = self._conn
+                if incumbent is not None:
+                    newcomer_id = (hello or {}).get('agent_id')
+                    if channel == 'sealed' and newcomer_id in self._priority_agent_ids:
+                        self._drop(incumbent)
+                    else:
+                        raise ConnectionError('agent slot occupied')
                 self._conn = conn
                 self.peer_ip = peer_ip
                 self.hello = hello
@@ -155,7 +168,9 @@ class WindowsBridge:
                 self._sealed_since = time.monotonic() if sealed_sess is not None else None
                 self._sealed_bytes = 0
                 self.channel = channel
+                self._last_tx = self._last_rx = time.monotonic()
                 claimed = True
+            _log.info('Windows bridge: agent %s (%s) connected over %s', (hello or {}).get('agent_id'), peer_ip, channel)
             if channel == 'plain':
                 self.plain_links += 1
                 _log.warning('Windows bridge: agent %s (%s) is connected over protocol v4: authenticated '
@@ -171,6 +186,7 @@ class WindowsBridge:
         finally:
             self._handshake_sem.release()
         if claimed:
+            self._start_keeper(conn)
             self._read_loop(conn, preauthenticated=True)
 
     def _recv(self, conn, n):
@@ -185,7 +201,10 @@ class WindowsBridge:
     def _drop(self, conn):
         # Detach before closing: the reader thread wakes on the closed socket and must already see that this
         # connection is gone, otherwise it overwrites the reason set by the caller (e.g. rotation) with an OSError.
-        if self._conn is conn:
+        # Pending waiters are failed only when the dropped connection was the claimed one: a stale reader
+        # exiting after a priority preemption must not fail the new owner's in-flight calls.
+        was_current = self._conn is conn
+        if was_current:
             self._conn, self.hello, self._sesskey = None, None, None
             self._sealed, self.channel = None, None
             self._sealed_since, self._sealed_bytes = None, 0
@@ -193,9 +212,10 @@ class WindowsBridge:
             conn.close()
         except OSError:
             pass
-        for ev in list(self._pending.values()):
-            ev['error'] = 'agent disconnected'
-            ev['event'].set()
+        if was_current:
+            for ev in list(self._pending.values()):
+                ev['error'] = 'agent disconnected'
+                ev['event'].set()
 
     def _read_frame(self, conn):
         (n,) = struct.unpack('!I', self._recv(conn, 4))
@@ -333,6 +353,7 @@ class WindowsBridge:
                         raise ValueError('bad envelope body')
                     if not isinstance(msg, dict):
                         raise ValueError('bad frame')
+                self._last_rx = time.monotonic()
                 pend = self._pending.get(msg.get('id'))
                 if pend and 'reply' not in pend:
                     pend['reply'] = msg
@@ -341,6 +362,30 @@ class WindowsBridge:
             if self._conn is conn:
                 self.last_error = f'{type(e).__name__}: {str(e)[:80]}'
             self._drop(conn)
+
+    # ---------- keepalive (ESP32 agents drop after ~60 s of silence) ----------
+    def _start_keeper(self, conn):
+        if not self._keepalive_s:
+            return
+        t = threading.Thread(target=self._keeper_loop, args=(conn,), daemon=True,
+                             name='windows-bridge-keepalive')
+        self._keeper_thread = t
+        t.start()
+
+    def _keeper_loop(self, conn):
+        interval = self._keepalive_s
+        while not self._stop.is_set() and self._conn is conn:
+            if self._stop.wait(interval):
+                break
+            if self._conn is not conn:
+                break
+            last = max(self._last_tx, self._last_rx)
+            if last and time.monotonic() - last < interval:
+                continue    # traffic flowed recently (e.g. PanelLoop): no ping needed
+            try:
+                self._send('sys.ping', {}, timeout=5, expected_conn=conn)
+            except Exception:
+                _log.debug('windows bridge keepalive ping failed', exc_info=True)
 
     # ---------- jobs (owner-requested, consent-gated by the pc_job primitive) ----------
     def run_job(self, command, shell, timeout_s):
@@ -372,12 +417,14 @@ class WindowsBridge:
             tracked = self._sealed_bytes
         return max(tracked, sess_bytes) >= ROTATE_MAX_BYTES
 
-    def _send(self, method, params, timeout):
+    def _send(self, method, params, timeout, expected_conn=None):
         conn = self._conn
         sess = self._sealed
         sesskey = self._sesskey
         if conn is None or self.hello is None or (sess is None and sesskey is None):
             raise BridgeUnavailable('no authenticated agent connected')
+        if expected_conn is not None and conn is not expected_conn:
+            raise BridgeUnavailable('connection changed')
         if sess is not None and self._needs_rotation(sess):
             self.last_error = 'rotation: re-handshake'
             self._drop(conn)
@@ -390,6 +437,13 @@ class WindowsBridge:
         if params:
             if self.FLATTEN_PARAMS:
                 req.update(params)
+                # Flattened params must never clobber the JSON-RPC envelope: a
+                # param named 'id' (panel.set_state tile id, panel.confirm id)
+                # would replace the request id, the agent would echo that
+                # value back, and the reply would never match _pending[rid].
+                req['jsonrpc'] = '2.0'
+                req['id'] = rid
+                req['method'] = method
             req['params'] = params
         inner = json.dumps(req, separators=(',', ':')).encode()
         try:
@@ -420,6 +474,7 @@ class WindowsBridge:
                     env = {'v': 4, 'body_b64': body_b64,
                            'mac': hmac.new(sesskey, body_b64.encode('ascii'), hashlib.sha256).hexdigest()}
                     conn.sendall(frame(env))
+            self._last_tx = time.monotonic()
             if not ev['event'].wait(timeout):
                 raise BridgeUnavailable(f'{method}: no answer in {timeout:.0f}s')
         except OSError:

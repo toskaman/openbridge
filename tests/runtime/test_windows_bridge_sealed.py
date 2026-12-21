@@ -361,5 +361,80 @@ class TestWindowsBridgeSealed(unittest.TestCase):
                 sealed.psk_from_token(invalid)
 
 
+class TestWindowsBridgeKeeperPriority(unittest.TestCase):
+    """Keeper ping keeps idle ESP32 agents (60 s ob_serve timeout) connected;
+    a sealed priority agent (CrowPanel) preempts the single slot."""
+
+    def _make_bridge(self, **kw):
+        port = _free_port()
+        bridge = WindowsBridge(TEST_PSK, '127.0.0.1', port=port, **kw).start()
+        self.addCleanup(bridge.close)
+        return bridge, port
+
+    def test_keeper_pings_idle_agent(self):
+        bridge, port = self._make_bridge(keepalive_s=0.1)
+        agent = FakeAgent(port, offer_sealed=True).start()
+        self.addCleanup(agent.stop)
+        self.assertTrue(_wait_until(bridge.connected, 3.0))
+        self.assertEqual(bridge.channel, 'sealed')
+        claim_tx = bridge._last_tx
+        time.sleep(0.65)
+        self.assertGreater(bridge._last_tx, claim_tx + 0.05)
+
+    def test_keeper_skips_ping_when_traffic_flowed(self):
+        bridge, port = self._make_bridge(keepalive_s=0.1)
+        agent = FakeAgent(port, offer_sealed=True).start()
+        self.addCleanup(agent.stop)
+        self.assertTrue(_wait_until(bridge.connected, 3.0))
+        pings = []
+        orig_send = bridge._send
+
+        def spy(method, params, timeout, expected_conn=None):
+            if method == 'sys.ping':
+                pings.append(time.monotonic())
+            return orig_send(method, params, timeout, expected_conn=expected_conn)
+
+        bridge._send = spy
+        end = time.monotonic() + 0.8
+        while time.monotonic() < end:
+            bridge.call('sys.diag')
+            time.sleep(0.02)
+        self.assertEqual(pings, [])
+
+    def test_keeper_stops_on_close(self):
+        bridge, port = self._make_bridge(keepalive_s=0.1)
+        agent = FakeAgent(port, offer_sealed=True).start()
+        self.addCleanup(agent.stop)
+        self.assertTrue(_wait_until(bridge.connected, 3.0))
+        keeper = bridge._keeper_thread
+        self.assertIsNotNone(keeper)
+        bridge.close()
+        keeper.join(timeout=2.0)
+        self.assertFalse(keeper.is_alive())
+
+    def test_priority_agent_preempts_incumbent(self):
+        bridge, port = self._make_bridge(keepalive_s=0)
+        heltec = FakeAgent(port, agent_id='HELTEC-1', offer_sealed=True).start()
+        self.addCleanup(heltec.stop)
+        self.assertTrue(_wait_until(
+            lambda: (bridge.hello or {}).get('agent_id') == 'HELTEC-1', 3.0))
+        panel = FakeAgent(port, agent_id='CROWPANEL-43', offer_sealed=True).start()
+        self.addCleanup(panel.stop)
+        self.assertTrue(_wait_until(
+            lambda: (bridge.hello or {}).get('agent_id') == 'CROWPANEL-43', 3.0))
+        self.assertTrue(_wait_until(lambda: heltec.error is not None, 3.0))
+        # Non-priority newcomer is rejected while the panel holds the slot.
+        heltec2 = FakeAgent(port, agent_id='HELTEC-2', offer_sealed=True).start()
+        self.addCleanup(heltec2.stop)
+        time.sleep(0.5)
+        self.assertEqual((bridge.hello or {}).get('agent_id'), 'CROWPANEL-43')
+        # A fresh panel preempts even a same-id incumbent (hello object is replaced on claim).
+        hello1 = bridge.hello
+        panel2 = FakeAgent(port, agent_id='CROWPANEL-43', offer_sealed=True).start()
+        self.addCleanup(panel2.stop)
+        self.assertTrue(_wait_until(lambda: bridge.hello is not hello1, 3.0))
+        self.assertEqual((bridge.hello or {}).get('agent_id'), 'CROWPANEL-43')
+
+
 if __name__ == '__main__':
     unittest.main()

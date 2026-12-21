@@ -154,11 +154,13 @@
       <h2 data-i18n="home.demo.h">Real devices. A real living room. No mock-ups.</h2>
       <p class="lede" data-i18n="home.demo.p">Every clip was filmed with a phone pointed at the actual hardware: an Android TV, a Galaxy Watch7, Android phones and a robot vacuum.</p>
     </div>
+    <!-- v37: the section plays the current film from this site (the old button had no handler); swap to a YouTube
+         iframe once the new film is published there -->
     <div class="player" id="player">
-      <img src="assets/readme/demo-poster.jpg" alt="OpenBridge demo video" data-i18n-attr="alt:home.demo.alt" loading="lazy">
-      <button type="button" aria-label="Play the 3-minute OpenBridge film (loads YouTube)" data-i18n-attr="aria-label:home.demo.playaria">
-        <span><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 2l12 7-12 7z" fill="currentColor"/></svg><span data-i18n="home.demo.play">Play the film</span></span>
-      </button>
+      <video controls preload="metadata" playsinline poster="assets/readme/demo-poster.jpg" style="width:100%;height:100%;object-fit:contain;background:#000">
+        <source src="assets/video/openbridge-world-film-720p.mp4" type="video/mp4">
+        <a href="assets/video/openbridge-world-film-720p.mp4">Download the film (MP4, 720p)</a>
+      </video>
     </div>
     <div class="clips">
       <figure class="clip">

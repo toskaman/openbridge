@@ -35,6 +35,11 @@ Local-first device orchestration benefits from dedicated, durable displays that 
 
 ## Planned testbed scope (in transit / pending arrival)
 
+> **2026-12-21 update:** the estimated delivery window (~3 days from the 2026-12-17 dispatch, Amazon Logistics
+> `FR3310287056`) has passed with no arrival recorded on the bench. An owner follow-up (tracking check) is
+> prepared; until the monitor arrives and is received, everything below stays planned and no real-hardware
+> result is claimed.
+
 The **16-inch 2K industrial monitor** was dispatched on **2026-12-17** via **Amazon Logistics** (tracking **`FR3310287056`**, estimated ~3 days) as a permanent donation for the continuous Windows and Linux CI/CD testbed. **No real-hardware test results, benchmarks, or measurements are claimed prior to delivery.** Once the monitor arrives on the bench, OpenBridge plans to test and build:
 
 - **Hardware intake & baseline inspection:** Document exact panel identification, EDID capabilities, native 2K resolution and refresh modes, input interfaces, power behavior, and physical mount setup upon arrival.

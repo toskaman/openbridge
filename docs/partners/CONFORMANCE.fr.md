@@ -125,11 +125,15 @@ Cette batterie ne prouve **pas** :
   boucle locale uniquement.
 - Les transports non HTTP : Shelly BLE RPC, Heltec LoRa (série ou RF),
   ENGO et ActiveLook BLE, firmware ESP32 CrowPanel et Elecrow.
-- Les voies MQTT : les appareils Sonoff Zigbee2MQTT n’existent dans cette
-  arborescence qu’à travers l’émulateur de
-  `src/adapters/sonoff_zigbee_emulator.py` (aucun client HTTP dans
-  `src/adapters/`) ; leur couverture MQTT de bout en bout vit sous
-  `docs/partners/sawatell/tests/` et n’est pas prouvée de nouveau ici.
+- Les voies MQTT : les appareils SONOFF Zigbee disposent d’un adaptateur +
+  d’une ingestion fabric depuis le 2026-12-21 (`src/adapters/sonoff_zigbee.py`,
+  `src/fabric/sonoff_zigbee_ingest.py`), vérifiés en unitaire/émulateur — l’exécution
+  live Zigbee2MQTT sur le W6 attend le redémarrage de l’agent bridge du PC2 —
+  couverts par la suite dédiée `tests/partners/test_sonoff_zigbee.py`
+  (payloads Zigbee2MQTT fidèles à l’émulateur). Ils ne figurent pas dans cette
+  batterie HTTP car leur transport est les topics d’état MQTT, pas un client
+  HTTP `read()` ; la couverture MQTT de bout en bout Sawatell vit sous
+  `docs/partners/sawatell/tests/`.
 - Les protocoles authentifiés ou non JSON : OpenWrt Router (flux de
   connexion LuCI ; un contrôle positif demande un faux serveur
   d’authentification, reporté) et Fritzbox Router (famille SOAP et XML,

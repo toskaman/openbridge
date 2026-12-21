@@ -15,6 +15,20 @@
    "credit_required_in": [
     "README.md",
     "site/index.html"
+   ],
+   "deliverables": [
+    {
+     "id": "engo-ai-bridge",
+     "what": "ENGO AI bridge adapter (glasses <-> OpenBridge AI/phone tether architecture)",
+     "file": "src/adapters/engo_ai_bridge.py",
+     "status": "done"
+    },
+    {
+     "id": "activelook-adapter",
+     "what": "ActiveLook display adapter + emulator (HUD rendering over the ActiveLook protocol)",
+     "file": "src/adapters/activelook.py",
+     "status": "done"
+    }
    ]
   },
   {
@@ -58,7 +72,7 @@
      "id": "heltec-v4-real-hardware-evidence",
      "what": "Real-hardware evidence for Heltec WiFi LoRa 32 V4R8 (USB COM13 + Wi-Fi STA TCP v5 sealed, 868 MHz TX, Meshtastic EU868 LongFast, LED/SF Undo)",
      "file": "docs/evidence/heltec-v4r8-09dec.md",
-     "status": "in progress: 4 qualifying runs on 2026-12-09 (1 UTC day); the 2026-12-11 second-day session is not badge-qualifying (no independent oracle); green badge pending"
+     "status": "done: 4 qualifying runs 2026-12-09 + Day-2 qualifying session 2026-12-21 (docs/evidence/heltec-v4r8-21dec.md); Verified by OpenBridge badge earned (valid until 2027-06-19)"
     }
    ]
   },
@@ -142,25 +156,25 @@
      "id": "airgradient-native-driver",
      "what": "Native OpenBridge driver (local REST /measures/current read-only by default + offline local MQTT)",
      "file": "docs/partners/AIRGRADIENT.md",
-     "status": "in_progress"
+     "status": "done: local REST/mDNS/UART driver + offline MQTT ingest (live broker run tracked below)"
     },
     {
      "id": "airgradient-pinout-docs",
      "what": "Hardware pinout documentation for the AirGradient ONE I-9PSL-DE (ESP32-C3) kit",
      "file": "docs/partners/AIRGRADIENT.md",
-     "status": "planned"
+     "status": "done"
     },
     {
      "id": "airgradient-stress-reliability-tests",
      "what": "UART, local REST and offline MQTT stress tests plus long-term reliability testing on the test bench",
      "file": "docs/partners/AIRGRADIENT.md",
-     "status": "planned"
+     "status": "in_progress: bench REST/UART done 2026-12-10 (387/387, 0 errors); live MQTT broker run + multi-hour soak pending"
     },
     {
      "id": "airgradient-milestone-1-report",
      "what": "Full first-milestone report to Altair (customer-support@airgradient.com, Ticket #1404)",
      "file": "docs/partners/AIRGRADIENT.md",
-     "status": "planned"
+     "status": "planned: draft ready (docs/partners/airgradient_one/ALTAIR_MILESTONE_DRAFT.md), send pending"
     },
     {
      "id": "airgradient-github-logo-links",
@@ -209,13 +223,13 @@
      "id": "w6-day-14-report",
      "what": "Day 14 report: phases 1 to 4 (ZHA, Zigbee2MQTT, power loss, OpenBridge) on the real W6",
      "file": "docs/partners/chinapc/DAY_14_REPORT.md",
-     "status": "planned"
+     "status": "in_progress: rewritten on the real Windows deployment 2026-12-21; HAOS/ZHA phase deferred by design (deviation recorded in the report); Z2M latency + executor phase runs pending PC2 agent restart, scripts ready"
     },
     {
      "id": "w6-day-30-report",
      "what": "Day 30 report: thirty days of the W6 on the bench",
      "file": "docs/partners/chinapc/DAY_30_REPORT.md",
-     "status": "planned"
+     "status": "in_progress: hardware received and in service as the OpenBridge server (observed running 2026-12-20/21); day-30 close-out due at 30 days of service"
     },
     {
      "id": "w6-reproducibility",
@@ -261,7 +275,26 @@
     "site/index.html",
     "site/compatibility.html"
    ],
-   "deliverables": []
+   "deliverables": [
+    {
+     "id": "ssk-benchmarks",
+     "what": "DK204 benchmarks: Windows UASP + Linux usbip BOT transfer speeds, USB identity forensics, thermal telemetry",
+     "file": "docs/evidence/ssk-dk204-06dec.md",
+     "status": "done"
+    },
+    {
+     "id": "ssk-technical-feedback",
+     "what": "Dual-bay USB identity technical feedback for SSK",
+     "file": "docs/partners/ssk/TECHNICAL_FEEDBACK.md",
+     "status": "ready"
+    },
+    {
+     "id": "ssk-offline-clone-and-linux-uas",
+     "what": "Offline-clone runs and bare-metal Linux uas benchmark (Linux so far measured via WSL2+usbip BOT only)",
+     "file": "docs/evidence/ssk-dk204-06dec.md",
+     "status": "planned: DK204 not on a bench since 2026-12-07 evidence; bare-metal uas explicitly unmeasured"
+    }
+   ]
   },
   {
    "id": "sawatell",
@@ -343,7 +376,7 @@
      "id": "kalea-hub-real-hardware-evidence",
      "what": "Day 1 real-hardware validation report for Kalea Informatique USB DATA3.2 GEN2 HUB 7 Data Ports (Windows 10 VL822 cascade, EX_V2, live AirGradient ONE + CrowPanel-43 v5 sealed, panel.set_devices, Event Log, WSL2 usbipd)",
      "file": "docs/evidence/kalea-hub-12dec.md",
-     "status": "delivered"
+     "status": "delivered: Day 1 (2026-12-12) + Day 2 (2026-12-21, docs/evidence/kalea-hub-21dec.md); Verified by OpenBridge badge earned (valid until 2027-06-19); bare-metal Linux/macOS/10 Gbps storage runs still open"
     },
     {
      "id": "kalea-hub-bench-suite",
@@ -527,6 +560,35 @@
      "what": "Reproducible setup guide, engineering feedback, and demo video / hackathon visibility (video link shared with Benny Xu at sales@magedok.com)",
      "file": "docs/partners/MAGEDOK.md",
      "status": "planned: in transit (Amazon Logistics tracking FR3310287056, shipped 2026-12-17; pending arrival, no real-hardware results claimed beforehand)"
+    }
+   ]
+  },
+  {
+   "id": "esphome",
+   "name": "ESPHome",
+   "url": "https://esphome.io",
+   "products": [
+    {
+     "name": "ESPHome local light protocol (ESPHome lights and CrowPanel panels)",
+     "url": "https://esphome.io"
+    }
+   ],
+   "page": "docs/partners/esphome_light/README.md",
+   "credit_required_in": [
+    "README.md"
+   ],
+   "deliverables": [
+    {
+     "id": "esphome-light-adapter",
+     "what": "ESPHome light adapter, emulator, fabric ingest and bounded discovery probe (on by default)",
+     "file": "src/adapters/esphome_light.py",
+     "status": "done"
+    },
+    {
+     "id": "esphome-conformance",
+     "what": "Uniform conformance battery PC-00..PC-07 (8/8 PASS)",
+     "file": "docs/partners/CONFORMANCE.md",
+     "status": "done"
     }
    ]
   }

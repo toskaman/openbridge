@@ -59,11 +59,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 ## Nouveautés
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
-
+- `2026-12-20 20:41` **La voix Companion est rapide, et son activation tient en un clic :** préchauffage au démarrage du worker STT local et du modèle d'intent, VAD + filtrage du silence, timeout du tier bas borné à 30 s avec disponibilité mise en cache et chemin rapide local-down corrigé (une commande vocale hors règles mesurée à 122,8 s -> 2,4 s, les silences de 3,6 s -> 0,01 s), choix Whisper tiny en priorité, ordre d'URL du relais et plafond de poll multi-relais ; reconnaissance vocale en un appui via `GET /api/v2/voice/stt/status` + `POST /api/v2/voice/stt/install` et un bouton du panneau Voix (FR/EN), `setup.ps1 -WithVoice`, `faster-whisper` dans les extras `voice`/`all` et étapes de démarrage bilingues ; aucun allumage dans les tests, preuve live sur le ChinaPC W6 (`DESKTOP-MO9NGSS`) en attente de reconnexion BridgeWindows.
 - `2026-12-20 16:02` **Parcours débutant zéro-CLI (Lot 2B + Lot 3) :** ajout de l'état de préchauffage atomique `Oracle` (`intent_model` dans `/api/model-status`, libellés FR/EN dans `shell.js`), bascule `POST /api/v2/windows-bridge/toggle` avec consentement explicite (PSK 256 bits auto en `Vault()`, v5 scellé imposé), sonde loopback `GET /api/v2/smarthome/probe` + entrée Connect, assistant QR SVG Tuya natif en option #1, lanceur 1-clic `run.ps1` / `Start OpenBridge.cmd` avec ouverture navigateur, `setup.ps1 -WithTuya` + extra `tuya` dans `pyproject.toml`, et guides QUICKSTART/TUYA_LOCAL bilingues (66 tests et 111 paires docs verts, branche PR #381 propre ; déploiement live W6 en attente de reconnexion).
 - `2026-12-20 15:38` **Planning voix et texte pour l'automatisation mouvement → lumière :** ajout de `src/runtime/motion_schedule.py` (parseur et évaluateur FR/EN stdlib pur : plages muettes y compris de nuit, plages actives, jours de semaine/week-end, activation/désactivation, affichage/effacement, délai d'extinction dynamique) branché en fast-path/skill/primitive `motion_schedule` dans `command.py`, `skills.py`, `routing.py`, `composer.py` et `primitives.py` avec écriture atomique de `motion_schedule.json` et sauvegarde `.prev.json` ; 123 tests passés en local (déploiement en direct sur `DESKTOP-MO9NGSS` en attente de reconnexion).
-- `2026-12-20 15:34` **Auto-découverte au boot, dossier unique, guides Tuya & automatisation mouvement en direct sur W6 :** `src/server.py` ajoute `--auto-discover` au démarrage, le rechargement `mtime` de `tuya.json`/HA, `OPENBRIDGE_DATA_DIR` unifié (`src/runtime/paths.py`) avec alerte `systemprofile`, le module QR SVG natif (`src/adapters/tuya_qr.py`) et les guides d'erreur humains Tuya (`901`/`10054`, `904`/`914`, `28841002`) ; vérifié en direct sur `DESKTOP-MO9NGSS` (`DEV_COUNT=17`, `TUYA=OK`, et automatisation locale `snzb03p_motion` → `Lumière Couloir` ON → 10 s → OFF `verified=True`).
-
 <!-- whatsnew:end -->
 
 <sub>Heures de Paris. Historique complet : [CHANGELOG](CHANGELOG.md).</sub>
@@ -98,7 +96,7 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
     <td></td>
   </tr>
   <tr>
-    <td colspan="3" align="center"><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4,3 pouces</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE I-9PSL</a> · <a href="https://szboxking.com">ChinaPC</a> W6 + ZBDongle-E · <a href="https://www.ssk.cn/">SSK</a> DK204 · <a href="https://sawatell.shop/">Sawatell</a> Shelly H&amp;T Gen3 + SONOFF SNZB-02LD + SNZB-06P · <a href="https://www.kalea-informatique.com/">Kalea Informatique</a> hub USB 7 ports · <a href="https://retrogear.gg/?ref=openbridge-github">RetroGear</a> <a href="https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-github">consoles portables d'émulation</a> (<a href="docs/partners/RETROGEAR.fr.md">Anbernic, en attente d'arrivée</a>) · <a href="https://thermoceram.fr/">ThermoCeram</a> radiateur connecté à inertie sèche (<a href="docs/partners/THERMOCERAM.fr.md">en attente d'arrivée</a>) · <a href="https://elmicro.com/">ELMICRO</a> <a href="https://www.canusb.com/">LAWICEL CANUSB</a> (<a href="docs/partners/ELMICRO.fr.md">en attente d'arrivée</a>) · <a href="https://www.magedok.com/">Magedok</a> moniteur industriel 16 pouces 2K (<a href="docs/partners/MAGEDOK.fr.md">en attente d'arrivée, Amazon Logistics FR3310287056</a>)</sub></td>
+    <td colspan="3" align="center"><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4,3 pouces</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE I-9PSL</a> · <a href="https://szboxking.com">ChinaPC</a> W6 + ZBDongle-E · <a href="https://www.ssk.cn/">SSK</a> DK204 · <a href="https://sawatell.shop/">Sawatell</a> Shelly H&amp;T Gen3 + SONOFF SNZB-02LD + SNZB-06P · <a href="https://www.kalea-informatique.com/">Kalea Informatique</a> hub USB 7 ports · <a href="https://retrogear.gg/?ref=openbridge-github">RetroGear</a> <a href="https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-github">consoles portables d'émulation</a> (<a href="docs/partners/RETROGEAR.fr.md">Anbernic, en attente d'arrivée</a>) · <a href="https://thermoceram.fr/">ThermoCeram</a> radiateur connecté à inertie sèche (<a href="docs/partners/THERMOCERAM.fr.md">en attente d'arrivée</a>) · <a href="https://elmicro.com/">ELMICRO</a> <a href="https://www.canusb.com/">LAWICEL CANUSB</a> (<a href="docs/partners/ELMICRO.fr.md">en attente d'arrivée</a>) · <a href="https://www.magedok.com/">Magedok</a> moniteur industriel 16 pouces 2K (<a href="docs/partners/MAGEDOK.fr.md">en attente d'arrivée, Amazon Logistics FR3310287056</a>) · <a href="https://esphome.io">ESPHome</a> protocole lumière locale (<a href="docs/partners/esphome_light/README.md">panneaux CrowPanel &amp; lumières ESPHome</a>)</sub></td>
   </tr>
 </table>
 <!-- partners:end -->
@@ -139,7 +137,9 @@ curl -fsSL https://raw.githubusercontent.com/toskaman/openbridge/main/scripts/in
 docker run --rm -p 127.0.0.1:18765:18765 ghcr.io/toskaman/openbridge:latest
 ```
 
-Puis ouvrez http://127.0.0.1:18765. Vous pouvez aussi [télécharger le zip Windows](https://github.com/toskaman/openbridge/releases/latest) (environ 15 Mo, Python inclus), le décompresser et double-cliquer sur *Start OpenBridge*.
+OpenBridge s’ouvre alors tout seul dans votre navigateur. Sinon, ouvrez manuellement http://127.0.0.1:18765, ou lancez *OpenBridge* depuis le menu Démarrer. Vous pouvez aussi [télécharger le zip Windows](https://github.com/toskaman/openbridge/releases/latest/download/OpenBridge-Windows-x64.zip) (environ 15 Mo, Python inclus), le décompresser et double-cliquer sur *Start OpenBridge*.
+
+Si Windows SmartScreen affiche « Windows a protégé votre PC » : cliquez sur *Plus d’informations*, puis *Exécuter quand même*. L’installateur ci-dessus vérifie le SHA-256 du téléchargement avant d’exécuter quoi que ce soit.
 
 Les téléchargements sont l'**édition démo** : modèles d'IA publics uniquement (Llama 3.2 3B si vous l'installez dans Ollama, sinon aucun modèle). Ils n'utilisent jamais le modèle entraîné d'OpenBridge.
 
@@ -204,7 +204,7 @@ Plus de détails (en anglais) : [pourquoi OpenBridge, et ce qui existe déjà](d
 Je le développe seul et je le teste sur mes propres appareils. Voici ce qui marche aujourd'hui.
 
 <details>
-<summary><b>Ouvrir la liste des appareils</b> — 13 appareils, 58 résultats vérifiés (48 sur du vrai matériel, 7 en machine virtuelle, 3 sur émulateur)</summary>
+<summary><b>Ouvrir la liste des appareils</b> — 13 appareils, 60 résultats vérifiés (50 sur du vrai matériel, 7 en machine virtuelle, 3 sur émulateur)</summary>
 
 <!-- device-rows:start -->
 
@@ -218,15 +218,15 @@ Je le développe seul et je le teste sur mes propres appareils. Voici ce qui mar
 | PC Windows | Agent à distance ; chaque tâche demande votre accord | les vrais appareils |
 | Lunettes ENGO 3 | Menus et messages dans les lunettes, via le téléphone | le vrai appareil |
 | [Elecrow CrowPanel Advance 4.3](docs/evidence/elecrow-crowpanel-43-04dec.md) | Panneau tactile, actions hub en direct (2 essais le jour 1 ; essai du jour 2 pour le badge et ESP32-H2 à faire) | le vrai appareil |
-| [Heltec WiFi LoRa 32 V4](docs/partners/HELTEC.fr.md) | LoRa 868 MHz et Meshtastic EU868, par USB et Wi-Fi (4 essais le jour 1 ; badge en attente) | le vrai appareil |
+| [Heltec WiFi LoRa 32 V4](docs/partners/HELTEC.fr.md) | LoRa 868 MHz et Meshtastic EU868, par USB et Wi-Fi (badge Verified by OpenBridge obtenu le 2026-12-21) | le vrai appareil |
 | Windows XP, Windows 7, Linux | Petit agent | machines virtuelles |
 | ESP32, Pixel 6, PICO OS 6 | Agent natif et application compagnon | émulateurs officiels |
 | AirGradient ONE | Qualité de l'air pour des alertes et des automatisations, via son API locale (vérifié sur l'appareil réel, 2026-12-10 ; exécution MQTT réelle en attente) | le vrai appareil |
-| ChinaPC W6 avec un kit Zigbee | Hôte Home Assistant avec un capteur d'ouverture et une prise connectée (kit reçu ; PC W6 en finition) | appareils en main ; tests physiques en attente |
+| ChinaPC W6 avec un kit Zigbee | Serveur OpenBridge + Zigbee2MQTT sous Windows 10 avec capteurs d'ouverture/mouvement (kit reçu ; rapports Jour 14/30 en cours) | intégration en cours |
 
 <!-- device-rows:end -->
 
-Chaque résultat a sa fiche dans le [registre des preuves](docs/DEVICE_EVIDENCE.json) : **58 entrées vérifiées** — **48 sur du vrai matériel**, **7 dans des machines virtuelles avec OS invité complet**, **3 sur des émulateurs officiels**. Les tests sur émulateur sont signalés comme tels et ne comptent jamais comme preuve sur matériel. Voir aussi les [limites connues](docs/KNOWN_LIMITATIONS.md).
+Chaque résultat a sa fiche dans le [registre des preuves](docs/DEVICE_EVIDENCE.json) : **60 entrées vérifiées** — **50 sur du vrai matériel**, **7 dans des machines virtuelles avec OS invité complet**, **3 sur des émulateurs officiels**. Les tests sur émulateur sont signalés comme tels et ne comptent jamais comme preuve sur matériel. Voir aussi les [limites connues](docs/KNOWN_LIMITATIONS.md).
 
 </details>
 

@@ -1,40 +1,57 @@
 # ChinaPC W6: Day 30 report
 
-> **Status: partial hardware received (W6 + ZBDongle-E received and verified on Windows 10 host, 2026-12-18); door sensor, smart plug, and HA OS bench (`issue #243`) pending.** This is the template. Every HA OS bench cell stays "not run" until filled in thirty days after the
-> HA OS bench starts, from runs on the real W6 only, each with its file from `artifacts/partners/chinapc/`.
+> **Status: in progress — hardware received, in service.** The W6 is on the bench and running as the
+> OpenBridge test-bench server (Windows 10 + OpenBridge + Zigbee2MQTT), observed in service on 2026-12-20 and
+> 2026-12-21. This report closes at 30 days of service with the measurements below filled from runs on the
+> real W6 only (each with its runner file). Until then cells say "not run" — nothing is estimated.
 
 Partner: [ChinaPC](../CHINAPC.md) · Plan: [issue #243](https://github.com/toskaman/openbridge/issues/243) ·
 First results: [Day 14 report](DAY_14_REPORT.md)
+
+Deviation carried over from Day 14: the stack in service is **Zigbee2MQTT on Windows**, not Home Assistant OS
+(the W6 was kept on Windows 10 as the OpenBridge server). Rows that assumed HAOS are marked as such instead of
+being silently dropped.
 
 ## Thirty days on the bench
 
 | Item | Value |
 |---|---|
-| Days in service | not run |
-| Stack in use (ZHA or Zigbee2MQTT) and why | not run |
-| Unplanned reboots or freezes | not run |
-| Automation `door → plug`: openings, plug on, misses | not run |
-| Power cuts (planned / unplanned), auto-boot each time | not run |
-| Recorded cuts in total (bench target 20) | not run |
-| Soak samples and API availability | not run |
-| Door battery at start and end | not run |
-| CPU temperature range, if a sensor is configured | not run |
-| ZBDongle-E lost after a reboot | not run |
-| Home Assistant / Zigbee2MQTT / firmware updates during the period | not run |
+| Days in service | in service at Day-14 observation (2026-12-20/21); day count runs from bench intake — close-out at day 30 |
+| Stack in use (ZHA or Zigbee2MQTT) and why | Zigbee2MQTT 2.14.4 on Windows 10 (W6 kept as OpenBridge server; HAOS deferred by design — see Day 14) |
+| Unplanned reboots or freezes | none attributed to the W6 host during the December bench sessions; the 2026-12-21 freeze was the *bridge agent process*, not the host (Day 14, "What went wrong") |
+| Automation `door → plug`: openings, plug on, misses | not run (no smart plug on the bench yet; door sensor SNZB-04P joined and reporting on event) |
+| Power cuts (planned / unplanned), auto-boot each time | not run as a timed protocol; BIOS *Restore on AC Power Loss* setting + photo still pending physically |
+| Recorded cuts in total (bench target 20) | 0 recorded |
+| Soak samples and API availability | server up across the December sessions (fabric snapshot served 2026-12-21); counted soak starts with the Phase 4/2 runs after the agent restart |
+| Door battery at start and end | at start: reported by the joined SNZB-04P on its next event, recorded then |
+| CPU temperature range, if a sensor is configured | not configured |
+| ZBDongle-E lost after a reboot | not observed (coordinator enumerated COM3 OK and Z2M bridge `online` on 2026-12-21) |
+| Home Assistant / Zigbee2MQTT / firmware updates during the period | none (HAOS not installed); Z2M 2.14.4 and coordinator EmberZNet 7.4.4 [GA] as probed 2026-12-21 |
 
 ## OpenBridge on the W6
 
 | Check | Result | Evidence |
 |---|---|---|
-| Phase 4 repeated on the final setup | not run | |
-| Home Assistant soak (`python -m src.cli ha soak --entity switch.<plug> --consent ALLOW`) | not run | |
-| Exact Undo rate | not run | |
-| Safety refusals held | not run | |
+| Phase 4 repeated on the final setup | pending — scripted (consent refusal / change+read-back / exact Undo / safety refusal), execution blocked 2026-12-21 by the bridge-agent wedge, reruns unchanged after the agent restart | Day 14 report |
+| Home Assistant soak (`python -m src.cli ha soak --entity switch.<plug> --consent ALLOW`) | not run — HAOS not installed (deviation); the Zigbee2MQTT-side equivalent is the Phase 2 latency protocol | — |
+| Exact Undo rate | not run yet (Phase 4 pending) | — |
+| Safety refusals held | not run yet (Phase 4 pending) | — |
 
 ## Verdict
 
-Written only from the tables above, once they are filled in. Not written yet.
+Written only from the tables above, once they are filled in. Interim verdict from Day 14 evidence: the W6 is a
+viable always-on OpenBridge+Zigbee2MQTT server on Windows 10 as shipped (coordinator firmware current, no
+reflash needed); the remaining Day-30 unknowns are the timed power-loss protocol and the counted toggle runs,
+both blocked on physical bench items listed in the owner handover pack, not on the hardware.
 
 ## For ChinaPC
 
-What we would change on the W6 or its documentation for Home Assistant users, and what worked well. Not written yet.
+What we would change on the W6 or its documentation for Home Assistant users, and what worked well:
+
+- Worked well out of the box: EmberZNet 7.4.4 coordinator + Zigbee2MQTT 2.14.4 on Windows, DHCP reservation
+  by hostname, headless-friendly service layout.
+- Documentation gaps found while reproducing: the BIOS *Restore on AC Power Loss* path on this unit still
+  needs its screen photo (menu name varies by BIOS build — owners should photograph it once); the direct
+  (non-extension) dongle placement worked here, but the USB-3 interference caveat in the guide stands for
+  dense RF environments.
+- Final W6-owner recommendations land here at day 30, from the filled tables above.
