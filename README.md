@@ -59,9 +59,11 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 ## What's new
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
+
+- `2026-12-22 00:58` **TLS 1.2 floor enforced:** Home Assistant websocket and industrial feed contexts now refuse older TLS versions.
+- `2026-12-22 00:57` **TLS 1.2 floor enforced:** Home Assistant websocket and industrial feed contexts now refuse older TLS versions.
 - `2026-12-21 22:45` **CrowPanel gets a modern cockpit UI, and its tile refresh loop is fixed:** redesigned LVGL firmware 0.3 (night palette, state-shaped tiles with geometric glyphs, link-status pill, French device rows with state pills, confirmation modal with danger styling, link-loss card); the panel runs on Wi-Fi to the W6 server with a keepalive ping and priority slot; fixed a JSON-RPC envelope bug where a flattened `panel.set_state` tile `id` param replaced the request id, so tile refreshes never matched a reply and the panel loop restarted every ~15 s (regression test, mutation-checked, verified live on W6); French tile states and device-list push from the panel driver.
-- `2026-12-20 20:41` **Companion voice is fast now, and voice setup is one click:** local STT worker and intent model prewarm at startup, VAD + silence gating, bounded 30 s low-tier timeout with cached readiness and a fixed local-down fast path (a rule-missing voice command measured 122.8 s -> 2.4 s, silence clips 3.6 s -> 0.01 s), tiny-first Whisper pick, relay URL order and multi-relay poll cap; one-press voice recognition via `GET /api/v2/voice/stt/status` + `POST /api/v2/voice/stt/install` and a Voice-panel button (FR/EN), `setup.ps1 -WithVoice`, `faster-whisper` in the `voice`/`all` extras and bilingual quickstart steps; no lights actuated in tests, live proof on the ChinaPC W6 (`DESKTOP-MO9NGSS`) pending BridgeWindows reconnection.
-- `2026-12-20 16:02` **Zero-CLI beginner UX (Lot 2B + Lot 3):** added atomic `Oracle` warmup status (`intent_model` in `/api/model-status`, plain FR/EN labels in `shell.js`), consent-gated `POST /api/v2/windows-bridge/toggle` (auto 256-bit `Vault()` PSK, sealed v5 enforced), loopback-only `GET /api/v2/smarthome/probe` + Connect wizard entry, native Tuya QR SVG wizard #1, 1-click browser-opening `run.ps1` / `Start OpenBridge.cmd`, `setup.ps1 -WithTuya` + `tuya` extra in `pyproject.toml`, and updated bilingual QUICKSTART/TUYA_LOCAL guides (66 tests & 111 doc pairs green, clean PR #381 branch; live W6 deploy pending host reconnection).
+
 <!-- whatsnew:end -->
 
 <sub>Times are Paris time (CET). Full history: [CHANGELOG](CHANGELOG.md).</sub>
@@ -204,7 +206,7 @@ More detail: [why OpenBridge, and what is already built](docs/WHY_OPENBRIDGE.md)
 I build it alone and test it on my own devices. This is what works today.
 
 <details>
-<summary><b>Open the device list</b> — 13 devices, 60 verified results (50 on real hardware, 7 in virtual machines, 3 on emulators)</summary>
+<summary><b>Open the device list</b> — 13 devices, 62 verified results (52 on real hardware, 7 in virtual machines, 3 on emulators)</summary>
 
 <!-- device-rows:start -->
 
@@ -226,7 +228,7 @@ I build it alone and test it on my own devices. This is what works today.
 
 <!-- device-rows:end -->
 
-Each result has a record in the [evidence registry](docs/DEVICE_EVIDENCE.json): **60 verified entries** — **50 on real hardware**, **7 in full guest-OS virtual machines**, **3 on official platform emulators**. Emulator runs are marked as such and never counted as hardware proof. See also the [known limitations](docs/KNOWN_LIMITATIONS.md).
+Each result has a record in the [evidence registry](docs/DEVICE_EVIDENCE.json): **62 verified entries** — **52 on real hardware**, **7 in full guest-OS virtual machines**, **3 on official platform emulators**. Emulator runs are marked as such and never counted as hardware proof. See also the [known limitations](docs/KNOWN_LIMITATIONS.md).
 
 </details>
 

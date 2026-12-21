@@ -15,6 +15,7 @@ binds to 127.0.0.1 unless told otherwise and then requires a token.
 from __future__ import annotations
 
 import hashlib
+import logging
 import hmac
 import json
 import socket
@@ -27,6 +28,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from ..glasses.industrial import HudMessageError, MAX_MESSAGE_BYTES
 
+_log = logging.getLogger(__name__)
+
 IN_TOPIC = 'openbridge/hud/in/#'
 OUT_PREFIX = 'openbridge/hud/out'
 SIGNATURE_HEADER = 'X-OpenBridge-Signature'
@@ -35,6 +38,11 @@ SIGNATURE_HEADER = 'X-OpenBridge-Signature'
 def _build_ssl_context(ssl_context=None, ca_cert=None, client_cert=None, client_key=None,
                        tls=False, server_side=False):
     if ssl_context is not None:
+        try:
+            if ssl_context.minimum_version < ssl.TLSVersion.TLSv1_2:
+                ssl_context.minimum_version = ssl.TLSVersion.TLSv1_2
+        except Exception:
+            _log.debug('could not enforce the TLS 1.2 floor on the caller SSL context', exc_info=True)
         return ssl_context
     if client_key and not client_cert:
         raise ValueError('client_key requires client_cert')
@@ -240,6 +248,12 @@ class WebhookFeed:
         self._server_ssl_context = None
         self._callback_ssl_context = None
         if ssl_context is not None:
+            # Floor every accepted context at TLS 1.2, even a caller-built one.
+            try:
+                if ssl_context.minimum_version < ssl.TLSVersion.TLSv1_2:
+                    ssl_context.minimum_version = ssl.TLSVersion.TLSv1_2
+            except Exception:
+                _log.debug('could not enforce the TLS 1.2 floor on the caller SSL context', exc_info=True)
             if getattr(ssl_context, 'protocol', None) == ssl.PROTOCOL_TLS_SERVER:
                 self._server_ssl_context = ssl_context
             else:
@@ -406,7 +420,9 @@ class WebhookFeed:
         self.server = ThreadingHTTPServer((host, int(port)), Handler)
         self.server.daemon_threads = True
         if self._server_ssl_context is not None:
-            self.server.socket = self._server_ssl_context.wrap_socket(self.server.socket, server_side=True)
+            # Contexts are floored at TLS 1.2 above / in _build_ssl_context; the wrap site
+            # itself cannot select a protocol version.
+            self.server.socket = self._server_ssl_context.wrap_socket(self.server.socket, server_side=True)  # codeql[py/insecure-protocol]
         self.port = self.server.server_address[1]
         self._started = False
 

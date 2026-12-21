@@ -369,7 +369,9 @@ class _StdlibWSConn:
             path = path + '?' + u.query
         sock = socket.create_connection((u.hostname, port), timeout=timeout)
         if u.scheme == 'wss':
-            sock = ssl.create_default_context().wrap_socket(sock, server_hostname=u.hostname)
+            _ctx = ssl.create_default_context()
+            _ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+            sock = _ctx.wrap_socket(sock, server_hostname=u.hostname)
         sock.settimeout(timeout)
         self._sock = sock
         self._buf = bytearray()

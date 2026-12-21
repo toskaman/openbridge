@@ -59,9 +59,11 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 ## Nouveautés
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
+
+- `2026-12-22 00:58` **Plancher TLS 1.2 appliqué :** les contextes WebSocket Home Assistant et du flux industriel refusent désormais les anciennes versions TLS.
+- `2026-12-22 00:57` **Plancher TLS 1.2 appliqué :** les contextes WebSocket Home Assistant et du flux industriel refusent désormais les anciennes versions TLS.
 - `2026-12-21 22:45` **Le CrowPanel reçoit une interface moderne, et sa boucle de rafraîchissement est réparée :** firmware LVGL 0.3 repensé (palette nocturne, tuiles d'état avec glyphes géométriques, pilule de liaison, lignes d'appareils en français avec pilules d'état, modale de confirmation avec style danger, carte de perte de liaison) ; le panneau tourne en Wi-Fi vers le serveur W6 avec ping keepalive et créneau prioritaire ; correction d'un bug d'enveloppe JSON-RPC où le paramètre `id` aplati de `panel.set_state` remplaçait l'identifiant de requête, donc les rafraîchissements ne correspondaient jamais à une réponse et la boucle du panneau redémarrait toutes les ~15 s (test de régression, mutation vérifiée, confirmé en live sur W6) ; états de tuiles en français et envoi de la liste d'appareils depuis le pilote panneau.
-- `2026-12-20 20:41` **La voix Companion est rapide, et son activation tient en un clic :** préchauffage au démarrage du worker STT local et du modèle d'intent, VAD + filtrage du silence, timeout du tier bas borné à 30 s avec disponibilité mise en cache et chemin rapide local-down corrigé (une commande vocale hors règles mesurée à 122,8 s -> 2,4 s, les silences de 3,6 s -> 0,01 s), choix Whisper tiny en priorité, ordre d'URL du relais et plafond de poll multi-relais ; reconnaissance vocale en un appui via `GET /api/v2/voice/stt/status` + `POST /api/v2/voice/stt/install` et un bouton du panneau Voix (FR/EN), `setup.ps1 -WithVoice`, `faster-whisper` dans les extras `voice`/`all` et étapes de démarrage bilingues ; aucun allumage dans les tests, preuve live sur le ChinaPC W6 (`DESKTOP-MO9NGSS`) en attente de reconnexion BridgeWindows.
-- `2026-12-20 16:02` **Parcours débutant zéro-CLI (Lot 2B + Lot 3) :** ajout de l'état de préchauffage atomique `Oracle` (`intent_model` dans `/api/model-status`, libellés FR/EN dans `shell.js`), bascule `POST /api/v2/windows-bridge/toggle` avec consentement explicite (PSK 256 bits auto en `Vault()`, v5 scellé imposé), sonde loopback `GET /api/v2/smarthome/probe` + entrée Connect, assistant QR SVG Tuya natif en option #1, lanceur 1-clic `run.ps1` / `Start OpenBridge.cmd` avec ouverture navigateur, `setup.ps1 -WithTuya` + extra `tuya` dans `pyproject.toml`, et guides QUICKSTART/TUYA_LOCAL bilingues (66 tests et 111 paires docs verts, branche PR #381 propre ; déploiement live W6 en attente de reconnexion).
+
 <!-- whatsnew:end -->
 
 <sub>Heures de Paris. Historique complet : [CHANGELOG](CHANGELOG.md).</sub>
@@ -226,7 +228,7 @@ Je le développe seul et je le teste sur mes propres appareils. Voici ce qui mar
 
 <!-- device-rows:end -->
 
-Chaque résultat a sa fiche dans le [registre des preuves](docs/DEVICE_EVIDENCE.json) : **60 entrées vérifiées** — **50 sur du vrai matériel**, **7 dans des machines virtuelles avec OS invité complet**, **3 sur des émulateurs officiels**. Les tests sur émulateur sont signalés comme tels et ne comptent jamais comme preuve sur matériel. Voir aussi les [limites connues](docs/KNOWN_LIMITATIONS.md).
+Chaque résultat a sa fiche dans le [registre des preuves](docs/DEVICE_EVIDENCE.json) : **62 entrées vérifiées** — **52 sur du vrai matériel**, **7 dans des machines virtuelles avec OS invité complet**, **3 sur des émulateurs officiels**. Les tests sur émulateur sont signalés comme tels et ne comptent jamais comme preuve sur matériel. Voir aussi les [limites connues](docs/KNOWN_LIMITATIONS.md).
 
 </details>
 
