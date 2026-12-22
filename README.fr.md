@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-22 13:00` **Alertes CodeQL résolues :** renommage de l'indice IP LAN (fin du faux « méthode auth sensible ») et dismissal justifié de l'alerte pinning LAN — checks PR verts (0.42.0).
 - `2026-12-22 12:47` **Les téléphones à jour apprennent aussi l'adresse du PC :** `update_info` (`pc_base_url`) atteint désormais aussi les Companions à jour — la vérification manuelle répond correctement au lieu de « pas encore connecté ».
 - `2026-12-22 12:42` **Manifeste signé accepté :** le HMAC du manifeste de mise à jour correspond désormais à la formule du téléphone (id du relais lié) — les vrais téléphones ne reçoivent plus de 403.
-- `2026-12-22 12:25` **Appairages Companion de nouveau visibles :** le serveur lit désormais le même fichier store que les outils proprio (LOCALAPPDATA, secours legacy data_dir) — un appairage fait par le CLI était invisible pour le serveur pour toujours.
 
 <!-- whatsnew:end -->
 

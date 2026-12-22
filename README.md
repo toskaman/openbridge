@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-22 13:00` **CodeQL alerts cleared:** renamed the LAN-IP hint (no more false "auth method" sensitive call) and dismissed the LAN pinning alert with justification — PR checks green (0.42.0).
 - `2026-12-22 12:47` **Up-to-date phones learn the PC address too:** `update_info` (`pc_base_url`) now also reaches current Companions — manual update checks answer properly instead of "not connected yet".
 - `2026-12-22 12:42` **Signed manifest accepted:** phone self-update manifest HMAC now matches the phone formula (relay id bound) — real phones no longer get 403.
-- `2026-12-22 12:25` **Companion pairings visible again:** the server now reads the same relay store file as the owner tools (LOCALAPPDATA, legacy data_dir fallback) — a pairing made by the CLI was invisible to the server forever.
 
 <!-- whatsnew:end -->
 

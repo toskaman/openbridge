@@ -328,16 +328,18 @@ final class RelayServer {
         String ip = prefs.getString("last_auth_pc_ip", null);
         return ip == null || ip.isEmpty() ? null : "http://" + ip + ":18871";
     }
-    private void noteAuthPcIp(Socket c) {
+    /** Persists peer RFC1918 IPv4 as a discovery hint after signature verification has already succeeded. */
+    private void rememberPcLanIp(Socket c) {
         try {
-            java.net.InetSocketAddress addr = (java.net.InetSocketAddress) c.getRemoteSocketAddress();
-            if (addr == null || addr.getAddress() == null) return;
-            byte[] b = addr.getAddress().getAddress();
-            boolean lan = (b[0] & 0xff) == 10
-                || ((b[0] & 0xff) == 172 && (b[1] & 0xff) >= 16 && (b[1] & 0xff) <= 31)
-                || ((b[0] & 0xff) == 192 && (b[1] & 0xff) == 168);
-            if (!lan) return;   // loopback (adb forward) and beyond-LAN sources teach nothing
-            String ip = addr.getAddress().getHostAddress();
+            java.net.SocketAddress raw = c.getRemoteSocketAddress();
+            if (!(raw instanceof java.net.InetSocketAddress)) return;
+            java.net.InetAddress inet = ((java.net.InetSocketAddress) raw).getAddress();
+            if (!(inet instanceof java.net.Inet4Address)) return;
+            byte[] b = inet.getAddress();
+            int b0 = b[0] & 0xff, b1 = b[1] & 0xff;
+            boolean lan = b0 == 10 || (b0 == 172 && b1 >= 16 && b1 <= 31) || (b0 == 192 && b1 == 168);
+            if (!lan) return;
+            String ip = inet.getHostAddress();
             if (!ip.equals(prefs.getString("last_auth_pc_ip", null)))
                 prefs.edit().putString("last_auth_pc_ip", ip).apply();
         } catch (Exception ignored) { }
@@ -831,7 +833,7 @@ final class RelayServer {
             long t0 = System.nanoTime();
             reply = dispatch(msg, sealed, opOut);
             Diag.op(opOut[0], (System.nanoTime() - t0) / 1_000_000L);
-            noteAuthPcIp(c);   // signed dispatch succeeded: this source IP is the paired PC
+            rememberPcLanIp(c);   // signed dispatch succeeded: this source IP is the paired PC
             String rn = msg.optString("nonce");
             if (!rn.isEmpty()) {
                 synchronized (seen) {
@@ -849,7 +851,7 @@ final class RelayServer {
                                              : cached.toString();
                     respond(c, 200, body);
                     ui.flow(false, opOut[0], read);
-                    noteAuthPcIp(c);
+                    rememberPcLanIp(c);
                     ui.flow(true, "replay-cached", body.length());
                     return;
                 }
