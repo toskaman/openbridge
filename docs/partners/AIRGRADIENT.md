@@ -43,7 +43,7 @@ air quality monitors: open hardware designs, open firmware, and a documented loc
 | AirGradient ONE I-9PSL-DE (`#I-9PSL-DE_kit`) received and assembled | Done, 10 Dec 2026 (registered on the reference test bench — permanent long-term evaluation loan; SHT40/SGP41 modules absent from parcel) |
 | Local API adapter, `_airgradient._tcp` mDNS, REST & passive UART stress test and evidence record | Done, 10 Dec 2026 (`387/387` REST reqs OK, `20` UART lines, `led_bar_test` + exact Undo, [evidence](../evidence/airgradient-one-10dec.md)) |
 | MQTT discovery and ingest wired (`airgradient/readings/<serialno>` -> device graph, read-only) | Done, 10 Dec 2026 (loopback broker; `tests/fabric/test_mqtt_airgradient.py`) |
-| Live offline MQTT broker run, multi-hour soak and first-milestone report to Altair | In progress / Planned (payload parser and ingest verified, no live broker run yet; Ticket `#1404`) |
+| Live offline MQTT broker run, multi-hour soak and first-milestone report to Altair | In progress / Planned (payload parser and ingest verified on loopback, no live broker run yet; as of 2026-12-22, the monitor is not publishing to the W6 Mosquitto broker — 0 messages on `airgradient/readings/#` across 75s + 115s probes — next steps: device-side MQTT configuration + W6 broker LAN listener binding, then live run and multi-hour soak; Ticket `#1404`) |
 | Entry in the [hardware compatibility report](../HARDWARE_TEST_MATRIX.md) | Done (`airgradient-one-01` recorded in [DEVICE_EVIDENCE.json](../DEVICE_EVIDENCE.json)) |
 
 As for every device, nothing is claimed before it is verified on the real hardware. Example values shown in

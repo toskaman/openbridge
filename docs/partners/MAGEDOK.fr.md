@@ -23,20 +23,25 @@ L’orchestration locale d’appareils gagne à s’appuyer sur des écrans déd
 
 | Matériel | Rôle dans OpenBridge |
 |---|---|
-| **Moniteur industriel 16 pouces 2K** (don permanent pour le banc de test CI/CD continu Windows et Linux ; expédié le 2026-12-17 via Amazon Logistics, suivi `FR3310287056`, délai estimé ~3 jours ; en transit / en attente de réception) | Écran de référence sur le banc de test CI/CD Windows et Linux d’OpenBridge pour l’automatisation d’affichage multi-OS, la projection locale de tableaux de bord et de HUD inter-appareils, ainsi que la validation continue de stabilité et de télémétrie CI. |
+| **Moniteur industriel 16 pouces 2K** (don permanent pour le banc de test CI/CD continu Windows et Linux ; expédié le 2026-12-17 via Amazon Logistics, suivi `FR3310287056` ; reçu, confirmé par le propriétaire le 2026-12-22, inspection sur banc planifiée) | Écran de référence sur le banc de test CI/CD Windows et Linux d’OpenBridge pour l’automatisation d’affichage multi-OS, la projection locale de tableaux de bord et de HUD inter-appareils, ainsi que la validation continue de stabilité et de télémétrie CI. |
 
 ## Statut
 
 | Étape | Statut |
 |---|---|
 | Don matériel permanent convenu avec Magedok (Benny Xu, Senior Sales Manager) | Terminé |
-| Expédition via Amazon Logistics (suivi `FR3310287056`, délai estimé ~3 jours) | Expédié le 2026-12-17 (en transit / en attente de réception ; aucun résultat sur matériel réel revendiqué avant livraison) |
-| Réception sur banc, automatisation d’affichage multi-OS, projection locale de tableaux de bord/HUD et stabilité/télémétrie CI Windows et Linux | Planifié (démarrage dès l’arrivée du moniteur industriel 16 pouces 2K sur le banc) |
+| Expédition via Amazon Logistics (suivi `FR3310287056`, délai estimé ~3 jours) | Reçu (expédié le 2026-12-17 ; réception confirmée par le propriétaire le 2026-12-22 ; aucun résultat sur matériel réel revendiqué avant mesure) |
+| Réception sur banc, automatisation d’affichage multi-OS, projection locale de tableaux de bord/HUD et stabilité/télémétrie CI Windows et Linux | Planifié (unité reçue le 2026-12-22 ; inspection complète sur l’hôte de l’unité en attente, aucun test exécuté) |
 | Livrables open source MIT / Apache-2.0, guide d’installation reproductible, retour d’ingénierie et vidéo de démonstration | Planifié après vérification physique sur le banc de test |
 
-## Périmètre prévu sur le banc de test (en transit / en attente de réception)
+## Périmètre prévu sur le banc de test (reçu, inspection en attente)
 
-Le **moniteur industriel 16 pouces 2K** a été expédié le **2026-12-17** via **Amazon Logistics** (suivi **`FR3310287056`**, délai estimé ~3 jours) en tant que don permanent pour le banc de test CI/CD continu Windows et Linux. **Aucun résultat de test, benchmark ni mesure sur matériel réel n’est revendiqué avant la livraison.** Dès réception du moniteur sur le banc, OpenBridge prévoit de tester et livrer :
+> **Mise à jour du 2026-12-22 :** la réception du moniteur industriel 16 pouces 2K Magedok a été confirmée par le
+> propriétaire. Le PC de banc `DESKTOP-38SCKI9` expose actuellement une seule dalle : EDID `IVM7634`, définition
+> native `3440x1440`, série `0` (identité de l’unité à confirmer par le propriétaire ; inspection complète sur l’hôte
+> de l’unité en attente). Tout ce qui suit reste planifié et aucun résultat sur matériel réel n’est revendiqué.
+
+Le **moniteur industriel 16 pouces 2K** a été expédié le **2026-12-17** via **Amazon Logistics** (suivi **`FR3310287056`**) en tant que don permanent pour le banc de test CI/CD continu Windows et Linux, et sa réception a été confirmée par le propriétaire le **2026-12-22**. **Aucun résultat de test, benchmark ni mesure sur matériel réel n’est revendiqué avant vérification sur l’unité physique.** OpenBridge prévoit de tester et livrer :
 
 - **Réception matérielle et inspection de référence :** documenter l’identification exacte de la dalle, les capacités EDID, les modes 2K natifs et fréquences de rafraîchissement, les interfaces d’entrée, le comportement d’alimentation et le montage physique à réception.
 - **Automatisation d’affichage multi-OS :** valider la détection automatique de l’écran, la configuration de résolution et de mise à l’échelle DPI, le changement d’orientation et le contrôle veille/réveil sous Windows et Linux.
@@ -56,6 +61,6 @@ Utiliser cette checklist lors du tournage de la prochaine vidéo de démo OpenBr
 
 - [ ] **Logo dans la liste des partenaires :** ajouter le logo **Magedok** (`docs/assets/partners/magedok-white.png` sur fond sombre / `docs/assets/partners/magedok-black.png` sur fond clair) à la liste des partenaires du prochain film.
 - [ ] **Séquences sur matériel réel :** filmer de vraies séquences sur le **moniteur industriel 16 pouces 2K** après livraison, montrant l’automatisation d’affichage multi-OS et la projection locale de tableaux de bord/HUD inter-appareils sur l’unité physique.
-- [ ] **Mise à jour de la ligne de description YouTube :** inclure et mettre à jour la ligne de statut `Magedok` dans les partenaires matériels officiels (actuellement `• Magedok, Moniteur industriel 16 pouces 2K (en transit via Amazon Logistics FR3310287056, en attente d'arrivée) : https://www.magedok.com/` dans [CO_MARKETING.fr.md](CO_MARKETING.fr.md), ou sa version anglaise dans [CO_MARKETING.md](CO_MARKETING.md) ; ne retirer la mention de transit qu’après livraison physique et tournage).
+- [ ] **Mise à jour de la ligne de description YouTube :** inclure et mettre à jour la ligne de statut `Magedok` dans les partenaires matériels officiels (actuellement `• Magedok, Moniteur industriel 16 pouces 2K (reçu le 2026-12-22, réception sur banc planifiée) : https://www.magedok.com/` dans [CO_MARKETING.fr.md](CO_MARKETING.fr.md), ou sa version anglaise dans [CO_MARKETING.md](CO_MARKETING.md) ; ne retirer la mention d’inspection planifiée qu’après vérification et tournage).
 - [ ] **Envoi du lien de la vidéo finale :** envoyer le lien de la vidéo de démonstration finalisée à **Benny Xu** (`sales@magedok.com`).
 - [ ] **Mise à jour des liens vidéo du dépôt et du site :** à chaque publication de la nouvelle vidéo YouTube, mettre à jour l’URL de la vidéo de démo dans `README.md`, `README.fr.md`, `site/index.html`, `site/brief.html`, `docs/START_HERE.md` et `docs/START_HERE.fr.md`.

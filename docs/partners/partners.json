@@ -168,13 +168,13 @@
      "id": "airgradient-stress-reliability-tests",
      "what": "UART, local REST and offline MQTT stress tests plus long-term reliability testing on the test bench",
      "file": "docs/partners/AIRGRADIENT.md",
-     "status": "in_progress: bench REST/UART done 2026-12-10 (387/387, 0 errors); live MQTT broker run + multi-hour soak pending"
+     "status": "in_progress: bench REST/UART done 2026-12-10 (387/387, 0 errors); live MQTT broker run + multi-hour soak blocked as of 2026-12-22 (0 messages on W6 broker; device MQTT config + W6 LAN listener binding pending)"
     },
     {
      "id": "airgradient-milestone-1-report",
      "what": "Full first-milestone report to Altair (customer-support@airgradient.com, Ticket #1404)",
      "file": "docs/partners/AIRGRADIENT.md",
-     "status": "planned: draft ready (docs/partners/airgradient_one/ALTAIR_MILESTONE_DRAFT.md), send pending"
+     "status": "planned: draft ready (docs/partners/airgradient_one/ALTAIR_MILESTONE_DRAFT.md), send pending live MQTT milestone"
     },
     {
      "id": "airgradient-github-logo-links",
@@ -292,7 +292,7 @@
      "id": "ssk-offline-clone-and-linux-uas",
      "what": "Offline-clone runs and bare-metal Linux uas benchmark (Linux so far measured via WSL2+usbip BOT only)",
      "file": "docs/evidence/ssk-dk204-06dec.md",
-     "status": "planned: DK204 not on a bench since 2026-12-07 evidence; bare-metal uas explicitly unmeasured"
+     "status": "planned: as of 2026-12-22 on DESKTOP-38SCKI9, both NVMe dock drives hold bench data (no clean clone target), raw read probe 37 MB/s pending rear USB 3.x re-seat, M.2 SATA drive and bare-metal Linux host missing"
     }
    ]
   },
@@ -429,15 +429,16 @@
    "url": "https://thermoceram.fr/",
    "products": [
     {
-     "name": "Connected dry-inertia electric radiator (Radiateur électrique connecté à inertie sèche, permanent R&D long-term evaluation loan, pending arrival)",
+     "name": "Connected dry-inertia electric radiator (Radiateur électrique connecté à inertie sèche, permanent R&D long-term evaluation loan, received 2026-12-22)",
      "url": null
     }
    ],
    "page": "docs/partners/THERMOCERAM.md",
-   "test_bench_status": "permanent R&D long-term evaluation loan; shipment scheduled 2026-12-16; pending hardware arrival on the OpenBridge test bench (no real-hardware test results claimed before arrival)",
+   "test_bench_status": "permanent R&D long-term evaluation loan; received on the OpenBridge test bench (owner-confirmed 2026-12-22; model/network intake planned; no real-hardware test results claimed before measurement)",
    "shipment": {
     "scheduled_date": "2026-12-16",
-    "status": "scheduled"
+    "received_date": "2026-12-22",
+    "status": "received"
    },
    "credit_required_in": [
     "README.md",
@@ -458,13 +459,13 @@
      "id": "thermoceram-local-thermal-integration",
      "what": "Local thermal regulation integration (LAN / MQTT / Matter), MIT/Apache-2.0 connector, and Windows/Linux CI tests",
      "file": "docs/partners/THERMOCERAM.md",
-     "status": "planned: pending hardware arrival (shipment scheduled 2026-12-16; no real-hardware results claimed beforehand)"
+     "status": "planned: received 2026-12-22 (model/network intake pending; no real-hardware results claimed before measurement)"
     },
     {
      "id": "thermoceram-guide-feedback-and-demos",
      "what": "Reproducible setup guide, engineering technical feedback, and demo video / hackathon visibility",
      "file": "docs/partners/THERMOCERAM.md",
-     "status": "planned: pending hardware arrival (shipment scheduled 2026-12-16; no real-hardware results claimed beforehand)"
+     "status": "planned: received 2026-12-22 (model/network intake pending; no real-hardware results claimed before measurement)"
     }
    ]
   },
@@ -520,18 +521,19 @@
    "url": "https://www.magedok.com/",
    "products": [
     {
-     "name": "16-inch 2K industrial monitor (permanent donation for the continuous Windows and Linux CI/CD testbed, in transit)",
+     "name": "16-inch 2K industrial monitor (permanent donation for the continuous Windows and Linux CI/CD testbed, received 2026-12-22)",
      "url": null
     }
    ],
    "page": "docs/partners/MAGEDOK.md",
-   "test_bench_status": "in transit (Amazon Logistics tracking FR3310287056, shipped 2026-12-17); pending arrival",
+   "test_bench_status": "received (Amazon Logistics tracking FR3310287056, shipped 2026-12-17; receipt owner-confirmed 2026-12-22); unit identity and full host intake planned; no real-hardware test results claimed before measurement",
    "shipment": {
     "carrier": "Amazon Logistics",
     "tracking_number": "FR3310287056",
     "shipped_date": "2026-12-17",
     "estimated_transit_days": 3,
-    "status": "in_transit"
+    "received_date": "2026-12-22",
+    "status": "received"
    },
    "credit_required_in": [
     "README.md",
@@ -553,13 +555,13 @@
      "id": "magedok-multi-os-display-automation-and-hud",
      "what": "Multi-OS display automation, local cross-device dashboard/HUD projection, continuous Windows/Linux CI stability and telemetry, and MIT/Apache-2.0 deliverables",
      "file": "docs/partners/MAGEDOK.md",
-     "status": "planned: in transit (Amazon Logistics tracking FR3310287056, shipped 2026-12-17; pending arrival, no real-hardware results claimed beforehand)"
+     "status": "planned: received 2026-12-22 (Amazon Logistics tracking FR3310287056; unit identity and host intake pending, no real-hardware results claimed before measurement)"
     },
     {
      "id": "magedok-guide-feedback-and-demos",
      "what": "Reproducible setup guide, engineering feedback, and demo video / hackathon visibility (video link shared with Benny Xu at sales@magedok.com)",
      "file": "docs/partners/MAGEDOK.md",
-     "status": "planned: in transit (Amazon Logistics tracking FR3310287056, shipped 2026-12-17; pending arrival, no real-hardware results claimed beforehand)"
+     "status": "planned: received 2026-12-22 (Amazon Logistics tracking FR3310287056; unit identity and host intake pending, no real-hardware results claimed before measurement)"
     }
    ]
   },

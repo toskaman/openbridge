@@ -7,6 +7,7 @@ The newest changes first. Planned work is in the [roadmap](docs/ROADMAP.md).
 Evidence registry: 62 verified entries — 52 on real hardware, 7 in full guest-OS virtual machines, 3 on official platform emulators.
 
 ## Unreleased
+- `2026-12-22 15:42` **Partner receipts corrected:** ThermoCeram radiator and Magedok 16-inch monitor received (owner-confirmed) — partner pages, commitments registry, `partners.json` and co-marketing lines updated to match, still no test results claimed before measurement. AirGradient live-MQTT blocker documented (device publishes nothing to the W6 broker yet); SSK bench state noted (no clean clone target, dock re-seat pending).
 - `2026-12-22 13:52` **Upgrade-path boot test can no longer stall on its own pipe:** server output now goes to a temp file (an unread PIPE could block a chatty child until it never answered `GET /`) and failures include the server log tail — no timeout changed. The macOS ~15m cancellations are confirmed runner infra: rerun only.
 - `2026-12-22 13:26` **CI suite green again:** fail-closed drain expectation aligned with the honest "approve on the PC" escalation (the blocked light still never runs), the manifest version check no longer caps the minor version, and store changelogs 39–42 added in English and French — the 3 Ubuntu test failures are fixed, macOS job failures were runner infra cancellations.
 - `2026-12-22 13:00` **CodeQL alerts cleared:** renamed the LAN-IP hint (no more false "auth method" sensitive call) and dismissed the LAN pinning alert with justification — PR checks green (0.42.0).
