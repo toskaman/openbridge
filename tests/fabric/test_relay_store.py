@@ -164,6 +164,30 @@ class Restore(unittest.TestCase):
 
 
 class DefaultOwnerStore(unittest.TestCase):
+    def test_legacy_data_dir_store_used_when_canonical_absent(self):
+        # Regression (W6, 2026-12-22): the server read data_dir()/relays.json while
+        # the owner tools wrote LOCALAPPDATA/OpenBridge/relays.json — pairings made
+        # by one side were invisible to the other, forever ("0 paired Companions").
+        from src.fabric.relay_store import default_owner_store
+        legacy_dir = Path(tempfile.mkdtemp())
+        (legacy_dir / 'relays.json').write_text('{}', encoding='utf-8')
+        with mock.patch.dict(os.environ, {'LOCALAPPDATA': tempfile.mkdtemp(),
+                                          'OPENBRIDGE_DATA_DIR': str(legacy_dir)}):
+            s = default_owner_store()
+        self.assertEqual(s.path, legacy_dir / 'relays.json')
+
+    def test_canonical_store_wins_when_both_exist(self):
+        from src.fabric.relay_store import default_owner_store
+        appdata = Path(tempfile.mkdtemp())
+        (appdata / 'OpenBridge').mkdir()
+        (appdata / 'OpenBridge' / 'relays.json').write_text('{}', encoding='utf-8')
+        legacy_dir = Path(tempfile.mkdtemp())
+        (legacy_dir / 'relays.json').write_text('{}', encoding='utf-8')
+        with mock.patch.dict(os.environ, {'LOCALAPPDATA': str(appdata),
+                                          'OPENBRIDGE_DATA_DIR': str(legacy_dir)}):
+            s = default_owner_store()
+        self.assertEqual(s.path, appdata / 'OpenBridge' / 'relays.json')
+
     def test_uses_localappdata_openbridge_path(self):
         from src.fabric.relay_store import default_owner_store
         with mock.patch.dict(os.environ, {'LOCALAPPDATA': 'L:\\'}):

@@ -1639,9 +1639,12 @@ def owner_server(port=18765, broker=None, agent=False, host='127.0.0.1'):
     except (TransactionBlocked, OSError, sqlite3.Error):
         print('Simulated transaction journal unavailable; read-only inventory remains available.', flush=True)
     agent_dir = private_root / 'agent' if agent and broker is not None else None
-    from .fabric.credential_vault import Vault
-    from .fabric.relay_store import RelayStore
-    relay_store = RelayStore(private_root / 'relays.json', Vault()) if os.environ.get('OPENBRIDGE_RELAY_STORE', '1') != '0' else None
+    from .fabric.relay_store import default_owner_store
+    # Same canonical store file as the owner tools (LOCALAPPDATA/OpenBridge/relays.json,
+    # legacy data_dir() fallback inside default_owner_store): a pairing made anywhere
+    # is visible here. The old data_dir()-only path made CLI pairings invisible to the
+    # server forever (W6 banner read "0 paired Companion(s)" with a pairing on disk).
+    relay_store = default_owner_store() if os.environ.get('OPENBRIDGE_RELAY_STORE', '1') != '0' else None
     if relay_store is not None and not relay_store.enabled:
         print('No OS vault: Companion pairings stay in memory (re-pair after a restart).', flush=True)
     from .fabric.pc_consent import PcConsentStore

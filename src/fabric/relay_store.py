@@ -32,10 +32,26 @@ def default_owner_store():
 
     Single spelling of the owner path shared by relay_pair, preflight and
     the flagship vehicle, so a pairing made by one tool is visible to all.
+
+    The server historically kept its file under data_dir() instead (ProgramData
+    on Windows), so pairings made by the owner tools were invisible to the
+    server and vice versa — the phone stayed unpaired forever (W6, 2026-12-22).
+    When the canonical file does not exist yet, fall back to that legacy path
+    so neither side loses existing pairings; new pairings go to the canonical path.
     """
     from ..fabric.credential_vault import Vault
     root = Path(os.environ.get('LOCALAPPDATA', str(Path.home() / '.local/share'))) / 'OpenBridge'
-    return RelayStore(root / 'relays.json', Vault())
+    canonical = root / 'relays.json'
+    if canonical.exists():
+        return RelayStore(canonical, Vault())
+    try:
+        from ..runtime.paths import data_dir
+        legacy = data_dir() / 'relays.json'
+    except Exception:
+        legacy = None
+    if legacy is not None and legacy.exists():
+        return RelayStore(legacy, Vault())
+    return RelayStore(canonical, Vault())
 
 
 class RelayStore:

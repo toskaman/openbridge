@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-22 12:25` **Companion pairings visible again:** the server now reads the same relay store file as the owner tools (LOCALAPPDATA, legacy data_dir fallback) — a pairing made by the CLI was invisible to the server forever.
 - `2026-12-22 12:18` **Companion update check fixed:** a pairing missed at boot (app closed / ephemeral adb serial) now re-enrolls by signed proof within a minute — `update_info` reaches the phone and manual checks answer honestly (0.41.0).
 - `2026-12-22 12:16` **CrowPanel toggle fixed for real:** verified Tuya read-backs (`status_after` is None/scalar, never a dict) now persist into the fabric registry — on/off taps alternate and panel states stay true.
-- `2026-12-22 11:58` **Companion self-update:** the Android app now checks signed updates from the PC, verifies them, and installs on your tap (0.40.0).
 
 <!-- whatsnew:end -->
 

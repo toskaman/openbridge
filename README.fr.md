@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-22 12:25` **Appairages Companion de nouveau visibles :** le serveur lit désormais le même fichier store que les outils proprio (LOCALAPPDATA, secours legacy data_dir) — un appairage fait par le CLI était invisible pour le serveur pour toujours.
 - `2026-12-22 12:18` **Vérification des mises à jour Companion corrigée :** un appairage manqué au démarrage (app fermée / serial adb éphémère) se ré-enrôle par preuve signée en moins d'une minute — `update_info` atteint le téléphone et les vérifications manuelles répondent honnêtement (0.41.0).
 - `2026-12-22 12:16` **Toggle CrowPanel corrigé pour de bon :** les retours vérifiés Tuya (`status_after` None/scalaire, jamais un dict) persistent désormais dans le registre — les allumés/éteints alternent et les états affichés restent vrais.
-- `2026-12-22 11:58` **Mise à jour automatique du Companion :** l'app Android vérifie les mises à jour signées du PC et les installe sur votre confirmation (0.40.0).
 
 <!-- whatsnew:end -->
 
