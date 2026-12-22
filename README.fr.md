@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-22 23:55` **Plan de tests de release publié :** tous les tests A→Z priorisés P0/P1/P2 avec preuves attendues — voir [docs/RELEASE_TEST_PLAN.md](docs/RELEASE_TEST_PLAN.md).
 - `2026-12-22 23:42` **Lumière du couloir de retour, chaîne mouvement durcie :** la découverte Tuya garde les appareils liés visibles même quand une lecture échoue (dégradé, jamais d'effacement silencieux) ; Zigbee2MQTT relancé après sa panne du soir, cycle mouvement allumage/extinction reverifié.
 - `2026-12-22 21:55` **Les ordres anglais trouvent les appareils aux noms français :** pont de vocabulaire FR↔EN déterministe (living room ↔ salon, télé ↔ tv…) — les ordres simples FR/EN se résolvent en local, prouvé en direct sur le W6.
-- `2026-12-22 21:38` **Firmware CrowPanel : épinglage d'appareils, luminosité + veille auto :** tuiles épinglables en mode Edit (persistant), panneau Réglages avec luminosité validée sur le matériel et veille auto à extinction garantie — flashé et confirmé sur le panneau réel.
 
 <!-- whatsnew:end -->
 
