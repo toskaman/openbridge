@@ -12,24 +12,24 @@ Electric heating does not need to depend on closed cloud ecosystems to be smart,
 
 | Hardware | Role in OpenBridge |
 |---|---|
-| **Connected dry-inertia electric radiator** (`Radiateur électrique connecté à inertie sèche`, permanent R&D long-term evaluation loan, minor cosmetic transport impact, 100% functional, pending arrival) | Reference local thermal actuator on the French OpenBridge test bench for cloud-free LAN / MQTT / Matter regulation driven by environmental sensors and PCs, Windows and Linux CI test coverage, open-source connector validation, and reproducible engineering telemetry. |
+| **Connected dry-inertia electric radiator** (`Radiateur électrique connecté à inertie sèche`, permanent R&D long-term evaluation loan, minor cosmetic transport impact, 100% functional, received 2026-12-22, intake planned) | Reference local thermal actuator on the French OpenBridge test bench for cloud-free LAN / MQTT / Matter regulation driven by environmental sensors and PCs, Windows and Linux CI test coverage, open-source connector validation, and reproducible engineering telemetry. |
 
 ## Status
 
 | Step | Status |
 |---|---|
 | Permanent R&D long-term evaluation loan agreed with ThermoCeram (France) | Done |
-| Model confirmation and shipment of the 100% functional unit (minor cosmetic transport impact) | Scheduled for December 16, 2026 (pending hardware arrival; no real-hardware test results claimed before arrival) |
-| Bench intake, local LAN / MQTT / Matter thermal regulation, Windows/Linux CI tests, and MIT/Apache-2.0 connector | Planned (starts once the radiator arrives on the French test bench) |
+| Model confirmation and shipment of the 100% functional unit (minor cosmetic transport impact) | Received (owner-confirmed 2026-12-22; model and intake inspection next; no real-hardware test results claimed before measurement) |
+| Bench intake, local LAN / MQTT / Matter thermal regulation, Windows/Linux CI tests, and MIT/Apache-2.0 connector | Planned (unit received 2026-12-22; not yet network-inspected or tested) |
 | Reproducible setup guide, engineering telemetry publication, and authorized partner media clips | Planned after physical verification on the test bench |
 
-## Planned test bench scope (pending hardware arrival)
+## Planned test bench scope (received, intake pending)
 
-> **2026-12-21 update:** the scheduled shipment date (2026-12-16) has passed with no arrival recorded on the
-> bench. An owner follow-up to ThermoCeram is prepared (confirmation / new tracking); until the unit arrives and
-> is received, everything below stays planned and no real-hardware result is claimed.
+> **2026-12-22 update:** radiator receipt confirmed by the owner on the French OpenBridge test bench.
+> Model identification and network/interface intake have not started yet; everything below remains planned
+> and no real-hardware test result is claimed before measurement.
 
-Model confirmation and shipment are scheduled for **December 16, 2026** on a permanent R&D long-term evaluation loan. The unit has a minor cosmetic transport impact and is 100% functional. **No test results are claimed before the hardware arrives.** Once the radiator arrives on our French OpenBridge test bench, our evaluation will focus on:
+The radiator has been **received** on a permanent R&D long-term evaluation loan (owner-confirmed **2026-12-22**). The unit has a minor cosmetic transport impact and is 100% functional. **No test results are claimed before measurement on the physical hardware.** Now that the radiator is on our French OpenBridge test bench, our planned evaluation will focus on:
 
 - **Hardware intake & interface inspection:** Document the confirmed radiator model, firmware capabilities, local network protocols, and baseline electrical and functional behavior upon delivery.
 - **Cloud-free local thermal regulation (LAN / MQTT / Matter):** Build and verify local control loops over LAN, MQTT, and Matter so room temperature regulation can be driven directly by local sensors and PCs without relying on external cloud services.
@@ -61,6 +61,6 @@ Use this checklist before publishing bench demonstrations, photos, or videos onc
 
 Use this checklist when filming the next OpenBridge demo video and updating video links after the ThermoCeram radiator arrives:
 
-- [ ] **YouTube description line:** Include `• ThermoCeram, Connected dry-inertia electric radiator (R&D long-term loan, shipping in progress): https://thermoceram.fr/` in the YouTube description under Official Hardware Partners (see the full master template in [CO_MARKETING.md](CO_MARKETING.md)).
+- [ ] **YouTube description line:** Include `• ThermoCeram, Connected dry-inertia electric radiator (R&D long-term loan received 2026-12-22, bench intake planned): https://thermoceram.fr/` in the YouTube description under Official Hardware Partners (see the full master template in [CO_MARKETING.md](CO_MARKETING.md)).
 - [ ] **Film & hardware shots:** Add the **ThermoCeram** logo to the partner lineup and record real hardware thermal-control footage once the radiator arrives, then share the updated video clips with Pierre Leblanc / ThermoCeram.
 - [ ] **Update GitHub video links:** Whenever publishing the new YouTube video, update the demo video URL in `README.md`, `README.fr.md`, `site/index.html`, `site/brief.html`, `docs/START_HERE.md`, and `docs/START_HERE.fr.md`.

@@ -13,20 +13,24 @@ Le chauffage électrique n’a pas besoin de dépendre d’écosystèmes cloud f
 
 | Matériel | Rôle dans OpenBridge |
 |---|---|
-| **Radiateur électrique connecté à inertie sèche** (prêt R&D permanent longue durée, léger impact esthétique transport, 100 % fonctionnel, en attente de réception) | Actionneur thermique local de référence sur le banc de test français d’OpenBridge pour la régulation thermique locale sans cloud (LAN / MQTT / Matter) pilotée par des capteurs et des PC, les tests CI Windows et Linux, la validation d’un connecteur open source et la télémétrie d’ingénierie reproductible. |
+| **Radiateur électrique connecté à inertie sèche** (prêt R&D permanent longue durée, léger impact esthétique transport, 100 % fonctionnel, reçu le 2026-12-22, inspection sur banc planifiée) | Actionneur thermique local de référence sur le banc de test français d’OpenBridge pour la régulation thermique locale sans cloud (LAN / MQTT / Matter) pilotée par des capteurs et des PC, les tests CI Windows et Linux, la validation d’un connecteur open source et la télémétrie d’ingénierie reproductible. |
 
 ## Statut
 
 | Étape | Statut |
 |---|---|
 | Prêt R&D permanent longue durée convenu avec ThermoCeram (France) | Terminé |
-| Confirmation du modèle et expédition de l’unité 100 % fonctionnelle (léger impact esthétique transport) | Prévu le 16 décembre 2026 (en attente de réception du matériel ; aucun résultat revendiqué avant réception) |
-| Réception sur banc, régulation thermique locale LAN / MQTT / Matter, tests CI Windows/Linux et connecteur MIT/Apache-2.0 | Planifié (démarrage dès l’arrivée du radiateur sur le banc de test français) |
+| Confirmation du modèle et expédition de l’unité 100 % fonctionnelle (léger impact esthétique transport) | Reçu (confirmé par le propriétaire le 2026-12-22 ; identification du modèle et inspection sur banc à suivre ; aucun résultat revendiqué avant mesure) |
+| Réception sur banc, régulation thermique locale LAN / MQTT / Matter, tests CI Windows/Linux et connecteur MIT/Apache-2.0 | Planifié (unité reçue le 2026-12-22 ; non encore inspectée sur le réseau ni testée) |
 | Guide d’installation reproductible, publication de la télémétrie d’ingénierie et médias partenaires autorisés | Planifié après vérification physique sur le banc de test |
 
-## Périmètre prévu sur le banc de test (en attente de réception du matériel)
+## Périmètre prévu sur le banc de test (reçu, inspection en attente)
 
-La confirmation du modèle et l’expédition sont prévues le **16 décembre 2026** dans le cadre d’un prêt R&D permanent longue durée. L’unité présente un léger impact esthétique lié au transport et reste 100 % fonctionnelle. **Aucun résultat de test n’est revendiqué avant l’arrivée effective du matériel.** Dès réception du radiateur sur notre banc de test français OpenBridge, notre évaluation portera sur :
+> **Mise à jour du 2026-12-22 :** la réception du radiateur sur le banc de test français OpenBridge a été confirmée
+> par le propriétaire. L’identification du modèle et l’inspection réseau/interfaces n’ont pas encore démarré ; tout
+> ce qui suit reste planifié et aucun résultat sur matériel réel n’est revendiqué avant mesure.
+
+Le radiateur a été **reçu** dans le cadre d’un prêt R&D permanent longue durée (réception confirmée par le propriétaire le **2026-12-22**). L’unité présente un léger impact esthétique lié au transport et reste 100 % fonctionnelle. **Aucun résultat de test n’est revendiqué avant mesure sur le matériel physique.** Maintenant que le radiateur est sur notre banc de test français OpenBridge, notre évaluation planifiée portera sur :
 
 - **Réception matérielle et inspection des interfaces :** documenter le modèle exact confirmé, les capacités firmware, les protocoles réseau locaux ainsi que le comportement électrique et fonctionnel de référence à réception.
 - **Régulation thermique locale sans cloud (LAN / MQTT / Matter) :** concevoir et valider des boucles de régulation locale en LAN, MQTT et Matter pilotées directement par des capteurs locaux et des PC, sans recourir à un service cloud externe.
@@ -58,6 +62,6 @@ Utiliser cette checklist avant de publier des démonstrations, photos ou vidéos
 
 Utiliser cette checklist lors du tournage de la prochaine vidéo de démo OpenBridge et de la mise à jour des liens vidéo après réception du radiateur ThermoCeram :
 
-- [ ] **Ligne de description YouTube :** inclure `• ThermoCeram, Radiateur électrique connecté à inertie sèche (prêt R&D longue durée, expédition en cours) : https://thermoceram.fr/` (ou la ligne anglaise `• ThermoCeram, Connected dry-inertia electric radiator (R&D long-term loan, shipping in progress): https://thermoceram.fr/`) dans la description YouTube sous les partenaires matériels officiels (voir le modèle complet dans [CO_MARKETING.fr.md](CO_MARKETING.fr.md)).
+- [ ] **Ligne de description YouTube :** inclure `• ThermoCeram, Radiateur électrique connecté à inertie sèche (prêt R&D longue durée reçu le 2026-12-22, réception sur banc planifiée) : https://thermoceram.fr/` (ou la ligne anglaise `• ThermoCeram, Connected dry-inertia electric radiator (R&D long-term loan received 2026-12-22, bench intake planned): https://thermoceram.fr/`) dans la description YouTube sous les partenaires matériels officiels (voir le modèle complet dans [CO_MARKETING.fr.md](CO_MARKETING.fr.md)).
 - [ ] **Film et séquences matérielles :** ajouter le logo **ThermoCeram** à la liste des partenaires et enregistrer de vraies séquences de régulation thermique sur matériel réel dès l'arrivée du radiateur, puis partager les clips vidéo mis à jour avec Pierre Leblanc / ThermoCeram.
 - [ ] **Mise à jour des liens vidéo GitHub :** à chaque publication de la nouvelle vidéo YouTube, mettre à jour l'URL de la vidéo de démo dans `README.md`, `README.fr.md`, `site/index.html`, `site/brief.html`, `docs/START_HERE.md` et `docs/START_HERE.fr.md`.

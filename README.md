@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-22 15:42` **Partner deliveries confirmed:** ThermoCeram radiator and Magedok monitor received — partner pages and commitments updated to match reality.
 - `2026-12-22 13:52` **Upgrade-path test hardened:** boot-test server output leaves the unread PIPE for a temp file, failures show the log tail — no timeout widened.
 - `2026-12-22 13:26` **CI suite green again:** fail-closed drain expectation aligned with the honest "approve on the PC" escalation, manifest version check unbounded, store changelogs 39–42 added (EN/FR).
-- `2026-12-22 13:00` **CodeQL alerts cleared:** renamed the LAN-IP hint (no more false "auth method" sensitive call) and dismissed the LAN pinning alert with justification — PR checks green (0.42.0).
 
 <!-- whatsnew:end -->
 

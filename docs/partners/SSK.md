@@ -33,6 +33,13 @@ forensics have been measured on the real DK204 (see [evidence](../evidence/ssk-d
 `uas`, verified `10 Gbps` USB 3.2 Gen 2 port/cable runs, M.2 SATA checks, and offline-clone runs have not been executed
 yet and are not claimed.
 
+> **22 Dec 2026 bench-state note (`DESKTOP-38SCKI9`):** both installed dock drives currently hold bench data
+> (`Disk3` WDC PC SN530 512 GB NVMe, `G:` "M2-500Go", `203.5 GB` free; `Disk4` PNY CS1030 250 GB NVMe, `F:`
+> "232Go", `101.8 GB` free), so no clean clone target exists (an offline-clone run would destroy bench data).
+> A raw sequential read probe on `PhysicalDrive3` (256 MiB) measured `37 MB/s` today vs `446 MiB/s` UASP on
+> 6–7 Dec — suspected USB fallback since dock seating; re-seat on a rear USB 3.x port and remeasure pending.
+> An M.2 SATA drive (both bench drives are NVMe) and a bare-metal Linux host remain missing from the rig.
+
 ## Pending actions for SSK
 
 - **Message to send to SSK Technology:** send the byte-level Windows & Linux SCSI VPD `0x80`/`0x83` dual-bay identity
