@@ -7,6 +7,7 @@ and dispatches exactly once through the existing Router/Executor. P0 handles
 one device per command; groups arrive later.
 """
 import inspect
+import logging
 import re
 import threading
 import time
@@ -15,6 +16,8 @@ import unicodedata
 from ..runtime import conversation_context as CC
 from ..runtime import intent as I
 from ..runtime import skills as S
+
+_log = logging.getLogger(__name__)
 
 _TARGET_FAMILY = {
     'light': 'light', 'plug': 'plug', 'switch': 'plug', 'fan': 'fan',
@@ -366,6 +369,7 @@ def tiers(server):
         except Exception:
             t, ready, last = None, False, None
         out[quality] = {'model': model, 'endpoint': endpoint, 'ready': ready,
+                        'ready_error': getattr(t, 'last_ready_error', None) if t is not None else None,
                         'last_inference': 'ok' if last is True else ('failed' if last is False else 'unknown'),
                         'estimate_usd': 0.0}
         pref = getattr(t, 'preferred', None)
@@ -376,6 +380,8 @@ def tiers(server):
                 own_ready = False
             out[quality].update(model=pref.model_id, endpoint=pref.endpoint, official=True, official_ready=own_ready,
                                 fallback={'model': model, 'endpoint': endpoint})
+            if not out[quality].get('ready_error'):
+                out[quality]['ready_error'] = getattr(pref, 'last_ready_error', None)
     entry = _provider()
     out['high'] = {'model': entry['model'] if entry else None,
                    'endpoint': custom_provider.endpoint(entry) if entry else None,
@@ -528,6 +534,14 @@ def _local_down_doc(text, lang, devs):
     capability probe of the one device the request names by kind. Neither changes a device."""
     from ..ai import voice_intent
     from ..runtime import nl_router as N
+    try:
+        from ..runtime import device_names as _DN
+        quick = _DN.quick_intent(devs, text, lang)
+    except Exception:  # noqa: BLE001 - deterministic fallback must never raise into parse
+        _log.debug('local-down quick_intent failed', exc_info=True)
+        quick = None
+    if quick is not None:
+        return quick
     devices = [{'key': key, 'category': (dev or {}).get('category'), 'label': (dev or {}).get('label')}
                for key, dev in (devs or {}).items() if isinstance(dev, dict)]
     ruled = N.read_only_rules(text, lang, devices)   # help and the read-only probe still work without a model
@@ -667,8 +681,10 @@ def parse_request(server, body):
             try:
                 quick = _DN.quick_intent(server, text_clean, lang)
             except Exception:  # noqa: BLE001 - names never block the other parsers
+                _log.debug('quick_intent failed (typed signature)', exc_info=True)
                 quick = None
         except Exception:  # noqa: BLE001 - names never block the other parsers
+            _log.debug('quick_intent failed', exc_info=True)
             quick = None
         if quick is not None:
             quick = dict(quick)

@@ -150,5 +150,63 @@ class Names(unittest.TestCase):
         self.assertEqual(len(sent[0][0]), 102)
 
 
+class CompanionTextOrderTests(unittest.TestCase):
+    """Typed Companion orders: snapshot fallback, text bypass of voice_orders, local-down."""
+
+    def setUp(self):
+        self.clock = Clock()
+        self.server, self.keys = world(self.clock)
+        reg = self.server.fabric_registry
+        self.usb1 = add(reg, 'op-usb1', 'plug', 'Multiprise USB 1', ha='switch.multiprise_usb_1')
+        self.server.fabric_snapshot = reg.snapshot()
+        router(self.server).clock = self.clock
+        self.ran = []
+
+        def fake(self_, key, params):
+            self.ran.append((key, dict(params)))
+            return 'VERIFIED', 'off', 'on', True, {}
+        executor(self.server).RUNNERS = dict(Executor.RUNNERS, ha_set=fake)
+        DN.api_set(self.server, {'device_key': self.usb1, 'name': 'Port USB 1'})   # voice_orders stays False
+
+    def test_quick_intent_falls_back_to_snapshot_when_registry_empty(self):
+        self.server.fabric_registry.devices = {}
+        doc = DN.quick_intent(self.server, 'eteins le port usb 1', 'fr')
+        self.assertEqual(doc['status'], 'resolved')
+        self.assertEqual(doc['targets'], [{'kind': 'device', 'ref': self.usb1}])
+
+    def test_run_if_allowed_text_bypass_and_voice_gate(self):
+        doc = DN.quick_intent(self.server, 'eteins le port usb 1', 'fr')
+        self.assertEqual(doc['status'], 'resolved')
+        self.assertIsNone(DN.run_if_allowed(self.server, doc, 'fr'))   # voice gate: flag off -> must go through PC
+        self.assertEqual(self.ran, [])
+        ran = DN.run_if_allowed(self.server, doc, 'fr', allow_without_voice_flag=True, origin='companion-text')
+        self.assertEqual(ran[0], 'resolved')
+        self.assertTrue(any(k == self.usb1 for k, _ in self.ran))
+
+    def test_run_if_allowed_high_risk_never_bypassed(self):
+        doc = DN.quick_intent(self.server, 'eteins le port usb 1', 'fr')
+        doc = dict(doc, risk_level='high')
+        self.assertIsNone(DN.run_if_allowed(self.server, doc, 'fr', allow_without_voice_flag=True, origin='companion-text'))
+        self.assertEqual(self.ran, [])
+
+    def test_local_down_doc_resolves_device_name(self):
+        devs = dict(self.server.fabric_registry.devices)
+        doc = CMD._local_down_doc('eteins le port usb 1', 'fr', devs)
+        self.assertEqual(doc['status'], 'resolved')
+        self.assertEqual(doc['targets'], [{'kind': 'device', 'ref': self.usb1}])
+
+    def test_tiers_surfaces_ready_error(self):
+        class FakeTransport:
+            last_ready_error = 'unreachable: Connection refused'
+            last_ok = False
+
+            def ready(self):
+                return False
+        self.server.command_low = FakeTransport()
+        row = CMD.tiers(self.server)['low']
+        self.assertFalse(row['ready'])
+        self.assertEqual(row.get('ready_error'), 'unreachable: Connection refused')
+
+
 if __name__ == '__main__':
     unittest.main()

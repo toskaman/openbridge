@@ -1697,6 +1697,21 @@ def main():
                     f'[SpatialGateway] TLS enabled (cert SHA-256: {server.spatial_gateway.cert_sha256})',
                     flush=True,
                 )
+        if args.auto_discover:
+            _disc_t0 = time.monotonic()
+            try:
+                _run_fabric_discovery(server, fabric_discovery.DEFAULT_PROVIDERS)
+                print(f'[AutoDiscover] startup discovery done in {time.monotonic() - _disc_t0:.1f}s', flush=True)
+            except Exception as exc:
+                print(f'[AutoDiscover] startup discovery failed: {type(exc).__name__}; retrying in background', flush=True)
+
+                def _startup_discover_retry():
+                    try:
+                        _run_fabric_discovery(server, fabric_discovery.DEFAULT_PROVIDERS)
+                    except Exception as exc2:
+                        print(f'[AutoDiscover] Background discovery failed: {type(exc2).__name__}', flush=True)
+
+                threading.Thread(target=_startup_discover_retry, name='openbridge-auto-discover', daemon=True).start()
         from .runtime import command_drain
         command_drain.start(server)   # Companion typed/spoken orders -> parse -> report back
         try:
@@ -1713,13 +1728,6 @@ def main():
         companion_update.start_auto_update(server)   # an outdated attached Companion is always updated
         from .ai import oracle as Oracle
         threading.Thread(target=Oracle.warmup, name='oracle-warmup', daemon=True).start()
-        if args.auto_discover:
-            def _startup_discover():
-                try:
-                    _run_fabric_discovery(server, fabric_discovery.DEFAULT_PROVIDERS)
-                except Exception as exc:
-                    print(f'[AutoDiscover] Background discovery failed: {type(exc).__name__}', flush=True)
-            threading.Thread(target=_startup_discover, name='openbridge-auto-discover', daemon=True).start()
         print(banner(server), flush=True)
         try:
             server.serve_forever()

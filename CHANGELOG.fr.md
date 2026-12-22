@@ -15,6 +15,7 @@ Le journal complet reste la source de vérité. Pour les changements de fond, co
 
 ## Décembre 2026
 
+- `2026-12-22 11:55` **Les ordres tapés du Companion s'exécutent enfin :** les commandes texte résolues agissent sur les appareils ; le parsing par noms survit aux pannes de modèles et aux redémarrages.
 - `2026-12-22 02:19` **Blocage Linux du pont corrigé :** les sockets sont fermés proprement (shutdown avant close) pour que les agents évincés se déconnectent nettement ; test keeper déterministe.
 - `2026-12-22 01:56` **Correctifs CI round 5 :** suppressions CodeQL placées sur leur propre ligne, tests voix isolés de la locale de l'hôte, FakeAgent robuste aux timeouts d'inactivité.
 - `2026-12-22 01:25` **Correctifs CI round 4 :** entrée manifeste llama@11437 restaurée (port du tier bas délibéré), test de repli SAPI rendu portable, alertes CodeQL résolues structurellement.

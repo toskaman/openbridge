@@ -6,17 +6,21 @@ The owner renames any discovered device and adds aliases. OpenBridge then:
     lampe", "turn off living room TV". Matching ignores case, accents, articles and spaces between letters and
     digits ("PC 1" = "PC1"), reads number words ("PC un", "port USB deux"), and tolerates one wrong letter in
     names of 5+ characters (speech-to-text slips);
-  * runs on/off/start/stop orders spoken or typed on a paired Companion **only for devices the owner marked
-    "voice orders allowed"**, through the normal approve/execute pipeline (receipts, read-back, Undo). Anything
-    risky (high risk, a PC shutdown, an unlock) is never run this way.
+  * runs on/off/start/stop orders on a paired Companion through the normal approve/execute pipeline
+    (receipts, read-back, Undo): spoken orders only for devices marked "voice orders allowed"; orders
+    **typed** on an AEAD-paired Companion run without that flag (deliberate text, same single-target
+    rules gate). Anything risky (high risk, a PC shutdown, an unlock) is never run this way.
 
 Names live in the runtime state file under "device_names": {device_key: {name, aliases, voice, wol_mac}}.
 """
+import logging
 import re
 import unicodedata
 
 MAX_NAME, MAX_ALIASES = 40, 8
 MAC = re.compile(r'^[0-9a-fA-F]{2}([:-][0-9a-fA-F]{2}){5}$')
+
+_log = logging.getLogger(__name__)
 
 NUMBERS = {'zero': '0', 'un': '1', 'une': '1', 'one': '1', 'premier': '1', 'premiere': '1', 'first': '1',
            'deux': '2', 'two': '2', 'deuxieme': '2', 'second': '2', 'trois': '3', 'three': '3', 'troisieme': '3',
@@ -251,8 +255,24 @@ def api_set(server, body):
 # ---------- registry ----------
 
 def _registry(server):
+    if isinstance(server, dict):
+        return server
     reg = getattr(server, 'fabric_registry', None)
-    return getattr(reg, 'devices', None) or {}
+    devs = getattr(reg, 'devices', None) or {}
+    if devs:
+        return devs
+    snap = getattr(server, 'fabric_snapshot', None)   # post-restart fallback: snapshot before registry
+    if isinstance(snap, dict):
+        sdevs = snap.get('devices')
+        if isinstance(sdevs, dict) and sdevs:
+            return sdevs
+        if isinstance(sdevs, (list, tuple)) and sdevs:
+            out = {}
+            for i, d in enumerate(sdevs):
+                if isinstance(d, dict):
+                    out[d.get('key') or d.get('device_key') or d.get('id') or str(i)] = d
+            return out
+    return devs
 
 
 def apply(server):
@@ -571,8 +591,8 @@ def quick_intent(server, text, lang, *, include_candidates=False):
     order = verb_of(text)
     if order is None:
         return None
-    devs = _registry(server)
-    hits = find(server, text)
+    devs = _devices_map(server)
+    hits = find(devs, text)
     cands = find_candidates(devs, text)
     if hits and len(cands) == 1 and cands[0].get('score', 0) >= 2:
         cand = cands[0]
@@ -664,9 +684,13 @@ def quick_intent(server, text, lang, *, include_candidates=False):
     return doc
 
 
-def run_if_allowed(server, doc, lang='en'):
-    """Run a resolved name order from a Companion when the owner allowed voice orders for that device.
-    Returns (report_status, text) or None when the order must go through the PC."""
+def run_if_allowed(server, doc, lang='en', *, allow_without_voice_flag=False, origin='companion-voice'):
+    """Run a resolved name order from a Companion.
+
+    Spoken orders require the per-device voice_orders flag (owner opt-in). Typed orders on an
+    AEAD-paired Companion pass allow_without_voice_flag=True (deliberate text input); the drain
+    sets it only for kind='text' over a sealed relay. Single-target rules orders below high risk
+    only. Returns (report_status, text) or None when the order must go through the PC."""
     from ..runtime import command as CMD
     from ..runtime import plain_text as PT
     if doc.get('status') != 'resolved' or doc.get('provenance', {}).get('parser') != 'rules':
@@ -675,8 +699,12 @@ def run_if_allowed(server, doc, lang='en'):
     if len(targets) != 1:
         return None
     d = _registry(server).get(targets[0]['ref'])
-    if d is None or not d.get('voice_orders') or doc.get('risk_level') == 'high':
+    if d is None or doc.get('risk_level') == 'high':
         return None
+    if not allow_without_voice_flag and not d.get('voice_orders'):
+        return None
+    _log.debug('companion order run origin=%s device=%s voice_orders=%s bypass=%s',
+               origin, targets[0]['ref'], bool(d.get('voice_orders')), allow_without_voice_flag)
     label = d.get('label') or targets[0]['ref']
     try:
         prev = CMD.approve(server, doc)
