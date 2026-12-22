@@ -706,12 +706,21 @@ def ingest_tuya(registry, tuya_devices, salt):
     ingested = 0
     errors = []
     for dev in devices:
+        last_exc = None
         try:
             facts = dev.facts()
-        except Exception as e:
-            detail = str(e)[:160] if isinstance(e, TuyaInvalidKey) else type(e).__name__
+        except TuyaInvalidKey as e:
+            last_exc = e
+        except Exception:
+            time.sleep(0.8)
+            try:
+                facts = dev.facts()
+            except Exception as e:
+                last_exc = e
+        if last_exc is not None:
+            detail = str(last_exc)[:160] if isinstance(last_exc, TuyaInvalidKey) else type(last_exc).__name__
             errors.append({'device_id': opaque('tuya_device_id', str(getattr(dev, 'device_id', '')), salt)[:12], 'detail': detail})
-            continue
+            facts = []
 
         profile_id = getattr(dev, 'profile_id', LEGACY_PROFILE)
         category = getattr(dev, 'category', 'vacuum')
