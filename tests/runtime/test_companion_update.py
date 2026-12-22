@@ -142,6 +142,38 @@ class AutoUpdate(unittest.TestCase):
         thread.join(timeout=2)
         self.assertFalse(thread.is_alive())
 
+    def test_auto_update_reprobes_missing_pairing_and_notifies_once(self):
+        """Regression (Xiaomi 'PC unreachable', 2026-12-22): a stored pairing that failed to enroll
+        at boot (app closed / ephemeral adb serial) stayed invisible forever because restore only
+        ran at discovery — update_info (pc_base_url) never reached the phone."""
+        from tests.runtime.test_remote_controls import KEY, FakeCompanion
+        srv, calls = server(self.tmp, version_code=41, relays={})
+        srv.companion_install = {'state': 'RETRYING'}      # notification yes, adb install never in tests
+        fake = FakeCompanion(key=KEY)
+        seen_ops = []
+
+        def send(relay, message):
+            seen_ops.append(message.get('op'))
+            return fake(relay, message)
+
+        restored = []
+
+        def restore():
+            restored.append(True)
+            srv.relays.relays['r-old'] = {'key': KEY, 'device_key': 'android-h1', 'online': True,
+                                          'version_code': 39, 'send': send, 'seen': {}}
+            return [('r-old', 'RESTORED')]
+
+        srv.restore_relays = restore
+        srv.relay_store = SimpleNamespace(load=lambda: [('r-old', 'SER1', KEY, {}, None)])
+        CU.auto_update(srv)
+        self.assertEqual(restored, [True])                   # re-probe ran (before the fix: never)
+        self.assertIn('update_info', seen_ops)               # phone learns pc_base_url now
+        self.assertEqual(calls, [])
+        CU.auto_update(srv)
+        self.assertEqual(seen_ops.count('update_info'), 1)   # deduped on the second tick
+        self.assertEqual(restored, [True])                   # online now: no more re-probes
+
 
 class SelfUpdateHttp(unittest.TestCase):
     """Phone-initiated self-update: signed manifest + APK over the PC LAN listener."""

@@ -118,6 +118,42 @@ class Restore(unittest.TestCase):
         self.assertEqual(out, [('relay-abc123', 'RESTORED')])
         self.assertEqual(srv.relays.relays['relay-abc123']['aead'], 'aead1')
 
+    def _stale_serial_server(self, s):
+        """Server where the stored adb-wireless serial matches nothing: only a current
+        handle exists (serial churn after reconnect), mDNS sees nobody."""
+        import tempfile as _t
+        from src.fabric.session import SessionJournal
+        from src.server import create_server
+        srv = create_server(0, fabric_salt=b't', session_journal=SessionJournal(_t.mkdtemp() + '/s.json'), relay_store=s)
+        srv.android.handle_for = lambda serial: None
+        srv.android._handles = {'adb-NEW._adb-tls-connect._tcp': 'HANDLE2'}
+        srv.android.relay_urls = lambda handle: ['http://127.0.0.1:9/h2']
+        srv.android.lan_url_for_relay = lambda rid, timeout=1.0: None
+        self.addCleanup(srv.server_close)
+        return srv
+
+    def test_restore_probes_current_handle_when_stored_serial_stale(self):
+        s = store(); s.save('relay-abc123', '192.168.1.19:44245', KEY, {'capabilities': ['remote_controls']}, None)
+        srv = self._stale_serial_server(s)
+        with mock.patch('src.fabric.relay.failover_transport', lambda urls, **kw: FakeCompanion()):
+            out = srv.restore_relays()
+        self.assertEqual(out, [('relay-abc123', 'RESTORED')])
+        r = srv.relays.relays['relay-abc123']
+        self.assertTrue(r['online']); self.assertEqual(r['device_key'], 'HANDLE2')
+        self.assertEqual(s.load()[0][1], '192.168.1.19:44245')   # store untouched: no re-pairing
+
+    def test_restore_never_enrolls_unproven_other_handle(self):
+        s = store(); s.save('relay-abc123', '192.168.1.19:44245', KEY, {}, None)
+        srv = self._stale_serial_server(s)
+
+        def dead(urls, **kw):
+            raise OSError('connection refused')
+
+        with mock.patch('src.fabric.relay.failover_transport', dead):
+            out = srv.restore_relays()
+        self.assertEqual(out, [])
+        self.assertNotIn('relay-abc123', srv.relays.relays)
+
     def test_absent_device_is_not_enrolled_and_unprovable_stays_offline(self):
         s = store(); s.save('relay-abc123', 'SER1', KEY, {}, None)
         srv, out = self.server(s, FakeCompanion(), serial_present=False)

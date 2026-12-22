@@ -1065,40 +1065,94 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
                     relay['online'] = False
                     out.append((rid, 'OFFLINE'))
                 continue
+            multi = transport_factory is fabric_relay.http_transport
+            candidates = []          # (urls, device_key, primary) in preference order
             handle = server.android.handle_for(serial)
             if handle is not None:
-                urls = server.android.relay_urls(handle)
-                device_key = handle
-            else:
-                direct = server.android.lan_url_for_relay(rid, timeout=1.0)
-                if not direct:
+                candidates.append((server.android.relay_urls(handle), handle, True))
+            if handle is None or multi:
+                direct = server.android.lan_url_for_relay(rid, timeout=2.0 if multi else 1.0)
+                if direct:
+                    candidates.append(([direct], serial, True))
+            if multi:
+                # The stored serial is an ephemeral adb-wireless port: after a reconnect it
+                # no longer matches any current handle, and mDNS misses while the app is
+                # closed, so the pairing stayed invisible forever (screens=[]). The stored
+                # key identifies the phone by signed proof: probe every current adb handle
+                # nobody has claimed, but enroll probe-only candidates ONLY on proof.
+                claimed = {r.get('device_key') for r in server.relays.relays.values() if isinstance(r, dict)}
+                seen_keys = {dk for _u, dk, _p in candidates}
+                for h in list((getattr(server.android, '_handles', {}) or {}).values()):
+                    if h is None or h == handle or h in claimed or h in seen_keys:
+                        continue
+                    try:
+                        candidates.append((server.android.relay_urls(h), h, False))
+                        seen_keys.add(h)
+                    except Exception:
+                        continue
+            if not candidates:
+                continue
+
+            def _sender(urls):
+                return fabric_relay.failover_transport(urls) if multi else transport_factory(urls[0])
+
+            def _probe(urls):
+                send = _sender(urls)
+                if aead_v:
+                    from .fabric import aead
+                    send = aead.encrypting_send(send, rid)
+                params = fabric_relay.verify(
+                    key, send({'key': key}, fabric_relay.command(key, rid, 'get_status')), {}).get('params', {})
+                seen_rid = params.get('relay_id')
+                if seen_rid is not None and seen_rid != rid:
+                    raise fabric_relay.RelayError('status from a different relay')
+                return send, params
+
+            chosen = None
+            last_error = None
+            for urls, device_key, _primary in candidates:
+                if not urls:
                     continue
-                urls = [direct]
-                device_key = serial
-            try:
-                url = urls[0]
-                send = fabric_relay.failover_transport(urls) if transport_factory is fabric_relay.http_transport else transport_factory(url)
+                try:
+                    send, status = _probe(urls)
+                    chosen = (urls, device_key, send, status)
+                    break
+                except (fabric_relay.RelayError, OSError, ValueError, KeyError) as e:
+                    last_error = e
+            if chosen is None:
+                primary = next((c for c in candidates if c[2]), None)
+                if primary is None or not primary[0]:
+                    continue            # unproven probe-only candidate: never enroll
+                urls, device_key, _p = primary
                 server.relays.enroll(rid, key, device_key, declared)
                 relay = server.relays.relays[rid]
-                relay['url'] = url
+                relay['url'] = urls[0]
                 relay['urls'] = urls
                 if aead_v:
                     from .fabric import aead
-                    relay['send'], relay['aead'] = aead.encrypting_send(send, rid), aead_v
+                    relay['send'], relay['aead'] = aead.encrypting_send(_sender(urls), rid), aead_v
                 else:
-                    relay['send'] = send
-                status = fabric_relay.verify(key, relay['send'](relay, fabric_relay.command(key, rid, 'get_status')), relay['seen']).get('params', {})
-                relay['permissions'] = dict(status.get('permissions', {}))
-                if isinstance(status.get('direct_sync'), bool):
-                    relay['direct_sync'] = status['direct_sync']
-                refresh_capabilities(relay, status)
-                relay['online'] = True
-                server.relay_ledger.proved(rid)
-                out.append((rid, 'RESTORED'))
-            except (fabric_relay.RelayError, OSError, ValueError) as e:
-                if rid in server.relays.relays:
-                    server.relays.relays[rid]['online'] = False
-                out.append((rid, 'OFFLINE: %s' % type(e).__name__))
+                    relay['send'] = _sender(urls)
+                relay['online'] = False
+                out.append((rid, 'OFFLINE: %s' % type(last_error).__name__ if last_error is not None else 'OFFLINE'))
+                continue
+            urls, device_key, send, status = chosen
+            server.relays.enroll(rid, key, device_key, declared)
+            relay = server.relays.relays[rid]
+            relay['url'] = urls[0]
+            relay['urls'] = urls
+            if aead_v:
+                from .fabric import aead
+                relay['send'], relay['aead'] = aead.encrypting_send(send, rid), aead_v
+            else:
+                relay['send'] = send
+            relay['permissions'] = dict(status.get('permissions', {}))
+            if isinstance(status.get('direct_sync'), bool):
+                relay['direct_sync'] = status['direct_sync']
+            refresh_capabilities(relay, status)
+            relay['online'] = True
+            server.relay_ledger.proved(rid)
+            out.append((rid, 'RESTORED'))
         return out
     server.restore_relays = restore_relays
     def finish_pairing(handle, pending, code):

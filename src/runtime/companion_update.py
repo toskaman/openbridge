@@ -253,6 +253,21 @@ def auto_update(server):
     avail = available(server)
     if avail is None:
         return []
+    # A stored pairing that never enrolled (phone opened after boot, ephemeral adb-wireless
+    # serial churn, mDNS missed at boot) stays invisible forever: restore_relays only ran
+    # at discovery, so update_info never reached the phone ("PC unreachable" on manual
+    # check). Re-probe whenever a stored pairing is missing or offline; enrollment still
+    # requires a signed get_status proof with the stored key, so nothing is re-paired.
+    restore = getattr(server, 'restore_relays', None)
+    store = getattr(server, 'relay_store', None)
+    if callable(restore) and store is not None:
+        try:
+            relays_now = getattr(getattr(server, 'relays', None), 'relays', {}) or {}
+            if len(store.load() or []) > sum(1 for r in relays_now.values()
+                                             if isinstance(r, dict) and r.get('online')):
+                restore()
+        except Exception as exc:  # noqa: BLE001 - re-probe is best-effort; the next tick retries
+            _log.debug('companion relay re-probe failed: %s', exc)
     relays = getattr(getattr(server, 'relays', None), 'relays', {}) or {}
     known = [(rid, r) for rid, r in sorted(relays.items())
              if isinstance(r, dict) and isinstance(r.get('version_code'), int)
@@ -288,10 +303,11 @@ def auto_update(server):
         notified = {}
         server._companion_update_notified = notified
     _now_n = time.monotonic()
+    base_now = pc_base_url(server)   # in the dedup key: a changed LAN IP re-notifies at once
     for rid, relay in known:
         if not relay.get('online'):
             continue
-        nkey = (rid, avail['version_code'])
+        nkey = (rid, avail['version_code'], base_now)
         last_n = notified.get(nkey)
         if last_n is not None and _now_n - last_n < AUTO_RETRY_S:
             continue
@@ -300,7 +316,7 @@ def auto_update(server):
             continue
         try:
             msg = _R.command(key, rid, 'update_info', {
-                'pc_base_url': pc_base_url(server), 'version_name': avail['version_name'],
+                'pc_base_url': base_now, 'version_name': avail['version_name'],
                 'version_code': avail['version_code'], 'bytes': avail['bytes'],
                 'sha256': avail['sha256'], 'cert_sha256': avail.get('cert_sha256') or ''})
             rep = relay['send'](relay, msg)

@@ -25,6 +25,7 @@ final class L {
         FR.put("Later", "Plus tard");
         FR.put("Companion is up to date", "Le Companion est à jour");
         FR.put("PC unreachable", "PC injoignable");
+        FR.put("PC not connected yet", "PC pas encore connecté — laissez l'app ouverte, le PC doit d'abord joindre ce téléphone");
         FR.put("Update failed", "Échec de la mise à jour");
         FR.put("Check for updates", "Vérifier les mises à jour");
         FR.put("App update", "Mise à jour de l'application");

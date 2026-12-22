@@ -67,9 +67,17 @@ final class SelfUpdater {
         p.edit().putLong("last_check_ms", System.currentTimeMillis()).apply();
         String base = relay.pcBaseUrl();
         byte[] key = relay.key();
-        if (base == null || base.isEmpty() || key == null) {
-            Diag.log("update: no pc_base_url or relay key yet");
+        if (key == null) {
+            Diag.log("update: no relay key (not paired)");
             if (manual) toast(act, L.t("PC unreachable"));
+            return;
+        }
+        if (base == null || base.isEmpty()) base = relay.pcIpFallbackBase();
+        if (base == null || base.isEmpty()) {
+            // Nothing was ever sent: say so honestly instead of claiming the PC is down —
+            // the PC reaches this phone by itself once the pairing re-enrolls (<= 1 tick).
+            Diag.log("update: pc never contacted this phone yet");
+            if (manual) toast(act, L.t("PC not connected yet"));
             return;
         }
         JSONObject m = fetchManifest(base, relay.relayId(), key);
@@ -135,8 +143,9 @@ final class SelfUpdater {
     private static void downloadAndInstall(Activity act, RelayServer relay, JSONObject m) {
         try {
             String base = relay.pcBaseUrl();
+            if (base == null || base.isEmpty()) base = relay.pcIpFallbackBase();
             byte[] key = relay.key();
-            if (base == null || key == null) return;
+            if (base == null || base.isEmpty() || key == null) return;
             long ts = System.currentTimeMillis() / 1000;
             String nonce = hex16();
             String sig = hex(hmac(key, "apk-v1|" + ts + "|" + nonce));

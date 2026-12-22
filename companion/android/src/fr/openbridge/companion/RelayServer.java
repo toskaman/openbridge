@@ -320,6 +320,28 @@ final class RelayServer {
 
     /** Base URL of the PC self-update listener, learned from the update_info op. */
     String pcBaseUrl() { return prefs.getString("pc_base_url", null); }
+
+    /** Fallback base from the last authenticated PC source IP (RFC1918 only, learned on every
+     *  signed request this relay accepts). The IP is only a locator hint: trust still comes
+     *  from the manifest HMAC + APK certificate pin in SelfUpdater, never from the address. */
+    String pcIpFallbackBase() {
+        String ip = prefs.getString("last_auth_pc_ip", null);
+        return ip == null || ip.isEmpty() ? null : "http://" + ip + ":18871";
+    }
+    private void noteAuthPcIp(Socket c) {
+        try {
+            java.net.InetSocketAddress addr = (java.net.InetSocketAddress) c.getRemoteSocketAddress();
+            if (addr == null || addr.getAddress() == null) return;
+            byte[] b = addr.getAddress().getAddress();
+            boolean lan = (b[0] & 0xff) == 10
+                || ((b[0] & 0xff) == 172 && (b[1] & 0xff) >= 16 && (b[1] & 0xff) <= 31)
+                || ((b[0] & 0xff) == 192 && (b[1] & 0xff) == 168);
+            if (!lan) return;   // loopback (adb forward) and beyond-LAN sources teach nothing
+            String ip = addr.getAddress().getHostAddress();
+            if (!ip.equals(prefs.getString("last_auth_pc_ip", null)))
+                prefs.edit().putString("last_auth_pc_ip", ip).apply();
+        } catch (Exception ignored) { }
+    }
     private JSONArray controlsLocked() {
         if (!controlsLoaded) {
             try { controls = new JSONArray(prefs.getString("controls", "[]")); } catch (Exception e) { controls = new JSONArray(); }
@@ -809,6 +831,7 @@ final class RelayServer {
             long t0 = System.nanoTime();
             reply = dispatch(msg, sealed, opOut);
             Diag.op(opOut[0], (System.nanoTime() - t0) / 1_000_000L);
+            noteAuthPcIp(c);   // signed dispatch succeeded: this source IP is the paired PC
             String rn = msg.optString("nonce");
             if (!rn.isEmpty()) {
                 synchronized (seen) {
@@ -826,6 +849,7 @@ final class RelayServer {
                                              : cached.toString();
                     respond(c, 200, body);
                     ui.flow(false, opOut[0], read);
+                    noteAuthPcIp(c);
                     ui.flow(true, "replay-cached", body.length());
                     return;
                 }
