@@ -2276,12 +2276,25 @@ class Executor:
         """Return {fact_key: scalar_value} only for verified read-back state transitions."""
         if verified is not True or state not in ('VERIFIED', 'REVERTED'):
             return {}
-        if primitive_id == 'tuya_command' and isinstance(after, dict):
-            return {
-                k: v for k, v in after.items()
-                if (k in self._TUYA_OBSERVABLE_KEYS or k in existing_keys)
-                and isinstance(v, (bool, int, float, str))
-            }
+        if primitive_id == 'tuya_command':
+            if isinstance(after, dict):
+                return {
+                    k: v for k, v in after.items()
+                    if (k in self._TUYA_OBSERVABLE_KEYS or k in existing_keys)
+                    and isinstance(v, (bool, int, float, str))
+                }
+            # Real shapes (tuya_local.command): status_after is None for switch profiles
+            # (no vacuum_status DP, verified via DP equality) or the scalar status-DP
+            # value. Map only onto a switch fact the device actually reports, so a
+            # vacuum status can never become a switch_1 fact.
+            is_switch = 'switch_1' in existing_keys and 'vacuum_status' not in existing_keys
+            if isinstance(after, bool):
+                return {'switch_1': after} if is_switch else {}
+            if after is None and state == 'VERIFIED':
+                cmd = (params or {}).get('command')
+                if is_switch and cmd in ('turn_on', 'turn_off'):
+                    return {'switch_1': cmd == 'turn_on'}
+            return {}
         if primitive_id in ('tuya_setting', 'tuya_undo', 'esphome_light_setting', 'esphome_light_undo'):
             setting = (params or {}).get('setting')
             if isinstance(setting, str) and setting and isinstance(after, (bool, int, float, str)):

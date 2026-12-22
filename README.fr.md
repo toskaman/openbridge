@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-22 12:16` **Toggle CrowPanel corrigé pour de bon :** les retours vérifiés Tuya (`status_after` None/scalaire, jamais un dict) persistent désormais dans le registre — les allumés/éteints alternent et les états affichés restent vrais.
 - `2026-12-22 11:58` **Mise à jour automatique du Companion :** l'app Android vérifie les mises à jour signées du PC et les installe sur votre confirmation (0.40.0).
 - `2026-12-22 11:55` **Les ordres tapés du Companion s'exécutent enfin :** les commandes texte résolues agissent sur les appareils ; le parsing par noms survit aux pannes de modèles et aux redémarrages.
-- `2026-12-22 02:19` **Blocage Linux du pont corrigé :** les sockets sont fermés proprement (shutdown avant close) pour que les agents évincés se déconnectent nettement ; test keeper déterministe.
 
 <!-- whatsnew:end -->
 
