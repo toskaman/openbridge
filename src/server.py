@@ -1726,6 +1726,7 @@ def main():
             pass
         from .runtime import companion_update
         companion_update.start_auto_update(server)   # an outdated attached Companion is always updated
+        companion_update.start_apk_server(server)   # phone-initiated self-update (signed manifest + APK)
         from .ai import oracle as Oracle
         threading.Thread(target=Oracle.warmup, name='oracle-warmup', daemon=True).start()
         print(banner(server), flush=True)

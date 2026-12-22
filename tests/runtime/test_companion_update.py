@@ -143,5 +143,97 @@ class AutoUpdate(unittest.TestCase):
         self.assertFalse(thread.is_alive())
 
 
+class SelfUpdateHttp(unittest.TestCase):
+    """Phone-initiated self-update: signed manifest + APK over the PC LAN listener."""
+
+    KEY = b'\x2a' * 32
+    RID = 'r-phone'
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.apk = Path(self.tmp) / 'openbridge-companion.apk'
+        self.apk.write_bytes(b'FAKEAPKBYTES')
+        import hashlib as _h
+        self.sha = _h.sha256(b'FAKEAPKBYTES').hexdigest()
+        self.apk.with_suffix('.json').write_text(json.dumps(
+            {'version_name': '0.40.0', 'version_code': 40, 'bytes': 13, 'sha256': self.sha,
+             'cert_sha256': 'cd' * 32}), encoding='utf-8')
+        self.sent = []
+
+        def send(relay, msg):
+            self.sent.append(msg)
+            now = int(__import__('time').time())
+            body = {'protocol': 'openbridge-relay/1', 'relay_id': self.RID, 'op': 'reply',
+                    'params': {}, 'nonce': 'ab' * 12, 'issued_at': now, 'expires_at': now + 60}
+            from src.fabric import relay as _R
+            return {**body, 'mac': _R.sign(self.KEY, body)}
+
+        self.relay = {'device_key': 'android-h1', 'version_code': 39, 'app_version': '0.39.0',
+                      'online': True, 'key': self.KEY, 'seen': {}, 'send': send}
+        self.srv = SimpleNamespace(companion_apk=self.apk,
+                                   relays=SimpleNamespace(relays={self.RID: self.relay}),
+                                   android=SimpleNamespace(_handles={'SER1': 'android-h1'}),
+                                   companion_install={'state': 'IDLE'})
+        self.srv.android.discover = lambda: {}
+        self.http = CU.start_apk_server(self.srv, port=0)
+        self.port = self.http.server_address[1]
+
+    def tearDown(self):
+        self.http.shutdown()
+        self.http.server_close()
+
+    def _get(self, path, params):
+        import urllib.parse, urllib.request, urllib.error
+        url = 'http://127.0.0.1:%d%s?%s' % (self.port, path, urllib.parse.urlencode(params))
+        try:
+            with urllib.request.urlopen(url, timeout=10) as r:
+                return r.status, r.read()
+        except urllib.error.HTTPError as e:
+            return e.code, e.read()
+
+    def _signed(self, prefix):
+        import hmac as _hmac, hashlib as _h, time as _t, secrets as _s
+        ts = str(int(_t.time()))
+        nonce = _s.token_hex(8)
+        sig = _hmac.new(self.KEY, ('%s|%s|%s' % (prefix, ts, nonce)).encode(), _h.sha256).hexdigest()
+        return {'relay': self.RID, 'ts': ts, 'nonce': nonce, 'sig': sig}
+
+    def test_available_carries_cert_sha256(self):
+        self.assertEqual(CU.available(self.srv)['cert_sha256'], 'cd' * 32)
+
+    def test_manifest_signed_and_apk_authenticated(self):
+        import hmac as _hmac, hashlib as _h
+        st, body = self._get('/manifest', self._signed('manifest-v1'))
+        self.assertEqual(st, 200)
+        doc = json.loads(body)
+        self.assertEqual((doc['version_code'], doc['bytes'], doc['sha256']), (40, 13, self.sha))
+        expect = _hmac.new(self.KEY, ('update-v1|%s|%s|%s|%s|%s' % (
+            doc['version_code'], doc['sha256'], doc['bytes'], doc['cert_sha256'], doc['ts'])).encode(),
+            _h.sha256).hexdigest()
+        self.assertEqual(doc['sig'], expect)
+        bad = self._signed('manifest-v1'); bad['sig'] = '00' * 32
+        st, _ = self._get('/manifest', bad)
+        self.assertEqual(st, 403)
+        st, body = self._get('/apk', self._signed('apk-v1'))
+        self.assertEqual(st, 200)
+        self.assertEqual(body, b'FAKEAPKBYTES')
+        st, _ = self._get('/apk', bad)
+        self.assertEqual(st, 403)
+
+    def test_auto_update_notifies_online_phone_once(self):
+        def install(handle):
+            return 202, {'state': 'RETRYING', 'attempts': 0}
+        self.srv.start_companion_install = install
+        CU.auto_update(self.srv)
+        ops = [m.get('op') for m in self.sent]
+        self.assertIn('update_info', ops)
+        note = next(m for m in self.sent if m.get('op') == 'update_info')
+        self.assertEqual(note['params']['version_code'], 40)
+        self.assertEqual(note['params']['cert_sha256'], 'cd' * 32)
+        self.assertTrue(str(note['params']['pc_base_url']).startswith('http://'))
+        CU.auto_update(self.srv)
+        self.assertEqual([m.get('op') for m in self.sent].count('update_info'), 1)
+
+
 if __name__ == '__main__':
     unittest.main()

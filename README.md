@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-22 11:58` **Companion self-update:** the Android app now checks signed updates from the PC, verifies them, and installs on your tap (0.40.0).
 - `2026-12-22 11:55` **Companion typed orders now run:** text orders on a paired Companion execute resolved device commands; deterministic name parsing survives model outages and restarts.
 - `2026-12-22 02:19` **Linux bridge hang fixed:** sockets are shut down before closing so evicted agents disconnect cleanly; flaky keeper test made deterministic.
-- `2026-12-22 01:56` **CI round 5 fixes:** CodeQL suppressions placed on their own line, voice tests isolated from the host locale, FakeAgent no longer dies on idle timeouts.
 
 <!-- whatsnew:end -->
 

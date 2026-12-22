@@ -276,6 +276,15 @@ public class SettingsActivity extends Activity {
         pairingCard.setVisibility(relay.everPaired() ? View.VISIBLE : View.GONE);
         cards.add(pairingCard);
 
+        // ---- app update ----
+        LinearLayout uc = Look.card(this);
+        uc.addView(Look.section(this, L.t("App update")));
+        Button upd = Look.button(this, L.t("Check for updates"), Look.CYAN, false);
+        upd.setOnClickListener(v -> SelfUpdater.checkNow(this, relay, true));
+        Look.add(uc, upd, 8);
+        Look.add(uc, Look.text(this, L.t("The PC serves signed updates; the phone verifies them and asks before installing."), 12, false, Look.FAINT), 8);
+        cards.add(uc);
+
         // ---- vr ----
         LinearLayout vrc = Look.card(this);
         vrc.addView(Look.section(this, vrStr("vr_title", "Use in VR", "Utiliser en VR")));

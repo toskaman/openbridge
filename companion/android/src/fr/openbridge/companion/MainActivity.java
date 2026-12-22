@@ -1086,6 +1086,7 @@ public class MainActivity extends Activity implements RelayServer.Ui {
         StationMode.apply(this);
         lastTouch = android.os.SystemClock.uptimeMillis();
         relay = RelayServer.get(this, this); relay.foreground = true; relay.start(); refresh();
+        SelfUpdater.maybeCheck(this, relay);
     }
     @Override protected void onPause() { if (recording) stopRecord(true); relay.foreground = false; exitAmbient(); StationMode.clear(this); super.onPause(); }
     @Override protected void onStop() {
@@ -1441,6 +1442,8 @@ public class MainActivity extends Activity implements RelayServer.Ui {
     }
 
     @Override public void commandResult(String text) { commandResult(text, false); }
+
+    @Override public void updateInfo() { SelfUpdater.checkNow(this, relay, false); }
 
     /** Voice-originated reports are spoken on this device; typed ones stay silent. */
     @Override public void commandResult(String text, boolean voice) {

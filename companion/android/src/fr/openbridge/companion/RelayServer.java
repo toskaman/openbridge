@@ -48,6 +48,8 @@ final class RelayServer {
         default void flow(boolean out, String label, int bytes) { }
         /** Owner switched an optional module (Oracle...) on or off from the PC. */
         default void modulesChanged() { }
+        /** PC says a Companion update is available (pc_base_url just stored): check now. */
+        default void updateInfo() { }
         /** Glasses link state changed (READY shows the navigation buttons). */
         default void glassesState(String state) { }
         /** Fresh device cards arrived (set_cards): embedded rows/widgets refresh now, no polling. */
@@ -315,6 +317,9 @@ final class RelayServer {
         if (id == null) { id = "relay-" + hex(bytes(6)); prefs.edit().putString("relay_id", id).apply(); }
         return id;
     }
+
+    /** Base URL of the PC self-update listener, learned from the update_info op. */
+    String pcBaseUrl() { return prefs.getString("pc_base_url", null); }
     private JSONArray controlsLocked() {
         if (!controlsLoaded) {
             try { controls = new JSONArray(prefs.getString("controls", "[]")); } catch (Exception e) { controls = new JSONArray(); }
@@ -1185,6 +1190,16 @@ final class RelayServer {
             case "audio_stream_stop":
                 AudioRelayService.stopSession(ctx);
                 params = AudioRelayService.statusSnapshot(); break;
+            case "update_info": {
+                JSONObject p = cmd.optJSONObject("params");
+                String base = p == null ? "" : p.optString("pc_base_url", "");
+                if (base.length() > 200 || !(base.startsWith("http://") || base.startsWith("https://"))) {
+                    throw new SecurityException("bounds");
+                }
+                prefs.edit().putString("pc_base_url", base).apply();
+                if (ui != null) ui.updateInfo();
+                params = new JSONObject().put("stored", !base.isEmpty()); break;
+            }
             default: throw new SecurityException("unknown op");
         }
         return signed(key, cmd.getString("relay_id"), params);

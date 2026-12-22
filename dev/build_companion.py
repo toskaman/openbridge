@@ -82,11 +82,16 @@ def main(argv=None):
         ks_pass_arg = 'pass:' + pw
     apk = OUT / ('openbridge-companion-software-rendering.apk' if software else 'openbridge-companion.apk')
     run(BT / ('apksigner' + BAT), 'sign', '--ks', keystore, '--ks-pass', ks_pass_arg, '--out', apk, OUT / 'aligned.apk')
-    print(run(BT / ('apksigner' + BAT), 'verify', '--print-certs', apk).splitlines()[0])
+    cert_out = run(BT / ('apksigner' + BAT), 'verify', '--print-certs', apk)
+    print(cert_out.splitlines()[0])
+    cert_sha = ''
+    for _line in cert_out.splitlines():
+        if 'SHA-256 digest' in _line:
+            cert_sha = _line.split(':', 1)[-1].replace(':', '').strip().lower()
     digest = hashlib.sha256(apk.read_bytes()).hexdigest()
     print('APK', apk, apk.stat().st_size, 'bytes sha256', digest)
     if not software:
-        write_info(apk, digest)
+        write_info(apk, digest, cert_sha)
 
 
 def manifest_version(text):
@@ -97,12 +102,12 @@ def manifest_version(text):
     return (name.group(1) if name else ''), (int(code.group(1)) if code else 0)
 
 
-def write_info(apk, digest):
+def write_info(apk, digest, cert_sha256=''):
     """openbridge-companion.json next to the APK: what the PC offers to Companions that report an older version."""
     import json
     name, code = manifest_version((SRC / 'AndroidManifest.xml').read_text(encoding='utf-8'))
     info = {'package': 'fr.openbridge.companion', 'version_name': name, 'version_code': code,
-            'bytes': apk.stat().st_size, 'sha256': digest}
+            'bytes': apk.stat().st_size, 'sha256': digest, 'cert_sha256': cert_sha256}
     apk.with_suffix('.json').write_text(json.dumps(info, indent=1) + '\n', encoding='utf-8')
     print('Info', apk.with_suffix('.json'), name, code)
 
