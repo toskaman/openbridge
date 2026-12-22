@@ -4,6 +4,7 @@ No packets reach a provider/model. No paid/hosted model path exists any more.
 This is Python in-process transport coverage, not subprocess or OS egress control.
 """
 import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -20,6 +21,15 @@ from tests.unit.test_meta_only_network_trace import ALLOWED, Trace
 
 
 class ModelNetworkPathTests(unittest.TestCase):
+    def setUp(self):
+        self._env = patch.dict(os.environ, {}, clear=False)
+        self._env.start()
+        for key in ('OLLAMA_HOST', 'OB_OLLAMA_ENDPOINT', 'OB_OLLAMA_PORT', 'OB_SMART_MODEL', 'OB_GLIMMER_MODEL'):
+            os.environ.pop(key, None)
+
+    def tearDown(self):
+        self._env.stop()
+
     def assert_endpoint(self, seen, endpoint):
         self.assertTrue(seen, 'No connection attempt means transport coverage was not exercised')
         self.assertEqual(set(seen), {endpoint})

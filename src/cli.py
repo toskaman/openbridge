@@ -473,6 +473,25 @@ def cmd_restore(args):
 
 def cmd_doctor(args):
     from .runtime.readiness import REQUIRED, collect
+
+    def _mqtt_loopback_up():
+        try:
+            with socket.create_connection(('127.0.0.1', 1883), timeout=0.3):
+                return True
+        except Exception:
+            return False
+
+    def _server_reachable(url):
+        if not url:
+            return False
+        try:
+            req = Request(str(url).rstrip('/') + '/api/session', method='GET')
+            with build_opener(ProxyHandler({}), _NoRedirect(),
+                              HTTPSHandler(context=shared_tls_context())).open(req, timeout=1.5) as resp:
+                return 200 <= getattr(resp, 'status', 200) < 400
+        except Exception:
+            return False
+
     avail = local_availability()
     probes = {}
     try:
@@ -484,7 +503,10 @@ def cmd_doctor(args):
     probes['local_fast'] = 'READY' if avail['local_fast'] else 'MODEL_NOT_FOUND'
     probes['local_quality'] = 'READY' if avail['local_quality'] else 'MODEL_NOT_FOUND'
     probes['custom_ai'] = 'READY' if connected_ai() else 'MISSING'
-    probes['devices'] = 'READY' if shutil.which('adb') else 'MISSING'
+    devices_ready = (bool(shutil.which('adb'))
+                     or _mqtt_loopback_up()
+                     or _server_reachable(getattr(args, 'server_url', None)))
+    probes['devices'] = 'READY' if devices_ready else 'MISSING'
     try:
         dest = evidence_dir(args)
         dest.mkdir(parents=True, exist_ok=True)
@@ -504,6 +526,17 @@ def cmd_doctor(args):
     report['optional'] = split['optional']
     report['detail'] = {'endpoints': avail['endpoints'], 'os': platform.system(),
                         'evidence_dir': str(evidence_dir(args))}
+    hints = {
+        'core': 'Core failed to initialize; verify your Python install and run `openbridge init`.',
+        'os': 'OpenBridge requires Windows, Linux, or macOS.',
+        'local_fast': 'Local fast model missing: run `ollama pull llama3.2:3b-instruct-q4_K_M` or register a local llama-server via `openbridge ai add`.',
+        'local_quality': 'Local quality model missing: run `ollama pull llama3.2:3b-instruct-q4_K_M` or register a local llama-server via `openbridge ai add`.',
+        'custom_ai': 'No custom AI connected: add a provider with `openbridge ai add`.',
+        'devices': 'No device bridge ready: install Android platform-tools (https://developer.android.com/tools/releases/platform-tools) for adb or run `openbridge devices discover`.',
+        'evidence': 'Evidence directory is not writable: check permissions or pass `--evidence-dir PATH`.',
+        'storage': 'Low disk space (<1 GB free): free disk space on the evidence drive.',
+    }
+    report['next_steps'] = [hints[k] for k, v in probes.items() if v != 'READY' and k in hints]
     return report
 
 
@@ -1157,6 +1190,335 @@ def cmd_ha_connect(args):
         out['check'] = {'ok': False, 'reason': str(e)}
     out['next'] = 'openbridge ha devices'
     return out
+
+
+def _load_ha_mqtt_bridge():
+    for mod_name in (
+        'src.fabric.ha_mqtt_bridge',
+        'src.adapters.ha_mqtt_bridge',
+        'src.adapters.ha_mqtt',
+        'src.bridges.ha_mqtt_bridge',
+        'src.bridges.ha_mqtt',
+        'src.adapters.home_assistant',
+    ):
+        try:
+            mod = __import__(mod_name, fromlist=['HaMqttBridge'])
+        except ModuleNotFoundError as e:
+            if e.name and mod_name.startswith(e.name):
+                continue
+            raise
+        if hasattr(mod, 'HaMqttBridge'):
+            return mod, getattr(mod, 'HaMqttBridge')
+    raise CliError('dep', 'HA_MQTT_UNAVAILABLE', 'HaMqttBridge adapter module not found')
+
+
+def _load_build_tuya_device(tuya_local, ha_mqtt_mod=None):
+    for obj in (tuya_local, ha_mqtt_mod):
+        if obj is not None and hasattr(obj, 'build_tuya_device'):
+            return getattr(obj, 'build_tuya_device')
+    for mod_name in ('src.devices.tuya', 'src.adapters.tuya', 'src.fabric.tuya'):
+        try:
+            mod = __import__(mod_name, fromlist=['build_tuya_device'])
+        except ModuleNotFoundError as e:
+            if e.name and mod_name.startswith(e.name):
+                continue
+            raise
+        if hasattr(mod, 'build_tuya_device'):
+            return getattr(mod, 'build_tuya_device')
+    return None
+
+
+def _build_ha_mqtt_bridge(HaMqttBridge, devices, host, port, username, password):
+    import inspect
+    sig = inspect.signature(HaMqttBridge)
+    params = sig.parameters
+    has_var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values())
+    kwargs = {}
+    if 'devices' in params or has_var_kw:
+        kwargs['devices'] = devices
+    if 'host' in params or has_var_kw:
+        kwargs['host'] = host
+    if 'port' in params or has_var_kw:
+        kwargs['port'] = port
+    if 'username' in params or has_var_kw:
+        kwargs['username'] = username
+    elif 'user' in params:
+        kwargs['user'] = username
+    if 'password' in params or has_var_kw:
+        kwargs['password'] = password
+    bridge = HaMqttBridge(**kwargs)
+    if 'devices' not in kwargs and hasattr(bridge, 'add_device'):
+        for dev in devices:
+            bridge.add_device(dev)
+    return bridge
+
+
+def _ha_mqtt_dry_run_configs(bridge, ha_mqtt_mod=None):
+    import inspect
+    for method_name in ('discovery_configs', 'discovery_messages', 'discovery_payloads', 'build_discovery', 'preview'):
+        fn = getattr(bridge, method_name, None)
+        if callable(fn):
+            return fn()
+    for method_name in ('publish_discovery', 'publish'):
+        fn = getattr(bridge, method_name, None)
+        if callable(fn):
+            sig = inspect.signature(fn)
+            if 'dry_run' in sig.parameters or any(
+                p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()
+            ):
+                return fn(dry_run=True)
+    if ha_mqtt_mod is not None and callable(getattr(ha_mqtt_mod, 'build_discovery_configs', None)):
+        devs = getattr(bridge, '_device_list', None)
+        if devs is None:
+            devs = list(getattr(bridge, 'devices', {}).values())
+        return ha_mqtt_mod.build_discovery_configs(devs)
+    raise CliError('device', 'HA_MQTT_PREVIEW_UNSUPPORTED', 'HaMqttBridge does not expose discovery preview configs')
+
+
+def cmd_ha_publish_mqtt(args):
+    from src.adapters import tuya_local
+    host = getattr(args, 'host', '127.0.0.1') or '127.0.0.1'
+    port = int(getattr(args, 'port', 1883))
+    username = getattr(args, 'username', None)
+    password = getattr(args, 'password', None)
+    dry_run = bool(getattr(args, 'dry_run', False))
+    serve = bool(getattr(args, 'serve', False))
+
+    try:
+        ha_mqtt_mod, HaMqttBridge = _load_ha_mqtt_bridge()
+    except CliError:
+        raise
+    except Exception as e:
+        raise CliError('dep', 'HA_MQTT_UNAVAILABLE', str(e))
+
+    links = tuya_local.owner_links() or []
+    builder = _load_build_tuya_device(tuya_local, ha_mqtt_mod)
+    devices = [builder(link) for link in links] if builder else list(links)
+
+    try:
+        bridge = _build_ha_mqtt_bridge(HaMqttBridge, devices, host, port, username, password)
+        if dry_run:
+            configs = _ha_mqtt_dry_run_configs(bridge, ha_mqtt_mod)
+            return {
+                'dry_run': True,
+                'host': host,
+                'port': port,
+                'devices': len(devices),
+                'configs': configs,
+            }
+        pub_fn = (
+            getattr(bridge, 'publish_discovery', None)
+            or getattr(bridge, 'publish', None)
+            or getattr(bridge, 'publish_all', None)
+        )
+        if not callable(pub_fn):
+            raise CliError('device', 'HA_MQTT_PUBLISH_UNSUPPORTED', 'HaMqttBridge has no publish method')
+        published = pub_fn()
+        if serve:
+            try:
+                bridge.serve()
+            except KeyboardInterrupt:
+                if hasattr(bridge, 'stop') and callable(bridge.stop):
+                    bridge.stop()
+        return {
+            'dry_run': False,
+            'host': host,
+            'port': port,
+            'devices': len(devices),
+            'published': published,
+            'served': serve,
+        }
+    except CliError:
+        raise
+    except Exception as e:
+        raise CliError('device', 'HA_MQTT_FAILED', str(e))
+
+
+def _sanitize_tuya_link(link):
+    return {k: v for k, v in dict(link).items() if k != 'local_key'}
+
+
+def _resolve_tuya_target(target, links):
+    q = str(target or '').strip()
+    if not links:
+        raise CliError('device', 'TUYA_NOT_LINKED', 'no Tuya devices linked')
+    if not q:
+        raise CliError('args', 'TUYA_TARGET_EMPTY', 'target is required')
+    ql = q.lower()
+    checks = (
+        [d for d in links if str(d.get('device_id', '')).lower() == ql],
+        [d for d in links if str(d.get('label', '')).strip().lower() == ql],
+        [d for d in links if str(d.get('device_id', '')).lower().startswith(ql)],
+        [d for d in links if str(d.get('label', '')).strip().lower().startswith(ql)],
+    )
+    for matches in checks:
+        if len(matches) == 1:
+            return matches[0]
+        if len(matches) > 1:
+            names = ', '.join(
+                '%s (%s)' % (m.get('device_id', '?'), m.get('label') or m.get('profile') or '')
+                for m in matches
+            )
+            raise CliError('args', 'TUYA_TARGET_AMBIGUOUS', 'ambiguous Tuya target %r: %s' % (target, names))
+    raise CliError('device', 'TUYA_TARGET_NOT_FOUND', 'no linked Tuya device matches %r' % (target,))
+
+
+def _tuya_run_command(tuya_local, link, action):
+    import inspect
+    fn = tuya_local.command
+    sig = inspect.signature(fn)
+    params = list(sig.parameters.values())
+    if params and params[0].name in ('action', 'name', 'cmd', 'command'):
+        if 'link' in sig.parameters:
+            return fn(action, link=link)
+        return fn(action, link)
+    return fn(link, action)
+
+
+def _tuya_extract_power(st, profile_name, tuya_local):
+    if not isinstance(st, dict):
+        return None
+    for container in (st, st.get('state')):
+        if isinstance(container, dict):
+            for key in ('power', 'on', 'switch', 'switch_1'):
+                if key in container and container[key] is not None:
+                    val = container[key]
+                    if isinstance(val, bool):
+                        return val
+                    if isinstance(val, str):
+                        return val.strip().lower() in ('on', 'true', '1')
+    dps = st.get('dps')
+    if isinstance(dps, dict):
+        profile = getattr(tuya_local, 'PROFILES', {}).get(profile_name) or {}
+        turn_on = (profile.get('commands') or {}).get('turn_on')
+        if isinstance(turn_on, dict):
+            for dp_id in turn_on:
+                if str(dp_id) in dps and isinstance(dps[str(dp_id)], bool):
+                    return dps[str(dp_id)]
+        for fallback_dp in ('1', '20'):
+            if fallback_dp in dps and isinstance(dps[fallback_dp], bool):
+                return dps[fallback_dp]
+    return None
+
+
+def _tuya_is_on(tuya_local, link):
+    st = None
+    for fn_name in ('status', 'read_status', 'read_dps'):
+        fn = getattr(tuya_local, fn_name, None)
+        if callable(fn):
+            st = fn(link)
+            break
+    if st is None:
+        builder = _load_build_tuya_device(tuya_local)
+        if builder is not None:
+            dev = builder(link)
+            for fn_name in ('status', 'read'):
+                fn = getattr(dev, fn_name, None)
+                if callable(fn):
+                    st = fn()
+                    break
+    return bool(_tuya_extract_power(st, link.get('profile'), tuya_local))
+
+
+def _tuya_set_countdown(tuya_local, link, seconds):
+    import inspect
+    fn = getattr(tuya_local, 'set_reversible', None)
+    if callable(fn):
+        sig = inspect.signature(fn)
+        params = list(sig.parameters.values())
+        if params and params[0].name in ('key', 'name', 'setting'):
+            if 'link' in sig.parameters:
+                return fn('countdown_s', int(seconds), link=link)
+            return fn('countdown_s', int(seconds), link)
+        return fn(link, 'countdown_s', int(seconds))
+    builder = _load_build_tuya_device(tuya_local)
+    if builder is not None:
+        dev = builder(link)
+        if hasattr(dev, 'set_reversible') and callable(dev.set_reversible):
+            return dev.set_reversible('countdown_s', int(seconds))
+    raise CliError('device', 'TUYA_TIMER_UNSUPPORTED', 'set_reversible("countdown_s", ...) is not available')
+
+
+def cmd_tuya_scan(args):
+    from src.adapters import tuya_local
+    raw_timeout = getattr(args, 'timeout', None)
+    timeout = 4.0 if raw_timeout is None else float(raw_timeout)
+    if timeout <= 0:
+        raise CliError('args', 'TUYA_SCAN_TIMEOUT', 'timeout must be positive')
+    try:
+        found = tuya_local.scan_lan(timeout=timeout)
+    except Exception as e:
+        raise CliError('device', 'TUYA_SCAN_FAILED', str(e))
+    linked_ids = {str(d.get('device_id', '')) for d in (tuya_local.owner_links() or [])}
+    devices = []
+    for item in found or []:
+        entry = _sanitize_tuya_link(item)
+        entry['linked'] = str(entry.get('device_id', '')) in linked_ids
+        devices.append(entry)
+    return {'timeout_s': timeout, 'count': len(devices), 'devices': devices}
+
+
+def cmd_tuya_list(args):
+    from src.adapters import tuya_local
+    links = tuya_local.owner_links() or []
+    devices = [_sanitize_tuya_link(d) for d in links]
+    return {'count': len(devices), 'devices': devices}
+
+
+def _cmd_tuya_power(args, action):
+    from src.adapters import tuya_local
+    links = tuya_local.owner_links() or []
+    link = _resolve_tuya_target(getattr(args, 'target', ''), links)
+    try:
+        if action == 'toggle':
+            resolved_action = 'turn_off' if _tuya_is_on(tuya_local, link) else 'turn_on'
+        else:
+            resolved_action = action
+        res = _tuya_run_command(tuya_local, link, resolved_action)
+    except CliError:
+        raise
+    except Exception as e:
+        raise CliError('device', 'TUYA_COMMAND_FAILED', str(e))
+    return {
+        'device_id': link.get('device_id'),
+        'label': link.get('label'),
+        'action': resolved_action,
+        'result': res,
+    }
+
+
+def cmd_tuya_on(args):
+    return _cmd_tuya_power(args, 'turn_on')
+
+
+def cmd_tuya_off(args):
+    return _cmd_tuya_power(args, 'turn_off')
+
+
+def cmd_tuya_toggle(args):
+    return _cmd_tuya_power(args, 'toggle')
+
+
+def cmd_tuya_timer(args):
+    from src.adapters import tuya_local
+    seconds = int(getattr(args, 'seconds', 0))
+    if seconds < 0:
+        raise CliError('args', 'TUYA_TIMER_INVALID', 'seconds must be >= 0')
+    links = tuya_local.owner_links() or []
+    link = _resolve_tuya_target(getattr(args, 'target', ''), links)
+    try:
+        res = _tuya_set_countdown(tuya_local, link, seconds)
+    except CliError:
+        raise
+    except Exception as e:
+        raise CliError('device', 'TUYA_TIMER_FAILED', str(e))
+    return {
+        'device_id': link.get('device_id'),
+        'label': link.get('label'),
+        'action': 'timer',
+        'countdown_s': seconds,
+        'result': res,
+    }
 
 
 def cmd_ha_status(args):
@@ -3913,6 +4275,13 @@ def build_parser():
     ha_soak.add_argument('--include-covers', action='store_true')
     ha_soak.add_argument('--entity', action='append', default=[],
                          help='only test this entity (repeat); recommended on a real home, e.g. --entity light.desk')
+    ha_pub = leaf(ha_subs, 'publish-mqtt', cmd_ha_publish_mqtt, 'ha publish-mqtt')
+    ha_pub.add_argument('--host', default='127.0.0.1', help='MQTT broker host (default: 127.0.0.1)')
+    ha_pub.add_argument('--port', type=int, default=1883, help='MQTT broker port (default: 1883)')
+    ha_pub.add_argument('--username', default=None, help='MQTT broker username')
+    ha_pub.add_argument('--password', default=None, help='MQTT broker password')
+    ha_pub.add_argument('--serve', action='store_true',
+                        help='keep serving MQTT state/command loop until Ctrl+C')
 
     mqtt = subs.add_parser('mqtt', help='MQTT gateway: Tasmota, Shelly Gen1, Shelly Gen2+/Gen3 sensors, Zigbee2MQTT')
     mqtt_subs = mqtt.add_subparsers(dest='mqtt_command')
@@ -3941,6 +4310,21 @@ def build_parser():
     mq_do.add_argument('--index', type=int, default=0, help='Shelly relay index')
     mq_do.add_argument('--action', required=True, help='power, brightness or toggle')
     mq_do.add_argument('--value', default=None, help='on, off or a number')
+
+    tuya = subs.add_parser('tuya', help='Tuya local LAN devices (switches, sockets, vacuums)')
+    tuya_subs = tuya.add_subparsers(dest='tuya_command')
+    tuya_scan = leaf(tuya_subs, 'scan', cmd_tuya_scan, 'tuya scan')
+    tuya_scan.set_defaults(timeout=4.0)
+    leaf(tuya_subs, 'list', cmd_tuya_list, 'tuya list')
+    tuya_on = leaf(tuya_subs, 'on', cmd_tuya_on, 'tuya on')
+    tuya_on.add_argument('target', help='device_id, prefix, or case-insensitive label')
+    tuya_off = leaf(tuya_subs, 'off', cmd_tuya_off, 'tuya off')
+    tuya_off.add_argument('target', help='device_id, prefix, or case-insensitive label')
+    tuya_toggle = leaf(tuya_subs, 'toggle', cmd_tuya_toggle, 'tuya toggle')
+    tuya_toggle.add_argument('target', help='device_id, prefix, or case-insensitive label')
+    tuya_timer = leaf(tuya_subs, 'timer', cmd_tuya_timer, 'tuya timer')
+    tuya_timer.add_argument('target', help='device_id, prefix, or case-insensitive label')
+    tuya_timer.add_argument('seconds', type=int, help='countdown duration in seconds (0 to cancel)')
 
     devices = subs.add_parser('devices')
     device_subs = devices.add_subparsers(dest='devices_command')

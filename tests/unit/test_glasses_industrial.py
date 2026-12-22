@@ -2,14 +2,20 @@
 and the site feeds (webhook, MQTT, Modbus TCP). Everything here runs on the emulator / loopback: SIMULATED, not
 physical proof."""
 import json
+import os
 import socket
+import ssl
 import struct
+import subprocess
+import tempfile
 import threading
 import time
 import unittest
 import urllib.error
 import urllib.request
+from unittest import mock
 
+from src.fabric import credential_vault as CV
 from src.glasses import hub as G
 from src.glasses import industrial as IND
 from src.glasses import industrial_feed as F
@@ -328,6 +334,181 @@ class TestModbus(unittest.TestCase):
     def test_public_host_refused(self):
         with self.assertRaises(PermissionError):
             F.ModbusPoller(IND.Industrial(), '8.8.8.8', rules=[{'id': 'x', 'register': 0, 'critical': 1}])
+
+
+class TestIndustrialSecurity(unittest.TestCase):
+    def test_mqtt_tls_and_mtls_config(self):
+        eng = IND.Industrial(clock=Clock())
+        plain = F.MqttFeed(eng, '127.0.0.1')
+        self.assertEqual(plain.port, 1883)
+        self.assertFalse(plain.tls)
+        self.assertIsNone(plain.ssl_context)
+
+        secure = F.MqttFeed(eng, '127.0.0.1', tls=True)
+        self.assertEqual(secure.port, 8883)
+        self.assertTrue(secure.tls)
+        self.assertEqual(secure.ssl_context.minimum_version, ssl.TLSVersion.TLSv1_2)
+
+        custom_ctx = ssl.create_default_context()
+        with_ctx = F.MqttFeed(eng, '127.0.0.1', ssl_context=custom_ctx)
+        self.assertIs(with_ctx.ssl_context, custom_ctx)
+        self.assertEqual(with_ctx.port, 8883)
+
+        with self.assertRaises(ValueError):
+            F.MqttFeed(eng, '127.0.0.1', client_key='only-key.pem')
+
+        webhook = F.WebhookFeed(eng, 0, ssl_context=custom_ctx)
+        self.addCleanup(webhook.stop)
+        self.assertIs(webhook.ssl_context, custom_ctx)
+        self.assertIsNotNone(webhook._callback_opener)
+        self.assertTrue(any(isinstance(h, urllib.request.HTTPSHandler) for h in webhook._callback_opener.handlers))
+
+    def test_webhook_callback_token_hmac_and_outbound_headers(self):
+        h, clock = make_hub()
+        eng = h.attach_industrial(IND.Industrial(clock=clock))
+        lock = threading.RLock()
+        feed = F.WebhookFeed(eng, 0, callback=None, callback_token='cb-secret',
+                             hub=h, lock=lock).start()
+        self.addCleanup(feed.stop)
+        url = 'http://127.0.0.1:%d/hud' % feed.port
+        body = json.dumps(ALARM).encode('utf-8')
+
+        # Missing auth -> 401
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            urllib.request.urlopen(urllib.request.Request(url, data=body, method='POST'), timeout=5)
+        self.assertEqual(cm.exception.code, 401)
+
+        # Invalid HMAC signature -> 401
+        bad_sig_req = urllib.request.Request(
+            url, data=body, method='POST',
+            headers={'Content-Type': 'application/json', F.SIGNATURE_HEADER: 'sha256=' + '0' * 64},
+        )
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            urllib.request.urlopen(bad_sig_req, timeout=5)
+        self.assertEqual(cm.exception.code, 401)
+
+        # Valid HMAC signature -> 202
+        sig_req = urllib.request.Request(
+            url, data=body, method='POST',
+            headers={'Content-Type': 'application/json', F.SIGNATURE_HEADER: F.sign_payload('cb-secret', body)},
+        )
+        with urllib.request.urlopen(sig_req, timeout=5) as r:
+            self.assertEqual(r.status, 202)
+
+        # Valid Bearer callback_token -> 202
+        tok_req = urllib.request.Request(
+            url, data=body, method='POST',
+            headers={'Content-Type': 'application/json', 'Authorization': 'Bearer cb-secret'},
+        )
+        with urllib.request.urlopen(tok_req, timeout=5) as r:
+            self.assertEqual(r.status, 202)
+
+        # Outbound callback carries Bearer token + valid HMAC-SHA256 signature
+        captured = []
+
+        class _Resp:
+            def close(self):
+                pass
+
+        def _fake_open(req, timeout=5):
+            captured.append(req)
+            return _Resp()
+
+        feed.callback = F._check_callback('http://127.0.0.1:9999/cb')
+        with mock.patch.object(F._CALLBACK_OPENER, 'open', side_effect=_fake_open):
+            feed._post_callback({'event': 'acked', 'id': 'press-7/oil'})
+        self.assertEqual(len(captured), 1)
+        self.assertEqual(captured[0].get_header('Authorization'), 'Bearer cb-secret')
+        sig_val = captured[0].get_header('X-openbridge-signature')
+        self.assertTrue(F.verify_signature('cb-secret', captured[0].data, sig_val))
+
+    def test_webhook_rate_limit_429_and_refill(self):
+        h, clock = make_hub()
+        eng = h.attach_industrial(IND.Industrial(clock=clock))
+        rl_clock = Clock(500.0)
+        feed = F.WebhookFeed(eng, 0, token='s3cret', max_requests_per_second=2, rate_limit_burst=2,
+                             rate_clock=rl_clock, hub=h, lock=threading.RLock()).start()
+        self.addCleanup(feed.stop)
+        url = 'http://127.0.0.1:%d/hud' % feed.port
+        body = json.dumps(ALARM).encode('utf-8')
+        headers = {'Authorization': 'Bearer s3cret', 'Content-Type': 'application/json'}
+
+        for _ in range(2):
+            with urllib.request.urlopen(urllib.request.Request(url, data=body, headers=headers, method='POST'), timeout=5) as r:
+                self.assertEqual(r.status, 202)
+
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            urllib.request.urlopen(urllib.request.Request(url, data=body, headers=headers, method='POST'), timeout=5)
+        self.assertEqual(cm.exception.code, 429)
+        self.assertIsNotNone(cm.exception.headers.get('Retry-After'))
+        self.assertEqual(feed.stats['rate_limited'], 1)
+
+        # Deterministic refill after 0.6s (>= 1 token at 2 req/s)
+        rl_clock.t += 0.6
+        with urllib.request.urlopen(urllib.request.Request(url, data=body, headers=headers, method='POST'), timeout=5) as r:
+            self.assertEqual(r.status, 202)
+
+    def test_vault_non_windows_encrypted_fallback_and_os_dispatch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            chmod_calls = []
+            real_chmod = os.chmod
+
+            def _spy_chmod(path, mode):
+                chmod_calls.append((str(path), mode))
+                return real_chmod(path, mode)
+
+            with mock.patch.object(CV.sys, 'platform', 'linux'), \
+                 mock.patch.object(CV.shutil, 'which', return_value=None), \
+                 mock.patch.object(CV.os, 'chmod', side_effect=_spy_chmod):
+                vault = CV.Vault(root=tmp)
+                self.assertTrue(vault.available)
+                self.assertEqual(vault.backend_name, 'encrypted-file')
+
+                vault.put('plc_token', 'super-secret-value')
+                secret_file = vault._path('plc_token')
+                raw = secret_file.read_bytes()
+                self.assertTrue(raw.startswith(b'OBV1'))
+                self.assertNotIn(b'super-secret-value', raw)
+                self.assertIn((str(secret_file), 0o600), chmod_calls)
+                if os.name != 'nt':
+                    self.assertEqual(os.stat(secret_file).st_mode & 0o777, 0o600)
+                self.assertEqual(vault.get('plc_token'), 'super-secret-value')
+
+                # Integrity check rejects tampered ciphertext
+                tampered = bytearray(raw)
+                tampered[-1] ^= 0xFF
+                secret_file.write_bytes(bytes(tampered))
+                self.assertIsNone(vault.get('plc_token'))
+
+                # Entropy binding prevents copying a blob under another secret name
+                vault.put('plc_token', 'super-secret-value')
+                vault._path('other_token').write_bytes(secret_file.read_bytes())
+                self.assertIsNone(vault.get('other_token'))
+
+                vault.delete('plc_token')
+                self.assertIsNone(vault.get('plc_token'))
+
+            # Linux libsecret dispatch
+            ok_proc = subprocess.CompletedProcess([], 0, stdout=b'from-libsecret', stderr=b'')
+            with mock.patch.object(CV.sys, 'platform', 'linux'), \
+                 mock.patch.object(CV.shutil, 'which', side_effect=lambda c: '/usr/bin/secret-tool' if c == 'secret-tool' else None), \
+                 mock.patch.object(CV.subprocess, 'run', return_value=ok_proc) as run_mock:
+                v_linux = CV.Vault(root=tmp)
+                self.assertEqual(v_linux.backend_name, 'libsecret')
+                v_linux.put('k1', 'v1')
+                self.assertEqual(v_linux.get('k1'), 'from-libsecret')
+                self.assertEqual(run_mock.call_args_list[0].args[0][0], 'secret-tool')
+
+            # macOS Keychain dispatch + automatic encrypted fallback on keychain error
+            fail_proc = subprocess.CompletedProcess([], 1, stdout=b'', stderr=b'locked')
+            with mock.patch.object(CV.sys, 'platform', 'darwin'), \
+                 mock.patch.object(CV.shutil, 'which', side_effect=lambda c: '/usr/bin/security' if c == 'security' else None), \
+                 mock.patch.object(CV.subprocess, 'run', return_value=fail_proc):
+                v_mac = CV.Vault(root=tmp)
+                self.assertEqual(v_mac.backend_name, 'keychain')
+                v_mac.put('k2', 'fallback-secret')
+                self.assertEqual(v_mac.backend_name, 'encrypted-file')
+                self.assertEqual(v_mac.get('k2'), 'fallback-secret')
 
 
 if __name__ == '__main__':

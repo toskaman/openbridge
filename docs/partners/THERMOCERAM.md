@@ -25,6 +25,10 @@ Electric heating does not need to depend on closed cloud ecosystems to be smart,
 
 ## Planned test bench scope (pending hardware arrival)
 
+> **2026-12-21 update:** the scheduled shipment date (2026-12-16) has passed with no arrival recorded on the
+> bench. An owner follow-up to ThermoCeram is prepared (confirmation / new tracking); until the unit arrives and
+> is received, everything below stays planned and no real-hardware result is claimed.
+
 Model confirmation and shipment are scheduled for **December 16, 2026** on a permanent R&D long-term evaluation loan. The unit has a minor cosmetic transport impact and is 100% functional. **No test results are claimed before the hardware arrives.** Once the radiator arrives on our French OpenBridge test bench, our evaluation will focus on:
 
 - **Hardware intake & interface inspection:** Document the confirmed radiator model, firmware capabilities, local network protocols, and baseline electrical and functional behavior upon delivery.

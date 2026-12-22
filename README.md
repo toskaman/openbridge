@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
-- `2026-12-20 16:02` **Zero-CLI beginner UX (Lot 2B + Lot 3):** added atomic `Oracle` warmup status (`intent_model` in `/api/model-status`, plain FR/EN labels in `shell.js`), consent-gated `POST /api/v2/windows-bridge/toggle` (auto 256-bit `Vault()` PSK, sealed v5 enforced), loopback-only `GET /api/v2/smarthome/probe` + Connect wizard entry, native Tuya QR SVG wizard #1, 1-click browser-opening `run.ps1` / `Start OpenBridge.cmd`, `setup.ps1 -WithTuya` + `tuya` extra in `pyproject.toml`, and updated bilingual QUICKSTART/TUYA_LOCAL guides (66 tests & 111 doc pairs green, clean PR #381 branch; live W6 deploy pending host reconnection).
-- `2026-12-20 15:38` **Voice & text scheduling for local motion-light automation:** added `src/runtime/motion_schedule.py` (pure-stdlib FR/EN parser and evaluator supporting quiet hours incl. overnight windows, active windows, weekdays/weekends, enable/disable, show/clear, and dynamic off-delay) wired as the `motion_schedule` fast-path/skill/primitive across `command.py`, `skills.py`, `routing.py`, `composer.py`, and `primitives.py` with atomic `motion_schedule.json` writes and `.prev.json` backup; 123 unit/runtime tests pass locally (live deployment to `DESKTOP-MO9NGSS` pending host reconnection).
-- `2026-12-20 15:34` **Boot auto-discovery, unified data dir, Tuya error guides & live motion-light automation on W6:** `src/server.py` adds opt-in `--auto-discover` startup discovery, `mtime`-based `tuya.json`/HA adapter reload, unified `OPENBRIDGE_DATA_DIR` (`src/runtime/paths.py`) with `systemprofile` warning, native SVG QR module (`src/adapters/tuya_qr.py`), and human Tuya guides (`901`/`10054`, `904`/`914`, `28841002`); verified live on `DESKTOP-MO9NGSS` (`DEV_COUNT=17`, `TUYA=OK`, plus local `snzb03p_motion` → `Lumière Couloir` ON → 10 s → OFF `verified=True`).
+- `2026-12-22 02:19` **Linux bridge hang fixed:** sockets are shut down before closing so evicted agents disconnect cleanly; flaky keeper test made deterministic.
+- `2026-12-22 01:56` **CI round 5 fixes:** CodeQL suppressions placed on their own line, voice tests isolated from the host locale, FakeAgent no longer dies on idle timeouts.
+- `2026-12-22 01:25` **CI round 4 fixes:** llama@11437 manifest entry restored (deliberate low-tier port), SAPI fallback test made portable, CodeQL alerts resolved structurally.
 
 <!-- whatsnew:end -->
 
@@ -98,7 +98,7 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
     <td></td>
   </tr>
   <tr>
-    <td colspan="3" align="center"><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4.3-inch</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE I-9PSL</a> · <a href="https://szboxking.com">ChinaPC</a> W6 + ZBDongle-E · <a href="https://www.ssk.cn/">SSK</a> DK204 · <a href="https://sawatell.shop/">Sawatell</a> Shelly H&amp;T Gen3 + SONOFF SNZB-02LD + SNZB-06P · <a href="https://www.kalea-informatique.com/">Kalea Informatique</a> 7-port USB hub · <a href="https://retrogear.gg/?ref=openbridge-github">RetroGear</a> <a href="https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-github">emulation handhelds</a> (<a href="docs/partners/RETROGEAR.md">Anbernic, pending arrival</a>) · <a href="https://thermoceram.fr/">ThermoCeram</a> connected dry-inertia radiator (<a href="docs/partners/THERMOCERAM.md">pending arrival</a>) · <a href="https://elmicro.com/">ELMICRO</a> <a href="https://www.canusb.com/">LAWICEL CANUSB</a> (<a href="docs/partners/ELMICRO.md">pending arrival</a>) · <a href="https://www.magedok.com/">Magedok</a> 16-inch 2K industrial monitor (<a href="docs/partners/MAGEDOK.md">pending arrival, Amazon Logistics FR3310287056</a>)</sub></td>
+    <td colspan="3" align="center"><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4.3-inch</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE I-9PSL</a> · <a href="https://szboxking.com">ChinaPC</a> W6 + ZBDongle-E · <a href="https://www.ssk.cn/">SSK</a> DK204 · <a href="https://sawatell.shop/">Sawatell</a> Shelly H&amp;T Gen3 + SONOFF SNZB-02LD + SNZB-06P · <a href="https://www.kalea-informatique.com/">Kalea Informatique</a> 7-port USB hub · <a href="https://retrogear.gg/?ref=openbridge-github">RetroGear</a> <a href="https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-github">emulation handhelds</a> (<a href="docs/partners/RETROGEAR.md">Anbernic, pending arrival</a>) · <a href="https://thermoceram.fr/">ThermoCeram</a> connected dry-inertia radiator (<a href="docs/partners/THERMOCERAM.md">pending arrival</a>) · <a href="https://elmicro.com/">ELMICRO</a> <a href="https://www.canusb.com/">LAWICEL CANUSB</a> (<a href="docs/partners/ELMICRO.md">pending arrival</a>) · <a href="https://www.magedok.com/">Magedok</a> 16-inch 2K industrial monitor (<a href="docs/partners/MAGEDOK.md">pending arrival, Amazon Logistics FR3310287056</a>) · <a href="https://esphome.io">ESPHome</a> local light protocol (<a href="docs/partners/esphome_light/README.md">CrowPanel panels &amp; ESPHome lights</a>)</sub></td>
   </tr>
 </table>
 <!-- partners:end -->
@@ -139,7 +139,9 @@ curl -fsSL https://raw.githubusercontent.com/toskaman/openbridge/main/scripts/in
 docker run --rm -p 127.0.0.1:18765:18765 ghcr.io/toskaman/openbridge:latest
 ```
 
-Then open http://127.0.0.1:18765. You can also [download the Windows zip](https://github.com/toskaman/openbridge/releases/latest) (about 15 MB, Python included), unzip it and double-click *Start OpenBridge*.
+OpenBridge then opens in your browser by itself. If it does not, open http://127.0.0.1:18765 manually, or launch *OpenBridge* from the Start menu. You can also [download the Windows zip](https://github.com/toskaman/openbridge/releases/latest/download/OpenBridge-Windows-x64.zip) (about 15 MB, Python included), unzip it and double-click *Start OpenBridge*.
+
+If Windows SmartScreen says "Windows protected your PC": click *More info*, then *Run anyway*. The one-command installer above verifies the SHA-256 of the download before running anything.
 
 The downloads are the **demo edition**: public models only (Llama 3.2 3B if you install it in Ollama, otherwise no model at all). They never use OpenBridge's own trained model.
 
@@ -204,7 +206,7 @@ More detail: [why OpenBridge, and what is already built](docs/WHY_OPENBRIDGE.md)
 I build it alone and test it on my own devices. This is what works today.
 
 <details>
-<summary><b>Open the device list</b> — 13 devices, 58 verified results (48 on real hardware, 7 in virtual machines, 3 on emulators)</summary>
+<summary><b>Open the device list</b> — 13 devices, 62 verified results (52 on real hardware, 7 in virtual machines, 3 on emulators)</summary>
 
 <!-- device-rows:start -->
 
@@ -218,15 +220,15 @@ I build it alone and test it on my own devices. This is what works today.
 | Windows PCs | Remote agent; each job needs your OK | real devices |
 | ENGO 3 glasses | Menus and messages in the glasses, through the phone | real device |
 | [Elecrow CrowPanel Advance 4.3](docs/evidence/elecrow-crowpanel-43-04dec.md) | Touch panel, live hub actions (2 runs on day 1; second-day badge run and ESP32-H2 pending) | real device |
-| [Heltec WiFi LoRa 32 V4](docs/partners/HELTEC.md) | 868 MHz LoRa and Meshtastic EU868, over USB and Wi-Fi (4 runs on day 1; badge pending) | real device |
+| [Heltec WiFi LoRa 32 V4](docs/partners/HELTEC.md) | 868 MHz LoRa and Meshtastic EU868, over USB and Wi-Fi (Verified by OpenBridge badge earned 2026-12-21) | real device |
 | Windows XP, Windows 7, Linux | Small agent | virtual machines |
 | ESP32, Pixel 6, PICO OS 6 | Native agent and companion app | official emulators |
 | AirGradient ONE | Air quality readings for alerts and automations, over its local API (verified on the real device, 2026-12-10; live MQTT broker run pending) | real device |
-| ChinaPC W6 with a Zigbee kit | Home Assistant host with a door sensor and a smart plug (kit received; W6 PC being finished) | devices on hand; physical tests pending |
+| ChinaPC W6 with a Zigbee kit | OpenBridge + Zigbee2MQTT server on Windows 10 with door/motion sensors (kit received; Day 14/30 reports in progress) | in progress |
 
 <!-- device-rows:end -->
 
-Each result has a record in the [evidence registry](docs/DEVICE_EVIDENCE.json): **58 verified entries** — **48 on real hardware**, **7 in full guest-OS virtual machines**, **3 on official platform emulators**. Emulator runs are marked as such and never counted as hardware proof. See also the [known limitations](docs/KNOWN_LIMITATIONS.md).
+Each result has a record in the [evidence registry](docs/DEVICE_EVIDENCE.json): **62 verified entries** — **52 on real hardware**, **7 in full guest-OS virtual machines**, **3 on official platform emulators**. Emulator runs are marked as such and never counted as hardware proof. See also the [known limitations](docs/KNOWN_LIMITATIONS.md).
 
 </details>
 

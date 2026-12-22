@@ -19,7 +19,7 @@
 |---|---|
 | Partenariat confirmé par Kalea Informatique | Terminé, 4 déc. 2026 |
 | Hub reçu et testé sur banc (Jour 1) | Terminé, 12 déc. 2026 (Windows 10 hôte réel + passthrough aval WSL2 `usbipd`) |
-| Badge `Verified by OpenBridge` (Jour 2 UTC) | Planifié (Jour 2 UTC distinct ; tests Linux bare-metal, macOS et stockage `10 Gbps` également planifiés) |
+| Badge `Verified by OpenBridge` (Jour 2 UTC) | **Gagné le 2026-12-21** (run Jour 2 [preuve](../evidence/kalea-hub-21dec.md), valide jusqu'au 2027-06-19) ; tests Linux bare-metal, macOS et stockage `10 Gbps` toujours planifiés |
 
 ## Résultats clés du banc — Jour 1 (12 déc. 2026)
 
@@ -28,7 +28,7 @@ En clair, le hub a fonctionné de manière fiable dès sa mise en service sur no
 - **Cascade VL822 7 ports entièrement active :** les 4 nœuds internes VIA Labs VL822 (`PID_0822` USB 3.x à `SS 5G` et `PID_2822` USB 2.0 à `HS 480M`) ont énuméré en mode auto-alimenté avec commutation d’alimentation individuelle par port (`PPPS`) et protection surintensité individuelle (`wHubCharacteristics` `0x00E9` / `0x0009`).
 - **Deux appareils réels actifs simultanément :** un capteur de qualité d’air **AirGradient ONE I-9PSL** (`COM15`, `500 mA` déclarés) a transmis `501 B` / `15` lignes de télémétrie réelle (`CO2`, `PM 1.0`/`2.5`/`10`) en parallèle d’un écran **Elecrow CrowPanel Advance 4.3"** (`COM18`, `98 mA`) en transport chiffré **OpenBridge `v5 sealed`** (`sys.ping` `p50 = 31.28 ms`, `exec.run` bloqué) avec routage inter-appareils de 6 appareils réels (`panel.set_devices` en `93.6 ms`).
 - **Zéro erreur système et passthrough WSL2 propre :** rétention à `100 %` des ports COM (`COM15`, `COM18`), `0` erreur, avertissement ou reset inopiné dans le journal d’événements Windows, et attachement/détachement WSL2 `usbipd` sans erreur USB dans `dmesg`.
-- **Encore planifié (non revendiqué) :** Linux/Ubuntu bare-metal (`lsusb -t` et `uhubctl`), test macOS sur machine physique, débit stockage USB 3.2 Gen 2 `10 Gbps`, et Jour 2 UTC distinct requis pour le badge `Verified by OpenBridge`.
+- **Encore planifié (non revendiqué) :** Linux/Ubuntu bare-metal (`lsusb -t` et `uhubctl`), test macOS sur machine physique, débit stockage USB 3.2 Gen 2 `10 Gbps` (le badge `Verified by OpenBridge` a été gagné le 2026-12-21, voir le tableau ci-dessus).
 
 **Rapports techniques et scripts reproductibles :**
 

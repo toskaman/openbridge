@@ -36,6 +36,9 @@ il n’est jamais effacé.
 | Téléphone Android avec l’application Companion (`phone-companion-01`) | ![](../assets/badges/verified-phone-companion-01.svg) |
 | Galaxy Watch (`watch-sm-l310-01`) | ![](../assets/badges/verified-watch-sm-l310-01.svg) |
 | Aspirateur robot Tuya (`vacuum-tuya-01`) | ![](../assets/badges/verified-vacuum-tuya-01.svg) (2 exécutions sur 3) |
+| Heltec WiFi LoRa 32 V4R8 (`heltec-v4r8-01`) | ![](../assets/badges/verified-heltec-v4r8-01.svg) (obtenu le 2026-12-21) |
+| Hub Kalea VL822 (`kalea-vl822-hub-01`) | ![](../assets/badges/verified-kalea-vl822-hub-01.svg) (obtenu le 2026-12-21) |
+| Elecrow CrowPanel 43 (`elecrow-crowpanel43-01`) | ![](../assets/badges/verified-elecrow-crowpanel43-01.svg) (obtenu) |
 
 Les badges sont régénérés avec `--device ID --badge FILE` ; la sortie du script fait foi, pas l’image.
 

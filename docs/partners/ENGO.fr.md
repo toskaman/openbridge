@@ -71,6 +71,17 @@ Détails et mesures : [guide des lunettes](../GLASSES.fr.md) · [preuve, 26 nove
 
 Chaque étape sera consignée dans le [registre de preuves](../DEVICE_EVIDENCE.json) une fois exécutée sur les vraies lunettes, avec les mêmes règles que le reste du projet : rien de simulé n’est jamais compté comme preuve physique.
 
+## Statut (2026-12-21)
+
+| Élément | Statut |
+|---|---|
+| Crédit partenaire + lien (README, site web) | Fait (imposé par le CI, voir `partners.json`) |
+| Adaptateur bridge IA ENGO (`src/adapters/engo_ai_bridge.py`) | Fait — livrable enregistré dans `partners.json` |
+| Adaptateur ActiveLook + émulateur (`src/adapters/activelook.py`) | Fait — livrable enregistré dans `partners.json` |
+| Couverture unitaire | 6× `tests/unit/test_engo_*.py` + `tests/unit/test_activelook.py` |
+| Ingest fabric / sonde de découverte automatique | Non câblé — les lunettes s'appairent manuellement en BLE ; pas de module d'ingest par conception |
+| Pack de spécifications (`docs/partners/engo/`, 31 fichiers, 38 en récursif) | Référence R&D interne (protocole, HUD, moteurs de mise en page) — hors de l'accord partenaire limité au crédit ; pas un livrable suivi |
+
 ## Liens
 
 - Lunettes ENGO : [engoeyewear.com](https://www.engoeyewear.com)

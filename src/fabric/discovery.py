@@ -1,4 +1,9 @@
-"""Discovery manager: runs bounded providers and feeds one registry. Discovery never implies permission to control."""
+"""Discovery manager: runs bounded providers and feeds one registry. Discovery never implies permission to control.
+
+`run()` without explicit providers uses DEFAULT_PROVIDERS (the full startup/API set, HTTP probes
+included); direct callers wanting a subset must pass providers explicitly.
+"""
+import ipaddress
 import os
 import re
 import secrets
@@ -14,9 +19,103 @@ MDNS_LABEL_KEYS = ('fn', 'friendly_name', 'md', 'box_model_name', 'manufacturer'
 MAC_TOKEN = re.compile(r'(?i)(?<![0-9a-f])(?:[0-9a-f]{12}|(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2})(?![0-9a-f])')
 SHELLY_MAC_LABEL = re.compile(r'(?i)shelly(?:htg3)?[-_ ][0-9a-f]{6,}')
 COMPANION_SERVICE = '_openbridge-relay._tcp'
+
+# The providers a plain "discover everything" run uses, at startup and by default in the API.
+# AirGradient ONE, Shelly H&T Gen3 and ESPHome lights are in: their mDNS devices are probed over
+# local HTTP so the graph carries live measures (and an awake/sleeping state), not just an
+# announcement. ESPHome is included because CrowPanel panels speak the ESPHome light protocol.
+DEFAULT_PROVIDERS = ('mdns', 'ssdp', 'android', 'freebox', 'ble', 'tuya', 'airgradient_one', 'shelly_ht_g3', 'esphome_light', 'sonoff_zigbee')
 # Store-compatible relay ids (relay_store.RID): 6-32 hex. Companions emit
 # exactly 12 today, but ingest must not drop store-valid ids.
 COMPANION_RELAY_ID = re.compile(r'relay-[0-9a-f]{6,32}')
+
+
+# Bounds for the HTTP probe phases (Shelly / AirGradient): a discovery must stay quick and must
+# never hammer a long list of (possibly forged) mDNS announcements while holding the fabric lock.
+PROBE_MAX_DEVICES = 16
+PROBE_BUDGET_S = 15.0
+# Fact names that must never reach the graph as observations (identity/address material).
+_PROBE_FACT_EXCLUDE = {'serialno', 'serial', 'mac', 'ip'}
+
+
+def _probe_endpoint(ep):
+    """Normalize a registry endpoint to (ip, port); None when absent, ValueError when malformed.
+
+    Accepts the (ip, port) tuple ingest stores, an {'ip'/'host', 'port'} dict, 'host:port' and
+    '[ipv6]:port' strings, and a bare IPv6 address (port 80). Callers catch ValueError per device:
+    one malformed announcement must never abort a whole discovery batch.
+    """
+    if isinstance(ep, (list, tuple)):
+        if not ep or ep[0] is None:
+            return None
+        ip = str(ep[0]).strip()
+        port = int(ep[1]) if len(ep) > 1 and ep[1] not in (None, '') else 80
+    elif isinstance(ep, dict):
+        ip = str(ep.get('ip') or ep.get('host') or '').strip()
+        raw_port = ep.get('port')
+        port = int(raw_port) if raw_port not in (None, '') else 80
+    elif isinstance(ep, str) and ep.strip():
+        text = ep.strip()
+        if '://' in text or '/' in text:
+            raise ValueError('endpoint is not a bare host[:port]')
+        if text.startswith('['):
+            end = text.find(']')
+            if end < 0:
+                raise ValueError('bad bracketed endpoint')
+            ip = text[1:end]
+            rest = text[end + 1:]
+            if rest.startswith(':'):
+                port = int(rest[1:])     # '' or junk after ':' is a malformed port, not "default"
+            elif rest:
+                raise ValueError('trailing data after bracketed endpoint')
+            else:
+                port = 80
+        elif text.count(':') == 1:
+            ip, _, raw_port = text.partition(':')
+            ip = ip.strip()
+            port = int(raw_port) if raw_port.strip() else 80
+        else:
+            ip, port = text, 80
+    else:
+        return None
+    if not ip:
+        return None
+    if not 1 <= port <= 65535:
+        raise ValueError('port out of range')
+    return ip, port
+
+
+def _lan_probe_target(ip) -> bool:
+    """True when a probe may aim at this target: a LAN address, never loopback or a public IP.
+
+    mDNS announcements are unauthenticated: without this check a spoofed announcement could aim
+    the HTTP probes at this PC's own services or out to the internet (SSRF). Non-IP names are
+    left to the transports, which enforce the same LAN rule themselves (netguard).
+    """
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        # A name, not an IP: the transports enforce netguard on it, but loopback names never probe.
+        from ..fabric import netguard
+        name = str(ip).lower().rstrip('.')
+        if name == 'localhost' or name.endswith('.localhost'):
+            return False
+        return netguard.local_host(ip, bare_names=True)
+    if isinstance(addr, ipaddress.IPv6Address):
+        # ::ffff:127.0.0.1 is not loopback to ipaddress, yet it reaches loopback: judge the mapped v4.
+        # Any other IPv6 is a LAN target only as unique-local or link-local: IPv6Address.is_private
+        # also accepts Teredo, documentation and 6to4-embedded forms, none of which are LAN devices.
+        if addr.ipv4_mapped is not None:
+            addr = addr.ipv4_mapped
+        else:
+            return addr in ipaddress.ip_network('fc00::/7') or addr in ipaddress.ip_network('fe80::/10')
+    if addr.is_loopback or addr.is_unspecified or addr.is_multicast or addr.is_reserved:
+        return False
+    if addr.version == 4 and addr.is_link_local:
+        return False     # 169.254.0.0/16: autoconfiguration + cloud metadata surface, never a probe target
+    if addr.is_private:
+        return True
+    return addr in ipaddress.ip_network('100.64.0.0/10')
 
 
 def install_salt(root=None):
@@ -220,7 +319,12 @@ def merge_paired(registry, paired, salt):
     return merged
 
 
-def run(adapters, salt, providers=('mdns', 'ssdp', 'android', 'freebox'), mdns_timeout=2.5, mdns_fn=mdns.discover):
+def run(adapters, salt, providers=DEFAULT_PROVIDERS, mdns_timeout=2.5, mdns_fn=mdns.discover):
+    """Run the requested providers into one fresh registry; returns (snapshot, registry).
+
+    Without explicit providers this is the full DEFAULT_PROVIDERS set (HTTP probes included):
+    pass a subset explicitly when a lighter run is wanted.
+    """
     started = time.monotonic()
     registry, report = Registry(), {}
     if 'mdns' in providers:
@@ -257,6 +361,21 @@ def run(adapters, salt, providers=('mdns', 'ssdp', 'android', 'freebox'), mdns_t
         report['esphome_light'] = ingest_esphome_light(
             registry, esp, salt, serial, emulated=bool(adapters.get('esphome_emulated', False))
         )
+    if 'airgradient_one' in providers and adapters.get('airgradient_one'):
+        from ..fabric.airgradient_one_ingest import ingest_airgradient_one
+        ag = adapters['airgradient_one']
+        serial = adapters.get('airgradient_serial') or getattr(ag, 'serial', None) or ''
+        if not serial and callable(getattr(ag, 'read_serial', None)):
+            try:
+                serial = ag.read_serial() or ''
+            except Exception:  # noqa: BLE001 - a serial read failure reports UNAVAILABLE below, never aborts discovery
+                serial = ''
+        if serial:
+            report['airgradient_one'] = ingest_airgradient_one(
+                registry, ag, salt, serial=serial,
+                emulated=bool(adapters.get('airgradient_emulated', False)))
+        else:
+            report['airgradient_one'] = {'status': 'UNAVAILABLE', 'detail': 'no serial'}
     if 'shelly_ht_g3' in providers and adapters.get('shelly_ht_g3'):
         from ..fabric.shelly_ht_g3_ingest import ingest_shelly_ht_g3
         shelly = adapters['shelly_ht_g3']
@@ -264,26 +383,65 @@ def run(adapters, salt, providers=('mdns', 'ssdp', 'android', 'freebox'), mdns_t
             registry, shelly, salt, raw_id=adapters.get('shelly_id'),
             emulated=bool(adapters.get('shelly_emulated', False))
         )
-    if 'mdns' in providers and (adapters.get('shelly_probe') or ('shelly_ht_g3' in providers and not adapters.get('shelly_ht_g3'))):
+    if 'sonoff_zigbee' in providers and adapters.get('sonoff_zigbee'):
+        # SONOFF Zigbee devices arrive through Zigbee2MQTT state topics; the caller
+        # supplies one SonoffZigbee per device (server MQTT client or emulator).
+        # Without supplied devices this provider is a no-op, never an error, and one
+        # malformed entry never aborts the rest of discovery.
+        from ..fabric.sonoff_zigbee_ingest import ingest_sonoff_z2m
+        supplied = adapters['sonoff_zigbee']
+        sonoff_report = {'status': 'OK', 'devices': 0, 'unavailable': 0}
+        # Explicit dispatch: a single entry dict, or a list/tuple of entries.
+        # Anything else (int, str, ...) is ONE unavailable entry — never
+        # iterated char-by-char or key-by-key into corrupt counts.
+        if isinstance(supplied, dict):
+            entries = [supplied]
+        elif isinstance(supplied, (list, tuple)):
+            entries = list(supplied)
+        else:
+            entries = []
+            sonoff_report['unavailable'] += 1
+        for entry in entries:
+            if not isinstance(entry, dict) or 'device' not in entry or 'ieee_address' not in entry:
+                sonoff_report['unavailable'] += 1
+                continue
+            try:
+                result = ingest_sonoff_z2m(
+                    registry, entry['device'], salt, entry['ieee_address'],
+                    entry.get('friendly_name') or '', model=entry.get('model'),
+                    emulated=bool(entry.get('emulated', False)))
+            except Exception:  # noqa: BLE001 - one bad entry must not abort discovery
+                sonoff_report['unavailable'] += 1
+                continue
+            if result.get('status') == 'OK':
+                sonoff_report['devices'] += 1
+            else:
+                sonoff_report['unavailable'] += 1
+        report['sonoff_zigbee'] = sonoff_report
+    if 'mdns' in providers and adapters.get('shelly_probe') is not False and (adapters.get('shelly_probe') or ('shelly_ht_g3' in providers and not adapters.get('shelly_ht_g3'))):
         from ..adapters.shelly_ht_g3 import ShellyHtG3, ShellyHtG3HttpTransport, ShellyHtG3Sleeping
         probe = adapters.get('shelly_probe', True)
         probed = {'checked': 0, 'awake': 0, 'sleeping': 0, 'errors': []}
+        probe_deadline = time.monotonic() + PROBE_BUDGET_S
         for key, dev in list(registry.devices.items()):
             ep = (dev.get('endpoints') or {}).get('_shelly._tcp')
             if not ep:
                 continue
-            if isinstance(ep, (list, tuple)) and ep:
-                ip = str(ep[0]).strip()
-                port = int(ep[1]) if len(ep) > 1 and ep[1] else 80
-            elif isinstance(ep, dict):
-                ip = str(ep.get('ip') or ep.get('host') or '').strip()
-                port = int(ep.get('port') or 80)
-            else:
-                ip = str(ep).split(':', 1)[0].strip()
-                port = 80
-            if not ip:
-                continue
+            if probed['checked'] >= PROBE_MAX_DEVICES or time.monotonic() > probe_deadline:
+                probed['truncated'] = True
+                break
             probed['checked'] += 1
+            try:
+                parsed = _probe_endpoint(ep)
+                if parsed is None:
+                    continue
+                ip, port = parsed
+                if not _lan_probe_target(ip):
+                    probed['errors'].append({'key': key, 'error': 'refused_non_lan'})
+                    continue
+            except (TypeError, ValueError):
+                probed['errors'].append({'key': key, 'error': 'bad_endpoint'})
+                continue
             try:
                 if callable(probe):
                     try:
@@ -291,7 +449,7 @@ def run(adapters, salt, providers=('mdns', 'ssdp', 'android', 'freebox'), mdns_t
                     except TypeError:
                         client = probe(ip)
                 else:
-                    client = ShellyHtG3(ShellyHtG3HttpTransport(ip, port=port, timeout=1.5))
+                    client = ShellyHtG3(ShellyHtG3HttpTransport(ip, port=port, timeout=max(0.1, min(1.5, probe_deadline - time.monotonic()))))
                 facts = client.facts()
                 if facts:
                     meta = client.last_observation_meta() if hasattr(client, 'last_observation_meta') else None
@@ -316,32 +474,86 @@ def run(adapters, salt, providers=('mdns', 'ssdp', 'android', 'freebox'), mdns_t
             except Exception as e:
                 probed['errors'].append({'key': key, 'error': type(e).__name__})
         report['shelly_probe'] = probed
-    if 'mdns' in providers and (adapters.get('esphome_probe') or ('esphome_light' in providers and not adapters.get('esphome_light'))):
+    if 'mdns' in providers and adapters.get('airgradient_probe') is not False and (adapters.get('airgradient_probe') or ('airgradient_one' in providers and not adapters.get('airgradient_one'))):
+        from ..adapters.airgradient_one import AirgradientOne, AirgradientOneTransport, TIMEOUT_S as AG_TIMEOUT_S
+        probe = adapters.get('airgradient_probe', True)
+        probed = {'checked': 0, 'ok': 0, 'errors': []}
+        probe_deadline = time.monotonic() + PROBE_BUDGET_S
+        for key, dev in list(registry.devices.items()):
+            ep = (dev.get('endpoints') or {}).get('_airgradient._tcp')
+            if not ep:
+                continue
+            if probed['checked'] >= PROBE_MAX_DEVICES or time.monotonic() > probe_deadline:
+                probed['truncated'] = True
+                break
+            probed['checked'] += 1
+            try:
+                parsed = _probe_endpoint(ep)
+                if parsed is None:
+                    continue
+                ip, port = parsed
+                if not _lan_probe_target(ip):
+                    probed['errors'].append({'key': key, 'error': 'refused_non_lan'})
+                    continue
+            except (TypeError, ValueError):
+                probed['errors'].append({'key': key, 'error': 'bad_endpoint'})
+                continue
+            try:
+                if callable(probe):
+                    try:
+                        client = probe(ip, port)
+                    except TypeError:
+                        client = probe(ip)
+                else:
+                    client = AirgradientOne(AirgradientOneTransport(ip, port=port, timeout=max(0.1, min(AG_TIMEOUT_S, probe_deadline - time.monotonic()))))
+                facts = client.facts()
+                if not facts:
+                    probed['errors'].append({'key': key, 'error': 'no_measures'})
+                    continue
+                registry.capability(key, Capability('airgradient_status', 'read', 'IMPLEMENTED_UNVERIFIED', 'AIRGRADIENT_ONE', 'local HTTP /measures/current'))
+                for f in facts:
+                    name = f['name'] if isinstance(f, dict) else getattr(f, 'name', '')
+                    val = f['value'] if isinstance(f, dict) else getattr(f, 'value', '')
+                    if name and name.lower() not in _PROBE_FACT_EXCLUDE:
+                        registry.observe(key, DeviceObservation(name, val, 'AIRGRADIENT_ONE', 'LAN', now(), True))
+                probed['ok'] += 1
+            except Exception as e:  # noqa: BLE001 - one unreachable monitor must not abort the discovery batch
+                probed['errors'].append({'key': key, 'error': type(e).__name__})
+        report['airgradient_probe'] = probed
+    if 'mdns' in providers and adapters.get('esphome_probe') is not False and (adapters.get('esphome_probe') or ('esphome_light' in providers and not adapters.get('esphome_light'))):
+        from ..adapters.esphome_light import EsphomeLight, EsphomeLightTransport, TIMEOUT_S as ESPHOME_TIMEOUT_S
         probe = adapters.get('esphome_probe', True)
         probed = {'checked': 0, 'verified': 0, 'errors': []}
+        probe_deadline = time.monotonic() + PROBE_BUDGET_S
         for key, dev in list(registry.devices.items()):
             ep = (dev.get('endpoints') or {}).get('_esphomelib._tcp')
             if not ep:
                 continue
-            if isinstance(ep, (list, tuple)) and ep:
-                ip = str(ep[0]).strip()
-            elif isinstance(ep, dict):
-                ip = str(ep.get('ip') or ep.get('host') or '').strip()
-            else:
-                ip = str(ep).split(':', 1)[0].strip()
-            if not ip:
-                continue
+            if probed['checked'] >= PROBE_MAX_DEVICES or time.monotonic() > probe_deadline:
+                probed['truncated'] = True
+                break
             probed['checked'] += 1
+            try:
+                parsed = _probe_endpoint(ep)
+                if parsed is None:
+                    continue
+                ip, _port = parsed    # the HTTP transport stays on port 80; parsed port is only validated
+                if not _lan_probe_target(ip):
+                    probed['errors'].append({'key': key, 'error': 'refused_non_lan'})
+                    continue
+            except (TypeError, ValueError):
+                probed['errors'].append({'key': key, 'error': 'bad_endpoint'})
+                continue
             try:
                 if callable(probe):
                     client = probe(ip)
                 else:
-                    from ..adapters.esphome_light import EsphomeLight, EsphomeLightTransport
-                    client = EsphomeLight(EsphomeLightTransport(ip, 'Backlight', port=80))
+                    client = EsphomeLight(EsphomeLightTransport(ip, 'Backlight', port=80, timeout=max(0.1, min(ESPHOME_TIMEOUT_S, probe_deadline - time.monotonic()))))
                 facts = client.facts()
                 if facts:
-                    registry.capability(key, Capability('esphome_light_status', 'read', 'REAL_HARDWARE_VERIFIED', 'ESPHOME_HTTP', f'http://{ip}:80'))
-                    registry.capability(key, Capability('esphome_light_setting', 'write', 'REAL_HARDWARE_VERIFIED', 'ESPHOME_HTTP', f'http://{ip}:80'))
+                    host_disp = f'[{ip}]' if ':' in ip else ip
+                    registry.capability(key, Capability('esphome_light_status', 'read', 'REAL_HARDWARE_VERIFIED', 'ESPHOME_HTTP', f'http://{host_disp}:80'))
+                    registry.capability(key, Capability('esphome_light_setting', 'write', 'REAL_HARDWARE_VERIFIED', 'ESPHOME_HTTP', f'http://{host_disp}:80'))
                     for f in facts:
                         name = f['name'] if isinstance(f, dict) else getattr(f, 'name', '')
                         val = f['value'] if isinstance(f, dict) else getattr(f, 'value', '')

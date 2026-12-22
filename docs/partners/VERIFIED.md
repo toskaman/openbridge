@@ -32,6 +32,9 @@ that the limitations are written down. A failure is recorded as such; it is neve
 | Android phone with the companion app (`phone-companion-01`) | ![](../assets/badges/verified-phone-companion-01.svg) |
 | Galaxy Watch (`watch-sm-l310-01`) | ![](../assets/badges/verified-watch-sm-l310-01.svg) |
 | Tuya robot vacuum (`vacuum-tuya-01`) | ![](../assets/badges/verified-vacuum-tuya-01.svg) (2 of 3 runs) |
+| Heltec WiFi LoRa 32 V4R8 (`heltec-v4r8-01`) | ![](../assets/badges/verified-heltec-v4r8-01.svg) (earned 2026-12-21) |
+| Kalea VL822 hub (`kalea-vl822-hub-01`) | ![](../assets/badges/verified-kalea-vl822-hub-01.svg) (earned 2026-12-21) |
+| Elecrow CrowPanel 43 (`elecrow-crowpanel43-01`) | ![](../assets/badges/verified-elecrow-crowpanel43-01.svg) (earned) |
 
 Badges are regenerated with `--device ID --badge FILE`; the script's output is the authority, not the picture.
 

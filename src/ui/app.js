@@ -423,7 +423,7 @@ function showDevice(device, links) {
   if (handle && device.capabilities.some(c => c.name === 'ble_relay')) fabricDetail.append(relayPanel(device, handle));
   if (['phone', 'tv', 'android', 'router', 'computer', 'vacuum', 'watch'].includes(device.category)) fabricDetail.append(diagnosisPanel(device));
   if (device.capabilities.some(c => c.via === 'HOME_ASSISTANT' && c.name === 'ha_control')) fabricDetail.append(haPanel(device));
-  if (device.category === 'vacuum') fabricDetail.append(tuyaPanel(device));
+  if (device.category === 'vacuum' || (device.category === 'switch' && !(device.capabilities || []).some(c => c.via === 'HOME_ASSISTANT' && c.name === 'ha_control'))) fabricDetail.append(tuyaPanel(device));
   if (['tv', 'phone', 'watch', 'android'].includes(device.category)) fabricDetail.append(remotePanel(device));
   if (device.category === 'computer') fabricDetail.append(jobPanel(device));
 }
@@ -766,25 +766,63 @@ document.querySelector('#watch-pair').addEventListener('click', async event => {
 })();
 
 function tuyaPanel(device) {
+  const isSwitch = Boolean(device && device.category === 'switch');
   const box = element('div', undefined, 'diagnosis-panel');
   let busy = false; let undoSetting = null;
-  const setting = element('select'); setting.setAttribute('aria-label', 'Robot setting');
-  for (const v of ['suction', 'volume']) { const o = element('option', v); o.value = v; setting.append(o); }
-  const value = element('select'); value.setAttribute('aria-label', 'Robot setting value');
-  const opts = { suction: ['gentle', 'normal', 'strong'], volume: ['vol_mute', 'vol_normal', 'vol_max'] };
-  const fill = () => { value.replaceChildren(...opts[setting.value].map(v => { const o = element('option', v); o.value = v; return o; })); };
-  fill();
   const row = element('label', undefined, 'transaction-consent'); const c = element('input'); c.type = 'checkbox';
-  row.append(c, document.createTextNode(' I own this robot and approve the next selected action once. Commands cannot be undone.'));
-  setting.addEventListener('change', () => { fill(); c.checked = false; });
-  value.addEventListener('change', () => { c.checked = false; });
+  row.append(c, document.createTextNode(isSwitch
+    ? ' I own this smart socket / switch and approve the next selected action once.'
+    : ' I own this robot and approve the next selected action once. Commands cannot be undone.'));
+  const setting = element('select'); setting.setAttribute('aria-label', isSwitch ? 'Switch setting' : 'Robot setting');
+  const valueHost = element('span');
+  let readValue;
+  if (isSwitch) {
+    for (const [k, label] of [['switch_1', 'switch_1 (power)'], ['countdown_s', 'countdown_s (timer, s)']]) {
+      const o = element('option', label); o.value = k; setting.append(o);
+    }
+    const boolSelect = element('select'); boolSelect.setAttribute('aria-label', 'Switch power value');
+    for (const [label, val] of [['On (true)', 'true'], ['Off (false)', 'false']]) {
+      const o = element('option', label); o.value = val; boolSelect.append(o);
+    }
+    const slider = element('input'); slider.type = 'range'; slider.min = '0'; slider.max = '86400'; slider.step = '60'; slider.value = '0';
+    slider.setAttribute('aria-label', 'Countdown seconds slider');
+    const num = element('input'); num.type = 'number'; num.min = '0'; num.max = '86400'; num.step = '1'; num.value = '0';
+    num.setAttribute('aria-label', 'Countdown seconds');
+    boolSelect.addEventListener('change', () => { c.checked = false; });
+    slider.addEventListener('input', () => { num.value = slider.value; c.checked = false; });
+    num.addEventListener('input', () => { const n = Number(num.value); if (Number.isInteger(n) && n >= 0 && n <= 86400) slider.value = String(n); c.checked = false; });
+    const renderSwitchValue = () => {
+      if (setting.value === 'switch_1') valueHost.replaceChildren(boolSelect);
+      else valueHost.replaceChildren(slider, num, document.createTextNode(' s'));
+    };
+    renderSwitchValue();
+    setting.addEventListener('change', () => { renderSwitchValue(); c.checked = false; });
+    readValue = () => {
+      if (setting.value === 'switch_1') return boolSelect.value === 'true';
+      const raw = num.value.trim();
+      if (!raw || !/^\d+$/.test(raw)) return null;
+      const n = Number(raw);
+      return Number.isInteger(n) && n >= 0 && n <= 86400 ? n : null;
+    };
+  } else {
+    for (const v of ['suction', 'volume']) { const o = element('option', v); o.value = v; setting.append(o); }
+    const value = element('select'); value.setAttribute('aria-label', 'Robot setting value');
+    const opts = { suction: ['gentle', 'normal', 'strong'], volume: ['vol_mute', 'vol_normal', 'vol_max'] };
+    const fill = () => { value.replaceChildren(...opts[setting.value].map(v => { const o = element('option', v); o.value = v; return o; })); };
+    fill();
+    setting.addEventListener('change', () => { fill(); c.checked = false; });
+    value.addEventListener('change', () => { c.checked = false; });
+    valueHost.append(value);
+    readValue = () => value.value;
+  }
   const go = element('button', 'Change with read-back', 'secondary'); const undo = element('button', 'Undo exactly', 'secondary'); undo.hidden = true;
   const out = element('p'); out.setAttribute('role', 'status');
   const lock = state => { busy = state; box.querySelectorAll('button,input,select').forEach(control => { control.disabled = state; }); };
   go.addEventListener('click', async () => {
     if (busy) return;
     if (!c.checked) { out.textContent = 'Consent required.'; return; }
-    const selectedSetting = setting.value; const selectedValue = value.value;
+    const selectedSetting = setting.value; const selectedValue = readValue();
+    if (selectedValue === null) { out.textContent = 'Enter an integer countdown between 0 and 86400 seconds.'; return; }
     c.checked = false; undoSetting = null; undo.hidden = true; lock(true);
     try { const r = await postJson('/api/v2/execute', { primitive_id: 'tuya_setting', device_key: device.key, params: { setting: selectedSetting, value: selectedValue }, consent: true });
       out.textContent = `${r.state}: ${r.before} → ${r.after}${r.verified ? ' (read back)' : ''}${r.errors.length ? ' · ' + r.errors.join('; ') : ''}`;
@@ -795,7 +833,7 @@ function tuyaPanel(device) {
     if (busy || !undoSetting) return;
     const selectedSetting = undoSetting; c.checked = false; lock(true);
     try { const r = await postJson('/api/v2/execute', { primitive_id: 'tuya_undo', device_key: device.key, params: { setting: selectedSetting }, consent: true });
-      out.textContent = `${r.state}: restored ${r.after}${r.verified ? ' (exact)' : ' (NOT exact — check the robot)'}`;
+      out.textContent = `${r.state}: restored ${r.after}${r.verified ? ' (exact)' : (isSwitch ? ' (NOT exact — check the switch)' : ' (NOT exact — check the robot)')}`;
       if (r.verified) { undoSetting = null; undo.hidden = true; }
     } catch (e) { out.textContent = e.message; } finally { lock(false); }
   });
@@ -805,14 +843,25 @@ function tuyaPanel(device) {
     if (!c.checked) { out.textContent = 'Consent required.'; return; }
     c.checked = false; lock(true);
     try { const r = await postJson('/api/v2/execute', { primitive_id: 'tuya_command', device_key: device.key, params: v === undefined ? { command } : { command, value: v }, consent: true });
-      out.textContent = `${command}${v ? ' ' + v : ''}: ${r.state} · status ${r.before} → ${r.after}${r.errors.length ? ' · ' + r.errors.join('; ') : ''}`;
+      out.textContent = isSwitch
+        ? `${command}: ${r.state}${r.verified ? ' (verified)' : ''}${r.errors.length ? ' · ' + r.errors.join('; ') : ''}`
+        : `${command}${v ? ' ' + v : ''}: ${r.state} · status ${r.before} → ${r.after}${r.errors.length ? ' · ' + r.errors.join('; ') : ''}`;
     } catch (e) { out.textContent = e.message; } finally { lock(false); }
   };
-  for (const [label, cmd, v] of [['Start', 'start'], ['Pause', 'pause'], ['Dock', 'dock'], ['Find (beep)', 'seek'], ['Empty dust', 'empty_dust'],
-      ['▲', 'move', 'forward'], ['▼', 'move', 'backward'], ['◀', 'move', 'turn_left'], ['▶', 'move', 'turn_right'], ['■ Stop', 'move', 'stop']]) {
+  const commands = isSwitch
+    ? [['Turn on', 'turn_on'], ['Turn off', 'turn_off']]
+    : [['Start', 'start'], ['Pause', 'pause'], ['Dock', 'dock'], ['Find (beep)', 'seek'], ['Empty dust', 'empty_dust'],
+       ['▲', 'move', 'forward'], ['▼', 'move', 'backward'], ['◀', 'move', 'turn_left'], ['▶', 'move', 'turn_right'], ['■ Stop', 'move', 'stop']];
+  for (const [label, cmd, v] of commands) {
     const b = element('button', label, 'secondary'); b.addEventListener('click', () => send(cmd, v)); ctl.append(b);
   }
-  box.append(element('h3', 'Robot'), element('p', 'Settings: reversible with exact Undo. Commands: irreversible, fresh consent for each click; manual moves stop by themselves after 1 s.'), setting, value, row, go, undo, ctl, out);
+  box.append(
+    element('h3', isSwitch ? 'Smart socket / switch' : 'Robot'),
+    element('p', isSwitch
+      ? 'Settings (switch_1 power toggle & countdown_s timer): reversible with exact Undo. Commands (Turn on / Turn off): fresh consent per click with read-back verification.'
+      : 'Settings: reversible with exact Undo. Commands: irreversible, fresh consent for each click; manual moves stop by themselves after 1 s.'),
+    setting, valueHost, row, go, undo, ctl, out
+  );
   return box;
 }
 

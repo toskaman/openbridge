@@ -144,6 +144,17 @@ class Bridge(unittest.TestCase):
         self.assertEqual(a.methods, [])                    # nothing forbidden ever reached the agent
         a.close()
 
+    def test_flattened_params_do_not_clobber_request_id(self):
+        # panel.set_state params carry their own 'id' (the tile id). Flattening
+        # params into the envelope must not replace the JSON-RPC request id,
+        # or the agent echoes the tile id and the reply never matches _pending.
+        a = FakeAgent(self.port)
+        self.assertTrue(wait(self.b.connected))
+        res = self.b._send('panel.set_state', {'id': 'dev-1', 'state': 'on'}, 3.0)
+        self.assertEqual(res, {})
+        self.assertEqual(a.methods, ['panel.set_state'])
+        a.close()
+
     def test_job_only_through_run_job_with_bounds(self):
         a = FakeAgent(self.port)
         self.assertTrue(wait(self.b.connected))

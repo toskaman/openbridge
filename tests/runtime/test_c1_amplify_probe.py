@@ -23,6 +23,7 @@ Instrumentation per delivery: poll index, relay id, control id, request id, seq,
 gesture, touch, pressed_at, invocation id, transaction id, outcome, plus
 (fake-clock, wall-ns) stamps at admission, dispatch start/end and receipt.
 """
+import sys
 import threading
 import time
 import unittest
@@ -225,9 +226,11 @@ class ConcurrentSamePress(Probe):
     def test_concurrent_same_request_dispatches_exactly_once(self):
         cid = self.vol_up()
         gate = threading.Event()
+        inside = threading.Event()
         ex = executor(self.server)
 
         def slow(self_, key, params):
+            inside.set()
             gate.wait(10)
             self.calls.append((key, params))
             return 'EXECUTED', None, None, True, {}
@@ -246,11 +249,31 @@ class ConcurrentSamePress(Probe):
 
         first = threading.Thread(target=run)
         first.start()
-        time.sleep(0.3)   # first thread is inside dispatch, holding the slow runner
+        self.assertTrue(inside.wait(5))   # first thread is inside dispatch, holding the slow runner
         second = threading.Thread(target=run)
         second.start()
-        time.sleep(0.3)
-        gate.set()
+        try:
+            # Prove the second thread reached rc.process while the gate is still
+            # closed: poll its frame stack for remote_controls.process. A second
+            # thread that already finished (BLOCKED on the frozen fake clock)
+            # necessarily traversed process() before finishing.
+            deadline = time.monotonic() + 5
+            reached = False
+            while time.monotonic() < deadline:
+                frame = sys._current_frames().get(second.ident)
+                while frame is not None:
+                    if (frame.f_code.co_name == 'process'
+                            and frame.f_code.co_filename.endswith('remote_controls.py')):
+                        reached = True
+                        break
+                    frame = frame.f_back
+                if reached or not second.is_alive():
+                    reached = True
+                    break
+                time.sleep(0.01)
+            self.assertTrue(reached, 'second thread never reached rc.process')
+        finally:
+            gate.set()
         first.join(10)
         second.join(10)
         self.verdict('race', len(self.calls), len(self.rows))

@@ -1008,5 +1008,91 @@ class TestSecondaryEntrypoints(unittest.TestCase):
         self.assertEqual(active_default, ['light_salon'])
 
 
+class TestEpisodicMemoryAndLiveState(unittest.TestCase):
+    """Lot 3C-2: 5-turn rolling episodic memory, user preferences/aliases, and live state hints."""
+
+    def test_rolling_five_turn_history_caps_at_five_and_persists(self):
+        tmpdir = tempfile.mkdtemp(prefix='ob_ctx_hist_')
+        ss1 = ss2 = None
+        try:
+            db_path = os.path.join(tmpdir, 'state.db')
+            ss1 = StateStore(db_path)
+            srv1 = _make_server(_salon_devices(), state_store=ss1)
+            store1 = CC.for_server(srv1)
+            sid = 'hist-5'
+            for i in range(7):
+                doc = {'raw_text': f'turn {i}', 'skill_id': 'home.turn_on', 'params': {'step': i}, 'outcome': f'ok {i}'}
+                store1.record_resolved(sid, doc, [_salon_devices()['light_salon']])
+
+            hist1 = store1.history(sid)
+            self.assertEqual(len(hist1), 5)
+            self.assertEqual([t['text'] for t in hist1], ['turn 2', 'turn 3', 'turn 4', 'turn 5', 'turn 6'])
+            store1.set_alias('ma lampe', 'light_salon', session_id=sid)
+            store1.set_preference('volume_step', 5, session_id=sid)
+
+            if hasattr(ss1, 'close'):
+                ss1.close()
+            ss1 = None
+
+            ss2 = StateStore(db_path)
+            srv2 = _make_server(_salon_devices(), state_store=ss2)
+            store2 = CC.for_server(srv2)
+            hist2 = store2.history(sid)
+            self.assertEqual(len(hist2), 5)
+            self.assertEqual(hist2[-1]['text'], 'turn 6')
+            ctx = store2.prompt_context(sid)
+            self.assertEqual(ctx['preferences']['aliases']['ma lampe'], 'light_salon')
+            self.assertEqual(ctx['preferences']['volume_step'], 5)
+        finally:
+            for ss in (ss1, ss2):
+                if ss is not None and hasattr(ss, 'close'):
+                    try:
+                        ss.close()
+                    except Exception:
+                        pass
+            shutil.rmtree(tmpdir, ignore_errors=True)
+
+    def test_prompt_injects_live_states_episodic_turns_and_preferences(self):
+        live_devs = [
+            {
+                'key': 'light_salon', 'category': 'light', 'label': 'Lumiere du salon',
+                'room': 'salon', 'state': 'on', 'attributes': {'brightness_pct': 75},
+            },
+            {
+                'key': 'tv_salon', 'category': 'tv', 'label': 'TV Salon',
+                'room': 'salon', 'state': 'on', 'attributes': {'volume': 30},
+            },
+            {
+                'key': 'light_chambre', 'category': 'light', 'label': 'Lampe chambre',
+                'room': 'chambre', 'state': 'off', 'attributes': {'brightness_pct': 0},
+            },
+        ]
+        state_hint = N._format_live_states_hint(live_devs)
+        self.assertIn('Lumiere du salon [salon]: state=on, brightness=75%', state_hint)
+        self.assertIn('TV Salon [salon]: state=on, volume=30%', state_hint)
+
+        store = CC.ConversationStore()
+        store.record_resolved(
+            'ana',
+            {'raw_text': 'baisse le son de la télé', 'skill_id': 'tv_volume_step',
+             'params': {'direction': 'down'}, 'outcome': 'lower tv volume'},
+            [live_devs[1]],
+        )
+        store.set_alias('la tele', 'TV Salon', session_id='ana')
+        ctx = store.prompt_context('ana')
+
+        prompt = N.build_prompt('baisse encore un peu', 'fr', context_hint=ctx, devices_hint=live_devs, top_k=10)
+        self.assertIn('Live home state:', prompt)
+        self.assertIn('volume=30%', prompt)
+        self.assertIn('recent_turns(', prompt)
+        self.assertIn('baisse le son de la télé', prompt)
+        self.assertIn('tv_volume_step', prompt)
+        self.assertIn('la tele', prompt)
+
+        prompt_room = N.build_prompt('fais pareil dans la chambre', 'fr', context_hint=ctx, devices_hint=live_devs, top_k=10)
+        self.assertIn('Lampe chambre', prompt_room)
+        self.assertIn('recent_turns(', prompt_room)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -120,8 +120,8 @@
       "id": "heltec-wifi-lora-32-v4",
       "device_en": "[Heltec WiFi LoRa 32 V4](docs/partners/HELTEC.md)",
       "device_fr": "[Heltec WiFi LoRa 32 V4](docs/partners/HELTEC.fr.md)",
-      "what_en": "868 MHz LoRa and Meshtastic EU868, over USB and Wi-Fi (4 runs on day 1; badge pending)",
-      "what_fr": "LoRa 868 MHz et Meshtastic EU868, par USB et Wi-Fi (4 essais le jour 1 ; badge en attente)",
+      "what_en": "868 MHz LoRa and Meshtastic EU868, over USB and Wi-Fi (Verified by OpenBridge badge earned 2026-12-21)",
+      "what_fr": "LoRa 868 MHz et Meshtastic EU868, par USB et Wi-Fi (badge Verified by OpenBridge obtenu le 2026-12-21)",
       "tested_en": "real device",
       "tested_fr": "le vrai appareil",
       "evidence": [
@@ -180,12 +180,12 @@
       "id": "chinapc-w6-zigbee",
       "device_en": "ChinaPC W6 with a Zigbee kit",
       "device_fr": "ChinaPC W6 avec un kit Zigbee",
-      "what_en": "Home Assistant host with a door sensor and a smart plug (kit received; W6 PC being finished)",
-      "what_fr": "Hôte Home Assistant avec un capteur d'ouverture et une prise connectée (kit reçu ; PC W6 en finition)",
-      "tested_en": "devices on hand; physical tests pending",
-      "tested_fr": "appareils en main ; tests physiques en attente",
+      "what_en": "OpenBridge + Zigbee2MQTT server on Windows 10 with door/motion sensors (kit received; Day 14/30 reports in progress)",
+      "what_fr": "Serveur OpenBridge + Zigbee2MQTT sous Windows 10 avec capteurs d'ouverture/mouvement (kit reçu ; rapports Jour 14/30 en cours)",
+      "tested_en": "in progress",
+      "tested_fr": "intégration en cours",
       "evidence": [],
-      "state": "received_setup_pending"
+      "state": "in_progress"
     }
   ]
 }

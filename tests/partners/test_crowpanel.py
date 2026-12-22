@@ -238,12 +238,12 @@ class TestCrowPanel(unittest.TestCase):
             with self.assertRaises(BridgeUnavailable):
                 panel.set_tiles('T', [{'id': 't1', 'label': ''}])
             with self.assertRaises(BridgeUnavailable):
-                panel.set_tiles('T', [{'id': 't1', 'label': 'L' * 25}])
+                panel.set_tiles('T', [{'id': 't1', 'label': 'L' * 37}])
 
             with self.assertRaises(BridgeUnavailable):
-                panel.set_tiles('T', [{'id': 't1', 'label': 'Ok', 'state': 's' * 17}])
+                panel.set_tiles('T', [{'id': 't1', 'label': 'Ok', 'state': 's' * 21}])
             with self.assertRaises(BridgeUnavailable):
-                panel.set_state('t1', 's' * 17)
+                panel.set_state('t1', 's' * 21)
 
             with self.assertRaises(BridgeUnavailable):
                 panel.status('x' * 65)

@@ -156,11 +156,11 @@ class TestDevices(_Base):
 
     def test_invalid_devices_refused_before_send(self):
         with mock.patch.object(self.panel, '_send') as send:
-            for bad in [[{'id': 'a', 'name': 'A', 'state': 'on'}],
+            for bad in [[{'id': 'a', 'name': 'A', 'state': 'bogus'}],
                         [{'id': 'a', 'name': '', 'state': 'online'}],
                         [{'id': 'a', 'name': 'A'}, {'id': 'a', 'name': 'B'}],
-                        [{'id': str(i), 'name': 'x'} for i in range(13)],
-                        [{'id': 'a', 'name': 'A', 'detail': 'd' * 41}]]:
+                        [{'id': str(i), 'name': 'x'} for i in range(25)],
+                        [{'id': 'a', 'name': 'A', 'detail': 'd' * 49}]]:
                 with self.assertRaises(BridgeUnavailable):
                     self.panel.set_devices(bad)
             with self.assertRaises(BridgeUnavailable):

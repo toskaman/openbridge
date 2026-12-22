@@ -33,18 +33,21 @@ PANEL_METHODS = (
 
 MAX_TILES = 8
 MAX_ID_LEN = 24
-MAX_LABEL_LEN = 24
-MAX_STATE_LEN = 16
+MAX_LABEL_LEN = 36
+MAX_STATE_LEN = 20
 MAX_STATUS_LEN = 64
-MAX_TITLE_LEN = 64
+MAX_TITLE_LEN = 48
+MAX_KIND_LEN = 16
+MAX_META_LEN = 20
 TILE_ID_RE = re.compile(r'\A[a-z0-9_-]{1,24}\Z')
-MAX_DEVICES = 12
+MAX_DEVICES = 24
 MAX_CONFIRM_TITLE_LEN = 40
 MAX_CONFIRM_TEXT_LEN = 160
 MAX_WIFI_SSID_LEN = 32
 MAX_WIFI_PASS_LEN = 64
 MAX_WIFI_HOST_LEN = 64
-DEVICE_STATES = ('online', 'offline', 'busy', 'error', 'unknown')
+DEVICE_STATES = ('online', 'offline', 'busy', 'error', 'unknown', 'on', 'off', 'info')
+TILE_STATES = ('on', 'off', 'busy', 'error', 'unknown', 'info')
 DECISIONS = ('approve', 'reject', 'timeout', 'cancelled')
 AUDIO_LIMITS = {
     'audio.tone': {'freq': (100, 8000), 'ms': (20, 3000), 'volume': (1, 100)},
@@ -129,7 +132,20 @@ def _validate_tiles(tiles):
         seen.add(tid)
         label = _validate_label(item.get('label'))
         state = _validate_state(item.get('state', ''))
-        normalized.append({'id': tid, 'label': label, 'state': state})
+        clean = {'id': tid, 'label': label, 'state': state}
+        if 'kind' in item and item.get('kind') is not None:
+            clean['kind'] = _validate_text(item.get('kind'), MAX_KIND_LEN, 'tile kind')
+        if 'meta' in item and item.get('meta') is not None:
+            clean['meta'] = _validate_text(item.get('meta'), MAX_META_LEN, 'tile meta')
+        if 'state_class' in item and item.get('state_class') is not None:
+            if item.get('state_class') not in TILE_STATES:
+                raise BridgeUnavailable(f'tile state_class must be one of {", ".join(TILE_STATES)}')
+            clean['state_class'] = item['state_class']
+        if 'controllable' in item and item.get('controllable') is not None:
+            if not isinstance(item.get('controllable'), bool):
+                raise BridgeUnavailable('tile controllable must be a boolean')
+            clean['controllable'] = item['controllable']
+        normalized.append(clean)
     return normalized
 
 
@@ -236,13 +252,20 @@ def _validate_devices(devices):
         state = item.get('state', 'unknown')
         if state not in DEVICE_STATES:
             raise BridgeUnavailable(f'device state must be one of {", ".join(DEVICE_STATES)}')
-        normalized.append({
+        clean = {
             'id': did,
-            'name': _validate_text(item.get('name'), 24, 'device name', allow_empty=False),
-            'kind': _validate_text(item.get('kind', ''), 12, 'device kind'),
+            'name': _validate_text(item.get('name'), 36, 'device name', allow_empty=False),
+            'kind': _validate_text(item.get('kind', ''), 40, 'device kind'),
             'state': state,
-            'detail': _validate_text(item.get('detail', ''), 40, 'device detail'),
-        })
+            'detail': _validate_text(item.get('detail', ''), 48, 'device detail'),
+        }
+        if 'meta' in item and item.get('meta') is not None:
+            clean['meta'] = _validate_text(item.get('meta'), 24, 'device meta')
+        if 'controllable' in item and item.get('controllable') is not None:
+            if not isinstance(item.get('controllable'), bool):
+                raise BridgeUnavailable('device controllable must be a boolean')
+            clean['controllable'] = item['controllable']
+        normalized.append(clean)
     return normalized
 
 
@@ -282,6 +305,12 @@ class CrowPanel(WindowsBridge):
                 'id': _validate_tile_id(params.get('id')),
                 'state': _validate_state(params.get('state')),
             }
+            if params.get('state_class') is not None:
+                if params['state_class'] not in TILE_STATES:
+                    raise BridgeUnavailable(f'tile state_class must be one of {", ".join(TILE_STATES)}')
+                clean_params['state_class'] = params['state_class']
+            if params.get('meta') is not None:
+                clean_params['meta'] = _validate_text(params['meta'], MAX_META_LEN, 'tile meta')
         elif method == 'panel.status':
             if not isinstance(params, dict):
                 raise BridgeUnavailable('panel.status requires a params dict')
@@ -321,11 +350,16 @@ class CrowPanel(WindowsBridge):
             'tiles': _validate_tiles(tiles),
         })
 
-    def set_state(self, tile_id, state):
-        return self.call('panel.set_state', {
+    def set_state(self, tile_id, state, state_class=None, meta=None):
+        params = {
             'id': _validate_tile_id(tile_id),
             'state': _validate_state(state),
-        })
+        }
+        if state_class is not None:
+            params['state_class'] = state_class
+        if meta is not None:
+            params['meta'] = meta
+        return self.call('panel.set_state', params)
 
     def _drain(self):
         """Fetch queued panel events once; keep tap events for poll() and decisions for confirm()."""
@@ -486,7 +520,10 @@ class CrowPanel(WindowsBridge):
 class PanelLoop:
     """Binds CrowPanel tiles to Python state getters and tap handlers."""
 
-    def __init__(self, panel, title, bindings, refresh_s=5.0):
+    def __init__(self, panel, title, bindings, refresh_s=5.0, device_handler=None):
+        if device_handler is not None and not callable(device_handler):
+            raise BridgeUnavailable('device_handler must be callable or None')
+        self.device_handler = device_handler
         _validate_title(title)
         if not isinstance(bindings, (list, tuple)) or not 1 <= len(bindings) <= MAX_TILES:
             raise BridgeUnavailable(f'bindings must contain 1..{MAX_TILES} items')
@@ -504,12 +541,16 @@ class PanelLoop:
             on_tap = item.get('on_tap')
             if not callable(get_state) or not callable(on_tap):
                 raise BridgeUnavailable(f'binding {tid} requires callable get_state and on_tap')
-            validated.append({
+            entry = {
                 'id': tid,
                 'label': label,
                 'get_state': get_state,
                 'on_tap': on_tap,
-            })
+            }
+            for field in ('kind', 'meta', 'controllable', 'get_state_class'):
+                if item.get(field) is not None:
+                    entry[field] = item[field]
+            validated.append(entry)
         self.panel = panel
         self.title = title
         self.refresh_s = float(refresh_s)
@@ -536,23 +577,49 @@ class PanelLoop:
         except Exception as exc:
             return 'error', exc
 
+    def _binding_state_class(self, binding):
+        getter = binding.get('get_state_class')
+        if not callable(getter):
+            return None
+        try:
+            cls = getter()
+        except Exception:
+            return None
+        return cls if cls in TILE_STATES else None
+
     def push(self):
         tiles = []
         for binding in self._bindings:
             state, _ = self._read_binding_state(binding)
-            tiles.append({
+            tile = {
                 'id': binding['id'],
                 'label': binding['label'],
                 'state': state,
-            })
+            }
+            for field in ('kind', 'meta', 'controllable'):
+                if binding.get(field) is not None:
+                    tile[field] = binding[field]
+            cls = self._binding_state_class(binding)
+            if cls is not None:
+                tile['state_class'] = cls
+            tiles.append(tile)
         res = self.panel.set_tiles(self.title, tiles)
         self._pushed = True
         return res
 
+    def _send_state(self, binding, state):
+        cls = self._binding_state_class(binding)
+        try:
+            if cls is not None:
+                return self.panel.set_state(binding['id'], state, state_class=cls)
+            return self.panel.set_state(binding['id'], state)
+        except TypeError:
+            return self.panel.set_state(binding['id'], state)
+
     def _refresh_states(self):
         for binding in self._bindings:
             state, exc = self._read_binding_state(binding)
-            self.panel.set_state(binding['id'], state)
+            self._send_state(binding, state)
             if exc is not None:
                 self.panel.status(self._format_error(binding['id'], exc))
 
@@ -560,7 +627,18 @@ class PanelLoop:
         events = self.panel.poll()
         handled = []
         for ev in events:
-            if not isinstance(ev, dict) or ev.get('device'):
+            if not isinstance(ev, dict):
+                continue
+            if ev.get('device'):
+                if self.device_handler is not None and ev.get('id'):
+                    handled.append(ev['id'])
+                    try:
+                        self.device_handler(ev['id'])
+                    except Exception as exc:
+                        try:
+                            self.panel.status(self._format_error(ev['id'], exc))
+                        except Exception:
+                            pass
                 continue
             tid = ev.get('id')
             binding = self._by_id.get(tid)
@@ -570,14 +648,14 @@ class PanelLoop:
             try:
                 returned = binding['on_tap']()
             except Exception as exc:
-                self.panel.set_state(tid, 'error')
+                self.panel.set_state(tid, 'error', state_class='error')
                 self.panel.status(self._format_error(tid, exc))
                 continue
             if returned is not None:
-                self.panel.set_state(tid, self._coerce_state(returned))
+                self.panel.set_state(tid, self._coerce_state(returned), state_class=self._binding_state_class(binding))
             else:
                 state, exc = self._read_binding_state(binding)
-                self.panel.set_state(tid, state)
+                self.panel.set_state(tid, state, state_class=self._binding_state_class(binding))
                 if exc is not None:
                     self.panel.status(self._format_error(tid, exc))
         return handled

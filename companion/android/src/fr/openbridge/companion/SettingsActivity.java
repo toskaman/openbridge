@@ -2,8 +2,12 @@ package fr.openbridge.companion;
 
 import android.app.Activity;
 import android.app.TimePickerDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.media.projection.MediaProjectionManager;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -27,8 +31,12 @@ import android.widget.TextView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -39,6 +47,7 @@ import java.util.Set;
 /** Settings made on the phone itself: modules, context profiles, which messages reach the glasses, standalone mode,
  *  and diagnostics. Module changes are the same switches the PC sees (get_status) and can flip (set_modules). */
 public class SettingsActivity extends Activity {
+    private static final int REQ_VR_CAST = 48;
     private static final long APPS_CACHE_TTL_MS = 60_000L;
     private static final Object APPS_CACHE_LOCK = new Object();
     private static volatile AppsCache appsCache;
@@ -46,6 +55,9 @@ public class SettingsActivity extends Activity {
     private RelayServer relay;
     private LinearLayout profilesBox, appsBox, pairingCard;
     private Button autoBtn, accessBtn, directSyncBtn;
+    private Button vrUseBtn, vrInputBtn, vrA11yBtn;
+    private TextView vrInfoText;
+    private boolean vrStarting;
     private final Map<String, Button> moduleBtns = new HashMap<>();
     private int appsRenderGen;
 
@@ -264,6 +276,87 @@ public class SettingsActivity extends Activity {
         pairingCard.setVisibility(relay.everPaired() ? View.VISIBLE : View.GONE);
         cards.add(pairingCard);
 
+        // ---- vr ----
+        LinearLayout vrc = Look.card(this);
+        vrc.addView(Look.section(this, vrStr("vr_title", "Use in VR", "Utiliser en VR")));
+        boolean vrOnInit = VrPrefs.isAuthorized(this) && VrScreenService.isRunning();
+        vrUseBtn = Look.toggle(this, vrStr("vr_title", "Use in VR", "Utiliser en VR"), vrOnInit);
+        vrUseBtn.setOnClickListener(v -> {
+            boolean currentlyOn = VrPrefs.isAuthorized(this) && (VrScreenService.isRunning() || vrStarting);
+            if (currentlyOn) {
+                vrStarting = false;
+                VrPrefs.revoke(this);
+                VrScreenService.stop(this);
+                refreshVrCard();
+                return;
+            }
+            MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+            if (mpm == null) {
+                android.widget.Toast.makeText(this, vrStr("vr_cast_denied", "Screen capture permission was not granted.", "Autorisation de capture d'écran refusée."), android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
+            startActivityForResult(mpm.createScreenCaptureIntent(), REQ_VR_CAST);
+        });
+        Look.add(vrc, vrUseBtn, Look.HUD ? 8 : 0);
+
+        vrInputBtn = Look.toggle(this, vrStr("vr_input_title", "Allow touch control in VR", "Autoriser le contrôle tactile en VR"), vrOnInit && VrPrefs.isInputAllowed(this));
+        vrInputBtn.setOnClickListener(v -> {
+            boolean wantOn = !(Boolean) v.getTag();
+            if (!VrPrefs.isAuthorized(this)) {
+                android.widget.Toast.makeText(this, vrStr("vr_enable_first", "Enable Use in VR first.", "Activez d'abord Utiliser en VR."), android.widget.Toast.LENGTH_SHORT).show();
+                refreshVrCard();
+                return;
+            }
+            VrPrefs.setInputAllowed(this, wantOn);
+            refreshVrCard();
+            if (wantOn && !VrAccessibilityService.isEnabled()) {
+                Look.dialog(this)
+                        .setTitle(vrStr("vr_a11y_dialog_title", "Enable touch control?", "Activer le contrôle tactile ?"))
+                        .setMessage(vrStr("vr_a11y_dialog_msg",
+                                "To interact with this phone from OpenBridgeVR, enable OpenBridge VR touch control in Android Accessibility settings. No screen content is ever read.",
+                                "Pour interagir avec ce téléphone depuis OpenBridgeVR, activez « Contrôle tactile VR OpenBridge » dans les paramètres d'accessibilité Android. Aucun contenu d'écran n'est lu."))
+                        .setPositiveButton(vrStr("vr_open_settings", "Open settings", "Ouvrir les paramètres"),
+                                (d, w) -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
+                        .setNegativeButton(vrStr("vr_cancel", "Cancel", "Annuler"), null)
+                        .show();
+            }
+        });
+        Look.add(vrc, vrInputBtn, 8);
+
+        boolean a11yInit = VrAccessibilityService.isEnabled();
+        vrA11yBtn = Look.button(this,
+                a11yInit
+                        ? vrStr("vr_a11y_btn_allowed", "VR accessibility service: active", "Service d'accessibilité VR : actif")
+                        : vrStr("vr_a11y_btn_allow", "Enable VR accessibility service", "Activer le service d'accessibilité VR"),
+                a11yInit ? Look.OK : Look.CYAN, false);
+        vrA11yBtn.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        Look.add(vrc, vrA11yBtn, 8);
+
+        vrInfoText = Look.text(this, "", 12, false, Look.MUTED);
+        vrInfoText.setTypeface(Typeface.MONOSPACE);
+        Look.add(vrc, vrInfoText, 10);
+
+        Button vrCopyBtn = Look.button(this, vrStr("vr_token_copy", "Copy token", "Copier le jeton"), Look.CYAN, false);
+        vrCopyBtn.setOnClickListener(v -> {
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(ClipData.newPlainText("OpenBridge VR Token", VrPrefs.token(this)));
+                android.widget.Toast.makeText(this, vrStr("vr_token_copied", "VR token copied.", "Jeton VR copié."), android.widget.Toast.LENGTH_SHORT).show();
+            }
+        });
+        Button vrRegenBtn = Look.button(this, vrStr("vr_token_regen", "Regenerate token", "Régénérer le jeton"), Look.MUTED, false);
+        vrRegenBtn.setOnClickListener(v -> {
+            VrPrefs.regenerateToken(this);
+            refreshVrCard();
+            android.widget.Toast.makeText(this, vrStr("vr_token_regenerated", "New VR token generated; previous headsets disconnected.", "Nouveau jeton VR généré ; les casques précédents sont révoqués."), android.widget.Toast.LENGTH_SHORT).show();
+        });
+        Look.add(vrc, Look.row(this, new Button[]{vrCopyBtn, vrRegenBtn}), 8);
+        Look.add(vrc, Look.text(this, vrStr("vr_help",
+                "Shares this phone screen with OpenBridgeVR on your local Wi-Fi. Turning this off or tapping the notification revokes access at once.",
+                "Partage l'écran de ce téléphone avec OpenBridgeVR sur votre Wi-Fi local. Couper ce bouton ou la notification révoque l'accès immédiatement."), 12, false, Look.FAINT), 8);
+        refreshVrCard();
+        cards.add(vrc);
+
         // ---- more ----
         LinearLayout dc = Look.card(this);
         dc.addView(Look.section(this, L.t("More")));
@@ -326,6 +419,85 @@ public class SettingsActivity extends Activity {
         if (profilesBox != null) {
             renderProfiles();
         }
+        refreshVrCard();
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_VR_CAST) {
+            if (resultCode == RESULT_OK && data != null) {
+                vrStarting = true;
+                VrPrefs.setAuthorized(this, true);
+                VrScreenService.start(this, resultCode, data);
+            } else {
+                vrStarting = false;
+                VrPrefs.revoke(this);
+                android.widget.Toast.makeText(this, vrStr("vr_cast_denied", "Screen capture permission was not granted.", "Autorisation de capture d'écran refusée."), android.widget.Toast.LENGTH_SHORT).show();
+            }
+            refreshVrCard();
+        }
+    }
+
+    private void refreshVrCard() {
+        if (vrUseBtn == null) return;
+        if (VrScreenService.isRunning()) {
+            vrStarting = false;
+        }
+        boolean vrOn = VrPrefs.isAuthorized(this) && (VrScreenService.isRunning() || vrStarting);
+        Look.setToggle(vrUseBtn, vrStr("vr_title", "Use in VR", "Utiliser en VR"), vrOn);
+        if (vrInputBtn != null) {
+            Look.setToggle(vrInputBtn, vrStr("vr_input_title", "Allow touch control in VR", "Autoriser le contrôle tactile en VR"), vrOn && VrPrefs.isInputAllowed(this));
+            vrInputBtn.setAlpha(vrOn ? 1.0f : 0.55f);
+        }
+        if (vrA11yBtn != null) {
+            boolean a11yOn = VrAccessibilityService.isEnabled();
+            vrA11yBtn.setText(a11yOn
+                    ? vrStr("vr_a11y_btn_allowed", "VR accessibility service: active", "Service d'accessibilité VR : actif")
+                    : vrStr("vr_a11y_btn_allow", "Enable VR accessibility service", "Activer le service d'accessibilité VR"));
+        }
+        if (vrInfoText != null) {
+            String url = "http://" + localIpv4() + ":" + VrPrefs.port(this);
+            String tok = maskToken(VrPrefs.token(this));
+            vrInfoText.setText(vrStr("vr_url_label", "Local VR URL", "URL VR locale") + ": " + url
+                    + "\n" + vrStr("vr_token_label", "VR token", "Jeton VR") + ": " + tok);
+        }
+    }
+
+    private String vrStr(String resName, String en, String fr) {
+        int id = getResources().getIdentifier(resName, "string", getPackageName());
+        if (id != 0) {
+            try { return getString(id); } catch (RuntimeException ignored) { }
+        }
+        return "fr".equalsIgnoreCase(Locale.getDefault().getLanguage()) ? fr : en;
+    }
+
+    private static String maskToken(String token) {
+        if (token == null || token.isEmpty()) return "-";
+        if (token.length() <= 8) return "••••";
+        return token.substring(0, 4) + "••••" + token.substring(token.length() - 4);
+    }
+
+    private static String localIpv4() {
+        String fallback = null;
+        try {
+            Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
+            while (ifaces != null && ifaces.hasMoreElements()) {
+                NetworkInterface ni = ifaces.nextElement();
+                if (!ni.isUp() || ni.isLoopback() || ni.isVirtual()) continue;
+                String name = ni.getName() == null ? "" : ni.getName().toLowerCase(Locale.ROOT);
+                boolean wifiLike = name.startsWith("wlan") || name.startsWith("wifi") || name.startsWith("eth");
+                Enumeration<InetAddress> addrs = ni.getInetAddresses();
+                while (addrs.hasMoreElements()) {
+                    InetAddress addr = addrs.nextElement();
+                    if (!(addr instanceof Inet4Address) || addr.isLoopbackAddress()) continue;
+                    String ip = addr.getHostAddress();
+                    if (ip == null || ip.isEmpty()) continue;
+                    if (wifiLike && addr.isSiteLocalAddress()) return ip;
+                    if (fallback == null && addr.isSiteLocalAddress()) fallback = ip;
+                }
+            }
+        } catch (Exception ignored) { }
+        return fallback != null ? fallback : "<phone-ip>";
     }
 
     private LinearLayout themeRow(Themes.Theme t, boolean selected) {

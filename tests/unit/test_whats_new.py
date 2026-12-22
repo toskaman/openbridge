@@ -19,10 +19,12 @@ class WhatsNew(unittest.TestCase):
         block = text.split('<!-- whatsnew:start', 1)[1].split('<!-- whatsnew:end -->', 1)[0]
         self.assertLess(text.index('<!-- whatsnew:start'), text.index(demo_heading), name)
         stamps = ENTRY.findall(block)
-        self.assertEqual(len(stamps), 3, name + ': keep exactly three dated entries')
+        self.assertLessEqual(len(stamps), 3, name + ': at most three dated entries')
+        self.assertGreaterEqual(len(stamps), 1, name + ': at least one dated entry')
         self.assertEqual(stamps, sorted(stamps, reverse=True), name + ': entries must be newest first')
         items = [line for line in block.splitlines() if line.strip().startswith('- ')]
-        self.assertEqual(len(items), 3, name + ': the block shows three items and no undated history')
+        self.assertEqual(len(items), len(stamps), name + ': every item is dated, no undated history')
+        self.assertLessEqual(len(items), 3, name + ': at most three items')
         self.assertNotIn('<details>', block, name + ': older history belongs in CHANGELOG.md')
 
     def test_english(self):

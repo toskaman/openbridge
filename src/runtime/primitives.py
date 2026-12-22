@@ -16,6 +16,9 @@ from datetime import datetime, timezone
 from ..runtime.contract import ActionDescriptor, ReversibilityClass, TransactionReceipt, RecoveryState, to_json
 from ..runtime import diagnostics
 import hashlib
+import logging
+
+_log = logging.getLogger(__name__)
 
 R = ReversibilityClass
 
@@ -474,6 +477,13 @@ def validate(schema, value, path='params'):
 class Executor:
     """Binds primitives to a running server context. `ctx` is the LocalServer (or a test double) exposing
     fabric_registry, fabric_salt, android, relays, agent, session_journal, fabric_lock, fabric_adapters."""
+    # Tuya status_after keys that may be persisted as fabric facts after a VERIFIED command
+    # (in addition to any key already observed for the device).
+    _TUYA_OBSERVABLE_KEYS = frozenset({
+        'switch_1', 'power', 'countdown_s', 'suction', 'volume',
+        'mode', 'work_mode', 'water_level', 'status', 'battery',
+    })
+
     def __init__(self, ctx, events=256):
         self.ctx = ctx
         # Per-instance copy of the runner table: tests and audits replace entries on their own
@@ -2262,6 +2272,64 @@ class Executor:
     MAX_UNRESOLVED = 64       # unresolved, potentially changing outcomes kept until the owner resolves them
     UNRESOLVED = ('UNKNOWN_TIMEOUT', 'FAILED', 'PARTIAL')
 
+    def _extract_verified_facts(self, primitive_id, params, state, after, verified, existing_keys):
+        """Return {fact_key: scalar_value} only for verified read-back state transitions."""
+        if verified is not True or state not in ('VERIFIED', 'REVERTED'):
+            return {}
+        if primitive_id == 'tuya_command' and isinstance(after, dict):
+            return {
+                k: v for k, v in after.items()
+                if (k in self._TUYA_OBSERVABLE_KEYS or k in existing_keys)
+                and isinstance(v, (bool, int, float, str))
+            }
+        if primitive_id in ('tuya_setting', 'tuya_undo', 'esphome_light_setting', 'esphome_light_undo'):
+            setting = (params or {}).get('setting')
+            if isinstance(setting, str) and setting and isinstance(after, (bool, int, float, str)):
+                return {setting: after}
+        return {}
+
+    def _record_verified_observations(self, primitive_id, device_key, params, state, after, verified):
+        """Persist verified control read-backs into fabric_registry (and sync fabric_snapshot).
+
+        Without this, the registry keeps serving the last discovery snapshot forever: every
+        consumer (panel driver included) would keep acting on the state from before the action.
+        """
+        reg = getattr(self.ctx, 'fabric_registry', None)
+        if reg is None or not callable(getattr(reg, 'observe', None)):
+            return
+        devices = getattr(reg, 'devices', None)
+        if not isinstance(devices, dict) or device_key not in devices:
+            return
+        existing_keys = set((devices[device_key].get('observations') or {}).keys())
+        updates = self._extract_verified_facts(primitive_id, params, state, after, verified, existing_keys)
+        if not updates:
+            return
+        try:
+            from ..fabric.contracts import DeviceObservation, now as fabric_now
+            ts = fabric_now()
+            source = f'executor:{primitive_id}'   # bounded: replaces its own slot, never grows the bucket
+            for field, val in updates.items():
+                prev = reg.best_value(device_key, field) if callable(getattr(reg, 'best_value', None)) else None
+                conf = prev.confidence if (prev is not None and prev.verified) else 1.0
+                reg.observe(device_key, DeviceObservation(
+                    key=field, value=val, source=source, transport='LAN',
+                    observed_at=ts, verified=True, confidence=conf,
+                ))
+            snap_fn = getattr(reg, 'snapshot', None)
+            if callable(snap_fn) and hasattr(self.ctx, 'fabric_snapshot') \
+                    and not callable(getattr(self.ctx, 'fabric_snapshot', None)):
+                flock = getattr(self.ctx, 'fabric_lock', None)
+                if flock is not None:
+                    if flock.acquire(blocking=True, timeout=0.5):
+                        try:
+                            self.ctx.fabric_snapshot = snap_fn()
+                        finally:
+                            flock.release()
+                else:
+                    self.ctx.fabric_snapshot = snap_fn()
+        except Exception:
+            _log.debug('fabric snapshot refresh after execute failed', exc_info=True)
+
     def _needs_recovery(self, tx):
         r = self.receipts.get(tx)
         p = PRIMITIVES.get(r.primitive_id) if r else None
@@ -2360,6 +2428,7 @@ class Executor:
                 self.timeline().ingest_receipt(device_key, self._category(device_key), out)
             return out
         state, before, after, verified, result = box['r']
+        self._record_verified_observations(primitive_id, device_key, params, state, after, verified)
         out = receipt(state, before, after, verified, result=result)
         if primitive_id == 'read_facts':
             self.timeline().ingest_receipt(device_key, self._category(device_key), out)

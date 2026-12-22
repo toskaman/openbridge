@@ -24,6 +24,26 @@ _WORKER_SEM = threading.BoundedSemaphore(MAX_WORKERS)
 _START_LOCK = threading.Lock()
 
 
+POLL_ERROR_RELOG_S = 300.0
+
+
+def _poll_error_log(relay, rid, error):
+    """Log a relay poll failure once per distinct error (relog at most every 5 min).
+
+    A relay that stays unreachable used to write one stderr line per poll
+    (every few seconds), burying every other log line. The error is still
+    counted in stats on every poll; only the stderr copy is deduplicated.
+    Cleared by poll_once on the first successful poll.
+    """
+    text = '%s: %s' % (type(error).__name__, error)
+    now = time.monotonic()
+    last = relay.get('_drain_last_poll_err')
+    if last and last[0] == text and now - last[1] < POLL_ERROR_RELOG_S:
+        return
+    relay['_drain_last_poll_err'] = (text, now)
+    sys.stderr.write('[drain] %s poll failed: %s: %s\n' % (rid, type(error).__name__, error))
+
+
 def _short(text, n=MAX_REPORT):
     t = str(text or '').strip().replace('\n', ' ')
     return t if len(t) <= n else t[:n - 1] + '…'
@@ -81,7 +101,8 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
         # Identity check on the default multi-URL fetch: wrappers/partials of
         # it are not recognized and fail loudly (RelayError), never silently.
         if fetch is R.fetch_voice_urls:
-            pcm = fetch(relay.get('urls') or [relay['url']], relay['key'], cmd['clip_id'],
+            urls = list(dict.fromkeys(u for u in ([relay['url']] + list(relay.get('urls') or ())) if u))
+            pcm = fetch(urls, relay['key'], cmd['clip_id'],
                         cmd['bytes'], cmd['sha256'], relay_id=rid, aead_version=relay.get('aead'))
         else:  # injected doubles keep the single-URL call shape
             pcm = fetch(relay['url'], relay['key'], cmd['clip_id'], cmd['bytes'], cmd['sha256'],
@@ -177,12 +198,13 @@ def poll_once(server, parse_fn=None, fetch_voice_fn=None, transcribe_fn=None,
     stats = {'relays_polled': 0, 'commands': 0, 'reported': 0, 'errors': []}
     lock = threading.Lock()
     mgr = server.relays
-    params = {'wait_ms': int(wait_ms)} if (long_poll and not sync and wait_ms > 0) else None
-    for rid, relay in list(mgr.relays.items()):
-        if 'command_submit' not in relay.get('capabilities', ()):
-            continue
-        if not relay.get('online', True):
-            continue
+    eligible = [
+        (rid, relay) for rid, relay in list(mgr.relays.items())
+        if 'command_submit' in relay.get('capabilities', ()) and relay.get('online', True)
+    ]
+    eff_wait_ms = min(int(wait_ms), 1000) if len(eligible) > 1 else int(wait_ms)
+    params = {'wait_ms': eff_wait_ms} if (long_poll and not sync and eff_wait_ms > 0) else None
+    for rid, relay in eligible:
         stats['relays_polled'] += 1
         try:
             reply = relay['send'](relay, R.command(relay['key'], rid, 'get_commands', params))
@@ -190,8 +212,9 @@ def poll_once(server, parse_fn=None, fetch_voice_fn=None, transcribe_fn=None,
             cmds = R.validate_commands(msg.get('params', {}))
         except Exception as e:
             stats['errors'].append('%s: %s: %s' % (rid, type(e).__name__, e))
-            sys.stderr.write('[drain] %s poll failed: %s: %s\n' % (rid, type(e).__name__, e))
+            _poll_error_log(relay, rid, e)
             continue
+        relay.pop('_drain_last_poll_err', None)
         for cmd in cmds:
             stats['commands'] += 1
             args = (server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn,

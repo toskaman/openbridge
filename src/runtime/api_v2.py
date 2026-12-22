@@ -49,20 +49,32 @@ GET_ROUTES = ('/api/v2/ai/providers', '/api/v2/hardware/facts', '/api/v2/permiss
               '/api/v2/pc/full-control',
               '/api/v2/library',
               '/api/v2/voice/oracle/status',
+              '/api/v2/voice/stt/status',
               '/api/v2/companion_modules',
               '/api/v2/engo_watch_controls',
               '/api/v2/crowpanel/status',
               '/api/v2/audio/status',
+              '/api/v2/automations',
+              '/api/v2/blueprints',
+              '/api/v2/history',
+              '/api/v2/energy',
+              '/api/v2/audit',
+              '/api/v2/fleet',
+              '/api/v2/tuya/devices',
               '/api/v2/smarthome/probe')
 POST_ROUTES = ('/api/v2/ai/providers', '/api/v2/ai/providers/test', '/api/v2/ai/providers/remove', '/api/v2/ai/providers/activate', '/api/v2/hardware/rank', '/api/v2/hardware/bench', '/api/v2/permissions/open', '/api/v2/permissions/recheck', '/api/v2/workflows/grant', '/api/v2/workflows/run', '/api/v2/workflows/revoke', '/api/v2/manifests/ui_install', '/api/v2/manifests/compile', '/api/v2/manifests/grant', '/api/v2/manifests/revoke', '/api/v2/manifests/invoke', '/api/v2/remote_controls', '/api/v2/remote_controls/invoke',
-              '/api/v2/remote_controls/full_control', '/api/v2/skill_policy', '/api/v2/skill_arm', '/api/v2/skill_invoke', '/api/v2/onboarding/apk-portal', '/api/v2/onboarding/install-portal', '/api/v2/execute', '/api/v2/recovery/acknowledge', '/api/v2/voice/intent', '/api/v2/voice/transcribe', '/api/v2/command/parse', '/api/v2/command/approve', '/api/v2/command/execute', '/api/v2/capabilities/layouts', '/api/v2/capabilities/followup', '/api/v2/orchestration/run', '/api/v2/orchestration/approve', '/api/v2/orchestration/cancel', '/api/v2/dashboards/create', '/api/v2/control_profiles/save', '/api/v2/control_profiles/delete', '/api/v2/control_profiles/apply', '/api/v2/control_profiles/capture', '/api/v2/control_profiles/clear', '/api/v2/control_profiles/generate', '/api/v2/control_profiles/live', '/api/v2/control_profiles/device_edit', '/api/v2/custom_ui/validate', '/api/v2/custom_ui/import', '/api/v2/custom_ui/export', '/api/v2/companion/update', '/api/v2/device_names', '/api/v2/dashboards/patch', '/api/v2/dashboards/save', '/api/v2/dashboards/load', '/api/v2/dashboards/delete', '/api/v2/dashboards/restore', '/api/v2/migrate/propose', '/api/v2/migrate/apply', '/api/v2/migrate/rollback', '/api/v2/composer/compose', '/api/v2/route_intel/dispatch', '/api/v2/route_intel/failover', '/api/v2/route_intel/simulate_loss', '/api/v2/diagnose', '/api/v2/transplant/run', '/api/v2/transplant/revoke', '/api/v2/transplant/report', '/api/v2/transplant/get',
+              '/api/v2/remote_controls/full_control', '/api/v2/skill_policy', '/api/v2/skill_arm', '/api/v2/skill_invoke', '/api/v2/onboarding/apk-portal', '/api/v2/onboarding/install-portal', '/api/v2/execute', '/api/v2/recovery/acknowledge', '/api/v2/voice/intent', '/api/v2/voice/transcribe', '/api/v2/voice/stt/install', '/api/v2/command/parse', '/api/v2/command/approve', '/api/v2/command/execute', '/api/v2/capabilities/layouts', '/api/v2/capabilities/followup', '/api/v2/orchestration/run', '/api/v2/orchestration/approve', '/api/v2/orchestration/cancel', '/api/v2/dashboards/create', '/api/v2/control_profiles/save', '/api/v2/control_profiles/delete', '/api/v2/control_profiles/apply', '/api/v2/control_profiles/capture', '/api/v2/control_profiles/clear', '/api/v2/control_profiles/generate', '/api/v2/control_profiles/live', '/api/v2/control_profiles/device_edit', '/api/v2/custom_ui/validate', '/api/v2/custom_ui/import', '/api/v2/custom_ui/export', '/api/v2/companion/update', '/api/v2/device_names', '/api/v2/dashboards/patch', '/api/v2/dashboards/save', '/api/v2/dashboards/load', '/api/v2/dashboards/delete', '/api/v2/dashboards/restore', '/api/v2/migrate/propose', '/api/v2/migrate/apply', '/api/v2/migrate/rollback', '/api/v2/composer/compose', '/api/v2/route_intel/dispatch', '/api/v2/route_intel/failover', '/api/v2/route_intel/simulate_loss', '/api/v2/diagnose', '/api/v2/transplant/run', '/api/v2/transplant/revoke', '/api/v2/transplant/report', '/api/v2/transplant/get',
  '/api/v2/pc/full-control',
  '/api/v2/library/approve', '/api/v2/library/run', '/api/v2/library/enable', '/api/v2/library/remove',
  '/api/v2/remote_controls/skills',
  '/api/v2/voice/oracle', '/api/v2/companion_modules', '/api/v2/engo_watch_controls', '/api/v2/crowpanel/ask', '/api/v2/crowpanel/execute',
  '/api/v2/audio/bt-scan', '/api/v2/audio/bt-connect', '/api/v2/audio/stream/start', '/api/v2/audio/stream/stop',
  '/api/v2/command/context/reset',
+ '/api/v2/automations', '/api/v2/automations/trigger', '/api/v2/history/record',
+ '/api/v2/fleet/enroll', '/api/v2/fleet/heartbeat', '/api/v2/fleet/ota',
+ '/api/v2/tuya/scan', '/api/v2/tuya/link', '/api/v2/tuya/cloud-import', '/api/v2/tuya/unlink',
  '/api/v2/tuya/qr-start', '/api/v2/tuya/qr-poll',
+ '/api/v2/ha/publish-mqtt',
  '/api/v2/windows-bridge/toggle')
 
 
@@ -72,7 +84,12 @@ _REMOTE_CONTROL_INIT_LOCK = threading.Lock()
 _HTTP_IDEM_INIT_LOCK = threading.Lock()
 _TRANSPLANT_LOCK = threading.Lock()
 _SKILL_SERVICE_LOCK = threading.Lock()
-_WINDOWS_BRIDGE_LOCK = threading.Lock()
+_DATA_DIR_LOCK = threading.Lock()
+_AUTOMATION_INIT_LOCK = threading.Lock()
+_TIMESERIES_INIT_LOCK = threading.Lock()
+_AUDIT_INIT_LOCK = threading.Lock()
+_FLEET_INIT_LOCK = threading.Lock()
+_RBAC_INIT_LOCK = threading.Lock()
 
 
 def router(server):
@@ -123,6 +140,326 @@ def executor(server):
     if getattr(server, 'runtime_executor', None) is None:
         server.runtime_executor = Executor(server)
     return server.runtime_executor
+
+
+def _runtime_data_dir(server):
+    import os
+    import tempfile
+    from pathlib import Path
+    with _DATA_DIR_LOCK:
+        raw = (
+            getattr(server, 'state_dir', None)
+            or getattr(server, 'data_dir', None)
+            or os.environ.get('OPENBRIDGE_DATA_DIR')
+        )
+        if raw:
+            p = Path(raw).expanduser().resolve()
+            p.mkdir(parents=True, exist_ok=True)
+            return p
+        td = getattr(server, '_v2_runtime_tempdir', None)
+        if td is None:
+            td = tempfile.TemporaryDirectory(prefix='openbridge-runtime-')
+            server._v2_runtime_tempdir = td
+            close = getattr(server, 'server_close', None)
+            if close is not None:
+                def server_close(*a, **k):
+                    try:
+                        td.cleanup()
+                    except Exception:
+                        pass
+                    return close(*a, **k)
+                server.server_close = server_close
+        return Path(td.name)
+
+
+def automation_engine(server):
+    with _AUTOMATION_INIT_LOCK:
+        eng = getattr(server, 'automation_engine', None)
+        if eng is None:
+            from src.runtime.automations import AutomationEngine
+            trace_path = _runtime_data_dir(server) / 'automation_traces.sqlite'
+            eng = AutomationEngine(trace_path=trace_path)
+            server.automation_engine = eng
+            close = getattr(server, 'server_close', None)
+            if close is not None:
+                def server_close(*a, **k):
+                    eng.close()
+                    return close(*a, **k)
+                server.server_close = server_close
+        return eng
+
+
+def timeseries_store(server):
+    with _TIMESERIES_INIT_LOCK:
+        store = getattr(server, 'timeseries_store', None)
+        if store is None:
+            from src.runtime.timeseries import TimeSeriesStore
+            db_path = _runtime_data_dir(server) / 'timeseries.sqlite'
+            store = TimeSeriesStore(db_path)
+            server.timeseries_store = store
+            close = getattr(server, 'server_close', None)
+            if close is not None:
+                def server_close(*a, **k):
+                    store.close()
+                    return close(*a, **k)
+                server.server_close = server_close
+        return store
+
+
+def _rbac_env_enabled():
+    import os
+    return os.environ.get('OB_RBAC_ENABLED', '').strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+def _is_rbac_enabled(server):
+    if _rbac_env_enabled():
+        return True
+    pol = getattr(server, 'rbac_policy', None)
+    return bool(pol is not None and getattr(pol, 'enabled', False))
+
+
+def audit_log(server):
+    with _AUDIT_INIT_LOCK:
+        log = getattr(server, 'audit_log', None)
+        if log is None:
+            from src.runtime.audit_log import AuditLog
+            log_path = _runtime_data_dir(server) / 'audit.jsonl'
+            log = AuditLog(log_path)
+            server.audit_log = log
+        return log
+
+
+def fleet_manager(server):
+    with _FLEET_INIT_LOCK:
+        mgr = getattr(server, 'fleet_manager', None)
+        if mgr is None:
+            from src.runtime.fleet import FleetManager
+            state_path = _runtime_data_dir(server) / 'fleet_state.json'
+            mgr = FleetManager(state_path)
+            server.fleet_manager = mgr
+        return mgr
+
+
+def rbac_policy(server):
+    with _RBAC_INIT_LOCK:
+        pol = getattr(server, 'rbac_policy', None)
+        if pol is None:
+            from src.runtime.rbac import RbacPolicy
+            pol = RbacPolicy(enabled=_rbac_env_enabled())
+            server.rbac_policy = pol
+        return pol
+
+
+def api_token_store(server):
+    with _RBAC_INIT_LOCK:
+        store = getattr(server, 'api_token_store', None)
+        if store is None:
+            from src.runtime.rbac import ApiTokenStore
+            store_path = _runtime_data_dir(server) / 'api_tokens.json'
+            store = ApiTokenStore(store_path)
+            server.api_token_store = store
+        return store
+
+
+def _header_get(headers, name):
+    if not headers:
+        return None
+    if hasattr(headers, 'get'):
+        val = headers.get(name)
+        if val is not None:
+            return val
+    target = name.lower()
+    items = headers.items() if hasattr(headers, 'items') else ()
+    for k, v in items:
+        if str(k).lower() == target:
+            return v
+    return None
+
+
+def _extract_auth_token(headers):
+    auth = _header_get(headers, 'Authorization')
+    if isinstance(auth, str):
+        stripped = auth.strip()
+        if stripped.lower().startswith('bearer '):
+            tok = stripped[7:].strip()
+            if tok:
+                return tok
+    for key in ('X-API-Key', 'X-OpenBridge-Token'):
+        val = _header_get(headers, key)
+        if isinstance(val, str) and val.strip():
+            return val.strip()
+    return None
+
+
+def _authenticate_headers(server, headers):
+    import os
+    from src.runtime.rbac import JwtVerificationError, OidcJwtVerifier, TokenVerificationError
+
+    raw_token = _extract_auth_token(headers)
+    if not raw_token:
+        return None, (401, {
+            'error': 'Authentication required',
+            'code': 'UNAUTHORIZED',
+            'reason': 'missing_credentials',
+        })
+
+    if raw_token.count('.') == 2:
+        verifier = getattr(server, 'oidc_verifier', None)
+        if verifier is None:
+            secret = os.environ.get('OB_OIDC_HS256_SECRET') or os.environ.get('OB_JWT_HS256_SECRET')
+            if secret:
+                verifier = OidcJwtVerifier(hs256_secret=secret)
+        if verifier is not None:
+            try:
+                return verifier.verify(raw_token), None
+            except JwtVerificationError as e:
+                return None, (401, {
+                    'error': str(e),
+                    'code': 'UNAUTHORIZED',
+                    'reason': 'invalid_jwt',
+                })
+
+    try:
+        return api_token_store(server).authenticate(raw_token), None
+    except TokenVerificationError as e:
+        return None, (401, {
+            'error': str(e),
+            'code': 'UNAUTHORIZED',
+            'reason': 'invalid_token',
+        })
+
+
+def _rbac_action_for_get(path):
+    if path == '/api/v2/audit':
+        return 'audit:read'
+    if path == '/api/v2/fleet':
+        return 'fleet:read'
+    if path in ('/api/v2/history', '/api/v2/energy'):
+        return 'history:read'
+    return 'read'
+
+
+def _rbac_action_for_post(path):
+    if path == '/api/v2/fleet/enroll':
+        return 'fleet:manage'
+    if path == '/api/v2/fleet/heartbeat':
+        return 'node:heartbeat'
+    if path == '/api/v2/fleet/ota':
+        return 'ota:deploy'
+    if path == '/api/v2/automations':
+        return 'automation:write'
+    if path == '/api/v2/automations/trigger':
+        return 'automation:run'
+    if path in ('/api/v2/command/approve', '/api/v2/orchestration/approve', '/api/v2/library/approve'):
+        return 'plan:approve'
+    if path in ('/api/v2/workflows/grant', '/api/v2/manifests/grant'):
+        return 'consent:grant'
+    if path in ('/api/v2/workflows/revoke', '/api/v2/manifests/revoke'):
+        return 'consent:revoke'
+    return 'action:execute'
+
+
+def check_rbac(server, headers, action, resource=None):
+    """Optional RBAC guard: active only when OB_RBAC_ENABLED=1 or server.rbac_policy.enabled=True.
+    Returns None when allowed, or (401|403, error_body) when denied."""
+    if not _is_rbac_enabled(server):
+        return None
+
+    principal, auth_err = _authenticate_headers(server, headers)
+    if auth_err is not None:
+        audit_log(server).record(
+            'anonymous',
+            'none',
+            action,
+            str(resource or action),
+            'deny',
+            {'reason': auth_err[1].get('reason', 'unauthorized')},
+        )
+        return auth_err
+
+    pol = rbac_policy(server)
+    if not pol.enabled:
+        from src.runtime.rbac import RbacPolicy
+        pol = RbacPolicy(enabled=True, role_permissions=pol.role_permissions)
+
+    decision = pol.authorize(principal, action, resource=resource)
+    if not decision.allowed:
+        role_str = ','.join(sorted(principal.roles)) or 'none'
+        audit_log(server).record(
+            principal.subject,
+            role_str,
+            action,
+            str(resource or action),
+            'deny',
+            {'reason': decision.reason, 'auth_method': principal.auth_method},
+        )
+        return 403, {
+            'error': f'Forbidden: {decision.reason}',
+            'code': 'FORBIDDEN',
+            'reason': decision.reason,
+            'action': action,
+        }
+    return None
+
+
+def _audit_actor(server, headers):
+    if _is_rbac_enabled(server) and headers:
+        principal, err = _authenticate_headers(server, headers)
+        if err is None and principal is not None:
+            return principal.subject, (','.join(sorted(principal.roles)) or 'none')
+    return 'loopback-owner', 'owner'
+
+
+def _is_finite_number(val):
+    import math
+    return not isinstance(val, bool) and isinstance(val, (int, float)) and math.isfinite(val)
+
+
+def _serialize_automation(auto):
+    return {
+        'automation_id': auto.automation_id,
+        'name': auto.name,
+        'enabled': auto.enabled,
+        'dry_run': auto.dry_run,
+        'rollback_on_error': auto.rollback_on_error,
+        'blueprint_id': auto.blueprint_id,
+        'triggers': auto.triggers,
+        'conditions': auto.conditions,
+        'actions': auto.actions,
+    }
+
+
+def _serialize_blueprint(bp):
+    params = {}
+    for pname, spec in bp.parameters.items():
+        params[pname] = {
+            'type': spec.param_type,
+            'required': spec.required,
+            'default': spec.default,
+            'description': spec.description,
+            'min_value': spec.min_value,
+            'max_value': spec.max_value,
+            'choices': list(spec.choices) if spec.choices is not None else None,
+        }
+    return {
+        'blueprint_id': bp.blueprint_id,
+        'name': bp.name,
+        'description': bp.description,
+        'parameters': params,
+        'triggers': bp.triggers,
+        'conditions': bp.conditions,
+        'actions': bp.actions,
+    }
+
+
+def _parse_float_param(q, name, default):
+    raw = (q.get(name) or [None])[0]
+    if raw is None or raw == '':
+        return default, None
+    try:
+        return float(raw), None
+    except ValueError:
+        return None, f'{name} must be a number'
 
 
 def _relay_permissions(server):
@@ -417,9 +754,618 @@ def _parse_query(query):
         return (400, {'error': 'Too many query parameters'}), None
 
 
-def get(server, path, query):
+def _redact_secrets(text, *secrets):
+    out = str(text or '')
+    for sec in secrets:
+        if isinstance(sec, str) and sec:
+            out = out.replace(sec, '[REDACTED]')
+    return out
+
+
+def _scrub_secret_keys(obj, *secrets):
+    if isinstance(obj, dict):
+        return {
+            k: _scrub_secret_keys(v, *secrets)
+            for k, v in obj.items()
+            if str(k).lower() not in ('local_key', 'api_secret', 'password')
+        }
+    if isinstance(obj, list):
+        return [_scrub_secret_keys(v, *secrets) for v in obj]
+    if isinstance(obj, str):
+        return _redact_secrets(obj, *secrets)
+    return obj
+
+
+def _tuya_public_device(entry):
+    if not isinstance(entry, dict):
+        return {
+            'device_id': '',
+            'ip': '',
+            'profile': '',
+            'version': '',
+            'label': '',
+            'source': '',
+        }
+    ver = entry.get('version')
+    return {
+        'device_id': str(entry.get('device_id') or ''),
+        'ip': str(entry.get('ip') or ''),
+        'profile': entry.get('profile') if entry.get('profile') is not None else '',
+        'version': str(ver) if ver is not None else '',
+        'label': str(entry.get('label') or entry.get('name') or ''),
+        'source': str(entry.get('source') or ''),
+    }
+
+
+def _build_tuya_device(tuya_mod, link):
+    import inspect
+    fn = tuya_mod.build_tuya_device
+    try:
+        params = list(inspect.signature(fn).parameters.values())
+    except (TypeError, ValueError):
+        return fn(link)
+    if len(params) == 1 and params[0].kind in (
+        inspect.Parameter.POSITIONAL_ONLY,
+        inspect.Parameter.POSITIONAL_OR_KEYWORD,
+    ):
+        return fn(link)
+    if any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params):
+        if params and params[0].name in ('link', 'entry', 'cfg', 'config', 'spec', 'device'):
+            return fn(link)
+        return fn(**link)
+    param_names = {p.name for p in params}
+    if 'device_id' in param_names and 'local_key' in param_names:
+        kw = {k: v for k, v in link.items() if k in param_names}
+        return fn(**kw)
+    return fn(link)
+
+
+def _cleanup_empty_tuya_file(tuya_mod):
+    import inspect
+    import json as _json
+    from pathlib import Path
+    if tuya_mod.owner_links():
+        return
+    candidates = []
+    try:
+        param = inspect.signature(tuya_mod.remove_link).parameters.get('path')
+        if param is not None and isinstance(param.default, (str, Path)):
+            candidates.append(Path(param.default))
+    except (TypeError, ValueError):
+        pass
+    for fn_name in ('links_path', '_links_path', 'default_links_path', 'tuya_path'):
+        fn = getattr(tuya_mod, fn_name, None)
+        if callable(fn):
+            try:
+                val = fn()
+                if isinstance(val, (str, Path)):
+                    candidates.append(Path(val))
+            except Exception:
+                pass
+    for attr in ('LINKS_PATH', 'TUYA_PATH', 'OWNER_PATH', 'DEFAULT_PATH', 'CONFIG_PATH', 'TUYA_FILE', 'LINK_FILE'):
+        val = getattr(tuya_mod, attr, None)
+        if isinstance(val, (str, Path)):
+            candidates.append(Path(val))
+    for p in candidates:
+        try:
+            if p.name != 'tuya.json' or not p.is_file():
+                continue
+            raw = _json.loads(p.read_text(encoding='utf-8'))
+            if isinstance(raw, dict) and raw.get('devices') == [] and not raw.get('device_id'):
+                p.unlink(missing_ok=True)
+                return
+        except Exception:
+            continue
+
+
+def _post_tuya_or_ha(server, path, body):
+    if path == '/api/v2/tuya/scan':
+        from src.adapters import tuya_local as TL
+        payload = body if isinstance(body, dict) else {}
+        raw_timeout = payload.get('timeout', 4.0)
+        try:
+            timeout = float(raw_timeout)
+        except (TypeError, ValueError):
+            return 400, {'error': 'timeout must be a number'}
+        if timeout <= 0 or timeout > 30.0:
+            return 400, {'error': 'timeout must be between 0 and 30 seconds'}
+        try:
+            scanned = TL.scan_lan(timeout=timeout) or []
+        except Exception as e:
+            return 502, {'error': f'Tuya LAN scan failed: {e}'}
+        linked_ids = {
+            str(d.get('device_id') or '').strip()
+            for d in (TL.owner_links() or [])
+            if isinstance(d, dict) and d.get('device_id')
+        }
+        devices = []
+        for item in scanned:
+            if not isinstance(item, dict):
+                continue
+            row = _scrub_secret_keys(item)
+            dev_id = str(row.get('device_id') or row.get('id') or row.get('gwId') or '').strip()
+            if dev_id and 'device_id' not in row:
+                row['device_id'] = dev_id
+            row['linked'] = bool(dev_id and dev_id in linked_ids)
+            devices.append(row)
+        return 200, {'ok': True, 'devices': devices, 'count': len(devices)}
+
+    if path == '/api/v2/tuya/link':
+        from src.adapters import tuya_local as TL
+        if not isinstance(body, dict):
+            return 400, {'error': 'JSON object body required'}
+        device_id = str(body.get('device_id') or '').strip()
+        local_key = str(body.get('local_key') or '').strip()
+        if not device_id:
+            return 400, {'error': 'device_id is required'}
+        if len(local_key) != 16:
+            return 400, {'error': 'local_key must be exactly 16 characters'}
+        profile = str(body.get('profile') or 'tuya-switch-v1').strip() or 'tuya-switch-v1'
+        label = str(body.get('label') or '').strip()
+        ip = str(body.get('ip') or '').strip()
+        version = str(body.get('version') or '').strip()
+        verify = body.get('verify', True)
+        if not isinstance(verify, bool):
+            return 400, {'error': 'verify must be a boolean'}
+
+        if not ip or ip.lower() == 'auto':
+            try:
+                scanned = TL.scan_lan() or []
+            except Exception as e:
+                return 502, {'error': f'Tuya LAN scan failed: {_redact_secrets(e, local_key)}'}
+            match = None
+            for item in scanned:
+                if not isinstance(item, dict):
+                    continue
+                cand_id = str(item.get('device_id') or item.get('id') or item.get('gwId') or '').strip()
+                if cand_id == device_id:
+                    match = item
+                    break
+            if match is None or not str(match.get('ip') or '').strip():
+                return 404, {'error': f'device {device_id} not found on LAN; provide ip explicitly'}
+            ip = str(match['ip']).strip()
+            if not version and match.get('version'):
+                version = str(match['version']).strip()
+
+        if not version:
+            version = '3.3'
+
+        entry = {
+            'profile': profile,
+            'device_id': device_id,
+            'ip': ip,
+            'local_key': local_key,
+            'version': version,
+        }
+        if label:
+            entry['label'] = label
+
+        facts = None
+        if verify:
+            try:
+                dev = _build_tuya_device(TL, entry)
+                facts = dev.facts()
+            except getattr(TL, 'TuyaBlocked', ValueError) as e:
+                return 400, {'error': _redact_secrets(e, local_key)}
+            except Exception as e:
+                return 502, {'error': f'device verification failed: {_redact_secrets(e, local_key)}'}
+            if isinstance(facts, dict) and facts.get('error'):
+                return 502, {'error': f'device verification failed: {_redact_secrets(facts["error"], local_key)}'}
+
+        try:
+            TL.upsert_link(entry)
+        except getattr(TL, 'TuyaBlocked', ValueError) as e:
+            return 400, {'error': _redact_secrets(e, local_key)}
+        except ValueError as e:
+            return 400, {'error': _redact_secrets(e, local_key)}
+
+        server.tuya = None
+        saved = None
+        try:
+            for link in (TL.owner_links() or []):
+                if isinstance(link, dict) and link.get('device_id') == device_id:
+                    saved = link
+                    break
+        except Exception:
+            saved = None
+        resp = {
+            'ok': True,
+            'device': _tuya_public_device(saved if saved is not None else entry),
+            'verified': verify,
+        }
+        if verify and facts is not None:
+            resp['facts'] = _scrub_secret_keys(facts, local_key)
+        return 200, resp
+
+    if path == '/api/v2/tuya/cloud-import':
+        import inspect
+        from dev import tuya_link as TLink
+        from src.adapters import tuya_local as TL
+        if not isinstance(body, dict):
+            return 400, {'error': 'JSON object body required'}
+        api_key = str(body.get('api_key') or '').strip()
+        api_secret = str(body.get('api_secret') or '').strip()
+        if not api_key or not api_secret:
+            return 400, {'error': 'api_key and api_secret are required'}
+        region = str(body.get('region') or 'eu').strip() or 'eu'
+        known_device_id = str(body.get('known_device_id') or '').strip() or None
+        verify = body.get('verify', True)
+        if not isinstance(verify, bool):
+            return 400, {'error': 'verify must be a boolean'}
+
+        try:
+            lan = TL.scan_lan() or []
+        except Exception:
+            lan = []
+        lan_by_id = {}
+        for item in lan:
+            if not isinstance(item, dict):
+                continue
+            cid = str(item.get('device_id') or item.get('id') or item.get('gwId') or '').strip()
+            if cid:
+                lan_by_id[cid] = item
+
+        fetch_kw = {
+            'api_key': api_key,
+            'api_secret': api_secret,
+            'region': region,
+            'lan_devices': lan,
+        }
+        if known_device_id:
+            fetch_kw['known_device_id'] = known_device_id
+        try:
+            sig = inspect.signature(TLink.cloud_fetch_devices)
+            has_var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values())
+            if not has_var_kw:
+                fetch_kw = {k: v for k, v in fetch_kw.items() if k in sig.parameters}
+        except (TypeError, ValueError):
+            pass
+
+        try:
+            fetched = TLink.cloud_fetch_devices(**fetch_kw) or []
+        except ValueError as e:
+            return 400, {'error': _redact_secrets(e, api_secret)}
+        except Exception as e:
+            return 502, {'error': f'Tuya cloud import failed: {_redact_secrets(e, api_secret)}'}
+
+        imported = []
+        skipped = []
+        for item in fetched:
+            if not isinstance(item, dict):
+                continue
+            dev_id = str(item.get('device_id') or item.get('id') or '').strip()
+            local_key = str(item.get('local_key') or '').strip()
+            profile = item.get('profile')
+            label = str(item.get('label') or item.get('name') or '').strip()
+            lan_hit = lan_by_id.get(dev_id) or {}
+            ip = str(lan_hit.get('ip') or item.get('ip') or '').strip()
+            version = str(lan_hit.get('version') or item.get('version') or '3.3').strip() or '3.3'
+
+            if not dev_id:
+                continue
+            if not profile:
+                skipped.append({'device_id': dev_id, 'label': label, 'reason': 'unsupported_profile'})
+                continue
+            if len(local_key) != 16:
+                skipped.append({'device_id': dev_id, 'label': label, 'profile': profile, 'reason': 'invalid_local_key'})
+                continue
+            if not ip:
+                skipped.append({'device_id': dev_id, 'label': label, 'profile': profile, 'reason': 'missing_ip'})
+                continue
+
+            entry = {
+                'profile': profile,
+                'device_id': dev_id,
+                'ip': ip,
+                'local_key': local_key,
+                'version': version,
+            }
+            if label:
+                entry['label'] = label
+
+            try:
+                TL.upsert_link(entry)
+            except Exception as e:
+                skipped.append({
+                    'device_id': dev_id,
+                    'label': label,
+                    'profile': profile,
+                    'reason': _redact_secrets(e, local_key, api_secret),
+                })
+                continue
+
+            pub = _tuya_public_device(entry)
+            if verify:
+                try:
+                    dev = _build_tuya_device(TL, entry)
+                    facts = dev.facts()
+                    if isinstance(facts, dict) and facts.get('error'):
+                        pub['online'] = False
+                        pub['verify_error'] = _redact_secrets(facts['error'], local_key, api_secret)
+                    else:
+                        pub['online'] = True
+                except Exception as e:
+                    pub['online'] = False
+                    pub['verify_error'] = _redact_secrets(e, local_key, api_secret)
+            imported.append(pub)
+
+        server.tuya = None
+        return 200, {
+            'ok': True,
+            'region': region,
+            'imported': imported,
+            'skipped': skipped,
+            'count': len(imported),
+        }
+
+    if path == '/api/v2/tuya/unlink':
+        from src.adapters import tuya_local as TL
+        if not isinstance(body, dict):
+            return 400, {'error': 'JSON object body required'}
+        device_id = str(body.get('device_id') or '').strip()
+        if not device_id:
+            return 400, {'error': 'device_id is required'}
+        removed = bool(TL.remove_link(device_id))
+        if removed:
+            _cleanup_empty_tuya_file(TL)
+        server.tuya = None
+        if not removed:
+            return 404, {'ok': False, 'removed': False, 'device_id': device_id, 'error': f'device not linked: {device_id}'}
+        return 200, {'ok': True, 'removed': True, 'device_id': device_id}
+
+    if path == '/api/v2/tuya/qr-start':
+        from src.adapters import tuya_qr as TQR
+        if not isinstance(body, dict):
+            return 400, {'error': 'JSON object body required'}
+        user_code = str(body.get('user_code') or '').strip()
+        if not user_code:
+            return 400, {'error': 'user_code is required'}
+        try:
+            res = TQR.start_qr_session(user_code)
+        except TQR.MissingDependencyError as e:
+            return 409, {'error': str(e), 'code': e.code}
+        except ValueError as e:
+            return 400, {'error': _redact_secrets(e, user_code)}
+        except Exception as e:
+            return 502, {'error': f'Tuya QR start failed: {_redact_secrets(e, user_code)}'}
+        return 200, {'ok': True, **res}
+
+    if path == '/api/v2/tuya/qr-poll':
+        from src.adapters import tuya_qr as TQR
+        if not isinstance(body, dict):
+            return 400, {'error': 'JSON object body required'}
+        session_id = str(body.get('session_id') or '').strip()
+        if not session_id:
+            return 400, {'error': 'session_id is required'}
+        res = TQR.poll_qr_session(session_id)
+        if isinstance(res, dict) and res.get('status') == 'linked':
+            if hasattr(server, 'tuya'):
+                server.tuya = None
+            if hasattr(server, 'tuya_devices'):
+                server.tuya_devices = None
+        return 200, res
+
+    if path == '/api/v2/ha/publish-mqtt':
+        from src.adapters import tuya_local as TL
+        from src.fabric.ha_mqtt_bridge import HaMqttBridge, build_discovery_configs
+        payload = body if isinstance(body, dict) else {}
+        host = str(payload.get('host') or '127.0.0.1').strip() or '127.0.0.1'
+        raw_port = payload.get('port', 1883)
+        try:
+            port = int(raw_port)
+        except (TypeError, ValueError):
+            return 400, {'error': 'port must be an integer'}
+        if port < 1 or port > 65535:
+            return 400, {'error': 'port must be between 1 and 65535'}
+        username = payload.get('username')
+        if username == '':
+            username = None
+        elif username is not None:
+            username = str(username)
+        password = payload.get('password')
+        if password == '':
+            password = None
+        elif password is not None:
+            password = str(password)
+        dry_run = payload.get('dry_run', False)
+        if not isinstance(dry_run, bool):
+            return 400, {'error': 'dry_run must be a boolean'}
+
+        links = TL.owner_links() or []
+        switches = []
+        for link in links:
+            if not isinstance(link, dict):
+                continue
+            if link.get('profile') != 'tuya-switch-v1':
+                continue
+            dev = _build_tuya_device(TL, link)
+            if link.get('label') and not getattr(dev, 'label', None):
+                try:
+                    dev.label = link['label']
+                except Exception:
+                    pass
+            switches.append(dev)
+
+        bridge = HaMqttBridge(
+            switches,
+            host=host,
+            port=port,
+            username=username,
+            password=password,
+        )
+        if dry_run:
+            configs = build_discovery_configs(switches)
+            return 200, {
+                'ok': True,
+                'dry_run': True,
+                'host': host,
+                'port': port,
+                'count': len(configs),
+                'configs': configs,
+            }
+        try:
+            configs = bridge.publish_discovery()
+        except Exception as e:
+            return 502, {'error': f'MQTT discovery publish failed: {_redact_secrets(e, password)}'}
+        server.ha_mqtt_bridge = bridge
+        return 200, {
+            'ok': True,
+            'dry_run': False,
+            'host': host,
+            'port': port,
+            'count': len(configs),
+            'configs': configs,
+        }
+
+    return 404, {'error': f'unknown route: {path}'}
+
+
+def _probe_smarthome(server):
+    """Read-only, loopback-only smart-home probe: TCP 127.0.0.1:1883 (0.25s) + local HA config presence."""
+    import json as _json
+    import socket as _socket
+
+    mqtt_reachable = False
+    try:
+        with _socket.create_connection(('127.0.0.1', 1883), timeout=0.25):
+            mqtt_reachable = True
+    except OSError:
+        mqtt_reachable = False
+
+    ha_adapter = getattr(server, 'home_assistant', None)
+    ha_configured = ha_adapter is not None
+    ha_url_present = False
+    if ha_adapter is not None:
+        for attr in ('url', 'base_url'):
+            val = getattr(ha_adapter, attr, None)
+            if isinstance(val, str) and val.strip():
+                ha_url_present = True
+                break
+
+    cfg = None
+    try:
+        from ..adapters import home_assistant as _ha_mod
+        loader = getattr(_ha_mod, 'load_config', None)
+        if callable(loader):
+            cfg = loader()
+    except Exception:
+        cfg = None
+
+    if isinstance(cfg, dict) and cfg:
+        ha_configured = True
+        raw_url = cfg.get('url') or cfg.get('base_url')
+        if isinstance(raw_url, str) and raw_url.strip():
+            ha_url_present = True
+    elif not ha_configured:
+        try:
+            from .. import server as _server_mod
+            cfg_path = _server_mod._ha_config_path()
+            if cfg_path.is_file():
+                raw = _json.loads(cfg_path.read_text(encoding='utf-8'))
+                if isinstance(raw, dict):
+                    raw_url = raw.get('url') or raw.get('base_url')
+                    if isinstance(raw_url, str) and raw_url.strip():
+                        ha_url_present = True
+                        ha_configured = True
+        except Exception:
+            pass
+
+    return 200, {
+        'ok': True,
+        'mqtt_broker': {
+            'reachable': mqtt_reachable,
+            'host': '127.0.0.1',
+            'port': 1883,
+        },
+        'home_assistant': {
+            'configured': bool(ha_configured),
+            'url_present': bool(ha_url_present),
+            'reachable': None,
+        },
+    }
+
+
+def _toggle_windows_bridge(server, body):
+    """Consent-gated sealed-only toggle for the BridgeWindows master; never exposes raw PSK."""
+    import os as _os
+    import secrets as _secrets
+    from .. import server as _server_mod
+    from ..fabric.credential_vault import Vault
+
+    if not isinstance(body, dict):
+        return 400, {'error': 'JSON object body required'}
+    allowed = {'enabled', 'consent', 'port'}
+    extra = set(body) - allowed
+    if extra:
+        return 400, {'error': 'unexpected fields: %s' % ', '.join(sorted(extra))}
+    if body.get('consent') is not True:
+        return 403, {'error': 'explicit consent: true is required'}
+    enabled = body.get('enabled')
+    if not isinstance(enabled, bool):
+        return 400, {'error': 'enabled must be a boolean'}
+    port = body.get('port', 9876)
+    if isinstance(port, bool) or not isinstance(port, int) or not (1 <= port <= 65535):
+        return 400, {'error': 'port must be an integer between 1 and 65535'}
+
+    vault = Vault()
+    psk = None
+    try:
+        psk = vault.get('windows-bridge-psk')
+    except Exception:
+        psk = None
+    if not psk:
+        psk = _os.environ.get('OPENBRIDGE_WINDOWS_PSK') or None
+
+    if not enabled:
+        _server_mod.stop_windows_bridge(server)
+        return 200, {
+            'ok': True,
+            'enabled': False,
+            'psk_configured': bool(psk),
+            'sealed': True,
+            'port': None,
+        }
+
+    if not psk:
+        psk = _secrets.token_urlsafe(32)
+        setter = getattr(vault, 'set', None) or getattr(vault, 'put', None) or getattr(vault, 'store', None)
+        if not callable(setter):
+            return 503, {'error': 'credential vault unavailable for storing windows-bridge-psk'}
+        try:
+            setter('windows-bridge-psk', psk)
+        except Exception as exc:
+            return 503, {'error': f'failed to store windows-bridge-psk: {type(exc).__name__}'}
+
+    try:
+        bridge = _server_mod.start_windows_bridge(port=port, server=server, psk=psk, force_sealed=True)
+    except Exception as exc:
+        return 409, {'error': _redact_secrets(str(exc) or type(exc).__name__, psk)}
+
+    actual_port = getattr(bridge, 'port', port)
+    if isinstance(actual_port, bool) or not isinstance(actual_port, int):
+        actual_port = port
+    return 200, {
+        'ok': True,
+        'enabled': True,
+        'psk_configured': True,
+        'sealed': True,
+        'port': actual_port,
+    }
+
+
+def get(server, path, query, headers=None):
+    denied = check_rbac(server, headers, _rbac_action_for_get(path), resource=path)
+    if denied is not None:
+        return denied
     if path == '/api/v2/ai/providers':
         return ai_providers(path)
+    if path == '/api/v2/tuya/devices':
+        from src.adapters import tuya_local as TL
+        links = TL.owner_links() or []
+        devices = [_tuya_public_device(d) for d in links]
+        return 200, {'ok': True, 'devices': devices, 'count': len(devices)}
+    if path == '/api/v2/smarthome/probe':
+        return _probe_smarthome(server)
     if path == '/api/v2/voice/oracle/status':
         from ..ai import oracle as Oracle
         st = Oracle.status()
@@ -429,6 +1375,9 @@ def get(server, path, query):
             or getattr(server, 'activelook', None)
         )
         return 200, st
+    if path == '/api/v2/voice/stt/status':
+        from ..ai import stt_local
+        return 200, stt_local.status()
     if path == '/api/v2/crowpanel/status':
         bridge = getattr(server, 'crowpanel_bridge', None)
         if bridge is None:
@@ -481,53 +1430,6 @@ def get(server, path, query):
         except Exception as exc:
             out['relay_error'] = str(exc)
         return 200, out
-    if path == '/api/v2/smarthome/probe':
-        import json as _json
-        import socket
-        mqtt_reachable = False
-        try:
-            with socket.create_connection(('127.0.0.1', 1883), timeout=0.25):
-                mqtt_reachable = True
-        except OSError:
-            mqtt_reachable = False
-        ha_configured = False
-        ha_url_present = False
-        ha = getattr(server, 'home_assistant', None)
-        if ha is not None:
-            ha_configured = True
-            ha_url = getattr(ha, 'url', None)
-            ha_url_present = isinstance(ha_url, str) and bool(ha_url.strip())
-        else:
-            cfg = None
-            try:
-                from ..adapters import home_assistant as ha_mod
-                if callable(getattr(ha_mod, 'load_config', None)):
-                    cfg = ha_mod.load_config()
-            except Exception:
-                cfg = None
-            if isinstance(cfg, dict) and (cfg.get('url') or cfg.get('token')):
-                ha_configured = True
-                ha_url_present = isinstance(cfg.get('url'), str) and bool(cfg['url'].strip())
-            else:
-                try:
-                    from .. import server as server_mod
-                    cfg_path = server_mod._ha_config_path()
-                    if cfg_path is not None and cfg_path.is_file():
-                        raw_cfg = _json.loads(cfg_path.read_text(encoding='utf-8'))
-                        if isinstance(raw_cfg, dict) and (raw_cfg.get('url') or raw_cfg.get('token')):
-                            ha_configured = True
-                            ha_url_present = isinstance(raw_cfg.get('url'), str) and bool(raw_cfg['url'].strip())
-                except Exception:
-                    pass
-        return 200, {
-            'ok': True,
-            'mqtt_broker': {'reachable': mqtt_reachable, 'host': '127.0.0.1', 'port': 1883},
-            'home_assistant': {
-                'configured': ha_configured,
-                'url_present': ha_url_present,
-                'reachable': None,
-            },
-        }
     err, q = _parse_query(query)
     if err is not None:
         return err
@@ -681,11 +1583,23 @@ def get(server, path, query):
         from ..fabric import android_actions as aa
         from ..adapters import tuya_local as tl
         from ..adapters import home_assistant as ha_bridge
+        def _tuya_setting_spec(spec):
+            if isinstance(spec, tuple) and len(spec) == 3 and spec[0] == 'range':
+                return {'range': [spec[1], spec[2]]}
+            return list(spec)
+        sw_prof = tl.PROFILES.get('tuya-switch-v1', {})
         return 200, {'android': {'actions': aa.ACTIONS, 'keys': sorted(aa.KEYS), 'tv_only_keys': sorted(aa.TV_ONLY),
                                  'settings': {k: {'range': v[2]} for k, v in aa.SETTINGS.items()},
                                  'primitives': ['device_capabilities', 'device_action', 'device_macro']},
                      'tuya_vacuum': {'commands': {k: list(v[1]) for k, v in tl.COMMANDS.items()}, 'settings': {k: list(v[1]) for k, v in tl.WRITABLE.items()},
                                      'primitives': ['tuya_command', 'tuya_setting', 'tuya_undo']},
+                     'tuya_switch': {'profile': 'tuya-switch-v1',
+                                     'commands': {k: list(v[1]) for k, v in sw_prof.get('commands', {}).items()},
+                                     'settings': {k: _tuya_setting_spec(v[1]) for k, v in sw_prof.get('writable', {}).items()},
+                                     'primitives': ['tuya_command', 'tuya_setting', 'tuya_undo']},
+                     'tuya_profiles': {pid: {'commands': {k: list(v[1]) for k, v in p.get('commands', {}).items()},
+                                             'settings': {k: _tuya_setting_spec(v[1]) for k, v in p.get('writable', {}).items()}}
+                                       for pid, p in tl.PROFILES.items()},
                      'home_assistant': {'actions': {d: sorted(a) for d, a in ha_bridge.ACTIONS.items()},
                                         'refused_by_policy': ['unlock or open a lock', 'garage doors and gates', 'alarm systems'],
                                         'primitives': ['ha_set', 'ha_command', 'ha_undo']},
@@ -747,6 +1661,140 @@ def get(server, path, query):
             return 400, {'error': str(e)}
         return 200, {'target': target.strip(), 'routes': [_ri_route(r) for r in found],
                      'selected': _ri_route(found[0] if found else None)}
+    if path == '/api/v2/automations':
+        eng = automation_engine(server)
+        aid = (q.get('automation_id') or [None])[0] or None
+        try:
+            limit = int((q.get('limit') or ['50'])[0])
+        except ValueError:
+            return 400, {'error': 'limit must be an integer'}
+        if not 1 <= limit <= 500:
+            return 400, {'error': 'limit must be between 1 and 500'}
+        with eng._lock:
+            autos = [
+                _serialize_automation(a)
+                for a in eng._automations.values()
+                if aid is None or a.automation_id == aid
+            ]
+        traces = [t.to_dict() for t in eng.list_traces(automation_id=aid, limit=limit)]
+        return 200, {'automations': autos, 'traces': traces}
+    if path == '/api/v2/blueprints':
+        eng = automation_engine(server)
+        return 200, {'blueprints': [_serialize_blueprint(bp) for bp in eng.list_blueprints()]}
+    if path == '/api/v2/history':
+        import time as _time
+        from src.runtime.timeseries import TimeSeriesError
+        entity_id = (q.get('entity_id') or [''])[0]
+        metric = (q.get('metric') or [''])[0]
+        if not entity_id or not metric:
+            return 400, {'error': 'entity_id and metric are required'}
+        now = _time.time()
+        end_ts, err_msg = _parse_float_param(q, 'end_ts', now)
+        if err_msg:
+            return 400, {'error': err_msg}
+        start_ts, err_msg = _parse_float_param(q, 'start_ts', end_ts - 86400.0)
+        if err_msg:
+            return 400, {'error': err_msg}
+        bucket = (q.get('bucket') or ['hour'])[0] or 'hour'
+        try:
+            series = timeseries_store(server).query_series(entity_id, metric, start_ts, end_ts, bucket=bucket)
+        except TimeSeriesError as e:
+            return 400, {'error': str(e)}
+        return 200, {
+            'entity_id': entity_id,
+            'metric': metric,
+            'start_ts': start_ts,
+            'end_ts': end_ts,
+            'bucket': bucket,
+            'series': series,
+        }
+    if path == '/api/v2/energy':
+        import time as _time
+        from src.runtime.timeseries import TimeSeriesError
+        now = _time.time()
+        end_ts, err_msg = _parse_float_param(q, 'end_ts', now)
+        if err_msg:
+            return 400, {'error': err_msg}
+        start_ts, err_msg = _parse_float_param(q, 'start_ts', end_ts - 86400.0)
+        if err_msg:
+            return 400, {'error': err_msg}
+        bucket = (q.get('bucket') or ['day'])[0] or 'day'
+        try:
+            return 200, timeseries_store(server).energy_summary(start_ts, end_ts, bucket=bucket)
+        except TimeSeriesError as e:
+            return 400, {'error': str(e)}
+    if path == '/api/v2/audit':
+        fmt = ((q.get('format') or ['json'])[0] or 'json').lower()
+        if fmt not in ('json', 'syslog', 'otlp'):
+            return 400, {'error': "format must be 'json', 'syslog', or 'otlp'"}
+        actor_filter = (q.get('actor') or [None])[0] or None
+        action_filter = (q.get('action') or [None])[0] or None
+        limit_raw = (q.get('limit') or [None])[0]
+        limit = None
+        if limit_raw not in (None, ''):
+            try:
+                limit = int(limit_raw)
+            except ValueError:
+                return 400, {'error': 'limit must be an integer'}
+            if not 1 <= limit <= 5000:
+                return 400, {'error': 'limit must be between 1 and 5000'}
+        log = audit_log(server)
+        ver = log.verify_chain()
+        chain = {
+            'valid': ver.valid,
+            'entries_checked': ver.entries_checked,
+            'head_hash': ver.head_hash,
+            'error_seq': ver.error_seq,
+            'error_reason': ver.error_reason,
+        }
+        if fmt == 'syslog':
+            return 200, {
+                'format': 'syslog',
+                'messages': log.export_syslog_rfc5424(),
+                'chain': chain,
+            }
+        if fmt == 'otlp':
+            otlp = log.export_otlp_logs()
+            return 200, {
+                'format': 'otlp',
+                'resourceLogs': otlp['resourceLogs'],
+                'chain': chain,
+            }
+        entries = [e.to_dict() for e in log.read_entries(actor=actor_filter, action=action_filter, limit=limit)]
+        return 200, {
+            'format': 'json',
+            'entries': entries,
+            'chain': chain,
+        }
+    if path == '/api/v2/fleet':
+        mgr = fleet_manager(server)
+        site_filter = (q.get('site_id') or [None])[0] or None
+        status_filter = (q.get('status') or [None])[0] or None
+        timeout_raw = (q.get('offline_timeout_s') or [None])[0]
+        if timeout_raw not in (None, ''):
+            timeout_s, err_msg = _parse_float_param(q, 'offline_timeout_s', 120.0)
+            if err_msg or timeout_s is None or timeout_s < 0:
+                return 400, {'error': 'offline_timeout_s must be a non-negative number'}
+            mgr.detect_offline_nodes(timeout_seconds=timeout_s)
+        nodes = mgr.list_nodes(site_id=site_filter, status=status_filter)
+        all_nodes = mgr.list_nodes(site_id=site_filter)
+        counts = {'total': len(all_nodes), 'online': 0, 'degraded': 0, 'offline': 0}
+        for node in all_nodes:
+            counts[node.status] = counts.get(node.status, 0) + 1
+        if counts['total'] == 0:
+            overall = 'empty'
+        elif counts['offline'] > 0 or counts['degraded'] > 0:
+            overall = 'degraded'
+        else:
+            overall = 'healthy'
+        return 200, {
+            'nodes': [n.to_dict() for n in nodes],
+            'sites': mgr.list_sites(),
+            'health': {
+                'status': overall,
+                'counts': counts,
+            },
+        }
     if path == '/api/v2/permissions/catalog':
         from ..fabric import permissions as P
         return 200, {'package': P.COMPANION_PKG, 'permissions': P.CATALOG,
@@ -937,6 +1985,17 @@ def voice(server, path, body):
                         pass
             res.setdefault('session_id', sid)
         return 200, res
+    if path == '/api/v2/voice/stt/install':
+        from ..ai import stt_local
+        try:
+            installed = bool(stt_local.install_tiny_model())
+        except voice_stt.STTBlocked as e:
+            return 409, {'error': str(e), 'status': stt_local.status()}
+        try:
+            stt_local.prewarm()
+        except Exception:
+            pass
+        return 200, {'installed': installed, 'status': stt_local.status()}
     if set(body) - {'audio_b64', 'language'} or not isinstance(body.get('audio_b64'), str):
         return 400, {'error': 'audio_b64 required'}
     import base64, binascii
@@ -1145,9 +2204,24 @@ def _perm_sdk(runner):
         return None
 
 
-def post(server, path, body):
+def post(server, path, body, headers=None):
+    denied = check_rbac(server, headers, _rbac_action_for_post(path), resource=path)
+    if denied is not None:
+        return denied
     if path.startswith('/api/v2/ai/providers'):
         return ai_providers(path, body if body is not None else {})
+    if path in (
+        '/api/v2/tuya/scan',
+        '/api/v2/tuya/link',
+        '/api/v2/tuya/cloud-import',
+        '/api/v2/tuya/unlink',
+        '/api/v2/tuya/qr-start',
+        '/api/v2/tuya/qr-poll',
+        '/api/v2/ha/publish-mqtt',
+    ):
+        return _post_tuya_or_ha(server, path, body)
+    if path == '/api/v2/windows-bridge/toggle':
+        return _toggle_windows_bridge(server, body)
     if path in ('/api/v2/permissions/open', '/api/v2/permissions/recheck') and isinstance(body, dict):
         from ..fabric import permissions as P
         if server.fabric_snapshot is None:
@@ -1841,124 +2915,408 @@ def post(server, path, body):
             if str(e) == 'unknown skill':
                 return 404, {'error': 'unknown skill'}
             return 400, {'error': str(e)}
-    if path == '/api/v2/tuya/qr-start':
+    if path == '/api/v2/automations':
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
-        if set(body) - {'user_code'}:
-            return 400, {'error': 'unexpected fields: %s' % ', '.join(sorted(set(body) - {'user_code'}))}
-        user_code = body.get('user_code')
-        if not isinstance(user_code, str) or not user_code.strip():
-            return 400, {'error': 'user_code is required'}
-        clean_uc = user_code.strip()
-        from ..adapters import tuya_qr
+        import secrets as _secrets
+        from src.runtime.automations import Automation, AutomationError
+        eng = automation_engine(server)
+        op = body.get('op') or body.get('action')
         try:
-            res = tuya_qr.start_qr_session(clean_uc)
-        except tuya_qr.MissingDependencyError as e:
-            return 409, {'error': str(e), 'code': e.code}
-        except ValueError as e:
-            return 400, {'error': tuya_qr._redact(str(e), clean_uc)}
-        except Exception as e:
-            return 502, {'error': tuya_qr._redact(str(e), clean_uc)}
-        out = {'ok': True}
-        for k in ('session_id', 'qr_svg', 'expires_in_s', 'pairing_tip'):
-            if k in res:
-                out[k] = res[k]
-        return 200, out
-    if path == '/api/v2/tuya/qr-poll':
-        if not isinstance(body, dict):
-            return 400, {'error': 'body must be an object'}
-        if set(body) - {'session_id'}:
-            return 400, {'error': 'unexpected fields: %s' % ', '.join(sorted(set(body) - {'session_id'}))}
-        session_id = body.get('session_id')
-        if not isinstance(session_id, str) or not session_id.strip():
-            return 400, {'error': 'session_id is required'}
-        from ..adapters import tuya_qr
-        res = tuya_qr.poll_qr_session(session_id.strip())
-        if not isinstance(res, dict):
-            return 502, {'error': 'invalid poll response'}
-        if res.get('status') == 'linked':
-            server.tuya = None
-            server.tuya_devices = None
-        out = {'ok': res.get('status') in ('pending', 'linked')}
-        for k in ('status', 'expires_in_s', 'count', 'pairing_tip', 'error'):
-            if k in res:
-                out[k] = res[k]
-        if isinstance(res.get('devices'), list):
-            out['devices'] = [
-                {dk: dv for dk, dv in dev.items()
-                 if dk not in ('local_key', 'localKey', 'access_token', 'user_code')}
-                for dev in res['devices'] if isinstance(dev, dict)
-            ]
-        return 200, out
-    if path == '/api/v2/windows-bridge/toggle':
-        if not isinstance(body, dict):
-            return 400, {'error': 'body must be an object'}
-        if set(body) - {'enabled', 'consent'}:
-            return 400, {'error': 'unexpected fields: %s' % ', '.join(sorted(set(body) - {'enabled', 'consent'}))}
-        if not isinstance(body.get('enabled'), bool):
-            return 400, {'error': 'enabled must be a boolean'}
-        if body.get('consent') is not True:
-            return 403, {'error': 'explicit consent: true is required'}
-        from .. import server as server_mod
-        with _WINDOWS_BRIDGE_LOCK:
-            if not body['enabled']:
-                server_mod.stop_windows_bridge(server)
-                return 200, {
-                    'ok': True,
-                    'enabled': False,
-                    'psk_configured': bool(agent_key()),
-                    'sealed': True,
-                    'port': None,
-                }
-            existing = getattr(server, 'windows_bridge', None)
-            if existing is not None:
-                return 200, {
-                    'ok': True,
-                    'enabled': True,
-                    'psk_configured': bool(agent_key()),
-                    'sealed': bool(getattr(existing, 'require_sealed', True)),
-                    'port': getattr(existing, 'port', 9876),
-                }
-            import inspect
-            import secrets as _secrets
-            from ..fabric.credential_vault import Vault
-            psk = agent_key()
-            if not psk:
-                psk = _secrets.token_urlsafe(32)
-                try:
-                    Vault().set('windows-bridge-psk', psk)
-                except Exception as e:
-                    return 503, {'error': f'Cannot store bridge key in vault: {type(e).__name__}'}
-            params = inspect.signature(server_mod.start_windows_bridge).parameters
-            kw = {}
-            if 'psk' in params:
-                kw['psk'] = psk
-            if 'force_sealed' in params:
-                kw['force_sealed'] = True
-            if 'require_sealed' in params:
-                kw['require_sealed'] = True
-            if 'bind_ip' in params and params['bind_ip'].default is inspect.Parameter.empty:
-                from ..fabric.mdns import default_scope, lan_interface_ip
-                kw['bind_ip'] = lan_interface_ip(default_scope())
-            try:
-                if 'server' in params and params['server'].kind == inspect.Parameter.KEYWORD_ONLY:
-                    started = server_mod.start_windows_bridge(9876, server=server, **kw)
+            if op in ('delete', 'remove') or body.get('delete') is True:
+                aid = body.get('automation_id')
+                if not isinstance(aid, str) or not aid:
+                    return 400, {'error': 'automation_id is required'}
+                if not eng.remove_automation(aid):
+                    return 404, {'error': 'unknown automation'}
+                return 200, {'deleted': True, 'automation_id': aid}
+            if op in ('enable', 'disable', 'set_enabled') or (
+                op is None
+                and 'enabled' in body
+                and 'triggers' not in body
+                and 'actions' not in body
+                and 'blueprint_id' not in body
+            ):
+                aid = body.get('automation_id')
+                if not isinstance(aid, str) or not aid:
+                    return 400, {'error': 'automation_id is required'}
+                if op == 'enable':
+                    enabled_val = True
+                elif op == 'disable':
+                    enabled_val = False
                 else:
-                    started = server_mod.start_windows_bridge(server, **kw)
-            except (ValueError, OSError) as e:
-                return 409, {'error': f'Cannot start Windows bridge: {type(e).__name__}'}
-            bridge = getattr(server, 'windows_bridge', None)
-            if bridge is None and started and not isinstance(started, bool):
-                bridge = started
-            if bridge is None or started is False:
-                return 409, {'error': 'Cannot start Windows bridge (no private LAN interface)'}
-            return 200, {
-                'ok': True,
-                'enabled': True,
-                'psk_configured': True,
-                'sealed': bool(getattr(bridge, 'require_sealed', True)),
-                'port': getattr(bridge, 'port', 9876),
-            }
+                    enabled_val = body.get('enabled')
+                    if not isinstance(enabled_val, bool):
+                        return 400, {'error': 'enabled must be a boolean'}
+                with eng._lock:
+                    auto = eng._automations.get(aid)
+                    if auto is None:
+                        return 404, {'error': 'unknown automation'}
+                    auto.enabled = enabled_val
+                    return 200, {'automation': _serialize_automation(auto)}
+            for flag in ('enabled', 'dry_run', 'rollback_on_error'):
+                if flag in body and not isinstance(body[flag], bool):
+                    return 400, {'error': f'{flag} must be a boolean'}
+            if body.get('name') is not None and not isinstance(body.get('name'), str):
+                return 400, {'error': 'name must be a string'}
+            if op == 'instantiate' or (op is None and 'blueprint_id' in body):
+                bp_id = body.get('blueprint_id')
+                if not isinstance(bp_id, str) or not bp_id:
+                    return 400, {'error': 'blueprint_id is required'}
+                aid = body.get('automation_id') or ('auto-' + _secrets.token_hex(4))
+                inputs = body.get('inputs') if 'inputs' in body else (body.get('params') or {})
+                auto = eng.instantiate_blueprint(
+                    bp_id,
+                    aid,
+                    inputs,
+                    register=True,
+                    name=body.get('name'),
+                    enabled=body.get('enabled', True),
+                    dry_run=body.get('dry_run', False),
+                    rollback_on_error=body.get('rollback_on_error', False),
+                )
+                return 200, {'automation': _serialize_automation(auto)}
+            if op in (None, 'create', 'register', 'upsert'):
+                aid = body.get('automation_id') or ('auto-' + _secrets.token_hex(4))
+                triggers = body.get('triggers')
+                actions = body.get('actions')
+                conditions = body.get('conditions', [])
+                if not isinstance(triggers, list) or not isinstance(actions, list) or not isinstance(conditions, list):
+                    return 400, {'error': 'triggers, actions and optional conditions must be lists'}
+                auto = eng.register_automation(
+                    Automation(
+                        automation_id=aid,
+                        triggers=triggers,
+                        actions=actions,
+                        conditions=conditions,
+                        name=body.get('name') or '',
+                        enabled=body.get('enabled', True),
+                        dry_run=body.get('dry_run', False),
+                        rollback_on_error=body.get('rollback_on_error', False),
+                    )
+                )
+                return 200, {'automation': _serialize_automation(auto)}
+            return 400, {'error': f'unsupported op: {op!r}'}
+        except AutomationError as e:
+            return 400, {'error': str(e)}
+    if path == '/api/v2/automations/trigger':
+        if not isinstance(body, dict):
+            return 400, {'error': 'body must be an object'}
+        import math as _math
+        from src.runtime.automations import AutomationError
+        eng = automation_engine(server)
+        try:
+            if (
+                body.get('undo') is True
+                or body.get('op') == 'undo'
+                or body.get('action') == 'undo'
+                or 'undo_run_id' in body
+            ):
+                run_id = body.get('run_id') or body.get('undo_run_id')
+                if not isinstance(run_id, str) or not run_id:
+                    return 400, {'error': 'run_id is required for undo'}
+                trace = eng.undo_run(run_id)
+                return 200, {'trace': trace.to_dict()}
+            dry_run = body.get('dry_run')
+            if dry_run is not None and not isinstance(dry_run, bool):
+                return 400, {'error': 'dry_run must be a boolean'}
+            ts = body.get('ts')
+            if ts is not None and (
+                isinstance(ts, bool) or not isinstance(ts, (int, float)) or not _math.isfinite(ts)
+            ):
+                return 400, {'error': 'ts must be a finite number'}
+            if 'automation_id' in body:
+                aid = body.get('automation_id')
+                if not isinstance(aid, str) or not aid:
+                    return 400, {'error': 'automation_id must be a non-empty string'}
+                payload = body.get('payload')
+                if payload is None:
+                    payload = {}
+                elif not isinstance(payload, dict):
+                    return 400, {'error': 'payload must be an object'}
+                with eng._lock:
+                    auto = eng._automations.get(aid)
+                    if auto is None:
+                        return 404, {'error': 'unknown automation'}
+                    now = eng._clock() if ts is None else float(ts)
+                    trace = eng._execute_automation(
+                        auto,
+                        trigger_type='manual',
+                        trigger_payload=payload,
+                        now=now,
+                        dry_run=dry_run,
+                    )
+                return 200, {'trace': trace.to_dict()}
+            if body.get('tick') is True:
+                traces = eng.tick(now=ts, dry_run=dry_run)
+                return 200, {'traces': [t.to_dict() for t in traces]}
+            if 'event_type' in body:
+                ev = body.get('event_type')
+                if not isinstance(ev, str) or not ev:
+                    return 400, {'error': 'event_type must be a non-empty string'}
+                traces = eng.emit_event(
+                    ev,
+                    entity_id=body.get('entity_id'),
+                    device_id=body.get('device_id'),
+                    payload=body.get('payload'),
+                    ts=ts,
+                    dry_run=dry_run,
+                )
+                return 200, {'traces': [t.to_dict() for t in traces]}
+            if 'entity_id' in body and ('state' in body or 'new_state' in body):
+                eid = body.get('entity_id')
+                if not isinstance(eid, str) or not eid:
+                    return 400, {'error': 'entity_id must be a non-empty string'}
+                new_state = body['new_state'] if 'new_state' in body else body['state']
+                traces = eng.emit_state(eid, new_state, ts=ts, dry_run=dry_run)
+                return 200, {'traces': [t.to_dict() for t in traces]}
+            return 400, {'error': 'automation_id or undo + run_id is required'}
+        except AutomationError as e:
+            if 'unknown run_id' in str(e):
+                return 404, {'error': str(e)}
+            return 400, {'error': str(e)}
+    if path == '/api/v2/history/record':
+        if not isinstance(body, dict):
+            return 400, {'error': 'body must be an object'}
+        from src.runtime.timeseries import TimeSeriesError
+        rec_type = body.get('type')
+        if rec_type is not None and rec_type not in ('metric', 'energy'):
+            return 400, {'error': "type must be 'metric' or 'energy'"}
+        store = timeseries_store(server)
+        try:
+            is_energy = rec_type == 'energy' or (
+                rec_type is None and ('source_id' in body or 'kwh' in body)
+            )
+            if is_energy:
+                row_id = store.record_energy(
+                    source_id=body.get('source_id'),
+                    kind=body.get('kind'),
+                    kwh=body.get('kwh'),
+                    tariff_per_kwh=body.get('tariff_per_kwh', 0.0),
+                    ts=body.get('ts'),
+                )
+                return 200, {'recorded': 'energy', 'id': row_id}
+            row_id = store.record_metric(
+                entity_id=body.get('entity_id'),
+                metric=body.get('metric'),
+                value=body.get('value'),
+                unit=body.get('unit', ''),
+                ts=body.get('ts'),
+                tags=body.get('tags'),
+            )
+            return 200, {'recorded': 'metric', 'id': row_id}
+        except (TimeSeriesError, ValueError) as e:
+            return 400, {'error': str(e)}
+    if path == '/api/v2/fleet/enroll':
+        if not isinstance(body, dict):
+            return 400, {'error': 'body must be an object'}
+        from src.runtime.fleet import EnrollmentError
+        mgr = fleet_manager(server)
+        actor, role = _audit_actor(server, headers)
+        op = body.get('op') or body.get('action')
+        now = body.get('now')
+        if now is not None and not _is_finite_number(now):
+            return 400, {'error': 'now must be a finite number'}
+        if op == 'create_token' or (
+            op is None and 'token' not in body and 'raw_token' not in body and 'node_id' not in body
+        ):
+            site_id = body.get('site_id')
+            if not isinstance(site_id, str) or not site_id:
+                return 400, {'error': 'site_id is required'}
+            ttl_seconds = body.get('ttl_seconds', 900.0)
+            if not _is_finite_number(ttl_seconds) or ttl_seconds <= 0:
+                return 400, {'error': 'ttl_seconds must be a positive number'}
+            allowed_tags = body.get('allowed_tags')
+            if allowed_tags is not None and (
+                not isinstance(allowed_tags, list) or any(not isinstance(t, str) for t in allowed_tags)
+            ):
+                return 400, {'error': 'allowed_tags must be a list of strings'}
+            metadata = body.get('metadata')
+            if metadata is not None and not isinstance(metadata, dict):
+                return 400, {'error': 'metadata must be an object'}
+            raw_token, tok = mgr.create_enrollment_token(
+                site_id,
+                ttl_seconds=float(ttl_seconds),
+                allowed_tags=allowed_tags,
+                metadata=metadata,
+                now=now,
+            )
+            audit_log(server).record(
+                actor, role, 'fleet:enroll_token', site_id, 'allow', {'token_id': tok.token_id}
+            )
+            return 200, {'token': raw_token, 'enrollment_token': tok.to_dict()}
+        if op not in (None, 'enroll'):
+            return 400, {'error': f'unsupported op: {op!r}'}
+        raw_token = body.get('token') if 'token' in body else body.get('raw_token')
+        node_id = body.get('node_id')
+        hostname = body.get('hostname')
+        version = body.get('version')
+        for field_name, val in (
+            ('token', raw_token),
+            ('node_id', node_id),
+            ('hostname', hostname),
+            ('version', version),
+        ):
+            if not isinstance(val, str) or not val:
+                return 400, {'error': f'{field_name} is required'}
+        site_id = body.get('site_id')
+        if site_id is not None and not isinstance(site_id, str):
+            return 400, {'error': 'site_id must be a string'}
+        tags = body.get('tags')
+        if tags is not None and (not isinstance(tags, list) or any(not isinstance(t, str) for t in tags)):
+            return 400, {'error': 'tags must be a list of strings'}
+        metadata = body.get('metadata')
+        if metadata is not None and not isinstance(metadata, dict):
+            return 400, {'error': 'metadata must be an object'}
+        try:
+            node = mgr.enroll_node(
+                raw_token,
+                node_id=node_id,
+                hostname=hostname,
+                version=version,
+                site_id=site_id,
+                tags=tags,
+                metadata=metadata,
+                now=now,
+            )
+        except EnrollmentError as e:
+            audit_log(server).record(actor, role, 'fleet:enroll', node_id, 'deny', {'error': str(e)})
+            return 400, {'error': str(e)}
+        audit_log(server).record(
+            actor, role, 'fleet:enroll', node.node_id, 'allow',
+            {'site_id': node.site_id, 'version': node.active_version},
+        )
+        return 200, {'node': node.to_dict()}
+    if path == '/api/v2/fleet/heartbeat':
+        if not isinstance(body, dict):
+            return 400, {'error': 'body must be an object'}
+        from src.runtime.fleet import FleetError
+        node_id = body.get('node_id')
+        if not isinstance(node_id, str) or not node_id:
+            return 400, {'error': 'node_id is required'}
+        health_ok = body.get('health_ok', True)
+        if not isinstance(health_ok, bool):
+            return 400, {'error': 'health_ok must be a boolean'}
+        metrics = body.get('metrics')
+        if metrics is not None and not isinstance(metrics, dict):
+            return 400, {'error': 'metrics must be an object'}
+        version = body.get('version')
+        if version is not None and not isinstance(version, str):
+            return 400, {'error': 'version must be a string'}
+        now = body.get('now')
+        if now is not None and not _is_finite_number(now):
+            return 400, {'error': 'now must be a finite number'}
+        try:
+            node = fleet_manager(server).record_heartbeat(
+                node_id,
+                health_ok=health_ok,
+                metrics=metrics,
+                version=version,
+                now=now,
+            )
+        except FleetError as e:
+            return 404, {'error': str(e)}
+        return 200, {'node': node.to_dict()}
+    if path == '/api/v2/fleet/ota':
+        if not isinstance(body, dict):
+            return 400, {'error': 'body must be an object'}
+        import base64 as _b64
+        import binascii as _binascii
+        from src.runtime.fleet import FleetError, OtaBundle, OtaStateError, OtaVerificationError
+        mgr = fleet_manager(server)
+        actor, role = _audit_actor(server, headers)
+        op = body.get('op') or body.get('action') or 'create'
+        now = body.get('now')
+        if now is not None and not _is_finite_number(now):
+            return 400, {'error': 'now must be a finite number'}
+        try:
+            if op in ('create', 'deploy'):
+                node_id = body.get('node_id')
+                if not isinstance(node_id, str) or not node_id:
+                    return 400, {'error': 'node_id is required'}
+                bundle_raw = body.get('bundle')
+                if not isinstance(bundle_raw, dict):
+                    return 400, {'error': 'bundle must be an object'}
+                try:
+                    bundle = OtaBundle.from_dict(bundle_raw)
+                except (KeyError, TypeError, ValueError) as e:
+                    return 400, {'error': f'invalid bundle: {e}'}
+                if 'payload_b64' in body:
+                    if not isinstance(body['payload_b64'], str):
+                        return 400, {'error': 'payload_b64 must be a string'}
+                    try:
+                        payload_bytes = _b64.b64decode(body['payload_b64'], validate=True)
+                    except (_binascii.Error, ValueError):
+                        return 400, {'error': 'invalid payload_b64'}
+                elif 'payload' in body:
+                    raw_payload = body['payload']
+                    if isinstance(raw_payload, str):
+                        payload_bytes = raw_payload.encode('utf-8')
+                    elif isinstance(raw_payload, (bytes, bytearray)):
+                        payload_bytes = bytes(raw_payload)
+                    else:
+                        return 400, {'error': 'payload must be a string or bytes'}
+                else:
+                    return 400, {'error': 'payload_b64 or payload is required'}
+                verify_key = body['verify_key'] if 'verify_key' in body else getattr(server, 'ota_verify_key', None)
+                if verify_key is None:
+                    return 400, {'error': 'verify_key is required'}
+                allow_hmac = body.get('allow_hmac_fallback', False)
+                if not isinstance(allow_hmac, bool):
+                    return 400, {'error': 'allow_hmac_fallback must be a boolean'}
+                dep = mgr.create_ota_deployment(
+                    node_id,
+                    bundle,
+                    payload_bytes,
+                    verify_key,
+                    allow_hmac_fallback=allow_hmac,
+                    now=now,
+                )
+                audit_log(server).record(
+                    actor, role, 'fleet:ota_create', node_id, 'allow',
+                    {'deployment_id': dep.deployment_id, 'version': bundle.version},
+                )
+            elif op == 'stage':
+                dep_id = body.get('deployment_id')
+                if not isinstance(dep_id, str) or not dep_id:
+                    return 400, {'error': 'deployment_id is required'}
+                dep = mgr.stage_ota(dep_id, now=now)
+                audit_log(server).record(actor, role, 'fleet:ota_stage', dep.node_id, 'allow', {'deployment_id': dep_id})
+            elif op == 'activate':
+                dep_id = body.get('deployment_id')
+                if not isinstance(dep_id, str) or not dep_id:
+                    return 400, {'error': 'deployment_id is required'}
+                dep = mgr.activate_ota(dep_id, now=now)
+                audit_log(server).record(actor, role, 'fleet:ota_activate', dep.node_id, 'allow', {'deployment_id': dep_id})
+            elif op == 'health':
+                dep_id = body.get('deployment_id')
+                if not isinstance(dep_id, str) or not dep_id:
+                    return 400, {'error': 'deployment_id is required'}
+                healthy = body.get('healthy')
+                if not isinstance(healthy, bool):
+                    return 400, {'error': 'healthy must be a boolean'}
+                reason = body.get('reason', '')
+                if not isinstance(reason, str):
+                    return 400, {'error': 'reason must be a string'}
+                dep = mgr.report_ota_health(dep_id, healthy=healthy, reason=reason, now=now)
+                audit_log(server).record(
+                    actor, role, 'fleet:ota_health', dep.node_id,
+                    'allow' if healthy else 'warn',
+                    {'deployment_id': dep_id, 'state': dep.state, 'reason': dep.rollback_reason},
+                )
+            else:
+                return 400, {'error': f'unsupported op: {op!r}'}
+            node = mgr.get_node(dep.node_id)
+            return 200, {'deployment': dep.to_dict(), 'node': node.to_dict() if node is not None else None}
+        except OtaVerificationError as e:
+            audit_log(server).record(
+                actor, role, 'fleet:ota_create', str(body.get('node_id') or ''), 'deny', {'error': str(e)}
+            )
+            return 400, {'error': str(e), 'code': 'OTA_VERIFICATION_FAILED'}
+        except OtaStateError as e:
+            return 409, {'error': str(e), 'code': 'OTA_STATE_ERROR'}
+        except FleetError as e:
+            return (404 if 'Unknown ' in str(e) else 400), {'error': str(e)}
     if path != '/api/v2/execute' or not isinstance(body, dict):
         return 404, {'error': 'Operation unavailable'}
     allowed = {'primitive_id', 'device_key', 'params', 'consent', 'idempotency_key'}

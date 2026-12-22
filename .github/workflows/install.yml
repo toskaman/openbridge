@@ -28,7 +28,7 @@ jobs:
       - name: Python found on the fresh machine (no setup-python on purpose)
         run: python3 --version
       - name: install.sh from this checkout
-        run: OB_SOURCE_DIR="$GITHUB_WORKSPACE" OB_HOME="$RUNNER_TEMP/obhome" OB_BIN="$RUNNER_TEMP/obbin" sh scripts/install/install.sh
+        run: OB_NO_LAUNCH=1 OB_SOURCE_DIR="$GITHUB_WORKSPACE" OB_HOME="$RUNNER_TEMP/obhome" OB_BIN="$RUNNER_TEMP/obbin" sh scripts/install/install.sh
       - name: Demo edition, version and server
         run: |
           set -eu
@@ -80,12 +80,14 @@ jobs:
         run: |
           $env:OB_SOURCE_ZIP = "$env:RUNNER_TEMP\OpenBridge-Windows-x64.zip"
           $env:OB_HOME = "$env:RUNNER_TEMP\obhome"
+          $env:OB_NO_LAUNCH = '1'
           Get-Content -Raw ./scripts/install/install.ps1 | Invoke-Expression
       - name: install.ps1 again in Windows PowerShell 5.1 (re-install over the first one)
         shell: powershell
         run: |
           $env:OB_SOURCE_ZIP = "$env:RUNNER_TEMP\OpenBridge-Windows-x64.zip"
           $env:OB_HOME = "$env:RUNNER_TEMP\obhome"
+          $env:OB_NO_LAUNCH = '1'
           Get-Content -Raw ./scripts/install/install.ps1 | Invoke-Expression
       - name: Demo edition, version and server
         shell: pwsh

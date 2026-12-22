@@ -4,7 +4,28 @@
 
 The newest changes first. Planned work is in the [roadmap](docs/ROADMAP.md).
 
+Evidence registry: 62 verified entries — 52 on real hardware, 7 in full guest-OS virtual machines, 3 on official platform emulators.
+
 ## Unreleased
+- `2026-12-22 02:19` **Linux bridge hang fixed:** sockets are shut down before closing so evicted agents disconnect cleanly; flaky keeper test made deterministic.
+- `2026-12-22 01:56` **CI round 5 fixes:** CodeQL suppressions placed on their own line, voice tests isolated from the host locale, FakeAgent no longer dies on idle timeouts.
+- `2026-12-22 01:25` **CI round 4 fixes:** llama@11437 manifest entry restored (deliberate low-tier port), SAPI fallback test made portable, CodeQL alerts resolved structurally.
+- `2026-12-22 01:04` **Voice install runs in the background:** pick the voice language independently of the interface, in one click (FR/EN).
+- `2026-12-22 01:03` **Panel v2: real states, no duplicates, taps that stick both ways:** verified command results now persist in the fabric registry.
+- `2026-12-22 01:02` **CrowPanel and Heltec now coexist on the Windows bridge:** per-agent sessions replace the single priority slot.
+- `2026-12-22 01:01` **Installer smoke test no longer races its own server:** OB_NO_LAUNCH is set in CI (Linux, macOS, Windows).
+- `2026-12-22 01:00` **Tests aligned with the pinned Glimmer design:** consent inventory, kernel expectations and pytest-free files updated; duplicate llama manifest entry removed.
+- `2026-12-22 00:59` **Evidence counters aligned:** public docs now read 62 verified entries (52 on real hardware) and the partner brief was regenerated.
+- `2026-12-22 00:58` **TLS 1.2 floor enforced:** Home Assistant websocket and industrial feed contexts now refuse older TLS versions.
+- `2026-12-22 00:57` **TLS 1.2 floor enforced:** Home Assistant websocket and industrial feed contexts now refuse older TLS versions.
+- `2026-12-21 22:45` **CrowPanel cockpit UI + tile-refresh envelope fix:** LVGL firmware 0.3 redesign (night palette, state tiles with geometric glyphs, link pill, FR device rows, danger-aware confirm modal, link-loss card); Wi-Fi panel to W6 with keepalive + priority slot; `WindowsBridge._send` no longer lets flattened params clobber the JSON-RPC envelope `id` (panel.set_state tile id) — regression test + mutation check, verified live on `DESKTOP-MO9NGSS` (zero loop restarts after fix); panel driver pushes French tile states and the device list.
+- `2026-12-21` **Partners audit fixes + two badges earned:** ESPHome light probe on by default; new SONOFF Zigbee adapter/ingest (`src/adapters/sonoff_zigbee.py`) and Heltec runtime bridge runner (`src/runtime/heltec_bridge.py`); CI guard so a deliverable marked done cannot still carry a template banner; Heltec V4R8 and Kalea VL822 Day-2 qualifying sessions (registry now 60 verified entries, 50 on real hardware) earning their Verified by OpenBridge badges; ChinaPC Day 14/30 reports rewritten on the real Windows deployment. PC2 bench runs (Phase 4, Z2M latency, AirGradient live MQTT, Shelly cadence) pending bridge-agent restart — scripts ready.
+- `2026-12-20 20:41` **Companion voice latency fixed; voice setup is one click (via Gemini Neon):**
+  - `src/ai/stt_local.py`: VAD filter + digital-silence peak gate in both STT backends (a 3 s silent clip: 3.6 s -> 0.01 s), tiny > base > small cached-model ranking, whisper device/VRAM admission (1 GB instead of the MMS-sized 5 GB), `status()`, `install_tiny_model()` (subprocess download, parent never imports faster-whisper) and `prewarm()`.
+  - `src/runtime/command.py` + `src/runtime/nl_router.py`: low-tier intent chat bounded to 30 s (`LOW_CHAT_TIMEOUT_S`), 10 s readiness cache on `OllamaIntentTransport`, `warmup()` on both transports, `prewarm_low_tier()`; the local-down fast path now keys on `not allowed` instead of `cloud is None`, so a configured-but-not-consented cloud no longer disables it for Companion drains. Measured cold intent-model load was 99.8 s vs 0.2 s warm; a rule-missing voice command went from 122.8 s (escalation) to ~2.4 s (resolved).
+  - `src/runtime/command_drain.py`: relay primary URL tried first for voice fetch; multi-relay long-poll capped at 1 s per relay per cycle.
+  - `src/server.py`: startup (non-blocking) STT + intent-model prewarm next to the drain start.
+  - Simplicity: `GET /api/v2/voice/stt/status` + owner-press `POST /api/v2/voice/stt/install` in `src/runtime/api_v2.py`, a Voice-panel install button in `src/ui/airquality.js` (+ `fr.json` strings), `faster-whisper` in the `voice`/`all` extras, `scripts/setup/setup.ps1 -WithVoice` (also fixes pip stderr killing the script under `$ErrorActionPreference='Stop'`, and aligns the Python floor to 3.12), bilingual quickstart voice steps. No lights actuated in tests; live ChinaPC W6 (`DESKTOP-MO9NGSS`) proof pending BridgeWindows agent reconnection.
 - `2026-12-20 16:02` **Zero-CLI beginner UX — Lot 2B + Lot 3 (implemented via Gemini Neon 4 / Élevé on `main-updated`):**
   - `src/ai/oracle.py`: thread-safe atomic warmup state (`IDLE`, `WARMING`, `READY`, `OLLAMA_OFFLINE`, `MODEL_MISSING`) with `model_id`, `warmup_ms`, `last_error`, `updated_at`, exposed via non-blocking `warmup_status()`.
   - `src/server.py`: additive `intent_model` key in `GET /api/model-status`, idempotent `start_windows_bridge()`, and `stop_windows_bridge()` wired into `LocalServer.server_close()` (no change to `spatial_gateway` WIP, `require_sealed=True` preserved).

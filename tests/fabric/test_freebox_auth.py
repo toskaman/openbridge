@@ -84,7 +84,8 @@ class FreeboxAuthTests(unittest.TestCase):
             v.put('freebox-app-token','secret');self.assertEqual(v.get('freebox-app-token'),'secret')
             self.assertNotIn(b'secret',next((v.root).glob('*.bin')).read_bytes())
             with self.assertRaises(ValueError):v.put('../x','s')
-            self.assertFalse(Vault(d,backend=None).available if __import__('sys').platform!='win32' else False)
+            v2=Vault(d)   # default backend: OS store when present, encrypted-file otherwise; always usable
+            v2.put('freebox-app-token','secret2');self.assertEqual(v2.get('freebox-app-token'),'secret2')
 
 
 class FreeboxGraphTests(unittest.TestCase):

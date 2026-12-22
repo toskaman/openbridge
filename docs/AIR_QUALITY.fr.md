@@ -132,7 +132,7 @@ propre voix.
 | `POST /api/voice/stop` | Arrête la phrase en cours et vide la file d'attente (le bouton couper). |
 | `POST /api/tts` | `text` et `lang` : renvoie un fichier WAV (`audio/wav`) de la voix locale. |
 | `GET /api/tts/status` | Voix installées, moteur par langue, taille du cache. |
-| `POST /api/tts/install` | `lang: fr \| en` : télécharge cette voix Piper (appui explicite du propriétaire). |
+| `POST /api/tts/install` | `lang: fr \| en` : télécharge cette voix Piper (appui explicite du propriétaire). La voix de la langue configurée s'installe aussi toute seule au démarrage (langue détectée depuis le PC, avec réessais) : un PC neuf parle sa propre langue sans rien à cliquer. |
 
 Chaque POST exige le jeton CSRF de la page et l'origine exacte. Les réglages et les relevés restent sur ce PC.
 

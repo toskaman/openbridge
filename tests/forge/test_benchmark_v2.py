@@ -1,5 +1,6 @@
 """Controlled evaluation-harness tests: no sockets, devices or local models."""
 import copy
+import os
 import unittest
 from unittest.mock import patch
 from dev import benchmark_forge_v2 as bench
@@ -37,8 +38,14 @@ class FakeBroker:
 
 class BenchmarkV2Tests(unittest.TestCase):
     def setUp(self):
+        self._env = patch.dict(os.environ, {}, clear=False)
+        self._env.start()
+        for key in ('OLLAMA_HOST', 'OB_OLLAMA_ENDPOINT', 'OB_OLLAMA_PORT', 'OB_SMART_MODEL', 'OB_GLIMMER_MODEL'):
+            os.environ.pop(key, None)
         self.cases = bench.load_cases()
         self.supported = next(c for c in self.cases if c['category'] == 'single_route')
+    def tearDown(self):
+        self._env.stop()
     def test_frozen_dataset_shape_and_disjoint_split(self):
         self.assertEqual(len(self.cases), 80)
         self.assertEqual(len({c['id'] for c in self.cases}), 80)

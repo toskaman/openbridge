@@ -22,6 +22,7 @@ log = logging.getLogger(__name__)
 DEFAULT_SESSION_ID = 'default'
 DEFAULT_TTL_S = 900.0
 MAX_SESSIONS = 16
+MAX_TURN_HISTORY = 5
 STATE_KEY = 'conversation_context'
 
 _ATTACH_LOCK = threading.Lock()
@@ -629,12 +630,92 @@ def _build_resolved_intent(
     return doc
 
 
+def _make_turn_entry(intent_doc: dict | None, active_devices: list[dict], now: float) -> dict:
+    raw_text = ''
+    skill_id = None
+    params: dict = {}
+    outcome = ''
+    if isinstance(intent_doc, dict):
+        raw_text = str(intent_doc.get('raw_text') or '')[:200]
+        sid = intent_doc.get('skill_id')
+        skill_id = sid if isinstance(sid, str) and sid.strip() else None
+        if isinstance(intent_doc.get('params'), dict):
+            params = copy.deepcopy(intent_doc['params'])
+        outcome = str(intent_doc.get('outcome') or '')[:160]
+    devs = [
+        {
+            'device_key': d.get('device_key'),
+            'label': d.get('label'),
+            'category': d.get('category'),
+            'room': d.get('room'),
+        }
+        for d in (active_devices or ())
+        if isinstance(d, dict) and d.get('device_key')
+    ]
+    return {
+        'ts': float(now),
+        'text': raw_text,
+        'skill_id': skill_id,
+        'params': params,
+        'outcome': outcome,
+        'devices': devs,
+    }
+
+
+def _sanitize_turns(raw_turns: object) -> list[dict]:
+    if not isinstance(raw_turns, list):
+        return []
+    out: list[dict] = []
+    for item in raw_turns[-MAX_TURN_HISTORY:]:
+        if not isinstance(item, dict):
+            continue
+        ts = item.get('ts', 0.0)
+        if not isinstance(ts, (int, float)) or isinstance(ts, bool):
+            ts = 0.0
+        devs = [
+            {
+                'device_key': str(d.get('device_key') or ''),
+                'label': str(d.get('label') or ''),
+                'category': str(d.get('category') or 'unknown'),
+                'room': d.get('room') if isinstance(d.get('room'), str) else None,
+            }
+            for d in (item.get('devices') if isinstance(item.get('devices'), list) else [])
+            if isinstance(d, dict) and d.get('device_key')
+        ]
+        out.append({
+            'ts': float(ts),
+            'text': str(item.get('text') or '')[:200],
+            'skill_id': item['skill_id'] if isinstance(item.get('skill_id'), str) else None,
+            'params': copy.deepcopy(item['params']) if isinstance(item.get('params'), dict) else {},
+            'outcome': str(item.get('outcome') or '')[:160],
+            'devices': devs,
+        })
+    return out[-MAX_TURN_HISTORY:]
+
+
+def _sanitize_preferences(raw_prefs: object) -> dict:
+    if not isinstance(raw_prefs, dict):
+        return {}
+    out: dict = {}
+    for k, v in raw_prefs.items():
+        if not isinstance(k, str) or not k.strip():
+            continue
+        key = k.strip()[:64]
+        if isinstance(v, (str, int, float, bool)) or v is None:
+            out[key] = v
+        elif isinstance(v, dict):
+            out[key] = {str(sk)[:64]: str(sv)[:128] for sk, sv in v.items() if isinstance(sk, str) and sv is not None}
+    return out
+
+
 def _empty_session() -> dict:
     return {
         'updated_at': 0.0,
         'last_intent': None,
         'active_devices': [],
         'pending_clarification': None,
+        'turns': [],
+        'preferences': {},
     }
 
 
@@ -679,6 +760,8 @@ def _sanitize_session(raw: object) -> dict | None:
         'last_intent': copy.deepcopy(last_intent),
         'active_devices': active_devices,
         'pending_clarification': pending,
+        'turns': _sanitize_turns(raw.get('turns')),
+        'preferences': _sanitize_preferences(raw.get('preferences')),
     }
 
 
@@ -691,11 +774,13 @@ class ConversationStore:
         *,
         ttl_s: float = DEFAULT_TTL_S,
         max_sessions: int = MAX_SESSIONS,
+        max_turns: int = MAX_TURN_HISTORY,
         clock=time.time,
     ) -> None:
         self._server = server
         self.ttl_s = float(ttl_s)
         self.max_sessions = max(1, int(max_sessions))
+        self.max_turns = max(1, int(max_turns))
         self._clock = clock
         self._lock = threading.RLock()
         self._sessions: dict[str, dict] = {}
@@ -920,7 +1005,7 @@ class ConversationStore:
         intent_doc: dict | None = None,
         active_devices=(),
     ) -> dict:
-        """Record a resolved/approved/executed intent and active devices, clearing clarification."""
+        """Record a resolved/approved/executed intent, active devices, and 5-turn rolling history."""
         sid = _norm_session_id(session_id)
         intent_skill = intent_doc.get('skill_id') if isinstance(intent_doc, dict) else ''
         devices_norm = [
@@ -930,17 +1015,120 @@ class ConversationStore:
         ]
         with self._lock:
             now = float(self._clock())
+            existing = self._sessions.get(sid)
+            if existing is not None and not self._is_expired(existing, now):
+                prev_turns = list(existing.get('turns') or [])
+                prev_prefs = copy.deepcopy(existing.get('preferences') or {})
+            else:
+                prev_turns = []
+                prev_prefs = {}
+            prev_turns.append(_make_turn_entry(intent_doc, devices_norm, now))
             session = {
                 'updated_at': now,
                 'last_intent': copy.deepcopy(intent_doc) if isinstance(intent_doc, dict) else None,
                 'active_devices': devices_norm,
                 'pending_clarification': None,
+                'turns': prev_turns[-self.max_turns:],
+                'preferences': prev_prefs,
             }
             self._sessions[sid] = session
             self._enforce_limit_locked(now)
             result = copy.deepcopy(session)
         self.save()
         return result
+
+    def history(
+        self,
+        session_id: str = DEFAULT_SESSION_ID,
+        limit: int = MAX_TURN_HISTORY,
+    ) -> list[dict]:
+        """Return up to `limit` recent episodic turns for `session_id`."""
+        session = self.get(session_id)
+        turns = session.get('turns') or []
+        return copy.deepcopy(turns[-max(1, int(limit)):])
+
+    def set_preference(
+        self,
+        key: str,
+        value,
+        session_id: str = DEFAULT_SESSION_ID,
+    ) -> dict:
+        """Store a user preference (e.g. default step or room preference) on the session."""
+        sid = _norm_session_id(session_id)
+        with self._lock:
+            now = float(self._clock())
+            existing = self._sessions.get(sid)
+            if existing is None or self._is_expired(existing, now):
+                session = _empty_session()
+            else:
+                session = copy.deepcopy(existing)
+            session['updated_at'] = now
+            prefs = dict(session.get('preferences') or {})
+            prefs[str(key).strip()[:64]] = value
+            session['preferences'] = _sanitize_preferences(prefs)
+            self._sessions[sid] = session
+            self._enforce_limit_locked(now)
+            out = copy.deepcopy(session['preferences'])
+        self.save()
+        return out
+
+    def set_alias(
+        self,
+        alias: str,
+        target: str,
+        session_id: str = DEFAULT_SESSION_ID,
+    ) -> dict:
+        """Bind a user-defined device/room alias on the session for anaphora & naming resolution."""
+        sid = _norm_session_id(session_id)
+        with self._lock:
+            now = float(self._clock())
+            existing = self._sessions.get(sid)
+            if existing is None or self._is_expired(existing, now):
+                session = _empty_session()
+            else:
+                session = copy.deepcopy(existing)
+            session['updated_at'] = now
+            prefs = dict(session.get('preferences') or {})
+            aliases = dict(prefs.get('aliases') or {}) if isinstance(prefs.get('aliases'), dict) else {}
+            aliases[str(alias).strip()[:64]] = str(target).strip()[:128]
+            prefs['aliases'] = aliases
+            session['preferences'] = _sanitize_preferences(prefs)
+            self._sessions[sid] = session
+            self._enforce_limit_locked(now)
+            out = copy.deepcopy(session['preferences'])
+        self.save()
+        return out
+
+    def prompt_context(
+        self,
+        session_id: str = DEFAULT_SESSION_ID,
+        devices=None,
+    ) -> dict:
+        """Build a compact context_hint dict (active device + 5 turns + preferences + live states)."""
+        session = self.get(session_id)
+        ctx: dict = {}
+        active_list = session.get('active_devices') or []
+        if active_list:
+            d0 = active_list[0]
+            ctx['active'] = {
+                'device_key': d0.get('device_key'),
+                'label': d0.get('label'),
+                'category': d0.get('category'),
+                'room': d0.get('room'),
+                'skill_id': d0.get('skill_id'),
+            }
+        turns = session.get('turns') or []
+        if turns:
+            ctx['recent_turns'] = copy.deepcopy(turns[-self.max_turns:])
+        prefs = session.get('preferences') or {}
+        if prefs:
+            ctx['preferences'] = copy.deepcopy(prefs)
+        if devices:
+            from src.runtime.nl_router import _format_live_states_hint
+            live = _format_live_states_hint(devices)
+            if live:
+                ctx['live_states'] = live
+        return ctx
 
     def record_clarification(
         self,

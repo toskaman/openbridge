@@ -140,3 +140,15 @@ Because `usbipd-win 5.3.0` (`vhci_hcd.0`) does not support USB 3.0 streams, Linu
 - **USB 3.2 Gen 2 (`10 Gbps`) Negotiation:** Bridge BOS/IOCTL proofs confirm `10 Gbps` hardware capability; host port vs cable isolation to achieve `SuperSpeedPlus` negotiation is pending.
 - **M.2 SATA & Offline Clone:** M.2 SATA drive compatibility/throughput and standalone hardware offline clone runs have not yet been executed.
 - **Related Artifacts:** [SSK.md](../partners/SSK.md), [TECHNICAL_FEEDBACK.md](../partners/ssk/TECHNICAL_FEEDBACK.md), [dev/ssk_bench.py](../../dev/ssk_bench.py), [dev/ssk_bench_pro.py](../../dev/ssk_bench_pro.py), [dev/ssk_bench_runner.py](../../dev/ssk_bench_runner.py), [dev/ssk_linux_pro.py](../../dev/ssk_linux_pro.py).
+
+## 8. Addendum 2026-12-21 (partners audit)
+
+- The DK204 was **not present** on either bench host at the 2026-12-21 audit
+  (no ASMedia/JMicron USB bridge enumerated on PC1 or PC2/W6), so no new
+  clone or `uas` run could be executed. The two items above remain open and
+  are now registered as a tracked deliverable in `docs/partners/partners.json`
+  (`ssk-offline-clone-and-linux-uas`, CI-enforced file presence).
+- Nothing in §7 changes: bare-metal Linux `uas` and offline-clone runs are
+  still unmeasured. Next attempt needs the unit back on a bench (with drives)
+  for the clone timing, and a bare-metal Linux boot (or USB passthrough into
+  a Linux guest) for a native `uas` measurement.

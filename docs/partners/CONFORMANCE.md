@@ -110,10 +110,22 @@ This battery does **not** prove:
   link, power or deep-sleep wake-up was exercised. Loopback fakes only.
 - Non-HTTP transports: Shelly BLE RPC, Heltec LoRa (serial/RF), ENGO /
   ActiveLook BLE, CrowPanel/Elecrow ESP32 firmware.
-- MQTT paths: Sonoff Zigbee2MQTT devices exist in this tree only as the
-  emulator in `src/adapters/sonoff_zigbee_emulator.py` (no HTTP client in
-  `src/adapters/`); their MQTT end-to-end coverage lives under
-  `docs/partners/sawatell/tests/` and is not re-proven here.
+- MQTT/Zigbee paths: SONOFF Zigbee devices ship an adapter +
+  fabric ingest since 2026-12-21 (`src/adapters/sonoff_zigbee.py`,
+  `src/fabric/sonoff_zigbee_ingest.py`), unit/emulator-verified — the live
+  Zigbee2MQTT run on the W6 is pending the PC2 bridge-agent restart —
+  covered by the dedicated suite
+  `tests/partners/test_sonoff_zigbee.py` (emulator-byte-faithful Zigbee2MQTT
+  payloads). They are not in this HTTP battery because their transport is
+  MQTT state topics, not an HTTP `read()` client; the Sawatell end-to-end
+  MQTT coverage lives under `docs/partners/sawatell/tests/`.
+- Non-battery adapters and where they are covered instead (2026-12-21):
+  Heltec LoRa — `tests/partners/test_heltec_lora.py` + runner
+  `tests/partners/test_heltec_bridge_runner.py` (sealed-link transport, not
+  HTTP); CrowPanel — `tests/partners/test_crowpanel*.py` (polling bridge, no
+  HTTP `read()`); ENGO/ActiveLook — `tests/unit/test_engo_*.py` +
+  `test_activelook.py` (BLE/glasses protocols); FritzBox/OpenWrt —
+  per-adapter suites, emulator-only validation (no hardware on bench yet).
 - Authenticated or non-JSON protocols: OpenWrt Router (LuCI login flow;
   a positive control needs an auth fake, deferred) and Fritzbox Router
   (SOAP/XML family, so uniform JSON-envelope cases would be vacuous) are

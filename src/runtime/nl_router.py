@@ -13,6 +13,7 @@ text off the PC. (The parser label stays "cloud" in intents for compatibility: i
 "the owner's connected provider".)
 """
 import re
+import time
 import unicodedata
 
 from ..runtime import intent as I
@@ -258,22 +259,53 @@ class OllamaIntentTransport:
     def __init__(self, model_id, endpoint, digest=None, catalog=None, chat=None, timeout=120, tools=None):
         from ..ai.local_meta import local_request
         self.model_id, self.endpoint, self.digest = model_id, endpoint, digest
+        self.timeout = float(timeout)
         self.tools = list(tools) if tools else None
         self.last_ok = None   # last inference outcome: tags-present does not imply inference works
+        self._ready_cache = None
         self._catalog = catalog or (lambda: local_request('/api/tags', endpoint=endpoint))
         self._chat = chat or (lambda payload: local_request('/api/chat', payload,
-                                                             endpoint=endpoint, timeout=timeout))
+                                                             endpoint=endpoint, timeout=self.timeout))
 
     def ready(self):
+        now = time.monotonic()
+        cached = getattr(self, '_ready_cache', None)
+        if cached is not None and now - cached[1] < 10.0:
+            return cached[0]
         try:
             rows = self._catalog().get('models', [])
             m = next((r for r in rows if r.get('name') == self.model_id), None)
             if m is None:
-                return False
-            if self.digest is not None:
-                return m.get('digest', '').removeprefix('sha256:') == self.digest
+                result = False
+            elif self.digest is not None:
+                result = m.get('digest', '').removeprefix('sha256:') == self.digest
+            else:
+                result = True
+        except Exception:  # noqa: BLE001 - any catalog failure means not ready (cached)
+            result = False
+        self._ready_cache = (result, now)
+        return result
+
+    def warmup(self, timeout=180):
+        if not self.ready():
+            return False
+        from ..ai.local_meta import local_request
+        try:
+            local_request(
+                '/api/chat',
+                {
+                    'model': self.model_id,
+                    'stream': False,
+                    'keep_alive': '10m',
+                    'options': {'temperature': 0},
+                    'messages': [{'role': 'user', 'content': 'ping'}],
+                },
+                endpoint=self.endpoint,
+                timeout=timeout,
+            )
             return True
-        except Exception:
+        except Exception:  # noqa: BLE001 - warmup is best-effort
+            self._ready_cache = None
             return False
 
     def __call__(self, prompt):
@@ -344,6 +376,23 @@ class PreferredTransport:
 
     def ready(self):
         return bool(self.preferred.ready() or self.fallback.ready())
+
+    def warmup(self, timeout=180):
+        try:
+            pref_ready = bool(self.preferred.ready())
+        except Exception:  # noqa: BLE001 - warmup is best-effort
+            pref_ready = False
+        if pref_ready:
+            try:
+                fn = getattr(self.preferred, 'warmup', None)
+                return bool(fn(timeout)) if callable(fn) else False
+            except Exception:  # noqa: BLE001 - warmup is best-effort
+                return False
+        try:
+            fn = getattr(self.fallback, 'warmup', None)
+            return bool(fn(timeout)) if callable(fn) else False
+        except Exception:  # noqa: BLE001 - warmup is best-effort
+            return False
 
     def __call__(self, prompt):
         self.answered_by = None
