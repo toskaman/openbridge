@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-22 17:12` **MQTT live AirGradient vérifié :** le ONE publie vers le broker du W6 sur le LAN (auth + ACL écriture seule, sans cloud) ; soak multi-heures en cours depuis 16:08Z.
 - `2026-12-22 15:42` **Réceptions partenaires confirmées :** radiateur ThermoCeram et moniteur Magedok reçus — pages partenaires et engagements alignés sur la réalité.
 - `2026-12-22 13:52` **Test du chemin de mise à jour durci :** la sortie du serveur de test quitte le PIPE non lu pour un fichier temporaire, les échecs affichent la fin du log — aucun délai élargi.
-- `2026-12-22 13:26` **Suite CI de nouveau verte :** attente du drain fail-closed alignée sur l'escalade honnête « approuve sur le PC », contrôle de version du manifeste sans plafond, changelogs store 39–42 ajoutés (EN/FR).
 
 <!-- whatsnew:end -->
 
