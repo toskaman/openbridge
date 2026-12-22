@@ -64,9 +64,40 @@ ALL_QUANTIFIERS = {'tous', 'toutes', 'tout', 'all', 'every'}
 _CANDIDATE_FILLERS = {'dans', 'in', 'en', 'sur', 'at', 'of', 'for', 'pour', 'il', 'te', 'plait', 'vous',
                       'my', 'your', 'mon', 'ma', 'mes', 'ton', 'ta', 'tes', 'son', 'sa', 'ses',
                       'le', 'la', 'les', 'l', 'du', 'de', 'des', 'the', 'a', 'an', 'un', 'une'}
-_CANDIDATE_DIRECT_CATEGORIES = frozenset({'light', 'cover', 'plug', 'lock', 'fan', 'appliance'})
+_CANDIDATE_DIRECT_CATEGORIES = frozenset({'light', 'cover', 'plug', 'lock', 'fan', 'appliance', 'tv'})
 _SWITCHABLE_DOMAINS = ('light', 'switch', 'plug', 'fan', 'media_player', 'appliance',
                        'input_boolean', 'humidifier', 'climate')
+
+# FR <-> EN canonical vocabulary bridge for device-name and room/category matching.
+# Multi-word phrases are replaced on folded text before tokenization (longest first).
+_SYNONYM_PHRASES = (
+    ('salles de bain', 'bathroom'),
+    ('salle de bains', 'bathroom'),
+    ('salle de bain', 'bathroom'),
+    ('living rooms', 'salon'),
+    ('living room', 'salon'),
+)
+_SYNONYM_PHRASE_RE = re.compile(
+    r'\b(?:' + '|'.join(re.escape(p) for p, _ in _SYNONYM_PHRASES) + r')\b'
+)
+_SYNONYM_PHRASE_MAP = dict(_SYNONYM_PHRASES)
+_SYNONYM_WORDS = {
+    # Rooms
+    'salon': 'salon', 'salons': 'salon',
+    'chambre': 'chambre', 'chambres': 'chambre', 'bedroom': 'chambre', 'bedrooms': 'chambre',
+    'cuisine': 'cuisine', 'cuisines': 'cuisine', 'kitchen': 'cuisine', 'kitchens': 'cuisine',
+    'couloir': 'couloir', 'couloirs': 'couloir', 'hallway': 'couloir', 'hallways': 'couloir',
+    'corridor': 'couloir', 'corridors': 'couloir',
+    'bathroom': 'bathroom', 'bathrooms': 'bathroom', 'sdb': 'bathroom',
+    'bureau': 'bureau', 'bureaux': 'bureau', 'office': 'bureau', 'offices': 'bureau',
+    'toilettes': 'toilettes', 'toilette': 'toilettes', 'toilet': 'toilettes', 'toilets': 'toilettes',
+    'wc': 'toilettes',
+    # Objects
+    'lumiere': 'lumiere', 'lumieres': 'lumiere', 'lampe': 'lumiere', 'lampes': 'lumiere',
+    'light': 'lumiere', 'lights': 'lumiere', 'lamp': 'lumiere', 'lamps': 'lumiere',
+    'tele': 'tv', 'teles': 'tv', 'television': 'tv', 'televisions': 'tv', 'tv': 'tv', 'tvs': 'tv',
+}
+_CANONICAL_PREPOSITIONS = frozenset({'in', 'dans', 'of'})
 
 
 class NameError_(ValueError):
@@ -91,6 +122,22 @@ def tokens(text):
             part = NUMBERS.get(part, part)
             if part not in STOP:
                 out.append(part)
+    return out
+
+
+def _canonical_tokens(text):
+    """Folded tokens normalized through the FR<->EN room/object synonym bridge."""
+    folded = _fold(text)
+    if not folded:
+        return []
+    folded = _SYNONYM_PHRASE_RE.sub(lambda m: _SYNONYM_PHRASE_MAP[m.group(0)], folded)
+    out = []
+    for w in folded.split():
+        for part in re.findall(r'[a-z]+|\d+', w):
+            part = NUMBERS.get(part, part)
+            if part in STOP or part in _CANONICAL_PREPOSITIONS:
+                continue
+            out.append(_SYNONYM_WORDS.get(part, part))
     return out
 
 
@@ -133,17 +180,20 @@ def _lev(a, b, cap=2):
     return prev[-1]
 
 
-def match_score(alias_tokens, text_tokens):
+def match_score(alias_tokens, text_tokens, *, allow_reorder=False):
     """Best score of alias inside the text: 3 exact words, 2 same letters ignoring spaces, 1 one-letter slip; 0 none."""
     n, compact = len(alias_tokens), ''.join(alias_tokens)
     if not n:
         return 0, None
+    alias_sorted = sorted(alias_tokens) if allow_reorder and n >= 2 else None
     best = (0, None)
     for size in range(max(1, n - 1), n + 2):
         for i in range(0, len(text_tokens) - size + 1):
             window = text_tokens[i:i + size]
             joined = ''.join(window)
             if window == alias_tokens:
+                return 3, (i, i + size)
+            if alias_sorted is not None and size == n and sorted(window) == alias_sorted:
                 return 3, (i, i + size)
             if joined == compact and best[0] < 2:
                 best = (2, (i, i + size))
@@ -300,32 +350,72 @@ def names_of(d):
     return [n for n in [d.get('label'), d.get('original_label'), *(d.get('aliases') or [])] if n]
 
 
-def find(server_or_devices, text, devices=None):
-    """Devices named in text: [(score, key, (start, end))], best first; ties are returned together."""
+def _find_detailed(server_or_devices, text, devices=None):
+    """Like find(), returning [(score, key, (start, end), matched_tokens)], best first."""
     devs = devices if devices is not None else (server_or_devices if isinstance(server_or_devices, dict) else _registry(server_or_devices))
     tt = tokens(text)
     alt = spelled(tt)                                    # speech-to-text spelling: "pé cé un" -> pc 1
+    ct = _canonical_tokens(text)
+    alt_c = spelled(ct)
+    raw_streams = [tt] + ([alt] if alt != tt else [])
+    canon_streams = [ct] + ([alt_c] if alt_c != ct else [])
     hits = []
     for key, d in devs.items():
-        best = (0, None, 0)
+        # Rank tuple: (score, token_len, exact_order, is_raw)
+        best_rank = (0, 0, 0, 0)
+        best_match = (None, None)
         for n in names_of(d):
             at = tokens(n)
-            score, span = max(match_score(at, tt), match_score(at, alt) if alt != tt else (0, None), key=lambda x: x[0])
-            if score and (score, len(at)) > (best[0], best[2]):
-                best = (score, span, len(at))
-        if best[0]:
-            hits.append((best[0], best[2], key, best[1]))
+            cat = _canonical_tokens(n)
+            attempts = []
+            if at:
+                for stream in raw_streams:
+                    attempts.append((at, stream, False, 1, 1))
+                    if len(at) >= 2:
+                        attempts.append((at, stream, True, 0, 1))
+            if cat:
+                for stream in canon_streams:
+                    attempts.append((cat, stream, False, 1, 0))
+                    if len(cat) >= 2:
+                        attempts.append((cat, stream, True, 0, 0))
+            for needle, stream, reorder, exact_order, is_raw in attempts:
+                score, span = match_score(needle, stream, allow_reorder=reorder)
+                if score:
+                    rank = (score, len(needle), exact_order, is_raw)
+                    if rank > best_rank:
+                        best_rank = rank
+                        best_match = (span, stream)
+        if best_rank[0]:
+            hits.append((best_rank, key, best_match[0], best_match[1]))
     if not hits:
         return []
-    hits.sort(key=lambda h: (-h[0], -h[1]))
-    top = hits[0][:2]
-    return [(h[0], h[2], h[3]) for h in hits if h[:2] == top]
+    hits.sort(key=lambda h: (-h[0][0], -h[0][1], -h[0][2], -h[0][3]))
+    top = hits[0][0]
+    return [(h[0][0], h[1], h[2], h[3]) for h in hits if h[0] == top]
+
+
+def find(server_or_devices, text, devices=None):
+    """Devices named in text: [(score, key, (start, end))], best first; ties are returned together."""
+    return [(score, key, span) for score, key, span, _ in _find_detailed(server_or_devices, text, devices=devices)]
 
 
 def ref_matches(ref, d):
     """A command target ref (from any parser) names this device: label, original label or an alias."""
     rt = tokens(ref)
-    return bool(rt) and any(tokens(n) == rt or ''.join(tokens(n)) == ''.join(rt) for n in names_of(d))
+    crt = _canonical_tokens(ref)
+    if not rt and not crt:
+        return False
+    for n in names_of(d):
+        nt = tokens(n)
+        if rt and (nt == rt or ''.join(nt) == ''.join(rt)):
+            return True
+        cnt = _canonical_tokens(n)
+        if crt and cnt and (
+            cnt == crt or ''.join(cnt) == ''.join(crt)
+            or (len(cnt) >= 2 and sorted(cnt) == sorted(crt))
+        ):
+            return True
+    return False
 
 
 # ---------- orders ----------
@@ -355,17 +445,25 @@ def _devices_map(server_or_devices, devices=None):
     return _registry(src)
 
 
+def _is_tv_device(d):
+    return any('tv' in _canonical_tokens(n) for n in names_of(d))
+
+
 def _device_category(d):
     dom = _ha_domain(d)
     cat = (d.get('category') or '').lower() or None
     if dom == 'switch' and cat in ('plug', 'light', 'fan', 'appliance'):
         return cat
+    if dom == 'media_player' and (cat == 'tv' or _is_tv_device(d)):
+        return 'tv'
     if dom == 'climate':
         return 'thermostat'
     if dom == 'switch':
         return 'plug'
     if dom in ('light', 'cover', 'fan', 'media_player', 'lock', 'vacuum'):
         return dom
+    if cat == 'media_player' and _is_tv_device(d):
+        return 'tv'
     if cat == 'robot':
         return 'vacuum'
     return cat
@@ -408,12 +506,14 @@ def _room_phrase_in(phrase, cand_tokens):
 
 def _hit_covers_room(span, toks, room):
     """True when the matched name itself contains the room phrase (so it is not a shorter alias)."""
-    rt = tokens(room)
-    if not span or not rt:
+    if not span or not room:
         return False
     start, end = span
     segment = toks[start:end]
-    return any(segment[i:i + len(rt)] == rt for i in range(max(0, len(segment) - len(rt) + 1)))
+    for rt in (tokens(room), _canonical_tokens(room)):
+        if rt and any(segment[i:i + len(rt)] == rt for i in range(max(0, len(segment) - len(rt) + 1))):
+            return True
+    return False
 
 
 def _has_all_quantifier(text):
@@ -425,7 +525,7 @@ def find_candidates(server_or_devices, text, devices=None):
     devs = _devices_map(server_or_devices, devices)
     if not devs:
         return []
-    words = [w for w in _strip_verb(tokens(text)) if w not in _CANDIDATE_FILLERS and w not in ALL_QUANTIFIERS]
+    words = [w for w in _strip_verb(_canonical_tokens(text)) if w not in _CANDIDATE_FILLERS and w not in ALL_QUANTIFIERS]
     if not words:
         return []
     target_cats = {CATEGORY_NOUNS[w] for w in words if w in CATEGORY_NOUNS}
@@ -442,8 +542,8 @@ def find_candidates(server_or_devices, text, devices=None):
         dev_cat = _device_category(d)
         if target_cat is not None and dev_cat != target_cat:
             continue
-        room_toks = [t for f in (d.get('room'), d.get('area')) if f for t in tokens(f)]
-        label_toks = [t for n in names_of(d) for t in tokens(n)]
+        room_toks = [t for f in (d.get('room'), d.get('area')) if f for t in _canonical_tokens(f)]
+        label_toks = [t for n in names_of(d) for t in _canonical_tokens(n)]
         if room_tokens:
             if room_toks and _room_phrase_in(room_tokens, room_toks):
                 score = 2
@@ -592,15 +692,13 @@ def quick_intent(server, text, lang, *, include_candidates=False):
     if order is None:
         return None
     devs = _devices_map(server)
-    hits = find(devs, text)
+    hits = _find_detailed(devs, text)
     cands = find_candidates(devs, text)
     if hits and len(cands) == 1 and cands[0].get('score', 0) >= 2:
         cand = cands[0]
-        _score, hit_key, span = hits[0]
+        _score, hit_key, span, hit_toks = hits[0]
         if hit_key != cand['device_key']:
-            tt = tokens(text)
-            toks = tt if span and span[1] <= len(tt) else spelled(tt)
-            if not _hit_covers_room(span, toks, cand.get('room')):
+            if not _hit_covers_room(span, hit_toks, cand.get('room')):
                 # "la prise de la chambre d'amis" must not stop at the shorter
                 # "prise de la chambre" alias: the explicit room wins.
                 hits = []
@@ -608,7 +706,7 @@ def quick_intent(server, text, lang, *, include_candidates=False):
         doc = I.new_intent(text, lang)
         doc['provenance'] = {'parser': 'rules', 'model_id': None}
         if len(hits) > 1:
-            keys = [k for _, k, _ in hits]
+            keys = [k for _, k, _, _ in hits]
             labels = sorted(devs[k].get('label') or k for k in keys)[:4]
             doc['status'] = 'needs_clarification'
             doc['confidence'] = 0.5
@@ -617,10 +715,7 @@ def quick_intent(server, text, lang, *, include_candidates=False):
             if include_candidates:
                 doc['candidates'] = _candidate_rows(devs, keys, order)
             return doc
-        score, key, span = hits[0]
-        tt = tokens(text)
-        alt = spelled(tt)
-        words = alt if span and span[1] <= len(alt) and len(alt) != len(tt) else tt
+        score, key, span, words = hits[0]
         verbs = {w for _, ws in VERBS for p in ws for w in p.split()}
         rest = [w for i, w in enumerate(words) if not (span and span[0] <= i < span[1]) and w not in verbs]
         if len(rest) > 2:

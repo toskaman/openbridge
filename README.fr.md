@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-22 21:55` **Les ordres anglais trouvent les appareils aux noms français :** pont de vocabulaire FR↔EN déterministe (living room ↔ salon, télé ↔ tv…) — les ordres simples FR/EN se résolvent en local, prouvé en direct sur le W6.
 - `2026-12-22 21:38` **Firmware CrowPanel : épinglage d'appareils, luminosité + veille auto :** tuiles épinglables en mode Edit (persistant), panneau Réglages avec luminosité validée sur le matériel et veille auto à extinction garantie — flashé et confirmé sur le panneau réel.
 - `2026-12-22 21:38` **Cause racine « liaison perdue » du CrowPanel corrigée :** le pilote panneau démarre désormais toujours avec le serveur (avant : uniquement via l'UI, échecs avalés en silence) ; reconnexion auto + tuiles après redémarrage du serveur, prouvé en direct sur le W6.
-- `2026-12-22 21:38` **Médias de banc archivés :** tournage du 22/12 découpé sans perte (cycle d'allumage CrowPanel, Magedok/Holo UI) avec images preuves — voir [docs/media-proofs-2026-12-22.md](docs/media-proofs-2026-12-22.md).
 
 <!-- whatsnew:end -->
 

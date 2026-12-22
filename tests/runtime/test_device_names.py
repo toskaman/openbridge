@@ -90,7 +90,7 @@ class Names(unittest.TestCase):
         self.name(self.usb2, name='Port USB 2')
         cases = [('Démarre le PC1', 'pc.wake', self.pc1), ('démarre le pc deux', 'pc.wake', self.pc2),
                  ('Allume le port USB 1', 'home.turn_on', self.usb1), ('allume le port usb lampe', 'home.turn_on', self.usb1),
-                 ('éteins le port USB 2', 'home.turn_off', self.usb2), ('turn off usb port lamp', None, None)]
+                 ('éteins le port USB 2', 'home.turn_off', self.usb2), ('turn off usb port lamp', 'home.turn_off', self.usb1)]  # EN word order + lamp alias resolve via canonical vocab (22/12)
         for text, skill, key in cases:
             doc = DN.quick_intent(self.server, text, 'fr')
             if skill is None:
