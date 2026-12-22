@@ -121,6 +121,7 @@ class RouterTests(unittest.TestCase):
 
         manifest_path = Path(__file__).resolve().parents[2] / 'config' / 'runtime_models.json'
         manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+        tier_11437 = 0
         for entry in manifest['model_calls']:
             if entry['model_id'].startswith('muse-glimmer'):
                 # Pinned Meta tier on its private endpoints (see glimmer.py); all other
@@ -128,6 +129,13 @@ class RouterTests(unittest.TestCase):
                 self.assertIn(entry['endpoint'],
                               ('http://127.0.0.1:11438', 'http://127.0.0.1:11439/api/chat'), entry)
                 continue
+            if entry['endpoint'] == 'http://127.0.0.1:11437':
+                # Deliberate pinned port for the NL-router low tier (nl_router.TIERS,
+                # local_meta LOCAL_ENDPOINT) — not a legacy leftover; exactly one entry.
+                self.assertEqual(entry['model_id'], 'llama3.2:3b-instruct-q4_K_M', entry)
+                tier_11437 += 1
+                continue
             self.assertTrue(entry['endpoint'].startswith('http://127.0.0.1:11434'), entry)
             for legacy_port in (':11437', ':11438', ':11439'):
                 self.assertNotIn(legacy_port, entry['endpoint'])
+        self.assertEqual(tier_11437, 1)

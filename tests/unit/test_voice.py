@@ -623,6 +623,7 @@ class VoiceInstallStatusTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             cache_dir = Path(folder) / 'cache'
             with mock.patch.object(tts, 'cache_dir', return_value=cache_dir), \
+                    mock.patch.object(tts.sys, 'platform', 'win32'), \
                     mock.patch.object(tts, 'piper_available', return_value=True), \
                     mock.patch.object(tts._PIPER, 'wav', side_effect=RuntimeError('model broken')), \
                     mock.patch.object(tts, '_sapi_wav', return_value=b'RIFFfake') as sapi:

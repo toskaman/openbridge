@@ -35,6 +35,24 @@ OUT_PREFIX = 'openbridge/hud/out'
 SIGNATURE_HEADER = 'X-OpenBridge-Signature'
 
 
+def _build_server_ssl_context(ca_cert=None, client_cert=None, client_key=None):
+    """Server-side context only: PROTOCOL_TLS_SERVER floored at TLS 1.2.
+
+    Kept separate from _build_ssl_context so a server wrap_socket can never inherit a
+    create_default_context flow through a merged return.
+    """
+    if client_key and not client_cert:
+        raise ValueError('client_key requires client_cert')
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+    if client_cert:
+        ctx.load_cert_chain(certfile=client_cert, keyfile=client_key)
+    if ca_cert:
+        ctx.load_verify_locations(cafile=ca_cert)
+        ctx.verify_mode = ssl.CERT_REQUIRED
+    return ctx
+
+
 def _build_ssl_context(ssl_context=None, ca_cert=None, client_cert=None, client_key=None,
                        tls=False, server_side=False):
     if ssl_context is not None:
@@ -49,14 +67,7 @@ def _build_ssl_context(ssl_context=None, ca_cert=None, client_cert=None, client_
     if not (tls or ca_cert or client_cert):
         return None
     if server_side:
-        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
-        if client_cert:
-            ctx.load_cert_chain(certfile=client_cert, keyfile=client_key)
-        if ca_cert:
-            ctx.load_verify_locations(cafile=ca_cert)
-            ctx.verify_mode = ssl.CERT_REQUIRED
-        return ctx
+        return _build_server_ssl_context(ca_cert=ca_cert, client_cert=client_cert, client_key=client_key)
     ctx = ssl.create_default_context(cafile=ca_cert)
     ctx.minimum_version = ssl.TLSVersion.TLSv1_2
     if client_cert:
@@ -259,8 +270,8 @@ class WebhookFeed:
             else:
                 self._callback_ssl_context = ssl_context
         if server_cert or server_key:
-            self._server_ssl_context = _build_ssl_context(ca_cert=ca_cert, client_cert=server_cert,
-                                                          client_key=server_key, server_side=True)
+            self._server_ssl_context = _build_server_ssl_context(
+                ca_cert=ca_cert, client_cert=server_cert, client_key=server_key)
         elif self._callback_ssl_context is None and (ca_cert or client_cert or client_key):
             self._callback_ssl_context = _build_ssl_context(ca_cert=ca_cert, client_cert=client_cert,
                                                             client_key=client_key, server_side=False)
@@ -420,9 +431,9 @@ class WebhookFeed:
         self.server = ThreadingHTTPServer((host, int(port)), Handler)
         self.server.daemon_threads = True
         if self._server_ssl_context is not None:
-            # Contexts are floored at TLS 1.2 above / in _build_ssl_context; the wrap site
-            # itself cannot select a protocol version.
-            self.server.socket = self._server_ssl_context.wrap_socket(self.server.socket, server_side=True)  # codeql[py/insecure-protocol]
+            # _server_ssl_context comes only from _build_server_ssl_context
+            # (PROTOCOL_TLS_SERVER, floored at TLS 1.2): no create_default_context flow reaches this wrap.
+            self.server.socket = self._server_ssl_context.wrap_socket(self.server.socket, server_side=True)
         self.port = self.server.server_address[1]
         self._started = False
 
