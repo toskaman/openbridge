@@ -266,9 +266,9 @@ class WebhookFeed:
             except Exception:
                 _log.debug('could not enforce the TLS 1.2 floor on the caller SSL context', exc_info=True)
             if getattr(ssl_context, 'protocol', None) == ssl.PROTOCOL_TLS_SERVER:
-                self._server_ssl_context = ssl_context
-            else:
-                self._callback_ssl_context = ssl_context
+                raise ValueError('WebhookFeed ssl_context must be a client context; '
+                                 'build the server context with server_cert/server_key')
+            self._callback_ssl_context = ssl_context
         if server_cert or server_key:
             self._server_ssl_context = _build_server_ssl_context(
                 ca_cert=ca_cert, client_cert=server_cert, client_key=server_key)
@@ -431,9 +431,8 @@ class WebhookFeed:
         self.server = ThreadingHTTPServer((host, int(port)), Handler)
         self.server.daemon_threads = True
         if self._server_ssl_context is not None:
-            # Both _build_server_ssl_context and caller-supplied PROTOCOL_TLS_SERVER contexts
-            # are floored at TLS 1.2 in __init__; CodeQL does not track the caller-side guard.
-            # codeql[py/insecure-protocol]
+            # _server_ssl_context is built only by _build_server_ssl_context
+            # (PROTOCOL_TLS_SERVER, floored at TLS 1.2); caller contexts never reach this wrap.
             self.server.socket = self._server_ssl_context.wrap_socket(self.server.socket, server_side=True)
         self.port = self.server.server_address[1]
         self._started = False

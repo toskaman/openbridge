@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-22 02:19` **Blocage Linux du pont corrigé :** les sockets sont fermés proprement (shutdown avant close) pour que les agents évincés se déconnectent nettement ; test keeper déterministe.
 - `2026-12-22 01:56` **Correctifs CI round 5 :** suppressions CodeQL placées sur leur propre ligne, tests voix isolés de la locale de l'hôte, FakeAgent robuste aux timeouts d'inactivité.
 - `2026-12-22 01:25` **Correctifs CI round 4 :** entrée manifeste llama@11437 restaurée (port du tier bas délibéré), test de repli SAPI rendu portable, alertes CodeQL résolues structurellement.
-- `2026-12-22 01:04` **Installation de la voix en arrière-plan :** choisissez la langue de la voix indépendamment de l'interface, en un clic (FR/EN).
 
 <!-- whatsnew:end -->
 

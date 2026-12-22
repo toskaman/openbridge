@@ -21,6 +21,21 @@ import time
 
 _log = logging.getLogger('openbridge.windows_bridge')
 
+def _shutdown_close(sock):
+    """shutdown(SHUT_RDWR) before close(): wakes a recv() blocked in another thread and sends FIN
+    promptly. On Linux, close() from another thread does neither (the blocked recv keeps the file
+    open and no FIN is sent), which wedges the peer and the reader thread. Failure is debug-logged."""
+    if sock is None:
+        return
+    try:
+        sock.shutdown(socket.SHUT_RDWR)
+    except (OSError, AttributeError):
+        _log.debug('windows bridge socket shutdown failed', exc_info=True)
+    try:
+        sock.close()
+    except OSError:
+        _log.debug('windows bridge socket close failed', exc_info=True)
+
 try:
     from ..fabric import sealed
 except ImportError:
@@ -296,10 +311,7 @@ class WindowsBridge:
         with self._auth_lock:
             conns = [sess.conn for sess in self._sessions.values()]
         for s in [self._listener] + conns:
-            try:
-                s and s.close()
-            except OSError:
-                _log.debug('windows bridge socket close failed', exc_info=True)
+            _shutdown_close(s)
 
     def connected(self, agent_id=None):
         sess = self._session_for(agent_id)
@@ -314,10 +326,7 @@ class WindowsBridge:
             except OSError:
                 return
             if not self._handshake_sem.acquire(blocking=False):
-                try:
-                    conn.close()
-                except OSError:
-                    _log.debug('windows bridge socket close failed', exc_info=True)
+                _shutdown_close(conn)
                 continue
             threading.Thread(target=self._accept_client, args=(conn, addr[0]), daemon=True).start()
 
@@ -353,10 +362,7 @@ class WindowsBridge:
             self.last_error = f'{type(e).__name__}: {str(e)[:80]}'
             _log.warning('Windows bridge: agent connection rejected peer=%s agent=%s error=%s',
                          peer_ip, (hello or {}).get('agent_id'), self.last_error)
-            try:
-                conn.close()
-            except OSError:
-                _log.debug('windows bridge socket close failed', exc_info=True)
+            _shutdown_close(conn)
             return
         finally:
             self._handshake_sem.release()
@@ -382,10 +388,7 @@ class WindowsBridge:
             was_current = self._sessions.get(sess.agent_id) is sess
             if was_current:
                 del self._sessions[sess.agent_id]
-        try:
-            sess.conn and sess.conn.close()
-        except OSError:
-            _log.debug('windows bridge socket close failed', exc_info=True)
+        _shutdown_close(sess.conn)
         if was_current:
             for ev in list(sess.pending.values()):
                 ev['error'] = 'agent disconnected'
@@ -397,10 +400,7 @@ class WindowsBridge:
         if sess is not None:
             self._drop_session(sess)
         else:
-            try:
-                conn.close()
-            except OSError:
-                _log.debug('windows bridge socket close failed', exc_info=True)
+            _shutdown_close(conn)
 
     def _read_frame(self, conn):
         (n,) = struct.unpack('!I', self._recv(conn, 4))

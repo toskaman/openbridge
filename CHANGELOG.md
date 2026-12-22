@@ -7,6 +7,7 @@ The newest changes first. Planned work is in the [roadmap](docs/ROADMAP.md).
 Evidence registry: 62 verified entries — 52 on real hardware, 7 in full guest-OS virtual machines, 3 on official platform emulators.
 
 ## Unreleased
+- `2026-12-22 02:19` **Linux bridge hang fixed:** sockets are shut down before closing so evicted agents disconnect cleanly; flaky keeper test made deterministic.
 - `2026-12-22 01:56` **CI round 5 fixes:** CodeQL suppressions placed on their own line, voice tests isolated from the host locale, FakeAgent no longer dies on idle timeouts.
 - `2026-12-22 01:25` **CI round 4 fixes:** llama@11437 manifest entry restored (deliberate low-tier port), SAPI fallback test made portable, CodeQL alerts resolved structurally.
 - `2026-12-22 01:04` **Voice install runs in the background:** pick the voice language independently of the interface, in one click (FR/EN).

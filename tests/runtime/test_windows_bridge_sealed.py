@@ -389,10 +389,11 @@ class TestWindowsBridgeKeeperPriority(unittest.TestCase):
         self.assertGreater(bridge._last_tx, claim_tx + 0.05)
 
     def test_keeper_skips_ping_when_traffic_flowed(self):
-        bridge, port = self._make_bridge(keepalive_s=0.1)
+        bridge, port = self._make_bridge(keepalive_s=0.5)
         agent = FakeAgent(port, offer_sealed=True).start()
         self.addCleanup(agent.stop)
         self.assertTrue(_wait_until(bridge.connected, 3.0))
+        bridge.call('sys.diag')  # priming: fresh last_tx/last_rx before the spy starts
         pings = []
         orig_send = bridge._send
 
@@ -402,7 +403,7 @@ class TestWindowsBridgeKeeperPriority(unittest.TestCase):
             return orig_send(method, params, timeout, **kw)
 
         bridge._send = spy
-        end = time.monotonic() + 0.8
+        end = time.monotonic() + 1.2
         while time.monotonic() < end:
             bridge.call('sys.diag')
             time.sleep(0.02)
