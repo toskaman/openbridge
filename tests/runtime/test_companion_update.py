@@ -224,10 +224,16 @@ class SelfUpdateHttp(unittest.TestCase):
             return e.code, e.read()
 
     def _signed(self, prefix):
+        # The PHONE's formulas (SelfUpdater.java): manifest binds the relay id
+        # (manifest-v1|rid|ts|nonce), apk does not (apk-v1|ts|nonce). The helper
+        # used to mirror the server's rid-less manifest text, hiding the mismatch
+        # that gave every real phone a 403 (W6 live, 2026-12-22).
         import hmac as _hmac, hashlib as _h, time as _t, secrets as _s
         ts = str(int(_t.time()))
         nonce = _s.token_hex(8)
-        sig = _hmac.new(self.KEY, ('%s|%s|%s' % (prefix, ts, nonce)).encode(), _h.sha256).hexdigest()
+        text = ('%s|%s|%s|%s' % (prefix, self.RID, ts, nonce)) if prefix == 'manifest-v1' \
+            else ('%s|%s|%s' % (prefix, ts, nonce))
+        sig = _hmac.new(self.KEY, text.encode(), _h.sha256).hexdigest()
         return {'relay': self.RID, 'ts': ts, 'nonce': nonce, 'sig': sig}
 
     def test_available_carries_cert_sha256(self):
@@ -245,6 +251,11 @@ class SelfUpdateHttp(unittest.TestCase):
         self.assertEqual(doc['sig'], expect)
         bad = self._signed('manifest-v1'); bad['sig'] = '00' * 32
         st, _ = self._get('/manifest', bad)
+        self.assertEqual(st, 403)
+        legacy = self._signed('manifest-v1')   # pre-fix server formula (no rid): must stay refused
+        legacy['sig'] = _hmac.new(self.KEY, ('manifest-v1|%s|%s' % (
+            legacy['ts'], legacy['nonce'])).encode(), _h.sha256).hexdigest()
+        st, _ = self._get('/manifest', legacy)
         self.assertEqual(st, 403)
         st, body = self._get('/apk', self._signed('apk-v1'))
         self.assertEqual(st, 200)

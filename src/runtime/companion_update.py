@@ -135,7 +135,13 @@ class _ApkHandler(BaseHTTPRequestHandler):
             ts = 0
         ok = bool(key) and bool(rid) and abs(int(time.time()) - ts) <= 120             and re.fullmatch(r'[0-9a-f]{16}', nonce or '') and bool(sig)
         if ok:
-            ok = hmac.compare_digest(sig, _hmac_hex(key, '%s|%s|%s' % (prefix, ts_s, nonce)))
+            # Phone formulas (SelfUpdater.java): the manifest binds the relay id
+            # (manifest-v1|rid|ts|nonce) like the voice fetch binds its clip id;
+            # the apk fetch does not (apk-v1|ts|nonce). Omitting rid here made
+            # every real phone's manifest fetch fail 403 (W6 live, 2026-12-22).
+            text = ('%s|%s|%s|%s' % (prefix, rid, ts_s, nonce)) if prefix == 'manifest-v1' \
+                else ('%s|%s|%s' % (prefix, ts_s, nonce))
+            ok = hmac.compare_digest(sig, _hmac_hex(key, text))
         return relay if ok else None
 
     def do_GET(self):
