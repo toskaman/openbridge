@@ -1,0 +1,1 @@
+Mise à jour autonome du Companion : l'application vérifie les manifestes de mise à jour signés publiés par votre PC, contrôle leur authenticité et lance l'installation uniquement sur votre confirmation.

@@ -1,0 +1,1 @@
+Typed orders on paired Companions: text orders sent from a paired Companion now execute resolved device commands, with deterministic name parsing that stays working through model outages and restarts. Updated OB monogram icon.

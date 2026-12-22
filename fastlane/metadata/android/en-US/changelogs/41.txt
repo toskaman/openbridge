@@ -1,0 +1,1 @@
+Honest update checks: a pairing missed at boot now re-enrolls automatically by signed proof within a minute so update information reaches your phone and manual update checks answer properly instead of reporting the PC unreachable.

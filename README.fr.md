@@ -17,7 +17,7 @@
 
 <p align="center"><sub><a href="README.md">Read in English</a> · <a href="https://toskaman.github.io/openbridge/">Site web</a> · <a href="#démarrage-rapide">Démarrage rapide</a> · <a href="docs/README.fr.md">Toute la documentation</a></sub></p>
 
-<p align="center"><sub>Version actuelle : cœur v0.7.0 · Companion Android 0.38.0 · <a href="docs/partners/PLANS.md">Licence commerciale et partenariats matériel</a> · <a href="mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Licence%20commerciale">info@lepcpro.fr</a></sub></p>
+<p align="center"><sub>Version actuelle : cœur v0.7.0 · Companion Android 0.42.0 · <a href="docs/partners/PLANS.md">Licence commerciale et partenariats matériel</a> · <a href="mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Licence%20commerciale">info@lepcpro.fr</a></sub></p>
 
 <p align="center"><sub><b>Projet en cours.</b> Un seul développeur, pas d'entreprise, pas de financement. Tout ce qui est décrit ici marche déjà sur mes propres appareils ; le reste se construit.</sub></p>
 
@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-22 13:26` **Suite CI de nouveau verte :** attente du drain fail-closed alignée sur l'escalade honnête « approuve sur le PC », contrôle de version du manifeste sans plafond, changelogs store 39–42 ajoutés (EN/FR).
 - `2026-12-22 13:00` **Alertes CodeQL résolues :** renommage de l'indice IP LAN (fin du faux « méthode auth sensible ») et dismissal justifié de l'alerte pinning LAN — checks PR verts (0.42.0).
 - `2026-12-22 12:47` **Les téléphones à jour apprennent aussi l'adresse du PC :** `update_info` (`pc_base_url`) atteint désormais aussi les Companions à jour — la vérification manuelle répond correctement au lieu de « pas encore connecté ».
-- `2026-12-22 12:42` **Manifeste signé accepté :** le HMAC du manifeste de mise à jour correspond désormais à la formule du téléphone (id du relais lié) — les vrais téléphones ne reçoivent plus de 403.
 
 <!-- whatsnew:end -->
 
