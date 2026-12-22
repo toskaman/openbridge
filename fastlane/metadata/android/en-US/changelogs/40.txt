@@ -1,0 +1,1 @@
+Companion self-update: the app checks signed update manifests from your PC, verifies the package signature before installing, and installs only when you tap to confirm.

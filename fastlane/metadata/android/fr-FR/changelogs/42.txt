@@ -1,0 +1,1 @@
+Correctif de mise à jour autonome : les manifestes signés utilisent désormais le HMAC lié à l'identifiant du relais attendu par le téléphone. Les Companions déjà à jour reçoivent aussi l'adresse du PC pour que la vérification manuelle réponde « à jour » correctement.

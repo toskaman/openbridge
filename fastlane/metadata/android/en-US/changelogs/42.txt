@@ -1,0 +1,1 @@
+Self-update reliability fix: signed update manifests now match the phone HMAC formula bound to the relay ID so real phones accept them cleanly. Up-to-date Companions also receive the PC address so manual update checks answer "up to date" instead of "not connected yet".

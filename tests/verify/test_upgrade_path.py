@@ -277,6 +277,9 @@ class UpgradePathTest(unittest.TestCase):
 
         # --no-crowpanel-bridge keeps the default LAN bridge port (18799)
         # out of this test; the HTTP contract under test is unchanged.
+        env = _env_for(REPO_ROOT, data_dir)
+        env["PYTHONUNBUFFERED"] = "1"
+        log = tempfile.TemporaryFile()
         proc = subprocess.Popen(
             [
                 sys.executable,
@@ -287,12 +290,9 @@ class UpgradePathTest(unittest.TestCase):
                 "--no-crowpanel-bridge",
             ],
             cwd=REPO_ROOT,
-            env=_env_for(REPO_ROOT, data_dir),
-            stdout=subprocess.PIPE,
+            env=env,
+            stdout=log,
             stderr=subprocess.STDOUT,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
         )
         try:
             deadline = time.time() + SERVER_POLL_S
@@ -310,12 +310,21 @@ class UpgradePathTest(unittest.TestCase):
                 except (OSError, urllib.error.URLError) as exc:
                     last_error = exc
                     time.sleep(0.5)
-            self.assertTrue(
-                up,
-                "new server did not answer GET / within %ss "
-                "(last error: %r, exit: %r)"
-                % (SERVER_POLL_S, last_error, proc.poll()),
-            )
+            if not up:
+                exit_code = proc.poll()
+                proc.terminate()
+                try:
+                    proc.wait(timeout=SERVER_STOP_TIMEOUT)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(timeout=SERVER_STOP_TIMEOUT)
+                log.seek(0)
+                tail = log.read().decode("utf-8", errors="replace")[-2000:]
+                self.fail(
+                    "new server did not answer GET / within %ss "
+                    "(last error: %r, exit: %r)\n%s"
+                    % (SERVER_POLL_S, last_error, exit_code, tail)
+                )
 
             with get("/api/v2/whats_new?n=3&lang=en") as resp:
                 self.assertEqual(resp.status, 200)
@@ -328,12 +337,14 @@ class UpgradePathTest(unittest.TestCase):
                 len(entries), 3, "whats_new?n=3 returned %d entries" % len(entries)
             )
         finally:
-            proc.terminate()
-            try:
-                proc.communicate(timeout=SERVER_STOP_TIMEOUT)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-                proc.communicate(timeout=SERVER_STOP_TIMEOUT)
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.communicate(timeout=SERVER_STOP_TIMEOUT)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.communicate(timeout=SERVER_STOP_TIMEOUT)
+            log.close()
 
 
 if __name__ == "__main__":

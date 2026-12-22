@@ -48,6 +48,8 @@ final class RelayServer {
         default void flow(boolean out, String label, int bytes) { }
         /** Owner switched an optional module (Oracle...) on or off from the PC. */
         default void modulesChanged() { }
+        /** PC says a Companion update is available (pc_base_url just stored): check now. */
+        default void updateInfo() { }
         /** Glasses link state changed (READY shows the navigation buttons). */
         default void glassesState(String state) { }
         /** Fresh device cards arrived (set_cards): embedded rows/widgets refresh now, no polling. */
@@ -314,6 +316,33 @@ final class RelayServer {
         String id = prefs.getString("relay_id", null);
         if (id == null) { id = "relay-" + hex(bytes(6)); prefs.edit().putString("relay_id", id).apply(); }
         return id;
+    }
+
+    /** Base URL of the PC self-update listener, learned from the update_info op. */
+    String pcBaseUrl() { return prefs.getString("pc_base_url", null); }
+
+    /** Fallback base from the last authenticated PC source IP (RFC1918 only, learned on every
+     *  signed request this relay accepts). The IP is only a locator hint: trust still comes
+     *  from the manifest HMAC + APK certificate pin in SelfUpdater, never from the address. */
+    String pcIpFallbackBase() {
+        String ip = prefs.getString("last_auth_pc_ip", null);
+        return ip == null || ip.isEmpty() ? null : "http://" + ip + ":18871";
+    }
+    /** Persists peer RFC1918 IPv4 as a discovery hint after signature verification has already succeeded. */
+    private void rememberPcLanIp(Socket c) {
+        try {
+            java.net.SocketAddress raw = c.getRemoteSocketAddress();
+            if (!(raw instanceof java.net.InetSocketAddress)) return;
+            java.net.InetAddress inet = ((java.net.InetSocketAddress) raw).getAddress();
+            if (!(inet instanceof java.net.Inet4Address)) return;
+            byte[] b = inet.getAddress();
+            int b0 = b[0] & 0xff, b1 = b[1] & 0xff;
+            boolean lan = b0 == 10 || (b0 == 172 && b1 >= 16 && b1 <= 31) || (b0 == 192 && b1 == 168);
+            if (!lan) return;
+            String ip = inet.getHostAddress();
+            if (!ip.equals(prefs.getString("last_auth_pc_ip", null)))
+                prefs.edit().putString("last_auth_pc_ip", ip).apply();
+        } catch (Exception ignored) { }
     }
     private JSONArray controlsLocked() {
         if (!controlsLoaded) {
@@ -804,6 +833,7 @@ final class RelayServer {
             long t0 = System.nanoTime();
             reply = dispatch(msg, sealed, opOut);
             Diag.op(opOut[0], (System.nanoTime() - t0) / 1_000_000L);
+            rememberPcLanIp(c);   // signed dispatch succeeded: this source IP is the paired PC
             String rn = msg.optString("nonce");
             if (!rn.isEmpty()) {
                 synchronized (seen) {
@@ -821,6 +851,7 @@ final class RelayServer {
                                              : cached.toString();
                     respond(c, 200, body);
                     ui.flow(false, opOut[0], read);
+                    rememberPcLanIp(c);
                     ui.flow(true, "replay-cached", body.length());
                     return;
                 }
@@ -1185,6 +1216,16 @@ final class RelayServer {
             case "audio_stream_stop":
                 AudioRelayService.stopSession(ctx);
                 params = AudioRelayService.statusSnapshot(); break;
+            case "update_info": {
+                JSONObject p = cmd.optJSONObject("params");
+                String base = p == null ? "" : p.optString("pc_base_url", "");
+                if (base.length() > 200 || !(base.startsWith("http://") || base.startsWith("https://"))) {
+                    throw new SecurityException("bounds");
+                }
+                prefs.edit().putString("pc_base_url", base).apply();
+                if (ui != null) ui.updateInfo();
+                params = new JSONObject().put("stored", !base.isEmpty()); break;
+            }
             default: throw new SecurityException("unknown op");
         }
         return signed(key, cmd.getString("relay_id"), params);

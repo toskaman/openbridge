@@ -17,7 +17,7 @@
 
 <p align="center"><sub><a href="README.md">Read in English</a> · <a href="https://toskaman.github.io/openbridge/">Site web</a> · <a href="#démarrage-rapide">Démarrage rapide</a> · <a href="docs/README.fr.md">Toute la documentation</a></sub></p>
 
-<p align="center"><sub>Version actuelle : cœur v0.7.0 · Companion Android 0.38.0 · <a href="docs/partners/PLANS.md">Licence commerciale et partenariats matériel</a> · <a href="mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Licence%20commerciale">info@lepcpro.fr</a></sub></p>
+<p align="center"><sub>Version actuelle : cœur v0.7.0 · Companion Android 0.42.0 · <a href="docs/partners/PLANS.md">Licence commerciale et partenariats matériel</a> · <a href="mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Licence%20commerciale">info@lepcpro.fr</a></sub></p>
 
 <p align="center"><sub><b>Projet en cours.</b> Un seul développeur, pas d'entreprise, pas de financement. Tout ce qui est décrit ici marche déjà sur mes propres appareils ; le reste se construit.</sub></p>
 
@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
-- `2026-12-22 02:19` **Blocage Linux du pont corrigé :** les sockets sont fermés proprement (shutdown avant close) pour que les agents évincés se déconnectent nettement ; test keeper déterministe.
-- `2026-12-22 01:56` **Correctifs CI round 5 :** suppressions CodeQL placées sur leur propre ligne, tests voix isolés de la locale de l'hôte, FakeAgent robuste aux timeouts d'inactivité.
-- `2026-12-22 01:25` **Correctifs CI round 4 :** entrée manifeste llama@11437 restaurée (port du tier bas délibéré), test de repli SAPI rendu portable, alertes CodeQL résolues structurellement.
+- `2026-12-22 13:52` **Test du chemin de mise à jour durci :** la sortie du serveur de test quitte le PIPE non lu pour un fichier temporaire, les échecs affichent la fin du log — aucun délai élargi.
+- `2026-12-22 13:26` **Suite CI de nouveau verte :** attente du drain fail-closed alignée sur l'escalade honnête « approuve sur le PC », contrôle de version du manifeste sans plafond, changelogs store 39–42 ajoutés (EN/FR).
+- `2026-12-22 13:00` **Alertes CodeQL résolues :** renommage de l'indice IP LAN (fin du faux « méthode auth sensible ») et dismissal justifié de l'alerte pinning LAN — checks PR verts (0.42.0).
 
 <!-- whatsnew:end -->
 

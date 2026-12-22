@@ -15,11 +15,22 @@ every minute, finds an outdated paired screen that is attached over adb, and ins
 manual API with explicit consent stays available. The automatic path only replaces a lower `version_code`; it keeps
 the pairing and the app data, and it is the only install the PC starts without a new confirmation.
 """
+import hashlib
+import hmac
 import json
+import logging
+import os
 import re
+import socket
 import threading
 import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+from ..fabric import relay as _R
+
+_log = logging.getLogger(__name__)
 
 
 class UpdateError(Exception):
@@ -40,7 +51,144 @@ def available(server):
         return None
     if not isinstance(doc, dict) or not isinstance(doc.get('version_code'), int):
         return None
-    return {k: doc.get(k) for k in ('version_name', 'version_code', 'bytes', 'sha256')}
+    return {k: doc.get(k) for k in ('version_name', 'version_code', 'bytes', 'sha256', 'cert_sha256')}
+
+
+APK_PORT_ENV = 'OPENBRIDGE_COMPANION_APK_PORT'
+APK_DEFAULT_PORT = 18871
+APK_MAX_BYTES = 50 * 1024 * 1024
+
+
+def _key_bytes(relay):
+    k = (relay or {}).get('key')
+    if isinstance(k, bytes):
+        return k
+    if isinstance(k, str) and k:
+        return k.encode()
+    return None
+
+
+def _hmac_hex(key, text):
+    return hmac.new(key, text.encode(), hashlib.sha256).hexdigest()
+
+
+def manifest_doc(server, relay):
+    """Signed update manifest for one relay (phone verifies with the paired key)."""
+    avail = available(server)
+    key = _key_bytes(relay)
+    if avail is None or not key or not avail.get('cert_sha256'):
+        return None
+    ts = int(time.time())
+    doc = {'version_name': avail['version_name'], 'version_code': avail['version_code'],
+           'bytes': avail['bytes'], 'sha256': avail['sha256'],
+           'cert_sha256': avail['cert_sha256'], 'ts': ts}
+    doc['sig'] = _hmac_hex(key, 'update-v1|%s|%s|%s|%s|%s' % (
+        doc['version_code'], doc['sha256'], doc['bytes'], doc['cert_sha256'], ts))
+    return doc
+
+
+def _lan_ip():
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(('8.8.8.8', 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except OSError:
+        return '127.0.0.1'
+
+
+def pc_base_url(server):
+    port = getattr(server, '_companion_apk_port', None) or int(os.environ.get(APK_PORT_ENV, APK_DEFAULT_PORT))
+    return 'http://%s:%d' % (_lan_ip(), port)
+
+
+class _ApkHandler(BaseHTTPRequestHandler):
+    """LAN listener for phone-initiated self-update: GET /manifest and /apk, HMAC-authenticated
+    per paired relay (same 120 s window + nonce shape as the voice fetch). Loopback bind of the
+    main server cannot serve the phone, hence this dedicated listener (paths only, no UI)."""
+
+    def log_message(self, fmt, *args):
+        _log.debug('companion-apk %s', fmt % args)
+
+    def _json(self, code, obj):
+        body = json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _auth(self, prefix):
+        server = self.server.openbridge_server
+        q = parse_qs(urlparse(self.path).query)
+        rid = (q.get('relay') or [''])[0]
+        ts_s = (q.get('ts') or [''])[0]
+        nonce = (q.get('nonce') or [''])[0]
+        sig = (q.get('sig') or [''])[0]
+        relays = getattr(getattr(server, 'relays', None), 'relays', None) or {}
+        relay = relays.get(rid) or {}
+        key = _key_bytes(relay)
+        try:
+            ts = int(ts_s)
+        except ValueError:
+            ts = 0
+        ok = bool(key) and bool(rid) and abs(int(time.time()) - ts) <= 120             and re.fullmatch(r'[0-9a-f]{16}', nonce or '') and bool(sig)
+        if ok:
+            # Phone formulas (SelfUpdater.java): the manifest binds the relay id
+            # (manifest-v1|rid|ts|nonce) like the voice fetch binds its clip id;
+            # the apk fetch does not (apk-v1|ts|nonce). Omitting rid here made
+            # every real phone's manifest fetch fail 403 (W6 live, 2026-12-22).
+            text = ('%s|%s|%s|%s' % (prefix, rid, ts_s, nonce)) if prefix == 'manifest-v1' \
+                else ('%s|%s|%s' % (prefix, ts_s, nonce))
+            ok = hmac.compare_digest(sig, _hmac_hex(key, text))
+        return relay if ok else None
+
+    def do_GET(self):
+        path = urlparse(self.path).path
+        server = self.server.openbridge_server
+        if path == '/manifest':
+            relay = self._auth('manifest-v1')
+            if relay is None:
+                return self._json(403, {'error': 'forbidden'})
+            doc = manifest_doc(server, relay)
+            if doc is None:
+                return self._json(404, {'error': 'no apk'})
+            return self._json(200, doc)
+        if path == '/apk':
+            relay = self._auth('apk-v1')
+            if relay is None:
+                return self._json(403, {'error': 'forbidden'})
+            avail = available(server)
+            apk = Path(getattr(server, 'companion_apk', 'artifacts/companion/openbridge-companion.apk'))
+            if avail is None or not apk.exists():
+                return self._json(404, {'error': 'no apk'})
+            data = apk.read_bytes()
+            if len(data) > APK_MAX_BYTES:
+                return self._json(500, {'error': 'apk too large'})
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/vnd.android.package-archive')
+            self.send_header('Content-Length', str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        return self._json(404, {'error': 'not found'})
+
+
+def start_apk_server(server, port=None):
+    """Start the companion self-update listener once (daemon thread). Returns the HTTP server."""
+    existing = getattr(server, '_companion_apk_http', None)
+    if existing is not None:
+        return existing
+    if port is None:
+        port = int(os.environ.get(APK_PORT_ENV, APK_DEFAULT_PORT))
+    srv = ThreadingHTTPServer(('0.0.0.0', port), _ApkHandler)
+    srv.openbridge_server = server
+    server._companion_apk_http = srv
+    server._companion_apk_port = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, name='openbridge-companion-apk', daemon=True).start()
+    _log.info('companion apk server on %s', pc_base_url(server))
+    return srv
 
 
 def _attached(server, handle):
@@ -111,10 +259,28 @@ def auto_update(server):
     avail = available(server)
     if avail is None:
         return []
+    # A stored pairing that never enrolled (phone opened after boot, ephemeral adb-wireless
+    # serial churn, mDNS missed at boot) stays invisible forever: restore_relays only ran
+    # at discovery, so update_info never reached the phone ("PC unreachable" on manual
+    # check). Re-probe whenever a stored pairing is missing or offline; enrollment still
+    # requires a signed get_status proof with the stored key, so nothing is re-paired.
+    restore = getattr(server, 'restore_relays', None)
+    store = getattr(server, 'relay_store', None)
+    if callable(restore) and store is not None:
+        try:
+            relays_now = getattr(getattr(server, 'relays', None), 'relays', {}) or {}
+            if len(store.load() or []) > sum(1 for r in relays_now.values()
+                                             if isinstance(r, dict) and r.get('online')):
+                restore()
+        except Exception as exc:  # noqa: BLE001 - re-probe is best-effort; the next tick retries
+            _log.debug('companion relay re-probe failed: %s', exc)
     relays = getattr(getattr(server, 'relays', None), 'relays', {}) or {}
     known = [(rid, r) for rid, r in sorted(relays.items())
              if isinstance(r, dict) and isinstance(r.get('version_code'), int)
              and r['version_code'] < avail['version_code']]
+    current = [(rid, r) for rid, r in sorted(relays.items())
+               if isinstance(r, dict) and isinstance(r.get('version_code'), int)
+               and r['version_code'] >= avail['version_code']]
     unknown = [(rid, r) for rid, r in sorted(relays.items())
                if isinstance(r, dict) and not isinstance(r.get('version_code'), int)]
     if unknown or (known and not any(_attached(server, r.get('device_key')) for _, r in known)):
@@ -141,6 +307,38 @@ def auto_update(server):
         code = installed_version_code(server, handle)
         if isinstance(code, int) and code < avail['version_code']:
             outdated.append(('adb:' + str(handle), {'device_key': handle, 'version_code': code}))
+    notified = getattr(server, '_companion_update_notified', None)
+    if not isinstance(notified, dict):
+        notified = {}
+        server._companion_update_notified = notified
+    _now_n = time.monotonic()
+    base_now = pc_base_url(server)   # in the dedup key: a changed LAN IP re-notifies at once
+
+    def _notify(rid, relay):
+        if not relay.get('online'):
+            return
+        nkey = (rid, avail['version_code'], base_now)
+        last_n = notified.get(nkey)
+        if last_n is not None and _now_n - last_n < AUTO_RETRY_S:
+            return
+        key = _key_bytes(relay)
+        if not key or not callable(relay.get('send')):
+            return
+        try:
+            msg = _R.command(key, rid, 'update_info', {
+                'pc_base_url': base_now, 'version_name': avail['version_name'],
+                'version_code': avail['version_code'], 'bytes': avail['bytes'],
+                'sha256': avail['sha256'], 'cert_sha256': avail.get('cert_sha256') or ''})
+            rep = relay['send'](relay, msg)
+            _R.verify(key, rep, relay.setdefault('seen', {}))
+            notified[nkey] = _now_n
+        except Exception as exc:  # noqa: BLE001 - notification is best-effort
+            _log.debug('companion update_info to %s failed: %s', rid, exc)
+
+    # Notify current online relays too: adb-forwarded links hide the PC's LAN IP (loopback
+    # ignored by the phone), so up-to-date phones still need update_info to learn pc_base_url.
+    for rid, relay in known + current:
+        _notify(rid, relay)
     if getattr(server, 'companion_install', {}).get('state') == 'RETRYING':
         return []
     tracks = getattr(server, 'companion_auto_update', None)

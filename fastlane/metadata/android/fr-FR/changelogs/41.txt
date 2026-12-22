@@ -1,0 +1,1 @@
+Vérification fiable des mises à jour : un appairage manqué au démarrage se réenregistre par preuve signée en moins d'une minute afin que les vérifications manuelles répondent correctement au lieu d'indiquer le PC injoignable.

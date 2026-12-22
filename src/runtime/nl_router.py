@@ -277,12 +277,16 @@ class OllamaIntentTransport:
             m = next((r for r in rows if r.get('name') == self.model_id), None)
             if m is None:
                 result = False
+                self.last_ready_error = 'model_missing'
             elif self.digest is not None:
                 result = m.get('digest', '').removeprefix('sha256:') == self.digest
+                self.last_ready_error = None if result else 'digest_mismatch'
             else:
                 result = True
-        except Exception:  # noqa: BLE001 - any catalog failure means not ready (cached)
+                self.last_ready_error = None
+        except Exception as exc:  # noqa: BLE001 - any catalog failure means not ready (cached)
             result = False
+            self.last_ready_error = ('%s: %s' % (type(exc).__name__, exc))[:160]
         self._ready_cache = (result, now)
         return result
 
@@ -304,7 +308,8 @@ class OllamaIntentTransport:
                 timeout=timeout,
             )
             return True
-        except Exception:  # noqa: BLE001 - warmup is best-effort
+        except Exception as exc:  # noqa: BLE001 - warmup is best-effort
+            self.last_ready_error = ('%s: %s' % (type(exc).__name__, exc))[:160]
             self._ready_cache = None
             return False
 
@@ -376,6 +381,13 @@ class PreferredTransport:
 
     def ready(self):
         return bool(self.preferred.ready() or self.fallback.ready())
+
+    @property
+    def last_ready_error(self):
+        err = getattr(self.preferred, 'last_ready_error', None)
+        if err:
+            return err
+        return getattr(self.fallback, 'last_ready_error', None)
 
     def warmup(self, timeout=180):
         try:

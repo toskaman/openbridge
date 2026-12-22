@@ -7,6 +7,16 @@ The newest changes first. Planned work is in the [roadmap](docs/ROADMAP.md).
 Evidence registry: 62 verified entries — 52 on real hardware, 7 in full guest-OS virtual machines, 3 on official platform emulators.
 
 ## Unreleased
+- `2026-12-22 13:52` **Upgrade-path boot test can no longer stall on its own pipe:** server output now goes to a temp file (an unread PIPE could block a chatty child until it never answered `GET /`) and failures include the server log tail — no timeout changed. The macOS ~15m cancellations are confirmed runner infra: rerun only.
+- `2026-12-22 13:26` **CI suite green again:** fail-closed drain expectation aligned with the honest "approve on the PC" escalation (the blocked light still never runs), the manifest version check no longer caps the minor version, and store changelogs 39–42 added in English and French — the 3 Ubuntu test failures are fixed, macOS job failures were runner infra cancellations.
+- `2026-12-22 13:00` **CodeQL alerts cleared:** renamed the LAN-IP hint (no more false "auth method" sensitive call) and dismissed the LAN pinning alert with justification — PR checks green (0.42.0).
+- `2026-12-22 12:47` **Up-to-date phones learn the PC address too:** `update_info` (`pc_base_url`) now also reaches current Companions — manual update checks answer properly instead of "not connected yet".
+- `2026-12-22 12:42` **Signed manifest accepted:** phone self-update manifest HMAC now matches the phone formula (relay id bound) — real phones no longer get 403.
+- `2026-12-22 12:25` **Companion pairings visible again:** the server now reads the same relay store file as the owner tools (LOCALAPPDATA, legacy data_dir fallback) — a pairing made by the CLI was invisible to the server forever.
+- `2026-12-22 12:18` **Companion update check fixed:** a pairing missed at boot (app closed / ephemeral adb serial) now re-enrolls by signed proof within a minute — `update_info` reaches the phone and manual checks answer honestly (0.41.0).
+- `2026-12-22 12:16` **CrowPanel toggle fixed for real:** verified Tuya read-backs (`status_after` is None/scalar, never a dict) now persist into the fabric registry — on/off taps alternate and panel states stay true.
+- `2026-12-22 11:58` **Companion self-update:** the Android app now checks signed updates from the PC, verifies them, and installs on your tap (0.40.0).
+- `2026-12-22 11:55` **Companion typed orders now run:** text orders on a paired Companion execute resolved device commands; deterministic name parsing survives model outages and restarts.
 - `2026-12-22 02:19` **Linux bridge hang fixed:** sockets are shut down before closing so evicted agents disconnect cleanly; flaky keeper test made deterministic.
 - `2026-12-22 01:56` **CI round 5 fixes:** CodeQL suppressions placed on their own line, voice tests isolated from the host locale, FakeAgent no longer dies on idle timeouts.
 - `2026-12-22 01:25` **CI round 4 fixes:** llama@11437 manifest entry restored (deliberate low-tier port), SAPI fallback test made portable, CodeQL alerts resolved structurally.

@@ -32,7 +32,10 @@ class CompanionTests(unittest.TestCase):
         m = MANIFEST.read_text(encoding='utf-8')
         for name in NEW_FILES[:14]:
             self.assertIn('android:name=".%s"' % name, m, name)
-        self.assertRegex(m, r'android:versionName="0\.(1[5-9]|2[0-9]|3[0-9])\.\d+"')      # 0.15 screens stay declared in later versions
+        ver = re.search(r'android:versionName="(\d+)\.(\d+)\.\d+"', m)
+        version = (int(ver.group(1)), int(ver.group(2))) if ver else (-1, -1)
+        # 0.15 screens stay declared in later versions
+        self.assertGreaterEqual(version, (0, 15), 'manifest android:versionName missing, malformed, or < 0.15')
 
     def test_relay_operations_match(self):
         from src.fabric import relay as R

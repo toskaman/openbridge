@@ -1,0 +1,1 @@
+Ordres saisis sur Companion appairé : les ordres texte envoyés depuis un Companion appairé exécutent désormais les commandes d'appareils résolues, même en cas d'indisponibilité du modèle grâce à l'analyse déterministe des noms. Icône monogramme OB mise à jour.

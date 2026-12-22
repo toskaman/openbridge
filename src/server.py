@@ -1065,40 +1065,94 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
                     relay['online'] = False
                     out.append((rid, 'OFFLINE'))
                 continue
+            multi = transport_factory is fabric_relay.http_transport
+            candidates = []          # (urls, device_key, primary) in preference order
             handle = server.android.handle_for(serial)
             if handle is not None:
-                urls = server.android.relay_urls(handle)
-                device_key = handle
-            else:
-                direct = server.android.lan_url_for_relay(rid, timeout=1.0)
-                if not direct:
+                candidates.append((server.android.relay_urls(handle), handle, True))
+            if handle is None or multi:
+                direct = server.android.lan_url_for_relay(rid, timeout=2.0 if multi else 1.0)
+                if direct:
+                    candidates.append(([direct], serial, True))
+            if multi:
+                # The stored serial is an ephemeral adb-wireless port: after a reconnect it
+                # no longer matches any current handle, and mDNS misses while the app is
+                # closed, so the pairing stayed invisible forever (screens=[]). The stored
+                # key identifies the phone by signed proof: probe every current adb handle
+                # nobody has claimed, but enroll probe-only candidates ONLY on proof.
+                claimed = {r.get('device_key') for r in server.relays.relays.values() if isinstance(r, dict)}
+                seen_keys = {dk for _u, dk, _p in candidates}
+                for h in list((getattr(server.android, '_handles', {}) or {}).values()):
+                    if h is None or h == handle or h in claimed or h in seen_keys:
+                        continue
+                    try:
+                        candidates.append((server.android.relay_urls(h), h, False))
+                        seen_keys.add(h)
+                    except Exception:
+                        continue
+            if not candidates:
+                continue
+
+            def _sender(urls):
+                return fabric_relay.failover_transport(urls) if multi else transport_factory(urls[0])
+
+            def _probe(urls):
+                send = _sender(urls)
+                if aead_v:
+                    from .fabric import aead
+                    send = aead.encrypting_send(send, rid)
+                params = fabric_relay.verify(
+                    key, send({'key': key}, fabric_relay.command(key, rid, 'get_status')), {}).get('params', {})
+                seen_rid = params.get('relay_id')
+                if seen_rid is not None and seen_rid != rid:
+                    raise fabric_relay.RelayError('status from a different relay')
+                return send, params
+
+            chosen = None
+            last_error = None
+            for urls, device_key, _primary in candidates:
+                if not urls:
                     continue
-                urls = [direct]
-                device_key = serial
-            try:
-                url = urls[0]
-                send = fabric_relay.failover_transport(urls) if transport_factory is fabric_relay.http_transport else transport_factory(url)
+                try:
+                    send, status = _probe(urls)
+                    chosen = (urls, device_key, send, status)
+                    break
+                except (fabric_relay.RelayError, OSError, ValueError, KeyError) as e:
+                    last_error = e
+            if chosen is None:
+                primary = next((c for c in candidates if c[2]), None)
+                if primary is None or not primary[0]:
+                    continue            # unproven probe-only candidate: never enroll
+                urls, device_key, _p = primary
                 server.relays.enroll(rid, key, device_key, declared)
                 relay = server.relays.relays[rid]
-                relay['url'] = url
+                relay['url'] = urls[0]
                 relay['urls'] = urls
                 if aead_v:
                     from .fabric import aead
-                    relay['send'], relay['aead'] = aead.encrypting_send(send, rid), aead_v
+                    relay['send'], relay['aead'] = aead.encrypting_send(_sender(urls), rid), aead_v
                 else:
-                    relay['send'] = send
-                status = fabric_relay.verify(key, relay['send'](relay, fabric_relay.command(key, rid, 'get_status')), relay['seen']).get('params', {})
-                relay['permissions'] = dict(status.get('permissions', {}))
-                if isinstance(status.get('direct_sync'), bool):
-                    relay['direct_sync'] = status['direct_sync']
-                refresh_capabilities(relay, status)
-                relay['online'] = True
-                server.relay_ledger.proved(rid)
-                out.append((rid, 'RESTORED'))
-            except (fabric_relay.RelayError, OSError, ValueError) as e:
-                if rid in server.relays.relays:
-                    server.relays.relays[rid]['online'] = False
-                out.append((rid, 'OFFLINE: %s' % type(e).__name__))
+                    relay['send'] = _sender(urls)
+                relay['online'] = False
+                out.append((rid, 'OFFLINE: %s' % type(last_error).__name__ if last_error is not None else 'OFFLINE'))
+                continue
+            urls, device_key, send, status = chosen
+            server.relays.enroll(rid, key, device_key, declared)
+            relay = server.relays.relays[rid]
+            relay['url'] = urls[0]
+            relay['urls'] = urls
+            if aead_v:
+                from .fabric import aead
+                relay['send'], relay['aead'] = aead.encrypting_send(send, rid), aead_v
+            else:
+                relay['send'] = send
+            relay['permissions'] = dict(status.get('permissions', {}))
+            if isinstance(status.get('direct_sync'), bool):
+                relay['direct_sync'] = status['direct_sync']
+            refresh_capabilities(relay, status)
+            relay['online'] = True
+            server.relay_ledger.proved(rid)
+            out.append((rid, 'RESTORED'))
         return out
     server.restore_relays = restore_relays
     def finish_pairing(handle, pending, code):
@@ -1585,9 +1639,12 @@ def owner_server(port=18765, broker=None, agent=False, host='127.0.0.1'):
     except (TransactionBlocked, OSError, sqlite3.Error):
         print('Simulated transaction journal unavailable; read-only inventory remains available.', flush=True)
     agent_dir = private_root / 'agent' if agent and broker is not None else None
-    from .fabric.credential_vault import Vault
-    from .fabric.relay_store import RelayStore
-    relay_store = RelayStore(private_root / 'relays.json', Vault()) if os.environ.get('OPENBRIDGE_RELAY_STORE', '1') != '0' else None
+    from .fabric.relay_store import default_owner_store
+    # Same canonical store file as the owner tools (LOCALAPPDATA/OpenBridge/relays.json,
+    # legacy data_dir() fallback inside default_owner_store): a pairing made anywhere
+    # is visible here. The old data_dir()-only path made CLI pairings invisible to the
+    # server forever (W6 banner read "0 paired Companion(s)" with a pairing on disk).
+    relay_store = default_owner_store() if os.environ.get('OPENBRIDGE_RELAY_STORE', '1') != '0' else None
     if relay_store is not None and not relay_store.enabled:
         print('No OS vault: Companion pairings stay in memory (re-pair after a restart).', flush=True)
     from .fabric.pc_consent import PcConsentStore
@@ -1697,6 +1754,21 @@ def main():
                     f'[SpatialGateway] TLS enabled (cert SHA-256: {server.spatial_gateway.cert_sha256})',
                     flush=True,
                 )
+        if args.auto_discover:
+            _disc_t0 = time.monotonic()
+            try:
+                _run_fabric_discovery(server, fabric_discovery.DEFAULT_PROVIDERS)
+                print(f'[AutoDiscover] startup discovery done in {time.monotonic() - _disc_t0:.1f}s', flush=True)
+            except Exception as exc:
+                print(f'[AutoDiscover] startup discovery failed: {type(exc).__name__}; retrying in background', flush=True)
+
+                def _startup_discover_retry():
+                    try:
+                        _run_fabric_discovery(server, fabric_discovery.DEFAULT_PROVIDERS)
+                    except Exception as exc2:
+                        print(f'[AutoDiscover] Background discovery failed: {type(exc2).__name__}', flush=True)
+
+                threading.Thread(target=_startup_discover_retry, name='openbridge-auto-discover', daemon=True).start()
         from .runtime import command_drain
         command_drain.start(server)   # Companion typed/spoken orders -> parse -> report back
         try:
@@ -1711,15 +1783,9 @@ def main():
             pass
         from .runtime import companion_update
         companion_update.start_auto_update(server)   # an outdated attached Companion is always updated
+        companion_update.start_apk_server(server)   # phone-initiated self-update (signed manifest + APK)
         from .ai import oracle as Oracle
         threading.Thread(target=Oracle.warmup, name='oracle-warmup', daemon=True).start()
-        if args.auto_discover:
-            def _startup_discover():
-                try:
-                    _run_fabric_discovery(server, fabric_discovery.DEFAULT_PROVIDERS)
-                except Exception as exc:
-                    print(f'[AutoDiscover] Background discovery failed: {type(exc).__name__}', flush=True)
-            threading.Thread(target=_startup_discover, name='openbridge-auto-discover', daemon=True).start()
         print(banner(server), flush=True)
         try:
             server.serve_forever()

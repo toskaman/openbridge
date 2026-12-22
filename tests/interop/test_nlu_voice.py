@@ -257,7 +257,7 @@ class DrainEndToEnd(unittest.TestCase):
                             stt_available=True)
             self.assertEqual(len(comp.command_reports), 2)
             by_id = {r['request_id']: r['status'] for r in comp.command_reports}
-            self.assertEqual(sorted(by_id.values()), ['resolved', 'unsupported'])
+            self.assertEqual(sorted(by_id.values()), ['escalation_required', 'unsupported'])
             self.assertEqual(fs.fleet.ha.state('light.sim_light_00')['state'], 'off')
 
 

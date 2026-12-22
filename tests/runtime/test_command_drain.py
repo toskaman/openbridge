@@ -180,6 +180,35 @@ class DrainTests(unittest.TestCase):
         self.assertEqual(stats['reported'], 0)
         self.assertTrue(stats['errors'])
 
+    def test_text_command_executes_without_voice_orders(self):
+        from src.runtime import command_drain as D
+        from src.runtime import device_names as DN
+        from tests.runtime.test_device_names import add
+        from tests.runtime.test_routing import Clock, world
+        server, _keys = world(Clock())
+        reg = server.fabric_registry
+        usb = add(reg, 'op-usb1', 'plug', 'Multiprise USB 1', ha='switch.multiprise_usb_1')
+        server.fabric_snapshot = reg.snapshot()
+        DN.api_set(server, {'device_key': usb, 'name': 'Port USB 1'})   # voice_orders stays False
+        mgr = R.RelayManager(lambda relay, msg: relay['send'](relay, msg))
+        mgr.enroll(RID, KEY, 'dev-1', {'capabilities': ['command_submit'], 'permissions': {}, 'aead': 'aead1'})
+        mgr.relays[RID]['aead'] = 'aead1'
+        fake = FakeRelay([text_cmd('eteins le port usb 1')])
+        mgr.relays[RID]['send'] = fake.send
+        mgr.relays[RID]['url'] = 'http://127.0.0.1:9/'
+        server.relays = mgr
+        calls = []
+        orig_approve, orig_execute = CMD.approve, CMD.execute
+        CMD.approve = lambda s, d: (calls.append(('approve', d)), ('preview',))[1]
+        CMD.execute = lambda s, d, consent=False, preview=None: (calls.append(('execute', consent)), {'state': 'VERIFIED'})[1]
+        try:
+            stats = D.poll_once(server, sync=True)
+        finally:
+            CMD.approve, CMD.execute = orig_approve, orig_execute
+        self.assertEqual(stats['commands'], 1)
+        self.assertTrue(any(c[0] == 'execute' and c[1] is True for c in calls), calls)
+        self.assertEqual(fake.reports[0][1], 'resolved')
+
 
 if __name__ == '__main__':
     unittest.main()

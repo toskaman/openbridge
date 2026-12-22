@@ -6,8 +6,10 @@ queue, so the screen would stay on "Got it" forever. Every drained command gets
 exactly one report (parse outcome, clarification, or an honest error) — the
 Companion is never left hanging.
 
-Safety: local tiers only (cloud_consent False, 'high' demoted to 'auto'), parse
-outcomes are REPORTED, never auto-approved or executed from this channel.
+Safety: local tiers only (cloud_consent False, 'high' demoted to 'auto'). A resolved rules
+order TYPED on an AEAD-paired Companion runs through the normal approve/execute pipeline
+(receipt reported back); spoken orders still require the per-device voice_orders flag.
+Anything else is only reported, never auto-approved from this channel.
 """
 import sys
 import threading
@@ -16,6 +18,7 @@ import traceback
 
 from ..fabric import relay as R
 from ..runtime import command as CMD
+from ..runtime import plain_text as PT
 
 MAX_REPORT = 150   # under the relay's MAX_COMMAND_REPORT (160)
 POLL_INTERVAL_S = 5.0
@@ -152,9 +155,25 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
         return 'needs_clarification', prefix + _outcome_text(doc)
     if status == 'resolved':
         from ..runtime import device_names as _DN
-        ran = _DN.run_if_allowed(server, doc, cmd.get('lang') or 'en')     # owner allowed voice orders for that device
+        _kind = cmd.get('kind')
+        ran = _DN.run_if_allowed(
+            server, doc, cmd.get('lang') or 'en',
+            allow_without_voice_flag=(_kind == 'text' and bool(relay.get('aead'))),
+            origin='companion-text' if _kind == 'text' else 'companion-voice')
         if ran is not None:
             return ran[0], prefix + ran[1]
+        _targets = doc.get('targets') or []
+        if (doc.get('provenance') or {}).get('parser') == 'rules' and len(_targets) == 1 \
+                and doc.get('risk_level') != 'high':
+            # Runnable rules order blocked only by the execution gate (voice_orders
+            # flag, or a non-AEAD relay for typed text): say so honestly instead of
+            # the bare outcome phrase, which reads as if the order had run.
+            _ref = (_targets[0] or {}).get('ref')
+            _reg = getattr(getattr(server, 'fabric_registry', None), 'devices', None) or {}
+            _label = (_reg.get(_ref) or {}).get('label') or _ref or ''
+            _honest = ('non exécuté depuis ici — approuve sur le PC' if (cmd.get('lang') or 'en') == 'fr'
+                       else 'not run from here — approve on the PC')
+            return 'escalation_required', prefix + PT.labelled(_label, _honest)
     if status not in ('resolved', 'needs_clarification', 'unsupported', 'escalation_required'):
         status = 'escalation_required'
     return status, prefix + _outcome_text(doc)

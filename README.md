@@ -17,7 +17,7 @@
 
 <p align="center"><sub><a href="README.fr.md">Lire en français</a> · <a href="https://toskaman.github.io/openbridge/">Website</a> · <a href="#quick-start">Quick start</a> · <a href="docs/README.md">All documentation</a></sub></p>
 
-<p align="center"><sub>Current release: core v0.7.0 · Android Companion 0.38.0 · <a href="docs/partners/PLANS.md">Commercial licensing &amp; hardware partnerships</a> · <a href="mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Commercial%20licensing">info@lepcpro.fr</a></sub></p>
+<p align="center"><sub>Current release: core v0.7.0 · Android Companion 0.42.0 · <a href="docs/partners/PLANS.md">Commercial licensing &amp; hardware partnerships</a> · <a href="mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Commercial%20licensing">info@lepcpro.fr</a></sub></p>
 
 <p align="center"><sub><b>Work in progress.</b> One developer, no company, no funding. Everything described here already works on my own devices; the rest is being built.</sub></p>
 
@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
-- `2026-12-22 02:19` **Linux bridge hang fixed:** sockets are shut down before closing so evicted agents disconnect cleanly; flaky keeper test made deterministic.
-- `2026-12-22 01:56` **CI round 5 fixes:** CodeQL suppressions placed on their own line, voice tests isolated from the host locale, FakeAgent no longer dies on idle timeouts.
-- `2026-12-22 01:25` **CI round 4 fixes:** llama@11437 manifest entry restored (deliberate low-tier port), SAPI fallback test made portable, CodeQL alerts resolved structurally.
+- `2026-12-22 13:52` **Upgrade-path test hardened:** boot-test server output leaves the unread PIPE for a temp file, failures show the log tail — no timeout widened.
+- `2026-12-22 13:26` **CI suite green again:** fail-closed drain expectation aligned with the honest "approve on the PC" escalation, manifest version check unbounded, store changelogs 39–42 added (EN/FR).
+- `2026-12-22 13:00` **CodeQL alerts cleared:** renamed the LAN-IP hint (no more false "auth method" sensitive call) and dismissed the LAN pinning alert with justification — PR checks green (0.42.0).
 
 <!-- whatsnew:end -->
 

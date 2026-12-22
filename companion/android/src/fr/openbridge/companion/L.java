@@ -18,6 +18,18 @@ final class L {
     private static final Map<String, String> FR = new HashMap<>();
 
     static {
+        // ---- self-update ----
+        FR.put("Update available", "Mise à jour disponible");
+        FR.put("is available. Install it now?", "est disponible. L'installer maintenant ?");
+        FR.put("Install update", "Installer la mise à jour");
+        FR.put("Later", "Plus tard");
+        FR.put("Companion is up to date", "Le Companion est à jour");
+        FR.put("PC unreachable", "PC injoignable");
+        FR.put("PC not connected yet", "PC pas encore connecté — laissez l'app ouverte, le PC doit d'abord joindre ce téléphone");
+        FR.put("Update failed", "Échec de la mise à jour");
+        FR.put("Check for updates", "Vérifier les mises à jour");
+        FR.put("App update", "Mise à jour de l'application");
+        FR.put("The PC serves signed updates; the phone verifies them and asks before installing.", "Le PC fournit des mises à jour signées ; le téléphone les vérifie et demande avant d'installer.");
         // ---- 0.30: header settings, ribbon labels ----
         FR.put("PC", "PC");
         // ---- 0.28: relay replies localized ----
