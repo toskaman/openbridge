@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-22 12:47` **Up-to-date phones learn the PC address too:** `update_info` (`pc_base_url`) now also reaches current Companions — manual update checks answer properly instead of "not connected yet".
 - `2026-12-22 12:42` **Signed manifest accepted:** phone self-update manifest HMAC now matches the phone formula (relay id bound) — real phones no longer get 403.
 - `2026-12-22 12:25` **Companion pairings visible again:** the server now reads the same relay store file as the owner tools (LOCALAPPDATA, legacy data_dir fallback) — a pairing made by the CLI was invisible to the server forever.
-- `2026-12-22 12:18` **Companion update check fixed:** a pairing missed at boot (app closed / ephemeral adb serial) now re-enrolls by signed proof within a minute — `update_info` reaches the phone and manual checks answer honestly (0.41.0).
 
 <!-- whatsnew:end -->
 

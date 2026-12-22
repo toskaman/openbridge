@@ -278,6 +278,9 @@ def auto_update(server):
     known = [(rid, r) for rid, r in sorted(relays.items())
              if isinstance(r, dict) and isinstance(r.get('version_code'), int)
              and r['version_code'] < avail['version_code']]
+    current = [(rid, r) for rid, r in sorted(relays.items())
+               if isinstance(r, dict) and isinstance(r.get('version_code'), int)
+               and r['version_code'] >= avail['version_code']]
     unknown = [(rid, r) for rid, r in sorted(relays.items())
                if isinstance(r, dict) and not isinstance(r.get('version_code'), int)]
     if unknown or (known and not any(_attached(server, r.get('device_key')) for _, r in known)):
@@ -310,16 +313,17 @@ def auto_update(server):
         server._companion_update_notified = notified
     _now_n = time.monotonic()
     base_now = pc_base_url(server)   # in the dedup key: a changed LAN IP re-notifies at once
-    for rid, relay in known:
+
+    def _notify(rid, relay):
         if not relay.get('online'):
-            continue
+            return
         nkey = (rid, avail['version_code'], base_now)
         last_n = notified.get(nkey)
         if last_n is not None and _now_n - last_n < AUTO_RETRY_S:
-            continue
+            return
         key = _key_bytes(relay)
         if not key or not callable(relay.get('send')):
-            continue
+            return
         try:
             msg = _R.command(key, rid, 'update_info', {
                 'pc_base_url': base_now, 'version_name': avail['version_name'],
@@ -330,6 +334,11 @@ def auto_update(server):
             notified[nkey] = _now_n
         except Exception as exc:  # noqa: BLE001 - notification is best-effort
             _log.debug('companion update_info to %s failed: %s', rid, exc)
+
+    # Notify current online relays too: adb-forwarded links hide the PC's LAN IP (loopback
+    # ignored by the phone), so up-to-date phones still need update_info to learn pc_base_url.
+    for rid, relay in known + current:
+        _notify(rid, relay)
     if getattr(server, 'companion_install', {}).get('state') == 'RETRYING':
         return []
     tracks = getattr(server, 'companion_auto_update', None)

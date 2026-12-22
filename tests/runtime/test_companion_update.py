@@ -174,6 +174,54 @@ class AutoUpdate(unittest.TestCase):
         self.assertEqual(seen_ops.count('update_info'), 1)   # deduped on the second tick
         self.assertEqual(restored, [True])                   # online now: no more re-probes
 
+    def test_notifies_current_online_relay_once_without_installing(self):
+        """Regression: an already up-to-date phone over adb forward never learned pc_base_url
+        and kept showing 'PC not connected yet' on manual check."""
+        from tests.runtime.test_remote_controls import KEY, FakeCompanion
+        fake = FakeCompanion(key=KEY)
+        seen = []
+
+        def send(relay, message):
+            seen.append(message)
+            return fake(relay, message)
+
+        relays = {'r-cur': {'key': KEY, 'device_key': 'android-h1', 'online': True,
+                            'version_code': 41, 'app_version': '0.41.0', 'send': send, 'seen': {}}}
+        srv, calls = server(self.tmp, version_code=41, relays=relays, attached=('android-h1',))
+        self.assertEqual(CU.auto_update(srv), [])            # current screen: never queued for install
+        self.assertEqual(calls, [])
+        self.assertEqual([m.get('op') for m in seen], ['update_info'])
+        self.assertTrue(str(seen[0]['params']['pc_base_url']).startswith('http://'))
+        self.assertEqual(seen[0]['params']['version_code'], 41)
+        self.assertEqual(CU.auto_update(srv), [])            # deduped on the second tick
+        self.assertEqual(len(seen), 1)
+        with mock.patch.object(CU, 'pc_base_url', return_value='http://192.168.1.99:18871'):
+            self.assertEqual(CU.auto_update(srv), [])        # LAN IP change re-notifies immediately
+        self.assertEqual(len(seen), 2)
+        self.assertEqual(seen[1]['params']['pc_base_url'], 'http://192.168.1.99:18871')
+        self.assertEqual(calls, [])
+
+    def test_skips_update_info_for_offline_and_unknown_version_relays(self):
+        """Offline current relays and relays without version_code must not be notified."""
+        from tests.runtime.test_remote_controls import KEY, FakeCompanion
+        fake = FakeCompanion(key=KEY)
+        seen_ops = []
+
+        def send(relay, message):
+            seen_ops.append((message.get('relay_id'), message.get('op')))
+            return fake(relay, message)
+
+        relays = {
+            'r-off': {'key': KEY, 'device_key': 'android-h1', 'online': False,
+                      'version_code': 41, 'send': send, 'seen': {}},
+            'r-unk': {'key': KEY, 'device_key': 'android-h2', 'online': True,
+                      'send': send, 'seen': {}},
+        }
+        srv, calls = server(self.tmp, version_code=41, relays=relays, attached=())
+        self.assertEqual(CU.auto_update(srv), [])
+        self.assertEqual(seen_ops, [])
+        self.assertEqual(calls, [])
+
 
 class SelfUpdateHttp(unittest.TestCase):
     """Phone-initiated self-update: signed manifest + APK over the PC LAN listener."""
