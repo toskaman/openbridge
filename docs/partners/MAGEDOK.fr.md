@@ -64,3 +64,7 @@ Utiliser cette checklist lors du tournage de la prochaine vidéo de démo OpenBr
 - [ ] **Mise à jour de la ligne de description YouTube :** inclure et mettre à jour la ligne de statut `Magedok` dans les partenaires matériels officiels (actuellement `• Magedok, Moniteur industriel 16 pouces 2K (reçu le 2026-12-22, réception sur banc planifiée) : https://www.magedok.com/` dans [CO_MARKETING.fr.md](CO_MARKETING.fr.md), ou sa version anglaise dans [CO_MARKETING.md](CO_MARKETING.md) ; ne retirer la mention d’inspection planifiée qu’après vérification et tournage).
 - [ ] **Envoi du lien de la vidéo finale :** envoyer le lien de la vidéo de démonstration finalisée à **Benny Xu** (`sales@magedok.com`).
 - [ ] **Mise à jour des liens vidéo du dépôt et du site :** à chaque publication de la nouvelle vidéo YouTube, mettre à jour l’URL de la vidéo de démo dans `README.md`, `README.fr.md`, `site/index.html`, `site/brief.html`, `docs/START_HERE.md` et `docs/START_HERE.fr.md`.
+
+## Médias (tournage du 22/12/2026)
+
+De vraies séquences du moniteur Magedok 16 pouces reçu existent désormais et sont inventoriées dans [`docs/media-proofs-2026-12-22.md`](../media-proofs-2026-12-22.md) : navigation tactile sur le plan Holo UI (`holo-ui-plan_175607.mp4`, `holo-ui-views_175708.mp4`), tableau de bord Bridge Agent sur l’écran (`holo-ui-orb_175736.mp4`, `still-orb-red.jpg`), plus des images fixes preuves. Archive sur le PC de banc : `Z:\hyperframes-cache\curated\`. Un jeu photo/vidéo partenaire dédié de la part du propriétaire reste en attente avant tout envoi externe.

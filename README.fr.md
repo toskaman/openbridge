@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
-- `2026-12-22 17:12` **MQTT live AirGradient vérifié :** le ONE publie vers le broker du W6 sur le LAN (auth + ACL écriture seule, sans cloud) ; soak multi-heures en cours depuis 16:08Z.
-- `2026-12-22 15:42` **Réceptions partenaires confirmées :** radiateur ThermoCeram et moniteur Magedok reçus — pages partenaires et engagements alignés sur la réalité.
-- `2026-12-22 13:52` **Test du chemin de mise à jour durci :** la sortie du serveur de test quitte le PIPE non lu pour un fichier temporaire, les échecs affichent la fin du log — aucun délai élargi.
+- `2026-12-22 21:38` **Firmware CrowPanel : épinglage d'appareils, luminosité + veille auto :** tuiles épinglables en mode Edit (persistant), panneau Réglages avec luminosité validée sur le matériel et veille auto à extinction garantie — flashé et confirmé sur le panneau réel.
+- `2026-12-22 21:38` **Cause racine « liaison perdue » du CrowPanel corrigée :** le pilote panneau démarre désormais toujours avec le serveur (avant : uniquement via l'UI, échecs avalés en silence) ; reconnexion auto + tuiles après redémarrage du serveur, prouvé en direct sur le W6.
+- `2026-12-22 21:38` **Médias de banc archivés :** tournage du 22/12 découpé sans perte (cycle d'allumage CrowPanel, Magedok/Holo UI) avec images preuves — voir [docs/media-proofs-2026-12-22.md](docs/media-proofs-2026-12-22.md).
 
 <!-- whatsnew:end -->
 
