@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-22 13:52` **Test du chemin de mise à jour durci :** la sortie du serveur de test quitte le PIPE non lu pour un fichier temporaire, les échecs affichent la fin du log — aucun délai élargi.
 - `2026-12-22 13:26` **Suite CI de nouveau verte :** attente du drain fail-closed alignée sur l'escalade honnête « approuve sur le PC », contrôle de version du manifeste sans plafond, changelogs store 39–42 ajoutés (EN/FR).
 - `2026-12-22 13:00` **Alertes CodeQL résolues :** renommage de l'indice IP LAN (fin du faux « méthode auth sensible ») et dismissal justifié de l'alerte pinning LAN — checks PR verts (0.42.0).
-- `2026-12-22 12:47` **Les téléphones à jour apprennent aussi l'adresse du PC :** `update_info` (`pc_base_url`) atteint désormais aussi les Companions à jour — la vérification manuelle répond correctement au lieu de « pas encore connecté ».
 
 <!-- whatsnew:end -->
 
