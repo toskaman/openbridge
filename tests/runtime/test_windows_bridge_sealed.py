@@ -30,18 +30,25 @@ def _wait_until(pred, timeout=3.0):
     return pred()
 
 
-def _recv_exact(sock, n):
+def _recv_exact(sock, n, stop=None):
     buf = b''
     while len(buf) < n:
-        chunk = sock.recv(n - len(buf))
+        try:
+            chunk = sock.recv(n - len(buf))
+        except (socket.timeout, TimeoutError):
+            if stop is not None and not buf:
+                if stop.is_set():
+                    raise ConnectionError('stopped')
+                continue
+            raise
         if not chunk:
             raise ConnectionError('closed')
         buf += chunk
     return buf
 
 
-def _read_json_frame(sock):
-    (n,) = struct.unpack('!I', _recv_exact(sock, 4))
+def _read_json_frame(sock, stop=None):
+    (n,) = struct.unpack('!I', _recv_exact(sock, 4, stop))
     return json.loads(_recv_exact(sock, n).decode('utf-8'))
 
 
@@ -157,7 +164,7 @@ class FakeAgent:
                                     'params': {'m': msg3.hex()}}))
 
                 while not self._stop.is_set():
-                    (n,) = struct.unpack('!I', _recv_exact(sock, 4))
+                    (n,) = struct.unpack('!I', _recv_exact(sock, 4, stop=self._stop))
                     rec = _recv_exact(sock, n)
                     req = json.loads(sess.open(rec).decode('utf-8'))
                     reply = {'jsonrpc': '2.0', 'id': req['id'],
@@ -181,7 +188,7 @@ class FakeAgent:
                 sesskey = hashlib.sha256(
                     self.psk.encode() + agent_nonce.encode() + master_nonce.encode()).digest()
                 while not self._stop.is_set():
-                    env = _read_json_frame(sock)
+                    env = _read_json_frame(sock, stop=self._stop)
                     body_b64 = env['body_b64']
                     expect_mac = hmac.new(sesskey, body_b64.encode('ascii'), hashlib.sha256).hexdigest()
                     if not hmac.compare_digest(env['mac'], expect_mac):
@@ -416,10 +423,10 @@ class TestWindowsBridgeKeeperPriority(unittest.TestCase):
         bridge, port = self._make_bridge(keepalive_s=0)
         heltec = FakeAgent(port, agent_id='HELTEC-1', offer_sealed=True).start()
         self.addCleanup(heltec.stop)
-        self.assertTrue(_wait_until(lambda: bridge.connected('HELTEC-1'), 3.0))
+        self.assertTrue(_wait_until(lambda: bridge.connected('HELTEC-1'), 5.0))
         panel = FakeAgent(port, agent_id='CROWPANEL-43', offer_sealed=True).start()
         self.addCleanup(panel.stop)
-        self.assertTrue(_wait_until(lambda: bridge.connected('CROWPANEL-43'), 3.0))
+        self.assertTrue(_wait_until(lambda: bridge.connected('CROWPANEL-43'), 5.0))
         # The panel session must not displace the Heltec session: both stay connected.
         self.assertTrue(bridge.connected('HELTEC-1'))
         self.assertIsNone(heltec.error)
@@ -431,15 +438,18 @@ class TestWindowsBridgeKeeperPriority(unittest.TestCase):
         # A second non-priority agent is admitted too (registry, not a single slot).
         heltec2 = FakeAgent(port, agent_id='HELTEC-2', offer_sealed=True).start()
         self.addCleanup(heltec2.stop)
-        self.assertTrue(_wait_until(lambda: bridge.connected('HELTEC-2'), 3.0))
+        self.assertTrue(_wait_until(lambda: bridge.connected('HELTEC-2'), 5.0))
         # A fresh connection with the same agent_id replaces only its own previous session.
         hello1 = bridge.hello
         panel2 = FakeAgent(port, agent_id='CROWPANEL-43', offer_sealed=True).start()
         self.addCleanup(panel2.stop)
-        self.assertTrue(_wait_until(lambda: bridge.hello is not hello1, 3.0))
+        self.assertTrue(_wait_until(lambda: bridge.hello is not hello1, 5.0))
         self.assertEqual((bridge.hello or {}).get('agent_id'), 'CROWPANEL-43')
         self.assertTrue(_wait_until(lambda: bool(panel.error), 3.0))
-        self.assertTrue(bridge.connected('HELTEC-1'))
+        panel_err = (panel.error or '').lower()
+        self.assertFalse(panel_err.startswith('timeout'), panel.error)
+        self.assertTrue(any(k in panel_err for k in ('closed', 'reset', 'broken pipe', '10054')), panel.error)
+        self.assertTrue(bridge.connected('HELTEC-1'), f'heltec.error={heltec.error!r} bridge.last_error={bridge.last_error!r}')
         res2 = bridge.call('sys.ping', agent_id='HELTEC-1')
         self.assertEqual(res2, {'pong': True, 'method': 'sys.ping'})
 

@@ -431,8 +431,9 @@ class WebhookFeed:
         self.server = ThreadingHTTPServer((host, int(port)), Handler)
         self.server.daemon_threads = True
         if self._server_ssl_context is not None:
-            # _server_ssl_context comes only from _build_server_ssl_context
-            # (PROTOCOL_TLS_SERVER, floored at TLS 1.2): no create_default_context flow reaches this wrap.
+            # Both _build_server_ssl_context and caller-supplied PROTOCOL_TLS_SERVER contexts
+            # are floored at TLS 1.2 in __init__; CodeQL does not track the caller-side guard.
+            # codeql[py/insecure-protocol]
             self.server.socket = self._server_ssl_context.wrap_socket(self.server.socket, server_side=True)
         self.port = self.server.server_address[1]
         self._started = False

@@ -86,6 +86,9 @@ class VoiceTests(unittest.TestCase):
         self.path = Path(self.folder.name) / 'voice.json'
         self.player = FakePlayer()
         self.synth = FakeSynth()
+        lang_patcher = mock.patch.object(tts, 'detect_default_lang', return_value='fr')
+        lang_patcher.start()
+        self.addCleanup(lang_patcher.stop)
         self.voice = self.make()
 
     def tearDown(self):
@@ -820,7 +823,8 @@ class LanguageDetectionTests(unittest.TestCase):
     def _detect(self, lang_value, windows_primary=''):
         env = {'LC_ALL': '', 'LC_MESSAGES': '', 'LANG': lang_value, 'LANGUAGE': ''}
         with mock.patch.dict(os.environ, env, clear=False), \
-                mock.patch.object(tts, '_windows_primary_lang', return_value=windows_primary):
+                mock.patch.object(tts, '_windows_primary_lang', return_value=windows_primary), \
+                mock.patch('locale.getlocale', return_value=(None, None)):
             return tts.detect_default_lang()
 
     def test_french_locale_defaults_to_french(self):

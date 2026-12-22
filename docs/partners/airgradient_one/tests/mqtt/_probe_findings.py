@@ -177,7 +177,9 @@ print('%-58s %s' % ('publish() pops the entry after PUBACK', '_puback.pop' in op
 print()
 print('== MQTT-11b CONNECT password without username ==')
 flags = M.encode_connect('AB', 60, None, 'p')[9]
-print('%-58s 0x%02x (username flag %d, password flag %d)' % ('CONNECT flags for password-without-username', flags, bool(flags & 0x80), bool(flags & 0x40)))  # lgtm[py/clear-text-logging-sensitive-data] probe prints only flag bits for a dummy password, never credential data
+# Probe prints only MQTT CONNECT flag bits for a dummy password ('p'), never credential data.
+# codeql[py/clear-text-logging-sensitive-data]
+print('%-58s 0x%02x (username flag %d, password flag %d)' % ('CONNECT flags for password-without-username', flags, bool(flags & 0x80), bool(flags & 0x40)))
 
 print()
 print('== MQTT-13 CONNACK reserved bits ==')
