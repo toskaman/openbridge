@@ -711,15 +711,20 @@ def ingest_tuya(registry, tuya_devices, salt):
             facts = dev.facts()
         except TuyaInvalidKey as e:
             last_exc = e
-        except Exception:
+        except OSError:
             time.sleep(0.8)
             try:
                 facts = dev.facts()
             except Exception as e:
                 last_exc = e
+        except Exception as e:
+            last_exc = e
         if last_exc is not None:
-            detail = str(last_exc)[:160] if isinstance(last_exc, TuyaInvalidKey) else type(last_exc).__name__
+            is_invalid_key = isinstance(last_exc, TuyaInvalidKey)
+            detail = str(last_exc)[:160] if is_invalid_key else type(last_exc).__name__
             errors.append({'device_id': opaque('tuya_device_id', str(getattr(dev, 'device_id', '')), salt)[:12], 'detail': detail})
+            if is_invalid_key or not isinstance(last_exc, OSError):
+                continue
             facts = []
 
         profile_id = getattr(dev, 'profile_id', LEGACY_PROFILE)

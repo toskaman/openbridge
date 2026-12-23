@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-23 01:12` **PR #393 CI & CodeQL green:** linear O(n) parsers replace two ReDoS regexes in `script_editor.py`, `unittest` runs Tuya/NL suites cleanly, and `verify.yml` runs the `test_google_home_upgrades.py` pytest suite.
 - `2026-12-22 23:55` **Release test plan published:** every A→Z release test prioritised P0/P1/P2 with expected proofs — see [docs/RELEASE_TEST_PLAN.md](docs/RELEASE_TEST_PLAN.md).
 - `2026-12-22 23:42` **Hallway light back, motion chain hardened:** Tuya discovery keeps linked devices visible even when a status read fails (degraded, never silently dropped); Zigbee2MQTT relaunched after its evening death, motion on/off verified again.
-- `2026-12-22 21:55` **English orders find French-named devices:** deterministic FR↔EN vocabulary bridge (living room ↔ salon, télé ↔ tv…) — English/ French basic orders resolve locally, proven live on W6.
 
 <!-- whatsnew:end -->
 

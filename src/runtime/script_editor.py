@@ -201,26 +201,42 @@ def _parse_duration_seconds(val: Any) -> float | None:
     except ValueError:
         pass
     pos = 0
+    n = len(raw)
     total = 0.0
     matched = False
-    for match in _DURATION_TOKEN_RE.finditer(raw):
-        if raw[pos:match.start()].strip():
+    unit_mults = {
+        'h': 3600.0, 'hr': 3600.0, 'hrs': 3600.0, 'hour': 3600.0, 'hours': 3600.0,
+        'm': 60.0, 'min': 60.0, 'mins': 60.0, 'minute': 60.0, 'minutes': 60.0,
+        's': 1.0, 'sec': 1.0, 'secs': 1.0, 'second': 1.0, 'seconds': 1.0,
+    }
+    while pos < n:
+        while pos < n and raw[pos].isspace():
+            pos += 1
+        if pos >= n:
+            break
+        num_start = pos
+        while pos < n and '0' <= raw[pos] <= '9':
+            pos += 1
+        if pos == num_start:
             return None
-        amount = float(match.group(1))
-        if amount < 0:
+        if pos + 1 < n and raw[pos] == '.' and '0' <= raw[pos + 1] <= '9':
+            pos += 1
+            while pos < n and '0' <= raw[pos] <= '9':
+                pos += 1
+        amount = float(raw[num_start:pos])
+        if not math.isfinite(amount) or amount < 0:
             return None
-        unit = match.group(2).lower()
-        if unit.startswith('h'):
-            total += amount * 3600.0
-        elif unit.startswith('m'):
-            total += amount * 60.0
-        else:
-            total += amount
-        pos = match.end()
+        while pos < n and raw[pos].isspace():
+            pos += 1
+        unit_start = pos
+        while pos < n and raw[pos].isascii() and raw[pos].isalpha():
+            pos += 1
+        mult = unit_mults.get(raw[unit_start:pos].lower())
+        if mult is None:
+            return None
+        total += amount * mult
         matched = True
-    if not matched or raw[pos:].strip():
-        return None
-    return total
+    return total if matched else None
 
 
 def _parse_offset_minutes(val: Any) -> float | None:
@@ -519,7 +535,27 @@ def resolve_device_label(label: str, devices: Any = None) -> dict[str, Any]:
     if len(full_label_matches) > 1:
         return _resolution_ambiguous(label, full_label_matches)
 
-    dash_parts = _DASH_SPLIT_RE.split(norm)
+    dash_parts: list[str] = []
+    part_start = 0
+    idx = 0
+    n_norm = len(norm)
+    while idx < n_norm:
+        if norm[idx].isspace():
+            ws_start = idx
+            while idx < n_norm and norm[idx].isspace():
+                idx += 1
+            if idx < n_norm and norm[idx] in ('-', '\u2013', '\u2014'):
+                dash_end = idx + 1
+                if dash_end < n_norm and norm[dash_end].isspace():
+                    idx = dash_end
+                    while idx < n_norm and norm[idx].isspace():
+                        idx += 1
+                    dash_parts.append(norm[part_start:ws_start])
+                    part_start = idx
+                    continue
+        else:
+            idx += 1
+    dash_parts.append(norm[part_start:])
     if len(dash_parts) >= 2:
         room_part = _norm_ws(dash_parts[-1]).lower()
         name_part = _norm_ws(' - '.join(dash_parts[:-1])).lower()

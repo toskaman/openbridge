@@ -23,11 +23,17 @@ import json
 import re
 import threading
 import time
+import unittest
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-import pytest
+try:
+    import pytest
+except ImportError as _exc:
+    raise unittest.SkipTest(
+        "pytest is required to run tests/runtime/test_google_home_upgrades.py"
+    ) from _exc
 
 from src.runtime import api_v2
 from src.runtime import automations
@@ -43,6 +49,25 @@ from src.substrate import kernel as substrate_kernel
 from src.substrate import workflow as substrate_workflow
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def load_tests(
+    loader: unittest.TestLoader,
+    standard_tests: unittest.TestSuite,
+    pattern: str | None,
+) -> unittest.TestSuite:
+    """Unittest discovery hook so targeted unittest runs skip cleanly instead of returning exit code 5."""
+
+    class _PytestSuiteNotice(unittest.TestCase):
+        @unittest.skip(
+            "Run via pytest: python -m pytest tests/runtime/test_google_home_upgrades.py"
+        )
+        def test_run_via_pytest(self) -> None:
+            pass
+
+    suite = loader.suiteClass()
+    suite.addTests(loader.loadTestsFromTestCase(_PytestSuiteNotice))
+    return suite
 
 
 # ---------------------------------------------------------------------------

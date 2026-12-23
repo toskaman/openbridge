@@ -1,4 +1,5 @@
 """Tests d'inclusion dégradée et retry unique dans ingest_tuya()."""
+import unittest
 from unittest.mock import patch
 
 from src.adapters.tuya_local import SWITCH_PROFILE, TuyaInvalidKey
@@ -72,94 +73,89 @@ def _expected_switch_capabilities():
     ]
 
 
-def test_ingest_tuya_oserror_twice_degraded_inclusion():
-    reg = _FakeRegistry()
-    dev = _FakeTuyaDevice([OSError('timed out'), OSError('timed out')])
+class TestIngestTuyaDegraded(unittest.TestCase):
+    def test_ingest_tuya_oserror_twice_degraded_inclusion(self):
+        reg = _FakeRegistry()
+        dev = _FakeTuyaDevice([OSError('timed out'), OSError('timed out')])
 
-    with patch('src.fabric.discovery.time.sleep') as mock_sleep:
-        res = ingest_tuya(reg, [dev], SALT)
+        with patch('src.fabric.discovery.time.sleep') as mock_sleep:
+            res = ingest_tuya(reg, [dev], SALT)
 
-    assert dev.facts_calls == 2
-    mock_sleep.assert_called_once_with(0.8)
+        assert dev.facts_calls == 2
+        mock_sleep.assert_called_once_with(0.8)
 
-    assert res['status'] == 'OK'
-    assert res['devices'] >= 1
-    expected_err_id = opaque('tuya_device_id', dev.device_id, SALT)[:12]
-    assert res['errors'] == [{'device_id': expected_err_id, 'detail': 'OSError'}]
+        assert res['status'] == 'OK'
+        assert res['devices'] >= 1
+        expected_err_id = opaque('tuya_device_id', dev.device_id, SALT)[:12]
+        assert res['errors'] == [{'device_id': expected_err_id, 'detail': 'OSError'}]
 
-    assert len(reg.upserts) == 1
-    key, rec = next(iter(reg.upserts.items()))
-    expected_ident = Identifier('tuya_device_id', opaque('tuya_device_id', dev.device_id, SALT), True)
-    assert rec['ids'] == [expected_ident]
-    assert rec['label'] == 'Lumière Couloir'
-    assert rec['category'] == 'light'
-    assert rec['weak'] == [('ip', '192.168.1.42')]
-    assert [(o.key, o.value) for o in rec['observations']] == [('tuya_profile', SWITCH_PROFILE)]
-    assert [(link.parent, link.child, link.transport, link.grants, link.source) for link in reg.links] == [
-        ('pc', key, 'LAN', ('observe', 'read', 'control'), 'TUYA_LOCAL')]
-    assert reg.devices[key]['handles']['TUYA_LOCAL'] == dev.device_id
-    assert reg.capabilities[key] == _expected_switch_capabilities()
+        assert len(reg.upserts) == 1
+        key, rec = next(iter(reg.upserts.items()))
+        expected_ident = Identifier('tuya_device_id', opaque('tuya_device_id', dev.device_id, SALT), True)
+        assert rec['ids'] == [expected_ident]
+        assert rec['label'] == 'Lumière Couloir'
+        assert rec['category'] == 'light'
+        assert rec['weak'] == [('ip', '192.168.1.42')]
+        assert [(o.key, o.value) for o in rec['observations']] == [('tuya_profile', SWITCH_PROFILE)]
+        assert [(link.parent, link.child, link.transport, link.grants, link.source) for link in reg.links] == [
+            ('pc', key, 'LAN', ('observe', 'read', 'control'), 'TUYA_LOCAL')]
+        assert reg.devices[key]['handles']['TUYA_LOCAL'] == dev.device_id
+        assert reg.capabilities[key] == _expected_switch_capabilities()
 
+    def test_ingest_tuya_oserror_once_then_success(self):
+        reg = _FakeRegistry()
+        nominal_facts = [{'name': 'switch_1', 'value': True}, {'name': 'countdown_s', 'value': 0}]
+        dev = _FakeTuyaDevice([OSError('busy'), nominal_facts])
 
-def test_ingest_tuya_oserror_once_then_success():
-    reg = _FakeRegistry()
-    nominal_facts = [{'name': 'switch_1', 'value': True}, {'name': 'countdown_s', 'value': 0}]
-    dev = _FakeTuyaDevice([OSError('busy'), nominal_facts])
+        with patch('src.fabric.discovery.time.sleep') as mock_sleep:
+            res = ingest_tuya(reg, [dev], SALT)
 
-    with patch('src.fabric.discovery.time.sleep') as mock_sleep:
-        res = ingest_tuya(reg, [dev], SALT)
+        assert dev.facts_calls == 2
+        mock_sleep.assert_called_once_with(0.8)
 
-    assert dev.facts_calls == 2
-    mock_sleep.assert_called_once_with(0.8)
+        assert res == {'status': 'OK', 'devices': 1}
+        assert 'errors' not in res
 
-    assert res == {'status': 'OK', 'devices': 1}
-    assert 'errors' not in res
+        assert len(reg.upserts) == 1
+        rec = next(iter(reg.upserts.values()))
+        assert rec['label'] == 'Lumière Couloir'
+        assert [(o.key, o.value) for o in rec['observations']] == [
+            ('switch_1', True),
+            ('countdown_s', 0),
+            ('tuya_profile', SWITCH_PROFILE),
+        ]
 
-    assert len(reg.upserts) == 1
-    rec = next(iter(reg.upserts.values()))
-    assert rec['label'] == 'Lumière Couloir'
-    assert [(o.key, o.value) for o in rec['observations']] == [
-        ('switch_1', True),
-        ('countdown_s', 0),
-        ('tuya_profile', SWITCH_PROFILE),
-    ]
+    def test_ingest_tuya_invalid_key_no_retry_and_excluded(self):
+        reg = _FakeRegistry()
+        dev = _FakeTuyaDevice([TuyaInvalidKey('local key rejected')])
 
+        with patch('src.fabric.discovery.time.sleep') as mock_sleep:
+            res = ingest_tuya(reg, [dev], SALT)
 
-def test_ingest_tuya_invalid_key_no_retry_but_degraded_present():
-    reg = _FakeRegistry()
-    dev = _FakeTuyaDevice([TuyaInvalidKey('local key rejected')])
+        assert dev.facts_calls == 1
+        mock_sleep.assert_not_called()
 
-    with patch('src.fabric.discovery.time.sleep') as mock_sleep:
-        res = ingest_tuya(reg, [dev], SALT)
+        assert res['status'] == 'UNAVAILABLE'
+        assert res['devices'] == 0
+        assert res['detail'] == 'local key rejected'
+        expected_err_id = opaque('tuya_device_id', dev.device_id, SALT)[:12]
+        assert res['errors'] == [{'device_id': expected_err_id, 'detail': 'local key rejected'}]
 
-    assert dev.facts_calls == 1
-    mock_sleep.assert_not_called()
+        assert len(reg.upserts) == 0
+        assert reg.links == []
+        assert reg.capabilities == {}
 
-    assert res['status'] == 'OK'
-    assert res['devices'] == 1
-    expected_err_id = opaque('tuya_device_id', dev.device_id, SALT)[:12]
-    assert res['errors'] == [{'device_id': expected_err_id, 'detail': 'local key rejected'}]
+    def test_ingest_tuya_degraded_with_real_registry(self):
+        reg = Registry()
+        dev = _FakeTuyaDevice([OSError('timed out'), OSError('timed out')])
 
-    assert len(reg.upserts) == 1
-    key, rec = next(iter(reg.upserts.items()))
-    expected_ident = Identifier('tuya_device_id', opaque('tuya_device_id', dev.device_id, SALT), True)
-    assert rec['ids'] == [expected_ident]
-    assert rec['label'] == 'Lumière Couloir'
-    assert [(o.key, o.value) for o in rec['observations']] == [('tuya_profile', SWITCH_PROFILE)]
-    assert reg.capabilities[key] == _expected_switch_capabilities()
+        with patch('src.fabric.discovery.time.sleep'):
+            res = ingest_tuya(reg, [dev], SALT)
 
-
-def test_ingest_tuya_degraded_with_real_registry():
-    reg = Registry()
-    dev = _FakeTuyaDevice([OSError('timed out'), OSError('timed out')])
-
-    with patch('src.fabric.discovery.time.sleep'):
-        res = ingest_tuya(reg, [dev], SALT)
-
-    assert res['status'] == 'OK'
-    assert res['devices'] == 1
-    assert len(reg.devices) == 1
-    stored = next(iter(reg.devices.values()))
-    expected_ident = Identifier('tuya_device_id', opaque('tuya_device_id', dev.device_id, SALT), True)
-    assert expected_ident in stored['identifiers']
-    assert stored['handles']['TUYA_LOCAL'] == dev.device_id
+        assert res['status'] == 'OK'
+        assert res['devices'] == 1
+        assert len(reg.devices) == 1
+        stored = next(iter(reg.devices.values()))
+        expected_ident = Identifier('tuya_device_id', opaque('tuya_device_id', dev.device_id, SALT), True)
+        assert expected_ident in stored['identifiers']
+        assert stored['handles']['TUYA_LOCAL'] == dev.device_id
