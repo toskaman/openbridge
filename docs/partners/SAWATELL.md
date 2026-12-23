@@ -16,6 +16,10 @@ test bench. The Shelly H&T Gen3 is on the bench and verified on real hardware; t
 | **SONOFF SNZB-02LD** | Zigbee waterproof temperature probe with an LCD screen (fridge, aquarium, pipes). Joins the Zigbee bench (Zigbee2MQTT + a Zigbee 3.0 coordinator). | [Test bench plan](sawatell/BENCH_PLAN.md) |
 | **SONOFF SNZB-06P** | Zigbee human presence sensor (5.8 GHz radar). Presence becomes information other devices can react to, with consent. | [Test bench plan](sawatell/BENCH_PLAN.md) |
 
+## Summary
+
+French IoT distributor (Poitiers) supporting Shelly H&T Gen3 (real-hardware BLE/Wi-Fi HTTP evidence published), SONOFF SNZB-02LD, and SNZB-06P. Integration guides published; cadence soak and Zigbee runs remain planned.
+
 ## Current status
 
 | Step | Status |

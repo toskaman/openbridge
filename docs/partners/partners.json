@@ -108,7 +108,7 @@
      "id": "esp32-h2-matter-thread-notes",
      "what": "Technical report / integration notes on the ESP32-H2 Matter and Thread testing",
      "file": "docs/partners/elecrow/ESP32-H2_MATTER_THREAD.md",
-     "status": "in progress: blocked by a CrowPanel board fault (function switch), module ready"
+     "status": "in progress: blocked by a CrowPanel board fault (function switch), module ready; replacement CrowPanel Advance 4.3-inch HMI (without acrylic case) dispatched 2026-12-21 via YT2634800718674461 (pending arrival)"
     }
    ],
    "media_permission": {
@@ -397,7 +397,7 @@
     }
    ],
    "page": "docs/partners/RETROGEAR.md",
-   "test_bench_status": "pending hardware arrival on the French OpenBridge test bench (unchecked customer returns); no real-hardware test results claimed before arrival",
+   "test_bench_status": "shipment created 2026-12-21 (PostNL LA081128279NL); pending hardware arrival on the French OpenBridge test bench (unchecked customer returns); no real-hardware test results claimed before arrival",
    "credit_required_in": [
     "README.md",
     "docs/partners/RETROGEAR.md",
@@ -421,7 +421,13 @@
      "file": "docs/partners/RETROGEAR.md",
      "status": "planned: pending hardware arrival on the French test bench (no results claimed before arrival)"
     }
-   ]
+   ],
+   "shipment": {
+    "carrier": "PostNL",
+    "tracking_number": "LA081128279NL",
+    "created_date": "2026-12-21",
+    "status": "shipment_created"
+   }
   },
   {
    "id": "thermoceram",
@@ -429,7 +435,7 @@
    "url": "https://thermoceram.fr/",
    "products": [
     {
-     "name": "Connected dry-inertia electric radiator (Radiateur électrique connecté à inertie sèche, permanent R&D long-term evaluation loan, received 2026-12-22)",
+     "name": "Alice white 2,000 W (TC-AL2000H-W) connected dry-inertia electric radiator (permanent R&D long-term evaluation loan, received 2026-12-22)",
      "url": null
     }
    ],
@@ -438,7 +444,10 @@
    "shipment": {
     "scheduled_date": "2026-12-16",
     "received_date": "2026-12-22",
-    "status": "received"
+    "status": "received",
+    "carrier": "GLS",
+    "tracking_number": "00LJOUBN",
+    "shipped_date": "2026-12-19"
    },
    "credit_required_in": [
     "README.md",

@@ -15,6 +15,10 @@ Le diagnostic et la télémétrie sur bus CAN industriel et automobile doivent r
 |---|---|
 | **Ensemble adaptateur interface USB-vers-CAN LAWICEL CANUSB avec câble OBD-II** (fourni depuis le fonds de soutien Open-Source d’ELMICRO Computer via DHL, sans obligation de retour ni de paiement, en attente de réception) | Pont matériel USB-vers-CAN de référence sur le banc de test OpenBridge pour Linux SocketCAN (`slcan` via `slcand` et `can-utils`), le pilote ASCII sur port COM virtuel Windows VCP (`S0..S8`, `O`, `L`, `t`/`T`), le mode de sécurité strictement passif Listen-Only (`L`) par défaut sur bus OBD-II véhicule (télémétrie vers ENGO HUD et Home Assistant), les tests d’endurance en boucle matérielle (loopback) et la validation d’un connecteur open source. |
 
+## Résumé
+
+Partenaire électronique allemand envoyant un adaptateur USB-vers-CAN LAWICEL CANUSB et câble OBD-II via DHL (fonds de soutien Open-Source, sans obligation de retour). En attente de réception ; aucun résultat revendiqué au préalable.
+
 ## Statut
 
 | Étape | Statut |

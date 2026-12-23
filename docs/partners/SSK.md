@@ -16,6 +16,10 @@ SSDs included), received on 6 Dec 2026 and kept on the test bench.
 
 It is not a connected device, so it does not appear in the device demos; it supports the machines that run them.
 
+## Summary
+
+SSK DK204 dual-bay NVMe/SATA docking station on the OpenBridge bench. Windows UASP and WSL2 `usbip` BOT benchmarks delivered Dec 2026; offline-clone and bare-metal Linux `uas` runs remain planned (see bench status below).
+
 ## Status
 
 | Step | Status |

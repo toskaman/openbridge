@@ -13,6 +13,10 @@
 |---|---|
 | **USB DATA3.2 GEN2 HUB 7 Data Ports** (`HUB USB 3.2 10G x7 on-off`, chipset VIA Labs VL822, alimentation externe `12V 2A`) | Garde les appareils USB du banc (cartes ESP32, capteurs, écrans HMI, clés Zigbee, téléphones Android via ADB) branchés en même temps, et permet d’éteindre puis de redémarrer chaque port individuellement, sans débrancher les autres. |
 
+## Résumé
+
+Hub USB 3.2 Gen2 7 ports français (VIA Labs VL822, interrupteur par port) conservé sur le banc OpenBridge. Validation Jour 1 Windows 10 livrée le 2026-12-12 ; Jour 2 (jour UTC distinct) et Linux natif restent planifiés.
+
 ## Statut
 
 | Étape | Statut |

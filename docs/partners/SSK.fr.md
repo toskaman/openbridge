@@ -15,6 +15,10 @@
 
 Ce n’est pas un appareil connecté : elle n’apparaît donc pas dans les démonstrations d’appareils ; elle soutient les machines qui les exécutent.
 
+## Résumé
+
+Station d'accueil double baie NVMe/SATA SSK DK204 sur le banc OpenBridge. Benchmarks Windows UASP et WSL2 `usbip` BOT livrés déc. 2026 ; clonage hors ligne et Linux `uas` natif restent planifiés.
+
 ## État
 
 | Étape | État |

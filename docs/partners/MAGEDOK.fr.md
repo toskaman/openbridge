@@ -25,6 +25,10 @@ L’orchestration locale d’appareils gagne à s’appuyer sur des écrans déd
 |---|---|
 | **Moniteur industriel 16 pouces 2K** (don permanent pour le banc de test CI/CD continu Windows et Linux ; expédié le 2026-12-17 via Amazon Logistics, suivi `FR3310287056` ; reçu, confirmé par le propriétaire le 2026-12-22, inspection sur banc planifiée) | Écran de référence sur le banc de test CI/CD Windows et Linux d’OpenBridge pour l’automatisation d’affichage multi-OS, la projection locale de tableaux de bord et de HUD inter-appareils, ainsi que la validation continue de stabilité et de télémétrie CI. |
 
+## Résumé
+
+Moniteur industriel 16 pouces 2K donné de façon permanente pour l'automatisation d'affichage CI/CD Windows/Linux. Reçu le 2026-12-22 (Amazon Logistics `FR3310287056`) ; inspection sur banc planifiée, aucun résultat revendiqué avant mesure.
+
 ## Statut
 
 | Étape | Statut |
