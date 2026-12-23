@@ -348,12 +348,14 @@ class _Piper:
 
 _PIPER = _Piper()
 _PIPER_LOCK = threading.Lock()      # synthesis is CPU-bound; one sentence at a time
+_SAPI_MISSING_LANGS: set[str] = set()
 
 
 def _sapi_wav(text: str, lang: str) -> bytes:
     """Windows SAPI through PowerShell. Works on a stock Windows install with no model download."""
     if sys.platform != 'win32':
         raise TTSError('no offline voice on this system')
+    culture = VOICES[lang]['sapi_culture']
     powershell = os.environ.get('SystemRoot', r'C:\Windows') + r'\System32\WindowsPowerShell\v1.0\powershell.exe'
     work = cache_dir() / 'sapi'
     work.mkdir(parents=True, exist_ok=True)
@@ -366,9 +368,17 @@ def _sapi_wav(text: str, lang: str) -> bytes:
         "param([string]$TextFile,[string]$OutFile,[string]$Culture)\n"
         "Add-Type -AssemblyName System.Speech\n"
         "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer\n"
+        "$lang = ($Culture -split '-')[0]\n"
+        "$voices = @($s.GetInstalledVoices() | Where-Object { $_.Enabled })\n"
         "$pick = $null\n"
-        "foreach ($v in $s.GetInstalledVoices()) { if ($v.VoiceInfo.Culture.Name -eq $Culture) { $pick = $v.VoiceInfo.Name; break } }\n"
-        "if ($pick) { $s.SelectVoice($pick) }\n"
+        "foreach ($v in $voices) { if ($v.VoiceInfo.Culture.Name -eq $Culture) { $pick = $v.VoiceInfo.Name; break } }\n"
+        "if (-not $pick) { foreach ($v in $voices) { if ($v.VoiceInfo.Culture.Name -like \"$lang-*\" -or $v.VoiceInfo.Culture.Name -eq $lang) { $pick = $v.VoiceInfo.Name; break } } }\n"
+        "if (-not $pick) {\n"
+        "  $s.Dispose()\n"
+        "  [Console]::Error.WriteLine(\"NO_SAPI_VOICE:$Culture\")\n"
+        "  exit 3\n"
+        "}\n"
+        "$s.SelectVoice($pick)\n"
         "$s.Rate = 0\n"
         "$s.Volume = 100\n"
         "$s.SetOutputToWaveFile($OutFile)\n"
@@ -378,10 +388,22 @@ def _sapi_wav(text: str, lang: str) -> bytes:
     try:
         result = subprocess.run(
             [powershell, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(script),
-             '-TextFile', str(txt), '-OutFile', str(out), '-Culture', VOICES[lang]['sapi_culture']],
+             '-TextFile', str(txt), '-OutFile', str(out), '-Culture', culture],
             capture_output=True, timeout=45)
+        stderr = (
+            result.stderr.decode('utf-8', errors='replace')
+            if isinstance(result.stderr, (bytes, bytearray))
+            else (result.stderr or '')
+        )
+        if result.returncode == 3 or 'NO_SAPI_VOICE' in stderr:
+            _SAPI_MISSING_LANGS.add(lang)
+            raise TTSError(
+                f'No Windows SAPI voice installed for {lang} ({culture}); '
+                f'install Piper {VOICES[lang]["id"]} or use browser speech'
+            )
         if result.returncode != 0 or not out.exists() or out.stat().st_size < 1000:
             raise TTSError('Windows speech engine refused the text')
+        _SAPI_MISSING_LANGS.discard(lang)
         return out.read_bytes()
     except (OSError, subprocess.SubprocessError) as error:
         raise TTSError('Windows speech engine unavailable: %s' % error) from None
@@ -423,7 +445,7 @@ def warm(lang: str) -> str:
             return 'piper'
     except Exception:  # noqa: BLE001 - a broken model must not block the server at startup
         return ''
-    return 'sapi' if sys.platform == 'win32' else ''
+    return 'sapi' if (sys.platform == 'win32' and lang not in _SAPI_MISSING_LANGS) else ''
 
 
 def synthesize(text, lang='fr') -> dict:
@@ -436,7 +458,7 @@ def synthesize(text, lang='fr') -> dict:
     if not engine:
         raise TTSError('no local voice for %s: install the Piper voice' % lang)
     cached = folder / (_cache_key(text, lang, engine) + '.wav')
-    if cached.exists() and cached.stat().st_size > 1000:
+    if cached.exists() and cached.stat().st_size > 1000 and not (engine == 'sapi' and lang in _SAPI_MISSING_LANGS):
         return {'wav': cached.read_bytes(), 'engine': engine, 'lang': lang, 'text': text, 'cached': True}
     with _PIPER_LOCK:
         if engine == 'piper':
@@ -464,12 +486,14 @@ def status() -> dict:
     out = {'languages': {}, 'cache': str(cache_dir()), 'voices': str(voices_dir())}
     for lang, spec in VOICES.items():
         model, _ = voice_paths(lang)
+        has_piper = piper_available(lang)
+        has_sapi = sys.platform == 'win32' and lang not in _SAPI_MISSING_LANGS
         out['languages'][lang] = {
             'voice': spec['id'],
             'label': spec['label'],
-            'installed': piper_available(lang),
+            'installed': has_piper,
             'bytes': model.stat().st_size if model.exists() else 0,
-            'engine': 'piper' if piper_available(lang) else ('sapi' if sys.platform == 'win32' else 'none'),
+            'engine': 'piper' if has_piper else ('sapi' if has_sapi else 'none'),
         }
     try:
         files = list(cache_dir().glob('*.wav'))

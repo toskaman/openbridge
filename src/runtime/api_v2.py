@@ -797,6 +797,7 @@ def ai_providers(path, body=None):
     """Manually connected AI (src/ai/custom_provider.py). Keys go to the OS vault, never back out."""
     from ..ai import custom_provider as CP
     try:
+        secret = None
         if body is None:
             doc = CP.load()
             return 200, {'active': doc['active'], 'paid_models_built_in': False,
@@ -810,6 +811,8 @@ def ai_providers(path, body=None):
             if set(body) - allowed:
                 return 400, {'error': 'unexpected fields: %s' % ', '.join(sorted(set(body) - allowed))}
             secret = body.get('api_key')
+            if secret is not None and not isinstance(secret, str):
+                return 400, {'error': 'api_key must be a string'}
             entry = {k: v for k, v in body.items() if k not in ('api_key', 'activate')}
             clean = CP.validate(entry)
             if secret:
@@ -828,9 +831,11 @@ def ai_providers(path, body=None):
         if CP.execution(entry) != 'local' and body.get('consent') is not True:
             return 409, {'error': 'this provider is outside this PC: the test sends one fixed sentence '
                                   '("Reply with exactly: OK"); confirm with consent: true'}
-        return 200, CP.test(entry)
+        return 200, _scrub_secret_keys(CP.test(entry), secret)
     except CP.ProviderError as e:
-        return 400, {'error': str(e)}
+        return 400, {'error': _redact_secrets(str(e), secret)}
+    except Exception:
+        return 500, {'error': 'provider operation failed'}
 
 
 def _parse_query(query):
@@ -847,11 +852,35 @@ def _parse_query(query):
         return (400, {'error': 'Too many query parameters'}), None
 
 
+import re as _re
+
+_REDACT_BEARER_RE = _re.compile(r'Bearer\s+[^\s"\']+', _re.I)
+_REDACT_QUERY_KEY_RE = _re.compile(r'([?&](?:api_?)?key=)[^&\s"\']+', _re.I)
+_REDACT_TOKEN_PREFIX_RE = _re.compile(
+    r'\b(?:sk-[A-Za-z0-9_-]{8,}|AIza[0-9A-Za-z_-]{20,}|gsk_[A-Za-z0-9_-]{10,}|hf_[A-Za-z0-9_-]{10,})'
+)
+_SECRET_KEY_EXACT = frozenset({
+    'local_key', 'api_secret', 'api_key', 'apikey', 'password', 'secret',
+    'token', 'access_token', 'refresh_token', 'authorization', 'client_secret',
+})
+_SECRET_KEY_SUFFIXES = ('_secret', '_token', '_api_key', '_apikey', '_password', '_local_key')
+
+
+def _is_secret_key(key):
+    low = str(key).lower()
+    if low.startswith('has_'):
+        return False
+    return low in _SECRET_KEY_EXACT or low.endswith(_SECRET_KEY_SUFFIXES)
+
+
 def _redact_secrets(text, *secrets):
     out = str(text or '')
     for sec in secrets:
         if isinstance(sec, str) and sec:
             out = out.replace(sec, '[REDACTED]')
+    out = _REDACT_BEARER_RE.sub('Bearer [REDACTED]', out)
+    out = _REDACT_QUERY_KEY_RE.sub(r'\1[REDACTED]', out)
+    out = _REDACT_TOKEN_PREFIX_RE.sub('[REDACTED]', out)
     return out
 
 
@@ -860,7 +889,7 @@ def _scrub_secret_keys(obj, *secrets):
         return {
             k: _scrub_secret_keys(v, *secrets)
             for k, v in obj.items()
-            if str(k).lower() not in ('local_key', 'api_secret', 'password')
+            if not _is_secret_key(k)
         }
     if isinstance(obj, list):
         return [_scrub_secret_keys(v, *secrets) for v in obj]
