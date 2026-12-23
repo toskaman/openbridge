@@ -15,6 +15,10 @@ serial interfaces, KVM switches and cables. Kalea Informatique provided OpenBrid
 |---|---|
 | **USB DATA3.2 GEN2 HUB 7 Data Ports** (`HUB USB 3.2 10G x7 on-off`, VIA Labs VL822 chipset, external `12V 2A` supply) | Keeps the bench's USB devices (ESP32 boards, sensors, HMI panels, Zigbee dongles, Android phones over ADB) plugged in at once, and lets each port be powered off and restarted on its own without unplugging the others. |
 
+## Summary
+
+French 7-port USB 3.2 Gen2 hub (VIA Labs VL822, per-port on/off switches) kept on the OpenBridge test bench. Day 1 Windows 10 validation delivered 2026-12-12; Day 2 distinct-UTC-day run and bare-metal Linux remain planned.
+
 ## Status
 
 | Step | Status |

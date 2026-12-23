@@ -17,6 +17,10 @@ Home Assistant runs below.
 | **Sonoff ZBDongle-E** (EFR32MG21) | Zigbee coordinator, used by ZHA or by Zigbee2MQTT, never by both at the same time. |
 | **A Zigbee door sensor and a Zigbee smart plug** (with a lamp on it) | The test scenario: the door opens, the lamp plug turns on, and its new state is read back. |
 
+## Summary
+
+ChinaPC W6 mini PC (Celeron N3450) with Sonoff ZBDongle-E Zigbee coordinator, door sensor, and smart plug. Hardware received and deployed on the OpenBridge bench; see status table below for live vs planned validation.
+
 ## Evaluation plan
 
 Agreed with ChinaPC and tracked in [issue #243](https://github.com/toskaman/openbridge/issues/243). Each phase runs on

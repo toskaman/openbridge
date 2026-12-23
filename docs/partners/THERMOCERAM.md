@@ -14,12 +14,16 @@ Electric heating does not need to depend on closed cloud ecosystems to be smart,
 |---|---|
 | **Connected dry-inertia electric radiator** (`Radiateur électrique connecté à inertie sèche`, permanent R&D long-term evaluation loan, minor cosmetic transport impact, 100% functional, received 2026-12-22, intake planned) | Reference local thermal actuator on the French OpenBridge test bench for cloud-free LAN / MQTT / Matter regulation driven by environmental sensors and PCs, Windows and Linux CI test coverage, open-source connector validation, and reproducible engineering telemetry. |
 
+## Summary
+
+French connected dry-inertia electric radiator (`Alice white 2,000 W / TC-AL2000H-W`, permanent R&D long-term loan, GLS `00LJOUBN`). Received 2026-12-22; bench intake and LAN/MQTT/Matter testing planned, no results claimed beforehand.
+
 ## Status
 
 | Step | Status |
 |---|---|
 | Permanent R&D long-term evaluation loan agreed with ThermoCeram (France) | Done |
-| Model confirmation and shipment of the 100% functional unit (minor cosmetic transport impact) | Received (owner-confirmed 2026-12-22; model and intake inspection next; no real-hardware test results claimed before measurement) |
+| Model confirmation and shipment of the 100% functional unit (minor cosmetic transport impact) | Received (owner-confirmed 2026-12-22; confirmed model Alice white 2,000 W `TC-AL2000H-W`, GLS `00LJOUBN`; bench intake inspection next; no real-hardware test results claimed before measurement) |
 | Bench intake, local LAN / MQTT / Matter thermal regulation, Windows/Linux CI tests, and MIT/Apache-2.0 connector | Planned (unit received 2026-12-22; not yet network-inspected or tested) |
 | Reproducible setup guide, engineering telemetry publication, and authorized partner media clips | Planned after physical verification on the test bench |
 
@@ -61,6 +65,6 @@ Use this checklist before publishing bench demonstrations, photos, or videos onc
 
 Use this checklist when filming the next OpenBridge demo video and updating video links after the ThermoCeram radiator arrives:
 
-- [ ] **YouTube description line:** Include `• ThermoCeram, Connected dry-inertia electric radiator (R&D long-term loan received 2026-12-22, bench intake planned): https://thermoceram.fr/` in the YouTube description under Official Hardware Partners (see the full master template in [CO_MARKETING.md](CO_MARKETING.md)).
+- [ ] **YouTube description line:** Include `• ThermoCeram, Alice white 2,000 W (`TC-AL2000H-W`) connected dry-inertia electric radiator (R&D long-term loan received 2026-12-22, GLS `00LJOUBN`, bench intake planned): https://thermoceram.fr/` in the YouTube description under Official Hardware Partners (see the full master template in [CO_MARKETING.md](CO_MARKETING.md)).
 - [ ] **Film & hardware shots:** Add the **ThermoCeram** logo to the partner lineup and record real hardware thermal-control footage once the radiator arrives, then share the updated video clips with Pierre Leblanc / ThermoCeram.
 - [ ] **Update GitHub video links:** Whenever publishing the new YouTube video, update the demo video URL in `README.md`, `README.fr.md`, `site/index.html`, `site/brief.html`, `docs/START_HERE.md`, and `docs/START_HERE.fr.md`.

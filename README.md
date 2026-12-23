@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-23 20:16` **Partner docs hygiene & tracking:** added Summary/Résumé sections across 11 partner pages, ActiveLook row in commitments, Elecrow replacement and RetroGear/ThermoCeram tracking details, removed stale Streamable link, and regenerated the hardware matrix.
 - `2026-12-22 17:12` **AirGradient live MQTT verified:** the ONE publishes to the W6 broker over the LAN (auth + write-only ACL, no cloud); multi-hour soak running since 16:08Z.
 - `2026-12-22 15:42` **Partner deliveries confirmed:** ThermoCeram radiator and Magedok monitor received — partner pages and commitments updated to match reality.
-- `2026-12-22 13:52` **Upgrade-path test hardened:** boot-test server output leaves the unread PIPE for a temp file, failures show the log tail — no timeout widened.
 
 <!-- whatsnew:end -->
 

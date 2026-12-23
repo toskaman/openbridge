@@ -14,12 +14,16 @@ Good hardware deserves more than one life. Not every piece of technology needs t
 |---|---|
 | **Returned Anbernic emulation handheld devices** (unchecked customer returns, pending arrival) | Reference retro gaming handheld targets on the French OpenBridge test bench for OS configuration inspection, USB HID / Bluetooth / Wi-Fi interoperability, cross-device controller and display routing, and open-source connector validation. |
 
+## Summary
+
+Netherlands Circular Tech retro gaming specialist sending returned Anbernic handhelds (PostNL `LA081128279NL` created 2026-12-21). Pending arrival; no real-hardware results claimed beforehand.
+
 ## Status
 
 | Step | Status |
 |---|---|
 | Partnership confirmed by RetroGear (Netherlands, CTO Jorne) | Done |
-| Initial batch of returned Anbernic handheld devices (unchecked customer returns) | Pending hardware arrival (no real-hardware test results claimed before arrival) |
+| Initial batch of returned Anbernic handheld devices (unchecked customer returns) | Shipment created 2026-12-21 (PostNL `LA081128279NL`, pending arrival; support contact `support@retrogear.gg`; no real-hardware test results claimed before arrival) |
 | Bench evaluation & integration guides (Linux/Android OS, HID/BLE/Wi-Fi, MIT/Apache-2.0 connectors) | Planned (starts once the Anbernic units arrive on the French test bench) |
 | Future collaboration expansion (Miyoo, TrimUI, and Android-based handhelds) | Planned if the initial Anbernic batch works well for both sides |
 
@@ -44,7 +48,7 @@ The returned Anbernic handheld devices are currently on their way to our French 
 Use this checklist before uploading or publishing the updated OpenBridge demo film once the returned Anbernic handheld units arrive on the French test bench:
 
 - [ ] **Video description tracking link:** Include `https://retrogear.gg/?ref=openbridge-youtube` (and optionally `https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-youtube`) in the YouTube description of the OpenBridge demo videos.
-- [ ] **Re-shoot / finalize demo film:** The current Streamable preview (`https://streamable.com/59m1cm`) is pending the physical Anbernic hardware. Once the returned Anbernic units arrive and are integrated on the bench, add the **RetroGear** logo to the film partner lineup and record and publish the updated OpenBridge demo film showing real handheld hardware in action.
+- [ ] **Re-shoot / finalize demo film:** The current YouTube film (`https://youtu.be/EU9ymzJjFwE`) predates the physical Anbernic hardware. Once the returned Anbernic units arrive and are integrated on the bench, add the **RetroGear** logo to the film partner lineup and record and publish the updated OpenBridge demo film showing real handheld hardware in action.
 - [ ] **2D/3D clips & media sharing:** Send the final video and 2D/3D clip links to RetroGear (`Jorne`) so they can reuse them on their website and social channels.
 
 **Ready-to-paste YouTube description snippet:**

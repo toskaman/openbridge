@@ -15,12 +15,16 @@ Le chauffage électrique n’a pas besoin de dépendre d’écosystèmes cloud f
 |---|---|
 | **Radiateur électrique connecté à inertie sèche** (prêt R&D permanent longue durée, léger impact esthétique transport, 100 % fonctionnel, reçu le 2026-12-22, inspection sur banc planifiée) | Actionneur thermique local de référence sur le banc de test français d’OpenBridge pour la régulation thermique locale sans cloud (LAN / MQTT / Matter) pilotée par des capteurs et des PC, les tests CI Windows et Linux, la validation d’un connecteur open source et la télémétrie d’ingénierie reproductible. |
 
+## Résumé
+
+Radiateur électrique connecté à inertie sèche français (`Alice blanc 2 000 W / TC-AL2000H-W`, prêt R&D longue durée, GLS `00LJOUBN`). Reçu le 2026-12-22 ; inspection et tests LAN/MQTT/Matter planifiés, aucun résultat revendiqué avant mesure.
+
 ## Statut
 
 | Étape | Statut |
 |---|---|
 | Prêt R&D permanent longue durée convenu avec ThermoCeram (France) | Terminé |
-| Confirmation du modèle et expédition de l’unité 100 % fonctionnelle (léger impact esthétique transport) | Reçu (confirmé par le propriétaire le 2026-12-22 ; identification du modèle et inspection sur banc à suivre ; aucun résultat revendiqué avant mesure) |
+| Confirmation du modèle et expédition de l’unité 100 % fonctionnelle (léger impact esthétique transport) | Reçu (confirmé par le propriétaire le 2026-12-22 ; modèle confirmé Alice blanc 2 000 W `TC-AL2000H-W`, GLS `00LJOUBN` ; inspection sur banc à suivre ; aucun résultat revendiqué avant mesure) |
 | Réception sur banc, régulation thermique locale LAN / MQTT / Matter, tests CI Windows/Linux et connecteur MIT/Apache-2.0 | Planifié (unité reçue le 2026-12-22 ; non encore inspectée sur le réseau ni testée) |
 | Guide d’installation reproductible, publication de la télémétrie d’ingénierie et médias partenaires autorisés | Planifié après vérification physique sur le banc de test |
 
@@ -62,6 +66,6 @@ Utiliser cette checklist avant de publier des démonstrations, photos ou vidéos
 
 Utiliser cette checklist lors du tournage de la prochaine vidéo de démo OpenBridge et de la mise à jour des liens vidéo après réception du radiateur ThermoCeram :
 
-- [ ] **Ligne de description YouTube :** inclure `• ThermoCeram, Radiateur électrique connecté à inertie sèche (prêt R&D longue durée reçu le 2026-12-22, réception sur banc planifiée) : https://thermoceram.fr/` (ou la ligne anglaise `• ThermoCeram, Connected dry-inertia electric radiator (R&D long-term loan received 2026-12-22, bench intake planned): https://thermoceram.fr/`) dans la description YouTube sous les partenaires matériels officiels (voir le modèle complet dans [CO_MARKETING.fr.md](CO_MARKETING.fr.md)).
+- [ ] **Ligne de description YouTube :** inclure `• ThermoCeram, radiateur électrique connecté à inertie sèche Alice blanc 2 000 W (`TC-AL2000H-W`, prêt R&D longue durée reçu le 2026-12-22, GLS `00LJOUBN`, inspection sur banc planifiée) : https://thermoceram.fr/` (ou la ligne anglaise `• ThermoCeram, Connected dry-inertia electric radiator (R&D long-term loan received 2026-12-22, bench intake planned): https://thermoceram.fr/`) dans la description YouTube sous les partenaires matériels officiels (voir le modèle complet dans [CO_MARKETING.fr.md](CO_MARKETING.fr.md)).
 - [ ] **Film et séquences matérielles :** ajouter le logo **ThermoCeram** à la liste des partenaires et enregistrer de vraies séquences de régulation thermique sur matériel réel dès l'arrivée du radiateur, puis partager les clips vidéo mis à jour avec Pierre Leblanc / ThermoCeram.
 - [ ] **Mise à jour des liens vidéo GitHub :** à chaque publication de la nouvelle vidéo YouTube, mettre à jour l'URL de la vidéo de démo dans `README.md`, `README.fr.md`, `site/index.html`, `site/brief.html`, `docs/START_HERE.md` et `docs/START_HERE.fr.md`.

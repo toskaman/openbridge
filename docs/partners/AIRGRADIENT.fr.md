@@ -13,6 +13,10 @@
 |---|---|
 | **[AirGradient ONE Indoor Monitor I-9PSL-DE (kit DIY Display Edition, SKU #I-9PSL-DE_kit)](https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501)** | Capteur intérieur sur ESP32-C3 : PM1 / PM2,5 / PM10, indices CO₂, COV et NOx, température et humidité, avec écran OLED et barre LED. Conservé de façon permanente sur le banc de test de référence OpenBridge (prêt d’évaluation long terme pour la R&D). Objectif : faire de la qualité de l’air une source qu’OpenBridge lit sur le réseau local et transforme en alertes et automatisations approuvées par le propriétaire. |
 
+## Résumé
+
+Capteur de qualité de l'air open source (kit AirGradient ONE I-9PSL-DE, reçu le 2026-12-10, prêt R&D longue durée). MQTT hors ligne en direct vérifié sur le broker LAN W6 le 2026-12-22 (soak en cours) ; rapport CI complet à venir.
+
 ## Ce que nous construisons
 
 1. **Découverte et mesures REST locales.** Trouver le capteur sur le réseau local (il s’annonce en mDNS) et lire ses valeurs actuelles depuis son API locale (`/measures/current`), sans compte cloud.
