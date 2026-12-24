@@ -15,6 +15,10 @@
 | **Sonoff ZBDongle-E** (EFR32MG21) | Coordinateur Zigbee, utilisé par ZHA ou par Zigbee2MQTT, jamais par les deux en même temps. |
 | **Un capteur d’ouverture Zigbee et une prise connectée Zigbee** (avec une lampe branchée dessus) | Le scénario de test : la porte s’ouvre, la prise de la lampe s’allume et son nouvel état est relu. |
 
+## Résumé
+
+Mini-PC ChinaPC W6 (Celeron N3450) avec coordinateur Zigbee Sonoff ZBDongle-E, capteur d'ouverture et prise connectée. Matériel reçu et déployé sur le banc OpenBridge ; voir le tableau ci-dessous pour l'état réel vs planifié.
+
 ## Plan d’évaluation
 
 Convenu avec ChinaPC et suivi dans le [ticket #243](https://github.com/toskaman/openbridge/issues/243). Chaque phase se déroule seule, sur le vrai W6, dans cet ordre :

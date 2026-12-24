@@ -13,6 +13,10 @@ air quality monitors: open hardware designs, open firmware, and a documented loc
 |---|---|
 | **[AirGradient ONE Indoor Monitor I-9PSL-DE (Display Edition DIY kit, SKU #I-9PSL-DE_kit)](https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501)** | Indoor monitor on an ESP32-C3: PM1 / PM2.5 / PM10, CO₂, TVOC and NOx indexes, temperature and humidity, with an OLED screen and an LED bar. Kept permanently on the OpenBridge reference test bench (permanent Long-Term Evaluation Loan for R&D). Target: air quality as a source OpenBridge can read on the local network and turn into alerts and owner-approved automations. |
 
+## Summary
+
+Open-source indoor air quality monitor (AirGradient ONE I-9PSL-DE kit, received 2026-12-10, permanent R&D loan). Live offline MQTT to the W6 Mosquitto LAN listener verified 2026-12-22 with soak test running; full CI report pending.
+
 ## What we are building
 
 1. **Discovery and local REST readings.** Find the monitor on the local network (it announces itself over mDNS)

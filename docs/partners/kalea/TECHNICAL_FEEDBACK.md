@@ -80,7 +80,7 @@
 ### Axis 5 (`P2`) — Validate Upstream VBUS Anti-Back-Powering Protection
 
 - **What we observed:** Upstream VBUS isolation with the host PC powered off has **not yet been measured** electrically with a multimeter on our unit.
-- **Why it matters:** Self-powered `12V` USB hubs that leak `5 V` back onto the upstream VBUS line can keep motherboard fans/LEDs partially energized, prevent clean cold boots, or cause boot loops on single-board computers (Raspberry Pi, LattePanda, industrial mini-PCs).
+- **Why it matters:** Self-powered `12V` USB hubs that leak `5 V` back onto the upstream VBUS line can keep motherboard fans/LEDs partially energized, prevent clean cold boots, or cause boot loops on single-board computers (Raspberry Pi, industrial mini-PCs).
 - **Concrete recommendations:**
   1. Confirm via bench multimeter testing (hub powered by `12V 2A`, host PC off) that `0 V` leaks upstream on the host connector.
   2. If any reverse voltage is present, ensure an **ideal-diode MOSFET / reverse-current blocking switch** is populated on the upstream VBUS path and highlight "anti-back-powering protected" as a verified selling point.

@@ -13,6 +13,10 @@
 
 ENGO est le premier partenaire matériel officiel d’OpenBridge. **La paire ENGO 3 Photochromic est arrivée en novembre 2026 ; deux exécutions VERIFIED via le Bluetooth du téléphone couvrent les menus HUD, les cartes Oracle et les gestes.** Les autres fonctions (TV, aspirateur, écrans de sport, voix) sont validées sur émulateur ; la validation par le Bluetooth du PC reste à faire.
 
+## Résumé
+
+Lunettes connectées ENGO 3 (ActiveLook par Microoled) intégrées en BLE avec menus tête haute et réponses OpenBridge vérifiés sur matériel réel.
+
 ## Générations de matériel prises en charge
 
 | Modèle | Poids | Optique et affichage | Batterie | Connectivité | Particularités |

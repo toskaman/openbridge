@@ -18,6 +18,10 @@ capteurs SONOFF restent à venir.
 | **SONOFF SNZB-02LD** | Sonde de température Zigbee étanche avec écran LCD (frigo, aquarium, tuyaux). Rejoint le banc Zigbee (Zigbee2MQTT + un coordinateur Zigbee 3.0). | [Plan de banc](sawatell/BENCH_PLAN.fr.md) |
 | **SONOFF SNZB-06P** | Capteur de présence humaine Zigbee (radar 5,8 GHz). La présence devient une information à laquelle d’autres appareils peuvent réagir, avec consentement. | [Plan de banc](sawatell/BENCH_PLAN.fr.md) |
 
+## Résumé
+
+Distributeur IoT français (Poitiers) fournissant Shelly H&T Gen3 (preuves BLE/Wi-Fi HTTP publiées), SONOFF SNZB-02LD et SNZB-06P. Guides publiés ; soak de cadence et tests Zigbee restent planifiés.
+
 ## Statut actuel
 
 | Étape | Statut |

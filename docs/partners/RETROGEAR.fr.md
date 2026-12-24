@@ -15,12 +15,16 @@ Le bon matériel mérite plus d’une vie. Chaque appareil technologique n’a p
 |---|---|
 | **Consoles portables d’émulation Anbernic retournées** (retours clients non vérifiés, en attente de réception) | Consoles portables de référence sur le banc de test français d’OpenBridge pour l’audit des configurations OS, l’interopérabilité USB HID / Bluetooth / Wi-Fi, le routage de contrôles inter-appareils et la validation de connecteurs open source. |
 
+## Résumé
+
+Spécialiste néerlandais tech circulaire rétrogaming envoyant des consoles Anbernic retournées (PostNL `LA081128279NL` créé le 2026-12-21). En attente de réception ; aucun résultat revendiqué avant réception.
+
 ## Statut
 
 | Étape | Statut |
 |---|---|
 | Partenariat confirmé par RetroGear (Pays-Bas, CTO Jorne) | Terminé |
-| Lot initial de consoles portables Anbernic retournées (retours clients non vérifiés) | En attente de réception du matériel (aucun résultat revendiqué avant réception) |
+| Lot initial de consoles portables Anbernic retournées (retours clients non vérifiés) | Envoi créé le 2026-12-21 (PostNL `LA081128279NL`, en attente de réception ; contact support `support@retrogear.gg` ; aucun résultat revendiqué avant réception) |
 | Évaluation sur banc et guides d’intégration (OS Linux/Android, HID/BLE/Wi-Fi, connecteurs MIT/Apache-2.0) | Planifié (démarrage dès l’arrivée des unités Anbernic sur le banc de test français) |
 | Extension future de la collaboration (Miyoo, TrimUI et consoles portables Android) | Planifié si ce premier lot Anbernic est concluant pour les deux parties |
 
@@ -45,7 +49,7 @@ Les consoles portables Anbernic retournées sont en cours d’acheminement vers 
 Utiliser cette checklist avant de mettre en ligne ou publier la nouvelle vidéo de démo OpenBridge dès réception des consoles portables Anbernic retournées sur le banc de test français :
 
 - [ ] **Lien de suivi dans la description vidéo :** inclure `https://retrogear.gg/?ref=openbridge-youtube` (et en option `https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-youtube`) dans la description YouTube des vidéos de démo OpenBridge.
-- [ ] **Retourner / finaliser la vidéo de démo :** l'aperçu Streamable actuel (`https://streamable.com/59m1cm`) est en attente du matériel Anbernic physique. Une fois les unités Anbernic retournées reçues et intégrées sur le banc, ajouter le logo **RetroGear** à la liste des partenaires du film puis tourner et publier la vidéo de démo OpenBridge mise à jour montrant le vrai matériel portable en action.
+- [ ] **Retourner / finaliser la vidéo de démo :** le film YouTube actuel (`https://youtu.be/EU9ymzJjFwE`) est antérieur à la réception du matériel Anbernic physique. Une fois les unités Anbernic retournées reçues et intégrées sur le banc, ajouter le logo **RetroGear** à la liste des partenaires du film puis tourner et publier la vidéo de démo OpenBridge mise à jour montrant le vrai matériel portable en action.
 - [ ] **Clips 2D/3D et partage média :** envoyer les liens finaux des vidéos et clips 2D/3D à RetroGear (`Jorne`) afin qu'ils puissent les réutiliser sur leur site web et leurs réseaux sociaux.
 
 **Extrait prêt à coller pour la description YouTube :**

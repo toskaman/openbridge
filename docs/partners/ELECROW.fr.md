@@ -12,13 +12,17 @@
 | **[CrowPanel Advance 4,3 pouces HMI (ESP32-S3)](https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html)** | Écran tactile IPS 800×480 avec ESP32-S3, Wi-Fi et Bluetooth LE. Objectif : un panneau de commande OpenBridge mural ou de bureau qui affiche les contrôles créés par OpenBridge et exécute l’agent ESP32 natif. |
 | **Module sans fil ESP32-H2** | Radio Thread et Zigbee (IEEE 802.15.4) pour la CrowPanel. Objectif : tester Matter over Thread et Zigbee sans passer par un hub tiers. |
 
+## Résumé
+
+CrowPanel Advance 4,3 pouces HMI (ESP32-S3) vérifié sur matériel réel (`Verified by OpenBridge`, 5-6 déc. 2026). Tests Matter/Thread ESP32-H2 bloqués par un défaut du sélecteur sur la carte initiale ; écran de remplacement expédié le 2026-12-21 (`YT2634800718674461`).
+
 ## État
 
 | Étape | État |
 |---|---|
 | Partenariat conclu | Fait, 24 novembre 2026 |
 | Intégration CrowPanel Advance 4.3 | Firmware natif IDF v5 sealed + adaptateur OpenBridge (`ob-crowpanel-0.2`) vérifiés sur la vraie carte en USB (`COM7`) et en TCP Wi-Fi STA (`p50 4.46 ms`) les 5–6 décembre (`Verified by OpenBridge`, 3 exécutions matérielles réelles / 2 jours UTC distincts) : tuiles, taps, état, liste des appareils, boîte de confirmation Approve/Reject, audio du micro, Wi-Fi NVS `panel.set_wifi`, reconnexions rapides ([USB jour 1](../evidence/crowpanel-43-05dec.md), [fonctionnalités](../evidence/crowpanel-43-features-05dec.md), [double transport Wi-Fi](../evidence/crowpanel-43-wifi-06dec.md), [guide d’installation](../tutorials/06-crowpanel-control-panel.fr.md)) ; le 4 décembre, le modèle ESPHome Hub/Bridge, le panneau Web UI `CrowPanelBridge` et la STT française hors ligne ont aussi été vérifiés ([preuve du hub](../evidence/elecrow-crowpanel-43-04dec.md), [modèle](elecrow/crowpanel-43.yaml), [exemple de secrets](elecrow/secrets.yaml.example)). |
-| Tests Matter / Thread de l’ESP32-H2 | En cours. Le module exécute l’ot_rcp d’Espressif ; les tests sont bloqués car sur notre CrowPanel l’interrupteur nécessaire au module éteint la carte. [Notes ESP32-H2](elecrow/ESP32-H2_MATTER_THREAD.md), [retour technique](elecrow/TECHNICAL_FEEDBACK.md) |
+| Tests Matter / Thread de l’ESP32-H2 | En cours. Le module exécute l’ot_rcp d’Espressif ; les tests sont bloqués car sur notre CrowPanel l’interrupteur nécessaire au module éteint la carte. [Notes ESP32-H2](elecrow/ESP32-H2_MATTER_THREAD.md), [retour technique](elecrow/TECHNICAL_FEEDBACK.md). Écran de remplacement CrowPanel Advance 4,3 pouces HMI (sans boîtier acrylique) expédié le 2026-12-21 (`YT2634800718674461`, en attente de réception ; aucun résultat revendiqué sur l’unité de remplacement avant son arrivée). |
 | Entrée dans le [rapport de compatibilité matérielle](../HARDWARE_TEST_MATRIX.md) | Inscrit comme partenaire avec elecrow-crowpanel43-01 (exécutions natives du 5 décembre) et crowpanel-advance-43-01 (exécutions Hub/Bridge du 4 décembre) |
 
 Comme pour chaque appareil, rien n’est revendiqué avant d’être vérifié sur le matériel réel. Les résultats d’émulateur, s’il y en a, sont étiquetés comme résultats d’émulateur.
