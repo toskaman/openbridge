@@ -33,6 +33,15 @@ from src.adapters.tuya_local import build_tuya_device, command, owner_links  # n
 from src.fabric.guidance import tuya_error_guide  # noqa: E402
 from src.runtime.motion_schedule import is_allowed, load_schedule, schedule_path  # noqa: E402
 
+try:
+    from scripts_w6.device_monitor import append_event, classify_os_error
+except Exception:
+    try:
+        from device_monitor import append_event, classify_os_error
+    except Exception:
+        append_event = lambda *args, **kwargs: None  # type: ignore[assignment]  # noqa: E731
+        classify_os_error = lambda exc: type(exc).__name__.lower()  # type: ignore[assignment]  # noqa: E731
+
 MQTT_HOST = os.environ.get("MOTION_MQTT_HOST", "127.0.0.1")
 MQTT_PORT = int(os.environ.get("MOTION_MQTT_PORT", "1883"))
 MQTT_TOPIC = os.environ.get("MOTION_MQTT_TOPIC", "zigbee2mqtt/snzb03p_motion")
@@ -47,6 +56,41 @@ PING_INTERVAL_S = 15.0
 def _log(msg: str) -> None:
     ts = time.strftime("%Y-%m-%d %H:%M:%S")
     print(f"[{ts}] {msg}", flush=True)
+
+
+def _classify_err(exc: BaseException) -> str:
+    try:
+        return str(classify_os_error(exc))
+    except Exception:
+        return type(exc).__name__.lower()
+
+
+def _emit_event(
+    event: str,
+    category: str,
+    device: str,
+    device_id: str,
+    target: str = "",
+    reason: str = "",
+    *,
+    prev_state: str | None = None,
+    downtime_s: float | None = None,
+    details: dict | None = None,
+) -> dict | None:
+    try:
+        return append_event(
+            event,
+            category=category,
+            device=device,
+            device_id=device_id,
+            target=target,
+            reason=reason,
+            prev_state=prev_state,
+            downtime_s=downtime_s,
+            details=details,
+        )
+    except Exception:
+        return None
 
 
 def _format_exc_safe(exc: BaseException, secret: str | None = None) -> str:
@@ -181,6 +225,10 @@ class MotionLightController:
         self._sched_sig: tuple[bool, int] | None = None
         self._sched_err_sig: tuple[bool, int] | None = None
         self._sched: dict | None = None
+        self._tuya_down_since: float | None = None
+        self._last_tuya_label: str = TARGET_LABEL
+        self._last_tuya_device_id: str = TARGET_DEVICE_ID
+        self._last_tuya_target: str = ""
 
     def _current_schedule(self) -> dict:
         p = schedule_path()
@@ -226,12 +274,35 @@ class MotionLightController:
                 if not isinstance(link, dict):
                     raise RuntimeError("Target Tuya socket link missing")
                 secret = link.get("local_key")
+                label = str(link.get("label") or TARGET_LABEL)
+                device_id = str(link.get("device_id") or TARGET_DEVICE_ID)
+                ip = str(link.get("ip") or "")
+                target = f"{ip}:6668" if ip else ""
+                self._last_tuya_label = label
+                self._last_tuya_device_id = device_id
+                self._last_tuya_target = target
                 dev = build_tuya_device(link)
             except Exception as exc:
                 secret = link.get("local_key") if isinstance(link, dict) else None
+                label = str(link.get("label") or TARGET_LABEL) if isinstance(link, dict) else TARGET_LABEL
+                device_id = str(link.get("device_id") or TARGET_DEVICE_ID) if isinstance(link, dict) else TARGET_DEVICE_ID
+                ip = str(link.get("ip") or "") if isinstance(link, dict) else ""
+                target = f"{ip}:6668" if ip else ""
+                safe_msg = _format_exc_safe(exc, secret)
                 guide = tuya_error_guide(str(exc))
                 hint = f" [{guide['code']}: {guide['title']}]" if guide else ""
-                _log(f"TUYA_ERR {cmd_name} attempt=1 err={_format_exc_safe(exc, secret)}{hint}")
+                _log(f"TUYA_ERR {cmd_name} attempt=1 err={safe_msg}{hint}")
+                if self._tuya_down_since is None:
+                    self._tuya_down_since = time.monotonic()
+                _emit_event(
+                    "TUYA_ERROR",
+                    "tuya",
+                    label,
+                    device_id,
+                    target=target,
+                    reason=_classify_err(exc),
+                    details={"cmd": cmd_name, "attempt": 1, "error": safe_msg},
+                )
                 return (False, False)
 
             for attempt in (1, 2):
@@ -242,12 +313,49 @@ class MotionLightController:
                     verified = res.get("verified") if isinstance(res, dict) else None
                     _log(f"TUYA {cmd_name} label={link.get('label')!r} verified={verified}")
                     if verified is not False:
+                        if self._tuya_down_since is not None:
+                            downtime_s = round(max(0.0, time.monotonic() - self._tuya_down_since), 2)
+                            self._tuya_down_since = None
+                            _emit_event(
+                                "ONLINE",
+                                "tuya",
+                                label,
+                                device_id,
+                                target=target,
+                                reason="tuya_command_recovered",
+                                prev_state="OFFLINE",
+                                downtime_s=downtime_s,
+                                details={"cmd": cmd_name, "attempt": attempt},
+                            )
                         return (True, False)
+                    if self._tuya_down_since is None:
+                        self._tuya_down_since = time.monotonic()
+                    _emit_event(
+                        "TUYA_ERROR",
+                        "tuya",
+                        label,
+                        device_id,
+                        target=target,
+                        reason="unverified",
+                        details={"cmd": cmd_name, "attempt": attempt, "error": "verified=False"},
+                    )
                     return (False, True)
                 except Exception as exc:
+                    safe_msg = _format_exc_safe(exc, secret)
                     guide = tuya_error_guide(str(exc))
                     hint = f" [{guide['code']}: {guide['title']}]" if guide else ""
-                    _log(f"TUYA_ERR {cmd_name} attempt={attempt} err={_format_exc_safe(exc, secret)}{hint}")
+                    _log(f"TUYA_ERR {cmd_name} attempt={attempt} err={safe_msg}{hint}")
+                    if self._tuya_down_since is None:
+                        self._tuya_down_since = time.monotonic()
+                    _emit_event(
+                        "TUYA_ERROR",
+                        "tuya",
+                        label,
+                        device_id,
+                        target=target,
+                        reason=_classify_err(exc),
+                        details={"cmd": cmd_name, "attempt": attempt, "error": safe_msg},
+                    )
                     if attempt == 1:
                         time.sleep(0.8)
             return (False, True)
@@ -271,8 +379,8 @@ class MotionLightController:
             return
         _log(f"TIMER_EXPIRED ({self.off_delay_s:.0f}s) -> turning OFF")
         ok, _ = self._run_tuya("turn_off")
-        retry_log: str | None = None
-        gave_up_log: str | None = None
+        retry_info: tuple[int, float] | None = None
+        gave_up = False
         with self._state_lock:
             if ok:
                 self._is_on = False
@@ -282,15 +390,42 @@ class MotionLightController:
                 self._off_retries += 1
                 if self._off_retries <= self.max_off_retries:
                     delay = min(60.0, 5.0 * (2 ** (self._off_retries - 1)))
-                    retry_log = f"TURN_OFF_RETRY retry={self._off_retries}/{self.max_off_retries} delay={delay:.0f}s"
+                    retry_info = (self._off_retries, delay)
                     self._schedule_off(gen, delay_s=delay)
                 else:
                     self._maybe_on = False
-                    gave_up_log = f"TURN_OFF_GAVE_UP retries={self.max_off_retries}"
-        if retry_log:
-            _log(retry_log)
-        elif gave_up_log:
-            _log(gave_up_log)
+                    gave_up = True
+        if retry_info is not None:
+            retry_num, delay = retry_info
+            _log(f"TURN_OFF_RETRY retry={retry_num}/{self.max_off_retries} delay={delay:.0f}s")
+            _emit_event(
+                "DEGRADED",
+                "tuya",
+                self._last_tuya_label,
+                self._last_tuya_device_id,
+                target=self._last_tuya_target,
+                reason="turn_off_retry",
+                details={
+                    "retry": retry_num,
+                    "max_retries": self.max_off_retries,
+                    "delay_s": delay,
+                },
+            )
+        elif gave_up:
+            _log(f"TURN_OFF_GAVE_UP retries={self.max_off_retries}")
+            _emit_event(
+                "OFFLINE",
+                "tuya",
+                self._last_tuya_label,
+                self._last_tuya_device_id,
+                target=self._last_tuya_target,
+                reason="turn_off_gave_up",
+                details={
+                    "retry": self.max_off_retries,
+                    "max_retries": self.max_off_retries,
+                    "delay_s": 0.0,
+                },
+            )
 
     def on_motion(self) -> None:
         sched = self._current_schedule()
@@ -426,9 +561,12 @@ def _run_mqtt_loop(
 ) -> None:
     stop = stop_event if stop_event is not None else threading.Event()
     read_timeout = min(PING_INTERVAL_S, 2.0)
+    mqtt_down_since: float | None = None
+    mqtt_was_connected = False
     try:
         while not stop.is_set():
             sock = None
+            mqtt_target = f"{MQTT_HOST}:{MQTT_PORT}"
             try:
                 sock = socket.create_connection((MQTT_HOST, MQTT_PORT), timeout=10)
                 sock.settimeout(read_timeout)
@@ -438,6 +576,20 @@ def _run_mqtt_loop(
                     raise ConnectionError(f"MQTT CONNACK rejected: first=0x{first:02x} payload={payload!r}")
                 sock.sendall(_mqtt_subscribe_packet(MQTT_TOPIC))
                 _log(f"CONNECTED mqtt://{MQTT_HOST}:{MQTT_PORT} topic={MQTT_TOPIC} target={TARGET_LABEL!r} off_delay={ctrl.off_delay_s:.0f}s")
+                mqtt_was_connected = True
+                if mqtt_down_since is not None:
+                    downtime_s = round(max(0.0, time.monotonic() - mqtt_down_since), 2)
+                    mqtt_down_since = None
+                    _emit_event(
+                        "ONLINE",
+                        "mqtt",
+                        "mosquitto",
+                        mqtt_target,
+                        target=mqtt_target,
+                        reason="mqtt_reconnected",
+                        prev_state="OFFLINE",
+                        downtime_s=downtime_s,
+                    )
                 last_ping = time.monotonic()
                 last_pingresp = last_ping
                 while not stop.is_set():
@@ -470,7 +622,20 @@ def _run_mqtt_loop(
             except Exception as exc:
                 if stop.is_set():
                     break
-                _log(f"MQTT_DISCONNECTED err={_format_exc_safe(exc)}; retry in 3s")
+                safe_msg = _format_exc_safe(exc)
+                _log(f"MQTT_DISCONNECTED err={safe_msg}; retry in 3s")
+                if mqtt_down_since is None:
+                    mqtt_down_since = time.monotonic()
+                    _emit_event(
+                        "OFFLINE",
+                        "mqtt",
+                        "mosquitto",
+                        mqtt_target,
+                        target=mqtt_target,
+                        reason=_classify_err(exc),
+                        prev_state="ONLINE" if mqtt_was_connected else None,
+                        details={"error": safe_msg},
+                    )
                 if stop.wait(3.0):
                     break
             finally:

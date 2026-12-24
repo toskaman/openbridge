@@ -17,6 +17,9 @@
 
 .PARAMETER SkipMotionLightTask
     Skip registering and starting the OpenBridge_MotionLight_Boot scheduled task.
+
+.PARAMETER SkipDeviceMonitorTask
+    Skip registering and starting the OpenBridge_DeviceMonitor_Boot scheduled task.
 #>
 [CmdletBinding()]
 param(
@@ -27,7 +30,8 @@ param(
     [string]$OpenBridgeBranch = 'main',
     [switch]$DryRun,
     [switch]$EnableWakeTrigger,
-    [switch]$SkipMotionLightTask
+    [switch]$SkipMotionLightTask,
+    [switch]$SkipDeviceMonitorTask
 )
 
 $ErrorActionPreference = 'Stop'
@@ -49,11 +53,14 @@ $ObDir   = 'C:\OpenBridge'
 $Z2mDir  = 'C:\Zigbee2MQTT'
 
 if ($DryRun) {
-    $bootTasks = if ($SkipMotionLightTask) {
-        'OpenBridgeServer_Boot, OpenBridge_Zigbee2MQTT_Boot'
-    } else {
-        'OpenBridgeServer_Boot, OpenBridge_Zigbee2MQTT_Boot, OpenBridge_MotionLight_Boot'
+    $bootTasksList = @('OpenBridgeServer_Boot', 'OpenBridge_Zigbee2MQTT_Boot')
+    if (-not $SkipMotionLightTask) {
+        $bootTasksList += 'OpenBridge_MotionLight_Boot'
     }
+    if (-not $SkipDeviceMonitorTask) {
+        $bootTasksList += 'OpenBridge_DeviceMonitor_Boot'
+    }
+    $bootTasks = $bootTasksList -join ', '
     $wakeSummary = if ($EnableWakeTrigger) {
         'AtStartup + S3 wake trigger (Microsoft-Windows-Power-Troubleshooter EventID 1)'
     } else {
@@ -63,8 +70,9 @@ if ($DryRun) {
     Write-Output "[DRY-RUN] Directories: $DlDir, $LogDir, $MqData, $LockDir"
     Write-Output "[DRY-RUN] Coordinator: $ComPort (adapter=ember, baudrate=115200, rtscts=false, channel=$ZigbeeChannel)"
     Write-Output "[DRY-RUN] Loopback endpoints: OpenBridge=http://127.0.0.1:$OpenBridgePort, MQTT=mqtt://127.0.0.1:1883, Z2M=http://127.0.0.1:$Z2mFrontendPort"
-    Write-Output "[DRY-RUN] Power hardening: disable USB Selective Suspend (AC/DC via powercfg) + CP210x (VID_10C4&PID_EA60) registry power-save disable"
-    Write-Output "[DRY-RUN] Supervised wrappers: start_z2m.cmd and start_motion_light.cmd invoking $ObDir\scripts_w6\z2m_supervisor.py (Python-owned log rotation)"
+    Write-Output "[DRY-RUN] Power hardening: disable USB Selective Suspend (AC/DC via powercfg) + CP210x (VID_10C4&PID_EA60) registry power-save disable + Fast Startup off (HiberbootEnabled=0)"
+    Write-Output "[DRY-RUN] Mosquitto service recovery: depend=Tcpip/Dnscache, sc failure reset=86400 actions=restart/5000/restart/15000/restart/30000, failureflag=1"
+    Write-Output "[DRY-RUN] Supervised wrappers (PYTHONUTF8=1, PYTHONIOENCODING=utf-8): start_openbridge.cmd, start_z2m.cmd, start_motion_light.cmd, and start_device_monitor.cmd invoking $ObDir\scripts_w6\z2m_supervisor.py (Python-owned log rotation)"
     Write-Output "[DRY-RUN] Boot tasks: $bootTasks (SYSTEM, $wakeSummary; StopOnIdleEnd=`$false, RestartOnIdle=`$false, RestartCount=999, ExecutionTimeLimit=0, MultipleInstances=IgnoreNew) + service mosquitto"
     Write-Output "[DRY-RUN] Local helpers: C:\ProgramData\OpenBridge\pair_zigbee_on.cmd, pair_zigbee_off.cmd, openbridge_mqtt_discover.cmd"
     exit 0
@@ -136,6 +144,16 @@ if (-not (Get-Service -Name 'mosquitto' -ErrorAction SilentlyContinue)) {
     & 'C:\Program Files\mosquitto\mosquitto.exe' install
 }
 Set-Service -Name 'mosquitto' -StartupType Automatic
+try {
+    & sc.exe config mosquitto depend= Tcpip/Dnscache
+    if ($LASTEXITCODE -ne 0) { Write-Warning "sc.exe config mosquitto depend= Tcpip/Dnscache exited with code $LASTEXITCODE" }
+    & sc.exe failure mosquitto reset= 86400 actions= restart/5000/restart/15000/restart/30000
+    if ($LASTEXITCODE -ne 0) { Write-Warning "sc.exe failure mosquitto exited with code $LASTEXITCODE" }
+    & sc.exe failureflag mosquitto 1
+    if ($LASTEXITCODE -ne 0) { Write-Warning "sc.exe failureflag mosquitto 1 exited with code $LASTEXITCODE" }
+} catch {
+    Write-Warning "Mosquitto service recovery hardening via sc.exe failed: $_"
+}
 Restart-Service -Name 'mosquitto' -Force
 
 # 5. OpenBridge editable install ([all], fallback [ble,tuya,hud,fast])
@@ -252,15 +270,39 @@ if ($cp210xKeys.Count -eq 0) {
     }
 }
 
-# 8. Supervised wrappers, pairing helpers (no Android app needed), and resilient AtStartup tasks
-$supervisorPy  = Join-Path $ObDir 'scripts_w6\z2m_supervisor.py'
-$motionLightPy = Join-Path $ObDir 'scripts_w6\motion_light.py'
+$powerRegPath = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power'
+try {
+    if (Test-Path -Path $powerRegPath) {
+        New-ItemProperty -Path $powerRegPath -Name 'HiberbootEnabled' -Value 0 -PropertyType DWord -Force -ErrorAction Stop | Out-Null
+        Write-Output 'Disabled Windows Fast Startup (HiberbootEnabled=0)'
+    } else {
+        Write-Warning "Power registry path not found; skipping HiberbootEnabled=0: $powerRegPath"
+    }
+} catch {
+    Write-Warning "Failed to disable Windows Fast Startup (HiberbootEnabled=0): $_"
+}
 
-Set-Content -Path 'C:\ProgramData\OpenBridge\start_openbridge.cmd' -Value "@echo off`r`ncd /d $ObDir`r`n`"$py`" -m src.server --port $OpenBridgePort >> `"$LogDir\server.log`" 2>&1`r`n" -Encoding ascii
+# 8. Supervised wrappers, pairing helpers (no Android app needed), and resilient AtStartup tasks
+$supervisorPy    = Join-Path $ObDir 'scripts_w6\z2m_supervisor.py'
+$motionLightPy   = Join-Path $ObDir 'scripts_w6\motion_light.py'
+$deviceMonitorPy = Join-Path $ObDir 'scripts_w6\device_monitor.py'
+
+$startOpenBridgeCmd = @(
+    '@echo off'
+    "cd /d $ObDir"
+    'set PYTHONUTF8=1'
+    'set PYTHONIOENCODING=utf-8'
+    'if not defined OPENBRIDGE_DATA_DIR set "OPENBRIDGE_DATA_DIR=C:\ProgramData\OpenBridge"'
+    "`"$py`" `"$supervisorPy`" --mode exec --name openbridge_server --log-file `"$LogDir\server.log`" -- `"$py`" -m src.server --port $OpenBridgePort --local-meta --glimmer --agent --windows-bridge"
+    'exit /b %ERRORLEVEL%'
+) -join "`r`n"
+Set-Content -Path 'C:\ProgramData\OpenBridge\start_openbridge.cmd' -Value $startOpenBridgeCmd -Encoding ascii
 
 $startZ2mCmd = @(
     '@echo off'
     "cd /d $Z2mDir"
+    'set PYTHONUTF8=1'
+    'set PYTHONIOENCODING=utf-8'
     "set ZIGBEE2MQTT_DATA=$Z2mDir\data"
     "`"$py`" `"$supervisorPy`" --mode z2m --name z2m --z2m-dir `"$Z2mDir`" --config `"$Z2mDir\data\configuration.yaml`" --node-exe `"C:\Program Files\nodejs\node.exe`" --log-file `"$LogDir\z2m.log`""
     'exit /b %ERRORLEVEL%'
@@ -270,12 +312,25 @@ Set-Content -Path 'C:\ProgramData\OpenBridge\start_z2m.cmd' -Value $startZ2mCmd 
 $startMotionLightCmd = @(
     '@echo off'
     "cd /d $ObDir"
+    'set PYTHONUTF8=1'
+    'set PYTHONIOENCODING=utf-8'
     'if not defined OPENBRIDGE_DATA_DIR set "OPENBRIDGE_DATA_DIR=C:\ProgramData\OpenBridge"'
     'if not defined MOTION_OFF_DELAY_S set "MOTION_OFF_DELAY_S=10"'
     "`"$py`" `"$supervisorPy`" --mode exec --name motion_light --log-file `"$LogDir\motion_light.log`" -- `"$py`" `"$motionLightPy`""
     'exit /b %ERRORLEVEL%'
 ) -join "`r`n"
 Set-Content -Path 'C:\ProgramData\OpenBridge\start_motion_light.cmd' -Value $startMotionLightCmd -Encoding ascii
+
+$startDeviceMonitorCmd = @(
+    '@echo off'
+    "cd /d $ObDir"
+    'set PYTHONUTF8=1'
+    'set PYTHONIOENCODING=utf-8'
+    'if not defined OPENBRIDGE_DATA_DIR set "OPENBRIDGE_DATA_DIR=C:\ProgramData\OpenBridge"'
+    "`"$py`" `"$supervisorPy`" --mode exec --name device_monitor --log-file `"$LogDir\device_monitor.log`" -- `"$py`" `"$deviceMonitorPy`" --daemon"
+    'exit /b %ERRORLEVEL%'
+) -join "`r`n"
+Set-Content -Path 'C:\ProgramData\OpenBridge\start_device_monitor.cmd' -Value $startDeviceMonitorCmd -Encoding ascii
 
 Set-Content -Path 'C:\ProgramData\OpenBridge\pair_zigbee_on.cmd' -Value "@echo off`r`n`"C:\Program Files\mosquitto\mosquitto_pub.exe`" -h 127.0.0.1 -p 1883 -t zigbee2mqtt/bridge/request/permit_join -m `"{\`"time\`":254}`"`r`necho Permit join OPEN for 254s. Hold SNZB-03P button 5s until LED flashes 3x.`r`n" -Encoding ascii
 Set-Content -Path 'C:\ProgramData\OpenBridge\pair_zigbee_off.cmd' -Value "@echo off`r`n`"C:\Program Files\mosquitto\mosquitto_pub.exe`" -h 127.0.0.1 -p 1883 -t zigbee2mqtt/bridge/request/permit_join -m `"{\`"time\`":0}`"`r`necho Permit join CLOSED.`r`n" -Encoding ascii
@@ -313,10 +368,16 @@ Register-ScheduledTask -TaskName 'OpenBridge_Zigbee2MQTT_Boot' -Action (New-Sche
 if (-not $SkipMotionLightTask) {
     Register-ScheduledTask -TaskName 'OpenBridge_MotionLight_Boot' -Action (New-ScheduledTaskAction -Execute 'cmd.exe' -Argument '/c "C:\ProgramData\OpenBridge\start_motion_light.cmd"') -Trigger $triggers -Settings $settings -Principal $principal -Force | Out-Null
 }
+if (-not $SkipDeviceMonitorTask) {
+    Register-ScheduledTask -TaskName 'OpenBridge_DeviceMonitor_Boot' -Action (New-ScheduledTaskAction -Execute 'cmd.exe' -Argument '/c "C:\ProgramData\OpenBridge\start_device_monitor.cmd"') -Trigger $triggers -Settings $settings -Principal $principal -Force | Out-Null
+}
 
 Start-ScheduledTask -TaskName 'OpenBridgeServer_Boot'
 Start-ScheduledTask -TaskName 'OpenBridge_Zigbee2MQTT_Boot'
 if (-not $SkipMotionLightTask) {
     Start-ScheduledTask -TaskName 'OpenBridge_MotionLight_Boot'
+}
+if (-not $SkipDeviceMonitorTask) {
+    Start-ScheduledTask -TaskName 'OpenBridge_DeviceMonitor_Boot'
 }
 Write-Output 'OPENBRIDGE_HOST_READY'

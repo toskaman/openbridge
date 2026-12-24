@@ -28,6 +28,43 @@ import time
 from types import FrameType
 from typing import Any, TextIO
 
+try:
+    from device_monitor import append_event
+except Exception:
+    try:
+        from scripts_w6.device_monitor import append_event
+    except Exception:
+        append_event = lambda *args, **kwargs: None  # type: ignore[assignment]  # noqa: E731
+
+
+def _emit_event(
+    event: str,
+    category: str,
+    device: str,
+    device_id: str,
+    target: str = "",
+    reason: str = "",
+    *,
+    prev_state: str | None = None,
+    downtime_s: float | None = None,
+    details: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    """Emit a structured connectivity/supervisor event without ever raising."""
+    try:
+        return append_event(
+            event,
+            category=category,
+            device=device,
+            device_id=device_id,
+            target=target,
+            reason=reason,
+            prev_state=prev_state,
+            downtime_s=downtime_s,
+            details=details,
+        )
+    except Exception:
+        return None
+
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -615,17 +652,37 @@ def wait_for_serial_port(
     step_idx = 0
     last_state: tuple[Any, ...] | None = None
     last_log_ts: float = 0.0
+    down_since: float | None = None
 
     while not stop_event.is_set():
         status = probe_fn(expected_port)
         if status == "READY":
             if last_state is not None:
                 log_fn(f"SERIAL_READY port={expected_port}")
+                downtime_s: float | None = None
+                if down_since is not None:
+                    try:
+                        downtime_s = round(max(0.0, monotonic_fn() - down_since), 2)
+                    except Exception:
+                        downtime_s = None
+                _emit_event(
+                    "USB_RECONNECTED",
+                    "usb",
+                    "zigbee_coordinator",
+                    expected_port,
+                    target=expected_port,
+                    reason="serial_ready",
+                    prev_state=str(last_state[0]),
+                    downtime_s=downtime_s,
+                )
             return True
 
+        ev_details: dict[str, Any] | None = None
         if status == "BUSY":
             state_key: tuple[Any, ...] = ("BUSY", expected_port)
             message = f"SERIAL_BUSY port={expected_port}"
+            ev_name = "USB_DISCONNECTED"
+            ev_reason = "serial_busy"
         else:
             detected = detect_cp210x_fn()
             other_ports = [p for p in detected if p.upper() != expected_port.upper()]
@@ -633,15 +690,35 @@ def wait_for_serial_port(
                 detected_csv = ",".join(other_ports)
                 state_key = ("MISMATCH", expected_port, detected_csv)
                 message = f"COM_PORT_MISMATCH expected={expected_port} detected={detected_csv}"
+                ev_name = "USB_RENUMBERED"
+                ev_reason = "com_port_mismatch"
+                ev_details = {"detected_ports": list(other_ports)}
             else:
                 available = list_ports_fn()
                 avail_csv = ",".join(available) if available else "none"
                 state_key = ("MISSING", expected_port, avail_csv)
                 message = f"SERIAL_MISSING port={expected_port} available={avail_csv}"
+                ev_name = "USB_DISCONNECTED"
+                ev_reason = "serial_missing"
+                ev_details = {"available_ports": list(available)}
 
         now = monotonic_fn()
+        if down_since is None:
+            down_since = now
+        prev_kind = last_state[0] if last_state is not None else None
         if state_key != last_state or (now - last_log_ts) >= heartbeat_s:
             log_fn(message)
+            if state_key[0] != prev_kind or (state_key[0] == "MISMATCH" and state_key != last_state):
+                _emit_event(
+                    ev_name,
+                    "usb",
+                    "zigbee_coordinator",
+                    expected_port,
+                    target=expected_port,
+                    reason=ev_reason,
+                    prev_state=str(prev_kind) if prev_kind is not None else None,
+                    details=ev_details,
+                )
             last_state = state_key
             last_log_ts = now
 
@@ -839,6 +916,10 @@ def _close_job_handle(handle: int | None) -> None:
 def build_child_command(cfg: SupervisorConfig) -> tuple[list[str], Path | None, dict[str, str]]:
     """Build ``(cmd, cwd, env)`` for ``z2m`` or ``exec`` mode."""
     env = os.environ.copy()
+    if not env.get("PYTHONUTF8"):
+        env["PYTHONUTF8"] = "1"
+    if not env.get("PYTHONIOENCODING"):
+        env["PYTHONIOENCODING"] = "utf-8"
     if cfg.mode == "z2m":
         env["ZIGBEE2MQTT_DATA"] = str(cfg.config_path.parent)
         cmd = [cfg.node_exe, str(cfg.z2m_dir / "index.js")]
@@ -1131,6 +1212,16 @@ def run_supervisor(
                 log_writer.write_supervisor_event("CONFIG_ERROR reason=empty_exec_cmd")
                 return 1
 
+            _emit_event(
+                "SUPERVISOR_START",
+                "supervisor",
+                cfg.name,
+                cfg.name,
+                target=str(cfg.log_file),
+                reason="startup",
+                details={"mode": cfg.mode, "pid": os.getpid()},
+            )
+
             while not active_stop.is_set():
                 if cfg.mode == "z2m":
                     expected_port = parse_z2m_serial_port(cfg.config_path)
@@ -1156,6 +1247,15 @@ def run_supervisor(
                     log_writer.write_supervisor_event(
                         f"CHILD_STARTED name={cfg.name} pid={child.pid} mode={cfg.mode}"
                     )
+                    _emit_event(
+                        "ONLINE",
+                        "service",
+                        cfg.name,
+                        cfg.name,
+                        target=str(cfg.log_file),
+                        reason="child_started",
+                        details={"pid": child.pid},
+                    )
                 except OSError as exc:
                     spawn_error = exc
                     log_writer.write_supervisor_event(
@@ -1180,6 +1280,14 @@ def run_supervisor(
 
                     if active_stop.is_set():
                         log_writer.write_supervisor_event(f"SUPERVISOR_STOP name={cfg.name}")
+                        _emit_event(
+                            "SUPERVISOR_STOP",
+                            "supervisor",
+                            cfg.name,
+                            cfg.name,
+                            target=str(cfg.log_file),
+                            reason="stop_signal",
+                        )
                         return 0
 
                     uptime = max(0.0, monotonic_fn() - start_ts)
@@ -1188,12 +1296,41 @@ def run_supervisor(
 
                 if active_stop.is_set():
                     log_writer.write_supervisor_event(f"SUPERVISOR_STOP name={cfg.name}")
+                    _emit_event(
+                        "SUPERVISOR_STOP",
+                        "supervisor",
+                        cfg.name,
+                        cfg.name,
+                        target=str(cfg.log_file),
+                        reason="stop_signal",
+                    )
                     return 0
 
                 if cfg.once:
                     log_writer.write_supervisor_event(
                         f"ONCE_EXIT name={cfg.name} exit_code={exit_code} uptime={uptime:.1f}s"
                     )
+                    if exit_code != 0:
+                        reason, _ = classify_failure(
+                            exit_code,
+                            tail,
+                            ash_cooldown_s=cfg.ash_cooldown_s,
+                        )
+                        last_line = next((ln for ln in reversed(tail) if ln.strip()), "")
+                        _emit_event(
+                            "CRASH",
+                            "service",
+                            cfg.name,
+                            cfg.name,
+                            target=str(cfg.log_file),
+                            reason=reason,
+                            details={
+                                "exit_code": exit_code,
+                                "uptime_s": round(uptime, 1),
+                                "delay_s": 0.0,
+                                "tail_last": last_line[:160],
+                            },
+                        )
                     return exit_code
 
                 reason, min_delay = classify_failure(
@@ -1206,6 +1343,21 @@ def run_supervisor(
                     f"RESTART_SCHEDULED reason={reason} exit_code={exit_code} "
                     f"uptime={uptime:.1f}s delay={delay:.1f}s"
                 )
+                last_line = next((ln for ln in reversed(tail) if ln.strip()), "")
+                _emit_event(
+                    "RESTART" if reason == "CLEAN_EXIT" else "CRASH",
+                    "service",
+                    cfg.name,
+                    cfg.name,
+                    target=str(cfg.log_file),
+                    reason=reason,
+                    details={
+                        "exit_code": exit_code,
+                        "uptime_s": round(uptime, 1),
+                        "delay_s": round(delay, 1),
+                        "tail_last": last_line[:160],
+                    },
+                )
 
                 if sleep_fn is not None:
                     sleep_fn(delay)
@@ -1214,6 +1366,14 @@ def run_supervisor(
                         break
 
             log_writer.write_supervisor_event(f"SUPERVISOR_STOP name={cfg.name}")
+            _emit_event(
+                "SUPERVISOR_STOP",
+                "supervisor",
+                cfg.name,
+                cfg.name,
+                target=str(cfg.log_file),
+                reason="stop_signal",
+            )
             return 0
     finally:
         for sig_num, handler in previous_handlers.items():
