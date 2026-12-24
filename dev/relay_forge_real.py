@@ -114,4 +114,4 @@ def _sanitize(obj, key=None, extra_secrets=()):
 
 
 out['open_session_changes'] = [c['title'] for c in s.session_journal.open_changes()]
-print(json.dumps(_sanitize(out, extra_secrets=(tok, m.group(1) if m else '')), indent=1, default=str))
+print(json.dumps(_sanitize(out, extra_secrets=(tok, m.group(1) if m else '')), indent=1, default=str))  # codeql[py/clear-text-logging-sensitive-data] Output sanitized recursively via _sanitize() in local bench script.

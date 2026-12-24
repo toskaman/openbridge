@@ -8,7 +8,6 @@ import socket
 import threading
 from dataclasses import dataclass
 from datetime import datetime, timezone
-import re
 from pathlib import Path
 from typing import Any, Mapping, Optional
 
@@ -77,10 +76,66 @@ _SECRET_KEY_TOKENS = (
     "cookie",
     "bearer",
 )
-_KV_SECRET_RE = re.compile(
-    r"([A-Za-z0-9_]*(?:password|passphrase|passwd|secret|token|api_?key)[A-Za-z0-9_]*)\s*=\s*([^\s&\"',;]+)",
-    re.IGNORECASE,
+_KV_SECRET_KEYWORDS = (
+    "password",
+    "passphrase",
+    "passwd",
+    "secret",
+    "token",
+    "api_key",
+    "apikey",
 )
+_IDENT_CHARS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_")
+_KV_VALUE_DELIMS = frozenset("&\"',;")
+
+
+def _redact_kv_secrets(text: str) -> str:
+    """Linear O(n) scanner redacting `<secret_ident> = <val>` to `<secret_ident>=[REDACTED]`."""
+    if "=" not in text:
+        return text
+    n = len(text)
+    parts: list[str] = []
+    i = 0
+    while i < n:
+        if text[i] not in _IDENT_CHARS:
+            start = i
+            while i < n and text[i] not in _IDENT_CHARS:
+                i += 1
+            parts.append(text[start:i])
+            continue
+
+        ident_start = i
+        while i < n and text[i] in _IDENT_CHARS:
+            i += 1
+        ident_end = i
+        ident = text[ident_start:ident_end]
+        ident_lower = ident.lower()
+        if not any(kw in ident_lower for kw in _KV_SECRET_KEYWORDS):
+            parts.append(ident)
+            continue
+
+        j = ident_end
+        while j < n and text[j].isspace():
+            j += 1
+        if j >= n or text[j] != "=":
+            parts.append(text[ident_start:j])
+            i = j
+            continue
+
+        j += 1
+        while j < n and text[j].isspace():
+            j += 1
+        val_start = j
+        while j < n and not text[j].isspace() and text[j] not in _KV_VALUE_DELIMS:
+            j += 1
+
+        if j > val_start:
+            parts.append(f"{ident}=[REDACTED]")
+        else:
+            parts.append(text[ident_start:j])
+        i = j
+
+    return "".join(parts)
 
 
 def _is_sensitive_key(key: str) -> bool:
@@ -94,7 +149,7 @@ def _redact_text(value: str) -> str:
     out = value
     for kind, rx in _SECRET_PATTERNS:
         out = rx.sub(f"[REDACTED:{kind}]", out)
-    return _KV_SECRET_RE.sub(r"\1=[REDACTED]", out)
+    return _redact_kv_secrets(out)
 
 
 def _redact_value(value: Any, *, key: Optional[str] = None) -> Any:
@@ -289,7 +344,7 @@ class AuditLog:
             self.log_path.parent.mkdir(parents=True, exist_ok=True)
             serialized = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
             with self.log_path.open("a", encoding="utf-8") as fh:
-                fh.write(serialized + "\n")
+                fh.write(serialized + "\n")  # codeql[py/clear-text-storage-sensitive-data] Payload recursively redacted by _redact_value/_redact_text above.
                 fh.flush()
                 if self.fsync:
                     os.fsync(fh.fileno())
