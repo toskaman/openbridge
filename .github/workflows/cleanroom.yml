@@ -17,7 +17,7 @@ jobs:
           python-version: '3.14.4'
       - run: python scripts/release_pack.py app --out ${{ runner.temp }}/OpenBridge-App.zip
       - run: python scripts/verify_jury_pack.py ${{ runner.temp }}/OpenBridge-App.zip
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: app-dist
           path: ${{ runner.temp }}/OpenBridge-App.zip
@@ -63,7 +63,7 @@ jobs:
         if: runner.os != 'Linux'
       - run: python "${{ runner.temp }}/approot/OpenBridge-App/scripts/verify/cleanroom_capture.py" --root "${{ runner.temp }}/approot/OpenBridge-App" --out "${{ runner.temp }}/evidence/capture" --port 18792
         shell: bash
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: install-evidence-${{ matrix.os }}
@@ -86,7 +86,7 @@ jobs:
       - run: mkdir -p /tmp/evidence && python3 -c "import json,platform,sys; json.dump({'provider':'github-hosted','os':'debian:12-container','system':platform.system(),'arch':platform.machine(),'python':sys.version.split()[0],'sha':'${{ github.sha }}','note':'container, not a full VM'}, open('/tmp/evidence/env.json','w'), indent=1)"
       - shell: bash
         run: set -o pipefail; python3 /tmp/approot/OpenBridge-App/scripts/verify/clean_install_check.py --venv /tmp/approot-venv --port 18791 2>&1 | tee /tmp/evidence/install.log
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: install-evidence-debian-12-container
