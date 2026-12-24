@@ -61,8 +61,8 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
 - `2026-12-24 23:50` **CodeQL Action aligned to v4.39.7 (PR #383):** aligned `github/codeql-action/init` and `analyze` pins to `v4.39.7` in `.github/workflows/codeql.yml`, patching `GHSA-r4rr-x8p7-qv2x` in `init` and eliminating the `init`/`analyze` SHA mismatch.
+- `2026-12-24 23:45` **ChinaPC W6 SSE4.2 `llama-server` & network hardening (PR #382):** added `ChinaPC W6 SSE4.2 llama-server` support, Freebox static DHCP leases, Ethernet `WolShutdownLinkSpeed` and physical-layer isolation, plus live `SNZB-03P` proof in [TECHNICAL_FEEDBACK.md](docs/partners/chinapc/TECHNICAL_FEEDBACK.md).
 - `2026-12-24 19:53` **W6 auto-recovery & structured disconnect logging:** added `z2m_supervisor.py` (single-instance lock, Job Object, CP210x COM wait/mismatch alert, ASH backoff), `device_monitor.py` (`connectivity_events.jsonl` with exact `reason`/`downtime_s`/power-loss audit, MQTT+TCP+Tuya+USB probes), hardened `motion_light.py` (safe OFF on ambiguous `turn_on`, bounded `turn_off` retry) and `w6_install_openbridge_host.ps1` (`HiberbootEnabled=0`, `mosquitto` recovery, `AtStartup`/wake tasks).
-- `2026-12-23 20:16` **Partner docs hygiene & tracking:** added Summary/Résumé sections across 11 partner pages, ActiveLook row in commitments, Elecrow replacement and RetroGear/ThermoCeram tracking details, removed stale Streamable link, and regenerated the hardware matrix.
 
 <!-- whatsnew:end -->
 
