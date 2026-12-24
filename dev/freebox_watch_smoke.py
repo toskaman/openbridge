@@ -32,5 +32,7 @@ def _safe(v):
 
 lst = api_v2.reader(s)('/api/v2/watches')['watches'][0]
 stop = ex.execute('watch_stop', 'fabric', {'watch_id': lst['watch_id']})['after']
-print(json.dumps({'start': _safe(w['state']), 'runs': _safe(lst['runs']), 'last_value': _safe(lst['last_value']), 'triggered': bool(lst['triggered']), 'last_state': _safe(lst['last_state']), 'stop': _safe(stop)}))  # codeql[py/clear-text-logging-sensitive-data] Output allow-listed via _safe() and bool() in local smoke script.
+# Output allow-listed via _safe() and bool() in local smoke script.
+# codeql[py/clear-text-logging-sensitive-data]
+print(json.dumps({'start': _safe(w['state']), 'runs': _safe(lst['runs']), 'last_value': _safe(lst['last_value']), 'triggered': bool(lst['triggered']), 'last_state': _safe(lst['last_state']), 'stop': _safe(stop)}))
 s.server_close()

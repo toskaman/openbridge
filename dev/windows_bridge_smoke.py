@@ -58,4 +58,6 @@ def _sanitize(obj, key=None):
 
 
 s.server_close()
-print(json.dumps(_sanitize(out), indent=1, ensure_ascii=False))  # codeql[py/clear-text-logging-sensitive-data] Output sanitized recursively via _sanitize() in local smoke script.
+# Output sanitized recursively via _sanitize() in local smoke script.
+# codeql[py/clear-text-logging-sensitive-data]
+print(json.dumps(_sanitize(out), indent=1, ensure_ascii=False))

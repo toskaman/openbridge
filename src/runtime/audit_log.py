@@ -344,7 +344,9 @@ class AuditLog:
             self.log_path.parent.mkdir(parents=True, exist_ok=True)
             serialized = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
             with self.log_path.open("a", encoding="utf-8") as fh:
-                fh.write(serialized + "\n")  # codeql[py/clear-text-storage-sensitive-data] Payload recursively redacted by _redact_value/_redact_text above.
+                # Payload recursively redacted by _redact_value/_redact_text above.
+                # codeql[py/clear-text-storage-sensitive-data]
+                fh.write(serialized + "\n")
                 fh.flush()
                 if self.fsync:
                     os.fsync(fh.fileno())
