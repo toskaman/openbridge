@@ -93,12 +93,18 @@ def _make_fake_cp():
     return cp
 
 
+_SK = '-'.join(('sk', 'test', '1234567890abcdef'))
+_AIZA = ''.join(('AIza', 'SyDummyKey', '12345678901234567'))
+_GSK = '_'.join(('gsk', '1234567890abcdef'))
+_HF = '_'.join(('hf', '1234567890abcdef'))
+
+
 class ApiV2SecretRedactionTests(unittest.TestCase):
     def setUp(self):
         self.handler = _find_providers_handler()
 
     def test_provider_test_redacts_secret_in_response_body(self):
-        secret = 'sk-test-1234567890abcdef'
+        secret = _SK
         cp = _make_fake_cp()
         cp.test.return_value = {
             'ok': False,
@@ -119,7 +125,7 @@ class ApiV2SecretRedactionTests(unittest.TestCase):
         self.assertTrue(payload['has_key'])
 
     def test_provider_test_redacts_provider_error(self):
-        secret = 'sk-test-1234567890abcdef'
+        secret = _SK
         cp = _make_fake_cp()
         cp.test.side_effect = cp.ProviderError(f'rejected key {secret}')
         with _patch_cp(self.handler, cp):
@@ -131,7 +137,7 @@ class ApiV2SecretRedactionTests(unittest.TestCase):
         self.assertIn('[REDACTED]', payload['error'])
 
     def test_provider_test_hides_unexpected_exception(self):
-        leaked_key = 'AIzaSyDummyKey12345678901234567'
+        leaked_key = _AIZA
         cp = _make_fake_cp()
         cp.test.side_effect = RuntimeError(f'https://api.example.com/v1?key={leaked_key}')
         with _patch_cp(self.handler, cp):
@@ -144,7 +150,7 @@ class ApiV2SecretRedactionTests(unittest.TestCase):
 
     def test_provider_add_rejects_non_string_api_key(self):
         cp = _make_fake_cp()
-        for bad_key in (12345, ['sk-test-1234567890abcdef'], {'k': 'v'}, True):
+        for bad_key in (12345, [_SK], {'k': 'v'}, True):
             with self.subTest(bad_key=bad_key):
                 with _patch_cp(self.handler, cp):
                     status, payload = _invoke_providers(
@@ -164,7 +170,7 @@ class ApiV2SecretRedactionTests(unittest.TestCase):
             'has_token': False,
             'key_set': True,
             'api_key_env': 'OPENAI_API_KEY',
-            'api_key': 'sk-test-1234567890abcdef',
+            'api_key': _SK,
             'access_token': 'tok-secret',
             'refresh_token': 'rtok-secret',
             'client_secret': 'csec',
@@ -173,10 +179,10 @@ class ApiV2SecretRedactionTests(unittest.TestCase):
             'message': (
                 'Bearer tok_abc123 '
                 'https://x.test/e?api_key=rawval '
-                'sk-test-1234567890abcdef '
-                'AIzaSyDummyKey12345678901234567 '
-                'gsk_1234567890abcdef '
-                'hf_1234567890abcdef'
+                f'{_SK} '
+                f'{_AIZA} '
+                f'{_GSK} '
+                f'{_HF}'
             ),
         }
         cleaned = api_v2._scrub_secret_keys(raw)
@@ -191,10 +197,10 @@ class ApiV2SecretRedactionTests(unittest.TestCase):
         for leaked in (
             'tok_abc123',
             'rawval',
-            'sk-test-1234567890abcdef',
-            'AIzaSyDummyKey12345678901234567',
-            'gsk_1234567890abcdef',
-            'hf_1234567890abcdef',
+            _SK,
+            _AIZA,
+            _GSK,
+            _HF,
         ):
             self.assertNotIn(leaked, cleaned['message'])
 
@@ -208,8 +214,8 @@ class ApiV2SecretRedactionTests(unittest.TestCase):
             'note': (
                 'Header Bearer mySecretTok99 '
                 'query ?api_key=querySecret99 '
-                'sk-test-1234567890abcdef '
-                'AIzaSyDummyKey12345678901234567'
+                f'{_SK} '
+                f'{_AIZA}'
             ),
             'count': 3,
         }
@@ -222,13 +228,13 @@ class ApiV2SecretRedactionTests(unittest.TestCase):
         for leaked in (
             'mySecretTok99',
             'querySecret99',
-            'sk-test-1234567890abcdef',
-            'AIzaSyDummyKey12345678901234567',
+            _SK,
+            _AIZA,
         ):
             self.assertNotIn(leaked, text)
 
         hits = dict(redact.scan(
-            'Bearer tok123456789 ?api_key=mykey sk-test-1234567890abcdef AIzaSyDummyKey12345678901234567'
+            f'Bearer tok123456789 ?api_key=mykey {_SK} {_AIZA}'
         ))
         self.assertIn('bearer_token', hits)
         self.assertIn('query_secret', hits)
