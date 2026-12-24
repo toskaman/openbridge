@@ -17,6 +17,8 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import re
+import signal
 import socket
 import struct
 import sys
@@ -45,6 +47,39 @@ PING_INTERVAL_S = 15.0
 def _log(msg: str) -> None:
     ts = time.strftime("%Y-%m-%d %H:%M:%S")
     print(f"[{ts}] {msg}", flush=True)
+
+
+def _format_exc_safe(exc: BaseException, secret: str | None = None) -> str:
+    parts = [type(exc).__name__]
+    if isinstance(exc, OSError):
+        if exc.errno is not None:
+            parts.append(f"errno={exc.errno}")
+        winerror = getattr(exc, "winerror", None)
+        if winerror is not None:
+            parts.append(f"winerror={winerror}")
+    msg = str(exc)
+    if secret:
+        tokens = [secret]
+        stripped = secret.strip()
+        if stripped and stripped != secret:
+            tokens.append(stripped)
+        secret_hex = stripped.encode("utf-8", errors="ignore").hex()
+        if len(secret_hex) >= 16:
+            tokens.append(secret_hex)
+        for tok in tokens:
+            msg = re.sub(re.escape(tok), "***", msg, flags=re.IGNORECASE)
+        if len(stripped) >= 16:
+            lowered = stripped.casefold()
+            msg = re.sub(
+                r"[0-9A-Za-z+/=_-]{16,}",
+                lambda m: "***" if lowered in m.group(0).casefold() else m.group(0),
+                msg,
+            )
+    msg = re.sub(r"\s+", " ", msg).strip()
+    if len(msg) > 160:
+        msg = msg[:160]
+    header = " ".join(parts)
+    return f"{header}: {msg}" if msg else header
 
 
 def _encode_rem_len(n: int) -> bytes:
@@ -132,15 +167,19 @@ def _find_target_link() -> dict:
 
 
 class MotionLightController:
-    def __init__(self, off_delay_s: float = OFF_DELAY_S) -> None:
+    def __init__(self, off_delay_s: float = OFF_DELAY_S, max_off_retries: int = 5) -> None:
         self.off_delay_s = max(1.0, float(off_delay_s))
+        self.max_off_retries = max(0, int(max_off_retries))
         self._state_lock = threading.Lock()
         self._tuya_lock = threading.Lock()
         self._is_on = False
+        self._maybe_on = False
         self._turning_on = False
+        self._off_retries = 0
         self._gen = 0
         self._timer: threading.Timer | None = None
         self._sched_sig: tuple[bool, int] | None = None
+        self._sched_err_sig: tuple[bool, int] | None = None
         self._sched: dict | None = None
 
     def _current_schedule(self) -> dict:
@@ -151,35 +190,73 @@ class MotionLightController:
         except OSError:
             sig = (False, 0)
         if sig != self._sched_sig or self._sched is None:
+            try:
+                loaded = load_schedule(p)
+                if not isinstance(loaded, dict):
+                    raise ValueError("Schedule payload must be a JSON object")
+                new_delay = self.off_delay_s
+                if sig[0]:
+                    new_delay = max(1.0, float(loaded.get("off_delay_s", self.off_delay_s)))
+            except Exception as exc:
+                if sig != self._sched_err_sig:
+                    self._sched_err_sig = sig
+                    _log(f"SCHEDULE_ERR path={p} err={_format_exc_safe(exc)}")
+                self._sched_sig = sig
+                if self._sched is None:
+                    self._sched = {
+                        "enabled": True,
+                        "off_delay_s": self.off_delay_s,
+                        "quiet_windows": [],
+                        "quiet_days": [],
+                    }
+                return self._sched
             self._sched_sig = sig
-            self._sched = load_schedule(p)
+            self._sched_err_sig = None
+            self._sched = loaded
             if sig[0]:
-                self.off_delay_s = max(1.0, float(self._sched.get("off_delay_s", self.off_delay_s)))
+                self.off_delay_s = new_delay
                 _log(f"SCHEDULE_LOADED path={p} enabled={self._sched.get('enabled')} off_delay={self.off_delay_s:.0f}s quiet_windows={len(self._sched.get('quiet_windows') or [])} quiet_days={self._sched.get('quiet_days')}")
         return self._sched
 
-    def _run_tuya(self, cmd_name: str) -> bool:
+    def _run_tuya(self, cmd_name: str) -> tuple[bool, bool]:
         with self._tuya_lock:
+            link: dict | None = None
+            try:
+                link = _find_target_link()
+                if not isinstance(link, dict):
+                    raise RuntimeError("Target Tuya socket link missing")
+                secret = link.get("local_key")
+                dev = build_tuya_device(link)
+            except Exception as exc:
+                secret = link.get("local_key") if isinstance(link, dict) else None
+                guide = tuya_error_guide(str(exc))
+                hint = f" [{guide['code']}: {guide['title']}]" if guide else ""
+                _log(f"TUYA_ERR {cmd_name} attempt=1 err={_format_exc_safe(exc, secret)}{hint}")
+                return (False, False)
+
             for attempt in (1, 2):
                 try:
-                    link = _find_target_link()
-                    dev = build_tuya_device(link)
+                    if attempt == 2:
+                        dev = build_tuya_device(link)
                     res = command(dev, cmd_name)
-                    verified = res.get("verified")
+                    verified = res.get("verified") if isinstance(res, dict) else None
                     _log(f"TUYA {cmd_name} label={link.get('label')!r} verified={verified}")
-                    return bool(verified is not False)
+                    if verified is not False:
+                        return (True, False)
+                    return (False, True)
                 except Exception as exc:
                     guide = tuya_error_guide(str(exc))
                     hint = f" [{guide['code']}: {guide['title']}]" if guide else ""
-                    _log(f"TUYA_ERR {cmd_name} attempt={attempt} err={type(exc).__name__}{hint}")
+                    _log(f"TUYA_ERR {cmd_name} attempt={attempt} err={_format_exc_safe(exc, secret)}{hint}")
                     if attempt == 1:
                         time.sleep(0.8)
-            return False
+            return (False, True)
 
-    def _schedule_off(self, gen: int) -> None:
+    def _schedule_off(self, gen: int, delay_s: float | None = None) -> None:
         if self._timer is not None:
             self._timer.cancel()
-        t = threading.Timer(self.off_delay_s, self._on_timer_fire, args=(gen,))
+        delay = self.off_delay_s if delay_s is None else max(0.0, float(delay_s))
+        t = threading.Timer(delay, self._on_timer_fire, args=(gen,))
         t.daemon = True
         self._timer = t
         t.start()
@@ -189,14 +266,31 @@ class MotionLightController:
             if gen != self._gen:
                 return
             self._timer = None
-            should_off = self._is_on
+            should_off = self._is_on or self._maybe_on
         if not should_off:
             return
         _log(f"TIMER_EXPIRED ({self.off_delay_s:.0f}s) -> turning OFF")
-        ok = self._run_tuya("turn_off")
-        if ok:
-            with self._state_lock:
+        ok, _ = self._run_tuya("turn_off")
+        retry_log: str | None = None
+        gave_up_log: str | None = None
+        with self._state_lock:
+            if ok:
                 self._is_on = False
+                self._maybe_on = False
+                self._off_retries = 0
+            elif gen == self._gen:
+                self._off_retries += 1
+                if self._off_retries <= self.max_off_retries:
+                    delay = min(60.0, 5.0 * (2 ** (self._off_retries - 1)))
+                    retry_log = f"TURN_OFF_RETRY retry={self._off_retries}/{self.max_off_retries} delay={delay:.0f}s"
+                    self._schedule_off(gen, delay_s=delay)
+                else:
+                    self._maybe_on = False
+                    gave_up_log = f"TURN_OFF_GAVE_UP retries={self.max_off_retries}"
+        if retry_log:
+            _log(retry_log)
+        elif gave_up_log:
+            _log(gave_up_log)
 
     def on_motion(self) -> None:
         sched = self._current_schedule()
@@ -207,6 +301,7 @@ class MotionLightController:
         with self._state_lock:
             self._gen += 1
             gen = self._gen
+            self._off_retries = 0
             already_on = self._is_on or self._turning_on
             if not already_on:
                 self._turning_on = True
@@ -218,86 +313,204 @@ class MotionLightController:
         threading.Thread(target=self._turn_on_worker, args=(gen,), daemon=True).start()
 
     def _turn_on_worker(self, gen: int) -> None:
-        ok = self._run_tuya("turn_on")
+        ok, ambiguous = self._run_tuya("turn_on")
         with self._state_lock:
             self._turning_on = False
             if ok:
                 self._is_on = True
+                self._maybe_on = False
+                self._off_retries = 0
                 if gen == self._gen:
                     # Guarantee full OFF_DELAY_S after confirmed ON
                     self._schedule_off(gen)
+            elif ambiguous:
+                self._maybe_on = True
+                if gen == self._gen:
+                    self._schedule_off(gen)
+            else:
+                if gen == self._gen and not self._is_on and not self._maybe_on and self._timer is not None:
+                    self._timer.cancel()
+                    self._timer = None
+
+    def shutdown(self) -> None:
+        with self._state_lock:
+            if self._timer is not None:
+                self._timer.cancel()
+                self._timer = None
 
     def test_cycle(self) -> int:
         _log(f"TEST_CYCLE start: ON -> wait {self.off_delay_s:.0f}s -> OFF")
-        ok_on = self._run_tuya("turn_on")
+        ok_on, _ = self._run_tuya("turn_on")
         time.sleep(self.off_delay_s)
-        ok_off = self._run_tuya("turn_off")
+        ok_off, _ = self._run_tuya("turn_off")
         _log(f"TEST_CYCLE done: on={ok_on} off={ok_off}")
         return 0 if (ok_on and ok_off) else 1
 
 
-def _run_mqtt_loop(ctrl: MotionLightController) -> None:
-    while True:
-        sock = None
+def run_health_check() -> int:
+    checks: dict[str, dict] = {}
+
+    sock = None
+    try:
+        sock = socket.create_connection((MQTT_HOST, MQTT_PORT), timeout=3)
+        sock.settimeout(3)
+        sock.sendall(_mqtt_connect_packet())
+        first, payload = _read_packet(sock)
+        if first != 0x20 or len(payload) < 2 or payload[1] != 0:
+            raise ConnectionError(f"MQTT CONNACK rejected: first=0x{first:02x} payload={payload!r}")
+        checks["mqtt"] = {"ok": True, "host": MQTT_HOST, "port": MQTT_PORT}
+    except Exception as exc:
+        checks["mqtt"] = {"ok": False, "host": MQTT_HOST, "port": MQTT_PORT, "err": _format_exc_safe(exc)}
+    finally:
+        if sock is not None:
+            try:
+                sock.close()
+            except OSError:
+                pass
+
+    link: dict | None = None
+    try:
+        found = _find_target_link()
+        if not isinstance(found, dict):
+            raise RuntimeError("Target Tuya socket link missing")
+        link = found
+        checks["tuya_link"] = {
+            "ok": True,
+            "label": link.get("label"),
+            "device_id": link.get("device_id"),
+            "ip": link.get("ip"),
+        }
+    except Exception as exc:
+        checks["tuya_link"] = {"ok": False, "err": _format_exc_safe(exc)}
+
+    tuya_sock = None
+    if link is not None and link.get("ip"):
+        secret = link.get("local_key")
         try:
-            sock = socket.create_connection((MQTT_HOST, MQTT_PORT), timeout=10)
-            sock.settimeout(PING_INTERVAL_S)
-            sock.sendall(_mqtt_connect_packet())
-            first, payload = _read_packet(sock)
-            if first != 0x20 or len(payload) < 2 or payload[1] != 0:
-                raise ConnectionError(f"MQTT CONNACK rejected: first=0x{first:02x} payload={payload!r}")
-            sock.sendall(_mqtt_subscribe_packet(MQTT_TOPIC))
-            _log(f"CONNECTED mqtt://{MQTT_HOST}:{MQTT_PORT} topic={MQTT_TOPIC} target={TARGET_LABEL!r} off_delay={ctrl.off_delay_s:.0f}s")
-            last_ping = time.monotonic()
-            last_pingresp = last_ping
-            while True:
-                now = time.monotonic()
-                if now - last_pingresp > 3 * PING_INTERVAL_S:
-                    raise ConnectionError(f"MQTT PINGRESP timeout ({now - last_pingresp:.1f}s)")
-                if now - last_ping >= PING_INTERVAL_S:
-                    sock.sendall(b"\xc0\x00")
-                    last_ping = now
+            tuya_sock = socket.create_connection((link["ip"], 6668), timeout=3)
+            checks["tuya_tcp"] = {"ok": True, "ip": link["ip"], "port": 6668}
+        except Exception as exc:
+            checks["tuya_tcp"] = {
+                "ok": False,
+                "ip": link["ip"],
+                "port": 6668,
+                "err": _format_exc_safe(exc, secret),
+            }
+        finally:
+            if tuya_sock is not None:
                 try:
-                    pkt_first, pkt_payload = _read_packet(sock)
-                except socket.timeout:
+                    tuya_sock.close()
+                except OSError:
+                    pass
+    else:
+        checks["tuya_tcp"] = {"ok": False, "port": 6668, "err": "missing target link/ip"}
+
+    p = schedule_path()
+    try:
+        sched = load_schedule(p)
+        if not isinstance(sched, dict):
+            raise ValueError("Schedule payload must be a JSON object")
+        float(sched.get("off_delay_s", OFF_DELAY_S))
+        checks["schedule"] = {"ok": True, "path": str(p), "enabled": sched.get("enabled")}
+    except Exception as exc:
+        checks["schedule"] = {"ok": False, "path": str(p), "err": _format_exc_safe(exc)}
+
+    all_ok = all(item["ok"] for item in checks.values())
+    print(json.dumps({"ok": all_ok, "checks": checks}, ensure_ascii=False), flush=True)
+    return 0 if all_ok else 1
+
+
+def _run_mqtt_loop(
+    ctrl: MotionLightController,
+    stop_event: threading.Event | None = None,
+) -> None:
+    stop = stop_event if stop_event is not None else threading.Event()
+    read_timeout = min(PING_INTERVAL_S, 2.0)
+    try:
+        while not stop.is_set():
+            sock = None
+            try:
+                sock = socket.create_connection((MQTT_HOST, MQTT_PORT), timeout=10)
+                sock.settimeout(read_timeout)
+                sock.sendall(_mqtt_connect_packet())
+                first, payload = _read_packet(sock)
+                if first != 0x20 or len(payload) < 2 or payload[1] != 0:
+                    raise ConnectionError(f"MQTT CONNACK rejected: first=0x{first:02x} payload={payload!r}")
+                sock.sendall(_mqtt_subscribe_packet(MQTT_TOPIC))
+                _log(f"CONNECTED mqtt://{MQTT_HOST}:{MQTT_PORT} topic={MQTT_TOPIC} target={TARGET_LABEL!r} off_delay={ctrl.off_delay_s:.0f}s")
+                last_ping = time.monotonic()
+                last_pingresp = last_ping
+                while not stop.is_set():
                     now = time.monotonic()
                     if now - last_pingresp > 3 * PING_INTERVAL_S:
                         raise ConnectionError(f"MQTT PINGRESP timeout ({now - last_pingresp:.1f}s)")
-                    sock.sendall(b"\xc0\x00")
-                    last_ping = now
-                    continue
-                ptype = pkt_first & 0xF0
-                if ptype == 0xD0:  # PINGRESP
-                    last_pingresp = time.monotonic()
-                    continue
-                if ptype == 0x90:  # SUBACK
-                    continue
-                if ptype == 0x30:  # PUBLISH
-                    topic, retained, raw = _parse_publish(pkt_first, pkt_payload)
-                    if topic != MQTT_TOPIC or retained:
-                        continue
+                    if now - last_ping >= PING_INTERVAL_S:
+                        sock.sendall(b"\xc0\x00")
+                        last_ping = now
                     try:
-                        data = json.loads(raw.decode("utf-8", errors="replace"))
-                    except Exception:
+                        pkt_first, pkt_payload = _read_packet(sock)
+                    except socket.timeout:
                         continue
-                    if isinstance(data, dict) and data.get("occupancy") is True:
-                        ctrl.on_motion()
-        except Exception as exc:
-            _log(f"MQTT_DISCONNECTED err={type(exc).__name__}: {exc}; retry in 3s")
-            time.sleep(3.0)
-        finally:
-            if sock is not None:
-                try:
-                    sock.close()
-                except OSError:
-                    pass
+                    ptype = pkt_first & 0xF0
+                    if ptype == 0xD0:  # PINGRESP
+                        last_pingresp = time.monotonic()
+                        continue
+                    if ptype == 0x90:  # SUBACK
+                        continue
+                    if ptype == 0x30:  # PUBLISH
+                        topic, retained, raw = _parse_publish(pkt_first, pkt_payload)
+                        if topic != MQTT_TOPIC or retained:
+                            continue
+                        try:
+                            data = json.loads(raw.decode("utf-8", errors="replace"))
+                        except Exception:
+                            continue
+                        if isinstance(data, dict) and data.get("occupancy") is True:
+                            ctrl.on_motion()
+            except Exception as exc:
+                if stop.is_set():
+                    break
+                _log(f"MQTT_DISCONNECTED err={_format_exc_safe(exc)}; retry in 3s")
+                if stop.wait(3.0):
+                    break
+            finally:
+                if sock is not None:
+                    try:
+                        sock.close()
+                    except OSError:
+                        pass
+    finally:
+        ctrl.shutdown()
 
 
 def main() -> int:
+    if "--check" in sys.argv:
+        return run_health_check()
     ctrl = MotionLightController(off_delay_s=OFF_DELAY_S)
     if "--test-cycle" in sys.argv:
-        return ctrl.test_cycle()
-    _run_mqtt_loop(ctrl)
+        try:
+            return ctrl.test_cycle()
+        finally:
+            ctrl.shutdown()
+    stop_event = threading.Event()
+
+    def _handle_signal(signum: int, _frame: object) -> None:
+        _log(f"SHUTDOWN_SIGNAL signum={signum}")
+        stop_event.set()
+
+    for sig_name in ("SIGINT", "SIGTERM", "SIGBREAK"):
+        sig = getattr(signal, sig_name, None)
+        if sig is not None:
+            try:
+                signal.signal(sig, _handle_signal)
+            except (OSError, ValueError):
+                pass
+    try:
+        _run_mqtt_loop(ctrl, stop_event=stop_event)
+    except KeyboardInterrupt:
+        stop_event.set()
+    finally:
+        ctrl.shutdown()
     return 0
 
 
