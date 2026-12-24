@@ -11,7 +11,159 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping, Optional
 
+from . import redact as _redact
+
 GENESIS_HASH = "0" * 64
+
+_SECRET_PATTERN_KINDS = frozenset({"bearer_token", "query_secret", "api_token", "wifi_qr"})
+_SECRET_PATTERNS = tuple((kind, rx) for kind, rx in _redact.PATTERNS if kind in _SECRET_PATTERN_KINDS)
+_SECRET_KEYS = (
+    _redact.DROP_KEYS
+    & frozenset(
+        {
+            "key",
+            "password",
+            "passphrase",
+            "token",
+            "secret",
+            "api_key",
+            "apikey",
+            "api_secret",
+            "access_token",
+            "refresh_token",
+            "client_secret",
+            "authorization",
+        }
+    )
+) | frozenset(
+    {
+        "passwd",
+        "pwd",
+        "auth",
+        "auth_token",
+        "id_token",
+        "private_key",
+        "credential",
+        "credentials",
+        "cookie",
+        "set-cookie",
+        "bearer",
+        "jwt",
+        "session_id",
+        "session_token",
+        "csrf_token",
+        "pin",
+        "otp",
+    }
+)
+_SECRET_KEY_TOKENS = (
+    "password",
+    "passphrase",
+    "passwd",
+    "secret",
+    "token",
+    "api_key",
+    "apikey",
+    "private_key",
+    "access_key",
+    "signing_key",
+    "master_key",
+    "encryption_key",
+    "auth_key",
+    "ssh_key",
+    "credential",
+    "authorization",
+    "cookie",
+    "bearer",
+)
+_KV_SECRET_KEYWORDS = (
+    "password",
+    "passphrase",
+    "passwd",
+    "secret",
+    "token",
+    "api_key",
+    "apikey",
+)
+_IDENT_CHARS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_")
+_KV_VALUE_DELIMS = frozenset("&\"',;")
+
+
+def _redact_kv_secrets(text: str) -> str:
+    """Linear O(n) scanner redacting `<secret_ident> = <val>` to `<secret_ident>=[REDACTED]`."""
+    if "=" not in text:
+        return text
+    n = len(text)
+    parts: list[str] = []
+    i = 0
+    while i < n:
+        if text[i] not in _IDENT_CHARS:
+            start = i
+            while i < n and text[i] not in _IDENT_CHARS:
+                i += 1
+            parts.append(text[start:i])
+            continue
+
+        ident_start = i
+        while i < n and text[i] in _IDENT_CHARS:
+            i += 1
+        ident_end = i
+        ident = text[ident_start:ident_end]
+        ident_lower = ident.lower()
+        if not any(kw in ident_lower for kw in _KV_SECRET_KEYWORDS):
+            parts.append(ident)
+            continue
+
+        j = ident_end
+        while j < n and text[j].isspace():
+            j += 1
+        if j >= n or text[j] != "=":
+            parts.append(text[ident_start:j])
+            i = j
+            continue
+
+        j += 1
+        while j < n and text[j].isspace():
+            j += 1
+        val_start = j
+        while j < n and not text[j].isspace() and text[j] not in _KV_VALUE_DELIMS:
+            j += 1
+
+        if j > val_start:
+            parts.append(f"{ident}=[REDACTED]")
+        else:
+            parts.append(text[ident_start:j])
+        i = j
+
+    return "".join(parts)
+
+
+def _is_sensitive_key(key: str) -> bool:
+    lowered = str(key).strip().lower()
+    if lowered in _SECRET_KEYS:
+        return True
+    return any(tok in lowered for tok in _SECRET_KEY_TOKENS)
+
+
+def _redact_text(value: str) -> str:
+    out = value
+    for kind, rx in _SECRET_PATTERNS:
+        out = rx.sub(f"[REDACTED:{kind}]", out)
+    return _redact_kv_secrets(out)
+
+
+def _redact_value(value: Any, *, key: Optional[str] = None) -> Any:
+    if key is not None and _is_sensitive_key(key):
+        return "[REDACTED]"
+    if isinstance(value, Mapping):
+        return {str(k): _redact_value(v, key=str(k)) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_redact_value(item) for item in value]
+    if isinstance(value, tuple):
+        return [_redact_value(item) for item in value]
+    if isinstance(value, str):
+        return _redact_text(value)
+    return value
 
 _SYSLOG_SEVERITY_MAP: dict[str, int] = {
     "allow": 6,
@@ -174,15 +326,15 @@ class AuditLog:
         with self._lock:
             next_seq = self._seq + 1
             timestamp = ts if ts is not None else _utc_now_iso()
-            details_dict = dict(details) if details is not None else {}
+            details_dict = _redact_value(dict(details)) if details is not None else {}
             body: dict[str, Any] = {
                 "seq": next_seq,
                 "ts": timestamp,
-                "actor": str(actor),
-                "role": str(role),
-                "action": str(action),
-                "target": str(target),
-                "outcome": str(outcome),
+                "actor": _redact_text(str(actor)),
+                "role": _redact_text(str(role)),
+                "action": _redact_text(str(action)),
+                "target": _redact_text(str(target)),
+                "outcome": _redact_text(str(outcome)),
                 "details": details_dict,
                 "prev_hash": self._last_hash,
             }
@@ -192,6 +344,8 @@ class AuditLog:
             self.log_path.parent.mkdir(parents=True, exist_ok=True)
             serialized = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
             with self.log_path.open("a", encoding="utf-8") as fh:
+                # Payload recursively redacted by _redact_value/_redact_text above.
+                # codeql[py/clear-text-storage-sensitive-data]
                 fh.write(serialized + "\n")
                 fh.flush()
                 if self.fsync:

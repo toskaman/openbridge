@@ -125,6 +125,10 @@ MAX_BODY_BYTES = 16384
 MAX_ASK_BODY_BYTES = 700_000
 BODY_TIMEOUT_S = 30          # total patience for one request body (a 700 kB ask over slow Wi-Fi)
 H2_SETTLE_POLL_S = 0.25      # pause between H2 online reads (one cheap GET per poll, no firmware fetch)
+DEFAULT_BIND_RETRIES = 4
+DEFAULT_BIND_RETRY_DELAY_S = 0.35
+POLL_LOG_OK_INTERVAL_S = 60.0
+POLL_LOG_ERR_INTERVAL_S = 15.0
 
 _LOCAL_HOST_RE = re.compile(
     r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
@@ -799,8 +803,9 @@ def _normalize_exec_result(res: Any) -> dict[str, Any]:
 
 class _CrowPanelHTTPServer(GuardedServerMixin, ThreadingHTTPServer):
     # One owner per port: a second process must fail its bind, not share the listener.
-    # SO_EXCLUSIVEADDRUSE is the Windows guard; it must be set before bind.
-    allow_reuse_address = False
+    # POSIX SO_REUSEADDR only permits re-binding TIME_WAIT sockets; on Windows
+    # SO_REUSEADDR allows port hijacking, so Windows keeps SO_EXCLUSIVEADDRUSE only.
+    allow_reuse_address = os.name != "nt"
     daemon_threads = True
     max_connections = 16         # one panel needs 2-3; the rest is a flood
     header_deadline_s = 5.0
@@ -826,6 +831,16 @@ class _CrowPanelHandler(GuardedHandlerMixin, BaseHTTPRequestHandler):
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
         return
 
+    def handle_one_request(self) -> None:
+        try:
+            super().handle_one_request()
+        except (TimeoutError, socket.timeout):
+            self.close_connection = True
+            bridge: CrowPanelBridge | None = getattr(self.server, "bridge", None)
+            if bridge is not None:
+                client_ip = self.client_address[0] if self.client_address else ""
+                bridge.record_poll(client_ip, "timeout", path=getattr(self, "path", "") or "", status=408)
+
     def _send_json(self, status: int, payload: dict[str, Any], extra_headers: dict[str, str] | None = None) -> None:
         raw = json.dumps(payload, ensure_ascii=True, separators=(",", ":")).encode("utf-8")
         self.send_response(status)
@@ -839,7 +854,9 @@ class _CrowPanelHandler(GuardedHandlerMixin, BaseHTTPRequestHandler):
 
     def _authenticate(self, parsed: urllib.parse.ParseResult) -> bool:
         bridge: CrowPanelBridge = self.server.bridge  # type: ignore[attr-defined]
+        client_ip = self.client_address[0] if self.client_address else ""
         if bridge.client_ip_locked and self.client_address[0] != bridge.crowpanel_ip:
+            bridge.record_poll(client_ip, "403_ip_locked", path=parsed.path, status=403)
             self._send_json(403, {"ok": False, "error": "client_not_allowed"})
             return False
         # Header only: a token in the URL ends up in proxy logs and browser history.
@@ -849,6 +866,7 @@ class _CrowPanelHandler(GuardedHandlerMixin, BaseHTTPRequestHandler):
         bearer = authorization[7:].strip() if authorization[:7].lower() == "bearer " else ""
         token_bytes = bridge.token.encode("utf-8")
         if not any(hmac.compare_digest(value.encode("utf-8"), token_bytes) for value in (candidate, bearer) if value):
+            bridge.record_poll(client_ip, "401_token", path=parsed.path, status=401)
             self._send_json(401, {"ok": False, "error": "unauthorized"}, {"WWW-Authenticate": "Bearer"})
             return False
         bridge.note_client_ip(self.client_address[0])
@@ -870,6 +888,10 @@ class _CrowPanelHandler(GuardedHandlerMixin, BaseHTTPRequestHandler):
             raw = read_body(self.rfile, length, BODY_TIMEOUT_S)
         except (TimeoutError, ValueError, OSError):
             self.close_connection = True
+            bridge: CrowPanelBridge | None = getattr(self.server, "bridge", None)
+            if bridge is not None:
+                client_ip = self.client_address[0] if self.client_address else ""
+                bridge.record_poll(client_ip, "timeout", path=urllib.parse.urlsplit(self.path).path, status=408)
             try:
                 self._send_json(408, {"ok": False, "error": "body_timeout"})
             except OSError:
@@ -890,7 +912,13 @@ class _CrowPanelHandler(GuardedHandlerMixin, BaseHTTPRequestHandler):
         if not self._authenticate(parsed):
             return
         bridge: CrowPanelBridge = self.server.bridge  # type: ignore[attr-defined]
+        client_ip = self.client_address[0] if self.client_address else ""
+        if parsed.path == "/crowpanel/health":
+            bridge.record_poll(client_ip, "ok", path=parsed.path, status=200)
+            self._send_json(200, bridge.health_lite())
+            return
         if parsed.path == "/crowpanel/hub":
+            bridge.record_poll(client_ip, "ok", path=parsed.path, status=200)
             self._send_json(200, bridge.hub_summary())
             return
         if parsed.path == "/crowpanel/h2":
@@ -1023,9 +1051,92 @@ class CrowPanelBridge:
         self._last_scan_ok: bool | None = None
         self._last_scan_result: str | None = None
         self._pinned_families: list[str] | None = None
+        self._started_monotonic: float = time.monotonic()
+        self._last_seen: str | None = None
+        self._last_ip: str | None = None
+        self._token_rejects: int = 0
+        self._poll_ok: int = 0
+        self._poll_timeouts: int = 0
+        self._poll_log_state: dict[tuple[str, str], tuple[float, int]] = {}
+        self._last_outcome_by_ip: dict[str, str] = {}
+        self._warned_no_token: bool = False
+        self._last_bind_error: str | None = None
+        self._listener_error: str | None = None
         self._state_lock = threading.Lock()
         self._httpd: _CrowPanelHTTPServer | None = None
         self._thread: threading.Thread | None = None
+
+    def record_poll(
+        self,
+        source_ip: str,
+        outcome: str,
+        *,
+        path: str = "",
+        status: int = 0,
+    ) -> None:
+        """Record poll telemetry and emit rate-limited structured logs."""
+        ip = (source_ip or "unknown").strip()
+        now_mono = time.monotonic()
+        now_iso = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        interval = POLL_LOG_OK_INTERVAL_S if outcome == "ok" else POLL_LOG_ERR_INTERVAL_S
+        should_log = False
+        suppressed = 0
+        token_rejects = 0
+        with self._state_lock:
+            if outcome == "ok":
+                self._last_seen = now_iso
+                self._last_ip = ip
+                self._poll_ok += 1
+            elif outcome == "401_token":
+                self._token_rejects += 1
+            elif outcome == "timeout":
+                self._poll_timeouts += 1
+            token_rejects = self._token_rejects
+
+            prev_outcome = self._last_outcome_by_ip.get(ip)
+            self._last_outcome_by_ip[ip] = outcome
+            key = (ip, outcome)
+            last_logged, sup = self._poll_log_state.get(key, (0.0, 0))
+            if prev_outcome != outcome or last_logged == 0.0 or (now_mono - last_logged) >= interval:
+                should_log = True
+                suppressed = sup
+                self._poll_log_state[key] = (now_mono, 0)
+            else:
+                self._poll_log_state[key] = (last_logged, sup + 1)
+
+        if should_log:
+            hint = ""
+            if outcome == "401_token":
+                hint = (
+                    f" hint=\"panel ob_hub_token differs from server token "
+                    f"(source={self.token_source})\""
+                )
+            print(
+                f"[CrowPanelBridge] poll ip={ip} path={path or '-'} outcome={outcome} "
+                f"status={status} token_rejects={token_rejects} suppressed={suppressed}{hint}",
+                flush=True,
+            )
+
+    def poll_stats(self) -> dict[str, Any]:
+        with self._state_lock:
+            return {
+                "last_seen": self._last_seen,
+                "last_ip": self._last_ip,
+                "token_rejects": self._token_rejects,
+                "poll_ok": self._poll_ok,
+                "poll_timeouts": self._poll_timeouts,
+            }
+
+    def health_lite(self) -> dict[str, Any]:
+        """Cheap authenticated liveness payload (no fabric_lock acquisition)."""
+        stats = self.poll_stats()
+        return {
+            "ok": self.listening,
+            "listening": self.listening,
+            "port": self.port if self.listening else None,
+            "uptime_s": int(max(0.0, time.monotonic() - self._started_monotonic)),
+            **stats,
+        }
 
     def note_client_ip(self, ip: str) -> None:
         if not self.crowpanel_ip and _is_valid_lan_target(ip):
@@ -1227,6 +1338,7 @@ class CrowPanelBridge:
             last_result = self._last_result
 
         health = self.health()
+        stats = self.poll_stats()
         payload: dict[str, Any] = {
             "ok": health["ok"],
             "device_count": len(all_devices),
@@ -1234,6 +1346,11 @@ class CrowPanelBridge:
             "packs": self._get_packs(),
             "last_result": last_result,
             "health": health,
+            "last_seen": stats["last_seen"],
+            "last_ip": stats["last_ip"],
+            "token_rejects": stats["token_rejects"],
+            "poll_ok": stats["poll_ok"],
+            "poll_timeouts": stats["poll_timeouts"],
         }
         return self._fit_budget(payload)
 
@@ -1711,12 +1828,71 @@ class CrowPanelBridge:
     def listening(self) -> bool:
         return self._httpd is not None
 
-    def start(self) -> "CrowPanelBridge":
+    def _warn_missing_token_once(self) -> None:
+        with self._state_lock:
+            if self._warned_no_token:
+                return
+            self._warned_no_token = True
+        print(
+            f"[CrowPanelBridge] ERROR: No LAN listener opened on {self.host}:{self._requested_port} - "
+            "no CrowPanel token configured (checked --crowpanel-token, OPENBRIDGE_CROWPANEL_TOKEN, "
+            "OB_CROWPANEL_TOKEN, and vault entry 'crowpanel-bridge-token'). The panel will stay offline "
+            "until a token is configured and OpenBridge is restarted.",
+            flush=True,
+        )
+
+    def _serve_forever(self, httpd: _CrowPanelHTTPServer) -> None:
+        try:
+            httpd.serve_forever(poll_interval=0.25)
+        except Exception as exc:
+            err = f"{type(exc).__name__}: {exc}"
+            with self._state_lock:
+                self._listener_error = err
+            if self._httpd is httpd:
+                self._httpd = None
+            print(
+                f"[CrowPanelBridge] FATAL: LAN listener on {self.host}:{self.port} exited unexpectedly ({err})",
+                flush=True,
+            )
+
+    def start(
+        self,
+        *,
+        bind_retries: int = DEFAULT_BIND_RETRIES,
+        bind_retry_delay_s: float = DEFAULT_BIND_RETRY_DELAY_S,
+    ) -> "CrowPanelBridge":
         if self._httpd is not None:
             return self
         if self.token_source == "none":
+            self._warn_missing_token_once()
             return self          # local Web UI only: no LAN port without a token the panel can know
-        self._httpd = _CrowPanelHTTPServer((self.host, self._requested_port), _CrowPanelHandler, self)
+        attempts = max(1, int(bind_retries))
+        delay_s = max(0.0, float(bind_retry_delay_s))
+        last_exc: OSError | None = None
+        httpd: _CrowPanelHTTPServer | None = None
+        for attempt in range(1, attempts + 1):
+            try:
+                httpd = _CrowPanelHTTPServer((self.host, self._requested_port), _CrowPanelHandler, self)
+                break
+            except OSError as exc:
+                last_exc = exc
+                with self._state_lock:
+                    self._last_bind_error = str(exc)
+                print(
+                    f"[CrowPanelBridge] ERROR: bind {self.host}:{self._requested_port} failed "
+                    f"(attempt {attempt}/{attempts}): {exc}",
+                    flush=True,
+                )
+                if attempt < attempts and delay_s > 0:
+                    time.sleep(delay_s)
+        if httpd is None:
+            assert last_exc is not None
+            raise last_exc
+
+        self._httpd = httpd
+        with self._state_lock:
+            self._last_bind_error = None
+            self._listener_error = None
         self.port = int(self._httpd.server_port)
         if self.tls_enabled and self.ssl_context is not None:
             self.ssl_context.minimum_version = ssl.TLSVersion.TLSv1_2
@@ -1725,8 +1901,8 @@ class CrowPanelBridge:
             # codeql[py/insecure-protocol]
             self._httpd.socket = self.ssl_context.wrap_socket(self._httpd.socket, server_side=True)
         self._thread = threading.Thread(
-            target=self._httpd.serve_forever,
-            kwargs={"poll_interval": 0.25},
+            target=self._serve_forever,
+            args=(self._httpd,),
             daemon=True,
             name=f"crowpanel-bridge-{self.port}",
         )
@@ -1773,12 +1949,6 @@ def start_crowpanel_bridge(
             f"[CrowPanelBridge] Listening on {bridge.host}:{bridge.port} "
             f"(token from {bridge.token_source}, crowpanel_ip={bridge.crowpanel_ip or 'auto'}"
             f"{', other clients refused' if bridge.client_ip_locked else ''}). {transport}",
-            flush=True,
-        )
-    else:
-        print(
-            "[CrowPanelBridge] No LAN listener: no token configured. Set OPENBRIDGE_CROWPANEL_TOKEN (or the vault "
-            "entry crowpanel-bridge-token) to the panel's ob_hub_token to let the panel connect.",
             flush=True,
         )
     return bridge

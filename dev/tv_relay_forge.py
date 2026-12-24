@@ -55,6 +55,39 @@ try:
     p = RuntimeV1Provider(read, tv + ':ble_relay', targets[0], rid); p.snapshot(p.capability_id); out['after_revoke'] = 'NOT BLOCKED'
 except Exception as e:
     out['after_revoke'] = str(e)
+_SENSITIVE_KEYS = (
+    'token', 'key', 'secret', 'password', 'passphrase', 'auth',
+    'authorization', 'cookie', 'bearer', 'pairing_code', 'api_key',
+    'apikey', 'session_id', 'credential', 'serial',
+)
+_SECRET_RE = re.compile(
+    r'(?:\bBearer\s+\S+|\bsk-[A-Za-z0-9_-]{8,}|\bAIza[0-9A-Za-z_-]{20,}|\bgsk_[A-Za-z0-9_-]{10,}|\bhf_[A-Za-z0-9_-]{10,}'
+    r'|[A-Za-z0-9_]*(?:password|passphrase|passwd|token|secret|api_?key)[A-Za-z0-9_]*\s*[:=]\s*[^\s&"\',;]+'
+    r'|\bkey\s*[:=]\s*[^\s&"\',;]+)',
+    re.IGNORECASE,
+)
+
+
+def _sanitize(obj, key=None, extra_secrets=()):
+    if key is not None:
+        k = str(key).lower()
+        if any(s in k for s in _SENSITIVE_KEYS):
+            return 'unset' if obj in (None, '', False) else f'set(len={len(str(obj))})'
+    if isinstance(obj, dict):
+        return {k: _sanitize(v, k, extra_secrets) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_sanitize(v, extra_secrets=extra_secrets) for v in obj]
+    if isinstance(obj, str):
+        cleaned = _SECRET_RE.sub('[REDACTED]', obj)
+        for sec in extra_secrets:
+            if sec and sec in cleaned:
+                cleaned = cleaned.replace(sec, '[REDACTED]')
+        return cleaned
+    return obj
+
+
 out['open_session_changes'] = [c['title'] for c in s.session_journal.open_changes()]
 s.server_close()
-print(json.dumps(out, indent=1))
+# Output sanitized recursively via _sanitize() in local bench script.
+# codeql[py/clear-text-logging-sensitive-data]
+print(json.dumps(_sanitize(out, extra_secrets=(m.group(1) if m else '', serial)), indent=1))

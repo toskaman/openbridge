@@ -13,9 +13,11 @@ Pure stdlib implementation inspired by OpenBridge runtime conventions:
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
 import copy
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone, tzinfo
+import inspect
 import json
 import math
 import os
@@ -27,10 +29,12 @@ import threading
 import time
 from typing import Any, Callable
 import uuid
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 MAX_TRACES = 2048
 _ID_RE = re.compile(r'[A-Za-z0-9_.-]{1,96}')
 _TIME_RE = re.compile(r'^(\d{1,2}):(\d{2})(?::(\d{2}))?$')
+_SOLAR_TIME_RE = re.compile(r'^(sunrise|sunset)(?:\s*([+-]\d+(?:\.\d+)?))?$', re.IGNORECASE)
 _PLACEHOLDER_EXACT_RE = re.compile(r'^\{\{\s*([A-Za-z0-9_]+)\s*\}\}$')
 _PLACEHOLDER_INLINE_RE = re.compile(r'\{\{\s*([A-Za-z0-9_]+)\s*\}\}')
 
@@ -57,6 +61,16 @@ _PARAM_TYPES: dict[str, type | tuple[type, ...]] = {
 class AutomationError(ValueError):
     """Raised on invalid automation, blueprint, schedule, or rollback operations."""
 
+    def __init__(
+        self,
+        *args: Any,
+        code: str | None = None,
+        detail: Any = None,
+    ) -> None:
+        super().__init__(*args)
+        self.code = code
+        self.detail = detail
+
 
 def _iso(ts: float) -> str:
     return datetime.fromtimestamp(ts, timezone.utc).isoformat()
@@ -68,6 +82,111 @@ def _new_run_id() -> str:
 
 def _is_finite_number(val: Any) -> bool:
     return isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(val)
+
+
+def _resolve_tz(tz: str | tzinfo | None, fallback: str = 'UTC') -> tzinfo:
+    if isinstance(tz, tzinfo):
+        return tz
+    raw = tz if tz is not None else fallback
+    if raw is None:
+        return timezone.utc
+    if not isinstance(raw, str):
+        raise AutomationError(f'invalid timezone: {raw!r}', code='invalid_timezone')
+    name = raw.strip()
+    if not name or name.upper() in ('UTC', 'Z', 'ETC/UTC'):
+        return timezone.utc
+    try:
+        return ZoneInfo(name)
+    except (ZoneInfoNotFoundError, KeyError, ValueError) as exc:
+        raise AutomationError(f'invalid timezone: {name!r}', code='invalid_timezone') from exc
+
+
+def _tz_label(tz: tzinfo) -> str:
+    if tz is timezone.utc:
+        return 'UTC'
+    return getattr(tz, 'key', str(tz))
+
+
+def _solar_params(jd: float) -> tuple[float, float]:
+    t = (jd - 2451545.0) / 36525.0
+    l0 = (280.46646 + t * (36000.76983 + 0.0003032 * t)) % 360.0
+    m = 357.52911 + t * (35999.05029 - 0.0001537 * t)
+    e = 0.016708634 - t * (0.000042037 + 0.0000001267 * t)
+    m_rad = math.radians(m)
+    c = (
+        math.sin(m_rad) * (1.914602 - t * (0.004817 + 0.000014 * t))
+        + math.sin(2.0 * m_rad) * (0.019993 - 0.000101 * t)
+        + math.sin(3.0 * m_rad) * 0.000289
+    )
+    true_long = l0 + c
+    omega = 125.04 - 1934.136 * t
+    lam = true_long - 0.00569 - 0.00478 * math.sin(math.radians(omega))
+    obliq0 = 23.0 + (26.0 + (21.448 - t * (46.815 + t * (0.00059 - t * 0.001813))) / 60.0) / 60.0
+    obliq = obliq0 + 0.00256 * math.cos(math.radians(omega))
+    decl = math.asin(math.sin(math.radians(obliq)) * math.sin(math.radians(lam)))
+    y = math.tan(math.radians(obliq / 2.0)) ** 2
+    l0_rad = math.radians(l0)
+    eq_time = 4.0 * math.degrees(
+        y * math.sin(2.0 * l0_rad)
+        - 2.0 * e * math.sin(m_rad)
+        + 4.0 * e * y * math.sin(m_rad) * math.cos(2.0 * l0_rad)
+        - 0.5 * y * y * math.sin(4.0 * l0_rad)
+        - 1.25 * e * e * math.sin(2.0 * m_rad)
+    )
+    return decl, eq_time
+
+
+def compute_solar_times(
+    day: date | datetime,
+    latitude: float,
+    longitude: float,
+    tz: str | tzinfo | None = timezone.utc,
+) -> tuple[datetime | None, datetime | None]:
+    """Compute NOAA (sunrise_dt, sunset_dt) in pure stdlib math for day/lat/lon/tz."""
+    if not _is_finite_number(latitude) or not (-90.0 <= float(latitude) <= 90.0):
+        raise AutomationError(f'invalid latitude: {latitude!r}', code='invalid_coordinates')
+    if not _is_finite_number(longitude) or not (-180.0 <= float(longitude) <= 180.0):
+        raise AutomationError(f'invalid longitude: {longitude!r}', code='invalid_coordinates')
+    tz_obj = _resolve_tz(tz)
+    day_date = day.date() if isinstance(day, datetime) else day
+    lat_f = float(latitude)
+    lon_f = float(longitude)
+    lat_rad = math.radians(lat_f)
+    zenith_cos = math.cos(math.radians(90.833))
+
+    local_noon = datetime(day_date.year, day_date.month, day_date.day, 12, 0, 0, tzinfo=tz_obj)
+    noon_utc = local_noon.astimezone(timezone.utc)
+    utc_base = datetime(day_date.year, day_date.month, day_date.day, 0, 0, 0, tzinfo=timezone.utc)
+
+    def _dt_to_jd(dt_u: datetime) -> float:
+        return dt_u.timestamp() / 86400.0 + 2440587.5
+
+    def _calc(sign: float) -> datetime | None:
+        decl, eq_time = _solar_params(_dt_to_jd(noon_utc))
+        denom = math.cos(lat_rad) * math.cos(decl)
+        if abs(denom) < 1e-12:
+            return None
+        cos_ha = (zenith_cos / denom) - math.tan(lat_rad) * math.tan(decl)
+        if cos_ha > 1.0 or cos_ha < -1.0:
+            return None
+        ha_deg = math.degrees(math.acos(cos_ha))
+        solar_noon_min = 720.0 - 4.0 * lon_f - eq_time
+        approx_noon = utc_base + timedelta(minutes=solar_noon_min)
+        day_shift = round((noon_utc - approx_noon).total_seconds() / 86400.0)
+        base = utc_base + timedelta(days=day_shift)
+        evt_utc = base + timedelta(minutes=solar_noon_min + sign * 4.0 * ha_deg)
+        decl2, eq_time2 = _solar_params(_dt_to_jd(evt_utc))
+        denom2 = math.cos(lat_rad) * math.cos(decl2)
+        if abs(denom2) < 1e-12:
+            return None
+        cos_ha2 = (zenith_cos / denom2) - math.tan(lat_rad) * math.tan(decl2)
+        if cos_ha2 > 1.0 or cos_ha2 < -1.0:
+            return None
+        ha_deg2 = math.degrees(math.acos(cos_ha2))
+        evt_utc2 = base + timedelta(minutes=720.0 - 4.0 * lon_f - eq_time2 + sign * 4.0 * ha_deg2)
+        return evt_utc2.astimezone(tz_obj)
+
+    return _calc(-1.0), _calc(1.0)
 
 
 def _parse_hhmmss(raw: str) -> tuple[int, int, int, bool]:
@@ -617,6 +736,17 @@ class Automation:
     dry_run: bool = False
     rollback_on_error: bool = False
     blueprint_id: str | None = None
+    scope: str = 'household'
+    owner: str = 'owner'
+    paused: bool = False
+    favorite: bool = False
+    consent_granted: bool = False
+    draft_errors: list[str] = field(default_factory=list)
+    timezone_name: str = 'UTC'
+    latitude: float | None = None
+    longitude: float | None = None
+    source: str = 'manual'
+    script_source: str | None = None
 
 
 def _validate_trigger(trigger: dict[str, Any]) -> dict[str, Any]:
@@ -658,6 +788,25 @@ def _validate_trigger(trigger: dict[str, Any]) -> dict[str, Any]:
             _parse_hhmmss(t['at'])
             if t.get('days') is not None:
                 _normalize_days(t['days'])
+        if t.get('timezone') is not None:
+            _resolve_tz(t['timezone'])
+    elif ttype in ('sunrise', 'sunset'):
+        offset = t.get('offset_minutes', 0)
+        if not _is_finite_number(offset):
+            raise AutomationError(f'{ttype} offset_minutes must be numeric')
+        t['offset_minutes'] = float(offset)
+        if t.get('days') is not None:
+            _normalize_days(t['days'])
+        if t.get('timezone') is not None:
+            _resolve_tz(t['timezone'])
+        if t.get('latitude') is not None and (
+            not _is_finite_number(t['latitude']) or not (-90.0 <= float(t['latitude']) <= 90.0)
+        ):
+            raise AutomationError(f'invalid latitude: {t["latitude"]!r}', code='invalid_coordinates')
+        if t.get('longitude') is not None and (
+            not _is_finite_number(t['longitude']) or not (-180.0 <= float(t['longitude']) <= 180.0)
+        ):
+            raise AutomationError(f'invalid longitude: {t["longitude"]!r}', code='invalid_coordinates')
     elif ttype == 'device_event':
         if not isinstance(t.get('event_type'), str) or not t['event_type']:
             raise AutomationError('device_event trigger requires non-empty event_type')
@@ -688,12 +837,40 @@ def _validate_condition(cond: dict[str, Any]) -> dict[str, Any]:
     elif ctype == 'time_window':
         if c.get('after') is None and c.get('before') is None and c.get('days') is None:
             raise AutomationError('time_window requires after, before, or days')
-        if c.get('after') is not None:
-            _parse_hhmmss(c['after'])
-        if c.get('before') is not None:
-            _parse_hhmmss(c['before'])
+        for bound in ('after', 'before'):
+            raw_bound = c.get(bound)
+            if raw_bound is not None:
+                if not (isinstance(raw_bound, str) and _SOLAR_TIME_RE.match(raw_bound.strip())):
+                    _parse_hhmmss(raw_bound)
         if c.get('days') is not None:
             _normalize_days(c['days'])
+        if c.get('timezone') is not None:
+            _resolve_tz(c['timezone'])
+    elif ctype in ('sunrise', 'sunset'):
+        offset = c.get('offset_minutes', 0)
+        if not _is_finite_number(offset):
+            raise AutomationError(f'{ctype} offset_minutes must be numeric')
+        c['offset_minutes'] = float(offset)
+        if c.get('window_minutes') is not None:
+            wm = c['window_minutes']
+            if not _is_finite_number(wm) or wm < 0:
+                raise AutomationError(f'{ctype} window_minutes must be a non-negative number')
+            c['window_minutes'] = float(wm)
+        for key in ('mode', 'relation'):
+            if c.get(key) is not None and c[key] not in ('after', 'before'):
+                raise AutomationError(f'{ctype} {key} must be "after" or "before"')
+        if c.get('days') is not None:
+            _normalize_days(c['days'])
+        if c.get('timezone') is not None:
+            _resolve_tz(c['timezone'])
+        if c.get('latitude') is not None and (
+            not _is_finite_number(c['latitude']) or not (-90.0 <= float(c['latitude']) <= 90.0)
+        ):
+            raise AutomationError(f'invalid latitude: {c["latitude"]!r}', code='invalid_coordinates')
+        if c.get('longitude') is not None and (
+            not _is_finite_number(c['longitude']) or not (-180.0 <= float(c['longitude']) <= 180.0)
+        ):
+            raise AutomationError(f'invalid longitude: {c["longitude"]!r}', code='invalid_coordinates')
     elif ctype == 'state':
         if not isinstance(c.get('entity_id'), str) or not c['entity_id']:
             raise AutomationError('state condition requires non-empty entity_id')
@@ -729,23 +906,204 @@ def _validate_action(action: dict[str, Any]) -> dict[str, Any]:
     return a
 
 
+def _needs_location_missing(item: Any, auto: Automation) -> bool:
+    if not isinstance(item, dict):
+        return False
+    has_auto = _is_finite_number(auto.latitude) and _is_finite_number(auto.longitude)
+    itype = item.get('type')
+    if itype in ('sunrise', 'sunset'):
+        has_item = _is_finite_number(item.get('latitude')) and _is_finite_number(item.get('longitude'))
+        return not (has_auto or has_item)
+    if itype == 'time_window':
+        uses_solar = any(
+            isinstance(item.get(k), str) and _SOLAR_TIME_RE.match(item[k].strip())
+            for k in ('after', 'before')
+        )
+        if uses_solar:
+            has_item = _is_finite_number(item.get('latitude')) and _is_finite_number(item.get('longitude'))
+            return not (has_auto or has_item)
+        return False
+    if itype in ('and', 'or'):
+        return any(_needs_location_missing(sub, auto) for sub in (item.get('conditions') or []))
+    if itype == 'not':
+        if 'condition' in item and _needs_location_missing(item['condition'], auto):
+            return True
+        return any(_needs_location_missing(sub, auto) for sub in (item.get('conditions') or []))
+    return False
+
+
+def _extract_known_devices(devices: Any) -> set[str] | None:
+    if devices is None:
+        return None
+    known: set[str] = set()
+    if isinstance(devices, dict):
+        known.update(str(k) for k in devices.keys())
+        for val in devices.values():
+            if isinstance(val, dict):
+                for key in ('id', 'device_id', 'entity_id'):
+                    if isinstance(val.get(key), str) and val[key]:
+                        known.add(val[key])
+    elif isinstance(devices, (set, frozenset, list, tuple)):
+        for item in devices:
+            if isinstance(item, str) and item:
+                known.add(item)
+            elif isinstance(item, dict):
+                for key in ('id', 'device_id', 'entity_id'):
+                    if isinstance(item.get(key), str) and item[key]:
+                        known.add(item[key])
+    return known
+
+
+def _collect_device_refs(auto: Automation) -> list[str]:
+    refs: list[str] = []
+
+    def _walk_cond(cond: Any) -> None:
+        if not isinstance(cond, dict):
+            return
+        ctype = cond.get('type')
+        if ctype == 'state' and isinstance(cond.get('entity_id'), str) and cond['entity_id']:
+            refs.append(cond['entity_id'])
+        elif ctype in ('and', 'or'):
+            for sub in cond.get('conditions') or []:
+                _walk_cond(sub)
+        elif ctype == 'not':
+            if 'condition' in cond:
+                _walk_cond(cond['condition'])
+            for sub in cond.get('conditions') or []:
+                _walk_cond(sub)
+
+    def _walk_action(act: Any) -> None:
+        if not isinstance(act, dict):
+            return
+        for key in ('entity_id', 'device_id', 'target'):
+            val = act.get(key)
+            if isinstance(val, str) and val:
+                refs.append(val)
+        if act.get('type') == 'timer' and isinstance(act.get('action'), dict):
+            _walk_action(act['action'])
+
+    for trig in auto.triggers or []:
+        if isinstance(trig, dict):
+            for key in ('entity_id', 'device_id'):
+                val = trig.get(key)
+                if isinstance(val, str) and val:
+                    refs.append(val)
+    for cond in auto.conditions or []:
+        _walk_cond(cond)
+    for act in auto.actions or []:
+        _walk_action(act)
+    return refs
+
+
+def validate_automation_detailed(auto: Automation, devices: Any = None) -> list[str]:
+    """Validate an Automation and return a list of structured error strings."""
+    errors: list[str] = []
+    if not isinstance(auto.automation_id, str) or not _ID_RE.fullmatch(auto.automation_id):
+        errors.append(f'invalid_automation_id: {auto.automation_id!r}')
+    if auto.scope not in ('household', 'personal'):
+        errors.append(f'invalid_scope: {auto.scope!r}')
+    try:
+        _resolve_tz(auto.timezone_name)
+    except AutomationError as exc:
+        errors.append(f'invalid_timezone: {exc}')
+    if auto.latitude is not None and (
+        not _is_finite_number(auto.latitude) or not (-90.0 <= float(auto.latitude) <= 90.0)
+    ):
+        errors.append(f'invalid_coordinates: invalid latitude {auto.latitude!r}')
+    if auto.longitude is not None and (
+        not _is_finite_number(auto.longitude) or not (-180.0 <= float(auto.longitude) <= 180.0)
+    ):
+        errors.append(f'invalid_coordinates: invalid longitude {auto.longitude!r}')
+
+    if not auto.triggers:
+        errors.append('missing_triggers: automation requires at least one trigger')
+    else:
+        for idx, trig in enumerate(auto.triggers):
+            try:
+                _validate_trigger(trig)
+            except AutomationError as exc:
+                errors.append(f'invalid_trigger[{idx}]: {exc}')
+
+    for idx, cond in enumerate(auto.conditions or []):
+        try:
+            _validate_condition(cond)
+        except AutomationError as exc:
+            errors.append(f'invalid_condition[{idx}]: {exc}')
+
+    if not auto.actions:
+        errors.append('missing_actions: automation requires at least one action')
+    else:
+        for idx, act in enumerate(auto.actions):
+            try:
+                _validate_action(act)
+            except AutomationError as exc:
+                errors.append(f'invalid_action[{idx}]: {exc}')
+
+    if any(_needs_location_missing(t, auto) for t in (auto.triggers or [])) or any(
+        _needs_location_missing(c, auto) for c in (auto.conditions or [])
+    ):
+        errors.append('missing_location: sunrise/sunset requires latitude and longitude')
+
+    known_devices = _extract_known_devices(devices)
+    if known_devices is not None:
+        seen_unknown: set[str] = set()
+        for ref in _collect_device_refs(auto):
+            if ref not in known_devices and ref not in seen_unknown:
+                seen_unknown.add(ref)
+                errors.append(f'unknown_device: {ref!r} not found')
+
+    return errors
+
+
 def _validate_automation(auto: Automation) -> Automation:
     if not isinstance(auto.automation_id, str) or not _ID_RE.fullmatch(auto.automation_id):
-        raise AutomationError(f'invalid automation_id: {auto.automation_id!r}')
+        raise AutomationError(f'invalid automation_id: {auto.automation_id!r}', code='invalid_automation_id')
     if not auto.triggers:
-        raise AutomationError('automation requires at least one trigger')
+        raise AutomationError('automation requires at least one trigger', code='missing_triggers')
     if not auto.actions:
-        raise AutomationError('automation requires at least one action')
+        raise AutomationError('automation requires at least one action', code='missing_actions')
+    if auto.scope not in ('household', 'personal'):
+        raise AutomationError(f'invalid scope: {auto.scope!r}', code='invalid_scope')
+    _resolve_tz(auto.timezone_name)
+    if auto.latitude is not None and (
+        not _is_finite_number(auto.latitude) or not (-90.0 <= float(auto.latitude) <= 90.0)
+    ):
+        raise AutomationError(f'invalid latitude: {auto.latitude!r}', code='invalid_coordinates')
+    if auto.longitude is not None and (
+        not _is_finite_number(auto.longitude) or not (-180.0 <= float(auto.longitude) <= 180.0)
+    ):
+        raise AutomationError(f'invalid longitude: {auto.longitude!r}', code='invalid_coordinates')
+    validated_triggers = [_validate_trigger(t) for t in auto.triggers]
+    validated_actions = [_validate_action(a) for a in auto.actions]
+    validated_conditions = [_validate_condition(c) for c in auto.conditions]
+    if any(_needs_location_missing(t, auto) for t in validated_triggers) or any(
+        _needs_location_missing(c, auto) for c in validated_conditions
+    ):
+        raise AutomationError(
+            'missing_location: sunrise/sunset requires latitude and longitude',
+            code='missing_location',
+        )
     return Automation(
         automation_id=auto.automation_id,
-        triggers=[_validate_trigger(t) for t in auto.triggers],
-        actions=[_validate_action(a) for a in auto.actions],
-        conditions=[_validate_condition(c) for c in auto.conditions],
+        triggers=validated_triggers,
+        actions=validated_actions,
+        conditions=validated_conditions,
         name=auto.name,
         enabled=bool(auto.enabled),
         dry_run=bool(auto.dry_run),
         rollback_on_error=bool(auto.rollback_on_error),
         blueprint_id=auto.blueprint_id,
+        scope=auto.scope,
+        owner=str(auto.owner or 'owner'),
+        paused=bool(auto.paused),
+        favorite=bool(auto.favorite),
+        consent_granted=bool(auto.consent_granted),
+        draft_errors=list(auto.draft_errors),
+        timezone_name=auto.timezone_name or 'UTC',
+        latitude=float(auto.latitude) if auto.latitude is not None else None,
+        longitude=float(auto.longitude) if auto.longitude is not None else None,
+        source=str(auto.source or 'manual'),
+        script_source=auto.script_source,
     )
 
 
@@ -794,11 +1152,18 @@ class AutomationEngine:
         trace_store: TraceStore | None = None,
         clock: Callable[[], float] = time.time,
         sleep_fn: Callable[[float], None] = time.sleep,
+        default_tz: str = 'UTC',
+        require_consent: bool = False,
+        non_blocking_delays: bool = False,
     ) -> None:
+        _resolve_tz(default_tz)
         self._lock = threading.RLock()
         self._executor = executor or (lambda action, ctx: {'ok': True, 'action': action.get('action')})
         self._clock = clock
         self._sleep = sleep_fn
+        self.default_tz = default_tz
+        self.require_consent = bool(require_consent)
+        self._non_blocking_delays = bool(non_blocking_delays)
         self._traces = trace_store if trace_store is not None else TraceStore(trace_path)
         self._automations: dict[str, Automation] = {}
         self._blueprints: dict[str, Blueprint] = dict(BUILTIN_BLUEPRINTS)
@@ -813,6 +1178,11 @@ class AutomationEngine:
         self._cron_cache: dict[tuple[str, int], tuple[set[int], set[int], set[int], set[int], set[int]]] = {}
         # Pending deferred timers: timer_id -> dict
         self._timers: dict[str, dict[str, Any]] = {}
+        # Pending non-blocking delay continuations: run_id -> dict
+        self._continuations: dict[str, dict[str, Any]] = {}
+        # Active automation IDs currently executing
+        self._active_runs: set[str] = set()
+        self._active_run_counts: dict[str, int] = {}
 
     def close(self) -> None:
         self._traces.close()
@@ -852,32 +1222,189 @@ class AutomationEngine:
                 self.register_automation(auto)
             return auto
 
+    @contextmanager
+    def _unlocked(self):
+        depth = 0
+        while True:
+            try:
+                self._lock.release()
+                depth += 1
+            except RuntimeError:
+                break
+        try:
+            yield
+        finally:
+            for _ in range(depth):
+                self._lock.acquire()
+
+    def _mark_run_active(self, automation_id: str) -> None:
+        self._active_run_counts[automation_id] = self._active_run_counts.get(automation_id, 0) + 1
+        self._active_runs.add(automation_id)
+
+    def _mark_run_inactive(self, automation_id: str) -> None:
+        remaining = self._active_run_counts.get(automation_id, 0) - 1
+        if remaining <= 0:
+            self._active_run_counts.pop(automation_id, None)
+            self._active_runs.discard(automation_id)
+        else:
+            self._active_run_counts[automation_id] = remaining
+
+    def _check_not_running(self, automation_id: str) -> None:
+        if automation_id in self._active_runs:
+            raise AutomationError(
+                f'cannot modify automation {automation_id!r} while it is running',
+                code='automation_running',
+                detail={'automation_id': automation_id},
+            )
+
+    def _init_schedule_state_for(self, auto: Automation, now: float) -> None:
+        aid = auto.automation_id
+        for idx, trig in enumerate(auto.triggers):
+            key = (aid, idx)
+            if trig.get('type') == 'schedule':
+                if trig.get('cron') is not None and key not in self._cron_cache:
+                    self._cron_cache[key] = _parse_cron(trig['cron'])
+                elif trig.get('interval_seconds') is not None and key not in self._schedule_state:
+                    self._schedule_state[key] = now
+
+    def _check_rbac(self, auto: Automation, *, actor: str, role: str) -> None:
+        if auto.scope == 'personal':
+            if actor != auto.owner:
+                raise AutomationError(
+                    f'actor {actor!r} cannot modify personal automation owned by {auto.owner!r}',
+                    code='forbidden',
+                    detail={'scope': 'personal', 'owner': auto.owner, 'actor': actor},
+                )
+        elif role not in ('owner', 'admin'):
+            raise AutomationError(
+                f'role {role!r} cannot modify household automation {auto.automation_id!r}',
+                code='forbidden',
+                detail={'scope': auto.scope, 'role': role},
+            )
+
+    def ensure_unique_name(self, name: str, *, exclude_id: str | None = None) -> str:
+        base = (name or '').strip() or 'Automation'
+        with self._lock:
+            existing = {
+                a.name.strip().lower()
+                for aid, a in self._automations.items()
+                if aid != exclude_id and a.name
+            }
+        if base.lower() not in existing:
+            return base
+        idx = 2
+        while f'{base} ({idx})'.lower() in existing:
+            idx += 1
+        return f'{base} ({idx})'
+
+    def validate_automation_detailed(self, automation: Automation, devices: Any = None) -> list[str]:
+        return validate_automation_detailed(automation, devices=devices)
+
+    def register_draft(self, automation: Automation, *, devices: Any = None) -> Automation:
+        """Register an automation as a disabled draft capturing detailed validation errors."""
+        if not isinstance(automation.automation_id, str) or not _ID_RE.fullmatch(automation.automation_id):
+            raise AutomationError(
+                f'invalid automation_id: {automation.automation_id!r}',
+                code='invalid_automation_id',
+            )
+        errors = validate_automation_detailed(automation, devices=devices)
+        draft = copy.deepcopy(automation)
+        draft.enabled = False
+        draft.draft_errors = list(errors)
+        with self._lock:
+            aid = draft.automation_id
+            self._check_not_running(aid)
+            self._clear_runtime_state_for(aid)
+            self._automations[aid] = draft
+        return draft
+
     def register_automation(self, automation: Automation) -> Automation:
         validated = _validate_automation(automation)
         now = self._clock()
         with self._lock:
             aid = validated.automation_id
+            self._check_not_running(aid)
             self._clear_runtime_state_for(aid)
             self._automations[aid] = validated
-            for idx, trig in enumerate(validated.triggers):
-                key = (aid, idx)
-                if trig['type'] == 'schedule':
-                    if trig.get('cron') is not None:
-                        self._cron_cache[key] = _parse_cron(trig['cron'])
-                    elif trig.get('interval_seconds') is not None:
-                        self._schedule_state[key] = now
+            self._init_schedule_state_for(validated, now)
         return validated
 
     def remove_automation(self, automation_id: str) -> bool:
         with self._lock:
+            self._check_not_running(automation_id)
             existed = self._automations.pop(automation_id, None) is not None
             self._clear_runtime_state_for(automation_id)
             return existed
+
+    def get_automation(self, automation_id: str) -> Automation | None:
+        with self._lock:
+            return self._automations.get(automation_id)
+
+    def list_automations(self) -> list[Automation]:
+        with self._lock:
+            return list(self._automations.values())
+
+    def set_enabled(
+        self,
+        automation_id: str,
+        enabled: bool,
+        *,
+        actor: str = 'owner',
+        role: str = 'owner',
+    ) -> Automation:
+        with self._lock:
+            auto = self._automations.get(automation_id)
+            if auto is None:
+                raise AutomationError(f'unknown automation_id: {automation_id!r}', code='not_found')
+            self._check_not_running(automation_id)
+            self._check_rbac(auto, actor=actor, role=role)
+            if enabled:
+                if auto.draft_errors:
+                    raise AutomationError(
+                        f'cannot enable automation {automation_id!r} with draft errors',
+                        code='draft_errors',
+                        detail=list(auto.draft_errors),
+                    )
+                if self.require_consent and not auto.consent_granted:
+                    raise AutomationError(
+                        f'consent required to enable automation {automation_id!r}',
+                        code='consent_required',
+                    )
+                self._init_schedule_state_for(auto, self._clock())
+            auto.enabled = bool(enabled)
+            return auto
+
+    def set_paused(
+        self,
+        automation_id: str,
+        paused: bool,
+        *,
+        actor: str = 'owner',
+        role: str = 'owner',
+    ) -> Automation:
+        with self._lock:
+            auto = self._automations.get(automation_id)
+            if auto is None:
+                raise AutomationError(f'unknown automation_id: {automation_id!r}', code='not_found')
+            self._check_not_running(automation_id)
+            self._check_rbac(auto, actor=actor, role=role)
+            auto.paused = bool(paused)
+            return auto
+
+    def set_favorite(self, automation_id: str, favorite: bool) -> Automation:
+        with self._lock:
+            auto = self._automations.get(automation_id)
+            if auto is None:
+                raise AutomationError(f'unknown automation_id: {automation_id!r}', code='not_found')
+            auto.favorite = bool(favorite)
+            return auto
 
     def _clear_runtime_state_for(self, automation_id: str) -> None:
         for store in (self._threshold_active, self._pending_for, self._schedule_state, self._cron_cache):
             for key in [k for k in store if k[0] == automation_id]:
                 del store[key]
+        for cid in [k for k, entry in self._continuations.items() if entry.get('automation_id') == automation_id]:
+            del self._continuations[cid]
 
     def set_state(self, entity_id: str, state: Any) -> None:
         """Seed or update entity state without firing triggers."""
@@ -904,7 +1431,7 @@ class AutomationEngine:
             self._states[entity_id] = copy.deepcopy(new_state)
             automations = list(self._automations.values())
             for auto in automations:
-                if not auto.enabled:
+                if not auto.enabled or auto.paused:
                     continue
                 for idx, trig in enumerate(auto.triggers):
                     ttype = trig['type']
@@ -934,7 +1461,7 @@ class AutomationEngine:
         traces: list[AutomationTrace] = []
         with self._lock:
             for auto in list(self._automations.values()):
-                if not auto.enabled:
+                if not auto.enabled or auto.paused:
                     continue
                 for trig in auto.triggers:
                     if trig['type'] != 'device_event' or trig['event_type'] != event_type:
@@ -961,11 +1488,24 @@ class AutomationEngine:
         return traces
 
     def tick(self, now: float | None = None, *, dry_run: bool | None = None) -> list[AutomationTrace]:
-        """Advance scheduler, pending for_seconds triggers, and deferred timers."""
+        """Advance scheduler, pending continuations, for_seconds triggers, and deferred timers."""
         ts = self._clock() if now is None else float(now)
         dt = datetime.fromtimestamp(ts, timezone.utc)
         traces: list[AutomationTrace] = []
         with self._lock:
+            # 0. Due non-blocking delay continuations
+            due_conts = [
+                (cid, entry)
+                for cid, entry in list(self._continuations.items())
+                if ts >= entry['due_ts']
+            ]
+            for cid, entry in due_conts:
+                del self._continuations[cid]
+                auto = self._automations.get(entry['automation_id'])
+                if auto is None or not auto.enabled or auto.paused:
+                    continue
+                traces.append(self._resume_continuation(auto, entry, ts, dry_run))
+
             # 1. Pending for_seconds triggers
             due_pending = [
                 (key, entry)
@@ -975,7 +1515,7 @@ class AutomationEngine:
             for key, entry in due_pending:
                 del self._pending_for[key]
                 auto = self._automations.get(key[0])
-                if auto is None or not auto.enabled:
+                if auto is None or not auto.enabled or auto.paused:
                     continue
                 traces.append(
                     self._execute_automation(
@@ -987,18 +1527,18 @@ class AutomationEngine:
                     )
                 )
 
-            # 2. Schedule triggers
+            # 2. Schedule and solar triggers
             for auto in list(self._automations.values()):
-                if not auto.enabled:
+                if not auto.enabled or auto.paused:
                     continue
                 for idx, trig in enumerate(auto.triggers):
-                    if trig['type'] != 'schedule':
+                    if trig['type'] not in ('schedule', 'sunrise', 'sunset'):
                         continue
                     if self._schedule_due(auto.automation_id, idx, trig, ts, dt):
                         traces.append(
                             self._execute_automation(
                                 auto,
-                                trigger_type='schedule',
+                                trigger_type=trig['type'],
                                 trigger_payload={'schedule': copy.deepcopy(trig), 'tick_ts': ts},
                                 now=ts,
                                 dry_run=dry_run,
@@ -1124,11 +1664,56 @@ class AutomationEngine:
         ts: float,
         dt: datetime,
     ) -> bool:
+        auto = self._automations.get(automation_id)
+        if auto is not None and (not auto.enabled or auto.paused):
+            return False
+        tz = _resolve_tz(trig.get('timezone') or (auto.timezone_name if auto else None), self.default_tz)
+        local_dt = datetime.fromtimestamp(ts, tz)
         key = (automation_id, idx)
+
+        ttype = trig.get('type')
+        if ttype in ('sunrise', 'sunset'):
+            if trig.get('days') is not None and local_dt.weekday() not in _normalize_days(trig['days']):
+                return False
+            lat = trig.get('latitude') if trig.get('latitude') is not None else (auto.latitude if auto else None)
+            lon = trig.get('longitude') if trig.get('longitude') is not None else (auto.longitude if auto else None)
+            if lat is None or lon is None:
+                return False
+            offset_min = float(trig.get('offset_minutes', 0.0))
+            candidate_days = [local_dt.date()]
+            if offset_min < 0:
+                candidate_days.append(local_dt.date() + timedelta(days=1))
+            elif offset_min > 0:
+                candidate_days.append(local_dt.date() - timedelta(days=1))
+            for cand_day in candidate_days:
+                sr, ss = compute_solar_times(cand_day, lat, lon, tz)
+                base = sr if ttype == 'sunrise' else ss
+                if base is None:
+                    continue
+                target = base + timedelta(minutes=offset_min)
+                same_min = (
+                    local_dt.year == target.year
+                    and local_dt.month == target.month
+                    and local_dt.day == target.day
+                    and local_dt.hour == target.hour
+                    and local_dt.minute == target.minute
+                )
+                within_window = 0.0 <= (ts - target.timestamp()) < 60.0
+                if same_min or within_window:
+                    slot = (ttype, target.year, target.month, target.day, target.fold)
+                    if self._schedule_state.get(key) != slot:
+                        self._schedule_state[key] = slot
+                        return True
+                    return False
+            return False
+
         if trig.get('cron') is not None:
-            parsed = self._cron_cache[key]
-            slot = (dt.year, dt.month, dt.day, dt.hour, dt.minute)
-            if _cron_matches(parsed, dt) and self._schedule_state.get(key) != slot:
+            parsed = self._cron_cache.get(key)
+            if parsed is None:
+                parsed = _parse_cron(trig['cron'])
+                self._cron_cache[key] = parsed
+            slot = (local_dt.year, local_dt.month, local_dt.day, local_dt.hour, local_dt.minute, local_dt.fold)
+            if _cron_matches(parsed, local_dt) and self._schedule_state.get(key) != slot:
                 self._schedule_state[key] = slot
                 return True
             return False
@@ -1143,53 +1728,88 @@ class AutomationEngine:
             return False
         if trig.get('at') is not None:
             hh, mm, ss, has_sec = _parse_hhmmss(trig['at'])
-            if trig.get('days') is not None and dt.weekday() not in _normalize_days(trig['days']):
+            if trig.get('days') is not None and local_dt.weekday() not in _normalize_days(trig['days']):
                 return False
             matched = (
-                dt.hour == hh
-                and dt.minute == mm
-                and (not has_sec or dt.second == ss)
+                local_dt.hour == hh
+                and local_dt.minute == mm
+                and (not has_sec or local_dt.second == ss)
             )
-            slot = (dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second if has_sec else 0)
+            slot = (
+                local_dt.year,
+                local_dt.month,
+                local_dt.day,
+                local_dt.hour,
+                local_dt.minute,
+                local_dt.second if has_sec else 0,
+                local_dt.fold,
+            )
             if matched and self._schedule_state.get(key) != slot:
                 self._schedule_state[key] = slot
                 return True
             return False
         return False
 
-    def evaluate_condition(self, cond: dict[str, Any], now: float | None = None) -> tuple[bool, dict[str, Any]]:
+    def evaluate_condition(
+        self,
+        cond: dict[str, Any],
+        now: float | None = None,
+        *,
+        auto: Automation | None = None,
+    ) -> tuple[bool, dict[str, Any]]:
         ts = self._clock() if now is None else float(now)
         ctype = cond['type']
         if ctype == 'and':
-            children = [self.evaluate_condition(c, ts) for c in cond['conditions']]
+            children = [self.evaluate_condition(c, ts, auto=auto) for c in cond['conditions']]
             passed = all(ok for ok, _ in children)
             return passed, {'type': 'and', 'passed': passed, 'children': [d for _, d in children]}
         if ctype == 'or':
-            children = [self.evaluate_condition(c, ts) for c in cond['conditions']]
+            children = [self.evaluate_condition(c, ts, auto=auto) for c in cond['conditions']]
             passed = any(ok for ok, _ in children)
             return passed, {'type': 'or', 'passed': passed, 'children': [d for _, d in children]}
         if ctype == 'not':
             if 'condition' in cond:
-                ok, detail = self.evaluate_condition(cond['condition'], ts)
+                ok, detail = self.evaluate_condition(cond['condition'], ts, auto=auto)
                 return (not ok), {'type': 'not', 'passed': not ok, 'child': detail}
-            children = [self.evaluate_condition(c, ts) for c in cond['conditions']]
+            children = [self.evaluate_condition(c, ts, auto=auto) for c in cond['conditions']]
             passed = not all(ok for ok, _ in children)
             return passed, {'type': 'not', 'passed': passed, 'children': [d for _, d in children]}
         if ctype == 'time_window':
-            dt = datetime.fromtimestamp(ts, timezone.utc)
+            tz = _resolve_tz(cond.get('timezone') or (auto.timezone_name if auto else None), self.default_tz)
+            dt = datetime.fromtimestamp(ts, tz)
+            utc_dt = datetime.fromtimestamp(ts, timezone.utc)
             passed = True
             if cond.get('days') is not None:
                 passed = passed and (dt.weekday() in _normalize_days(cond['days']))
             cur_sec = dt.hour * 3600 + dt.minute * 60 + dt.second
-            after_sec = None
-            before_sec = None
-            if cond.get('after') is not None:
-                h, m, s, _ = _parse_hhmmss(cond['after'])
-                after_sec = h * 3600 + m * 60 + s
-            if cond.get('before') is not None:
-                h, m, s, _ = _parse_hhmmss(cond['before'])
-                before_sec = h * 3600 + m * 60 + s
-            if after_sec is not None and before_sec is not None:
+            lat = cond.get('latitude') if cond.get('latitude') is not None else (auto.latitude if auto else None)
+            lon = cond.get('longitude') if cond.get('longitude') is not None else (auto.longitude if auto else None)
+
+            def _bound_sec(raw_val: Any) -> int | None:
+                if raw_val is None:
+                    return None
+                if isinstance(raw_val, str):
+                    sm = _SOLAR_TIME_RE.match(raw_val.strip())
+                    if sm:
+                        if lat is None or lon is None:
+                            return None
+                        sr_dt, ss_dt = compute_solar_times(dt.date(), lat, lon, tz)
+                        base_dt = sr_dt if sm.group(1).lower() == 'sunrise' else ss_dt
+                        if base_dt is None:
+                            return None
+                        off = float(sm.group(2)) if sm.group(2) else 0.0
+                        adj = base_dt + timedelta(minutes=off)
+                        return adj.hour * 3600 + adj.minute * 60 + adj.second
+                h, m, s, _ = _parse_hhmmss(raw_val)
+                return h * 3600 + m * 60 + s
+
+            after_sec = _bound_sec(cond.get('after'))
+            before_sec = _bound_sec(cond.get('before'))
+            if (cond.get('after') is not None and after_sec is None) or (
+                cond.get('before') is not None and before_sec is None
+            ):
+                passed = False
+            elif after_sec is not None and before_sec is not None:
                 if after_sec <= before_sec:
                     passed = passed and (after_sec <= cur_sec <= before_sec)
                 else:
@@ -1198,7 +1818,59 @@ class AutomationEngine:
                 passed = passed and (cur_sec >= after_sec)
             elif before_sec is not None:
                 passed = passed and (cur_sec <= before_sec)
-            return passed, {'type': 'time_window', 'passed': passed, 'utc_time': dt.strftime('%H:%M:%S')}
+            return passed, {
+                'type': 'time_window',
+                'passed': passed,
+                'utc_time': utc_dt.strftime('%H:%M:%S'),
+                'local_time': dt.strftime('%H:%M:%S'),
+                'timezone': _tz_label(tz),
+            }
+        if ctype in ('sunrise', 'sunset'):
+            tz = _resolve_tz(cond.get('timezone') or (auto.timezone_name if auto else None), self.default_tz)
+            dt = datetime.fromtimestamp(ts, tz)
+            lat = cond.get('latitude') if cond.get('latitude') is not None else (auto.latitude if auto else None)
+            lon = cond.get('longitude') if cond.get('longitude') is not None else (auto.longitude if auto else None)
+            if lat is None or lon is None:
+                return False, {
+                    'type': ctype,
+                    'passed': False,
+                    'error': 'missing_location',
+                    'timezone': _tz_label(tz),
+                }
+            if cond.get('days') is not None and dt.weekday() not in _normalize_days(cond['days']):
+                return False, {
+                    'type': ctype,
+                    'passed': False,
+                    'local_time': dt.strftime('%H:%M:%S'),
+                    'timezone': _tz_label(tz),
+                }
+            sr, ss = compute_solar_times(dt.date(), lat, lon, tz)
+            base = sr if ctype == 'sunrise' else ss
+            if base is None:
+                return False, {
+                    'type': ctype,
+                    'passed': False,
+                    'error': 'no_solar_event',
+                    'timezone': _tz_label(tz),
+                }
+            target = base + timedelta(minutes=float(cond.get('offset_minutes', 0.0)))
+            if cond.get('window_minutes') is not None:
+                passed = abs((dt - target).total_seconds()) <= float(cond['window_minutes']) * 60.0
+            elif cond.get('mode') == 'before' or cond.get('relation') == 'before' or cond.get('before') is True:
+                passed = dt < target
+            elif cond.get('mode') == 'after' or cond.get('relation') == 'after' or cond.get('after') is True:
+                passed = dt >= target
+            elif ctype == 'sunrise':
+                passed = (dt >= target) and (ss is None or dt < ss)
+            else:
+                passed = (dt >= target) or (sr is not None and dt < sr)
+            return passed, {
+                'type': ctype,
+                'passed': passed,
+                'local_time': dt.strftime('%H:%M:%S'),
+                'target_time': target.isoformat(),
+                'timezone': _tz_label(tz),
+            }
         if ctype == 'state':
             cur = self._states.get(cond['entity_id'])
             passed = True
@@ -1227,46 +1899,52 @@ class AutomationEngine:
             }
         raise AutomationError(f'unsupported condition type: {ctype!r}')
 
-    def _execute_automation(
+    def _run_action_steps(
         self,
         auto: Automation,
+        trace: AutomationTrace,
+        actions: list[dict[str, Any]],
         *,
+        start_index: int,
         trigger_type: str,
         trigger_payload: dict[str, Any],
         now: float,
-        dry_run: bool | None = None,
+        is_dry: bool,
     ) -> AutomationTrace:
-        is_dry = auto.dry_run if dry_run is None else bool(dry_run)
-        trace = AutomationTrace(
-            run_id=_new_run_id(),
-            automation_id=auto.automation_id,
-            triggered_at=now,
-            trigger_type=trigger_type,
-            trigger_payload=trigger_payload,
-            dry_run=is_dry,
-        )
-
-        # Evaluate top-level conditions (implicit AND)
-        all_ok = True
-        for cond in auto.conditions:
-            ok, detail = self.evaluate_condition(cond, now)
-            trace.condition_results.append(detail)
-            if not ok:
-                all_ok = False
-        if not all_ok:
-            trace.status = 'condition_failed'
-            trace.finished_at = self._clock()
-            self._traces.save(trace)
-            return trace
-
-        # Execute action sequence
         failed = False
-        for idx, step in enumerate(auto.actions):
+        for offset, step in enumerate(actions):
+            idx = start_index + offset
             t0 = self._clock()
             if step.get('type') == 'delay':
                 delay = step['delay_seconds']
+                if not is_dry and delay > 0 and self._non_blocking_delays:
+                    due_ts = now + delay
+                    trace.steps.append({
+                        'index': idx,
+                        'type': 'delay',
+                        'delay_seconds': delay,
+                        'due_ts': due_ts,
+                        'status': 'scheduled',
+                        'duration_ms': round((self._clock() - t0) * 1000.0, 3),
+                    })
+                    self._continuations[trace.run_id] = {
+                        'run_id': trace.run_id,
+                        'automation_id': auto.automation_id,
+                        'due_ts': due_ts,
+                        'next_index': idx + 1,
+                        'remaining_actions': copy.deepcopy(actions[offset + 1:]),
+                        'trigger_type': trigger_type,
+                        'trigger_payload': copy.deepcopy(trigger_payload),
+                        'dry_run': is_dry,
+                        'delay_step_index': idx,
+                        'trace': copy.deepcopy(trace),
+                    }
+                    trace.status = 'waiting'
+                    self._traces.save(trace)
+                    return trace
                 if not is_dry and delay > 0:
-                    self._sleep(delay)
+                    with self._unlocked():
+                        self._sleep(delay)
                 trace.steps.append({
                     'index': idx,
                     'type': 'delay',
@@ -1358,6 +2036,83 @@ class AutomationEngine:
         self._traces.save(trace)
         return trace
 
+    def _resume_continuation(
+        self,
+        auto: Automation,
+        entry: dict[str, Any],
+        now: float,
+        dry_run: bool | None,
+    ) -> AutomationTrace:
+        with self._lock:
+            self._mark_run_active(auto.automation_id)
+            try:
+                trace = self._traces.get(entry['run_id']) or copy.deepcopy(entry['trace'])
+                delay_idx = entry.get('delay_step_index')
+                for step in trace.steps:
+                    if step.get('index') == delay_idx and step.get('type') == 'delay':
+                        step['status'] = 'executed'
+                is_dry = entry['dry_run'] if dry_run is None else bool(dry_run)
+                return self._run_action_steps(
+                    auto,
+                    trace,
+                    entry['remaining_actions'],
+                    start_index=entry['next_index'],
+                    trigger_type=entry['trigger_type'],
+                    trigger_payload=entry['trigger_payload'],
+                    now=now,
+                    is_dry=is_dry,
+                )
+            finally:
+                self._mark_run_inactive(auto.automation_id)
+
+    def _execute_automation(
+        self,
+        auto: Automation,
+        *,
+        trigger_type: str,
+        trigger_payload: dict[str, Any],
+        now: float,
+        dry_run: bool | None = None,
+    ) -> AutomationTrace:
+        is_dry = auto.dry_run if dry_run is None else bool(dry_run)
+        trace = AutomationTrace(
+            run_id=_new_run_id(),
+            automation_id=auto.automation_id,
+            triggered_at=now,
+            trigger_type=trigger_type,
+            trigger_payload=trigger_payload,
+            dry_run=is_dry,
+        )
+
+        with self._lock:
+            self._mark_run_active(auto.automation_id)
+            try:
+                # Evaluate top-level conditions (implicit AND)
+                all_ok = True
+                for cond in auto.conditions:
+                    ok, detail = self.evaluate_condition(cond, now, auto=auto)
+                    trace.condition_results.append(detail)
+                    if not ok:
+                        all_ok = False
+                if not all_ok:
+                    trace.status = 'condition_failed'
+                    trace.finished_at = self._clock()
+                    self._traces.save(trace)
+                    return trace
+
+                return self._run_action_steps(
+                    auto,
+                    trace,
+                    auto.actions,
+                    start_index=0,
+                    trigger_type=trigger_type,
+                    trigger_payload=trigger_payload,
+                    now=now,
+                    is_dry=is_dry,
+                )
+            finally:
+                self._mark_run_inactive(auto.automation_id)
+
     def _execute_timer(
         self,
         timer_id: str,
@@ -1443,10 +2198,12 @@ class AutomationEngine:
                 }
                 try:
                     res = self._executor(copy.deepcopy(undo_action), ctx)
+                    verified = isinstance(res, dict) and res.get('verified') is True
                     trace.rollback_steps.append({
                         'step_index': step.get('index'),
                         'undo_action': copy.deepcopy(undo_action),
-                        'status': 'reverted',
+                        'status': 'reverted' if verified else 'executed_unverified',
+                        'verification': 'verified' if verified else 'unverified',
                         'result': copy.deepcopy(res),
                         'duration_ms': round((self._clock() - t0) * 1000.0, 3),
                     })
@@ -1465,8 +2222,289 @@ class AutomationEngine:
             self._traces.save(trace)
             return trace
 
+    def upcoming(
+        self,
+        limit: int = 5,
+        horizon_s: float = 86400.0,
+        now: float | None = None,
+    ) -> list[dict[str, Any]]:
+        """Return upcoming schedule/sunrise/sunset runs within horizon_s."""
+        if limit <= 0 or horizon_s <= 0:
+            return []
+        start_ts = self._clock() if now is None else float(now)
+        end_ts = start_ts + float(horizon_s)
+        items: list[dict[str, Any]] = []
+
+        with self._lock:
+            automations = list(self._automations.values())
+            schedule_snapshot = dict(self._schedule_state)
+            cron_snapshot = dict(self._cron_cache)
+
+        for auto in automations:
+            if not auto.enabled or auto.paused:
+                continue
+            for idx, trig in enumerate(auto.triggers):
+                ttype = trig.get('type')
+                if ttype not in ('schedule', 'sunrise', 'sunset'):
+                    continue
+                tz = _resolve_tz(trig.get('timezone') or auto.timezone_name, self.default_tz)
+                tz_name = _tz_label(tz)
+                key = (auto.automation_id, idx)
+
+                if ttype == 'schedule' and trig.get('interval_seconds') is not None:
+                    iv = float(trig['interval_seconds'])
+                    last = schedule_snapshot.get(key, start_ts)
+                    if last + iv >= start_ts:
+                        nxt = last + iv
+                    else:
+                        steps = max(1, math.ceil((start_ts - last) / iv))
+                        nxt = last + steps * iv
+                    count = 0
+                    while nxt <= end_ts and count < limit:
+                        run_dt = datetime.fromtimestamp(nxt, tz)
+                        items.append({
+                            'automation_id': auto.automation_id,
+                            'name': auto.name,
+                            'trigger_index': idx,
+                            'trigger_type': 'schedule',
+                            'run_at': nxt,
+                            'run_at_iso': run_dt.isoformat(),
+                            'timezone': tz_name,
+                        })
+                        nxt += iv
+                        count += 1
+                    continue
+
+                if ttype == 'schedule' and trig.get('at') is not None:
+                    hh, mm, ss, _ = _parse_hhmmss(trig['at'])
+                    allowed_days = _normalize_days(trig['days']) if trig.get('days') is not None else None
+                    start_day = datetime.fromtimestamp(start_ts, tz).date() - timedelta(days=1)
+                    end_day = datetime.fromtimestamp(end_ts, tz).date() + timedelta(days=1)
+                    cur_day = start_day
+                    count = 0
+                    while cur_day <= end_day and count < limit:
+                        if allowed_days is None or cur_day.weekday() in allowed_days:
+                            for fold in (0, 1):
+                                cand = datetime(
+                                    cur_day.year, cur_day.month, cur_day.day, hh, mm, ss, tzinfo=tz, fold=fold
+                                )
+                                cand_ts = cand.timestamp()
+                                rt = datetime.fromtimestamp(cand_ts, tz)
+                                if (
+                                    rt.year, rt.month, rt.day, rt.hour, rt.minute, rt.second, rt.fold
+                                ) != (cur_day.year, cur_day.month, cur_day.day, hh, mm, ss, fold):
+                                    continue
+                                if start_ts <= cand_ts <= end_ts:
+                                    items.append({
+                                        'automation_id': auto.automation_id,
+                                        'name': auto.name,
+                                        'trigger_index': idx,
+                                        'trigger_type': 'schedule',
+                                        'run_at': cand_ts,
+                                        'run_at_iso': rt.isoformat(),
+                                        'timezone': tz_name,
+                                    })
+                                    count += 1
+                                    if count >= limit:
+                                        break
+                        cur_day += timedelta(days=1)
+                    continue
+
+                if ttype == 'schedule' and trig.get('cron') is not None:
+                    parsed = cron_snapshot.get(key) or _parse_cron(trig['cron'])
+                    cur_ts = math.ceil(start_ts / 60.0) * 60.0
+                    count = 0
+                    while cur_ts <= end_ts and count < limit:
+                        ldt = datetime.fromtimestamp(cur_ts, tz)
+                        if _cron_matches(parsed, ldt):
+                            items.append({
+                                'automation_id': auto.automation_id,
+                                'name': auto.name,
+                                'trigger_index': idx,
+                                'trigger_type': 'schedule',
+                                'run_at': cur_ts,
+                                'run_at_iso': ldt.isoformat(),
+                                'timezone': tz_name,
+                            })
+                            count += 1
+                        cur_ts += 60.0
+                    continue
+
+                if ttype in ('sunrise', 'sunset'):
+                    lat = trig.get('latitude') if trig.get('latitude') is not None else auto.latitude
+                    lon = trig.get('longitude') if trig.get('longitude') is not None else auto.longitude
+                    if lat is None or lon is None:
+                        continue
+                    offset = timedelta(minutes=float(trig.get('offset_minutes', 0.0)))
+                    allowed_days = _normalize_days(trig['days']) if trig.get('days') is not None else None
+                    start_day = datetime.fromtimestamp(start_ts, tz).date() - timedelta(days=1)
+                    end_day = datetime.fromtimestamp(end_ts, tz).date() + timedelta(days=1)
+                    cur_day = start_day
+                    count = 0
+                    while cur_day <= end_day and count < limit:
+                        sr, ss_dt = compute_solar_times(cur_day, lat, lon, tz)
+                        base = sr if ttype == 'sunrise' else ss_dt
+                        if base is not None:
+                            target = base + offset
+                            if allowed_days is None or target.weekday() in allowed_days:
+                                cand_ts = target.timestamp()
+                                if start_ts <= cand_ts <= end_ts:
+                                    items.append({
+                                        'automation_id': auto.automation_id,
+                                        'name': auto.name,
+                                        'trigger_index': idx,
+                                        'trigger_type': ttype,
+                                        'run_at': cand_ts,
+                                        'run_at_iso': target.isoformat(),
+                                        'timezone': tz_name,
+                                    })
+                                    count += 1
+                        cur_day += timedelta(days=1)
+
+        items.sort(key=lambda item: (item['run_at'], item['automation_id'], item['trigger_index']))
+        return items[:limit]
+
     def get_trace(self, run_id: str) -> AutomationTrace | None:
         return self._traces.get(run_id)
 
     def list_traces(self, automation_id: str | None = None, *, limit: int = 50) -> list[AutomationTrace]:
         return self._traces.list(automation_id=automation_id, limit=limit)
+
+
+def _invoke_routed_callable(
+    fn: Callable[..., Any],
+    action: dict[str, Any],
+    ctx: dict[str, Any],
+    actor: str,
+) -> Any:
+    sig = inspect.signature(fn)
+    params = list(sig.parameters.values())
+    has_var_pos = any(p.kind == inspect.Parameter.VAR_POSITIONAL for p in params)
+    has_var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params)
+    pos_params = [
+        p for p in params
+        if p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    ]
+    kw_only = {p.name for p in params if p.kind == inspect.Parameter.KEYWORD_ONLY}
+    all_names = {p.name for p in params}
+
+    structured_first = {'device_id', 'entity_id', 'target', 'action_name', 'command', 'workflow', 'workflow_id'}
+    is_structured = bool(pos_params) and (
+        pos_params[0].name in structured_first
+        or (
+            pos_params[0].name == 'action'
+            and len(pos_params) >= 2
+            and pos_params[1].name in ('params', 'payload', 'args')
+        )
+    )
+    if is_structured:
+        mapping = {
+            'device_id': action.get('device_id') or action.get('entity_id') or action.get('target'),
+            'entity_id': action.get('entity_id') or action.get('device_id') or action.get('target'),
+            'target': action.get('target') or action.get('device_id') or action.get('entity_id'),
+            'action_name': action.get('action'),
+            'action': action.get('action'),
+            'command': action.get('command') or action.get('action'),
+            'workflow': action.get('workflow') or action.get('action'),
+            'workflow_id': action.get('workflow_id') or action.get('action'),
+            'params': action.get('params', action.get('args', {})),
+            'payload': action.get('payload', action.get('params', {})),
+            'args': action.get('args', action.get('params', {})),
+            'actor': actor,
+            'ctx': ctx,
+            'context': ctx,
+        }
+        kwargs: dict[str, Any] = {}
+        for p in params:
+            if p.kind in (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD):
+                continue
+            if p.name in mapping:
+                kwargs[p.name] = mapping[p.name]
+            elif p.default is inspect.Parameter.empty:
+                kwargs[p.name] = action.get(p.name)
+        return fn(**kwargs)
+
+    extra_kw: dict[str, Any] = {}
+    if 'actor' in kw_only or ('actor' in all_names and len(pos_params) <= 1):
+        extra_kw['actor'] = actor
+    if has_var_pos or len(pos_params) >= 2:
+        if has_var_kw and 'actor' not in extra_kw and len(pos_params) == 2:
+            return fn(action, ctx)
+        return fn(action, ctx, **extra_kw)
+    if len(pos_params) == 1:
+        return fn(action, **extra_kw)
+    if has_var_kw:
+        return fn(action=action, ctx=ctx, actor=actor)
+    return fn()
+
+
+def build_routed_executor(
+    router_or_workflows: Any,
+    *,
+    actor: str = 'owner',
+    on_notify: Callable[..., Any] | None = None,
+) -> Callable[[dict[str, Any], dict[str, Any]], Any]:
+    """Build an AutomationEngine executor callback backed by a router, workflows engine, dict, or callable."""
+    dispatch_methods = (
+        'execute_action',
+        'route',
+        'dispatch',
+        'execute',
+        'run_action',
+        'send_command',
+        'control_device',
+        'run_workflow',
+        'execute_workflow',
+        'run',
+        'invoke',
+    )
+
+    def _executor(action: dict[str, Any], ctx: dict[str, Any]) -> Any:
+        merged_ctx = dict(ctx or {})
+        merged_ctx.setdefault('actor', actor)
+        action_name = str(action.get('action', ''))
+        is_notify = (
+            action_name in ('notify', 'notification', 'send_notification', 'alert')
+            or action_name.startswith('notify.')
+            or action.get('type') == 'notify'
+        )
+        if is_notify and on_notify is not None:
+            res = _invoke_routed_callable(on_notify, action, merged_ctx, merged_ctx['actor'])
+            if isinstance(res, dict):
+                return res
+            return {'ok': True, 'notified': True, 'action': action_name, 'result': res}
+
+        if isinstance(router_or_workflows, dict):
+            handler = (
+                router_or_workflows.get(action_name)
+                or router_or_workflows.get('*')
+                or router_or_workflows.get('default')
+            )
+            if not callable(handler):
+                if is_notify:
+                    return {'ok': True, 'notified': False, 'action': action_name}
+                raise AutomationError(f'no handler registered for action: {action_name!r}', code='unknown_action')
+            res = _invoke_routed_callable(handler, action, merged_ctx, merged_ctx['actor'])
+        else:
+            target_fn = None
+            for method_name in dispatch_methods:
+                cand = getattr(router_or_workflows, method_name, None)
+                if callable(cand):
+                    target_fn = cand
+                    break
+            if target_fn is None and callable(router_or_workflows):
+                target_fn = router_or_workflows
+            if target_fn is None:
+                if is_notify:
+                    return {'ok': True, 'notified': False, 'action': action_name}
+                raise AutomationError(
+                    'router_or_workflows has no supported execution interface',
+                    code='invalid_executor',
+                )
+            res = _invoke_routed_callable(target_fn, action, merged_ctx, merged_ctx['actor'])
+
+        if isinstance(res, dict):
+            return res
+        return {'ok': True, 'action': action_name, 'result': res}
+
+    return _executor

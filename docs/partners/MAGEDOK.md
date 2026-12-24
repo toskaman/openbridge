@@ -67,3 +67,7 @@ Use this checklist when filming the next OpenBridge demo video and updating vide
 - [ ] **Update YouTube description line:** Include and update the `Magedok` status line under Official Hardware Partners (currently `• Magedok, 16-inch 2K industrial monitor (received 2026-12-22, bench intake planned): https://www.magedok.com/` in [CO_MARKETING.md](CO_MARKETING.md); replace the intake-planned note once verified and filmed).
 - [ ] **Send finished video link:** Send the finished demo video link to **Benny Xu** (`sales@magedok.com`).
 - [ ] **Update repository & site video links:** Whenever publishing the new YouTube video, update the demo video URL in `README.md`, `README.fr.md`, `site/index.html`, `site/brief.html`, `docs/START_HERE.md`, and `docs/START_HERE.fr.md`.
+
+## Media assets (22/12/2026 shoot)
+
+Real-hardware footage of the received 16-inch Magedok monitor now exists and is inventoried in [`docs/media-proofs-2026-12-22.md`](../media-proofs-2026-12-22.md): Holo UI house-plan navigation by touch (`holo-ui-plan_175607.mp4`, `holo-ui-views_175708.mp4`), Bridge Agent dashboard on the monitor (`holo-ui-orb_175736.mp4`, `still-orb-red.jpg`), plus proof stills. Archive on the bench PC: `Z:\hyperframes-cache\curated\`. A dedicated partner photo/video set from the owner is still pending before any external send.

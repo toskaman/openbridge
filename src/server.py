@@ -2,6 +2,7 @@
 import argparse
 import hmac
 import json
+import logging
 import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -29,6 +30,8 @@ from .fabric import discovery as fabric_discovery
 from .fabric import relay as fabric_relay
 from .fabric import pairing_qr as relay_pairing_qr
 from .runtime.http_guard import GuardedHandlerMixin, GuardedServerMixin
+
+_log = logging.getLogger(__name__)
 
 UI = Path(__file__).parent / 'ui'
 ASSETS = {'/': ('index.html', 'text/html; charset=utf-8'), '/style.css': ('style.css', 'text/css'), '/app.js': ('app.js', 'text/javascript'), '/shell.js': ('shell.js', 'text/javascript'), '/command_center.js': ('command_center.js', 'text/javascript'), '/explorer.js': ('explorer.js', 'text/javascript'), '/replay.js': ('replay.js', 'text/javascript'),
@@ -188,30 +191,57 @@ from contextlib import contextmanager
 @contextmanager
 def _crowpanel_lifecycle(srv, *, enabled=None, port=None, token=None):
     bridge = None
+    stop_retry = threading.Event()
+    retry_lock = threading.Lock()
     env_on = os.environ.get('OPENBRIDGE_CROWPANEL_BRIDGE', '1') != '0'
     is_enabled = env_on if enabled is None else (bool(enabled) and env_on)
     if is_enabled:
+        from .runtime.crowpanel_bridge import start_crowpanel_bridge
+        kwargs = {}
+        if port is not None:
+            kwargs['port'] = port
+        if token is not None:
+            kwargs['token'] = token
         try:
-            from .runtime.crowpanel_bridge import start_crowpanel_bridge
-            kwargs = {}
-            if port is not None:
-                kwargs['port'] = port
-            if token is not None:
-                kwargs['token'] = token
             bridge = start_crowpanel_bridge(srv, **kwargs)
             srv.crowpanel_bridge = bridge
         except OSError as exc:
             port_label = port if port is not None else 'default'
-            print(f'[CrowPanelBridge] Disabled (port {port_label} unavailable: {exc})', flush=True)
+            print(
+                f'[CrowPanelBridge] ERROR: initial bind on port {port_label} failed ({exc}); '
+                'will retry in background every 10s until port is free.',
+                flush=True,
+            )
+
+            def _rebind_loop():
+                nonlocal bridge
+                while not stop_retry.wait(10.0):
+                    try:
+                        started = start_crowpanel_bridge(srv, **kwargs)
+                    except OSError as retry_exc:
+                        print(f'[CrowPanelBridge] Rebind retry failed on port {port_label}: {retry_exc}', flush=True)
+                        continue
+                    with retry_lock:
+                        if stop_retry.is_set():
+                            started.stop()
+                            return
+                        bridge = started
+                        srv.crowpanel_bridge = started
+                    return
+
+            threading.Thread(target=_rebind_loop, name='crowpanel-rebind', daemon=True).start()
     try:
         yield bridge
     finally:
-        if bridge is not None:
+        stop_retry.set()
+        with retry_lock:
+            active = bridge
+        if active is not None:
             try:
-                bridge.stop()
+                active.stop()
             except Exception:
                 pass
-            if getattr(srv, 'crowpanel_bridge', None) is bridge:
+            if getattr(srv, 'crowpanel_bridge', None) is active:
                 srv.crowpanel_bridge = None
 
 
@@ -1618,7 +1648,7 @@ def start_windows_bridge(port=9876, *, server=None, psk=None, force_sealed=False
                 driver.start()
                 server.panel_driver = driver
             except Exception:
-                pass
+                _log.warning('Windows bridge: failed to start PanelDriver', exc_info=True)
         return started
 
 
@@ -1726,7 +1756,7 @@ def main():
     host = '127.0.0.1' if args.host == 'localhost' else args.host
     with owner_server(args.port, broker=broker, agent=args.agent, host=host) as server, _crowpanel_lifecycle(server, enabled=args.crowpanel_bridge, port=args.crowpanel_port, token=args.crowpanel_token):
         if args.windows_bridge:
-            server.windows_bridge=start_windows_bridge()
+            server.windows_bridge = start_windows_bridge(server=server)
         if args.spatial_bind is not None:
             from .spatial.gateway import SpatialGateway
             from .runtime.paths import data_dir

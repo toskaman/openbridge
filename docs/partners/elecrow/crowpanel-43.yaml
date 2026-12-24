@@ -48,6 +48,9 @@ api:
 ota:
   - platform: esphome
 
+mdns:
+  disabled: false
+
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
@@ -57,13 +60,13 @@ wifi:
   on_connect:
     - script.execute: update_wifi_badge
     - delay: 600ms
-    - if:
-        condition:
-          lambda: 'return id(ob_hub_json).empty();'
-        then:
-          - script.execute: ob_hub_refresh
+    - lambda: |-
+        id(ob_next_poll_ms) = millis();
+        id(ob_backoff_s) = 5;
+    - script.execute: ob_hub_refresh
   on_disconnect:
     - script.execute: update_wifi_badge
+    - script.execute: ob_update_link_ui
 
 web_server:
   port: 80
@@ -94,7 +97,7 @@ safe_mode:
 
 http_request:
   id: http_req
-  timeout: 12s
+  timeout: 5s
   verify_ssl: false
 
 debug:
@@ -130,10 +133,51 @@ globals:
     type: bool
     restore_value: false
     initial_value: 'false'
+  - id: ob_active_url
+    type: std::string
+    restore_value: false
+    initial_value: '""'
+  - id: ob_use_mdns
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+  - id: ob_poll_inflight
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+  - id: ob_poll_started_ms
+    type: uint32_t
+    restore_value: false
+    initial_value: '0'
+  - id: ob_next_poll_ms
+    type: uint32_t
+    restore_value: false
+    initial_value: '0'
+  - id: ob_fail_count
+    type: int
+    restore_value: false
+    initial_value: '0'
+  - id: ob_first_fail_ms
+    type: uint32_t
+    restore_value: false
+    initial_value: '0'
+  - id: ob_backoff_s
+    type: int
+    restore_value: false
+    initial_value: '5'
+  - id: ob_last_http_status
+    type: int
+    restore_value: false
+    initial_value: '0'
+  - id: ob_link_lost
+    type: bool
+    restore_value: false
+    initial_value: 'false'
 
 interval:
   - interval: 5s
     then:
+      - script.execute: ob_poll_tick
       - if:
           condition:
             lambda: |-
@@ -581,19 +625,143 @@ script:
       - lambda: 'id(ob_sel_dev) = dev_idx;'
       - script.execute: ob_render_hub
 
+  - id: ob_update_link_ui
+    mode: restart
+    then:
+      - if:
+          condition:
+            lambda: 'return id(ob_link_lost);'
+          then:
+            - lvgl.widget.update:
+                id: ob_link_pill
+                bg_color: 0x3F1219
+                border_color: 0xEF4444
+            - lvgl.label.update:
+                id: lbl_ob_link_badge
+                text: "Hors ligne"
+                text_color: 0xFCA5A5
+            - lvgl.label.update:
+                id: lbl_ob_modal_title
+                text: !lambda |-
+                  if (id(ob_last_http_status) == 401) return std::string("Jeton OpenBridge refuse (401)");
+                  if (id(ob_last_http_status) == 403) return std::string("Acces panneau refuse (403)");
+                  return std::string("Liaison avec OpenBridge perdue");
+            - lvgl.label.update:
+                id: lbl_ob_modal_body
+                text: !lambda |-
+                  if (id(ob_last_http_status) == 401) {
+                    return std::string("Jeton invalide. Verifiez ob_hub_token et OPENBRIDGE_CROWPANEL_TOKEN sur le serveur.");
+                  }
+                  if (id(ob_last_http_status) == 403) {
+                    return std::string("IP refusee par le serveur. Verifiez OPENBRIDGE_CROWPANEL_IP.");
+                  }
+                  return std::string("Les commandes sont en attente. Verification requise sur le serveur...");
+            - lvgl.widget.show: ob_lost_modal
+          else:
+            - lvgl.widget.hide: ob_lost_modal
+            - if:
+                condition:
+                  lambda: 'return id(ob_fail_count) > 0;'
+                then:
+                  - lvgl.widget.update:
+                      id: ob_link_pill
+                      bg_color: 0x2A1F0D
+                      border_color: 0xF59E0B
+                  - lvgl.label.update:
+                      id: lbl_ob_link_badge
+                      text: "Reconnexion..."
+                      text_color: 0xFCD34D
+                else:
+                  - lvgl.widget.update:
+                      id: ob_link_pill
+                      bg_color: 0x0B2922
+                      border_color: 0x10B981
+                  - lvgl.label.update:
+                      id: lbl_ob_link_badge
+                      text: "En ligne"
+                      text_color: 0x10B981
+
+  - id: ob_record_poll_failure
+    parameters:
+      http_status: int
+    then:
+      - lambda: |-
+          uint32_t now = millis();
+          id(ob_poll_inflight) = false;
+          id(ob_last_http_status) = http_status;
+          if (id(ob_fail_count) == 0) {
+            id(ob_first_fail_ms) = now;
+            id(ob_backoff_s) = 5;
+          } else {
+            int cur = id(ob_backoff_s);
+            if (cur < 8) id(ob_backoff_s) = 8;
+            else if (cur < 12) id(ob_backoff_s) = 12;
+            else id(ob_backoff_s) = 15;
+          }
+          id(ob_fail_count) += 1;
+
+          // On network failure after 2 tries, alternate primary IP and mDNS fallback.
+          if (http_status == 0 && id(ob_fail_count) >= 2) {
+            std::string fb = id(ob_hub_fallback_url).state;
+            if (!fb.empty() && fb != id(ob_hub_url).state) {
+              id(ob_use_mdns) = !id(ob_use_mdns);
+            }
+          }
+
+          uint32_t jitter_ms = esp_random() % 3000;
+          id(ob_next_poll_ms) = now + (uint32_t)id(ob_backoff_s) * 1000U + jitter_ms;
+
+          uint32_t elapsed_ms = now - id(ob_first_fail_ms);
+          bool auth_err = (http_status == 401 || http_status == 403);
+          if ((auth_err && id(ob_fail_count) >= 2) ||
+              (!auth_err && id(ob_fail_count) >= 5 && elapsed_ms >= 95000U)) {
+            id(ob_link_lost) = true;
+          }
+          ESP_LOGW(
+            "ob_link",
+            "Poll fail #%d status=%d elapsed=%ums next_backoff=%ds target=%s",
+            id(ob_fail_count), http_status, (unsigned)elapsed_ms, id(ob_backoff_s),
+            id(ob_use_mdns) ? "mdns" : "primary"
+          );
+      - script.execute: ob_update_link_ui
+
+  - id: ob_poll_tick
+    mode: single
+    then:
+      - if:
+          condition:
+            wifi.connected:
+          then:
+            - if:
+                condition:
+                  lambda: |-
+                    uint32_t now = millis();
+                    if (id(ob_poll_inflight)) {
+                      // Watchdog: release stuck inflight flag if callback never fired.
+                      if ((uint32_t)(now - id(ob_poll_started_ms)) < 20000U) {
+                        return false;
+                      }
+                      ESP_LOGW("ob_link", "HTTP poll watchdog reset after 20s");
+                      id(ob_poll_inflight) = false;
+                    }
+                    return (int32_t)(now - id(ob_next_poll_ms)) >= 0;
+                then:
+                  - script.execute: ob_hub_refresh
+
   - id: ob_hub_refresh
     mode: single
     then:
-      - lvgl.label.update:
-          id: lbl_ob_hub_status
-          text: "Syncing OpenBridge Hub..."
-          text_color: 0x38BDF8
+      - lambda: |-
+          id(ob_poll_inflight) = true;
+          id(ob_poll_started_ms) = millis();
+          std::string base = id(ob_use_mdns) ? id(ob_hub_fallback_url).state : id(ob_hub_url).state;
+          if (base.empty()) base = id(ob_hub_url).state;
+          while (!base.empty() && base.back() == '/') base.pop_back();
+          id(ob_active_url) = base;
       - http_request.get:
           id: http_req
-          url: !lambda |-
-            std::string u = id(ob_hub_url).state;
-            while (!u.empty() && u.back() == '/') u.pop_back();
-            return u + "/crowpanel/hub";
+          timeout: 5s
+          url: !lambda 'return id(ob_active_url) + "/crowpanel/hub";'
           request_headers:
             X-OpenBridge-Token: !lambda 'return id(ob_hub_token).state.c_str();'
           capture_response: true
@@ -604,22 +772,48 @@ script:
                   condition:
                     lambda: 'return response->status_code == 200;'
                   then:
-                    - lambda: 'id(ob_hub_json) = body;'
+                    - lambda: |-
+                        uint32_t now = millis();
+                        bool recovered = id(ob_link_lost) || id(ob_fail_count) > 0;
+                        id(ob_poll_inflight) = false;
+                        id(ob_fail_count) = 0;
+                        id(ob_first_fail_ms) = 0;
+                        id(ob_backoff_s) = 5;
+                        id(ob_last_http_status) = 200;
+                        id(ob_link_lost) = false;
+                        id(ob_next_poll_ms) = now + 20000U + (esp_random() % 3000);
+                        id(ob_hub_json) = body;
+                        if (recovered) {
+                          ESP_LOGI("ob_link", "Liaison OpenBridge retablie via %s", id(ob_active_url).c_str());
+                        }
+                    - script.execute: ob_update_link_ui
                     - script.execute: ob_render_hub
                   else:
                     - lvgl.label.update:
                         id: lbl_ob_hub_status
                         text: !lambda |-
-                          char b[40];
-                          snprintf(b, sizeof(b), "Hub HTTP %d", response->status_code);
+                          char b[56];
+                          if (response->status_code == 401) {
+                            return std::string("Jeton refuse (HTTP 401)");
+                          }
+                          if (response->status_code == 403) {
+                            return std::string("IP panneau refusee (HTTP 403)");
+                          }
+                          snprintf(b, sizeof(b), "Erreur serveur (HTTP %d)", response->status_code);
                           return std::string(b);
                         text_color: 0xF59E0B
+                    - script.execute:
+                        id: ob_record_poll_failure
+                        http_status: !lambda 'return response->status_code;'
           on_error:
             then:
               - lvgl.label.update:
                   id: lbl_ob_hub_status
-                  text: "Hub offline • Check PC IP/Bridge"
+                  text: "Serveur injoignable • Reconnexion..."
                   text_color: 0xF43F5E
+              - script.execute:
+                  id: ob_record_poll_failure
+                  http_status: 0
 
   - id: ob_hub_scan
     mode: single
@@ -632,7 +826,7 @@ script:
           id: http_req
           timeout: 25s
           url: !lambda |-
-            std::string u = id(ob_hub_url).state;
+            std::string u = id(ob_active_url).empty() ? id(ob_hub_url).state : id(ob_active_url);
             while (!u.empty() && u.back() == '/') u.pop_back();
             return u + "/crowpanel/scan";
           request_headers:
@@ -670,7 +864,7 @@ script:
       - http_request.post:
           id: http_req
           url: !lambda |-
-            std::string u = id(ob_hub_url).state;
+            std::string u = id(ob_active_url).empty() ? id(ob_hub_url).state : id(ob_active_url);
             while (!u.empty() && u.back() == '/') u.pop_back();
             return u + "/crowpanel/execute";
           request_headers:
@@ -1480,6 +1674,13 @@ text:
     restore_value: true
     initial_value: !secret ob_hub_url
   - platform: template
+    id: ob_hub_fallback_url
+    name: "OpenBridge Hub mDNS Fallback"
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: "http://openbridge.local:18799"
+  - platform: template
     id: ob_hub_token
     name: "OpenBridge Hub Token"
     mode: password
@@ -1760,6 +1961,68 @@ lvgl:
           hidden: true
           on_press:
             - script.execute: wake_screen
+      - obj:
+          id: ob_lost_modal
+          x: 0
+          y: 0
+          width: 800
+          height: 432
+          bg_color: 0x070B14
+          bg_opa: 85%
+          border_width: 0
+          radius: 0
+          scrollable: false
+          clickable: true
+          hidden: true
+          widgets:
+            - obj:
+                align: CENTER
+                width: 560
+                height: 210
+                radius: 16
+                bg_color: 0x0F172A
+                bg_opa: COVER
+                border_color: 0xEF4444
+                border_width: 2
+                pad_all: 20
+                scrollable: false
+                widgets:
+                  - label:
+                      id: lbl_ob_modal_title
+                      x: 0
+                      y: 4
+                      width: 516
+                      text: "Liaison avec OpenBridge perdue"
+                      text_color: 0xFCA5A5
+                      text_font: montserrat_20
+                  - label:
+                      id: lbl_ob_modal_body
+                      x: 0
+                      y: 42
+                      width: 516
+                      long_mode: WRAP
+                      text: "Les commandes sont en attente. Verification requise sur le serveur..."
+                      text_color: 0xE2E8F0
+                      text_font: montserrat_16
+                  - button:
+                      align: BOTTOM_RIGHT
+                      width: 170
+                      height: 42
+                      radius: 10
+                      bg_color: 0x162235
+                      bg_opa: COVER
+                      border_color: 0x38BDF8
+                      border_width: 1
+                      shadow_width: 0
+                      on_click:
+                        - lambda: 'id(ob_next_poll_ms) = millis();'
+                        - script.execute: ob_hub_refresh
+                      widgets:
+                        - label:
+                            align: CENTER
+                            text: "Reessayer"
+                            text_color: 0x38BDF8
+                            text_font: montserrat_14
   pages:
     - id: main_page
       bg_color: 0x070B14
@@ -3484,6 +3747,26 @@ lvgl:
                   text: "Tap Sync or Scan to connect"
                   text_color: 0x38BDF8
                   text_font: montserrat_14
+              - obj:
+                  id: ob_link_pill
+                  align: RIGHT_MID
+                  x: -222
+                  width: 112
+                  height: 28
+                  radius: 14
+                  bg_color: 0x162235
+                  bg_opa: COVER
+                  border_color: 0x334155
+                  border_width: 1
+                  pad_all: 0
+                  scrollable: false
+                  widgets:
+                    - label:
+                        id: lbl_ob_link_badge
+                        align: CENTER
+                        text: "Reconnexion..."
+                        text_color: 0xCBD5E1
+                        text_font: montserrat_14
               - button:
                   id: btn_ob_ui_refresh
                   align: RIGHT_MID

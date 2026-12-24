@@ -1,0 +1,491 @@
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import os
+from pathlib import Path
+import socket
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from unittest.mock import MagicMock, patch
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+os.environ.setdefault("OPENBRIDGE_REPO", str(REPO_ROOT))
+
+from scripts_w6 import motion_light  # noqa: E402
+
+
+class _FakeTimer:
+    """Deterministic stand-in for threading.Timer that captures delay and args."""
+
+    def __init__(self, interval: float, function, args=None, kwargs=None) -> None:
+        self.interval = interval
+        self.function = function
+        self.args = tuple(args or ())
+        self.kwargs = dict(kwargs or {})
+        self.daemon = False
+        self.started = False
+        self.cancelled = False
+
+    def start(self) -> None:
+        self.started = True
+
+    def cancel(self) -> None:
+        self.cancelled = True
+
+    def fire(self) -> None:
+        if not self.cancelled:
+            self.function(*self.args, **self.kwargs)
+
+
+class _FakeSocket:
+    """In-memory fake socket for MQTT/Tuya TCP tests."""
+
+    def __init__(self, recv_chunks: list[bytes | Exception] | None = None) -> None:
+        self._chunks = list(recv_chunks or [])
+        self.sent: list[bytes] = []
+        self.closed = False
+        self.timeout: float | None = None
+
+    def settimeout(self, t: float | None) -> None:
+        self.timeout = t
+
+    def sendall(self, data: bytes) -> None:
+        self.sent.append(data)
+
+    def recv(self, n: int) -> bytes:
+        if not self._chunks:
+            return b""
+        item = self._chunks[0]
+        if isinstance(item, Exception):
+            self._chunks.pop(0)
+            raise item
+        if len(item) <= n:
+            return self._chunks.pop(0)
+        self._chunks[0] = item[n:]
+        return item[:n]
+
+    def close(self) -> None:
+        self.closed = True
+
+
+def _sample_link(secret: str = "a1b2c3d4e5f60718") -> dict:
+    return {
+        "device_id": motion_light.TARGET_DEVICE_ID,
+        "label": motion_light.TARGET_LABEL,
+        "ip": "192.168.1.50",
+        "local_key": secret,
+        "version": "3.1",
+    }
+
+
+class TestMotionLightHardening(unittest.TestCase):
+    def test_format_exc_safe_includes_errno_winerror_scrubs_secret_and_truncates(self) -> None:
+        secret = "a1b2c3d4e5f60718"
+        secret_upper = secret.upper()
+        long_tail = "x" * 220
+        exc = ConnectionResetError(10054, f"Reset key={secret} dup={secret_upper} {long_tail}")
+        exc.winerror = 10054
+
+        formatted = motion_light._format_exc_safe(exc, secret=secret)
+
+        self.assertTrue(formatted.startswith("ConnectionResetError errno=10054 winerror=10054: "))
+        self.assertNotIn(secret, formatted)
+        self.assertNotIn(secret_upper, formatted)
+        self.assertIn("***", formatted)
+        _, msg_part = formatted.split(": ", 1)
+        self.assertEqual(len(msg_part), 160)
+
+    def test_format_exc_safe_scrubs_hex_encoded_secret(self) -> None:
+        secret = "MySecretLocalKey"
+        secret_hex = secret.encode("utf-8").hex()
+        exc = RuntimeError(f"auth failed raw={secret} hex={secret_hex}")
+
+        formatted = motion_light._format_exc_safe(exc, secret=secret)
+
+        self.assertNotIn(secret, formatted)
+        self.assertNotIn(secret_hex, formatted)
+        self.assertEqual(formatted.count("***"), 2)
+
+    def test_turn_off_retries_with_exponential_backoff_and_gives_up(self) -> None:
+        timers: list[_FakeTimer] = []
+        logs: list[str] = []
+
+        def make_timer(interval, fn, args=None, kwargs=None):
+            t = _FakeTimer(interval, fn, args=args, kwargs=kwargs)
+            timers.append(t)
+            return t
+
+        with patch.object(motion_light.threading, "Timer", side_effect=make_timer), \
+             patch.object(motion_light, "_log", side_effect=logs.append):
+            ctrl = motion_light.MotionLightController(off_delay_s=10.0, max_off_retries=5)
+            with patch.object(ctrl, "_run_tuya", return_value=(False, True)):
+                ctrl._gen = 1
+                ctrl._is_on = True
+                ctrl._maybe_on = True
+
+                # Initial expiration + 5 retries -> 6th failure gives up
+                ctrl._on_timer_fire(1)
+                for _ in range(5):
+                    timers[-1].fire()
+
+        self.assertEqual([t.interval for t in timers], [5.0, 10.0, 20.0, 40.0, 60.0])
+        retry_logs = [m for m in logs if m.startswith("TURN_OFF_RETRY ")]
+        self.assertEqual(len(retry_logs), 5)
+        self.assertIn("retry=1/5 delay=5s", retry_logs[0])
+        self.assertIn("retry=2/5 delay=10s", retry_logs[1])
+        self.assertIn("retry=3/5 delay=20s", retry_logs[2])
+        self.assertIn("retry=4/5 delay=40s", retry_logs[3])
+        self.assertIn("retry=5/5 delay=60s", retry_logs[4])
+        self.assertTrue(any("TURN_OFF_GAVE_UP" in m for m in logs))
+        self.assertFalse(ctrl._maybe_on)
+        self.assertIsNone(ctrl._timer)
+
+    def test_new_motion_supersedes_pending_turn_off_retry_and_resets_counter(self) -> None:
+        timers: list[_FakeTimer] = []
+
+        def make_timer(interval, fn, args=None, kwargs=None):
+            t = _FakeTimer(interval, fn, args=args, kwargs=kwargs)
+            timers.append(t)
+            return t
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            missing_sched = Path(tmpdir) / "missing_motion_schedule.json"
+            with patch.object(motion_light, "schedule_path", return_value=missing_sched), \
+                 patch.object(
+                     motion_light,
+                     "load_schedule",
+                     return_value={"enabled": True, "off_delay_s": 10.0, "quiet_windows": [], "quiet_days": []},
+                 ), \
+                 patch.object(motion_light, "is_allowed", return_value=(True, "ok")), \
+                 patch.object(motion_light.threading, "Timer", side_effect=make_timer), \
+                 patch.object(motion_light, "_log"):
+                ctrl = motion_light.MotionLightController(off_delay_s=10.0, max_off_retries=5)
+                with patch.object(ctrl, "_run_tuya", return_value=(False, True)):
+                    ctrl._gen = 1
+                    ctrl._is_on = True
+                    ctrl._on_timer_fire(1)
+
+                    self.assertEqual(ctrl._off_retries, 1)
+                    retry_timer = timers[-1]
+                    self.assertEqual(retry_timer.interval, 5.0)
+                    self.assertFalse(retry_timer.cancelled)
+
+                    # New motion supersedes retry and resets retry counter
+                    ctrl.on_motion()
+
+                    self.assertEqual(ctrl._gen, 2)
+                    self.assertEqual(ctrl._off_retries, 0)
+                    self.assertTrue(retry_timer.cancelled)
+                    self.assertEqual(timers[-1].interval, 10.0)
+                    self.assertEqual(timers[-1].args, (2,))
+
+                # Stale timer callback for gen=1 must be ignored
+                calls: list[str] = []
+                with patch.object(ctrl, "_run_tuya", side_effect=lambda cmd: (calls.append(cmd) or (True, False))):
+                    ctrl._on_timer_fire(1)
+                self.assertEqual(calls, [])
+
+    def test_new_motion_retries_turn_on_when_only_maybe_on(self) -> None:
+        timers: list[_FakeTimer] = []
+        calls: list[str] = []
+
+        class _ImmediateThread:
+            def __init__(self, target, args=(), daemon=True):
+                self.target = target
+                self.args = args
+
+            def start(self):
+                self.target(*self.args)
+
+        def make_timer(interval, fn, args=None, kwargs=None):
+            t = _FakeTimer(interval, fn, args=args, kwargs=kwargs)
+            timers.append(t)
+            return t
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            missing_sched = Path(tmpdir) / "missing_motion_schedule.json"
+            with patch.object(motion_light, "schedule_path", return_value=missing_sched), \
+                 patch.object(
+                     motion_light,
+                     "load_schedule",
+                     return_value={"enabled": True, "off_delay_s": 10.0, "quiet_windows": [], "quiet_days": []},
+                 ), \
+                 patch.object(motion_light, "is_allowed", return_value=(True, "ok")), \
+                 patch.object(motion_light.threading, "Timer", side_effect=make_timer), \
+                 patch.object(motion_light.threading, "Thread", _ImmediateThread), \
+                 patch.object(motion_light, "_log"):
+                ctrl = motion_light.MotionLightController(off_delay_s=10.0)
+                ctrl._is_on = False
+                ctrl._maybe_on = True
+                with patch.object(ctrl, "_run_tuya", side_effect=lambda cmd: (calls.append(cmd) or (True, False))):
+                    ctrl.on_motion()
+
+        self.assertEqual(calls, ["turn_on"])
+        self.assertTrue(ctrl._is_on)
+        self.assertFalse(ctrl._maybe_on)
+
+    def test_ambiguous_turn_on_oserror_sets_maybe_on_and_executes_safety_turn_off(self) -> None:
+        timers: list[_FakeTimer] = []
+        logs: list[str] = []
+        sleeps: list[float] = []
+        commands: list[str] = []
+        secret = "deadbeef01234567"
+
+        def make_timer(interval, fn, args=None, kwargs=None):
+            t = _FakeTimer(interval, fn, args=args, kwargs=kwargs)
+            timers.append(t)
+            return t
+
+        def fake_command(_dev, cmd_name):
+            commands.append(cmd_name)
+            if cmd_name == "turn_on":
+                err = OSError(10054, f"connection lost local_key={secret}")
+                err.winerror = 10054
+                raise err
+            return {"verified": True}
+
+        with patch.object(motion_light.threading, "Timer", side_effect=make_timer), \
+             patch.object(motion_light, "_log", side_effect=logs.append), \
+             patch.object(motion_light.time, "sleep", side_effect=sleeps.append), \
+             patch.object(motion_light, "owner_links", return_value=[_sample_link(secret)]), \
+             patch.object(motion_light, "build_tuya_device", return_value=object()), \
+             patch.object(motion_light, "tuya_error_guide", return_value=None), \
+             patch.object(motion_light, "command", side_effect=fake_command):
+            ctrl = motion_light.MotionLightController(off_delay_s=10.0)
+            ctrl._gen = 1
+            ctrl._turning_on = True
+            ctrl._turn_on_worker(1)
+
+            self.assertEqual(commands, ["turn_on", "turn_on"])
+            self.assertEqual(sleeps, [0.8])
+            self.assertFalse(ctrl._is_on)
+            self.assertTrue(ctrl._maybe_on)
+            self.assertEqual(len(timers), 1)
+            self.assertEqual(timers[0].interval, 10.0)
+            self.assertTrue(all(secret not in m for m in logs))
+            self.assertTrue(any("TUYA_ERR turn_on" in m and "errno=10054" in m and "***" in m for m in logs))
+
+            # Safety timer fires and turns off the potentially-on relay
+            timers[0].fire()
+
+        self.assertEqual(commands, ["turn_on", "turn_on", "turn_off"])
+        self.assertFalse(ctrl._is_on)
+        self.assertFalse(ctrl._maybe_on)
+
+    def test_non_ambiguous_config_error_returns_false_false_no_retry_no_turn_off(self) -> None:
+        timers: list[_FakeTimer] = []
+        sleeps: list[float] = []
+        cmd_mock = MagicMock()
+
+        def make_timer(interval, fn, args=None, kwargs=None):
+            t = _FakeTimer(interval, fn, args=args, kwargs=kwargs)
+            timers.append(t)
+            return t
+
+        with patch.object(motion_light.threading, "Timer", side_effect=make_timer), \
+             patch.object(motion_light.time, "sleep", side_effect=sleeps.append), \
+             patch.object(motion_light, "owner_links", return_value=[]), \
+             patch.object(motion_light, "command", cmd_mock), \
+             patch.object(motion_light, "tuya_error_guide", return_value=None), \
+             patch.object(motion_light, "_log"):
+            ctrl = motion_light.MotionLightController(off_delay_s=10.0)
+            self.assertEqual(ctrl._run_tuya("turn_on"), (False, False))
+            self.assertEqual(sleeps, [])
+            cmd_mock.assert_not_called()
+
+            ctrl._gen = 1
+            ctrl._turning_on = True
+            ctrl._schedule_off(1)
+            ctrl._turn_on_worker(1)
+
+            self.assertFalse(ctrl._is_on)
+            self.assertFalse(ctrl._maybe_on)
+            self.assertTrue(timers[0].cancelled)
+            ctrl._on_timer_fire(1)
+            cmd_mock.assert_not_called()
+
+    def test_corrupt_schedule_falls_back_cleanly_and_logs_once_per_signature(self) -> None:
+        logs: list[str] = []
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            sched_file = Path(tmpdir) / "motion_schedule.json"
+            sched_file.write_text("{corrupt json", encoding="utf-8")
+
+            with patch.object(motion_light, "schedule_path", return_value=sched_file), \
+                 patch.object(
+                     motion_light,
+                     "load_schedule",
+                     side_effect=lambda p: json.loads(Path(p).read_text(encoding="utf-8")),
+                 ), \
+                 patch.object(motion_light, "_log", side_effect=logs.append):
+                ctrl = motion_light.MotionLightController(off_delay_s=12.0)
+
+                # First read: corrupt -> safe default + single SCHEDULE_ERR
+                s1 = ctrl._current_schedule()
+                self.assertEqual(
+                    s1,
+                    {"enabled": True, "off_delay_s": 12.0, "quiet_windows": [], "quiet_days": []},
+                )
+                self.assertEqual(sum(1 for m in logs if m.startswith("SCHEDULE_ERR ")), 1)
+
+                # Same (exists, mtime_ns) -> no duplicate SCHEDULE_ERR
+                s2 = ctrl._current_schedule()
+                self.assertEqual(s2, s1)
+                self.assertEqual(sum(1 for m in logs if m.startswith("SCHEDULE_ERR ")), 1)
+
+                # Write valid schedule with bumped mtime -> loads cleanly
+                sched_file.write_text(
+                    json.dumps({"enabled": True, "off_delay_s": 25, "quiet_windows": [], "quiet_days": ["sun"]}),
+                    encoding="utf-8",
+                )
+                st = sched_file.stat()
+                os.utime(sched_file, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000))
+                s3 = ctrl._current_schedule()
+                self.assertEqual(s3["quiet_days"], ["sun"])
+                self.assertEqual(ctrl.off_delay_s, 25.0)
+
+                # Corrupt off_delay_s with new mtime -> falls back to previous valid schedule, logs once
+                sched_file.write_text(
+                    json.dumps({"enabled": True, "off_delay_s": "not-a-float"}),
+                    encoding="utf-8",
+                )
+                st2 = sched_file.stat()
+                os.utime(sched_file, ns=(st2.st_atime_ns, st2.st_mtime_ns + 2_000_000))
+                s4 = ctrl._current_schedule()
+                self.assertEqual(s4, s3)
+                self.assertEqual(ctrl.off_delay_s, 25.0)
+                self.assertEqual(sum(1 for m in logs if m.startswith("SCHEDULE_ERR ")), 2)
+
+                # Same corrupt signature -> no duplicate SCHEDULE_ERR
+                ctrl._current_schedule()
+                self.assertEqual(sum(1 for m in logs if m.startswith("SCHEDULE_ERR ")), 2)
+
+    def test_run_health_check_pass_and_fail(self) -> None:
+        secret = "0011223344556677"
+        link = _sample_link(secret)
+        cmd_mock = MagicMock()
+
+        def pass_connect(addr, timeout=None):
+            host, port = addr
+            if port == motion_light.MQTT_PORT:
+                return _FakeSocket([b"\x20\x02\x00\x00"])
+            if host == link["ip"] and port == 6668:
+                return _FakeSocket()
+            raise AssertionError(f"Unexpected address: {addr}")
+
+        def fail_tuya_connect(addr, timeout=None):
+            _, port = addr
+            if port == motion_light.MQTT_PORT:
+                return _FakeSocket([b"\x20\x02\x00\x00"])
+            raise OSError(111, f"refused secret={secret}")
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            sched_file = Path(tmpdir) / "motion_schedule.json"
+            with patch.object(motion_light, "owner_links", return_value=[link]), \
+                 patch.object(motion_light, "schedule_path", return_value=sched_file), \
+                 patch.object(
+                     motion_light,
+                     "load_schedule",
+                     return_value={"enabled": True, "off_delay_s": 10, "quiet_windows": [], "quiet_days": []},
+                 ), \
+                 patch.object(motion_light, "command", cmd_mock):
+                buf = io.StringIO()
+                with patch.object(motion_light.socket, "create_connection", side_effect=pass_connect), \
+                     contextlib.redirect_stdout(buf):
+                    rc = motion_light.run_health_check()
+                out = buf.getvalue()
+                payload = json.loads(out)
+                self.assertEqual(rc, 0)
+                self.assertTrue(payload["ok"])
+                self.assertTrue(all(check["ok"] for check in payload["checks"].values()))
+                self.assertNotIn(secret, out)
+                cmd_mock.assert_not_called()
+
+                buf_fail = io.StringIO()
+                with patch.object(motion_light.socket, "create_connection", side_effect=fail_tuya_connect), \
+                     contextlib.redirect_stdout(buf_fail):
+                    rc_fail = motion_light.run_health_check()
+                out_fail = buf_fail.getvalue()
+                payload_fail = json.loads(out_fail)
+                self.assertEqual(rc_fail, 1)
+                self.assertFalse(payload_fail["ok"])
+                self.assertFalse(payload_fail["checks"]["tuya_tcp"]["ok"])
+                self.assertNotIn(secret, out_fail)
+                self.assertIn("***", out_fail)
+                cmd_mock.assert_not_called()
+
+    def test_shutdown_cancels_active_timer_and_stop_event_exits_mqtt_loop(self) -> None:
+        timers: list[_FakeTimer] = []
+
+        def make_timer(interval, fn, args=None, kwargs=None):
+            t = _FakeTimer(interval, fn, args=args, kwargs=kwargs)
+            timers.append(t)
+            return t
+
+        with patch.object(motion_light.threading, "Timer", side_effect=make_timer):
+            ctrl = motion_light.MotionLightController(off_delay_s=10.0)
+            ctrl._schedule_off(1)
+            self.assertIsNotNone(ctrl._timer)
+            active_timer = timers[-1]
+            ctrl.shutdown()
+            self.assertTrue(active_timer.cancelled)
+            self.assertIsNone(ctrl._timer)
+
+        stop_event = threading.Event()
+        shutdown_called = threading.Event()
+        orig_shutdown = ctrl.shutdown
+
+        def spy_shutdown() -> None:
+            orig_shutdown()
+            shutdown_called.set()
+
+        class _TimeoutThenStopSocket(_FakeSocket):
+            def recv(self, n: int) -> bytes:
+                if self._chunks:
+                    return super().recv(n)
+                stop_event.set()
+                raise socket.timeout("poll")
+
+        fake_sock = _TimeoutThenStopSocket([b"\x20\x02\x00\x00"])
+        with patch.object(ctrl, "shutdown", side_effect=spy_shutdown), \
+             patch.object(motion_light, "_log"), \
+             patch.object(motion_light.socket, "create_connection", return_value=fake_sock):
+            motion_light._run_mqtt_loop(ctrl, stop_event=stop_event)
+
+        self.assertTrue(fake_sock.closed)
+        self.assertTrue(shutdown_called.is_set())
+
+        # Verify stop_event interrupts retry wait cleanly
+        stop_event2 = threading.Event()
+        with patch.object(motion_light, "_log"), \
+             patch.object(
+                 motion_light.socket,
+                 "create_connection",
+                 side_effect=OSError(111, "broker down"),
+             ):
+            t = threading.Thread(target=motion_light._run_mqtt_loop, args=(ctrl, stop_event2), daemon=True)
+            t.start()
+            time.sleep(0.05)
+            stop_event2.set()
+            t.join(timeout=1.5)
+            self.assertFalse(t.is_alive())
+
+    def test_test_cycle_unpacks_run_tuya_tuple(self) -> None:
+        with patch.object(motion_light.time, "sleep"), \
+             patch.object(motion_light, "_log"):
+            ctrl = motion_light.MotionLightController(off_delay_s=2.0)
+            with patch.object(ctrl, "_run_tuya", return_value=(True, False)):
+                self.assertEqual(ctrl.test_cycle(), 0)
+            with patch.object(ctrl, "_run_tuya", side_effect=lambda cmd: (cmd == "turn_on", cmd == "turn_off")):
+                self.assertEqual(ctrl.test_cycle(), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

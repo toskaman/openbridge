@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-24 19:53` **W6 auto-recovery & structured disconnect logging:** added `z2m_supervisor.py` (single-instance lock, Job Object, CP210x COM wait/mismatch alert, ASH backoff), `device_monitor.py` (`connectivity_events.jsonl` with exact `reason`/`downtime_s`/power-loss audit, MQTT+TCP+Tuya+USB probes), hardened `motion_light.py` (safe OFF on ambiguous `turn_on`, bounded `turn_off` retry) and `w6_install_openbridge_host.ps1` (`HiberbootEnabled=0`, `mosquitto` recovery, `AtStartup`/wake tasks).
 - `2026-12-23 20:16` **Partner docs hygiene & tracking:** added Summary/Résumé sections across 11 partner pages, ActiveLook row in commitments, Elecrow replacement and RetroGear/ThermoCeram tracking details, removed stale Streamable link, and regenerated the hardware matrix.
-- `2026-12-22 17:12` **AirGradient live MQTT verified:** the ONE publishes to the W6 broker over the LAN (auth + write-only ACL, no cloud); multi-hour soak running since 16:08Z.
-- `2026-12-22 15:42` **Partner deliveries confirmed:** ThermoCeram radiator and Magedok monitor received — partner pages and commitments updated to match reality.
+- `2026-12-23 01:39` **P0 security & French TTS hardened:** `/api/v2/ai/providers/test` and `redact.py` now scrub API keys (`Bearer`, `?key=`, `sk-`, `AIza`, `gsk_`, `hf_`) and catch unexpected provider errors; Windows SAPI refuses silent fallback to `en-US` when no `fr-*` voice is installed; `verify.yml` installs `PyYAML>=6` for pytest.
 
 <!-- whatsnew:end -->
 

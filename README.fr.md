@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-24 19:53` **Auto-reprise W6 & logs de déconnexion structurés :** ajout de `z2m_supervisor.py` (lock unique, Job Object, attente/alerte COM CP210x, backoff ASH), `device_monitor.py` (`connectivity_events.jsonl` avec `reason`/`downtime_s`/audit coupure courant, probes MQTT/TCP/Tuya/USB), durcissement de `motion_light.py` (OFF sécurité sur `turn_on` ambigu, retry `turn_off` borné) et `w6_install_openbridge_host.ps1` (`HiberbootEnabled=0`, recovery `mosquitto`, tâches `AtStartup`/réveil).
 - `2026-12-23 20:16` **Hygiène & suivi des docs partenaires :** ajout des sections Résumé/Summary sur 11 fiches partenaires, ligne ActiveLook dans les engagements, suivi remplacement Elecrow et RetroGear/ThermoCeram, suppression du lien Streamable obsolète et régénération de la matrice matérielle.
-- `2026-12-22 17:12` **MQTT live AirGradient vérifié :** le ONE publie vers le broker du W6 sur le LAN (auth + ACL écriture seule, sans cloud) ; soak multi-heures en cours depuis 16:08Z.
-- `2026-12-22 15:42` **Réceptions partenaires confirmées :** radiateur ThermoCeram et moniteur Magedok reçus — pages partenaires et engagements alignés sur la réalité.
+- `2026-12-23 01:39` **Sécurité P0 et TTS français durcis :** `/api/v2/ai/providers/test` et `redact.py` masquent désormais les clés API (`Bearer`, `?key=`, `sk-`, `AIza`, `gsk_`, `hf_`) et capturent les erreurs inattendues ; Windows SAPI refuse le fallback silencieux vers `en-US` sans voix `fr-*` installée ; `verify.yml` installe `PyYAML>=6` pour pytest.
 
 <!-- whatsnew:end -->
 

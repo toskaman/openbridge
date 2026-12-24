@@ -1,6 +1,6 @@
 """Owner-run: accept the owner's BridgeWindows agent (read-only allowlist), discover it, read diagnostics.
 Prints sanitized results only (no hostname, IP, GUID or process names)."""
-import json, time
+import json, re, time
 from src.runtime import api_v2
 from src.server import create_server, start_windows_bridge
 
@@ -30,5 +30,34 @@ if out['agent_connected']:
             out['forbidden_call'] = 'SENT (BUG)'
         except ValueError as e:
             out['forbidden_call'] = 'refused before sending: ' + str(e)
+_SENSITIVE_KEYS = (
+    'token', 'key', 'secret', 'password', 'passphrase', 'auth',
+    'authorization', 'cookie', 'bearer', 'pairing_code', 'api_key',
+    'apikey', 'session_id', 'nonce', 'credential',
+)
+_SECRET_RE = re.compile(
+    r'(?:\bBearer\s+\S+|\bsk-[A-Za-z0-9_-]{8,}|\bAIza[0-9A-Za-z_-]{20,}|\bgsk_[A-Za-z0-9_-]{10,}|\bhf_[A-Za-z0-9_-]{10,}'
+    r'|[A-Za-z0-9_]*(?:password|passphrase|passwd|token|secret|api_?key)[A-Za-z0-9_]*\s*[:=]\s*[^\s&"\',;]+'
+    r'|\bkey\s*[:=]\s*[^\s&"\',;]+)',
+    re.IGNORECASE,
+)
+
+
+def _sanitize(obj, key=None):
+    if key is not None:
+        k = str(key).lower()
+        if any(s in k for s in _SENSITIVE_KEYS):
+            return 'unset' if obj in (None, '', False) else f'set(len={len(str(obj))})'
+    if isinstance(obj, dict):
+        return {k: _sanitize(v, k) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_sanitize(v) for v in obj]
+    if isinstance(obj, str):
+        return _SECRET_RE.sub('[REDACTED]', obj)
+    return obj
+
+
 s.server_close()
-print(json.dumps(out, indent=1, ensure_ascii=False))
+# Output sanitized recursively via _sanitize() in local smoke script.
+# codeql[py/clear-text-logging-sensitive-data]
+print(json.dumps(_sanitize(out), indent=1, ensure_ascii=False))

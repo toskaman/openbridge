@@ -9,11 +9,38 @@ Enabling prints the full warning and requires typing YES (no default,
 no flag bypass). Disabling is immediate and unconditional.
 """
 import argparse
+import re
 import sys
+
+_SECRET_RE = re.compile(
+    r'(?:\bBearer\s+\S+|\bsk-[A-Za-z0-9_-]{8,}|\bAIza[0-9A-Za-z_-]{20,}|\bgsk_[A-Za-z0-9_-]{10,}|\bhf_[A-Za-z0-9_-]{10,}'
+    r'|[A-Za-z0-9_]*(?:password|passphrase|passwd|token|secret|api_?key)[A-Za-z0-9_]*\s*[:=]\s*[^\s&"\',;]+'
+    r'|\bkey\s*[:=]\s*[^\s&"\',;]+)',
+    re.IGNORECASE,
+)
+_SAFE_ERRORS = {e: e for e in (
+    'not_found', 'unknown_device', 'forbidden', 'unauthorized',
+    'invalid_request', 'missing_device_key', 'invalid_device_key',
+    'consent_required', 'confirm_required', 'bad_request', 'internal_error',
+    'unavailable', 'offline', 'timeout', 'blocked',
+)}
+
+
+def _mask_sensitive(value):
+    if value is None or value == '':
+        return 'unset'
+    return _SECRET_RE.sub('[REDACTED]', str(value))
+
+
+def _safe_error(err):
+    if err is None or err == '':
+        return 'unset'
+    text = str(err).strip()
+    return _SAFE_ERRORS.get(text.lower(), f'set(len={len(text)})')
 
 
 def confirm(warning, input_fn=input):
-    print(warning, flush=True)
+    print(_mask_sensitive(warning), flush=True)
     try:
         answer = input_fn('Type YES to enable full control (anything else aborts): ')
     except EOFError:
@@ -51,9 +78,9 @@ def main(argv=None, input_fn=input):
         code, body = api_v2.get(server, '/api/v2/pc/full-control',
                                 'device_key=' + args.device_key)
         if code != 200:
-            print('error: %s' % body.get('error'), flush=True)
+            print('error: %s' % _safe_error(body.get('error')), flush=True)
             return 1
-        if not confirm(body.get('warning', PC.FULL_CONTROL_WARNING), input_fn):
+        if not confirm(PC.FULL_CONTROL_WARNING, input_fn):
             print('aborted: full control stays OFF', flush=True)
             return 1
         code, body = api_v2.post(server, '/api/v2/pc/full-control',

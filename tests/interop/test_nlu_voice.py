@@ -131,7 +131,9 @@ class VoiceOrders(unittest.TestCase):
          'home.turn_on'),
         ('eteins la prise de la cuisine', 'fr', 'switch.sim_plug_00',
          'home.turn_off'),
-        ('turn on the living room lamp', 'en', 'light.sim_light_00', None),
+        ('turn on the living room lamp', 'en', 'light.sim_light_00',
+         'home.turn_on'),
+        ('turn on the greenhouse lamp', 'en', None, None),
         ('ouvre le volet de la chambre', 'fr', 'cover.sim_blind_00',
          'home.cover_open'),
         ('ferme le volet de la chambre', 'fr', 'cover.sim_blind_00',
@@ -145,7 +147,7 @@ class VoiceOrders(unittest.TestCase):
             for text, lang, eid, expected in self.ORDERS:
                 with self.subTest(text=text):
                     doc = DN.quick_intent(fs.server, text, lang)
-                    if expected is None:  # English words, French alias: no match
+                    if expected is None:  # Unknown room: must not guess a match
                         self.assertIsNone(doc)
                         continue
                     self.assertIsNotNone(doc, text)

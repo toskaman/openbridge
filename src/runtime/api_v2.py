@@ -61,7 +61,10 @@ GET_ROUTES = ('/api/v2/ai/providers', '/api/v2/hardware/facts', '/api/v2/permiss
               '/api/v2/audit',
               '/api/v2/fleet',
               '/api/v2/tuya/devices',
-              '/api/v2/smarthome/probe')
+              '/api/v2/smarthome/probe',
+              '/api/v2/automations/upcoming',
+              '/api/v2/skill_packs/suggest',
+              '/api/v2/nl/feedback')
 POST_ROUTES = ('/api/v2/ai/providers', '/api/v2/ai/providers/test', '/api/v2/ai/providers/remove', '/api/v2/ai/providers/activate', '/api/v2/hardware/rank', '/api/v2/hardware/bench', '/api/v2/permissions/open', '/api/v2/permissions/recheck', '/api/v2/workflows/grant', '/api/v2/workflows/run', '/api/v2/workflows/revoke', '/api/v2/manifests/ui_install', '/api/v2/manifests/compile', '/api/v2/manifests/grant', '/api/v2/manifests/revoke', '/api/v2/manifests/invoke', '/api/v2/remote_controls', '/api/v2/remote_controls/invoke',
               '/api/v2/remote_controls/full_control', '/api/v2/skill_policy', '/api/v2/skill_arm', '/api/v2/skill_invoke', '/api/v2/onboarding/apk-portal', '/api/v2/onboarding/install-portal', '/api/v2/execute', '/api/v2/recovery/acknowledge', '/api/v2/voice/intent', '/api/v2/voice/transcribe', '/api/v2/voice/stt/install', '/api/v2/command/parse', '/api/v2/command/approve', '/api/v2/command/execute', '/api/v2/capabilities/layouts', '/api/v2/capabilities/followup', '/api/v2/orchestration/run', '/api/v2/orchestration/approve', '/api/v2/orchestration/cancel', '/api/v2/dashboards/create', '/api/v2/control_profiles/save', '/api/v2/control_profiles/delete', '/api/v2/control_profiles/apply', '/api/v2/control_profiles/capture', '/api/v2/control_profiles/clear', '/api/v2/control_profiles/generate', '/api/v2/control_profiles/live', '/api/v2/control_profiles/device_edit', '/api/v2/custom_ui/validate', '/api/v2/custom_ui/import', '/api/v2/custom_ui/export', '/api/v2/companion/update', '/api/v2/device_names', '/api/v2/dashboards/patch', '/api/v2/dashboards/save', '/api/v2/dashboards/load', '/api/v2/dashboards/delete', '/api/v2/dashboards/restore', '/api/v2/migrate/propose', '/api/v2/migrate/apply', '/api/v2/migrate/rollback', '/api/v2/composer/compose', '/api/v2/route_intel/dispatch', '/api/v2/route_intel/failover', '/api/v2/route_intel/simulate_loss', '/api/v2/diagnose', '/api/v2/transplant/run', '/api/v2/transplant/revoke', '/api/v2/transplant/report', '/api/v2/transplant/get',
  '/api/v2/pc/full-control',
@@ -70,7 +73,12 @@ POST_ROUTES = ('/api/v2/ai/providers', '/api/v2/ai/providers/test', '/api/v2/ai/
  '/api/v2/voice/oracle', '/api/v2/companion_modules', '/api/v2/engo_watch_controls', '/api/v2/crowpanel/ask', '/api/v2/crowpanel/execute',
  '/api/v2/audio/bt-scan', '/api/v2/audio/bt-connect', '/api/v2/audio/stream/start', '/api/v2/audio/stream/stop',
  '/api/v2/command/context/reset',
- '/api/v2/automations', '/api/v2/automations/trigger', '/api/v2/history/record',
+ '/api/v2/automations', '/api/v2/automations/trigger',
+ '/api/v2/automations/validate', '/api/v2/automations/enable', '/api/v2/automations/pause', '/api/v2/automations/favorite',
+ '/api/v2/automations/script/validate', '/api/v2/automations/script/parse', '/api/v2/automations/script/export', '/api/v2/automations/script/autocomplete',
+ '/api/v2/composer/revise', '/api/v2/composer/compose_automation',
+ '/api/v2/nl/feedback',
+ '/api/v2/history/record',
  '/api/v2/fleet/enroll', '/api/v2/fleet/heartbeat', '/api/v2/fleet/ota',
  '/api/v2/tuya/scan', '/api/v2/tuya/link', '/api/v2/tuya/cloud-import', '/api/v2/tuya/unlink',
  '/api/v2/tuya/qr-start', '/api/v2/tuya/qr-poll',
@@ -179,6 +187,31 @@ def automation_engine(server):
             from src.runtime.automations import AutomationEngine
             trace_path = _runtime_data_dir(server) / 'automation_traces.sqlite'
             eng = AutomationEngine(trace_path=trace_path)
+            rtr = getattr(server, 'skill_router', None)
+            if rtr is None:
+                try:
+                    rtr = router(server)
+                except Exception:
+                    rtr = None
+            if rtr is not None and hasattr(eng, 'build_routed_executor'):
+                try:
+                    routed_exec = eng.build_routed_executor(rtr)
+                    if hasattr(eng, 'set_executor'):
+                        eng.set_executor(routed_exec)
+                    elif hasattr(eng, 'executor') and eng.executor is None:
+                        eng.executor = routed_exec
+                    elif hasattr(eng, '_executor') and eng._executor is None:
+                        eng._executor = routed_exec
+                except Exception:
+                    pass
+            try:
+                ex = executor(server)
+                watchers_attr = getattr(ex, 'watchers', None)
+                watchers = watchers_attr() if callable(watchers_attr) else watchers_attr
+                if watchers is not None and hasattr(watchers, 'bind_automation_engine'):
+                    watchers.bind_automation_engine(eng)
+            except Exception:
+                pass
             server.automation_engine = eng
             close = getattr(server, 'server_close', None)
             if close is not None:
@@ -336,6 +369,8 @@ def _rbac_action_for_get(path):
         return 'fleet:read'
     if path in ('/api/v2/history', '/api/v2/energy'):
         return 'history:read'
+    if path in ('/api/v2/automations', '/api/v2/automations/upcoming', '/api/v2/skill_packs/suggest', '/api/v2/nl/feedback'):
+        return 'read'
     return 'read'
 
 
@@ -346,7 +381,18 @@ def _rbac_action_for_post(path):
         return 'node:heartbeat'
     if path == '/api/v2/fleet/ota':
         return 'ota:deploy'
-    if path == '/api/v2/automations':
+    if path in (
+        '/api/v2/automations',
+        '/api/v2/automations/validate',
+        '/api/v2/automations/enable',
+        '/api/v2/automations/pause',
+        '/api/v2/automations/favorite',
+        '/api/v2/automations/script/validate',
+        '/api/v2/automations/script/parse',
+        '/api/v2/automations/script/export',
+        '/api/v2/automations/script/autocomplete',
+        '/api/v2/composer/compose_automation',
+    ):
         return 'automation:write'
     if path == '/api/v2/automations/trigger':
         return 'automation:run'
@@ -356,6 +402,8 @@ def _rbac_action_for_post(path):
         return 'consent:grant'
     if path in ('/api/v2/workflows/revoke', '/api/v2/manifests/revoke'):
         return 'consent:revoke'
+    if path in ('/api/v2/composer/revise', '/api/v2/nl/feedback'):
+        return 'action:execute'
     return 'action:execute'
 
 
@@ -415,6 +463,40 @@ def _is_finite_number(val):
     return not isinstance(val, bool) and isinstance(val, (int, float)) and math.isfinite(val)
 
 
+def _snapshot_devices(server):
+    snap = getattr(server, 'fabric_snapshot', None) or {}
+    if not isinstance(snap, dict):
+        return []
+    raw = snap.get('devices', [])
+    if isinstance(raw, dict):
+        return list(raw.values())
+    return list(raw or ())
+
+
+def _nl_feedback_path(server):
+    explicit = getattr(server, 'nl_feedback_path', None)
+    if explicit is not None:
+        return explicit
+    return _runtime_data_dir(server) / 'nl_plan_feedback.jsonl'
+
+
+def _automation_error_response(err):
+    code = getattr(err, 'code', None)
+    detail = getattr(err, 'detail', None)
+    if code == 'not_found' or (code is None and 'unknown run_id' in str(err)):
+        status = 404
+    elif code in ('running', 'consent_required', 'rbac_denied', 'forbidden', 'draft_errors'):
+        status = 409
+    else:
+        status = 400
+    payload = {'error': str(err)}
+    if code is not None:
+        payload['code'] = code
+    if detail is not None:
+        payload['detail'] = detail
+    return status, payload
+
+
 def _serialize_automation(auto):
     return {
         'automation_id': auto.automation_id,
@@ -426,6 +508,17 @@ def _serialize_automation(auto):
         'triggers': auto.triggers,
         'conditions': auto.conditions,
         'actions': auto.actions,
+        'scope': getattr(auto, 'scope', 'household'),
+        'owner': getattr(auto, 'owner', 'owner'),
+        'paused': bool(getattr(auto, 'paused', False)),
+        'favorite': bool(getattr(auto, 'favorite', False)),
+        'consent_granted': bool(getattr(auto, 'consent_granted', False)),
+        'draft_errors': list(getattr(auto, 'draft_errors', None) or []),
+        'timezone_name': getattr(auto, 'timezone_name', None),
+        'latitude': getattr(auto, 'latitude', None),
+        'longitude': getattr(auto, 'longitude', None),
+        'source': getattr(auto, 'source', None),
+        'script_source': getattr(auto, 'script_source', None),
     }
 
 
@@ -704,6 +797,7 @@ def ai_providers(path, body=None):
     """Manually connected AI (src/ai/custom_provider.py). Keys go to the OS vault, never back out."""
     from ..ai import custom_provider as CP
     try:
+        secret = None
         if body is None:
             doc = CP.load()
             return 200, {'active': doc['active'], 'paid_models_built_in': False,
@@ -717,6 +811,8 @@ def ai_providers(path, body=None):
             if set(body) - allowed:
                 return 400, {'error': 'unexpected fields: %s' % ', '.join(sorted(set(body) - allowed))}
             secret = body.get('api_key')
+            if secret is not None and not isinstance(secret, str):
+                return 400, {'error': 'api_key must be a string'}
             entry = {k: v for k, v in body.items() if k not in ('api_key', 'activate')}
             clean = CP.validate(entry)
             if secret:
@@ -735,9 +831,11 @@ def ai_providers(path, body=None):
         if CP.execution(entry) != 'local' and body.get('consent') is not True:
             return 409, {'error': 'this provider is outside this PC: the test sends one fixed sentence '
                                   '("Reply with exactly: OK"); confirm with consent: true'}
-        return 200, CP.test(entry)
+        return 200, _scrub_secret_keys(CP.test(entry), secret)
     except CP.ProviderError as e:
-        return 400, {'error': str(e)}
+        return 400, {'error': _redact_secrets(str(e), secret)}
+    except Exception:
+        return 500, {'error': 'provider operation failed'}
 
 
 def _parse_query(query):
@@ -754,11 +852,35 @@ def _parse_query(query):
         return (400, {'error': 'Too many query parameters'}), None
 
 
+import re as _re
+
+_REDACT_BEARER_RE = _re.compile(r'Bearer\s+[^\s"\']+', _re.I)
+_REDACT_QUERY_KEY_RE = _re.compile(r'([?&](?:api_?)?key=)[^&\s"\']+', _re.I)
+_REDACT_TOKEN_PREFIX_RE = _re.compile(
+    r'\b(?:sk-[A-Za-z0-9_-]{8,}|AIza[0-9A-Za-z_-]{20,}|gsk_[A-Za-z0-9_-]{10,}|hf_[A-Za-z0-9_-]{10,})'
+)
+_SECRET_KEY_EXACT = frozenset({
+    'local_key', 'api_secret', 'api_key', 'apikey', 'password', 'secret',
+    'token', 'access_token', 'refresh_token', 'authorization', 'client_secret',
+})
+_SECRET_KEY_SUFFIXES = ('_secret', '_token', '_api_key', '_apikey', '_password', '_local_key')
+
+
+def _is_secret_key(key):
+    low = str(key).lower()
+    if low.startswith('has_'):
+        return False
+    return low in _SECRET_KEY_EXACT or low.endswith(_SECRET_KEY_SUFFIXES)
+
+
 def _redact_secrets(text, *secrets):
     out = str(text or '')
     for sec in secrets:
         if isinstance(sec, str) and sec:
             out = out.replace(sec, '[REDACTED]')
+    out = _REDACT_BEARER_RE.sub('Bearer [REDACTED]', out)
+    out = _REDACT_QUERY_KEY_RE.sub(r'\1[REDACTED]', out)
+    out = _REDACT_TOKEN_PREFIX_RE.sub('[REDACTED]', out)
     return out
 
 
@@ -767,7 +889,7 @@ def _scrub_secret_keys(obj, *secrets):
         return {
             k: _scrub_secret_keys(v, *secrets)
             for k, v in obj.items()
-            if str(k).lower() not in ('local_key', 'api_secret', 'password')
+            if not _is_secret_key(k)
         }
     if isinstance(obj, list):
         return [_scrub_secret_keys(v, *secrets) for v in obj]
@@ -1501,6 +1623,22 @@ def get(server, path, query, headers=None):
         if rec is None:
             return 404, {'error': 'unknown workflow id'}
         return 200, comp.summarize(rec)
+    if path == '/api/v2/skill_packs/suggest':
+        from ..runtime import skill_packs as SP
+        lang = (q.get('lang') or ['en'])[0] or 'en'
+        raw_devs = _snapshot_devices(server)
+        dev_map = ({d['key']: d for d in raw_devs if isinstance(d, dict) and d.get('key')}
+                   if isinstance(raw_devs, list) else (raw_devs or {}))
+        return 200, {'suggestions': SP.suggest(dev_map, lang=lang)}
+    if path == '/api/v2/nl/feedback':
+        from ..runtime import nl_plan as NLP
+        try:
+            limit = int((q.get('limit') or ['50'])[0])
+        except ValueError:
+            return 400, {'error': 'limit must be an integer'}
+        if not 1 <= limit <= 500:
+            return 400, {'error': 'limit must be between 1 and 500'}
+        return 200, {'feedback': NLP.list_plan_feedback(limit=limit, path=_nl_feedback_path(server))}
     if path == '/api/v2/companion_modules':
         from ..runtime import companion_modules as CM
         return 200, CM.state(server)
@@ -1664,6 +1802,17 @@ def get(server, path, query, headers=None):
     if path == '/api/v2/automations':
         eng = automation_engine(server)
         aid = (q.get('automation_id') or [None])[0] or None
+        scope_filter = (q.get('scope') or [None])[0] or None
+        fav_filter = None
+        fav_raw = (q.get('favorite') or [None])[0]
+        if fav_raw is not None and fav_raw != '':
+            low = str(fav_raw).strip().lower()
+            if low in ('1', 'true', 'yes', 'on'):
+                fav_filter = True
+            elif low in ('0', 'false', 'no', 'off'):
+                fav_filter = False
+            else:
+                return 400, {'error': 'favorite must be a boolean'}
         try:
             limit = int((q.get('limit') or ['50'])[0])
         except ValueError:
@@ -1674,10 +1823,27 @@ def get(server, path, query, headers=None):
             autos = [
                 _serialize_automation(a)
                 for a in eng._automations.values()
-                if aid is None or a.automation_id == aid
+                if (aid is None or a.automation_id == aid)
+                and (scope_filter is None or getattr(a, 'scope', 'household') == scope_filter)
+                and (fav_filter is None or bool(getattr(a, 'favorite', False)) is fav_filter)
             ]
         traces = [t.to_dict() for t in eng.list_traces(automation_id=aid, limit=limit)]
-        return 200, {'automations': autos, 'traces': traces}
+        return 200, {'automations': autos, 'traces': traces, 'upcoming': eng.upcoming(limit=5)}
+    if path == '/api/v2/automations/upcoming':
+        eng = automation_engine(server)
+        try:
+            limit = int((q.get('limit') or ['5'])[0])
+        except ValueError:
+            return 400, {'error': 'limit must be an integer'}
+        if not 1 <= limit <= 500:
+            return 400, {'error': 'limit must be between 1 and 500'}
+        horizon_s, err_msg = _parse_float_param(q, 'horizon_s', 86400.0)
+        if err_msg or not _is_finite_number(horizon_s) or horizon_s <= 0:
+            return 400, {'error': 'horizon_s must be a positive number'}
+        now_ts, err_msg = _parse_float_param(q, 'now', None)
+        if err_msg or (now_ts is not None and not _is_finite_number(now_ts)):
+            return 400, {'error': 'now must be a finite number'}
+        return 200, {'upcoming': eng.upcoming(limit=limit, horizon_s=horizon_s, now=now_ts)}
     if path == '/api/v2/blueprints':
         eng = automation_engine(server)
         return 200, {'blueprints': [_serialize_blueprint(bp) for bp in eng.list_blueprints()]}
@@ -2291,26 +2457,134 @@ def post(server, path, body, headers=None):
         try:
             if path == '/api/v2/orchestration/run':
                 wid = body.get('workflow_id') or ('wf-' + _secrets.token_hex(6))
-                return 200, W.run(body, router(server), journal, wid)
+                actor, _role = _audit_actor(server, headers)
+                principal = None
+                if _is_rbac_enabled(server) and headers:
+                    _p, _err = _authenticate_headers(server, headers)
+                    if _err is None and _p is not None:
+                        principal = _p
+                scope = body.get('scope', 'household')
+                if not isinstance(scope, str) or not scope:
+                    return 400, {'error': 'scope must be a non-empty string'}
+                owner = body.get('owner')
+                if owner is not None and not isinstance(owner, str):
+                    return 400, {'error': 'owner must be a string'}
+                return 200, W.run(
+                    body,
+                    router(server),
+                    journal,
+                    wid,
+                    actor=actor,
+                    scope=scope,
+                    owner=owner,
+                    principal=principal,
+                )
             if path == '/api/v2/orchestration/approve':
                 if not isinstance(body.get('consent'), bool):
                     return 400, {'error': 'consent must be an explicit boolean (true approves, false denies)'}
                 return 200, W.approve(str(body.get('workflow_id', '')), str(body.get('step_id', '')),
                                       body['consent'], router(server), journal)
             return 200, W.cancel(str(body.get('workflow_id', '')), journal)
+        except W.WorkflowPermissionError as e:
+            return 403, {'error': str(e)}
         except W.WorkflowError as e:
             return 400, {'error': str(e)}
     if path == '/api/v2/composer/compose' and isinstance(body, dict):
         # Dry run: deterministic allow/refuse per step, no dispatch, no consent needed.
         from ..runtime import composer as comp
-        snap = getattr(server, 'fabric_snapshot', None) or {}
-        devices = snap.get('devices', []) if isinstance(snap, dict) else []
+        devices = _snapshot_devices(server)
         try:
             if not isinstance(body.get('proposal'), dict):
                 raise comp.ComposerError('proposal must be an object with steps[1..8]')
             prop = comp.proposal_from_doc(body['proposal'])
             return 200, comp.compose(prop, devices, router(server))
         except comp.ComposerError as e:
+            return 400, {'error': str(e)}
+    if path == '/api/v2/composer/revise':
+        if not isinstance(body, dict):
+            return 400, {'error': 'body must be an object'}
+        from ..runtime import composer as comp
+        devices = _snapshot_devices(server)
+        try:
+            composed = body.get('composed')
+            if not isinstance(composed, dict):
+                raise comp.ComposerError('composed must be an object')
+            edits = body.get('edits')
+            if edits is None:
+                raise comp.ComposerError('edits is required')
+            kw = {}
+            if 'policy' in body and body['policy'] is not None:
+                kw['policy'] = body['policy']
+            return 200, comp.revise_composed(composed, edits, devices, router(server), **kw)
+        except comp.ComposerError as e:
+            return 400, {'error': str(e)}
+    if path == '/api/v2/composer/compose_automation':
+        if not isinstance(body, dict):
+            return 400, {'error': 'body must be an object'}
+        from ..runtime import composer as comp
+        devices = _snapshot_devices(server)
+        try:
+            raw_prop = body.get('proposal')
+            if raw_prop is None and 'steps' in body:
+                raw_prop = body
+            if not isinstance(raw_prop, dict):
+                raise comp.ComposerError('proposal must be an object with steps[1..8]')
+            prop = comp.proposal_from_doc(raw_prop)
+            res = comp.compose_automation(
+                prop,
+                devices,
+                router(server),
+                triggers=body.get('triggers'),
+                conditions=body.get('conditions'),
+                name=body.get('name'),
+                description=body.get('description') or '',
+                scope=body.get('scope', 'household'),
+                owner=body.get('owner') or 'owner',
+                timezone_name=body.get('timezone_name') or body.get('timezone') or 'UTC',
+                policy=body.get('policy'),
+            )
+            if isinstance(res, dict):
+                if isinstance(res.get('automation'), dict):
+                    res['automation']['enabled'] = False
+                    res['automation']['consent_granted'] = False
+                    if 'enabled' in res:
+                        res['enabled'] = False
+                    if 'consent_granted' in res:
+                        res['consent_granted'] = False
+                else:
+                    res['enabled'] = False
+                    res['consent_granted'] = False
+            return 200, res
+        except comp.ComposerError as e:
+            return 400, {'error': str(e)}
+    if path == '/api/v2/nl/feedback':
+        if not isinstance(body, dict):
+            return 400, {'error': 'body must be an object'}
+        from ..runtime import nl_plan as NLP
+        plan_id = body.get('plan_id') if 'plan_id' in body else body.get('utterance')
+        if not isinstance(plan_id, str) or not plan_id.strip():
+            return 400, {'error': 'plan_id (or utterance) must be a non-empty string'}
+        rating = body.get('rating') if 'rating' in body else body.get('verdict')
+        if rating not in ('up', 'down'):
+            return 400, {'error': "rating (or verdict) must be 'up' or 'down'"}
+        comment = body.get('comment', '')
+        if comment is None:
+            comment = ''
+        elif not isinstance(comment, str):
+            return 400, {'error': 'comment must be a string'}
+        reason_code = body.get('reason_code')
+        if reason_code is not None and not isinstance(reason_code, str):
+            return 400, {'error': 'reason_code must be a string'}
+        try:
+            entry = NLP.record_plan_feedback(
+                plan_id.strip(),
+                rating,
+                comment=comment,
+                reason_code=reason_code,
+                path=_nl_feedback_path(server),
+            )
+            return 200, {'ok': True, 'feedback': entry}
+        except ValueError as e:
             return 400, {'error': str(e)}
     if path == '/api/v2/companion_modules':
         from ..runtime import companion_modules as CM
@@ -2922,6 +3196,7 @@ def post(server, path, body, headers=None):
         from src.runtime.automations import Automation, AutomationError
         eng = automation_engine(server)
         op = body.get('op') or body.get('action')
+        actor, role = _audit_actor(server, headers)
         try:
             if op in ('delete', 'remove') or body.get('delete') is True:
                 aid = body.get('automation_id')
@@ -2936,6 +3211,8 @@ def post(server, path, body, headers=None):
                 and 'triggers' not in body
                 and 'actions' not in body
                 and 'blueprint_id' not in body
+                and 'script' not in body
+                and 'script_source' not in body
             ):
                 aid = body.get('automation_id')
                 if not isinstance(aid, str) or not aid:
@@ -2948,13 +3225,28 @@ def post(server, path, body, headers=None):
                     enabled_val = body.get('enabled')
                     if not isinstance(enabled_val, bool):
                         return 400, {'error': 'enabled must be a boolean'}
-                with eng._lock:
-                    auto = eng._automations.get(aid)
-                    if auto is None:
-                        return 404, {'error': 'unknown automation'}
-                    auto.enabled = enabled_val
-                    return 200, {'automation': _serialize_automation(auto)}
-            for flag in ('enabled', 'dry_run', 'rollback_on_error'):
+                if 'consent' in body and not isinstance(body['consent'], bool):
+                    return 400, {'error': 'consent must be a boolean'}
+                prev_consent = None
+                changed_consent = False
+                try:
+                    if enabled_val and body.get('consent') is True:
+                        with eng._lock:
+                            target = eng._automations.get(aid)
+                            if target is not None:
+                                prev_consent = getattr(target, 'consent_granted', False)
+                                target.consent_granted = True
+                                changed_consent = True
+                    auto = eng.set_enabled(aid, enabled_val, actor=actor, role=role)
+                except AutomationError:
+                    if changed_consent:
+                        with eng._lock:
+                            target = eng._automations.get(aid)
+                            if target is not None:
+                                target.consent_granted = prev_consent
+                    raise
+                return 200, {'automation': _serialize_automation(auto)}
+            for flag in ('enabled', 'dry_run', 'rollback_on_error', 'paused', 'favorite', 'draft', 'consent'):
                 if flag in body and not isinstance(body[flag], bool):
                     return 400, {'error': f'{flag} must be a boolean'}
             if body.get('name') is not None and not isinstance(body.get('name'), str):
@@ -2965,12 +3257,17 @@ def post(server, path, body, headers=None):
                     return 400, {'error': 'blueprint_id is required'}
                 aid = body.get('automation_id') or ('auto-' + _secrets.token_hex(4))
                 inputs = body.get('inputs') if 'inputs' in body else (body.get('params') or {})
+                name = body.get('name')
+                if name and hasattr(eng, 'ensure_unique_name'):
+                    unique = eng.ensure_unique_name(name, exclude_id=aid)
+                    if isinstance(unique, str):
+                        name = unique
                 auto = eng.instantiate_blueprint(
                     bp_id,
                     aid,
                     inputs,
                     register=True,
-                    name=body.get('name'),
+                    name=name,
                     enabled=body.get('enabled', True),
                     dry_run=body.get('dry_run', False),
                     rollback_on_error=body.get('rollback_on_error', False),
@@ -2978,26 +3275,377 @@ def post(server, path, body, headers=None):
                 return 200, {'automation': _serialize_automation(auto)}
             if op in (None, 'create', 'register', 'upsert'):
                 aid = body.get('automation_id') or ('auto-' + _secrets.token_hex(4))
-                triggers = body.get('triggers')
-                actions = body.get('actions')
+                if not isinstance(aid, str) or not aid:
+                    return 400, {'error': 'automation_id must be a non-empty string'}
+                draft = body.get('draft', False)
+                consent_granted = body.get('consent') is True
+                tz_name = body.get('timezone_name') if 'timezone_name' in body else body.get('timezone')
+                if tz_name is not None and not isinstance(tz_name, str):
+                    return 400, {'error': 'timezone_name must be a string'}
+                lat = body.get('latitude')
+                lon = body.get('longitude')
+                if lat is not None and not _is_finite_number(lat):
+                    return 400, {'error': 'latitude must be a finite number'}
+                if lon is not None and not _is_finite_number(lon):
+                    return 400, {'error': 'longitude must be a finite number'}
+                for sk in ('scope', 'owner', 'source', 'script_source'):
+                    if body.get(sk) is not None and not isinstance(body.get(sk), str):
+                        return 400, {'error': f'{sk} must be a string'}
+                extra_kw = {'consent_granted': consent_granted}
+                if body.get('scope') is not None:
+                    extra_kw['scope'] = body['scope']
+                if body.get('owner') is not None:
+                    extra_kw['owner'] = body['owner']
+                elif _is_rbac_enabled(server):
+                    extra_kw['owner'] = actor
+                if 'paused' in body:
+                    extra_kw['paused'] = body['paused']
+                if 'favorite' in body:
+                    extra_kw['favorite'] = body['favorite']
+                if tz_name is not None:
+                    extra_kw['timezone_name'] = tz_name
+                if lat is not None:
+                    extra_kw['latitude'] = float(lat)
+                if lon is not None:
+                    extra_kw['longitude'] = float(lon)
+                if body.get('source') is not None:
+                    extra_kw['source'] = body['source']
+                if body.get('script_source') is not None:
+                    extra_kw['script_source'] = body['script_source']
+
+                raw_script = body.get('script') if 'script' in body else (
+                    body.get('script_source') if ('triggers' not in body and 'actions' not in body) else None
+                )
+                if raw_script is not None and 'triggers' not in body and 'actions' not in body:
+                    if not isinstance(raw_script, str):
+                        return 400, {'error': 'script must be a string'}
+                    from ..runtime import script_editor as SE
+                    devices = _snapshot_devices(server)
+                    with eng._lock:
+                        existing_names = [
+                            a.name for a in eng._automations.values()
+                            if a.automation_id != aid and getattr(a, 'name', None)
+                        ]
+                    parsed = SE.parse_script(
+                        raw_script,
+                        devices=devices,
+                        router=router(server),
+                        existing_names=existing_names,
+                    )
+                    draft_obj = parsed.get('draft') if isinstance(parsed, dict) and 'draft' in parsed else parsed
+                    auto_obj = SE.draft_to_automation(draft_obj)
+                    auto_obj.automation_id = aid
+                    if body.get('name'):
+                        auto_obj.name = body['name']
+                    if auto_obj.name and hasattr(eng, 'ensure_unique_name'):
+                        unique = eng.ensure_unique_name(auto_obj.name, exclude_id=aid)
+                        if isinstance(unique, str):
+                            auto_obj.name = unique
+                    auto_obj.enabled = body.get('enabled', False if draft else auto_obj.enabled)
+                    auto_obj.dry_run = body.get('dry_run', auto_obj.dry_run)
+                    auto_obj.rollback_on_error = body.get('rollback_on_error', auto_obj.rollback_on_error)
+                    extra_kw.setdefault('script_source', raw_script)
+                    for k, v in extra_kw.items():
+                        setattr(auto_obj, k, v)
+                    if draft:
+                        auto = eng.register_draft(auto_obj, devices=devices)
+                    else:
+                        auto = eng.register_automation(auto_obj)
+                    return 200, {'automation': _serialize_automation(auto)}
+
+                triggers = body.get('triggers', []) if draft else body.get('triggers')
+                actions = body.get('actions', []) if draft else body.get('actions')
                 conditions = body.get('conditions', [])
                 if not isinstance(triggers, list) or not isinstance(actions, list) or not isinstance(conditions, list):
                     return 400, {'error': 'triggers, actions and optional conditions must be lists'}
-                auto = eng.register_automation(
-                    Automation(
-                        automation_id=aid,
-                        triggers=triggers,
-                        actions=actions,
-                        conditions=conditions,
-                        name=body.get('name') or '',
-                        enabled=body.get('enabled', True),
-                        dry_run=body.get('dry_run', False),
-                        rollback_on_error=body.get('rollback_on_error', False),
-                    )
+                name = body.get('name') or ''
+                if name and hasattr(eng, 'ensure_unique_name'):
+                    unique = eng.ensure_unique_name(name, exclude_id=aid)
+                    if isinstance(unique, str):
+                        name = unique
+                auto_obj = Automation(
+                    automation_id=aid,
+                    triggers=triggers,
+                    actions=actions,
+                    conditions=conditions,
+                    name=name,
+                    enabled=body.get('enabled', False if draft else True),
+                    dry_run=body.get('dry_run', False),
+                    rollback_on_error=body.get('rollback_on_error', False),
+                    **extra_kw,
                 )
+                if draft:
+                    auto = eng.register_draft(auto_obj, devices=_snapshot_devices(server))
+                else:
+                    auto = eng.register_automation(auto_obj)
                 return 200, {'automation': _serialize_automation(auto)}
             return 400, {'error': f'unsupported op: {op!r}'}
         except AutomationError as e:
+            return _automation_error_response(e)
+    if path == '/api/v2/automations/validate':
+        if not isinstance(body, dict):
+            return 400, {'error': 'body must be an object'}
+        from src.runtime.automations import Automation, AutomationError
+        eng = automation_engine(server)
+        devices = _snapshot_devices(server)
+        try:
+            spec = body['automation'] if isinstance(body.get('automation'), dict) else body
+            if (
+                'automation_id' in spec
+                and 'triggers' not in spec
+                and 'actions' not in spec
+                and isinstance(spec.get('automation_id'), str)
+                and spec['automation_id']
+            ):
+                with eng._lock:
+                    auto_obj = eng._automations.get(spec['automation_id'])
+                if auto_obj is None:
+                    return 404, {'error': 'unknown automation', 'code': 'not_found'}
+            else:
+                triggers = spec.get('triggers', [])
+                actions = spec.get('actions', [])
+                conditions = spec.get('conditions', [])
+                if not isinstance(triggers, list) or not isinstance(actions, list) or not isinstance(conditions, list):
+                    return 400, {'error': 'triggers, actions and optional conditions must be lists'}
+                tz_name = spec.get('timezone_name') if 'timezone_name' in spec else spec.get('timezone')
+                if tz_name is not None and not isinstance(tz_name, str):
+                    return 400, {'error': 'timezone_name must be a string'}
+                lat = spec.get('latitude')
+                lon = spec.get('longitude')
+                if lat is not None and not _is_finite_number(lat):
+                    return 400, {'error': 'latitude must be a finite number'}
+                if lon is not None and not _is_finite_number(lon):
+                    return 400, {'error': 'longitude must be a finite number'}
+                extra_kw = {'consent_granted': spec.get('consent') is True}
+                for sk in ('scope', 'owner', 'source', 'script_source'):
+                    if spec.get(sk) is not None:
+                        if not isinstance(spec[sk], str):
+                            return 400, {'error': f'{sk} must be a string'}
+                        extra_kw[sk] = spec[sk]
+                if tz_name is not None:
+                    extra_kw['timezone_name'] = tz_name
+                if lat is not None:
+                    extra_kw['latitude'] = float(lat)
+                if lon is not None:
+                    extra_kw['longitude'] = float(lon)
+                auto_obj = Automation(
+                    automation_id=str(spec.get('automation_id') or 'validate-preview'),
+                    triggers=triggers,
+                    actions=actions,
+                    conditions=conditions,
+                    name=str(spec.get('name') or ''),
+                    enabled=bool(spec.get('enabled', False)),
+                    dry_run=bool(spec.get('dry_run', False)),
+                    rollback_on_error=bool(spec.get('rollback_on_error', False)),
+                    **extra_kw,
+                )
+            res = eng.validate_automation_detailed(auto_obj, devices=devices)
+            if isinstance(res, dict):
+                return 200, res
+            errs = list(res or ())
+            return 200, {'valid': len(errs) == 0, 'errors': errs}
+        except AutomationError as e:
+            return _automation_error_response(e)
+    if path == '/api/v2/automations/enable':
+        if not isinstance(body, dict):
+            return 400, {'error': 'body must be an object'}
+        from src.runtime.automations import AutomationError
+        eng = automation_engine(server)
+        aid = body.get('automation_id')
+        if not isinstance(aid, str) or not aid:
+            return 400, {'error': 'automation_id is required'}
+        enabled_val = body.get('enabled', True)
+        if not isinstance(enabled_val, bool):
+            return 400, {'error': 'enabled must be a boolean'}
+        if 'consent' in body and not isinstance(body['consent'], bool):
+            return 400, {'error': 'consent must be a boolean'}
+        actor, role = _audit_actor(server, headers)
+        prev_consent = None
+        changed_consent = False
+        try:
+            if enabled_val:
+                if body.get('consent') is False:
+                    raise AutomationError(
+                        f'consent required to enable automation {aid!r}',
+                        code='consent_required',
+                    )
+                with eng._lock:
+                    target = eng._automations.get(aid)
+                    if target is not None:
+                        if body.get('consent') is True:
+                            prev_consent = getattr(target, 'consent_granted', False)
+                            target.consent_granted = True
+                            changed_consent = True
+                        elif not getattr(target, 'consent_granted', False):
+                            raise AutomationError(
+                                f'consent required to enable automation {aid!r}',
+                                code='consent_required',
+                            )
+            auto = eng.set_enabled(aid, enabled_val, actor=actor, role=role)
+            return 200, {'automation': _serialize_automation(auto)}
+        except AutomationError as e:
+            if changed_consent:
+                with eng._lock:
+                    target = eng._automations.get(aid)
+                    if target is not None:
+                        target.consent_granted = prev_consent
+            return _automation_error_response(e)
+    if path == '/api/v2/automations/pause':
+        if not isinstance(body, dict):
+            return 400, {'error': 'body must be an object'}
+        from src.runtime.automations import AutomationError
+        eng = automation_engine(server)
+        aid = body.get('automation_id')
+        if not isinstance(aid, str) or not aid:
+            return 400, {'error': 'automation_id is required'}
+        paused_val = body.get('paused', True)
+        if not isinstance(paused_val, bool):
+            return 400, {'error': 'paused must be a boolean'}
+        actor, role = _audit_actor(server, headers)
+        try:
+            auto = eng.set_paused(aid, paused_val, actor=actor, role=role)
+            return 200, {'automation': _serialize_automation(auto)}
+        except AutomationError as e:
+            return _automation_error_response(e)
+    if path == '/api/v2/automations/favorite':
+        if not isinstance(body, dict):
+            return 400, {'error': 'body must be an object'}
+        from src.runtime.automations import AutomationError
+        eng = automation_engine(server)
+        aid = body.get('automation_id')
+        if not isinstance(aid, str) or not aid:
+            return 400, {'error': 'automation_id is required'}
+        fav_val = body.get('favorite', True)
+        if not isinstance(fav_val, bool):
+            return 400, {'error': 'favorite must be a boolean'}
+        try:
+            auto = eng.set_favorite(aid, fav_val)
+            return 200, {'automation': _serialize_automation(auto)}
+        except AutomationError as e:
+            return _automation_error_response(e)
+    if path == '/api/v2/automations/script/parse':
+        if not isinstance(body, dict):
+            return 400, {'error': 'body must be an object'}
+        from ..runtime import script_editor as SE
+        from src.runtime.automations import AutomationError
+        text = body.get('script') if 'script' in body else body.get('text')
+        if not isinstance(text, str):
+            return 400, {'error': 'text or script string is required'}
+        eng = automation_engine(server)
+        exclude_id = body.get('exclude_id') if isinstance(body.get('exclude_id'), str) else None
+        with eng._lock:
+            existing_names = [
+                a.name for a in eng._automations.values()
+                if a.automation_id != exclude_id and getattr(a, 'name', None)
+            ]
+        devices = _snapshot_devices(server)
+        try:
+            parsed = SE.parse_script(text, devices=devices, router=router(server), existing_names=existing_names)
+            if body.get('save') is True or body.get('register') is True:
+                draft_obj = parsed.get('draft') if isinstance(parsed, dict) and 'draft' in parsed else parsed
+                auto_obj = SE.draft_to_automation(draft_obj)
+                auto_obj.consent_granted = body.get('consent') is True
+                auto_obj.enabled = False
+                if body.get('draft') is True or (isinstance(parsed, dict) and (parsed.get('draft_errors') or parsed.get('errors'))):
+                    saved = eng.register_draft(auto_obj, devices=devices)
+                else:
+                    saved = eng.register_automation(auto_obj)
+                out = dict(parsed) if isinstance(parsed, dict) else {'draft': parsed}
+                out['automation'] = _serialize_automation(saved)
+                return 200, out
+            if isinstance(parsed, dict):
+                return 200, parsed
+            if hasattr(parsed, 'to_dict'):
+                return 200, parsed.to_dict()
+            return 200, {'draft': parsed}
+        except AutomationError as e:
+            return _automation_error_response(e)
+        except ValueError as e:
+            return 400, {'error': str(e)}
+    if path == '/api/v2/automations/script/validate':
+        if not isinstance(body, dict):
+            return 400, {'error': 'body must be an object'}
+        from ..runtime import script_editor as SE
+        from src.runtime.automations import AutomationError
+        text = body.get('script') if 'script' in body else body.get('text')
+        if not isinstance(text, str):
+            return 400, {'error': 'text or script string is required'}
+        eng = automation_engine(server)
+        exclude_id = body.get('exclude_id') if isinstance(body.get('exclude_id'), str) else None
+        with eng._lock:
+            existing_names = [
+                a.name for a in eng._automations.values()
+                if a.automation_id != exclude_id and getattr(a, 'name', None)
+            ]
+        try:
+            res = SE.validate_script(
+                text,
+                devices=_snapshot_devices(server),
+                router=router(server),
+                existing_names=existing_names,
+            )
+            if isinstance(res, dict):
+                return 200, res
+            if hasattr(res, 'to_dict'):
+                return 200, res.to_dict()
+            return 200, {'result': res}
+        except AutomationError as e:
+            return _automation_error_response(e)
+        except ValueError as e:
+            return 400, {'error': str(e)}
+    if path == '/api/v2/automations/script/export':
+        if not isinstance(body, dict):
+            return 400, {'error': 'body must be an object'}
+        from ..runtime import script_editor as SE
+        from src.runtime.automations import AutomationError
+        eng = automation_engine(server)
+        devices = _snapshot_devices(server)
+        try:
+            aid = body.get('automation_id')
+            if isinstance(aid, str) and aid and 'automation' not in body and 'triggers' not in body and 'actions' not in body:
+                with eng._lock:
+                    target = eng._automations.get(aid)
+                if target is None:
+                    return 404, {'error': 'unknown automation', 'code': 'not_found'}
+                out = SE.dump_script(target, devices=devices)
+                if isinstance(out, dict):
+                    return 200, out
+                return 200, {'automation_id': aid, 'script': out, 'text': out}
+            target = body.get('automation') if isinstance(body.get('automation'), dict) else (
+                body if ('triggers' in body or 'actions' in body or 'name' in body) else None
+            )
+            if target is None:
+                return 400, {'error': 'automation_id or automation object is required'}
+            out = SE.dump_script(target, devices=devices)
+            if isinstance(out, dict):
+                return 200, out
+            return 200, {'script': out, 'text': out}
+        except AutomationError as e:
+            return _automation_error_response(e)
+        except ValueError as e:
+            return 400, {'error': str(e)}
+    if path == '/api/v2/automations/script/autocomplete':
+        if not isinstance(body, dict):
+            return 400, {'error': 'body must be an object'}
+        from ..runtime import script_editor as SE
+        text = body.get('script') if 'script' in body else body.get('text', '')
+        if not isinstance(text, str):
+            return 400, {'error': 'text or script must be a string'}
+        cursor = body.get('cursor')
+        if cursor is not None and (isinstance(cursor, bool) or not isinstance(cursor, int) or cursor < 0):
+            return 400, {'error': 'cursor must be a non-negative integer'}
+        try:
+            res = SE.autocomplete_script(
+                text,
+                cursor=cursor,
+                devices=_snapshot_devices(server),
+                router=router(server),
+            )
+            if isinstance(res, dict):
+                return 200, res
+            items = list(res or ())
+            return 200, {'suggestions': items, 'items': items}
+        except ValueError as e:
             return 400, {'error': str(e)}
     if path == '/api/v2/automations/trigger':
         if not isinstance(body, dict):
@@ -3072,9 +3720,7 @@ def post(server, path, body, headers=None):
                 return 200, {'traces': [t.to_dict() for t in traces]}
             return 400, {'error': 'automation_id or undo + run_id is required'}
         except AutomationError as e:
-            if 'unknown run_id' in str(e):
-                return 404, {'error': str(e)}
-            return 400, {'error': str(e)}
+            return _automation_error_response(e)
     if path == '/api/v2/history/record':
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}

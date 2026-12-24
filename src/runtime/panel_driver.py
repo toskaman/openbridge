@@ -695,11 +695,16 @@ class PanelDriver:
 
     # -- supervisor ------------------------------------------------------
     def _supervise(self):
+        last_warn_at = None
         while not self._stop.wait(self.tick_s):
             try:
                 self._tick()
+                last_warn_at = None
             except Exception:
-                _log.debug('crowpanel panel driver tick failed', exc_info=True)
+                now = time.monotonic()
+                if last_warn_at is None or (now - last_warn_at) >= 60.0:
+                    _log.warning('crowpanel panel driver tick failed', exc_info=True)
+                    last_warn_at = now
 
     def _panel_present(self):
         hello = getattr(self.bridge, 'hello', None)   # snapshot once per tick (TOCTOU-safe)

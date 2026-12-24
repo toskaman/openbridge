@@ -13,11 +13,15 @@ import secrets
 
 DROP_KEYS = {'ssid', 'key', 'password', 'passphrase', 'token', 'secret', 'serial', 'serialno', 'imei', 'mac',
              'hostname', 'host', 'address', 'ip', 'ipv4', 'ipv6', 'email', 'phone', 'account', 'user', 'username',
-             'owner', 'location', 'latitude', 'longitude', 'url', 'handles', 'identifiers', 'label', 'name'}
+             'owner', 'location', 'latitude', 'longitude', 'url', 'handles', 'identifiers', 'label', 'name',
+             'api_key', 'apikey', 'api_secret', 'access_token', 'refresh_token', 'client_secret', 'authorization'}
 PATTERNS = [
     ('mac', re.compile(r'\b[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5}\b')),
     ('email', re.compile(r'\b[\w.+-]+@[\w-]+\.[\w.-]+\b')),
     ('url', re.compile(r'\b(?:https?|ftp|adb)://\S+', re.I)),
+    ('bearer_token', re.compile(r'\bBearer\s+[^\s"\']+', re.I)),
+    ('query_secret', re.compile(r'\b(?:api_?)?key=[^&\s"\']+', re.I)),
+    ('api_token', re.compile(r'\b(?:sk-[A-Za-z0-9_-]{8,}|AIza[0-9A-Za-z_-]{20,}|gsk_[A-Za-z0-9_-]{10,}|hf_[A-Za-z0-9_-]{10,})')),
     ('ipv4', re.compile(r'\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b')),
     ('ipv6', re.compile(r'(?<![\w:])(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?:%\w+)?(?![\w:])')),
     ('phone', re.compile(r'(?<!\w)\+?\d[\d .-]{8,}\d(?!\w)')),

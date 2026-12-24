@@ -226,6 +226,35 @@ class TestCrowPanelBridge(unittest.TestCase):
         status_query, _, _ = self._request("GET", f"/crowpanel/hub?token={self.TOKEN}")
         self.assertEqual(status_query, 401)
 
+    def test_hub_and_health_expose_poll_counters_and_rate_limit_logs(self):
+        import contextlib
+        import io
+
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            self.assertEqual(self._request("GET", "/crowpanel/hub", headers={"X-OpenBridge-Token": "bad"})[0], 401)
+            self.assertEqual(self._request("GET", "/crowpanel/hub", headers={"X-OpenBridge-Token": "bad"})[0], 401)
+            st1, raw1, hub1 = self._request("GET", "/crowpanel/hub", headers={"X-OpenBridge-Token": self.TOKEN})
+            st2, _, hub2 = self._request("GET", "/crowpanel/hub", headers={"X-OpenBridge-Token": self.TOKEN})
+            st_h, _, health_lite = self._request("GET", "/crowpanel/health", headers={"X-OpenBridge-Token": self.TOKEN})
+
+        self.assertEqual(st1, 200)
+        self.assertEqual(st2, 200)
+        self.assertEqual(st_h, 200)
+        self.assertLessEqual(len(raw1), crowpanel_bridge.MAX_HUB_BYTES)
+        self.assertEqual(hub1["token_rejects"], 2)
+        self.assertEqual(hub2["poll_ok"], 2)
+        self.assertEqual(hub2["last_ip"], "127.0.0.1")
+        self.assertIsNotNone(hub2["last_seen"])
+        self.assertEqual(hub2["poll_timeouts"], 0)
+        self.assertTrue(health_lite["ok"])
+        self.assertEqual(health_lite["poll_ok"], 3)
+        self.assertEqual(health_lite["token_rejects"], 2)
+
+        out = buf.getvalue()
+        self.assertEqual(out.count("outcome=401_token"), 1, out)
+        self.assertEqual(out.count("outcome=ok"), 1, out)
+
     def test_client_ip_lock_refuses_other_addresses(self) -> None:
         self.bridge.crowpanel_ip = "192.168.1.50"
         self.bridge.client_ip_locked = True
@@ -883,6 +912,72 @@ class TestCrowPanelBridge(unittest.TestCase):
 
 
 class TestCrowPanelBridgeHardening(unittest.TestCase):
+    def test_missing_token_logs_loud_actionable_warning_once(self):
+        import contextlib
+        import io
+
+        excluded = {"OPENBRIDGE_CROWPANEL_TOKEN", "OB_CROWPANEL_TOKEN", "OB_CROWPANEL_TLS", "OPENBRIDGE_CROWPANEL_TLS"}
+        env = {k: v for k, v in os.environ.items() if k not in excluded}
+        buf = io.StringIO()
+        with patch.dict(os.environ, env, clear=True), \
+                patch("src.runtime.crowpanel_bridge._read_vault_token", return_value=None), \
+                contextlib.redirect_stdout(buf):
+            bridge = crowpanel_bridge.CrowPanelBridge(SimpleNamespace(), host="127.0.0.1", port=0)
+            bridge.start()
+            bridge.start()
+        out = buf.getvalue()
+        self.assertFalse(bridge.listening)
+        self.assertEqual(out.count("No LAN listener opened"), 1, out)
+        self.assertIn("OPENBRIDGE_CROWPANEL_TOKEN", out)
+        self.assertIn("crowpanel-bridge-token", out)
+
+    def test_listener_bind_retry_succeeds_without_sockets(self):
+        import contextlib
+        import io
+        from unittest.mock import MagicMock
+
+        fake_httpd = MagicMock()
+        fake_httpd.server_port = 18799
+        fake_httpd.serve_forever.return_value = None
+        calls = {"n": 0}
+
+        def flaky_server(*_args, **_kwargs):
+            calls["n"] += 1
+            if calls["n"] < 3:
+                raise OSError("Address already in use")
+            return fake_httpd
+
+        buf = io.StringIO()
+        bridge = crowpanel_bridge.CrowPanelBridge(SimpleNamespace(), host="127.0.0.1", port=18799, token="t" * 20)
+        with patch.object(crowpanel_bridge, "_CrowPanelHTTPServer", side_effect=flaky_server), \
+                patch.object(crowpanel_bridge.time, "sleep") as mock_sleep, \
+                contextlib.redirect_stdout(buf):
+            bridge.start(bind_retries=4, bind_retry_delay_s=0.1)
+        try:
+            self.assertTrue(bridge.listening)
+            self.assertEqual(calls["n"], 3)
+            self.assertEqual(mock_sleep.call_count, 2)
+            self.assertEqual(buf.getvalue().count("ERROR: bind 127.0.0.1:18799 failed"), 2)
+        finally:
+            bridge.stop()
+
+    def test_listener_bind_retry_exhaustion_logs_and_raises_without_sockets(self):
+        import contextlib
+        import io
+
+        buf = io.StringIO()
+        bridge = crowpanel_bridge.CrowPanelBridge(SimpleNamespace(), host="127.0.0.1", port=18799, token="t" * 20)
+        with patch.object(crowpanel_bridge, "_CrowPanelHTTPServer", side_effect=OSError("Address in use")) as mock_srv, \
+                patch.object(crowpanel_bridge.time, "sleep") as mock_sleep, \
+                contextlib.redirect_stdout(buf):
+            with self.assertRaises(OSError):
+                bridge.start(bind_retries=3, bind_retry_delay_s=0.1)
+        self.assertFalse(bridge.listening)
+        self.assertEqual(mock_srv.call_count, 3)
+        self.assertEqual(mock_sleep.call_count, 2)
+        self.assertIn("Address in use", bridge._last_bind_error or "")
+        self.assertEqual(buf.getvalue().count("ERROR: bind 127.0.0.1:18799 failed"), 3)
+
     def test_no_configured_token_opens_no_lan_port(self):
         from types import SimpleNamespace as NS
         excluded = {"OPENBRIDGE_CROWPANEL_TOKEN", "OB_CROWPANEL_TOKEN", "OB_CROWPANEL_TLS", "OPENBRIDGE_CROWPANEL_TLS"}
