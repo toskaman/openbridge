@@ -928,8 +928,9 @@ def collect_diagnosis(ha, door=None, plug=None, mqtt_host=None, mqtt_port=1883, 
                 topics.append('zigbee2mqtt/' + z2m_plug + '/availability')
             for topic in topics:
                 client.subscribe(topic)
-            required = ['zigbee2mqtt/bridge/state'] + (['zigbee2mqtt/' + z2m_plug] if z2m_plug else [])
-            _wait_topics(client, required)
+            required = ['zigbee2mqtt/bridge/state', 'zigbee2mqtt/bridge/info'] + (
+                ['zigbee2mqtt/' + z2m_plug] if z2m_plug else [])
+            _wait_topics(client, required, timeout_s=5.0)
             bridge = _bridge_from_client(client)
             probe['bridge_state'] = bridge['bridge']
             probe['bridge_info_present'] = bridge['info'] is not None
@@ -1123,7 +1124,7 @@ def _ha():
         raise SystemExit('FAIL: %s' % e)
 
 
-def _wait_topics(client, topics, timeout_s=3.0):
+def _wait_topics(client, topics, timeout_s=5.0):
     """Poll until every topic has been delivered once, bounded by timeout_s (a loaded bench or CI
     host can deliver retained messages late; a fixed spin used to misreport that as a dead bridge)."""
     clock_fn = getattr(client, 'clock', None) or time.monotonic
@@ -1170,7 +1171,7 @@ def _z2m(args):
         client.connect()
         for t in ('zigbee2mqtt/bridge/state', 'zigbee2mqtt/bridge/info'):
             client.subscribe(t)
-        _wait_topics(client, ['zigbee2mqtt/bridge/state'])
+        _wait_topics(client, ['zigbee2mqtt/bridge/state', 'zigbee2mqtt/bridge/info'], timeout_s=5.0)
     except Exception as e:
         try:
             client.close()

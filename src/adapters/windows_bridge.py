@@ -349,6 +349,7 @@ class WindowsBridge:
                 # old session cannot detach the new one (it only removes itself when still current).
                 # A different agent_id never collides: sessions coexist, one per agent.
                 self._sessions[agent_id] = new_session
+                self._start_keeper(new_session)
                 session = new_session
             if incumbent is not None:
                 self._drop_session(incumbent)
@@ -367,7 +368,6 @@ class WindowsBridge:
         finally:
             self._handshake_sem.release()
         if session is not None:
-            self._start_keeper(session)
             self._read_loop(conn, preauthenticated=True, session=session)
 
     def _recv(self, conn, n):

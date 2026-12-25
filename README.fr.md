@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-25 01:33` **Remise au vert CI : démarrage serveur non bloquant, races & runners macOS :** déplacement de la découverte et des warmups/serveur APK hors du thread principal avant `serve_forever()` dans `src/server.py` (corrige les `TimeoutError` / `no UI in 60s` macOS), démarrage du keeper WindowsBridge dans `_auth_lock` (`src/adapters/windows_bridge.py`, corrige `test_keeper_stops_on_close`), attente de `bridge/state` et `bridge/info` avec marge `5.0s` dans `dev/w6_eval.py` (corrige `test_slow_retained_delivery_still_reads_bridge`), fichier log temporaire + `PYTHONUNBUFFERED=1` + `ProxyHandler({})` + timeout `5s` + dump d'erreur dans `scripts/verify/clean_install_check.py`, et rééquilibrage `install.yml` + `browser-macos` vers `macos-15-intel`.
 - `2026-12-25 00:40` **Correctif du scan de secrets cleanroom release-pack :** `tests/runtime/test_api_v2_secret_redact.py` assemble désormais dynamiquement ses chaînes de secrets synthétiques de test, débloquant `cleanroom.yml` / `scripts/release_pack.py app` sans affaiblir les règles du scanner.
 - `2026-12-24 23:50` **CodeQL Action alignée sur v4.39.7 (PR #383) :** alignement des épingles `github/codeql-action/init` et `analyze` sur `v4.39.7` dans `.github/workflows/codeql.yml`, corrigeant `GHSA-r4rr-x8p7-qv2x` dans `init` et supprimant la divergence de SHA entre `init` et `analyze`.
-- `2026-12-24 23:45` **ChinaPC W6 `llama-server` SSE4.2 & durcissement réseau (PR #382) :** ajout du support `ChinaPC W6 SSE4.2 llama-server`, baux DHCP statiques Freebox, isolation couche physique et `WolShutdownLinkSpeed` Ethernet, ainsi que preuve `SNZB-03P` en direct dans [TECHNICAL_FEEDBACK.md](docs/partners/chinapc/TECHNICAL_FEEDBACK.md).
 
 <!-- whatsnew:end -->
 

@@ -273,7 +273,7 @@ class UpgradePathTest(unittest.TestCase):
             req = urllib.request.Request(
                 "http://%s%s" % (host, path), headers={"Host": host}
             )
-            return opener.open(req, timeout=3)
+            return opener.open(req, timeout=5)
 
         # --no-crowpanel-bridge keeps the default LAN bridge port (18799)
         # out of this test; the HTTP contract under test is unchanged.
