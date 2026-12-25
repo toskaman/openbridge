@@ -619,9 +619,10 @@ class ResearchGaps(unittest.TestCase):
         finally:
             ha_srv.close()
             broker.close()
-        self.assertEqual(d['probe']['bridge_state'], 'online')
-        self.assertIsNone(d['faulty_layer'])
-        self.assertEqual(d['layers'][2]['status'], 'OK')
+        self.assertEqual(d['probe']['bridge_state'], 'online', d['layers'][2])
+        self.assertTrue(d['probe']['bridge_info_present'], d['layers'][2])
+        self.assertIsNone(d['faulty_layer'], d['layers'][2])
+        self.assertEqual(d['layers'][2]['status'], 'OK', d['layers'][2])
 
     def test_readback_age_bounds_stale_power(self):
         topic = 'zigbee2mqtt/lamp_plug'

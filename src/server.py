@@ -151,10 +151,21 @@ class LocalServer(GuardedServerMixin, ThreadingHTTPServer):
     header_deadline_s = HEADER_DEADLINE_S
 
     def server_close(self):
+        startup_stop=getattr(self,'_startup_stop',None)
+        if startup_stop is not None:
+            try:startup_stop.set()
+            except Exception:pass
         stop=getattr(self,'_companion_auto_stop',None)
         if stop is not None:
             try:stop.set()
             except Exception:pass
+        apk=getattr(self,'_companion_apk_http',None)
+        if apk is not None:
+            try:
+                apk.shutdown()
+                apk.server_close()
+            except Exception:pass
+            self._companion_apk_http=None
         ab=getattr(self,'audio_bridge',None)
         if ab is not None:
             try:ab.stop()
@@ -1784,44 +1795,92 @@ def main():
                     f'[SpatialGateway] TLS enabled (cert SHA-256: {server.spatial_gateway.cert_sha256})',
                     flush=True,
                 )
-        if args.auto_discover:
-            _disc_t0 = time.monotonic()
+        startup_stop = threading.Event()
+        server._startup_stop = startup_stop
+
+        def _background_startup():
+            if startup_stop.is_set():
+                return
+            if args.auto_discover:
+                _disc_t0 = time.monotonic()
+                try:
+                    _run_fabric_discovery(server, fabric_discovery.DEFAULT_PROVIDERS)
+                    if not startup_stop.is_set():
+                        print(f'[AutoDiscover] startup discovery done in {time.monotonic() - _disc_t0:.1f}s', flush=True)
+                except Exception as exc:
+                    if not startup_stop.is_set():
+                        print(f'[AutoDiscover] startup discovery failed: {type(exc).__name__}; retrying in background', flush=True)
+
+                        def _startup_discover_retry():
+                            if startup_stop.is_set():
+                                return
+                            try:
+                                _run_fabric_discovery(server, fabric_discovery.DEFAULT_PROVIDERS)
+                            except Exception as exc2:
+                                if not startup_stop.is_set():
+                                    print(f'[AutoDiscover] Background discovery failed: {type(exc2).__name__}', flush=True)
+
+                        threading.Thread(target=_startup_discover_retry, name='openbridge-auto-discover', daemon=True).start()
+            if startup_stop.is_set():
+                return
             try:
-                _run_fabric_discovery(server, fabric_discovery.DEFAULT_PROVIDERS)
-                print(f'[AutoDiscover] startup discovery done in {time.monotonic() - _disc_t0:.1f}s', flush=True)
+                from .runtime import command_drain
+                command_drain.start(server)   # Companion typed/spoken orders -> parse -> report back
             except Exception as exc:
-                print(f'[AutoDiscover] startup discovery failed: {type(exc).__name__}; retrying in background', flush=True)
-
-                def _startup_discover_retry():
+                if not startup_stop.is_set():
+                    _log.warning('command_drain.start failed: %s', type(exc).__name__)
+            if startup_stop.is_set():
+                return
+            try:
+                from .ai import stt_local as _stt
+                _stt.prewarm()   # warm local STT worker in background
+            except Exception:
+                pass
+            if startup_stop.is_set():
+                return
+            try:
+                from .runtime import command as _cmd
+                _cmd.prewarm_low_tier(server)   # warm low-tier local intent model in background
+            except Exception:
+                pass
+            if startup_stop.is_set():
+                return
+            try:
+                from .runtime import companion_update
+                companion_update.start_auto_update(server)   # an outdated attached Companion is always updated
+            except Exception as exc:
+                if not startup_stop.is_set():
+                    _log.warning('companion_update.start_auto_update failed: %s', type(exc).__name__)
+            if startup_stop.is_set():
+                return
+            try:
+                from .ai import oracle as Oracle
+                threading.Thread(target=Oracle.warmup, name='oracle-warmup', daemon=True).start()
+            except Exception:
+                pass
+            if startup_stop.is_set():
+                return
+            try:
+                from .runtime import companion_update
+                apk_srv = companion_update.start_apk_server(server)   # phone-initiated self-update (signed manifest + APK)
+                if startup_stop.is_set() and apk_srv is not None:
                     try:
-                        _run_fabric_discovery(server, fabric_discovery.DEFAULT_PROVIDERS)
-                    except Exception as exc2:
-                        print(f'[AutoDiscover] Background discovery failed: {type(exc2).__name__}', flush=True)
+                        apk_srv.shutdown()
+                        apk_srv.server_close()
+                    except Exception:
+                        pass
+            except Exception as exc:
+                if not startup_stop.is_set():
+                    _log.warning('companion_update.start_apk_server failed: %s', type(exc).__name__)
 
-                threading.Thread(target=_startup_discover_retry, name='openbridge-auto-discover', daemon=True).start()
-        from .runtime import command_drain
-        command_drain.start(server)   # Companion typed/spoken orders -> parse -> report back
-        try:
-            from .ai import stt_local as _stt
-            _stt.prewarm()   # warm local STT worker in background
-        except Exception:
-            pass
-        try:
-            from .runtime import command as _cmd
-            _cmd.prewarm_low_tier(server)   # warm low-tier local intent model in background
-        except Exception:
-            pass
-        from .runtime import companion_update
-        companion_update.start_auto_update(server)   # an outdated attached Companion is always updated
-        companion_update.start_apk_server(server)   # phone-initiated self-update (signed manifest + APK)
-        from .ai import oracle as Oracle
-        threading.Thread(target=Oracle.warmup, name='oracle-warmup', daemon=True).start()
         print(banner(server), flush=True)
+        threading.Thread(target=_background_startup, name='openbridge-startup', daemon=True).start()
         try:
             server.serve_forever()
         except KeyboardInterrupt:
             pass
         finally:
+            startup_stop.set()
             sg = getattr(server, 'spatial_gateway', None)
             if sg is not None:
                 sg.stop()

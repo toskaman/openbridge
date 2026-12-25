@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-25 01:33` **CI green-up: non-blocking server startup, race & runner fixes:** moved fabric discovery and startup warmups/APK server bind off the main thread before `serve_forever()` in `src/server.py` (fixing macOS `TimeoutError` / `no UI in 60s`), started the WindowsBridge keeper inside `_auth_lock` (`src/adapters/windows_bridge.py`, fixing `test_keeper_stops_on_close`), waited for both `bridge/state` and `bridge/info` with `5.0s` headroom in `dev/w6_eval.py` (fixing `test_slow_retained_delivery_still_reads_bridge`), switched `scripts/verify/clean_install_check.py` to a temp log file with `PYTHONUNBUFFERED=1`, `ProxyHandler({})`, `5s` timeout, and failure log dump, and rebalanced `install.yml` + `browser-macos` to `macos-15-intel`.
 - `2026-12-25 00:40` **Cleanroom release-pack secret scan fix:** `tests/runtime/test_api_v2_secret_redact.py` now assembles synthetic secret test strings dynamically, unblocking `cleanroom.yml` / `scripts/release_pack.py app` without weakening scanner rules.
 - `2026-12-24 23:50` **CodeQL Action aligned to v4.39.7 (PR #383):** aligned `github/codeql-action/init` and `analyze` pins to `v4.39.7` in `.github/workflows/codeql.yml`, patching `GHSA-r4rr-x8p7-qv2x` in `init` and eliminating the `init`/`analyze` SHA mismatch.
-- `2026-12-24 23:45` **ChinaPC W6 SSE4.2 `llama-server` & network hardening (PR #382):** added `ChinaPC W6 SSE4.2 llama-server` support, Freebox static DHCP leases, Ethernet `WolShutdownLinkSpeed` and physical-layer isolation, plus live `SNZB-03P` proof in [TECHNICAL_FEEDBACK.md](docs/partners/chinapc/TECHNICAL_FEEDBACK.md).
 
 <!-- whatsnew:end -->
 

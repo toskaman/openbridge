@@ -15,6 +15,7 @@ import os
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 from pathlib import Path
@@ -81,34 +82,51 @@ def main():
     code, out = run(py, ['-m', 'src.cli', 'judge', 'demo'])
     check('offline-demo', 'DEMO_COMPLETE' in out, out.strip().splitlines()[-1:] or out[:120])
 
-    env = {**os.environ, 'PYTHONPATH': str(ROOT), 'PYTHONNOUSERSITE': '1'}
-    srv = subprocess.Popen([py, '-m', 'src.server', '--port', str(args.port)],
-                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=ROOT, env=env)
+    env = {**os.environ, 'PYTHONPATH': str(ROOT), 'PYTHONNOUSERSITE': '1', 'PYTHONUNBUFFERED': '1'}
     url = f'http://127.0.0.1:{args.port}/'
-    up, body, orphans = False, '', False
-    try:
-        deadline = time.monotonic() + 60      # bounded readiness wait, polled tight instead of a fixed 1 s cadence
-        while time.monotonic() < deadline:
-            if srv.poll() is not None:
-                break
-            try:
-                with urllib.request.urlopen(url, timeout=2) as r:
-                    body = r.read().decode('utf-8', 'replace')
-                    up = r.status == 200 and 'OpenBridge' in body
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    up, body, orphans, last_err, log_tail = False, '', False, None, ''
+    with tempfile.TemporaryFile() as log_f:
+        srv = subprocess.Popen([py, '-m', 'src.server', '--port', str(args.port)],
+                               stdout=log_f, stderr=subprocess.STDOUT, cwd=ROOT, env=env)
+        try:
+            deadline = time.monotonic() + 60      # bounded readiness wait, polled tight instead of a fixed 1 s cadence
+            while time.monotonic() < deadline:
+                if srv.poll() is not None:
                     break
-            except Exception:
-                time.sleep(0.25)
-        check('server-start-ui', up, f'serving {url}' if up else 'no UI in 60s')
-    finally:
-        # Self-cleaning: no path out of this block leaves the test server running.
-        if srv.poll() is None:
-            srv.terminate()
-            try:
-                srv.wait(timeout=15)
-            except subprocess.TimeoutExpired:
-                srv.kill()
-                srv.wait(timeout=10)
-                orphans = True
+                try:
+                    with opener.open(url, timeout=5) as r:
+                        body = r.read().decode('utf-8', 'replace')
+                        up = r.status == 200 and 'OpenBridge' in body
+                        if not up:
+                            last_err = f'status={r.status} len={len(body)}'
+                        break
+                except Exception as exc:
+                    last_err = exc
+                    time.sleep(0.25)
+        finally:
+            # Self-cleaning: no path out of this block leaves the test server running.
+            if srv.poll() is None:
+                srv.terminate()
+                try:
+                    srv.wait(timeout=15)
+                except subprocess.TimeoutExpired:
+                    srv.kill()
+                    srv.wait(timeout=10)
+                    orphans = True
+            if not up:
+                try:
+                    log_f.seek(0)
+                    log_tail = log_f.read().decode('utf-8', 'replace')[-2000:]
+                except Exception:
+                    log_tail = ''
+    if not up:
+        print(f'--- server-start-ui diagnostics (exit={srv.returncode!r}, last_err={last_err!r}) ---')
+        if log_tail:
+            print(log_tail)
+        print('--- end server log ---')
+    detail = f'serving {url}' if up else f'no UI in 60s (exit={srv.returncode!r}, last_err={last_err!r})'
+    check('server-start-ui', up, detail)
     check('clean-shutdown', srv.returncode is not None and not orphans,
           f'exit={srv.returncode}' if not orphans else 'had to kill')
 

@@ -170,7 +170,7 @@ jobs:
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pyproject.toml') }}
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pyproject.toml') }}
       - name: Use primary Ubuntu package mirror
         run: |
           if [ -f /etc/apt/apt-mirrors.txt ]; then
@@ -198,7 +198,9 @@ jobs:
       - run: python -m tests.e2e.ui_v2_smoke
       - run: python -m tests.e2e.integrate_page_smoke
   browser-macos:
-    runs-on: macos-26
+    # macos-15-intel (not macos-26): cuts concurrent arm64 demand per push/PR from 3 to 1
+    # (actions/runner-images#15291) while keeping WebKit macOS e2e tests active.
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -211,7 +213,7 @@ jobs:
         id: playwright-cache
         with:
           path: ~/Library/Caches/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pyproject.toml') }}
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pyproject.toml') }}
       # NOTE: no --with-deps and no apt step: both are Linux-only.
       - name: Install Playwright Chromium and WebKit
         if: steps.playwright-cache.outputs.cache-hit != 'true'

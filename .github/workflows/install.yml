@@ -20,7 +20,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-26]
+        # macos-15-intel (not macos-26): avoids GitHub hosted arm64 capacity starvation
+        # (actions/runner-images#15291) while preserving real macOS install checks on every push/PR.
+        os: [ubuntu-24.04, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
