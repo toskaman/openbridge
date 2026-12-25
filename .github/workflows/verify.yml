@@ -170,7 +170,7 @@ jobs:
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pyproject.toml') }}
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pyproject.toml') }}
       - name: Use primary Ubuntu package mirror
         run: |
           if [ -f /etc/apt/apt-mirrors.txt ]; then
@@ -213,7 +213,7 @@ jobs:
         id: playwright-cache
         with:
           path: ~/Library/Caches/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pyproject.toml') }}
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pyproject.toml') }}
       # NOTE: no --with-deps and no apt step: both are Linux-only.
       - name: Install Playwright Chromium and WebKit
         if: steps.playwright-cache.outputs.cache-hit != 'true'
