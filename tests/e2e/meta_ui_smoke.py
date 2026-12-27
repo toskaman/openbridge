@@ -14,11 +14,11 @@ def main():
             page.route('**/api/model-status',lambda route:route.fulfill(json={'supervised_session_configured':True}))
             captured=[]
             page.route('**/api/recommend',lambda route:captured.append(route))
-            page.goto(f'http://127.0.0.1:{server.server_port}/#/advanced',wait_until='networkidle')   # Meta review lives in Advanced diagnostics
-            button=page.get_by_role('button',name='Request Meta advice')
+            page.goto(f'http://127.0.0.1:{server.server_port}/#/advanced',wait_until='networkidle')   # AI review lives in Advanced diagnostics
+            button=page.get_by_role('button',name='Request AI advice')
             assert button.is_enabled()
             button.click()
-            page.get_by_text('Requesting local Meta',exact=False).wait_for()
+            page.get_by_text('Requesting local AI',exact=False).wait_for()
             page.get_by_role('radio',name='Android USB').check()
             page.get_by_role('radio',name='Simulated demo').check()
             assert button.is_disabled(), 'Source changes must not enable a second pending model request'
@@ -30,10 +30,10 @@ def main():
             page.unroute('**/api/recommend')
             page.route('**/api/recommend',lambda route:route.fulfill(status=409,json={'error':'Model reviews use the local model only'}))
             button.click()
-            page.get_by_text('Meta request blocked or failed:',exact=False).wait_for()
+            page.get_by_text('AI request blocked or failed:',exact=False).wait_for()
             assert 'local model only' in page.locator('#meta-result').inner_text()
             browser.close()
-    print('Mocked Meta UI passed: one pending call, stale response discarded, local-only refusal explained; zero provider calls.')
+    print('Mocked AI UI passed: one pending call, stale response discarded, local-only refusal explained; zero provider calls.')
 
 
 if __name__=='__main__':

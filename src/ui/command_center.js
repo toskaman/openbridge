@@ -8,7 +8,7 @@
   /* Owner rule: rendered UI is English throughout. French is accepted as
      REQUEST text only (request-language selector below, neutral EN/FR codes). */
   const STRINGS = {
-    title: 'Ask OpenBridge', tagline: 'Tell your devices what you want. Meta AI will find or learn a way.',
+    title: 'Ask OpenBridge', tagline: 'Tell your devices what you want. OpenBridge or your active AI model will find or learn a way.',
     ask: 'Ask', placeholder: 'Try: Start my vacuum',
     quality: 'AI quality',
     requestLang: 'Request', local: 'local', cloud: 'cloud', ready: 'ready', notReady: 'not ready',
@@ -25,10 +25,10 @@
     escalation: 'Needs a stronger model or setup step', reasons: 'Reasons',
     suggestions: 'Try', recents: 'Recent', error: 'Request failed',
     micTitle: 'Voice input arrives in P1; text only for now',
-    micReady: 'Record a voice command (local Meta STT)', micStop: 'Stop and transcribe',
+    micReady: 'Record a voice command (local STT)', micStop: 'Stop and transcribe',
     micBusy: 'Transcribing…', micDenied: 'Microphone unavailable in this browser',
     partial: 'Partial success', failed: 'Failed',
-    modelSettings: 'Model settings', modelReady: 'Local · model ready', modelOff: 'Meta model unavailable',
+    modelSettings: 'Model settings', modelReady: 'Local · model ready', modelOff: 'Local AI model unavailable',
     modelChecking: 'Checking model…', modelHint: 'Devices stay usable without a model; start OpenBridge with --local-meta to enable requests.',
     cloudNeeded: 'This request may send the request text to the AI you connected, outside this PC. A hosted provider bills you directly.',
     contextLabel: 'Active device', resetContext: 'Reset context', chooseDevice: 'Choose a device',
@@ -395,7 +395,7 @@
   }
 
   /* Device-side voice, PC flavor: record PCM16 16 kHz in the browser, transcribe with
-     local Meta STT, fill the same input for owner review. Nothing auto-runs. */
+     local STT, fill the same input for owner review. Nothing auto-runs. */
   let rec = null;
   const WORKLET = "registerProcessor('ob-cap',class extends AudioWorkletProcessor{"
     + "process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}});";

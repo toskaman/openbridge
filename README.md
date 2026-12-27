@@ -15,7 +15,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-1f6feb?style=for-the-badge" alt="License: AGPL-3.0"></a>
 </p>
 
-<p align="center"><sub><a href="README.fr.md">Lire en français</a> · <a href="https://toskaman.github.io/openbridge/">Website</a> · <a href="#quick-start">Quick start</a> · <a href="docs/README.md">All documentation</a></sub></p>
+<p align="center"><sub><a href="README.fr.md">Lire en français</a> · <a href="https://toskaman.github.io/openbridge/">Website</a> · <a href="docs/START_HERE.md">Start here (5 min)</a> · <a href="#quick-start">Quick start</a> · <a href="docs/README.md">All documentation</a></sub></p>
 
 <p align="center"><sub>Current release: core v0.7.0 · Android Companion 0.42.0 · <a href="docs/partners/PLANS.md">Commercial licensing &amp; hardware partnerships</a> · <a href="mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Commercial%20licensing">info@lepcpro.fr</a></sub></p>
 
@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-27 14:43` **Fresh-eyes audit cleanup, engine-agnostic UI labels & modular splits:** fixed stale `60/50` evidence counts (`README.fr.md`, `KNOWN_LIMITATIONS*.md`), unified Python `3.12+` & `PyYAML>=6`/`tzdata` test deps (`ARCHITECTURE*.md`, `SUPPORT*.md`), documented all 6 edition tiers from `src/runtime/edition.py`, clarified `Install OpenBridge.cmd` (demo release vs `Start OpenBridge.cmd`), enriched `START_HERE*.md`, ignored local `xr/` workspace, replaced hardcoded "Meta" UI copy with engine-agnostic labels (+ `tests/unit/test_ui_i18n.py` and 4 e2e smoke selectors), and extracted flat modules `src/runtime/primitives_specs.py`, `src/runtime/api_v2_integrations.py`, and `src/cli_ha.py` (no packaging change, full re-exports).
 - `2026-12-25 01:33` **CI green-up: non-blocking server startup, race & runner fixes:** moved fabric discovery and startup warmups/APK server bind off the main thread before `serve_forever()` in `src/server.py` (fixing macOS `TimeoutError` / `no UI in 60s`), started the WindowsBridge keeper inside `_auth_lock` (`src/adapters/windows_bridge.py`, fixing `test_keeper_stops_on_close`), waited for both `bridge/state` and `bridge/info` with `5.0s` headroom in `dev/w6_eval.py` (fixing `test_slow_retained_delivery_still_reads_bridge`), switched `scripts/verify/clean_install_check.py` to a temp log file with `PYTHONUNBUFFERED=1`, `ProxyHandler({})`, `5s` timeout, and failure log dump, and rebalanced `install.yml` + `browser-macos` to `macos-15-intel`.
 - `2026-12-25 00:40` **Cleanroom release-pack secret scan fix:** `tests/runtime/test_api_v2_secret_redact.py` now assembles synthetic secret test strings dynamically, unblocking `cleanroom.yml` / `scripts/release_pack.py app` without weakening scanner rules.
-- `2026-12-24 23:50` **CodeQL Action aligned to v4.39.7 (PR #383):** aligned `github/codeql-action/init` and `analyze` pins to `v4.39.7` in `.github/workflows/codeql.yml`, patching `GHSA-r4rr-x8p7-qv2x` in `init` and eliminating the `init`/`analyze` SHA mismatch.
 
 <!-- whatsnew:end -->
 
@@ -165,6 +165,8 @@ The full edition uses `openbridge-intent` first when it is installed; otherwise 
 
 </details>
 
+**Editions (`src/runtime/edition.py`):** OpenBridge defines 6 tiers — `demo` (public downloads, public models only), `full` / `community` (public open-source source builds, full local capabilities including OpenBridge's own command model when installed), and the commercial/license-backed tiers `pro`, `enterprise`, and `oem` unlocked via `OB1.*` offline signed licenses (`fleet_ota`, `cloud_relay`, `rbac`, `siem_audit`, `oem_sdk`). See [docs/ARCHITECTURE.md#editions](docs/ARCHITECTURE.md#editions) and [commercial plans](docs/partners/PLANS.md).
+
 ## How it works
 
 1. **Discover.** OpenBridge looks for devices on your network, and over Bluetooth through a phone or a TV.
@@ -248,7 +250,7 @@ If you make connected devices and want them to work with OpenBridge, I can write
 
 ## Documentation
 
-[Quickstart](docs/QUICKSTART.md) · [Tutorials (one task each)](docs/tutorials/README.md) · [Connect your own device](docs/INTEGRATE_YOUR_DEVICE.md) · [Contributing](.github/CONTRIBUTING.md) · [Security](.github/SECURITY.md) · [Privacy](docs/PRIVACY.md) · [All documentation](docs/README.md)
+[Start here (5 min)](docs/START_HERE.md) · [Quickstart](docs/QUICKSTART.md) · [Tutorials (one task each)](docs/tutorials/README.md) · [Connect your own device](docs/INTEGRATE_YOUR_DEVICE.md) · [Contributing](.github/CONTRIBUTING.md) · [Security](.github/SECURITY.md) · [Privacy](docs/PRIVACY.md) · [All documentation](docs/README.md)
 
 ## Acknowledgements
 

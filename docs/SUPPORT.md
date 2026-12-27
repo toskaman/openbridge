@@ -25,7 +25,7 @@ versions it ships, for the agreed period (see [Plans](partners/PLANS.md)).
 | Platform | Level |
 |---|---|
 | Windows 10 and 11, x64 ([ready-to-run download](https://github.com/toskaman/openbridge/releases)) | supported, tested in CI and on the author's PCs |
-| Linux and macOS, from source (Python 3.14.4) | supported for the core and the command line, tested in CI; hardware integrations vary |
+| Linux and macOS, from source — Python 3.12+ (tested on 3.14.4 in CI) | supported for the core and the command line, tested in CI; hardware integrations vary |
 | Android Companion 0.13.0 (phone, Android TV, Wear OS) | supported; 0.10 to 0.12 still pair with a warning (no CPace) |
 | Home Assistant (REST API, long-lived token) | supported, current stable releases |
 | Local models through Ollama | supported; models and Ollama are installed separately |

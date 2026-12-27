@@ -24,7 +24,7 @@ Les correctifs arrivent d’abord sur `main`, puis dans une version de correctif
 | Plateforme | Niveau |
 |---|---|
 | Windows 10 et 11, x64 ([téléchargement prêt à l’emploi](https://github.com/toskaman/openbridge/releases)) | prise en charge, testée en CI et sur les PC de l’auteur |
-| Linux et macOS, depuis les sources (Python 3.14.4) | prise en charge pour le cœur et la ligne de commande, testée en CI ; les intégrations matérielles varient |
+| Linux et macOS, depuis les sources — Python 3.12+ (testé sous 3.14.4 en CI) | prise en charge pour le cœur et la ligne de commande, testée en CI ; les intégrations matérielles varient |
 | Companion Android 0.13.0 (téléphone, Android TV, Wear OS) | prise en charge ; les 0.10 à 0.12 s’appairent encore avec un avertissement (pas de CPace) |
 | Home Assistant (API REST, jeton de longue durée) | prise en charge, versions stables actuelles |
 | Modèles locaux via Ollama | prise en charge ; les modèles et Ollama s’installent séparément |

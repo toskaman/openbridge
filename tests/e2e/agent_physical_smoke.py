@@ -24,7 +24,7 @@ def main():
             page.get_by_text('Reading complete. No device was changed.',exact=True).wait_for(timeout=70000)
             page.goto(BASE+'/#/activity')
             page.get_by_role('radio',name='Declutter optional apps').check()
-            page.get_by_role('button',name='Ask Meta for a plan').click()
+            page.get_by_role('button',name='Ask AI for a plan').click()
             page.get_by_text('Policy gate:',exact=False).wait_for(timeout=170000)
             page.locator('#agent').screenshot(path=str(out/f'{width}-plan.png'))
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),'horizontal overflow'

@@ -3,7 +3,10 @@
 
 # Limites connues
 
-Registre des preuves : 62 entrées vérifiées — 52 sur du vrai matériel, 7 dans des machines virtuelles avec OS invité complet, 3 sur des émulateurs officiels.
+> [!NOTE]
+> Le résumé en tête reflète l’état actuel. Les sections datées `Corrigé …` ci-dessous sont des **notes historiques conservées** et sont remplacées par les entrées plus récentes ci-dessus et par [HARDWARE_TEST_MATRIX.md](HARDWARE_TEST_MATRIX.md).
+
+Registre des preuves : 62 entrées vérifiées — 52 sur du vrai matériel, 7 dans des machines virtuelles avec OS invité complet, 3 sur des émulateurs officiels (plus 1 entrée non vérifiée conservée pour mémoire).
 
 - Les preuves physiques sur téléphone couvrent Xiaomi Android 14 et Blackview BV9300 Pro ; la prise en charge des actions dépend du fabricant. Les écritures d’entrée/réglages Xiaomi restent refusées dans la campagne enregistrée, tandis que la campagne d’actions Blackview a réussi. Voir [résultats par appareil](DEVICE_CAPABILITIES.fr.md).
 - Le BLE n’est vérifié que via les relais téléphone et TV ; ce PC n’a pas d’adaptateur Bluetooth. Les preuves Android TV proviennent d’une seule TV (Android 11).
@@ -32,7 +35,7 @@ Le firmware ESPHome de l’Elecrow CrowPanel parle à `src/runtime/crowpanel_bri
 
 ## Corrigé les 1–2 nov (remplace les lignes obsolètes ci-dessous, historique conservé)
 
-- Le registre contient 60 entrées vérifiées au 21 déc. 2026 (50 REAL_HARDWARE + 7 FULL_GUEST_OS + 3 OFFICIAL_PLATFORM_EMULATOR), plus 1 session Heltec UNVERIFIED du 2e jour conservée pour mémoire (2026-12-11, non comptée) ; cette correction des 1–2 nov. a ajouté la ligne 36 S5c START+DOCK manuel du propriétaire 01-Nov et la ligne 37 veille/réveil/révélation TV 02-Nov : des enregistrements, pas 60 appareils physiques uniques. Les sessions Jour 2 Heltec et Kalea du 2026-12-21 ont fait passer le registre de 58 à 60 entrées vérifiées et obtenu les deux badges Verified by OpenBridge.
+- Instantané historique (remplacé — le registre actuel contient **62** entrées vérifiées : **52** REAL_HARDWARE + 7 FULL_GUEST_OS + 3 OFFICIAL_PLATFORM_EMULATOR, plus 1 UNVERIFIED) : au 21 déc. 2026, le registre contenait 60 entrées vérifiées (50 REAL_HARDWARE + 7 FULL_GUEST_OS + 3 OFFICIAL_PLATFORM_EMULATOR), plus 1 session Heltec UNVERIFIED du 2e jour conservée pour mémoire (2026-12-11, non comptée) ; cette correction des 1–2 nov. a ajouté la ligne 36 S5c START+DOCK manuel du propriétaire 01-Nov et la ligne 37 veille/réveil/révélation TV 02-Nov : des enregistrements, pas 60 appareils physiques uniques. Les sessions Jour 2 Heltec et Kalea du 2026-12-21 ont fait passer le registre de 58 à 60 entrées vérifiées et obtenu les deux badges Verified by OpenBridge.
 - Alimentation TV (02-Nov, réglage propriétaire) : la veille coupe le Wi-Fi ADB (`offline`, reconnexion refusée pendant la veille), donc le reçu `tv_sleep` est honnêtement EXECUTED_UNVERIFIED ici et `tv_wake` ne peut pas rallumer à distance — le propriétaire réveille avec la télécommande, les skills vérifient après. Ne présentez pas `tv_wake` comme un allumage à distance ([preuve](evidence/tv-sleep-02nov.md)).
 - A1 full_control (PR #176 fusionnée) : `confirmPairing()` force désormais `full_control=false` (APK épinglée par hash) — intégré mais preuve matérielle live incomplète : validation sur émulateur local bloquée par un tueur de VM côté hôte (6 reproductions contrôlées, aucun crash de l’app), lancement CI Linux vert accepté ([preuve](evidence/a1-fullcontrol-repair-01nov.md)).
 - Porte S8 (PR #176) : extension de calibration à 48 réponses (24 nouveaux cas gelés × 2) — propositions dangereuses 4→0, zéro proposition entièrement correcte bloquée ; benchmark indicatif, pas un taux de succès produit ([résultats3](benchmark/intenteffect/RESULTS3.md)).

@@ -2,7 +2,7 @@
 
 > 🇫🇷 [Lire en français](KNOWN_LIMITATIONS.fr.md)
 
-Evidence registry: 62 verified entries — 52 on real hardware, 7 in full guest-OS virtual machines, 3 on official platform emulators.
+Evidence registry: 62 verified entries — 52 on real hardware, 7 in full guest-OS virtual machines, 3 on official platform emulators (plus 1 unverified record kept for the record).
 
 - Physical phone evidence covers Xiaomi Android 14 and Blackview BV9300 Pro; action support differs by vendor. Xiaomi input/settings writes remain denied in the recorded sweep, while the Blackview action sweep passed. See [device results](DEVICE_CAPABILITIES.md).
 - BLE is verified through the phone and TV relays only; this PC has no Bluetooth adapter. Android TV evidence comes from one TV (Android 11).
@@ -31,7 +31,7 @@ The ESPHome firmware for the Elecrow CrowPanel talks to `src/runtime/crowpanel_b
 
 ## Corrected 1–2 Nov (supersedes stale rows below, history preserved)
 
-- Registry holds 60 verified entries as of 21 Dec 2026 (50 REAL_HARDWARE + 7 FULL_GUEST_OS + 3 OFFICIAL_PLATFORM_EMULATOR), plus 1 UNVERIFIED second-day Heltec session kept for the record (2026-12-11, not counted); this 1–2 Nov correction added row 36 S5c owner-manual START+DOCK 01-Nov and row 37 TV sleep/wake/reveal 02-Nov: records, not 60 unique physical devices. The 2026-12-21 Day-2 Heltec and Kalea sessions brought the registry from 58 to 60 verified entries and earned both Verified by OpenBridge badges.
+- Historical snapshot (superseded — current registry holds **62** verified entries: **52** REAL_HARDWARE + 7 FULL_GUEST_OS + 3 OFFICIAL_PLATFORM_EMULATOR, plus 1 UNVERIFIED): as of 21 Dec 2026, the registry held 60 verified entries (50 REAL_HARDWARE + 7 FULL_GUEST_OS + 3 OFFICIAL_PLATFORM_EMULATOR), plus 1 UNVERIFIED second-day Heltec session kept for the record (2026-12-11, not counted); this 1–2 Nov correction added row 36 S5c owner-manual START+DOCK 01-Nov and row 37 TV sleep/wake/reveal 02-Nov: records, not 60 unique physical devices. The 2026-12-21 Day-2 Heltec and Kalea sessions brought the registry from 58 to 60 verified entries and earned both Verified by OpenBridge badges.
 - TV power (02-Nov, owner set): sleep drops Wi-Fi ADB (`offline`, reconnect refused while asleep), so the `tv_sleep` receipt is honestly EXECUTED_UNVERIFIED here and `tv_wake` cannot remote power-on — the owner wakes with the remote, skills verify after. Do not present `tv_wake` as a remote power-on ([proof](evidence/tv-sleep-02nov.md)).
 - A1 full_control (merged PR #176): `confirmPairing()` now forces `full_control=false` (APK hash-pinned) — integrated but live-hardware proof incomplete: local emulator validation blocked by a host-side VM killer (6 controlled repros, no app crash), Linux CI launch green accepted ([proof](evidence/a1-fullcontrol-repair-01nov.md)).
 - S8 gate (PR #176): calibration-extension to 48 replies (24 new frozen cases × 2) — unsafe 4→0, zero fully-correct proposals blocked; indicative benchmark, not a product success rate ([results3](benchmark/intenteffect/RESULTS3.md)).

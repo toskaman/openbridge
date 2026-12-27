@@ -3,7 +3,7 @@
 
 # Architecture d’OpenBridge
 
-OpenBridge s’exécute sur un PC local avec Python 3.14 et la bibliothèque standard. Il découvre les appareils, propose des actions ou des contrôles personnalisés, vérifie la politique et le consentement du propriétaire, confirme les résultats par relecture de l’état de l’appareil (read-back) et enregistre les changements réversibles pour pouvoir les annuler. Voir [UNIVERSAL_DEVICE_ARCHITECTURE.md](UNIVERSAL_DEVICE_ARCHITECTURE.fr.md) pour le modèle de tissu d’appareils en cinq couches.
+OpenBridge s’exécute sur un PC local avec Python 3.12+ et la bibliothèque standard. Il découvre les appareils, propose des actions ou des contrôles personnalisés, vérifie la politique et le consentement du propriétaire, confirme les résultats par relecture de l’état de l’appareil (read-back) et enregistre les changements réversibles pour pouvoir les annuler. Voir [UNIVERSAL_DEVICE_ARCHITECTURE.md](UNIVERSAL_DEVICE_ARCHITECTURE.fr.md) pour le modèle de tissu d’appareils en cinq couches.
 
 ```text
 User (Web UI / CLI / Android, TV, Watch Companion / ENGO Glasses)
@@ -64,7 +64,7 @@ User (Web UI / CLI / Android, TV, Watch Companion / ENGO Glasses)
 
 ## Tests et CI
 
-- **Tests unitaires et smoke :** exécutez `python -m unittest discover -s tests -v` pour tous les tests sans dépendances. Les contrôles de pull request exécutent aussi `python -m unittest tests.unit.test_whats_new tests.unit.test_partner_commitments` et `python -m dev.device_registry --check`.
+- **Tests unitaires et smoke :** exécutez `python -m unittest discover -s tests -v` pour lancer la suite de tests (nécessite `PyYAML>=6`, ainsi que `tzdata` sous Windows comme déclaré dans `pyproject.toml` et `.github/workflows/verify.yml`). Les contrôles de pull request exécutent aussi `python -m unittest tests.unit.test_whats_new tests.unit.test_partner_commitments` et `python -m dev.device_registry --check`.
 - **Workflows CI** (`.github/workflows/`) : `verify.yml` s’exécute à chaque push et pull request sur Windows, Ubuntu et macOS
   avec Python 3.14.4 (tests unitaires, contrôle What’s new, micro-benchmarks, émulateur ENGO, contrôles navigateur) ; `install.yml`
   installe l’édition démo sur des runners Windows, Ubuntu et macOS neufs ainsi que dans Docker ; `cleanroom.yml` est le laboratoire
@@ -74,11 +74,17 @@ User (Web UI / CLI / Android, TV, Watch Companion / ENGO Glasses)
 
 ## Éditions
 
-`src/runtime/edition.py` décide quelle édition s’exécute. Un clone depuis GitHub correspond à l’**édition complète** : le modèle de commandes
-entraîné propre à OpenBridge est essayé en premier lorsque le propriétaire l’a installé. Les téléchargements publics (archive Windows, image Docker,
-installeurs en une commande) contiennent un fichier `EDITION` et exécutent l’**édition démo** : modèles publics uniquement (le
-Llama 3.2 3B épinglé de la bibliothèque Ollama lorsqu’il est installé, sinon l’analyseur déterministe), jamais le modèle propre à OpenBridge. `OB_EDITION`
-surcharge les deux.
+`src/runtime/edition.py` résout le palier actif par ordre de priorité : licence hors ligne signée valide (`OB1.*`) → `OB_EDITION` → fichier marqueur `EDITION` → `'full'`.
+
+| Palier | Parcours | Modèles et droits |
+|---|---|---|
+| `demo` | Téléchargements publics open source (zip Windows, Docker, installeurs en une commande) | Modèles publics uniquement (Llama 3.2 3B épinglé via Ollama ou analyseur déterministe) ; le modèle entraîné d’OpenBridge est désactivé |
+| `full` / `community` | Exécution open source depuis les sources (`git clone`) | Toutes les capacités locales sans bridage ; le modèle de commandes OpenBridge (`own_model`) est autorisé s’il est installé |
+| `pro` | Commercial (licence hors ligne signée `OB1.*`) | `own_model`, `fleet_ota`, `cloud_relay` |
+| `enterprise` | Commercial (licence hors ligne signée `OB1.*`) | `own_model`, `fleet_ota`, `cloud_relay`, `rbac`, `siem_audit` |
+| `oem` | Commercial (licence hors ligne signée `OB1.*`) | `own_model`, `fleet_ota`, `cloud_relay`, `rbac`, `siem_audit`, `oem_sdk` |
+
+`demo` et `full` / `community` sont les parcours open source publics ; `pro`, `enterprise` et `oem` sont les paliers commerciaux adossés à une licence (voir les [offres commerciales](partners/PLANS.fr.md)).
 
 ## Lacunes connues
 

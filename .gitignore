@@ -43,3 +43,5 @@ docs/partners/sellable/_REVIEW.md
 w6_driver_pack/official_packages/
 tests/xr/**/obj/
 tests/xr/**/bin/
+# Local Unity/MR XR workspace (>11 GB, never commit)
+xr/
