@@ -487,5 +487,163 @@ class TestMotionLightHardening(unittest.TestCase):
                 self.assertEqual(ctrl.test_cycle(), 1)
 
 
+class TestMotionLightNeverStaysOn(unittest.TestCase):
+    """The light the automation switched on must be switched off again, whatever happens."""
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.state = Path(tmp.name) / "motion_light_state.json"
+        self.calls: list[str] = []
+        for p in (
+            patch.object(motion_light, "schedule_path", return_value=Path(tmp.name) / "missing.json"),
+            patch.object(motion_light, "is_allowed", return_value=(True, "ok")),
+            patch.object(motion_light, "_log"),
+            patch.object(motion_light, "_emit_event"),
+        ):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def _ctrl(self, run=None, **kwargs):
+        ctrl = motion_light.MotionLightController(off_delay_s=60.0, state_path=self.state, **kwargs)
+        ctrl._run_tuya = run or (lambda cmd: (self.calls.append(cmd) or (True, False)))
+        self.addCleanup(lambda: ctrl._timer and ctrl._timer.cancel())
+        return ctrl
+
+    def _wait(self, predicate, what: str) -> None:
+        deadline = time.monotonic() + 5
+        while not predicate():
+            self.assertLess(time.monotonic(), deadline, what)
+            time.sleep(0.005)
+
+    def test_shutdown_turns_off_a_light_it_turned_on(self) -> None:
+        ctrl = self._ctrl()
+        ctrl.on_motion()
+        self._wait(lambda: ctrl._is_on, "light never on")
+        self.assertTrue(self.state.exists())
+        ctrl.shutdown()
+        ctrl.shutdown()   # main() and the MQTT loop both call it
+        self.assertEqual(self.calls, ["turn_on", "turn_off"])
+        self.assertFalse(self.state.exists())
+
+    def test_shutdown_leaves_alone_a_light_it_did_not_turn_on(self) -> None:
+        self._ctrl().shutdown()
+        self.assertEqual(self.calls, [])
+
+    def test_shutdown_refuses_a_turn_on_still_waiting_for_the_socket(self) -> None:
+        sent: list[str] = []
+        with patch.object(motion_light, "owner_links", return_value=[_sample_link()]), \
+             patch.object(motion_light, "build_tuya_device", return_value=object()), \
+             patch.object(motion_light, "command", side_effect=lambda _d, c: sent.append(c) or {"verified": True}):
+            ctrl = motion_light.MotionLightController(off_delay_s=60.0, state_path=self.state)
+            ctrl._tuya_lock.acquire()
+            ctrl.on_motion()
+            stopper = threading.Thread(target=ctrl.shutdown)
+            stopper.start()
+            self._wait(lambda: ctrl._stopped, "shutdown did not start")
+            ctrl._tuya_lock.release()
+            stopper.join(5)
+            self._wait(lambda: not ctrl._turning_on, "turn_on worker stuck")
+        self.assertEqual(sent, ["turn_off"])
+
+    def test_start_after_power_cut_turns_the_light_off(self) -> None:
+        for answer in (True, None):   # still on, or socket not answering yet
+            self.state.write_text('{"pending_off": true}', encoding="utf-8")
+            with self.subTest(answer=answer), patch.object(motion_light, "_read_is_on", return_value=answer):
+                self.calls.clear()
+                ctrl = self._ctrl()
+                ctrl.recover_pending()
+                self.assertIsNotNone(ctrl._timer)
+                ctrl._timer.cancel()
+                ctrl._on_timer_fire(ctrl._gen)
+                self.assertEqual(self.calls, ["turn_off"])
+                self.assertFalse(self.state.exists())
+
+    def test_start_does_not_touch_a_light_that_is_off_or_owner_controlled(self) -> None:
+        with patch.object(motion_light, "_read_is_on", return_value=True) as read:
+            ctrl = self._ctrl()
+            ctrl.recover_pending()   # no record: somebody else switched it on
+            read.assert_not_called()
+            self.assertIsNone(ctrl._timer)
+        self.state.write_text('{"pending_off": true}', encoding="utf-8")
+        with patch.object(motion_light, "_read_is_on", return_value=False):
+            ctrl = self._ctrl()
+            ctrl.recover_pending()
+        self.assertIsNone(ctrl._timer)
+        self.assertFalse(self.state.exists())
+
+    def test_motion_during_the_off_send_turns_the_light_back_on(self) -> None:
+        off_started, release = threading.Event(), threading.Event()
+        wire = threading.Lock()
+
+        def run(cmd: str) -> tuple[bool, bool]:
+            with wire:
+                self.calls.append(cmd)
+                if cmd == "turn_off":
+                    off_started.set()
+                    release.wait(5)
+                return (True, False)
+
+        ctrl = self._ctrl(run)
+        ctrl._gen, ctrl._is_on = 1, True
+        off = threading.Thread(target=ctrl._on_timer_fire, args=(1,))
+        off.start()
+        self.assertTrue(off_started.wait(5))
+        ctrl.on_motion()
+        release.set()
+        off.join(5)
+        self._wait(lambda: not ctrl._turning_on, "turn_on worker stuck")
+        self.assertEqual(self.calls, ["turn_off", "turn_on"])
+        self.assertTrue(ctrl._is_on)
+        self.assertIsNotNone(ctrl._timer)
+        self.assertTrue(self.state.exists())
+
+    def test_late_off_result_never_hides_a_light_that_is_on_again(self) -> None:
+        ctrl = self._ctrl()
+
+        def run(cmd: str) -> tuple[bool, bool]:
+            ctrl._run_tuya = lambda _c: (True, False)
+            ctrl.on_motion()                       # motion while OFF is on the wire
+            self._wait(lambda: not ctrl._turning_on, "turn_on worker stuck")
+            return (True, False)                   # OFF result processed after the new ON
+
+        ctrl._run_tuya = run
+        ctrl._gen, ctrl._is_on = 1, True
+        ctrl._on_timer_fire(1)
+        self.assertTrue(ctrl._is_on)
+
+    def test_abandoned_off_retries_do_not_block_the_next_motion(self) -> None:
+        ctrl = self._ctrl(lambda cmd: (self.calls.append(cmd) or (cmd == "turn_on", cmd != "turn_on")), max_off_retries=0)
+        ctrl._gen, ctrl._is_on = 1, True
+        ctrl._mark_pending()
+        ctrl._on_timer_fire(1)
+        self.assertFalse(ctrl._is_on)
+        self.assertTrue(self.state.exists())       # still owed: kept for the recheck and for a restart
+        ctrl.on_motion()
+        self._wait(lambda: ctrl._is_on, "motion was treated as a repeat")
+        self.assertEqual(self.calls, ["turn_off", "turn_on"])
+
+    def test_abandoned_off_is_rechecked_later_without_new_motion(self) -> None:
+        ctrl = self._ctrl(lambda cmd: (False, True), max_off_retries=0)
+        ctrl._gen, ctrl._is_on = 1, True
+        ctrl._mark_pending()
+        ctrl._on_timer_fire(1)
+        self.assertFalse(ctrl.recheck_due(time.monotonic()))
+        self.assertTrue(ctrl.recheck_due(time.monotonic() + motion_light.OFF_RECHECK_S + 1))
+        with patch.object(motion_light, "_read_is_on", return_value=True):
+            ctrl.recover_pending()
+        self.assertIsNotNone(ctrl._timer)
+
+    def test_read_is_on_reads_the_switch_and_never_guesses(self) -> None:
+        dev = MagicMock()
+        with patch.object(motion_light, "owner_links", return_value=[_sample_link()]), \
+             patch.object(motion_light, "build_tuya_device", return_value=dev):
+            for dps, expected in (({"1": True}, True), ({"1": False}, False), ({"9": 0}, None)):
+                dev.dps.return_value = dps
+                self.assertIs(motion_light._read_is_on(), expected)
+            dev.dps.side_effect = OSError("down")
+            self.assertIsNone(motion_light._read_is_on())
+
+
 if __name__ == "__main__":
     unittest.main()
