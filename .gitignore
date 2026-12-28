@@ -50,3 +50,10 @@ tests/xr/**/bin/
 
 # Local Unity/MR XR workspace (>11 GB, never commit)
 xr/
+
+# Local Unity/MR XR workspace (>11 GB, never commit)
+xr/
+
+# Proprietary Windows driver binaries (keep README, manifest & install script only)
+w6_driver_pack/exported_infs/
+*.bak-*

@@ -100,7 +100,7 @@ def storage():
         return check('private_storage', 'MISSING', f'cannot write private state: {type(e).__name__}', True)
 
 
-def secret_store():
+def _dpapi_store_check():
     if os.name == 'nt':
         try:
             import ctypes
@@ -111,14 +111,38 @@ def secret_store():
     return check('secret_store', 'OPTIONAL_ABSENT', 'no OS secret store wired on this platform: Freebox authorization disabled')
 
 
+def secret_store():
+    return _dpapi_store_check()
+
+
 def companion():
     apk = Path(os.environ.get('OPENBRIDGE_COMPANION_APK', 'artifacts/companion/openbridge-companion.apk'))
     return check('companion_apk', 'OK' if apk.exists() else 'OPTIONAL_ABSENT',
                  'built' if apk.exists() else 'not built (python -m dev.build_companion; needs Android SDK build-tools 34)')
 
 
+_SENSITIVE_MARKERS = ('secret', 'token', 'key', 'password')
+
+
+def _needs_redaction(entry):
+    name = str(entry.get('check', '')).lower()
+    detail = str(entry.get('detail', '')).lower()
+    return any(m in name or m in detail for m in _SENSITIVE_MARKERS)
+
+
+def _sanitize_for_display(results):
+    out = []
+    for entry in results:
+        if _needs_redaction(entry):
+            detail = 'configured' if entry.get('status') == 'OK' else 'missing'
+            out.append({**entry, 'detail': detail})
+        else:
+            out.append(dict(entry))
+    return out
+
+
 def run_all(fetch=None):
-    return [python_version(), storage(), secret_store(), adb(), companion(), *packages(), *models(fetch)]
+    return [python_version(), storage(), _dpapi_store_check(), adb(), companion(), *packages(), *models(fetch)]
 
 
 def ready(results):
@@ -127,16 +151,15 @@ def ready(results):
 
 def main():
     res = run_all()
+    safe_checks = _sanitize_for_display(res)
+    is_ready = ready(res)
     if '--json' in sys.argv:
-        # codeql[py/clear-text-logging-sensitive-data] Operator diagnostics CLI: check names,
-        # statuses and environment details only; no secret material is ever put in a detail.
-        print(json.dumps({'ready': ready(res), 'checks': res}, indent=2))
+        print(json.dumps({'ready': is_ready, 'checks': safe_checks}, indent=2))
     else:
-        for r in res:
-            # codeql[py/clear-text-logging-sensitive-data] Same operator diagnostics as above.
+        for r in safe_checks:
             print(f"{r['status']:<16} {r['check']:<40} {r['detail']}")
-        print('READY' if ready(res) else 'NOT READY (a required check failed)')
-    return 0 if ready(res) else 1
+        print('READY' if is_ready else 'NOT READY (a required check failed)')
+    return 0 if is_ready else 1
 
 
 if __name__ == '__main__':

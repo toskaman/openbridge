@@ -168,8 +168,11 @@ else
     case "$TAG" in
         ""|*[!A-Za-z0-9._-]*) die "unexpected release tag: $TAG" ;;
     esac
-    printf '%s\n' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+([-.][A-Za-z0-9.]+)?$' \
-        || die "unexpected release tag: $TAG"
+    if ! printf '%s\n' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+([-.][A-Za-z0-9.]+)?$'; then
+        [ -z "${OB_VERSION:-}" ] || die "unexpected release tag: $TAG"
+        say "the latest release on GitHub ($TAG) is not an OpenBridge core release: installing $KNOWN_TAG"
+        TAG="$KNOWN_TAG"
+    fi
     BASE_URL="https://github.com/$REPO/releases/download/$TAG"
     say "downloading OpenBridge $TAG"
     if dl "$BASE_URL/$ASSET" "$TMP/$ASSET" \

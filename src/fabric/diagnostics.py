@@ -612,9 +612,9 @@ def analyze(question, bundle, device=None):
         elif isinstance(v, str):
             # Names may carry digits (e.g. an app version); quoting observed
             # text is grounded, so its numbers are quotable too.
-            allowed_numbers.update(_NUMBER_RE.findall(v))
+            allowed_numbers.update(_extract_numbers(v))
     for d in devices:
-        allowed_numbers.update(_NUMBER_RE.findall(_label(d)))
+        allowed_numbers.update(_extract_numbers(_label(d)))
     allowed_numbers |= {str(len(devices)), str(len(bundle.get('links') or []))}
     for c in candidates:
         if c not in RECOMMENDATIONS:
@@ -736,7 +736,48 @@ class MetaProposer:
 
 # Optional sign (RSSI is negative) and no trailing dot/word run (so band names
 # like 2.4GHz contribute no number while observed values like 8.0 do).
-_NUMBER_RE = re.compile(r'(?<![\w.])-?\d+(?:\.\d+)?(?![\w.])')
+def _is_word_or_dot(ch):
+    return ch == '.' or ch == '_' or ch.isalnum()
+
+
+def _extract_numbers(text):
+    out = []
+    n = len(text)
+    i = 0
+    while i < n:
+        if not _is_word_or_dot(text[i]):
+            i += 1
+            continue
+        start = i
+        while i < n and _is_word_or_dot(text[i]):
+            i += 1
+        token = text[start:i]
+        dot = token.find('.')
+        if dot == -1:
+            valid = token.isdecimal()
+        else:
+            valid = (
+                0 < dot < len(token) - 1
+                and token[:dot].isdecimal()
+                and token[dot + 1:].isdecimal()
+            )
+        if valid:
+            if start > 0 and text[start - 1] == '-' and (start == 1 or not _is_word_or_dot(text[start - 2])):
+                out.append('-' + token)
+            else:
+                out.append(token)
+    return out
+
+
+class _NumberScanner:
+    """Linear O(n) drop-in for the old _NUMBER_RE regex (avoids CodeQL py/polynomial-redos)."""
+
+    @staticmethod
+    def findall(text):
+        return _extract_numbers(text)
+
+
+_NUMBER_RE = _NumberScanner()
 _WORD_RE = re.compile(r'[A-Za-z]{3,}')
 
 # Extractive grounding: every explanation sentence must contain a verbatim
@@ -864,7 +905,7 @@ def _validate_proposal(body, analysis):
         if sentence.strip() and not _sentence_grounded(sentence, corpus):
             raise DiagnosticError('PROPOSAL_UNGROUNDED_EXPLANATION')
     allowed = {Decimal(n) for n in analysis['allowed_numbers']}
-    for n in _NUMBER_RE.findall(restored):
+    for n in _extract_numbers(restored):
         if Decimal(n) not in allowed:
             raise DiagnosticError('PROPOSAL_INVENTED_NUMBER:%s' % n)
     return body

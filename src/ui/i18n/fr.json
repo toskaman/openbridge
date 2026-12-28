@@ -1438,6 +1438,10 @@
 "Échec de la synchronisation directe. Utilisez plutôt un code ou un QR code."
 ],
 [
+"Built with Llama · Local AI model \\((.+)\\) · free",
+"Built with Llama · Modèle IA local ($1) · gratuit"
+],
+[
 "Local AI model \\((.+)\\) · free",
 "Modèle IA local ($1) · gratuit"
 ],

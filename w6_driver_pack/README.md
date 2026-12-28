@@ -16,4 +16,4 @@ w6_driver_pack/
 ├── install_drivers.ps1       # Installateur PowerShell 5.1 (en ligne, hors-ligne, dry-run)
 ├── README.md                 # Documentation FR / EN
 ├── official_packages/        # (Cache binaire local — non versionné dans Git > 100 Mo)
-└── exported_infs/            # (Pilotes OEM/EOL exportés depuis un W6 fonctionnel)
+└── exported_infs/            # (Non publié : pilotes propriétaires, à exporter depuis votre propre W6)

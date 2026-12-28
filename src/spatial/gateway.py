@@ -143,7 +143,7 @@ def _write_bytes_atomic(path: Path, data: bytes, *, mode: Optional[int] = None) 
             os.fsync(handle.fileno())
         if mode is not None and os.name != "nt":
             try:
-                os.chmod(tmp_name, mode)
+                os.chmod(tmp_name, mode & 0o700)
             except OSError:
                 pass
         os.replace(tmp_name, path)
@@ -343,15 +343,17 @@ def ensure_self_signed_cert(bind_ip: str, tls_dir: str | Path) -> tuple[Path, Pa
 
     assert cert_pem is not None and key_pem is not None
     _write_bytes_atomic(key_path, key_pem, mode=0o600)
-    _write_bytes_atomic(cert_path, cert_pem, mode=0o644)
+    _write_bytes_atomic(cert_path, cert_pem, mode=0o600)
     return cert_path, key_path, _cert_pem_sha256(cert_pem)
 
 
 def _is_allowed_cors_origin(origin: Optional[str]) -> bool:
-    if not isinstance(origin, str) or not origin:
+    if not isinstance(origin, str) or not origin or "\r" in origin or "\n" in origin:
         return False
     parsed = urlsplit(origin.strip())
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return False
+    if parsed.path or parsed.query or parsed.fragment:
         return False
     host = parsed.hostname.strip().lower()
     if host == "localhost":
@@ -757,7 +759,8 @@ class _SpatialRequestHandler(BaseHTTPRequestHandler):
         origin = self.headers.get("Origin") if self.headers else None
         if _is_allowed_cors_origin(origin):
             assert origin is not None
-            self.send_header("Access-Control-Allow-Origin", origin.strip())
+            safe_origin = origin.replace("\r", "").replace("\n", "").strip()
+            self.send_header("Access-Control-Allow-Origin", safe_origin)
             self.send_header("Vary", "Origin")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Spatial-Token")
@@ -772,7 +775,7 @@ class _SpatialRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Connection", "close")
         if extra_headers:
             for k, v in extra_headers.items():
-                self.send_header(k, v)
+                self.send_header(k, v.replace("\r", "").replace("\n", ""))
         self.end_headers()
         self.wfile.write(body)
         self.close_connection = True
@@ -934,7 +937,7 @@ class _SpatialRequestHandler(BaseHTTPRequestHandler):
         upgrade = (self.headers.get("Upgrade") or "").strip().lower()
         connection = (self.headers.get("Connection") or "").lower()
         ws_key = self.headers.get("Sec-WebSocket-Key")
-        if upgrade != "websocket" or "upgrade" not in connection or not ws_key:
+        if upgrade != "websocket" or "upgrade" not in connection or not ws_key or "\r" in ws_key or "\n" in ws_key:
             self._send_json(400, {"error": "Invalid WebSocket upgrade headers", "code": "bad_websocket_upgrade"})
             return
 

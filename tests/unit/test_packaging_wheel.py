@@ -88,7 +88,7 @@ class TestPackagingWheel(unittest.TestCase):
             for req in reqs:
                 self.assertNotIn(
                     '==',
-                    req,
+                    req.split(';')[0],          # an environment marker may compare
                     f'Optional dependency {extra!r} must not use exact == pin: {req!r}',
                 )
 

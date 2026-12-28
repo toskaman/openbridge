@@ -9,3 +9,11 @@ e0f61454b6bd656ca2d6f03ad4da93664ff3bb6d:tests/unit/test_tuya_link.py:generic-ap
 2a6abd3eb9dba5e71b1923e814b516fba9577c57:tests/unit/test_tuya_link.py:generic-api-key:216
 2c9b8eedde692908b3546def33ef71591aedc28d:tests/runtime/test_relay_direct_sync.py:generic-api-key:24
 dfee8017d991db5d8ea8d1ec01ad63d8411f21d4:tests/unit/test_broker_allowance.py:generic-api-key:34
+7abcb445a14ae996b0c7053a355291e067aa1185:tests/unit/test_tuya_link.py:generic-api-key:340
+7abcb445a14ae996b0c7053a355291e067aa1185:tests/unit/test_tuya_link.py:generic-api-key:354
+7abcb445a14ae996b0c7053a355291e067aa1185:tests/unit/test_tuya_link.py:generic-api-key:379
+e9b44431522d6a60365e27d8cd536f22b7bbf69b:tests/unit/test_lot1_onboarding.py:generic-api-key:131
+e9b44431522d6a60365e27d8cd536f22b7bbf69b:tests/unit/test_lot1_onboarding.py:generic-api-key:132
+e9b44431522d6a60365e27d8cd536f22b7bbf69b:tests/unit/test_lot1_onboarding.py:generic-api-key:133
+277c22278fb7d938608a6f8079d65fdcd38d6a11:tests/unit/test_tuya_qr.py:generic-api-key:72
+277c22278fb7d938608a6f8079d65fdcd38d6a11:tests/unit/test_tuya_qr.py:generic-api-key:95

@@ -29,7 +29,7 @@ import threading
 import time
 from typing import Any, Callable
 import uuid
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones as zone_names
 
 MAX_TRACES = 2048
 _ID_RE = re.compile(r'[A-Za-z0-9_.-]{1,96}')
@@ -98,7 +98,9 @@ def _resolve_tz(tz: str | tzinfo | None, fallback: str = 'UTC') -> tzinfo:
     try:
         return ZoneInfo(name)
     except (ZoneInfoNotFoundError, KeyError, ValueError) as exc:
-        raise AutomationError(f'invalid timezone: {name!r}', code='invalid_timezone') from exc
+        # Windows has no time zone database of its own: Python then needs the tzdata package ([tz] extra).
+        hint = '' if zone_names() else '; this PC has no time zone data: python -m pip install tzdata'
+        raise AutomationError(f'invalid timezone: {name!r}{hint}', code='invalid_timezone') from exc
 
 
 def _tz_label(tz: tzinfo) -> str:

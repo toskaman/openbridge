@@ -70,6 +70,10 @@ class ReleaseAssetsTest(unittest.TestCase):
         for asset in self.assets():
             self.assertIn(asset + '.sha256', job)
 
+    def test_a_companion_release_never_becomes_the_latest_one(self):
+        text = (ROOT / '.github/workflows/companion-release.yml').read_text(encoding='utf-8')
+        self.assertIn('--latest=false', re.search(r'gh release create .*', text).group())
+
     def test_files_read_at_run_time_are_in_every_distribution(self):
         docker = (ROOT / 'Dockerfile').read_text(encoding='utf-8')
         ignore = (ROOT / '.dockerignore').read_text(encoding='utf-8')
@@ -249,6 +253,11 @@ class InstallShTest(unittest.TestCase):
         self.assertIn('v9.9.9 has no OpenBridge-Source.tar.gz yet', out)
         self.assertIn('content of %s verified' % known, out)
         self.assertIn('version: ' + known[1:], self.openbridge('version'))
+
+    def test_a_companion_release_marked_latest_does_not_break_the_command(self):
+        self.site.latest = 'companion-v0.42.0'
+        out = self.sh('install.sh')[1]
+        self.assertIn('is not an OpenBridge core release: installing v0.7.0', out)
 
     def test_a_chosen_version_without_its_files_is_an_error_not_another_version(self):
         code, out = self.sh('install.sh', OB_VERSION='v9.9.9')

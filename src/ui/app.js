@@ -156,7 +156,9 @@ request('/api/model-status').then(state => {
   runtimeMetaModel = state.model_id || 'llama3.2:3b-instruct-q4_K_M';
   syncMetaControl();
   document.querySelector('#model-state').textContent = metaSessionConfigured
-    ? (runtimeMetaModel.startsWith('muse-glimmer') ? 'Muse Glimmer (local) · GPU/CPU · free' : `Local AI model (${runtimeMetaModel}) · free`)
+    ? (runtimeMetaModel.startsWith('muse-glimmer') ? 'Muse Glimmer (local) · GPU/CPU · free'
+      // The Llama licence asks for this mention wherever a Llama model (OpenBridge's own one included) is used.
+      : /llama|openbridge-intent/i.test(runtimeMetaModel) ? `Built with Llama · Local AI model (${runtimeMetaModel}) · free` : `Local AI model (${runtimeMetaModel}) · free`)
     : 'Local model: not started (start OpenBridge with --local-meta) · no paid model is built in';
 }).catch(() => { document.querySelector('#model-state').textContent = 'Model state unavailable.'; });
 

@@ -63,7 +63,7 @@ User (Web UI / CLI / Android, TV, Watch Companion / ENGO Glasses)
 
 ## Tests and CI
 
-- **Unit and smoke tests:** Run `python -m unittest discover -s tests -v` to run the test suite (requires `PyYAML>=6`, plus `tzdata` on Windows as declared in `pyproject.toml` and `.github/workflows/verify.yml`). PR checks also run `python -m unittest tests.unit.test_whats_new tests.unit.test_partner_commitments` and `python -m dev.device_registry --check`.
+- **Unit and smoke tests:** Run `python -m unittest discover -s tests -v` to run the test suite (standard library only; the Google Home script tests need `pytest` and `PyYAML>=6`, plus `tzdata` on Windows, as in `.github/workflows/verify.yml`. At run time both are optional: the `[yaml]` and `[tz]` extras in `pyproject.toml`). PR checks also run `python -m unittest tests.unit.test_whats_new tests.unit.test_partner_commitments` and `python -m dev.device_registry --check`.
 - **CI workflows** (`.github/workflows/`): `verify.yml` runs on every push and pull request on Windows, Ubuntu and macOS
   with Python 3.14.4 (unit tests, What's new gate, micro-benchmarks, ENGO emulator, browser checks); `install.yml`
   installs the demo edition on fresh Windows, Ubuntu and macOS runners and in Docker; `cleanroom.yml` is the heavier

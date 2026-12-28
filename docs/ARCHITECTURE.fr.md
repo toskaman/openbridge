@@ -64,7 +64,7 @@ User (Web UI / CLI / Android, TV, Watch Companion / ENGO Glasses)
 
 ## Tests et CI
 
-- **Tests unitaires et smoke :** exécutez `python -m unittest discover -s tests -v` pour lancer la suite de tests (nécessite `PyYAML>=6`, ainsi que `tzdata` sous Windows comme déclaré dans `pyproject.toml` et `.github/workflows/verify.yml`). Les contrôles de pull request exécutent aussi `python -m unittest tests.unit.test_whats_new tests.unit.test_partner_commitments` et `python -m dev.device_registry --check`.
+- **Tests unitaires et smoke :** exécutez `python -m unittest discover -s tests -v` pour lancer la suite de tests (bibliothèque standard uniquement ; les tests des scripts Google Home demandent `pytest` et `PyYAML>=6`, ainsi que `tzdata` sous Windows, comme dans `.github/workflows/verify.yml`. À l’exécution les deux sont facultatifs : extras `[yaml]` et `[tz]` de `pyproject.toml`). Les contrôles de pull request exécutent aussi `python -m unittest tests.unit.test_whats_new tests.unit.test_partner_commitments` et `python -m dev.device_registry --check`.
 - **Workflows CI** (`.github/workflows/`) : `verify.yml` s’exécute à chaque push et pull request sur Windows, Ubuntu et macOS
   avec Python 3.14.4 (tests unitaires, contrôle What’s new, micro-benchmarks, émulateur ENGO, contrôles navigateur) ; `install.yml`
   installe l’édition démo sur des runners Windows, Ubuntu et macOS neufs ainsi que dans Docker ; `cleanroom.yml` est le laboratoire
