@@ -279,6 +279,41 @@ class TestAuditLog(unittest.TestCase):
             self.assertEqual(res_reorder.error_seq, 1)
 
 
+class TestDeviceSecretsAreMasked(unittest.TestCase):
+    NAMES = ("local_key", "localKey", "tuya-local-key", "psk", "wifi_psk", "network_key", "link_key",
+             "relay_key", "install_code", "ltk", "irk")
+    VALUE = "Zq7" + "x;R'w9,K" + "pL2&v"       # Tuya local keys contain punctuation
+
+    def test_audit_log_masks_device_secrets_under_any_name_and_in_text(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "audit.jsonl"
+            log = AuditLog(path)
+            details = {name: self.VALUE for name in self.NAMES}
+            details["nested"] = [{"local_key": self.VALUE}]
+            details["errors"] = [
+                f"bad local_key={self.VALUE} for lamp",
+                f'reply {{"local_key": "{self.VALUE}", "ip": 1}}',
+                f"psk: {self.VALUE}",
+            ]
+            details["device_key"] = "tuya:lamp"       # an identifier, still needed to read the log
+            log.record("owner", "owner", "tuya:link", f"local_key={self.VALUE}", "allow", details)
+            text = path.read_text(encoding="utf-8")
+            for part in (self.VALUE, self.VALUE[:6], self.VALUE[-6:]):
+                self.assertNotIn(part, text)
+            self.assertIn("tuya:lamp", text)
+            self.assertIn("for lamp", text)
+            getattr(log, "close", lambda: None)()
+
+    def test_cloud_payload_drops_device_secrets(self) -> None:
+        from src.runtime import redact
+
+        for name in self.NAMES:
+            payload = redact.prepare({"device": {name: self.VALUE, "state": "on"},
+                                      "error": f"local_key={self.VALUE} refused"})["payload"].decode()
+            self.assertNotIn(self.VALUE[:6], payload, name)
+            self.assertIn("refused", payload)
+
+
 class TestFleetAndOta(unittest.TestCase):
     def test_enrollment_inventory_heartbeats_and_offline_detection(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

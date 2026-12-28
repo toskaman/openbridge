@@ -57,6 +57,8 @@ SENSITIVE_KEY_TOKENS: tuple[str, ...] = (
     "token",
     "network_key",
     "networkkey",
+    "psk",
+    "link_key",
     "api_key",
     "apikey",
 )

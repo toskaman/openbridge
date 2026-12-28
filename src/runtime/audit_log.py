@@ -15,7 +15,7 @@ from . import redact as _redact
 
 GENESIS_HASH = "0" * 64
 
-_SECRET_PATTERN_KINDS = frozenset({"bearer_token", "query_secret", "api_token", "wifi_qr"})
+_SECRET_PATTERN_KINDS = frozenset({"device_secret", "bearer_token", "query_secret", "api_token", "wifi_qr"})
 _SECRET_PATTERNS = tuple((kind, rx) for kind, rx in _redact.PATTERNS if kind in _SECRET_PATTERN_KINDS)
 _SECRET_KEYS = (
     _redact.DROP_KEYS
@@ -142,7 +142,7 @@ def _is_sensitive_key(key: str) -> bool:
     lowered = str(key).strip().lower()
     if lowered in _SECRET_KEYS:
         return True
-    return any(tok in lowered for tok in _SECRET_KEY_TOKENS)
+    return _redact.is_device_secret_key(key) or any(tok in lowered for tok in _SECRET_KEY_TOKENS)
 
 
 def _redact_text(value: str) -> str:
