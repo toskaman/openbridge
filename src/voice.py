@@ -649,7 +649,7 @@ class VoicePlayer:
         if vad is not None:
             return vad
         if self._vad is None:
-            from src.ai.vad import SileroVad
+            from .ai.vad import SileroVad
             self._vad = SileroVad()
         return self._vad
 

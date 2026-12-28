@@ -43,3 +43,7 @@ docs/partners/sellable/_REVIEW.md
 w6_driver_pack/official_packages/
 tests/xr/**/obj/
 tests/xr/**/bin/
+
+# setuptools leftovers of `pip install .` (stale files there would be packed into the next wheel)
+/build/
+/dist/

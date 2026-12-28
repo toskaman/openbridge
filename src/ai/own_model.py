@@ -10,7 +10,7 @@ model answered. It is digest-pinned like the other built-in models, and it never
 advice stay on the general models.
 """
 import json
-from src.ai.glimmer import resolve_ollama_endpoint
+from .glimmer import resolve_ollama_endpoint
 
 MODEL_ID = 'openbridge-intent:latest'
 V4_MODEL_ID = 'openbridge-intent:v4'

@@ -26,6 +26,7 @@ from urllib.error import URLError, HTTPError
 
 from .fabric.netguard import shared_tls_context
 from .fabric.atomic_write import write_text_atomic
+from .runtime._paths import top_package
 
 CLI_VERSION = 1
 NAME = 'OpenBridge'
@@ -420,7 +421,7 @@ def _backup_error(exc):
 def cmd_backup(args):
     """Export the private-root state JSON files to one verified zip (secrets never included)."""
     from datetime import datetime
-    from src.runtime import config_backup
+    from .runtime import config_backup
     out = Path(args.out) if getattr(args, 'out', None) else Path.cwd() / (
         'openbridge-config-backup-%s.zip' % datetime.now().strftime('%Y%m%d-%H%M%S'))
     try:
@@ -441,7 +442,7 @@ def cmd_restore(args):
     printed --consent hash to write. The current state is snapshotted first
     and put back if any write fails.
     """
-    from src.runtime import config_backup
+    from .runtime import config_backup
     zip_path = Path(args.path)
     try:
         manifest = config_backup.inspect_backup(zip_path)
@@ -1193,14 +1194,9 @@ def cmd_ha_connect(args):
 
 
 def _load_ha_mqtt_bridge():
-    for mod_name in (
-        'src.fabric.ha_mqtt_bridge',
-        'src.adapters.ha_mqtt_bridge',
-        'src.adapters.ha_mqtt',
-        'src.bridges.ha_mqtt_bridge',
-        'src.bridges.ha_mqtt',
-        'src.adapters.home_assistant',
-    ):
+    for name in ('fabric.ha_mqtt_bridge', 'adapters.ha_mqtt_bridge', 'adapters.ha_mqtt', 'bridges.ha_mqtt_bridge',
+                 'bridges.ha_mqtt', 'adapters.home_assistant'):
+        mod_name = '%s.%s' % (top_package(), name)
         try:
             mod = __import__(mod_name, fromlist=['HaMqttBridge'])
         except ModuleNotFoundError as e:
@@ -1216,7 +1212,8 @@ def _load_build_tuya_device(tuya_local, ha_mqtt_mod=None):
     for obj in (tuya_local, ha_mqtt_mod):
         if obj is not None and hasattr(obj, 'build_tuya_device'):
             return getattr(obj, 'build_tuya_device')
-    for mod_name in ('src.devices.tuya', 'src.adapters.tuya', 'src.fabric.tuya'):
+    for name in ('devices.tuya', 'adapters.tuya', 'fabric.tuya'):
+        mod_name = '%s.%s' % (top_package(), name)
         try:
             mod = __import__(mod_name, fromlist=['build_tuya_device'])
         except ModuleNotFoundError as e:
@@ -1276,7 +1273,7 @@ def _ha_mqtt_dry_run_configs(bridge, ha_mqtt_mod=None):
 
 
 def cmd_ha_publish_mqtt(args):
-    from src.adapters import tuya_local
+    from .adapters import tuya_local
     host = getattr(args, 'host', '127.0.0.1') or '127.0.0.1'
     port = int(getattr(args, 'port', 1883))
     username = getattr(args, 'username', None)
@@ -1440,7 +1437,7 @@ def _tuya_set_countdown(tuya_local, link, seconds):
 
 
 def cmd_tuya_scan(args):
-    from src.adapters import tuya_local
+    from .adapters import tuya_local
     raw_timeout = getattr(args, 'timeout', None)
     timeout = 4.0 if raw_timeout is None else float(raw_timeout)
     if timeout <= 0:
@@ -1459,14 +1456,14 @@ def cmd_tuya_scan(args):
 
 
 def cmd_tuya_list(args):
-    from src.adapters import tuya_local
+    from .adapters import tuya_local
     links = tuya_local.owner_links() or []
     devices = [_sanitize_tuya_link(d) for d in links]
     return {'count': len(devices), 'devices': devices}
 
 
 def _cmd_tuya_power(args, action):
-    from src.adapters import tuya_local
+    from .adapters import tuya_local
     links = tuya_local.owner_links() or []
     link = _resolve_tuya_target(getattr(args, 'target', ''), links)
     try:
@@ -1500,7 +1497,7 @@ def cmd_tuya_toggle(args):
 
 
 def cmd_tuya_timer(args):
-    from src.adapters import tuya_local
+    from .adapters import tuya_local
     seconds = int(getattr(args, 'seconds', 0))
     if seconds < 0:
         raise CliError('args', 'TUYA_TIMER_INVALID', 'seconds must be >= 0')
@@ -3765,8 +3762,14 @@ def cmd_serve(args):
     factory = server_mod.create_server if os.environ.get('OPENBRIDGE_SERVE_EPHEMERAL') == '1' else server_mod.owner_server
     _crowpanel_lifecycle = getattr(server_mod, '_crowpanel_lifecycle', None) or (lambda _srv: nullcontext())
     broker = _serve_model_broker(args)
-    server_ctx = (factory(port, broker=broker) if factory is server_mod.owner_server
-                  else factory(port, model_broker=broker))
+    try:
+        server_ctx = (factory(port, broker=broker) if factory is server_mod.owner_server
+                      else factory(port, model_broker=broker))
+    except OSError as error:
+        message = server_mod.port_in_use_message(port, error)
+        if message is None:
+            raise
+        raise CliError('dep', 'PORT_IN_USE', message) from None
     with server_ctx as server, _crowpanel_lifecycle(server):
         from .runtime import command_drain
         command_drain.start(server)   # Companion typed/spoken orders -> parse -> report back

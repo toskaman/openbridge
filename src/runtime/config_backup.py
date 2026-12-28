@@ -77,7 +77,7 @@ def _sha256(data):
 
 def build_backup(root, out_path):
     """Write a backup zip of ``root`` to ``out_path``; return the manifest."""
-    from src import __version__
+    from .. import __version__
     root = Path(root)
     out_path = Path(out_path)
     files, blobs = [], {}

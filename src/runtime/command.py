@@ -972,7 +972,7 @@ def _record_executed(server, doc, prev, session_id):
 def execute(server, doc, consent=False, preview=None, session_id=CC.DEFAULT_SESSION_ID):
     if consent is not True:
         raise CommandError(400, 'fresh consent is required to execute')
-    if not isinstance(preview, dict) or preview.get('skill_id') != (doc or {}).get('skill_id') \
+    if not isinstance(doc, (dict, type(None))) or not isinstance(preview, dict) or preview.get('skill_id') != (doc or {}).get('skill_id') \
             or not isinstance(preview.get('fingerprint'), str):
         raise CommandError(400, 'execute needs the preview returned by approve for this intent')
     key = ((doc or {}).get('intent_id'), preview['fingerprint'])

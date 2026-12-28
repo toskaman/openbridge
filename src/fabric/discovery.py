@@ -695,7 +695,7 @@ def ingest_ssdp(registry, result, salt):
 
 def ingest_tuya(registry, tuya_devices, salt):
     """Owner-linked Tuya device(s) (official IoT project key). Strong identity = Tuya device id (hashed)."""
-    from src.adapters.tuya_local import LEGACY_PROFILE, SWITCH_PROFILE, TuyaInvalidKey
+    from ..adapters.tuya_local import LEGACY_PROFILE, SWITCH_PROFILE, TuyaInvalidKey
 
     is_multi = isinstance(tuya_devices, (list, tuple))
     devices = list(tuya_devices) if is_multi else ([tuya_devices] if tuya_devices is not None else [])

@@ -7,7 +7,7 @@ with LWT availability (`openbridge/tuya/availability`), pushes retained switch s
 import inspect
 import json
 
-from src.adapters import mqtt, tuya_local
+from ..adapters import mqtt, tuya_local
 
 COMMAND_WILDCARD = 'openbridge/tuya/+/set'
 AVAILABILITY_TOPIC = 'openbridge/tuya/availability'

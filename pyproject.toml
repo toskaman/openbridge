@@ -45,7 +45,8 @@ tuya = ["tinytuya>=1.21.2,<2", "tuya-device-sharing-sdk>=0.2.15,<1"]
 hud = ["pillow>=11,<14"]
 voice = ["piper-tts>=1.9.2,<2", "faster-whisper>=1.0,<2"]
 fast = ["cryptography>=51.0.1"]
-all = ["bleak>=3.0.2,<4", "tinytuya>=1.21.2,<2", "pillow>=11,<14", "piper-tts>=1.9.2,<2", "faster-whisper>=1.0,<2", "cryptography>=51.0.1"]
+yaml = ["PyYAML>=6,<7"]
+all = ["bleak>=3.0.2,<4", "tinytuya>=1.21.2,<2", "tuya-device-sharing-sdk>=0.2.15,<1", "pillow>=11,<14", "piper-tts>=1.9.2,<2", "faster-whisper>=1.0,<2", "cryptography>=51.0.1", "PyYAML>=6,<7"]
 
 [project.scripts]
 openbridge = "openbridge.cli:main"
@@ -79,6 +80,8 @@ packages = [
     "openbridge.glasses",
     "openbridge.mcp",
     "openbridge.runtime",
+    "openbridge.sdk",
+    "openbridge.spatial",
     "openbridge.substrate",
 ]
 
@@ -100,7 +103,7 @@ version = { attr = "openbridge.__version__" }
     "ui/theme/*.css",
     "ui/views/*.js",
 ]
-"openbridge.runtime" = ["packs/*.json", "device_profiles/*.json"]
+"openbridge.runtime" = ["*.json", "packs/*.json", "device_profiles/*.json"]
 "openbridge.substrate" = ["*.json"]
 "openbridge.glasses" = ["locales/*.json"]
 "openbridge.ui" = ["*.html", "*.js", "*.css", "i18n/*.json", "fonts/*.woff2", "fonts/*.txt", "motion/*.js", "theme/*.css", "views/*.js"]

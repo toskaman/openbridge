@@ -1833,13 +1833,14 @@ class CrowPanelBridge:
             if self._warned_no_token:
                 return
             self._warned_no_token = True
-        print(
-            f"[CrowPanelBridge] ERROR: No LAN listener opened on {self.host}:{self._requested_port} - "
-            "no CrowPanel token configured (checked --crowpanel-token, OPENBRIDGE_CROWPANEL_TOKEN, "
-            "OB_CROWPANEL_TOKEN, and vault entry 'crowpanel-bridge-token'). The panel will stay offline "
-            "until a token is configured and OpenBridge is restarted.",
-            flush=True,
-        )
+        how = ("set the panel's token in OPENBRIDGE_CROWPANEL_TOKEN (or OB_CROWPANEL_TOKEN, --crowpanel-token, "
+               "or the vault entry 'crowpanel-bridge-token') and restart OpenBridge")
+        if self.crowpanel_ip or self.tls_enabled:      # a panel was set up on this PC: without a token it stays offline
+            print(f"[CrowPanelBridge] ERROR: No LAN listener: no token configured. The panel stays offline: {how}.",
+                  flush=True)
+        else:
+            print("[CrowPanelBridge] No LAN listener: no token configured. Nothing to do unless you have an "
+                  f"Elecrow CrowPanel; then {how}.", flush=True)
 
     def _serve_forever(self, httpd: _CrowPanelHTTPServer) -> None:
         try:

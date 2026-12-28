@@ -161,6 +161,9 @@ def patch(controls, relay_id, add=(), remove=(), consent=True):
     """Add/remove controls by label. Unknown labels fail loudly, never silently."""
     if consent is not True:
         raise DashboardError('consent: true is required')
+    if not isinstance(add, (list, tuple)) or not isinstance(remove, (list, tuple)) \
+            or not all(isinstance(label, str) for label in remove):
+        raise DashboardError('add must be a list of controls and remove a list of labels')
     current = defs(controls, relay_id)
     have = {c['label'] for c in current}
     missing = [l for l in remove if l not in have]

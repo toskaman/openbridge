@@ -1,14 +1,14 @@
 """OpenBridge Spatial MR/AR backend layer (Meta Quest 3/3S, Quest 2, Quest 1 WebXR)."""
 from __future__ import annotations
 
-from src.spatial.anchors import (
+from .anchors import (
     CATEGORY_ARCHETYPES,
     DEFAULT_LOCAL_BOUNDS,
     DEFAULT_ROTATION,
     SpatialAnchor,
     SpatialAnchorStore,
 )
-from src.spatial.demo_director import (
+from .demo_director import (
     ACT_METADATA,
     ACT_ORDER,
     DEMO_OPERATOR_ALLOWED_PRIMITIVES,
@@ -22,7 +22,7 @@ from src.spatial.demo_director import (
     SpatialRole,
     is_slider_command,
 )
-from src.spatial.gateway import (
+from .gateway import (
     ALLOWED_GET_ROUTES,
     ALLOWED_POST_ROUTES,
     DEFAULT_SESSION_TTL_S,

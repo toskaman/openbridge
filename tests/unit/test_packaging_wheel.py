@@ -1,11 +1,14 @@
 """Regression checks for non-editable wheel packaging (`openbridge`) and bundled data fallback."""
+import ast
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from src.runtime._paths import resolve_data, top_package
 
@@ -89,6 +92,65 @@ class TestPackagingWheel(unittest.TestCase):
                     f'Optional dependency {extra!r} must not use exact == pin: {req!r}',
                 )
 
+    def test_every_module_folder_and_data_file_is_packaged(self):
+        """The wheel of 0.7 development lacked sdk/, spatial/ and a schema: 21 GET routes failed once installed."""
+        cfg = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))['tool']['setuptools']
+        packages, src = set(cfg['packages']), ROOT / 'src'
+        found = {'.'.join(('openbridge', *p.parent.relative_to(src).parts)) for p in src.rglob('*.py')}
+        self.assertEqual(found - packages, set(), 'folders with Python code missing from [tool.setuptools] packages')
+        shipped = set()
+        for package, patterns in cfg['package-data'].items():
+            for pattern in patterns:
+                shipped.update(src.joinpath(*package.split('.')[1:]).glob(pattern))
+        data = {p for p in src.rglob('*') if p.is_file() and p.suffix not in ('.py', '.pyc')
+                and '__pycache__' not in p.parts and not any(part.endswith('.egg-info') for part in p.parts)}
+        self.assertEqual(sorted(str(p.relative_to(src)) for p in data - shipped), [],
+                         'data files not matched by any [tool.setuptools.package-data] pattern')
+
+    def test_the_package_never_imports_itself_as_src_or_the_repository_tools(self):
+        """`src` and `dev` exist in a checkout only; the same code is called `openbridge` once installed."""
+        bad = []
+        for path in sorted((ROOT / 'src').rglob('*.py')):
+            for node in ast.walk(ast.parse(path.read_text(encoding='utf-8'))):
+                names = [a.name for a in node.names] if isinstance(node, ast.Import) else \
+                    [node.module or ''] if isinstance(node, ast.ImportFrom) and node.level == 0 else []
+                bad += ['%s:%d %s' % (path.relative_to(ROOT), node.lineno, n) for n in names
+                        if n.split('.')[0] in ('src', 'openbridge', 'dev', 'scripts', 'tests')]
+        self.assertEqual(bad, [], 'use relative imports')
+
+    def test_files_bundled_at_build_time_exist(self):
+        tree = ast.parse((ROOT / 'setup.py').read_text(encoding='utf-8'))
+        patterns = next(ast.literal_eval(n.value) for n in tree.body
+                        if isinstance(n, ast.Assign) and n.targets[0].id == 'BUNDLED')
+        for pattern in patterns:
+            self.assertTrue(list(ROOT.glob(pattern)), pattern)
+
+    def test_only_optional_packages_are_imported_and_never_at_module_level_without_a_guard(self):
+        """Standard library only: a bare top-level `import yaml` broke four routes for everyone without PyYAML."""
+        stdlib = set(sys.stdlib_module_names)
+        bad = []
+        for path in sorted((ROOT / 'src').rglob('*.py')):
+            for node in ast.parse(path.read_text(encoding='utf-8')).body:      # module level, outside try/if
+                names = [a.name for a in node.names] if isinstance(node, ast.Import) else \
+                    [node.module or ''] if isinstance(node, ast.ImportFrom) and node.level == 0 else []
+                bad += ['%s:%d %s' % (path.relative_to(ROOT), node.lineno, n) for n in names
+                        if n.split('.')[0] not in stdlib]
+        self.assertEqual(bad, [])
+
+    def test_tuya_link_tool_is_the_packaged_module(self):
+        from dev import tuya_link
+        from src.adapters import tuya_link as packaged
+        self.assertIs(tuya_link, packaged)
+
+    def test_a_wheel_never_reads_the_files_of_other_projects(self):
+        """In site-packages, `../README.md` belongs to somebody else."""
+        from src.runtime import _paths
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / 'README.md').write_text('another project', encoding='utf-8')
+            with mock.patch.object(_paths, 'PACKAGE_DIR', Path(tmp) / 'openbridge'):
+                self.assertIsNone(_paths.source_root())
+                self.assertIn('_bundled', _paths.resolve_data('README.md', Path(tmp)).parts)
+
     def test_resolve_data_prefers_repo_and_falls_back_to_bundled(self):
         self.assertEqual(top_package(), 'src')
 
@@ -125,6 +187,15 @@ class TestPackagingWheel(unittest.TestCase):
             target = Path(tmp) / 'site'
             work = Path(tmp) / 'outside'
             work.mkdir()
+            # From a copy: setuptools leaves build/ in the source folder, and old files there end up in the next wheel.
+            source = Path(tmp) / 'source'
+            source.mkdir()
+            for name in ('src', 'docs', 'LICENSES'):
+                shutil.copytree(ROOT / name, source / name, ignore=shutil.ignore_patterns('__pycache__', 'evidence', 'assets', 'media'))
+            (source / 'docs' / 'evidence').mkdir()
+            for name in ('docs/evidence/demo-replay-s5-s5b.json', 'pyproject.toml', 'setup.py', 'MANIFEST.in', 'LICENSE',
+                         'README.md', 'README.fr.md'):
+                shutil.copy2(ROOT / name, source / name)
 
             install = subprocess.run(
                 [
@@ -136,7 +207,7 @@ class TestPackagingWheel(unittest.TestCase):
                     '--no-deps',
                     '--target',
                     str(target),
-                    str(ROOT),
+                    str(source),
                 ],
                 capture_output=True,
                 text=True,
@@ -166,7 +237,9 @@ class TestPackagingWheel(unittest.TestCase):
                 "assert openbridge.runtime.edition.current() in ('full', 'demo'); "
                 "assert openbridge.runtime.custom_ui.SCHEMA_PATH.is_file(); "
                 "assert openbridge.runtime.device_profiles.SCHEMA_PATH.is_file(); "
-                "assert isinstance(openbridge.runtime.whats_new.entries(), list); "
+                "assert openbridge.runtime.whats_new.entries('en') and openbridge.runtime.whats_new.entries('fr'); "
+                "import openbridge.spatial.gateway, openbridge.sdk.adapter_contract, openbridge.runtime.routing; "
+                "assert 'src' not in sys.modules; "
                 "print('WHEEL_IMPORT_OK', openbridge.__version__)"
             )
             check = subprocess.run(

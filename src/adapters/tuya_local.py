@@ -18,7 +18,7 @@ import socket
 import time
 from pathlib import Path
 
-from src.runtime.paths import data_dir
+from ..runtime.paths import data_dir
 
 LEGACY_PROFILE = 'tuya-vacuum-v1'
 SWITCH_PROFILE = 'tuya-switch-v1'

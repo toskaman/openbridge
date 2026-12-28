@@ -137,7 +137,7 @@ def start_qr_session(user_code, ttl_s=180, scan_fn=None, *, sharing_loader=None)
     if not qr_token:
         raise RuntimeError('Tuya QR code request returned no token')
 
-    from src.runtime import qr as native_qr
+    from ..runtime import qr as native_qr
     qr_url = f'tuyaSmart--qrLogin?token={qr_token}'
     qr_svg = native_qr.svg(qr_url, label='Tuya Smart / Smart Life QR login')
 
@@ -211,8 +211,8 @@ def poll_qr_session(session_id, *, link_path=None, scan_fn=None):
         endpoint = str(info.get('endpoint') or default_ep or HA_ENDPOINT).strip()
         api = CustomerApi(token_info, HA_CLIENT_ID, user_code, endpoint)
 
-        from src.adapters.tuya_local import TuyaBlocked, owner_links, scan_lan, upsert_link
-        from src.runtime.paths import data_dir
+        from .tuya_local import TuyaBlocked, owner_links, scan_lan, upsert_link
+        from ..runtime.paths import data_dir
 
         effective_scan_fn = scan_fn or session.get('scan_fn') or scan_lan
         lan_devices = effective_scan_fn() or []

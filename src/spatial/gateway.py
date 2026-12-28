@@ -35,8 +35,8 @@ import time
 from typing import Any, Callable, Mapping, Optional
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from src.spatial.anchors import SpatialAnchorStore, _validate_id
-from src.spatial.demo_director import (
+from .anchors import SpatialAnchorStore, _validate_id
+from .demo_director import (
     DemoDirector,
     MIN_INTERVAL_S,
     SLIDER_BURST,

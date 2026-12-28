@@ -184,7 +184,7 @@ def automation_engine(server):
     with _AUTOMATION_INIT_LOCK:
         eng = getattr(server, 'automation_engine', None)
         if eng is None:
-            from src.runtime.automations import AutomationEngine
+            from .automations import AutomationEngine
             trace_path = _runtime_data_dir(server) / 'automation_traces.sqlite'
             eng = AutomationEngine(trace_path=trace_path)
             rtr = getattr(server, 'skill_router', None)
@@ -226,7 +226,7 @@ def timeseries_store(server):
     with _TIMESERIES_INIT_LOCK:
         store = getattr(server, 'timeseries_store', None)
         if store is None:
-            from src.runtime.timeseries import TimeSeriesStore
+            from .timeseries import TimeSeriesStore
             db_path = _runtime_data_dir(server) / 'timeseries.sqlite'
             store = TimeSeriesStore(db_path)
             server.timeseries_store = store
@@ -255,7 +255,7 @@ def audit_log(server):
     with _AUDIT_INIT_LOCK:
         log = getattr(server, 'audit_log', None)
         if log is None:
-            from src.runtime.audit_log import AuditLog
+            from .audit_log import AuditLog
             log_path = _runtime_data_dir(server) / 'audit.jsonl'
             log = AuditLog(log_path)
             server.audit_log = log
@@ -266,7 +266,7 @@ def fleet_manager(server):
     with _FLEET_INIT_LOCK:
         mgr = getattr(server, 'fleet_manager', None)
         if mgr is None:
-            from src.runtime.fleet import FleetManager
+            from .fleet import FleetManager
             state_path = _runtime_data_dir(server) / 'fleet_state.json'
             mgr = FleetManager(state_path)
             server.fleet_manager = mgr
@@ -277,7 +277,7 @@ def rbac_policy(server):
     with _RBAC_INIT_LOCK:
         pol = getattr(server, 'rbac_policy', None)
         if pol is None:
-            from src.runtime.rbac import RbacPolicy
+            from .rbac import RbacPolicy
             pol = RbacPolicy(enabled=_rbac_env_enabled())
             server.rbac_policy = pol
         return pol
@@ -287,7 +287,7 @@ def api_token_store(server):
     with _RBAC_INIT_LOCK:
         store = getattr(server, 'api_token_store', None)
         if store is None:
-            from src.runtime.rbac import ApiTokenStore
+            from .rbac import ApiTokenStore
             store_path = _runtime_data_dir(server) / 'api_tokens.json'
             store = ApiTokenStore(store_path)
             server.api_token_store = store
@@ -326,7 +326,7 @@ def _extract_auth_token(headers):
 
 def _authenticate_headers(server, headers):
     import os
-    from src.runtime.rbac import JwtVerificationError, OidcJwtVerifier, TokenVerificationError
+    from .rbac import JwtVerificationError, OidcJwtVerifier, TokenVerificationError
 
     raw_token = _extract_auth_token(headers)
     if not raw_token:
@@ -427,7 +427,7 @@ def check_rbac(server, headers, action, resource=None):
 
     pol = rbac_policy(server)
     if not pol.enabled:
-        from src.runtime.rbac import RbacPolicy
+        from .rbac import RbacPolicy
         pol = RbacPolicy(enabled=True, role_permissions=pol.role_permissions)
 
     decision = pol.authorize(principal, action, resource=resource)
@@ -485,7 +485,7 @@ def _automation_error_response(err):
     detail = getattr(err, 'detail', None)
     if code == 'not_found' or (code is None and 'unknown run_id' in str(err)):
         status = 404
-    elif code in ('running', 'consent_required', 'rbac_denied', 'forbidden', 'draft_errors'):
+    elif code in ('running', 'consent_required', 'rbac_denied', 'forbidden', 'draft_errors', 'MISSING_DEPENDENCY'):
         status = 409
     else:
         status = 400
@@ -982,7 +982,7 @@ def _cleanup_empty_tuya_file(tuya_mod):
 
 def _post_tuya_or_ha(server, path, body):
     if path == '/api/v2/tuya/scan':
-        from src.adapters import tuya_local as TL
+        from ..adapters import tuya_local as TL
         payload = body if isinstance(body, dict) else {}
         raw_timeout = payload.get('timeout', 4.0)
         try:
@@ -1013,7 +1013,7 @@ def _post_tuya_or_ha(server, path, body):
         return 200, {'ok': True, 'devices': devices, 'count': len(devices)}
 
     if path == '/api/v2/tuya/link':
-        from src.adapters import tuya_local as TL
+        from ..adapters import tuya_local as TL
         if not isinstance(body, dict):
             return 400, {'error': 'JSON object body required'}
         device_id = str(body.get('device_id') or '').strip()
@@ -1101,8 +1101,8 @@ def _post_tuya_or_ha(server, path, body):
 
     if path == '/api/v2/tuya/cloud-import':
         import inspect
-        from dev import tuya_link as TLink
-        from src.adapters import tuya_local as TL
+        from ..adapters import tuya_link as TLink
+        from ..adapters import tuya_local as TL
         if not isinstance(body, dict):
             return 400, {'error': 'JSON object body required'}
         api_key = str(body.get('api_key') or '').strip()
@@ -1221,7 +1221,7 @@ def _post_tuya_or_ha(server, path, body):
         }
 
     if path == '/api/v2/tuya/unlink':
-        from src.adapters import tuya_local as TL
+        from ..adapters import tuya_local as TL
         if not isinstance(body, dict):
             return 400, {'error': 'JSON object body required'}
         device_id = str(body.get('device_id') or '').strip()
@@ -1236,7 +1236,7 @@ def _post_tuya_or_ha(server, path, body):
         return 200, {'ok': True, 'removed': True, 'device_id': device_id}
 
     if path == '/api/v2/tuya/qr-start':
-        from src.adapters import tuya_qr as TQR
+        from ..adapters import tuya_qr as TQR
         if not isinstance(body, dict):
             return 400, {'error': 'JSON object body required'}
         user_code = str(body.get('user_code') or '').strip()
@@ -1253,7 +1253,7 @@ def _post_tuya_or_ha(server, path, body):
         return 200, {'ok': True, **res}
 
     if path == '/api/v2/tuya/qr-poll':
-        from src.adapters import tuya_qr as TQR
+        from ..adapters import tuya_qr as TQR
         if not isinstance(body, dict):
             return 400, {'error': 'JSON object body required'}
         session_id = str(body.get('session_id') or '').strip()
@@ -1268,8 +1268,8 @@ def _post_tuya_or_ha(server, path, body):
         return 200, res
 
     if path == '/api/v2/ha/publish-mqtt':
-        from src.adapters import tuya_local as TL
-        from src.fabric.ha_mqtt_bridge import HaMqttBridge, build_discovery_configs
+        from ..adapters import tuya_local as TL
+        from ..fabric.ha_mqtt_bridge import HaMqttBridge, build_discovery_configs
         payload = body if isinstance(body, dict) else {}
         host = str(payload.get('host') or '127.0.0.1').strip() or '127.0.0.1'
         raw_port = payload.get('port', 1883)
@@ -1482,7 +1482,7 @@ def get(server, path, query, headers=None):
     if path == '/api/v2/ai/providers':
         return ai_providers(path)
     if path == '/api/v2/tuya/devices':
-        from src.adapters import tuya_local as TL
+        from ..adapters import tuya_local as TL
         links = TL.owner_links() or []
         devices = [_tuya_public_device(d) for d in links]
         return 200, {'ok': True, 'devices': devices, 'count': len(devices)}
@@ -1849,7 +1849,7 @@ def get(server, path, query, headers=None):
         return 200, {'blueprints': [_serialize_blueprint(bp) for bp in eng.list_blueprints()]}
     if path == '/api/v2/history':
         import time as _time
-        from src.runtime.timeseries import TimeSeriesError
+        from .timeseries import TimeSeriesError
         entity_id = (q.get('entity_id') or [''])[0]
         metric = (q.get('metric') or [''])[0]
         if not entity_id or not metric:
@@ -1876,7 +1876,7 @@ def get(server, path, query, headers=None):
         }
     if path == '/api/v2/energy':
         import time as _time
-        from src.runtime.timeseries import TimeSeriesError
+        from .timeseries import TimeSeriesError
         now = _time.time()
         end_ts, err_msg = _parse_float_param(q, 'end_ts', now)
         if err_msg:
@@ -2370,12 +2370,22 @@ def _perm_sdk(runner):
         return None
 
 
+# Looked up as dict keys all over the v2 handlers: a list or an object there is a malformed request, whatever the route.
+_IDENTIFIERS = ('id', 'relay_id', 'skill_id', 'primitive_id', 'layout_id', 'transplant_id', 'form_factor', 'question',
+                'task')
+
+
 def post(server, path, body, headers=None):
     denied = check_rbac(server, headers, _rbac_action_for_post(path), resource=path)
     if denied is not None:
         return denied
     if path.startswith('/api/v2/ai/providers'):
         return ai_providers(path, body if body is not None else {})
+    if not isinstance(body, dict):
+        return 400, {'error': 'body must be a JSON object'}
+    for field in _IDENTIFIERS:
+        if isinstance(body.get(field), (list, dict)):
+            return 400, {'error': field + ' must be a string'}
     if path in (
         '/api/v2/tuya/scan',
         '/api/v2/tuya/link',
@@ -2676,6 +2686,9 @@ def post(server, path, body, headers=None):
             return e.status, {'error': str(e)}
     if path.startswith('/api/v2/migrate/') and isinstance(body, dict):
         from ..runtime import migrate as M
+        for field in ('text', 'source', 'target', 'match'):
+            if path == '/api/v2/migrate/propose' and not isinstance(body.get(field), (str, type(None))):
+                return 400, {'error': field + ' must be a string'}
         try:
             if path == '/api/v2/migrate/propose':
                 return 200, M.propose(server, body.get('text'), source=body.get('source'),
@@ -2981,6 +2994,10 @@ def post(server, path, body, headers=None):
         if store is None:
             return 409, {'error': 'no state store on this server'}
         if path == '/api/v2/capabilities/layouts':
+            if not isinstance(body.get('name'), (str, type(None))):
+                return 400, {'error': 'name must be a string'}
+            if body.get('draft') and server.fabric_snapshot is None:
+                return 409, {'error': 'No graph yet; execute bounded_discovery first'}
             try:
                 if body.get('draft'):
                     layout = X.draft_layout(_explorer_data(server), (body.get('name') or 'Untitled layout')[:80])
@@ -3193,7 +3210,7 @@ def post(server, path, body, headers=None):
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
         import secrets as _secrets
-        from src.runtime.automations import Automation, AutomationError
+        from .automations import Automation, AutomationError
         eng = automation_engine(server)
         op = body.get('op') or body.get('action')
         actor, role = _audit_actor(server, headers)
@@ -3380,12 +3397,12 @@ def post(server, path, body, headers=None):
                     auto = eng.register_automation(auto_obj)
                 return 200, {'automation': _serialize_automation(auto)}
             return 400, {'error': f'unsupported op: {op!r}'}
-        except AutomationError as e:
+        except ValueError as e:          # AutomationError, or a script that cannot be read
             return _automation_error_response(e)
     if path == '/api/v2/automations/validate':
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
-        from src.runtime.automations import Automation, AutomationError
+        from .automations import Automation, AutomationError
         eng = automation_engine(server)
         devices = _snapshot_devices(server)
         try:
@@ -3449,7 +3466,7 @@ def post(server, path, body, headers=None):
     if path == '/api/v2/automations/enable':
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
-        from src.runtime.automations import AutomationError
+        from .automations import AutomationError
         eng = automation_engine(server)
         aid = body.get('automation_id')
         if not isinstance(aid, str) or not aid:
@@ -3493,7 +3510,7 @@ def post(server, path, body, headers=None):
     if path == '/api/v2/automations/pause':
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
-        from src.runtime.automations import AutomationError
+        from .automations import AutomationError
         eng = automation_engine(server)
         aid = body.get('automation_id')
         if not isinstance(aid, str) or not aid:
@@ -3510,7 +3527,7 @@ def post(server, path, body, headers=None):
     if path == '/api/v2/automations/favorite':
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
-        from src.runtime.automations import AutomationError
+        from .automations import AutomationError
         eng = automation_engine(server)
         aid = body.get('automation_id')
         if not isinstance(aid, str) or not aid:
@@ -3527,7 +3544,7 @@ def post(server, path, body, headers=None):
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
         from ..runtime import script_editor as SE
-        from src.runtime.automations import AutomationError
+        from .automations import AutomationError
         text = body.get('script') if 'script' in body else body.get('text')
         if not isinstance(text, str):
             return 400, {'error': 'text or script string is required'}
@@ -3561,12 +3578,12 @@ def post(server, path, body, headers=None):
         except AutomationError as e:
             return _automation_error_response(e)
         except ValueError as e:
-            return 400, {'error': str(e)}
+            return _automation_error_response(e)
     if path == '/api/v2/automations/script/validate':
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
         from ..runtime import script_editor as SE
-        from src.runtime.automations import AutomationError
+        from .automations import AutomationError
         text = body.get('script') if 'script' in body else body.get('text')
         if not isinstance(text, str):
             return 400, {'error': 'text or script string is required'}
@@ -3592,12 +3609,12 @@ def post(server, path, body, headers=None):
         except AutomationError as e:
             return _automation_error_response(e)
         except ValueError as e:
-            return 400, {'error': str(e)}
+            return _automation_error_response(e)
     if path == '/api/v2/automations/script/export':
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
         from ..runtime import script_editor as SE
-        from src.runtime.automations import AutomationError
+        from .automations import AutomationError
         eng = automation_engine(server)
         devices = _snapshot_devices(server)
         try:
@@ -3623,7 +3640,7 @@ def post(server, path, body, headers=None):
         except AutomationError as e:
             return _automation_error_response(e)
         except ValueError as e:
-            return 400, {'error': str(e)}
+            return _automation_error_response(e)
     if path == '/api/v2/automations/script/autocomplete':
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
@@ -3646,12 +3663,12 @@ def post(server, path, body, headers=None):
             items = list(res or ())
             return 200, {'suggestions': items, 'items': items}
         except ValueError as e:
-            return 400, {'error': str(e)}
+            return _automation_error_response(e)
     if path == '/api/v2/automations/trigger':
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
         import math as _math
-        from src.runtime.automations import AutomationError
+        from .automations import AutomationError
         eng = automation_engine(server)
         try:
             if (
@@ -3724,7 +3741,7 @@ def post(server, path, body, headers=None):
     if path == '/api/v2/history/record':
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
-        from src.runtime.timeseries import TimeSeriesError
+        from .timeseries import TimeSeriesError
         rec_type = body.get('type')
         if rec_type is not None and rec_type not in ('metric', 'energy'):
             return 400, {'error': "type must be 'metric' or 'energy'"}
@@ -3756,7 +3773,7 @@ def post(server, path, body, headers=None):
     if path == '/api/v2/fleet/enroll':
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
-        from src.runtime.fleet import EnrollmentError
+        from .fleet import EnrollmentError
         mgr = fleet_manager(server)
         actor, role = _audit_actor(server, headers)
         op = body.get('op') or body.get('action')
@@ -3836,7 +3853,7 @@ def post(server, path, body, headers=None):
     if path == '/api/v2/fleet/heartbeat':
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
-        from src.runtime.fleet import FleetError
+        from .fleet import FleetError
         node_id = body.get('node_id')
         if not isinstance(node_id, str) or not node_id:
             return 400, {'error': 'node_id is required'}
@@ -3868,7 +3885,7 @@ def post(server, path, body, headers=None):
             return 400, {'error': 'body must be an object'}
         import base64 as _b64
         import binascii as _binascii
-        from src.runtime.fleet import FleetError, OtaBundle, OtaStateError, OtaVerificationError
+        from .fleet import FleetError, OtaBundle, OtaStateError, OtaVerificationError
         mgr = fleet_manager(server)
         actor, role = _audit_actor(server, headers)
         op = body.get('op') or body.get('action') or 'create'

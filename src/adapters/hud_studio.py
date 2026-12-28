@@ -42,6 +42,8 @@ from ..adapters import hud_features as hf
 from ..adapters.activelook import ActiveLookAdapter
 from ..adapters import activelook_emulator as AE
 from ..adapters.activelook_emulator import DISPLAY_H, DISPLAY_W, Frame, HUDCanvas
+from ..runtime._paths import source_root
+from ..runtime.paths import data_dir
 
 VERSION = "2.0"
 PHONE_PORT = 7789
@@ -49,8 +51,8 @@ CONTROL_PORT = 7790
 OB_FEATURE_CMD = 0xF0
 MODELS = ["ENGO 1", "ENGO 2", "ENGO 3", "ENGO 3 Titanium"]
 MONO_TINT = (255, 214, 10)   # ENGO 1/2 MicroOLED emission colour (monochrome yellow)
-PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[2]
-CAPTURE_DIR = PROJECT_ROOT / "captures"
+PROJECT_ROOT = source_root()          # None in a non-editable wheel: site-packages is not a place for user files
+CAPTURE_DIR = (PROJECT_ROOT or data_dir()) / "captures"
 
 # ── Protocol knowledge ───────────────────────────────────────────────────────
 
@@ -1665,6 +1667,10 @@ class HUDStudioApp:
 
 # ── entry point ──────────────────────────────────────────────────────────────
 
+def _default_log():
+    return (PROJECT_ROOT / "dev" if PROJECT_ROOT and (PROJECT_ROOT / "dev").is_dir() else data_dir() / "logs") / "hud_studio.log"
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="OpenBridge HUD Studio — ActiveLook / ENGO emulator")
     ap.add_argument("--model", default="ENGO 2", choices=MODELS)
@@ -1677,7 +1683,9 @@ def main(argv=None):
     ap.add_argument("--log", metavar="FILE", help="append stdout/stderr to FILE (used by the detached launcher)")
     a = ap.parse_args(argv)
     if a.log or sys.stdout is None:   # pythonw has no console
-        fh = open(a.log or (PROJECT_ROOT / "dev" / "hud_studio.log"), "a", encoding="utf-8", buffering=1)
+        log = pathlib.Path(a.log) if a.log else _default_log()
+        log.parent.mkdir(parents=True, exist_ok=True)
+        fh = open(log, "a", encoding="utf-8", buffering=1)
         sys.stdout = sys.stderr = fh
     if a.send:
         print(json.dumps(send_control(json.loads(a.send), a.control_port), indent=2, ensure_ascii=False))

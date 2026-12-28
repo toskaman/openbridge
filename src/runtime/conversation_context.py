@@ -1124,7 +1124,7 @@ class ConversationStore:
         if prefs:
             ctx['preferences'] = copy.deepcopy(prefs)
         if devices:
-            from src.runtime.nl_router import _format_live_states_hint
+            from .nl_router import _format_live_states_hint
             live = _format_live_states_hint(devices)
             if live:
                 ctx['live_states'] = live

@@ -927,9 +927,23 @@ class TestCrowPanelBridgeHardening(unittest.TestCase):
             bridge.start()
         out = buf.getvalue()
         self.assertFalse(bridge.listening)
-        self.assertEqual(out.count("No LAN listener opened"), 1, out)
+        self.assertEqual(out.count("No LAN listener: no token configured"), 1, out)
+        self.assertNotIn("ERROR", out)          # most owners have no Elecrow CrowPanel: this is not an error for them
         self.assertIn("OPENBRIDGE_CROWPANEL_TOKEN", out)
         self.assertIn("crowpanel-bridge-token", out)
+
+    def test_missing_token_is_an_error_once_a_panel_is_set_up(self):
+        import contextlib
+        import io
+
+        env = {k: v for k, v in os.environ.items() if "CROWPANEL" not in k}
+        env["OPENBRIDGE_CROWPANEL_IP"] = "192.168.1.77"
+        buf = io.StringIO()
+        with patch.dict(os.environ, env, clear=True), \
+                patch("src.runtime.crowpanel_bridge._read_vault_token", return_value=None), \
+                contextlib.redirect_stdout(buf):
+            crowpanel_bridge.CrowPanelBridge(SimpleNamespace(), host="127.0.0.1", port=0).start()
+        self.assertIn("ERROR: No LAN listener: no token configured", buf.getvalue())
 
     def test_listener_bind_retry_succeeds_without_sockets(self):
         import contextlib

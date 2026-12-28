@@ -10,7 +10,7 @@ import threading
 import time
 from typing import Any, Callable, Mapping, Optional
 
-from src.runtime.rbac import (
+from ..runtime.rbac import (
     ADMIN_PERMISSIONS,
     AuthorizationDecision,
     Principal,
