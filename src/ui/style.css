@@ -304,6 +304,7 @@ div.fabric-node{background:var(--surface-3)}
 .g-ghost .g-ghost-pc{fill:var(--surface-3);stroke:var(--teal);stroke-opacity:.6;stroke-width:1.5}
 .g-ghost .g-ghost-pc-icon{color:var(--cyan)}
 .g-ghost .g-ghost-title{fill:var(--text);font-size:19px;font-weight:700}
+.g-ghost-cta{cursor:pointer}
 .g-ghost-cta rect{fill:var(--accent-fill)}
 .g-ghost-cta text{fill:var(--on-accent);font:700 13px var(--font)}
 .graph-inspector{position:static;max-height:none}
@@ -491,6 +492,7 @@ dialog::backdrop{background:rgba(3,6,14,.7);backdrop-filter:blur(4px)}
   .graph-inspector{position:static;transform:none;border-radius:var(--r-l)}
   .ihead .back{display:inline-flex}
   .ihead{grid-template-columns:auto auto minmax(0,1fr)}
+  .ihead>.button,.ihead>button:not(.back){grid-column:1/-1;justify-self:start}
   .connect-body{grid-template-columns:1fr}
   .connect-types{grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto;padding-bottom:4px}
   .workspace-grid,.two-col,.payload-split{grid-template-columns:1fr}
@@ -840,7 +842,7 @@ body.ui-v2 .card-row{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
   .orb-chip{max-width:150px}
 }
 @media (max-width:1240px){.orb-chip .orb-state{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.orb-chip{padding:7px;max-width:none}}
-@media (max-width:520px){.orb-canvas-host{width:min(44vw,150px)}.ask-composer{flex-wrap:wrap}.ask-composer input{flex-basis:100%}.ask-composer button.primary{flex:1}}
+@media (max-width:520px){.stepper-wrap{flex-basis:100%}.orb-canvas-host{width:min(44vw,150px)}.ask-composer{flex-wrap:wrap}.ask-composer input{flex-basis:100%}.ask-composer button.primary{flex:1}}
 body.ui-v2[data-view=home] .orb-chip{display:none}
 .studio-block .row .primary{white-space:nowrap}
 /* Opacity-only view transition: a transform here would re-anchor fixed drawers (inspector) to the view and

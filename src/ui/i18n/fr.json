@@ -1,23 +1,655 @@
 {
 "strings": {
+"Read-only": "Lecture seule",
+"proven on real hardware": "prouvées sur du vrai matériel",
+"providers online in this session": "fournisseurs en ligne dans cette session",
+"fresh Bluetooth relays": "relais Bluetooth à jour",
+"no relay paired this session": "aucun relais appairé dans cette session",
+"iPhone / Apple control": "Contrôle iPhone / Apple",
+"mDNS only · iOS Companion planned": "mDNS seulement · Companion iOS prévu",
+"no AI connected": "aucune IA connectée",
+"connected AI disabled": "IA connectée désactivée",
+"AirGradient ONE not found on this network": "AirGradient ONE introuvable sur ce réseau",
+"no ADB link yet": "pas encore de lien ADB",
+"I will type in French": "J'écris en français",
+"Simulated change verified by read-back": "Changement simulé vérifié par relecture",
+"Sent · result not confirmed by a read-back": "Envoyé · résultat non confirmé par une relecture",
+"Turning the Windows bridge on…": "Activation du pont Windows…",
+"Turning the Windows bridge off…": "Désactivation du pont Windows…",
+"Windows bridge on": "Pont Windows activé",
+"Windows bridge off": "Pont Windows désactivé",
+"Turn the Windows bridge off": "Désactiver le pont Windows",
+"Turn the Windows bridge on": "Activer le pont Windows",
+"The Windows bridge is on: agents can connect to this PC (the key is managed automatically in the local vault).": "Pont Windows actif sur ce PC : les agents peuvent se connecter (clé gérée automatiquement dans le coffre local).",
+"Computers cannot connect yet: turn the Windows bridge on below (no command line needed).": "Les ordinateurs ne peuvent pas encore se lier : activez le pont Windows ci-dessous (aucune ligne de commande requise).",
+"The local enrolment key is not set up: turn the Windows bridge off, then on again, to create it automatically.": "Clé d’enrôlement locale non initialisée : désactivez puis réactivez le pont Windows pour la créer automatiquement.",
+"I confirm that I want to turn the local Windows bridge off.": "Je confirme vouloir désactiver le pont Windows local.",
+"I allow the local Windows bridge on this PC (the key stays in the local vault and is never shown).": "J’autorise l’activation du pont Windows local sur ce PC (la clé reste stockée dans le coffre local et n’est jamais affichée).",
+"Tuya / Smart Life User Code": "Code utilisateur Tuya / Smart Life",
+"User Code (e.g. eu170...)": "Code utilisateur (ex. eu170...)",
+"The optional Tuya QR package is missing on this PC (tuya-device-sharing-sdk). Install it in the Python environment of OpenBridge, or use another method below.": "Dépendance optionnelle Tuya QR absente sur ce PC (tuya-device-sharing-sdk). Installez-la dans l’environnement Python d’OpenBridge ou utilisez une autre méthode ci-dessous.",
+"QR pairing cancelled.": "Appairage QR annulé.",
+"Tuya devices linked — refreshing…": "Appareils Tuya liés — actualisation en cours…",
+"The QR code expired. Press “Generate the QR code” to start again.": "Le QR code a expiré. Cliquez sur « Générer le QR code » pour recommencer.",
+"QR pairing failed.": "Échec de l’appairage QR.",
+"QR code scanned — confirm the connection in the Smart Life / Tuya Smart app…": "QR code scanné — confirmez la connexion dans l’app Smart Life / Tuya Smart…",
+"Type your User Code from Smart Life / Tuya Smart.": "Saisissez votre Code utilisateur (User Code) depuis Smart Life / Tuya Smart.",
+"Generating the Tuya QR code…": "Génération du QR code Tuya…",
+"The QR code sent by the server cannot be shown.": "Impossible d’afficher le QR code renvoyé par le serveur.",
+"Scan this QR code with Smart Life / Tuya Smart, then confirm on your phone…": "Scannez ce QR code avec Smart Life / Tuya Smart, puis confirmez sur votre téléphone…",
+"Tip: close the Smart Life / Tuya Smart app completely after pairing (Tuya v3.1 devices accept only one local TCP connection on port 6668 at a time).": "Astuce débutant : fermez complètement l’application Smart Life / Tuya Smart après l’appairage (les appareils Tuya v3.1 n’acceptent qu’une seule connexion TCP locale sur le port 6668 à la fois).",
+"1. Smart Life / Tuya QR code (recommended, no developer account)": "1. Connexion par QR Code Smart Life / Tuya (recommandé, sans compte développeur)",
+"Get your devices and their local keys automatically by scanning a QR code with the mobile app, without a Tuya IoT account.": "Récupérez automatiquement vos appareils et clés locales en scannant un QR code depuis l’application mobile, sans créer de compte Tuya IoT.",
+"In Smart Life / Tuya Smart: Me → Settings → Account and Security → User Code.": "Dans Smart Life / Tuya Smart : Moi → Paramètres → Compte et sécurité → Code utilisateur (User Code).",
+"Paste your User Code below, then press “Generate the QR code” (the field is cleared at once).": "Collez votre Code utilisateur ci-dessous puis cliquez sur « Générer le QR code » (le champ est effacé immédiatement).",
+"Scan the QR code with the Scan icon of the mobile app and confirm.": "Scannez le QR code affiché avec l’icône Scan de l’app mobile et validez.",
+"Access ID (e.g. q3a9...)": "Access ID (ex. q3a9...)",
+"Tuya region": "Région Tuya",
+"us (Americas)": "us (Amériques)",
+"cn (China)": "cn (Chine)",
+"in (India)": "in (Inde)",
+"Known device ID (prefilled or optional)": "ID appareil connu (pré-rempli ou optionnel)",
+"Known device ID": "ID appareil connu",
+"IP (or auto)": "IP (ou auto)",
+"Tuya version": "Version Tuya",
+"Loading the linked devices…": "Chargement des appareils liés…",
+"No Tuya device linked yet.": "Aucun appareil Tuya lié pour le moment.",
+"Tuya device removed": "Appareil Tuya retiré",
+"Scanning the local Wi-Fi (4 seconds)…": "Scan du Wi-Fi local (4 secondes)…",
+"No Tuya device found on the Wi-Fi (check that it is powered and on the same network).": "Aucun appareil Tuya détecté sur le Wi-Fi (vérifiez qu’il est sous tension sur le même réseau).",
+"Device filled in the local form": "Appareil pré-rempli dans le formulaire local",
+"2. Linked devices + Wi-Fi scan (LAN)": "2. Appareils liés + Scan Wi-Fi (LAN)",
+"Find your Tuya sockets or plugs on your local network, then press “Use” to fill in the form.": "Repérez automatiquement vos douilles ou prises Tuya sur votre réseau local, puis cliquez sur « Utiliser » pour pré-remplir le formulaire.",
+"Fill in Access ID and Access Secret.": "Renseignez Access ID et Access Secret.",
+"Importing the sockets from Tuya IoT…": "Importation des douilles depuis Tuya IoT…",
+"Tuya sockets imported": "Douilles Tuya importées",
+"3. Automatic Tuya IoT import (1 click)": "3. Import automatique Tuya IoT (1 clic)",
+"Gets the local keys once, then OpenBridge controls everything 100% locally.": "Récupère les clés locales une seule fois, puis OpenBridge pilote tout 100 % en local.",
+"Open iot.tuya.com → Cloud → Create Cloud Project (choose your region, e.g. Central Europe).": "Ouvrez iot.tuya.com → Cloud → Create Cloud Project (choisissez votre région, ex. Central Europe).",
+"In the project, open Devices → Link Tuya/Smart Life App Account and scan the QR code with the mobile app.": "Dans le projet, ouvrez Devices → Link Tuya/Smart Life App Account et scannez le QR code avec l’app mobile.",
+"In Overview, copy Access ID and Access Secret below, then press “Import all my sockets”.": "Dans Overview, copiez Access ID et Access Secret ci-dessous puis cliquez sur « Importer toutes mes douilles ».",
+"Fill in the Device ID (the Wi-Fi scan above finds it).": "Renseignez le Device ID (utilisez le scan Wi-Fi ci-dessus pour le trouver).",
+"Testing the local connection and saving…": "Test de connexion locale et enregistrement…",
+"Tuya socket installed": "Douille Tuya installée",
+"4. Add directly (16-character local key, no cloud)": "4. Ajout direct (clé locale 16 chars, sans cloud)",
+"If you already have the Tuya local key (16 characters), add the socket directly without ever contacting the Tuya cloud.": "Si vous avez déjà votre clé locale Tuya (16 caractères), ajoutez la douille directement sans jamais contacter le cloud Tuya.",
+"5. Without Tuya at all (OpenBeken / Tasmota / ESPHome)": "5. Voie 100 % sans Tuya (OpenBeken / Tasmota / ESPHome)",
+"If your socket runs OpenBeken, Tasmota or ESPHome (flashed with tuya-cloudcutter from a Linux PC with Wi-Fi), OpenBridge controls it directly over MQTT or ESPHome, with no Tuya key or account.": "Si votre douille est flashée en OpenBeken, Tasmota ou ESPHome (via tuya-cloudcutter depuis un Wi-Fi Linux), OpenBridge la pilote directement via MQTT ou ESPHome sans aucune clé ni compte Tuya.",
+"Flash the socket without soldering, with tuya-cloudcutter on a Linux PC with Wi-Fi.": "Flashez la douille sans soudure avec tuya-cloudcutter depuis un PC Linux équipé Wi-Fi.",
+"Turn on MQTT (OpenBeken/Tasmota) or the ESPHome native API on the socket.": "Activez MQTT (OpenBeken/Tasmota) ou l’API native ESPHome sur la douille.",
+"OpenBridge finds and controls it locally over MQTT/ESPHome, without any Tuya key.": "OpenBridge la détecte et la contrôle en local via MQTT/ESPHome sans aucune clé Tuya.",
+"Building the MQTT Discovery preview…": "Génération de l’aperçu MQTT Discovery…",
+"Preview ready (no MQTT connection was opened).": "Aperçu généré (aucune connexion MQTT ouverte).",
+"Devices published to Home Assistant": "Appareils publiés dans Home Assistant",
+"Show your linked Tuya sockets in Home Assistant automatically, through the MQTT broker (Mosquitto).": "Exposez automatiquement vos douilles Tuya liées dans Home Assistant via le broker MQTT (Mosquitto).",
+"Looking on your local network (read-only)…": "Détection en lecture seule sur votre réseau local…",
+"Local network (port 8123)": "Réseau local (port 8123)",
+"Local check done (nothing was changed).": "Sonde locale terminée (aucune modification effectuée).",
+"1. Look on my network (read-only)": "1. Détection sur mon réseau (lecture seule)",
+"Checks, read-only, for a local MQTT broker (127.0.0.1:1883) for Zigbee2MQTT and for Home Assistant.": "Vérifie en lecture seule la présence d’un broker MQTT local (127.0.0.1:1883) pour Zigbee2MQTT et d’une instance Home Assistant.",
+"2. Local integration": "2. Intégration locale",
+"Once the MQTT broker or Home Assistant is found, you can publish your local plugs and sockets from the Tuya assistant (MQTT Discovery) or run a discovery.": "Une fois le broker MQTT ou Home Assistant détecté, vous pouvez publier vos prises et douilles locales depuis l’assistant Tuya (MQTT Discovery) ou lancer une découverte.",
+"Make sure your MQTT broker (Mosquitto on 127.0.0.1:1883) or Home Assistant is running on the local network.": "Assurez-vous que votre broker MQTT (Mosquitto sur 127.0.0.1:1883) ou Home Assistant est actif sur le réseau local.",
+"Press “Look on my network” above to confirm the state of the services.": "Cliquez sur « Détecter sur mon réseau » ci-dessus pour confirmer l’état des services.",
+"Then run a discovery to show the compatible devices.": "Lancez ensuite une découverte pour afficher les appareils compatibles.",
+"Link your Tuya / Smart Life robot vacuum once with a QR code; OpenBridge then controls it locally on your Wi-Fi.": "Liez votre robot aspirateur Tuya / Smart Life une seule fois par QR code, puis OpenBridge le pilote en local sur votre Wi-Fi.",
+"Use the QR code below (method 1) with your Smart Life / Tuya Smart User Code.": "Utilisez le QR code ci-dessous (méthode #1) avec votre Code utilisateur Smart Life / Tuya Smart.",
+"Close Smart Life / Tuya Smart completely after pairing (Tuya v3.1 has a single TCP 6668 socket).": "Fermez complètement Smart Life / Tuya Smart après l’appairage (socket TCP 6668 unique sur Tuya v3.1).",
+"The device map refreshes by itself: the robot appears with its status and its commands.": "Le graphe s’actualise automatiquement : le robot apparaît avec son statut et ses commandes.",
+"Tuya smart socket / plug": "Douille / Prise connectée Tuya",
+"Set up your Tuya sockets and plugs (e.g. LIVOO TEA232, tuya-switch-v1 profile) locally on your Wi-Fi, then publish them to Home Assistant if you want.": "Configurez vos douilles et prises Tuya (ex. LIVOO TEA232, profil tuya-switch-v1) en local sur votre Wi-Fi, puis publiez-les dans Home Assistant si besoin.",
+"Finds, read-only, your local MQTT broker (127.0.0.1:1883) and Home Assistant on your network.": "Détectez en lecture seule votre broker MQTT local (127.0.0.1:1883) et Home Assistant sur votre réseau.",
+"Generate the QR code": "Générer le QR code",
+"Scan the Wi-Fi (LAN)": "Scanner le Wi-Fi (LAN)",
+"Import all my sockets": "Importer toutes mes douilles",
+"Test and install": "Tester et installer",
+"MQTT broker": "Broker MQTT",
+"MQTT port": "Port MQTT",
+"Preview MQTT Discovery": "Aperçu MQTT Discovery",
+"Publish to Home Assistant": "Publier dans Home Assistant",
+"Not found": "Non détecté",
+"MQTT broker (Zigbee2MQTT / Mosquitto)": "Broker MQTT (Zigbee2MQTT / Mosquitto)",
+"MQTT bridge": "Bridge MQTT",
+"Look on my network": "Détecter sur mon réseau",
+"Name (e.g. Living room socket)": "Nom (ex. Douille Salon)",
+"Unknown": "Inconnu",
+"Linked": "Lié",
+"New": "Nouveau",
+"Tuya pairing succeeded. Close Smart Life / Tuya Smart completely now. Refreshing the device map…": "Appairage Tuya réussi. Fermez complètement Smart Life / Tuya Smart maintenant. Actualisation de la carte…",
+"No device found": "Aucun appareil trouvé",
+"The last discovery found nothing on this network. Check that your devices are on and on the same network, then try again.": "La dernière découverte n'a rien trouvé sur ce réseau. Vérifiez que vos appareils sont allumés et sur le même réseau, puis réessayez.",
+"Discover again": "Relancer la découverte",
+"Smart plug / bulb socket": "Prise / douille connectée",
+"Home Assistant / Zigbee2MQTT": "Home Assistant / Zigbee2MQTT",
+"TV remote control": "Télécommande de la TV",
+"TV Remote Control": "Télécommande de la TV",
+"Switch status": "État de la prise",
+"Power state (on/off) and active countdown timer.": "État (marche/arrêt) et minuterie en cours.",
+"Tuya local protocol, owner-linked key": "Protocole local Tuya, clé liée par le propriétaire",
+"Tuya local protocol 3.4, owner-linked key": "Protocole local Tuya 3.4, clé liée par le propriétaire",
+"Power toggle & countdown with Undo": "Marche/arrêt et minuterie, annulables",
+"Toggle power or set a countdown timer (0–86400 s); read back and restorable with exact Undo.": "Allumez, éteignez ou réglez une minuterie (0–86400 s) ; valeur relue et restaurable exactement.",
+"Turn on / Turn off": "Allumer / Éteindre",
+"Turn the smart socket or light bulb socket on or off with read-back verification.": "Allumez ou éteignez la prise ou la douille connectée, avec relecture de l'état.",
+"PC health": "Santé du PC",
+"CPU, memory, disks and uptime from the OpenBridge agent on that PC.": "Processeur, mémoire, disques et durée de fonctionnement, lus par l'agent OpenBridge de ce PC.",
+"BLOCKED by policy": "BLOQUÉ par principe",
+"BLE advertisement via relay · GATT/Classic not supported": "Annonce BLE via un relais · GATT/Classic non pris en charge",
+"Run discovery to find them": "Lancez la découverte pour les trouver",
+"A Bluetooth relay is offline or has not scanned recently.": "Un relais Bluetooth est hors ligne ou n'a pas scanné récemment.",
+"PC command": "Commande PC",
+"TVs & media": "TV et médias",
+"I own this device and approve this single action.": "Cet appareil est à moi et j'approuve cette seule action.",
+"· independently read back": "· relu par une voie indépendante",
+"· momentary action: no lasting value to read back": "· action ponctuelle : aucune valeur durable à relire",
+"Install a ready-made pack or save a suggestion: openbridge skills install-pack cinema, or openbridge create suggest --save.": "Installez un pack tout prêt ou enregistrez une suggestion : openbridge skills install-pack cinema, ou openbridge create suggest --save.",
+"I approve exactly these steps, once. Key presses cannot be undone.": "J'approuve exactement ces étapes, une fois. Un appui de touche ne s'annule pas.",
+"Watch button → TV remote": "Bouton de montre → télécommande TV",
+"Watch button pressed": "Bouton de la montre appuyé",
+"This PC authorizes": "Ce PC autorise",
+"TV receives the key": "La TV reçoit la touche",
+"TV state read back": "L'état de la TV est relu",
+"Available now through Capabilities → Create (owner-granted remote controls on a paired Companion, B3). Volume steps are sent, not read back.": "Disponible via Capacités → Créer (contrôles accordés par le propriétaire sur un Companion appairé, B3). Les pas de volume sont envoyés, pas relus.",
+"Available manually today from the TV page (“Why did it disconnect?”).": "Disponible à la main depuis la page de la TV (« Pourquoi s'est-il déconnecté ? »).",
+"Ask before sending “dock”": "Demander avant d'envoyer « base »",
+"Watchers exist; chaining a watcher to an action is deliberately not allowed yet.": "La surveillance existe ; l'enchaîner à une action n'est volontairement pas encore permis.",
+"Smart plug / bulb socket (Tuya)": "Prise / douille connectée (Tuya)",
+"Found on my network": "Trouvés sur mon réseau",
+"Ready to pair": "Prêt à appairer",
+"On the phone, open": "Sur le téléphone, ouvrez",
+"On that computer, open": "Sur cet ordinateur, ouvrez",
+"Then run:": "Puis lancez :",
+"LAN download closed.": "Téléchargement local fermé.",
+"On the TV: Settings → Device preferences → About → press “Build” 7 times.": "Sur la TV : Paramètres → Préférences de l'appareil → À propos → appuyez 7 fois sur « Build ».",
+"Developer options → Network debugging (or USB debugging): on.": "Options pour les développeurs → Débogage réseau (ou USB) : activé.",
+"Enable Windows Bridge in the install panel above (explicit confirmation required, no CLI needed).": "Activez le pont Windows dans le panneau d'installation ci-dessus (confirmation explicite, aucune ligne de commande).",
+"Pick the matching build below, open the time-limited link on that computer, and run the agent as administrator.": "Choisissez la version qui convient ci-dessous, ouvrez le lien temporaire sur cet ordinateur et lancez l'agent en administrateur.",
+"Other gateways: UPnP-IGD status is read automatically when the router allows it.": "Autres routeurs : l'état UPnP-IGD est lu automatiquement si le routeur le permet.",
+"OpenBridge can see Apple devices on your network and read the model identifier they publish.": "OpenBridge voit les appareils Apple de votre réseau et lit l'identifiant de modèle qu'ils publient.",
+"Run discovery: OpenBridge shows what it can identify (mDNS, UPnP, router inventory, Bluetooth via relays).": "Lancez la découverte : OpenBridge montre ce qu'il sait identifier (mDNS, UPnP, inventaire du routeur, Bluetooth via relais).",
+"Open the device in My Devices: unsupported capabilities are listed honestly.": "Ouvrez l'appareil dans Appareils : les capacités non prises en charge sont indiquées franchement.",
+"USB cable (ADB debugging)": "Câble USB (débogage ADB)",
+"Most complete control. Some vendors (e.g. Xiaomi MIUI) also need “USB debugging (Security settings)” for taps and settings.": "Le contrôle le plus complet. Certaines marques (ex. Xiaomi MIUI) demandent aussi « Débogage USB (paramètres de sécurité) » pour les appuis et les réglages.",
+"No iOS Companion app exists yet, and iOS has no debugging bridge like Android ADB, so OpenBridge cannot control an iPhone today. It stays visible as a detected device.": "Il n'existe pas encore d'app Companion iOS, et iOS n'a pas de pont de débogage comme ADB sur Android : OpenBridge ne peut donc pas piloter un iPhone aujourd'hui. Il reste visible comme appareil détecté.",
+"One row per hardware. Open the time-limited link on that computer and run the agent as administrator with your pre-shared key.": "Une ligne par matériel. Ouvrez le lien temporaire sur cet ordinateur et lancez l'agent en administrateur avec votre clé pré-partagée.",
+"Action · Studio": "Action · Studio",
+"Eligibility and selection are backend-reported. This snapshot does not authorize execution or promise failover.": "L'éligibilité et la sélection viennent du serveur. Cet instantané n'autorise aucune exécution et ne promet aucun basculement.",
+"No eligible routes reported.": "Aucune route éligible.",
+"Selected by backend": "Choisie par le serveur",
+"Skill changed. Select its device if required, then refresh.": "Compétence changée. Choisissez son appareil si besoin, puis actualisez.",
+"Device changed. Refresh its route snapshot.": "Appareil changé. Actualisez son instantané de route.",
+"Select a discovered device first. Run discovery in My Devices if the list is empty.": "Choisissez d'abord un appareil découvert. Lancez la découverte dans Appareils si la liste est vide.",
+"Requesting route snapshot…": "Demande de l'instantané de route…",
+"Routing backend is not available. No routes or failover are assumed.": "Le serveur de routage n'est pas disponible. Aucune route ni basculement n'est supposé.",
+"Unsupported or invalid route snapshot. No route status is displayed.": "Instantané de route invalide ou non pris en charge. Aucun état n'est affiché.",
+"Outdated route snapshot refused. Refresh again.": "Instantané de route périmé refusé. Actualisez de nouveau.",
+"Route request timed out. Refresh to try again.": "La demande de route a expiré. Actualisez pour réessayer.",
+"Route evidence unavailable. No route status is assumed.": "Preuves de route indisponibles. Aucun état n'est supposé.",
+"This PC, Galaxy Watch7 (planned)": "Ce PC, Galaxy Watch7 (prévu)",
+"This PC, AI diagnosis": "Ce PC, diagnostic IA",
+"connected, consent-gated control": "connecté, contrôle soumis à votre accord",
+"No AI connected: Settings → Connected AI": "Aucune IA connectée : Réglages → IA connectée",
+"REQUEST": "DEMANDE",
+"DISCOVER": "DÉCOUVRIR",
+"PROPOSE": "PROPOSER",
+"VALIDATE": "VALIDER",
+"PREVIEW": "APERÇU",
+"CONSENT": "ACCORD",
+"PUBLISH": "PUBLIER",
+"DISPATCH": "ENVOYER",
+"VERIFY": "VÉRIFIER",
+"REVOKE": "RÉVOQUER",
+"What do I want?": "Qu'est-ce que je veux ?",
+"Which devices really exist?": "Quels appareils existent vraiment ?",
+"What is proposed?": "Qu'est-ce qui est proposé ?",
+"Is it allowed and does it match?": "Est-ce permis et cohérent ?",
+"What will it look like?": "À quoi cela ressemblera-t-il ?",
+"What do I authorize?": "Qu'est-ce que j'autorise ?",
+"Is the interface on the device?": "L'interface est-elle sur l'appareil ?",
+"Was a control pressed?": "Un bouton a-t-il été appuyé ?",
+"Was the effect observed?": "L'effet a-t-il été observé ?",
+"Can I turn it off?": "Puis-je l'arrêter ?",
+"Intent understood, or one clarifying question": "demande comprise, ou une question pour préciser",
+"Source device and paired Companion found": "appareil source et Companion appairé trouvés",
+"Typed controls from the skill catalog, no free text executed": "contrôles typés du catalogue, aucun texte libre exécuté",
+"Deterministic checks pass; the server checks again at install": "vérifications fixes réussies ; le serveur revérifie à l'installation",
+"Rendered, not executable — nothing installed": "affiché, non exécutable — rien n'est installé",
+"You approve these exact effects": "vous approuvez exactement ces effets",
+"Companion acknowledged — not a physical effect yet": "le Companion a confirmé — pas encore d'effet physique",
+"A real press (or a run from this PC) was admitted": "un vrai appui (ou un lancement depuis ce PC) a été accepté",
+"Receipt state: verified, sent-but-unconfirmed, or refused": "état du reçu : vérifié, envoyé sans confirmation, ou refusé",
+"Revoked: new presses are refused": "révoqué : les nouveaux appuis sont refusés",
+"done": "fait",
+"current": "en cours",
+"blocked": "bloqué",
+"pending": "en attente",
+"No proposal": "Aucune proposition",
+"A paired Companion is selected as destination": "Un Companion appairé est choisi comme destination",
+"No paired Companion selected": "Aucun Companion appairé choisi",
+"Living room TV (SIMULATED)": "TV du salon (SIMULÉE)",
+"Robot vacuum (SIMULATED)": "Robot aspirateur (SIMULÉ)",
+"AirGradient ONE (SIMULATED)": "AirGradient ONE (SIMULÉ)",
+"Watch (SIMULATED)": "Montre (SIMULÉE)",
+"TV Companion (SIMULATED)": "Companion TV (SIMULÉ)",
+"Which action should the new control perform?": "Quelle action le nouveau contrôle doit-il faire ?",
+"No AirGradient sensor has been discovered yet. Discover it first (Devices → Discover), then come back.": "Aucun capteur AirGradient découvert pour l'instant. Découvrez-le d'abord (Appareils → Découvrir), puis revenez.",
+"SIM · Preview ready · nothing installed": "SIM · Aperçu prêt · rien n'est installé",
+"Preview ready · nothing installed": "Aperçu prêt · rien n'est installé",
+"SIM · interface shown on the simulated watch · no physical action": "SIM · interface affichée sur la montre simulée · aucune action physique",
+"Companion acknowledged the controls · no physical action has run": "Le Companion a confirmé les contrôles · aucune action physique lancée",
+"Run this control once": "Lancer ce contrôle une fois",
+"Run once": "Lancer une fois",
+"Sent · the sensor screen is read on the PC": "Envoyé · l'écran du capteur est lu sur le PC",
+"Sent · no read-back for a volume step": "Envoyé · pas de relecture pour un pas de volume",
+"SIM · revoked · new presses are refused": "SIM · révoqué · les nouveaux appuis sont refusés",
+"Creation steps": "Étapes de création",
+"What should the new capability do?": "Que doit faire la nouvelle capacité ?",
+"Update proposal": "Mettre à jour la proposition",
+"Find devices & propose": "Trouver les appareils et proposer",
+"1 · Request": "1 · Demande",
+"Examples: “TV volume on my watch”, “volume to 12 on my watch”, “Bluetooth scan button”, “AirGradient sensor on my watch”.": "Exemples : « volume TV sur ma montre », « volume à 12 sur ma montre », « scan Bluetooth », « capteur AirGradient sur ma montre ».",
+"Source device": "Appareil source",
+"Destination Companion": "Companion de destination",
+"2 · Source → destination": "2 · Source → destination",
+"Reading the current discovery and paired Companions…": "Lecture de la découverte actuelle et des Companions appairés…",
+"No device discovered yet.": "Aucun appareil découvert pour l'instant.",
+"Device to control": "Appareil à piloter",
+"No paired Companion. Pair one first (Devices → a phone or watch → Use as relay), or rehearse without hardware.": "Aucun Companion appairé. Appairez-en un d'abord (Appareils → un téléphone ou une montre → Utiliser comme relais), ou répétez sans matériel.",
+"Show the controls on": "Afficher les contrôles sur",
+"This Companion is offline: installation would wait for it. Nothing is assumed installed.": "Ce Companion est hors ligne : l'installation l'attendrait. Rien n'est supposé installé.",
+"3 · Proposal & checks": "3 · Proposition et vérifications",
+"Needs clarification:": "À préciser :",
+"Volume up / down": "Volume plus / moins",
+"Set an exact volume": "Régler un volume exact",
+"AirGradient sensor screen": "Écran du capteur AirGradient",
+"Device status (read-only)": "État de l'appareil (lecture seule)",
+"Choose a device to control to get a proposal.": "Choisissez un appareil à piloter pour obtenir une proposition.",
+"Pass:": "Réussi :",
+"Fail:": "Échec :",
+"Blocked: fix the failing check. Nothing can be installed.": "Bloqué : corrigez la vérification en échec. Rien ne peut être installé.",
+"4 · Review & approve": "4 · Relire et approuver",
+"A physical press on the paired device stands for consent to exactly one run. Revoking stops new runs; an already admitted run may finish. Volume steps cannot be undone.": "Un appui physique sur l'appareil appairé vaut accord pour une seule exécution. Révoquer arrête les nouvelles ; une exécution déjà acceptée peut se terminer. Les pas de volume ne s'annulent pas.",
+"Approved and installed. Edit the request to propose a new version (it needs a new approval).": "Approuvé et installé. Modifiez la demande pour proposer une nouvelle version (il faudra un nouvel accord).",
+"I approve installing exactly these controls.": "J'approuve l'installation de ces contrôles exactement.",
+"Installing…": "Installation…",
+"Approve & install": "Approuver et installer",
+"Installation needs a paired Companion.": "L'installation demande un Companion appairé.",
+"5 · Use, verify, revoke": "5 · Utiliser, vérifier, révoquer",
+"Revoked. New presses are refused by this PC.": "Révoqué. Ce PC refuse les nouveaux appuis.",
+"Presses and receipts": "Appuis et reçus",
+"No simulated run yet.": "Aucune exécution simulée pour l'instant.",
+"Waiting for a press on the device. Presses appear here with the outcome the PC recorded.": "En attente d'un appui sur l'appareil. Les appuis s'affichent ici avec le résultat enregistré par le PC.",
+"Verified by read-back": "Vérifié par relecture",
+"Sent · effect not verified": "Envoyé · effet non vérifié",
+"Result not confirmed · not retried": "Résultat non confirmé · non relancé",
+"Revoke these controls": "Révoquer ces contrôles",
+"Good · healthy air": "Bon · air sain",
+"Watch · air the room": "À surveiller · aérer",
+"Bad · air the room": "Mauvais · aérer",
+"Unknown · sensor offline": "Inconnu · capteur hors ligne",
+"example": "exemple",
+"current reading": "relevé actuel",
+"no current reading": "pas de relevé actuel",
+"SIMULATED · installed; the control would read the sensor": "SIMULÉ · installé ; le contrôle lirait le capteur",
+"INSTALLED · the control reads the sensor and creates this screen": "INSTALLÉ · le contrôle lit le capteur et crée cet écran",
+"SIMULATED · example values; the installed control reads the real sensor": "SIMULÉ · valeurs d'exemple ; le contrôle installé lit le vrai capteur",
+"LIVE · current reading; the installed control creates this screen": "EN DIRECT · relevé actuel ; le contrôle installé crée cet écran",
+"OFFLINE · no current reading; the control reports no sensor until it answers": "HORS LIGNE · pas de relevé actuel ; le contrôle n'annonce aucun capteur tant qu'il ne répond pas",
+"AirGradient sensor screen preview": "Aperçu de l'écran du capteur AirGradient",
+"State": "État",
+"Limits": "Seuils",
+"limit —": "seuil —",
+"Air quality page": "Page Qualité de l'air",
+"Label shown on the device (1–40 characters). The action does not change.": "Libellé affiché sur l'appareil (1 à 40 caractères). L'action ne change pas.",
+"Rename control": "Renommer le contrôle",
+"No controls yet": "Pas encore de contrôle",
+"REVOKED · drawn controls no longer run": "RÉVOQUÉ · les contrôles dessinés ne fonctionnent plus",
+"SIMULATED · installed on a simulated watch": "SIMULÉ · installé sur une montre simulée",
+"INSTALLED · acknowledged by the Companion": "INSTALLÉ · confirmé par le Companion",
+"PREVIEW ONLY — nothing installed": "APERÇU SEULEMENT — rien n'est installé",
+"Customize these buttons": "Personnaliser ces boutons",
+"Destination preview": "Aperçu de la destination",
+"Destination": "Destination",
+"No Companion selected": "Aucun Companion choisi",
+"Comets show real messages only. A comet is never proof of a physical effect.": "Les comètes montrent seulement de vrais messages. Une comète n'est jamais la preuve d'un effet physique.",
+"SIMULATED REHEARSAL": "RÉPÉTITION SIMULÉE",
+"No control reaches the runtime or a device. Nothing is written to Activity.": "Aucun contrôle n'atteint le serveur ni un appareil. Rien n'est écrit dans Activité.",
+"Leave rehearsal": "Quitter la répétition",
+"Rehearse without hardware (SIMULATED)": "Répéter sans matériel (SIMULÉ)",
+"Sent · not verified": "Envoyé · non vérifié",
+"Failed": "Échec",
+"Blocked": "Bloqué",
+"Unknown · not retried": "Inconnu · non relancé",
+"Skipped (a dependency did not succeed)": "Sauté (une étape précédente a échoué)",
+"Cancelled": "Annulé",
+"Partly completed": "Terminé en partie",
+"ready": "prêt",
+"needs a choice": "choix à faire",
+"partial": "partiel",
+"Trace steps": "Étapes de la trace",
+"Conditions:": "Conditions :",
+"Steps": "Étapes",
+"No multi-device workflow has run in this session. A workflow is a plan proposed by the AI (obv4.1-wf) that you sign once; each step keeps its own device permission.": "Aucune automatisation multi-appareils n'a tourné dans cette session. C'est un plan proposé par l'IA (obv4.1-wf) que vous signez une fois ; chaque étape garde sa propre autorisation d'appareil.",
+"Workflow node status summary": "Résumé de l'état des étapes",
+"Full node errors": "Erreurs complètes des étapes",
+"No atomic rollback is implied: a step is restored only where its own receipt proves the previous state.": "Aucun retour arrière global n'est promis : une étape n'est restaurée que si son propre reçu prouve l'état précédent.",
+"No upcoming scheduled runs.": "Aucune exécution programmée.",
+"No automations configured yet.": "Aucune automatisation configurée pour l'instant.",
+"enabled": "activée",
+"disabled": "désactivée",
+"paused": "en pause",
+"favorite": "favorite",
+"Latest inline traces": "Dernières traces",
+"No inline traces recorded yet.": "Aucune trace enregistrée pour l'instant.",
+"Recent traces": "Traces récentes",
+"No suggested automations for your current devices.": "Aucune suggestion pour vos appareils actuels.",
+"Suggested automation": "Automatisation suggérée",
+"Matched roles:": "Rôles trouvés :",
+"Missing roles:": "Rôles manquants :",
+"light": "lumière",
+"Open in Studio →": "Ouvrir dans le Studio →",
+"Watch button → TV volume": "Bouton de montre → volume TV",
+"Put real controls on a paired Companion. Preview, approve, then each press runs once.": "Mettez de vrais contrôles sur un Companion appairé. Aperçu, accord, puis chaque appui agit une fois.",
+"available · Studio": "disponible · Studio",
+"Ask for a one-off action": "Demander une action ponctuelle",
+"Type a request; you see the plan and approve it before anything runs.": "Tapez une demande ; vous voyez le plan et l'approuvez avant toute exécution.",
+"available · Ask": "disponible · Demander",
+"Multi-device workflow runs": "Automatisations multi-appareils exécutées",
+"signed receipts": "reçus signés",
+"Upcoming runs": "Prochaines exécutions",
+"next 5": "5 prochaines",
+"Automations & inline logs": "Automatisations et journaux",
+"read-only": "lecture seule",
+"Suggested automations for your devices": "Automatisations suggérées pour vos appareils",
+"skill packs": "packs de compétences",
+"Loading connected AI…": "Chargement de l'IA connectée…",
+"OpenAI-compatible (/chat/completions)": "Compatible OpenAI (/chat/completions)",
+"Ollama (/api/chat)": "Ollama (/api/chat)",
+"model id, e.g. qwen2.5-7b-instruct": "identifiant du modèle, ex. qwen2.5-7b-instruct",
+"optional, stored in this PC’s secret store": "facultatif, gardé dans le coffre de ce PC",
+"or an environment variable, e.g. OPENROUTER_API_KEY": "ou une variable d'environnement, ex. OPENROUTER_API_KEY",
+"Presets:": "Préréglages :",
+"Connect": "Connecter",
+"Saving…": "Enregistrement…",
+"Lowercase letters, digits and “-”.": "Lettres minuscules, chiffres et « - ».",
+"API type": "Type d'API",
+"Base URL": "URL de base",
+"https:// for anything outside your network; http:// only for this PC or your LAN.": "https:// pour tout ce qui est hors de votre réseau ; http:// seulement pour ce PC ou votre réseau local.",
+"Model": "Modèle",
+"API key": "Clé d'API",
+"Key from environment": "Clé depuis l'environnement",
+"JSON mode": "Mode JSON",
+"Ask for response_format=json_object (only if the server supports it).": "Demande response_format=json_object (seulement si le serveur le permet).",
+"Use it for Pro requests": "L'utiliser pour les demandes Pro",
+"Makes it the active connected AI in Ask → AI quality → Pro.": "En fait l'IA connectée active dans Demander → Qualité de l'IA → Pro.",
+"outside this PC": "hors de ce PC",
+"local": "local",
+"active": "active",
+"Stop using": "Ne plus utiliser",
+"allow one test sentence": "autoriser une phrase de test",
+"No AI connected. Ask works with the free local models; Pro stays off until you connect one.": "Aucune IA connectée. Demander fonctionne avec les modèles locaux gratuits ; Pro reste désactivé tant que vous n'en connectez pas une.",
+"No connected AI is active.": "Aucune IA connectée n'est active.",
+"Connected AI": "IA connectée",
+"OpenBridge ships no paid model: Fast and Smart run on this PC for free. To use another AI for Pro requests, connect it by hand: any OpenAI-compatible server (LM Studio, llama.cpp, vLLM, OpenRouter…) or an Ollama server. Keys are kept in this PC’s secret store and never shown again. A hosted provider bills you directly.": "OpenBridge n'inclut aucun modèle payant : Rapide et Intelligent tournent gratuitement sur ce PC. Pour utiliser une autre IA pour les demandes Pro, connectez-la à la main : un serveur compatible OpenAI (LM Studio, llama.cpp, vLLM, OpenRouter…) ou un serveur Ollama. Les clés restent dans le coffre de ce PC et ne sont plus jamais affichées. Un fournisseur hébergé vous facture directement.",
+"Connect an AI / API": "Connecter une IA / API",
+"Visual effects": "Effets visuels",
+"Motion": "Animations",
+"Full": "Complètes",
+"Animated orb and live comets for real messages": "Orbe animé et comètes en direct pour les vrais messages",
+"Reduced": "Réduites",
+"Static orb, no comets; state changes stay as text and counters": "Orbe fixe, sans comètes ; les changements restent en texte et en compteurs",
+"Off": "Désactivées",
+"No animation at all": "Aucune animation",
+"Your system asks for reduced motion; OpenBridge starts in Reduced unless you choose otherwise here.": "Votre système demande moins d'animations ; OpenBridge démarre en mode réduit sauf si vous choisissez autrement ici.",
+"Motion never carries information on its own: every state is also written as text.": "Une animation ne porte jamais seule une information : chaque état est aussi écrit.",
+"Show actual network flows": "Afficher les vrais échanges réseau",
+"Comets for real messages between this window, the runtime and paired Companions.": "Des comètes pour les vrais messages entre cette fenêtre, le serveur et les Companions appairés.",
+"Flow labels": "Étiquettes des échanges",
+"Small “↑/↓ operation · size” labels beside comets (at most 8 at once).": "Petites étiquettes « ↑/↓ opération · taille » près des comètes (8 au plus à la fois).",
+"Performance mode": "Mode de performance",
+"Auto": "Auto",
+"Full detail; lighter orb if frames get slow": "Tous les détails ; orbe allégé si l'affichage ralentit",
+"Balanced": "Équilibré",
+"Switches to the lighter orb sooner": "Passe plus tôt à l'orbe allégé",
+"Low": "Bas",
+"Half the particles, 30 frames per second": "Moitié moins de particules, 30 images par seconde",
+"Navigation": "Navigation",
+"Workspace (V2)": "Espace de travail (V2)",
+"Five sections: Home, Devices, Capabilities, Workflows, Activity": "Cinq sections : Accueil, Appareils, Capacités, Automatisations, Activité",
+"Classic": "Classique",
+"The previous navigation, kept as a fallback": "L'ancienne navigation, gardée en secours",
+"Both layouts use the same pages, permissions and tests. Add ?ui=classic to the address for a one-off fallback.": "Les deux dispositions utilisent les mêmes pages, autorisations et tests. Ajoutez ?ui=classic à l'adresse pour revenir une fois à l'ancienne.",
+"TEST": "TEST",
+"Motion test harness": "Banc d'essai des animations",
+"Checks every orb state and both comet directions. Everything shown is labelled TEST; no request is sent and nothing is recorded in Activity.": "Vérifie chaque état de l'orbe et les deux sens des comètes. Tout est étiqueté TEST ; aucune requête n'est envoyée et rien n'est écrit dans Activité.",
+"idle": "repos",
+"listening": "écoute",
+"thinking": "réflexion",
+"speaking": "parole",
+"alert": "alerte",
+"↑ OUT comet (amber)": "↑ Comète sortante (ambre)",
+"↓ IN comet (emerald)": "↓ Comète entrante (émeraude)",
+"Verified pulse": "Impulsion « vérifié »",
+"Watch detected on network — pair Companion on the watch first.": "Montre détectée sur le réseau — appairez d'abord le Companion de la montre.",
+"Updating watch controls…": "Mise à jour des contrôles de la montre…",
+"Wear OS Watch · ENGO 3 Controls": "Montre Wear OS · contrôles ENGO 3",
+"This option appears only when your Wear OS watch is detected. Push all ENGO 3 controls onto the watch at once.": "Cette option n'apparaît que si votre montre Wear OS est détectée. Envoyez tous les contrôles ENGO 3 sur la montre d'un coup.",
+"Hide controls": "Masquer les contrôles",
+"Refresh": "Actualiser",
+"Capability filter": "Filtre des capacités",
+"Everything": "Tout",
+"Working now": "Fonctionne maintenant",
+"Needs permission": "Demande une autorisation",
+"Saved layout": "Disposition enregistrée",
+"Layout name": "Nom de la disposition",
+"Save these controls": "Enregistrer ces contrôles",
+"e.g. remove everything except volume": "ex. tout retirer sauf le volume",
+"Modify the layout": "Modifier la disposition",
+"Apply": "Appliquer",
+"Loading live capabilities…": "Chargement des capacités…",
+"Browse everything": "Tout parcourir",
+"Run discovery first — Explore shows live controls once OpenBridge knows your devices.": "Lancez d'abord la découverte — Explorer montre les contrôles dès qu'OpenBridge connaît vos appareils.",
+"Empty layout. Browse everything, or type a follow-up like “add TV mute”.": "Disposition vide. Parcourez tout, ou tapez une demande comme « ajoute la sourdine TV ».",
+"Nothing matches. Run discovery first, or change the filter.": "Rien ne correspond. Lancez d'abord la découverte, ou changez le filtre.",
+"READY": "PRÊT",
+"REQUIRES_PERMISSION": "AUTORISATION REQUISE",
+"DISCOVERABLE": "DÉTECTABLE",
+"UNSUPPORTED": "NON PRIS EN CHARGE",
+"OFFLINE": "HORS LIGNE",
+"ERROR": "ERREUR",
+"Set": "Régler",
+"Run it": "Exécuter",
+"Untitled layout": "Disposition sans nom",
+"REPLAY": "RELECTURE",
+"REPLAY · SIMULATED playback of recorded REAL_HARDWARE receipts — nothing here touches live hardware": "RELECTURE · lecture SIMULÉE de reçus REAL_HARDWARE enregistrés — rien ici ne touche un vrai appareil",
+"Recorded scenarios": "Scénarios enregistrés",
+"← Prev": "← Préc.",
+"Next →": "Suiv. →",
+"Play": "Lire",
+"Honest limits (from the proof docs)": "Limites, sans détour (tirées des documents de preuve)",
+"Loading the recorded S5/S5b receipts…": "Chargement des reçus S5/S5b enregistrés…",
+"S5 T1 — vacuum panel on the real TV": "S5 T1 — panneau aspirateur sur la vraie TV",
+"S5b — T2 panel FIND press → beep → revoke": "S5b — panneau T2, appui TROUVER → bip → révocation",
+"PASS (patch + physical chain, 31 Oct 2026)": "RÉUSSI (correctif + chaîne physique, 31 oct. 2026)",
+"Chain complete, EXECUTED_UNVERIFIED (31 Oct 2026)": "Chaîne complète, EXECUTED_UNVERIFIED (31 oct. 2026)",
+"User intent": "Demande de l'utilisateur",
+"Model identity": "Identité du modèle",
+"Capability proposal": "Proposition de capacité",
+"Validation": "Validation",
+"Consent": "Accord",
+"Interface publication": "Publication de l'interface",
+"Revocation": "Révocation",
+"Press injected via adb (operator-injected long-press), NOT a manual tap.": "Appui injecté par adb (appui long injecté par l'opérateur), PAS un appui manuel.",
+"Vacuum was already docked: dispatch VERIFIED, motion NOT observed.": "L'aspirateur était déjà sur sa base : envoi VÉRIFIÉ, mouvement NON observé.",
+"T1/T2 patch-target labels unrecoverable (pre-date the provenance fix); scored behaviorally.": "Étiquettes de cible T1/T2 irrécupérables (antérieures au correctif de provenance) ; notées sur le comportement.",
+"Full-control server-initiated path NOT exercised (device flag off).": "Voie de contrôle total lancée par le serveur NON testée (option de l'appareil désactivée).",
+"Press is an adb-injected long-press, NOT an owner manual tap.": "L'appui est un appui long injecté par adb, PAS un appui manuel du propriétaire.",
+"Receipt is EXECUTED_UNVERIFIED (no read-backable effect for a beep).": "Le reçu est EXECUTED_UNVERIFIED (un bip n'a pas d'effet relisible).",
+"No suction/move/dock command was sent; nothing to undo.": "Aucune commande d'aspiration, de déplacement ou de retour n'a été envoyée ; rien à annuler.",
+"The vacuum was NOT touched beyond reads + one seek; it kept cleaning throughout.": "L'aspirateur n'a reçu que des lectures et un bip de localisation ; il a continué à nettoyer.",
+"The beep itself is not machine-proven (covered by cleaning noise); the owner was home.": "Le bip n'est pas prouvé par la machine (couvert par le bruit du nettoyage) ; le propriétaire était présent.",
+"Type what you want first, or pick an example.": "Écrivez d'abord ce que vous voulez, ou choisissez un exemple.",
+"Approve & execute": "Approuver et exécuter",
+"Local · model ready": "Local · modèle prêt",
+"Active device": "Appareil actif",
+"Reset context": "Réinitialiser le contexte",
+"Choose a device": "Choisir un appareil",
+"I will type in English": "J'écris en anglais",
+"Send directly to Elecrow CrowPanel 4.3": "Envoyer directement au CrowPanel 4.3 d'Elecrow",
+"Sending to Elecrow CrowPanel…": "Envoi au CrowPanel d'Elecrow…",
+"Listening · microphone open": "Écoute · micro ouvert",
+"Thinking · a model request is in progress": "Réflexion · une requête au modèle est en cours",
+"Speaking the result": "Lecture du résultat à voix haute",
+"Runtime unreachable · showing the last known state": "Serveur injoignable · dernier état connu affiché",
+"Microphone unavailable or permission refused · nothing was recorded": "Micro indisponible ou autorisation refusée · rien n'a été enregistré",
+"Interface installed on the device · no physical action has run": "Interface installée sur l'appareil · aucune action physique lancée",
+"Verified by an independent read-back": "Vérifié par une relecture indépendante",
+"Result not confirmed · it will not be retried automatically": "Résultat non confirmé · pas de nouvel essai automatique",
+"Failed · nothing was confirmed": "Échec · rien n'a été confirmé",
+"Restored to the recorded previous value": "Restauré à la valeur précédente enregistrée",
+"Revoked · new presses are refused": "Révoqué · les nouveaux appuis sont refusés",
+"A remote control was suspended after repeated presses": "Un contrôle à distance a été suspendu après des appuis répétés",
+"SIMULATED / SYNTHETIC": "SIMULÉ / SYNTHÉTIQUE",
+"Inspection complete. Synthetic evidence only.": "Inspection terminée. Preuves synthétiques seulement.",
+"Reading complete. No device was changed.": "Lecture terminée. Aucun appareil modifié.",
+"PUBLIC IDENTITY": "IDENTITÉ PUBLIQUE",
+"Synthetic battery": "Batterie synthétique",
+"Synthetic storage": "Stockage synthétique",
+"Synthetic timeout": "Veille synthétique",
+"Authorize USB debugging on your phone, then list devices again.": "Autorisez le débogage USB sur votre téléphone, puis listez de nouveau les appareils.",
+"Device offline. Check the cable or start the emulator.": "Appareil hors ligne. Vérifiez le câble ou démarrez l'émulateur.",
+"Read access authorized · Private identifier hidden.": "Lecture autorisée · identifiant privé masqué.",
+"Synthetic facts only. Explicit request required.": "Faits synthétiques seulement. Demande explicite requise.",
+"Model requests are unavailable for this source.": "Les requêtes au modèle ne sont pas disponibles pour cette source.",
+"Refresh demo ↗": "Actualiser la démo ↗",
+"List USB devices ↗": "Lister les appareils USB ↗",
+"Identify local Freebox ↗": "Identifier la Freebox locale ↗",
+"USB / READ-ONLY": "USB / LECTURE SEULE",
+"FREEBOX / PUBLIC IDENTITY": "FREEBOX / IDENTITÉ PUBLIQUE",
+"Synthetic data. No real measurements.": "Données synthétiques. Aucune vraie mesure.",
+"Authorized ADB devices only. No writes.": "Appareils ADB autorisés seulement. Aucune écriture.",
+"Documented discovery endpoint only. No pairing or router changes.": "Point de découverte documenté seulement. Ni appairage ni changement du routeur.",
+"No active transaction.": "Aucune transaction en cours.",
+"Undo verified against the saved snapshot.": "Annulation vérifiée avec l'instantané enregistré.",
+"Synthetic read-back verified. Undo is available.": "Relecture synthétique vérifiée. L'annulation est disponible.",
+"Approve USB debugging on your phone": "Autorisez le débogage USB sur votre téléphone",
+"Unlock the phone.": "Déverrouillez le téléphone.",
+"Accept the \"Allow USB debugging?\" prompt (tick \"Always allow from this computer\" only if this is your PC).": "Acceptez « Autoriser le débogage USB ? » (cochez « Toujours autoriser sur cet ordinateur » seulement si ce PC est à vous).",
+"If no prompt appears, unplug and reconnect the cable.": "Si rien ne s'affiche, débranchez et rebranchez le câble.",
+"Connect your Android phone": "Connectez votre téléphone Android",
+"Plug the phone in with a data-capable USB cable.": "Branchez le téléphone avec un câble USB qui transmet les données.",
+"Enable Developer options › USB debugging if not already on.": "Activez Options pour les développeurs › Débogage USB si ce n'est pas fait.",
+"Approve the prompt on the phone.": "Acceptez la demande sur le téléphone.",
+"ADB is missing. Install the official Android platform tools.": "ADB est absent. Installez les outils officiels Android platform-tools.",
+"ADB is unavailable. Check the connection and retry.": "ADB est indisponible. Vérifiez la connexion et réessayez.",
+"No device detected. Connect a phone and authorize USB debugging.": "Aucun appareil détecté. Branchez un téléphone et autorisez le débogage USB.",
+"No compatible Freebox responded. Check your local connection; no network scan was performed.": "Aucune Freebox compatible n'a répondu. Vérifiez votre connexion locale ; aucun scan réseau n'a été fait.",
+"No device available.": "Aucun appareil disponible.",
+"Demo loaded. No real measurements.": "Démo chargée. Aucune vraie mesure.",
+"Policy gate:": "Contrôle des règles :",
+"Act + verify:": "Agir + vérifier :",
+"Observe:": "Observer :",
+"Undo:": "Annuler :",
+"Act:": "Agir :",
+"Loop complete: plan → gate → consent → act → verify → exact Undo.": "Boucle terminée : plan → contrôle → accord → action → vérification → annulation exacte.",
+"ISP Router API (e.g., Freebox OS / UPnP-IGD)": "API de la box internet (ex. Freebox OS / UPnP-IGD)",
+"Category": "Catégorie",
+"Identity": "Identité",
+"Possibly the same device as": "Peut-être le même appareil que",
+"Reached via": "Joint par",
+"no strong identifier: never merged automatically": "pas d'identifiant fort : jamais fusionné automatiquement",
+"Approve OpenBridge on your Freebox": "Autorisez OpenBridge sur votre Freebox",
+"Look at the Freebox Server front-panel screen.": "Regardez l'écran en façade du Freebox Server.",
+"A request from \"OpenBridge Device Fabric\" is shown.": "Une demande de « OpenBridge Device Fabric » s'affiche.",
+"Press the right arrow to select ✓ (Yes) within a few minutes.": "Appuyez sur la flèche droite pour choisir ✓ (Oui) dans les minutes qui suivent.",
+"Freebox access was not granted": "L'accès à la Freebox n'a pas été accordé",
+"Nothing was changed. OpenBridge stays on public identity only.": "Rien n'a été changé. OpenBridge s'en tient à l'identité publique.",
+"You can retry at any time with \"Authorize read-only Freebox inventory\".": "Vous pouvez réessayer quand vous voulez avec « Autoriser l'inventaire Freebox en lecture seule ».",
+"No further step available.": "Aucune étape suivante disponible.",
+"Debugging is not enabled on this TV yet. Follow the steps shown, then try again.": "Le débogage n'est pas encore activé sur cette TV. Suivez les étapes affichées, puis réessayez.",
+"Or type: \"Find Bluetooth devices through the TV\"": "Ou tapez : « Trouve les appareils Bluetooth via la TV »",
+"I reviewed the transcript and approve this one step.": "J'ai relu la transcription et j'approuve cette seule étape.",
+"Choose the relay in the device panel to scan (relay id is never taken from speech).": "Choisissez le relais dans la fiche de l'appareil pour scanner (l'identifiant du relais ne vient jamais de la voix).",
+"I own this smart socket / switch and approve the next selected action once.": "Cette prise est à moi et j'approuve une fois la prochaine action choisie.",
+"I own this robot and approve the next selected action once. Commands cannot be undone.": "Ce robot est à moi et j'approuve une fois la prochaine action choisie. Les commandes ne s'annulent pas.",
+"Switch setting": "Réglage de la prise",
+"Robot setting": "Réglage du robot",
+"switch_1 (power)": "switch_1 (marche/arrêt)",
+"countdown_s (timer, s)": "countdown_s (minuterie, s)",
+"Switch power value": "Valeur marche/arrêt",
+"On (true)": "Marche (true)",
+"Off (false)": "Arrêt (false)",
+"Countdown seconds slider": "Curseur de la minuterie en secondes",
+"Countdown seconds": "Minuterie en secondes",
+"Robot setting value": "Valeur du réglage du robot",
+"Enter an integer countdown between 0 and 86400 seconds.": "Entrez un nombre entier de 0 à 86400 secondes.",
+"Turn on": "Allumer",
+"Turn off": "Éteindre",
+"Find (beep)": "Localiser (bip)",
+"Empty dust": "Vider la poussière",
+"■ Stop": "■ Arrêt",
+"Smart socket / switch": "Prise / interrupteur connecté",
+"Settings (switch_1 power toggle & countdown_s timer): reversible with exact Undo. Commands (Turn on / Turn off): fresh consent per click with read-back verification.": "Réglages (switch_1 marche/arrêt et minuterie countdown_s) : réversibles avec Annuler exact. Commandes (Allumer / Éteindre) : nouvel accord à chaque clic, avec relecture.",
+"Settings: reversible with exact Undo. Commands: irreversible, fresh consent for each click; manual moves stop by themselves after 1 s.": "Réglages : réversibles avec Annuler exact. Commandes : irréversibles, nouvel accord à chaque clic ; les déplacements manuels s'arrêtent seuls après 1 s.",
+"Home Assistant": "Home Assistant",
+"Brightness %": "Luminosité %",
+"Volume %": "Volume %",
+"Target °C": "Cible °C",
+"I approve the next action on this device, once.": "J'approuve une fois la prochaine action sur cet appareil.",
+"Brightness: set": "Luminosité : régler",
+"Volume: set": "Volume : régler",
+"Target: set": "Cible : régler",
+"Command to run on this PC": "Commande à lancer sur ce PC",
+"I approve running exactly this command once on this PC.": "J'approuve l'exécution de cette commande exacte, une fois, sur ce PC.",
+"Command shell": "Interpréteur de commandes",
+"Exact command to run": "Commande exacte à lancer",
+"I own this device and allow these remote actions now.": "Cet appareil est à moi et j'autorise ces actions à distance maintenant.",
+"Type text on the device": "Taper du texte sur l'appareil",
+"Launchable app": "App à lancer",
+"Media volume": "Volume multimédia",
+"Click = tap at that point of the device screen": "Clic = appui à cet endroit de l'écran de l'appareil",
+"Input": "Entrée",
+"Open app": "Ouvrir l'app",
+"ENGO 3 Glasses": "Lunettes ENGO 3",
+"TV remote": "Télécommande TV",
+"This action has no number to slide": "Cette action n'a pas de valeur à faire glisser",
+"Update the OpenBridge Companion on this screen first": "Mettez d'abord à jour le Companion OpenBridge de cet écran",
+"Type and look": "Type et apparence",
+"Which device does it control?": "Quel appareil pilote-t-il ?",
+"What should the button do?": "Que doit faire le bouton ?",
+"Pages are tabs on the Companion, sections group controls, \"type\" is button, confirm, switch or slider.": "Les pages sont des onglets du Companion, les sections groupent les contrôles, « type » vaut bouton, confirmation, interrupteur ou curseur.",
+"(VS Code completes it through the \"$schema\" line) ·": "(VS Code le complète grâce à la ligne « $schema ») ·",
+"Linked to": "Lié à",
+"No section": "Sans section",
+"From an approved plan or a saved skill": "Depuis un plan approuvé ou une compétence enregistrée",
+"Connect it with USB or Wi-Fi debugging, run Discover, then update.": "Connectez-le par USB ou débogage Wi-Fi, lancez Découvrir, puis mettez à jour.",
+"ENGO 3 controls removed from watch.": "Contrôles ENGO 3 retirés de la montre.",
+"This Companion is too old for modules: update it to 0.14.0 or later.": "Ce Companion est trop ancien pour les modules : mettez-le à jour en 0.14.0 ou plus.",
+"Offline: open the OpenBridge Companion to change its modules.": "Hors ligne : ouvrez le Companion OpenBridge pour changer ses modules.",
+"Browser speech recognition unavailable here": "Reconnaissance vocale du navigateur indisponible ici",
+"Voice error": "Erreur de voix",
+"Activating": "Activation",
+"Deactivating": "Désactivation",
+"Removing": "Suppression",
+"stored": "enregistrée",
+"installed": "installé",
+"preview": "aperçu",
+"online": "en ligne",
+"on this PC": "sur ce PC",
+"vacuum": "aspirateur",
+"watch": "montre",
+"phone": "téléphone",
+"computer": "ordinateur",
+"robot vacuum": "robot aspirateur",
+"verified": "vérifié",
+"unverified": "non vérifié",
+"the connected AI needs explicit authorization (or none is connected)": "l'IA connectée demande une autorisation explicite (ou aucune n'est connectée)",
 "Access ID": "ID d'accès",
 "Access ID (ex. q3a9...)": "ID d'accès (ex. q3a9...)",
 "Access Secret": "Secret d'accès",
-"Astuce débutant : fermez complètement l’application Smart Life / Tuya Smart après l’appairage (les appareils Tuya v3.1 n’acceptent qu’une seule connexion TCP locale sur le port 6668 à la fois).": "Astuce débutant : fermez complètement l’application Smart Life / Tuya Smart après l’appairage (les appareils Tuya v3.1 n’acceptent qu’une seule connexion TCP locale sur le port 6668 à la fois).",
-"Aucun appareil Tuya lié pour le moment.": "Aucun appareil Tuya lié pour le moment.",
 "Broker MQTT": "Courtier MQTT",
-"Chargement des appareils liés…": "Chargement des appareils liés…",
-"Clé d’enrôlement locale non initialisée : désactivez puis réactivez le pont Windows pour la créer automatiquement.": "Clé d’enrôlement locale non initialisée : désactivez puis réactivez le pont Windows pour la créer automatiquement.",
-"Code utilisateur (ex. eu170...)": "Code utilisateur (ex. eu170...)",
-"Code utilisateur Tuya / Smart Life": "Code utilisateur Tuya / Smart Life",
 "Device ID": "ID de l'appareil",
-"ID appareil connu": "ID appareil connu",
-"ID appareil connu (pré-rempli ou optionnel)": "ID appareil connu (pré-rempli ou optionnel)",
-"IP (ou auto)": "IP (ou auto)",
-"Impossible de charger les appareils liés :": "Impossible de charger les appareils liés :",
 "Local Key (16 chars)": "Clé locale (16 caractères)",
-"Nom (ex. Douille Salon)": "Nom (ex. Douille Salon)",
-"Port MQTT": "Port MQTT",
 "Air quality": "Qualité de l'air",
 "Read now": "Lire maintenant",
 "Waiting for the first reading": "En attente du premier relevé",
@@ -1133,6 +1765,862 @@
 "AI ranks explanations (optional, consented)": "L'IA classe les explications (optionnel, avec accord)"
 },
 "patterns": [
+[
+"Companion press( · .+)?",
+"Appui sur le Companion$1"
+],
+[
+"Tuya pairing succeeded \\((\\d+) device\\(s\\)\\)\\. Close Smart Life / Tuya Smart completely now\\. Refreshing the device map…",
+"Appairage Tuya réussi ($1 appareil(s)). Fermez complètement Smart Life / Tuya Smart maintenant. Actualisation de la carte…"
+],
+[
+"QR check failed: (.+)",
+"Erreur pendant la vérification du QR code : $1"
+],
+[
+"QR code not generated: (.+)",
+"Échec de génération du QR code : $1"
+],
+[
+"The linked devices cannot be loaded: (.+)",
+"Impossible de charger les appareils liés : $1"
+],
+[
+"(\\d+) Tuya device\\(s\\) found on the LAN\\.",
+"$1 appareil(s) Tuya détecté(s) sur le réseau local."
+],
+[
+"Scan failed: (.+)",
+"Erreur de scan : $1"
+],
+[
+"Import done: (\\d+) device\\(s\\) saved on this PC \\(keys stored, the cloud is no longer needed\\)\\.",
+"Import terminé : $1 appareil(s) enregistré(s) sur ce PC (clés sauvegardées, le cloud n'est plus nécessaire)."
+],
+[
+"Import failed: (.+)",
+"Échec de l'import : $1"
+],
+[
+"The Local Key must have exactly 16 characters \\(now (\\d+)\\)\\.",
+"La Local Key doit contenir exactement 16 caractères (actuellement $1)."
+],
+[
+"Device saved, but the local test is incomplete \\((.+)\\)\\.",
+"Appareil enregistré, mais le test local est incomplet ({1})."
+],
+[
+"Socket installed and tested locally \\((.+)\\)\\.",
+"Douille installée et testée en local ($1)."
+],
+[
+"Publishing to (.+)…",
+"Publication sur $1…"
+],
+[
+"Published to Home Assistant through (.+)\\.",
+"Publié dans Home Assistant via $1."
+],
+[
+"MQTT Discovery failed: (.+)",
+"Erreur MQTT Discovery : $1"
+],
+[
+"Check not possible: (.+)",
+"Sonde impossible : $1"
+],
+[
+"Failed: (.+)",
+"Échec : $1"
+],
+[
+"Error: (.+)",
+"Erreur : $1"
+],
+[
+"All (\\d+)",
+"Tous $1"
+],
+[
+"Ready (\\d+)",
+"Prêt $1"
+],
+[
+"Needs setup (\\d+)",
+"À configurer $1"
+],
+[
+"Read-only (\\d+)",
+"Lecture seule $1"
+],
+[
+"(\\d+) DEVICE\\(S\\) · (\\d+) LINK\\(S\\)",
+"$1 APPAREIL(S) · $2 LIEN(S)"
+],
+[
+"(\\d+) DEVICE\\(S\\) · (\\d+) LINK\\(S\\) · (\\d+) MS",
+"$1 APPAREIL(S) · $2 LIEN(S) · $3 MS"
+],
+[
+"(\\d+) seen on your network",
+"$1 vus sur votre réseau"
+],
+[
+"Connect (Living room TV|.+)",
+"Connecter {1}"
+],
+[
+"Build a cross-device timeline for (.+)\\.",
+"Construire une chronologie entre appareils pour {1}."
+],
+[
+"(\\d+) capabilit(?:y|ies) ready",
+"$1 capacité(s) prête(s)"
+],
+[
+"(.+) · connected, consent-gated control",
+"{1} · connecté, contrôle soumis à votre accord"
+],
+[
+"(.+) · connected, read-only",
+"{1} · connecté, lecture seule"
+],
+[
+"(.+) · detected only",
+"{1} · seulement détecté"
+],
+[
+"(\\d+) of (\\d+) relay route\\(s\\) fresh",
+"$1 route(s) de relais à jour sur $2"
+],
+[
+"Detected through (.+)\\. OpenBridge can see it is nearby, not connect to it\\.",
+"Détecté via {1}. OpenBridge voit qu'il est proche, sans pouvoir s'y connecter."
+],
+[
+"· also: (.+)",
+"· aussi : $1"
+],
+[
+"Measured now \\((.+)\\)",
+"Mesuré maintenant ($1)"
+],
+[
+"What should (.+) learn to do\\?",
+"Que doit apprendre {1} ?"
+],
+[
+"Grant: (.+) · transports: (.+)",
+"Autorisation : $1 · liaisons : $2"
+],
+[
+"Measured (\\d+) action families \\((.+)\\)\\.",
+"$1 familles d'actions mesurées ($2)."
+],
+[
+"Closest known intent: (.+)",
+"Demande connue la plus proche : $1"
+],
+[
+"No typed intent matched: (.+)",
+"Aucune demande connue ne correspond : $1"
+],
+[
+"OpenBridge will run exactly one action on (.+): (.+)\\.",
+"OpenBridge lancera une seule action sur {1} : $2."
+],
+[
+"BLE provider · (.+)",
+"Fournisseur BLE · {1}"
+],
+[
+"Send (\\d+) button\\(s\\)",
+"Envoyer $1 bouton(s)"
+],
+[
+"· receipt (.+)",
+"· reçu $1"
+],
+[
+"receipt (.+)",
+"reçu $1"
+],
+[
+"Companion install: (.+) — accept the prompt on the phone",
+"Installation du Companion : $1 — acceptez la demande sur le téléphone"
+],
+[
+"Result: (.+)",
+"Résultat : $1"
+],
+[
+"\\(open for (\\d+) min, SHA-256 (.+)…\\)\\. Android will ask you to allow the install\\.",
+"(ouvert $1 min, SHA-256 $2…). Android vous demandera d'autoriser l'installation."
+],
+[
+"\\(open for (\\d+) min, SHA-256 (.+)…\\)\\.",
+"(ouvert $1 min, SHA-256 $2…)."
+],
+[
+"Download (\\S+\\.\\S+)",
+"Télécharger $1"
+],
+[
+"Snapshot · (.+) · (.+) · revision (.+)",
+"Instantané · $1 · $2 · révision $3"
+],
+[
+"Invocation: (.+)",
+"Appel : $1"
+],
+[
+"Unavailable reason: (.+)",
+"Raison de l'indisponibilité : $1"
+],
+[
+"Consent: (.+)",
+"Accord : $1"
+],
+[
+"Observed (.+); expires (.+)",
+"Observé $1 ; expire $2"
+],
+[
+"(\\S+) · (\\S+) · (\\d+) run\\(s\\)",
+"$1 · $2 · $3 exécution(s)"
+],
+[
+"(.+) · (\\d+) step\\(s\\)",
+"{1} · $2 étape(s)"
+],
+[
+"(\\d+) step\\(s\\) on (.+)",
+"$1 étape(s) sur $2"
+],
+[
+"(\\d+) approved button\\(s\\) can be shown on a watch, phone or TV\\.",
+"$1 bouton(s) approuvé(s) peuvent s'afficher sur une montre, un téléphone ou une TV."
+],
+[
+"Blocked: (.+)",
+"Bloqué : $1"
+],
+[
+"Free · On this PC · (.+)",
+"Gratuit · Sur ce PC · {1}"
+],
+[
+"Connected AI (.+)",
+"IA connectée $1"
+],
+[
+"Step (\\d+) · ([A-Z]+)",
+"Étape $1 · {2}"
+],
+[
+"— (.+\\?) — (done|current|blocked|pending)",
+"— {1} — {2}"
+],
+[
+"— (.+\\?)",
+"— {1}"
+],
+[
+"Advances when: (.+)\\.",
+"Avance quand : {1}."
+],
+[
+"Intent ↔ effect: (.+)",
+"Demande ↔ effet : $1"
+],
+[
+"(\\d+) control\\(s\\) — at most 12 per Companion",
+"$1 contrôle(s) — 12 au plus par Companion"
+],
+[
+"(.+): skill (\\S+) exists in the catalog",
+"{1} : la compétence $2 existe dans le catalogue"
+],
+[
+"(.+): skill (\\S+) is unknown",
+"{1} : la compétence $2 est inconnue"
+],
+[
+"(.+): label is 1–40 characters",
+"{1} : le libellé fait 1 à 40 caractères"
+],
+[
+"(.+): target device set",
+"{1} : appareil cible défini"
+],
+[
+"(.+): no target needed",
+"{1} : aucune cible nécessaire"
+],
+[
+"(.+): parameters match the schema",
+"{1} : les paramètres respectent le schéma"
+],
+[
+"(.+): parameters — (.+)",
+"{1} : paramètres — $2"
+],
+[
+"Discovery read failed: (.+)",
+"Lecture de la découverte impossible : $1"
+],
+[
+"No (.+) has been discovered yet\\. Discover it first \\(Devices → Discover\\), then come back\\.",
+"Aucun appareil de ce type ({1}) découvert pour l'instant. Découvrez-le d'abord (Appareils → Découvrir), puis revenez."
+],
+[
+"Install refused: (.+)",
+"Installation refusée : $1"
+],
+[
+"Run “(.+)” once now\\? This sends one (?:SIMULATED|real) (\\S+) command to the device\\.",
+"Lancer « {1} » une fois maintenant ? Une commande $2 part vers l'appareil."
+],
+[
+"(.+): done \\(SIMULATED · not verified\\)(?: · SIMULATED)?",
+"{1} : fait (SIMULÉ · non vérifié)"
+],
+[
+"Revoke failed: (.+) — the controls may still be active\\.",
+"Échec de la révocation : $1 — les contrôles sont peut-être encore actifs."
+],
+[
+"(.+) · (tv|vacuum|watch|phone|iot|computer|router|switch|media|unknown)",
+"{1} · {2}"
+],
+[
+"(.+) · (online|offline)",
+"{1} · {2}"
+],
+[
+"Proposed by the OpenBridge typed template \\((.+)\\) — deterministic, from the skill catalog\\. AI suggestions in Ask follow the same validation\\.",
+"Proposé par le modèle typé d'OpenBridge ($1) — règles fixes, tirées du catalogue. Les suggestions de l'IA dans Demander suivent la même validation."
+],
+[
+"→ each press asks this PC to run",
+"→ chaque appui demande à ce PC de lancer"
+],
+[
+"on (.+) once · reversibility: (.+)",
+"sur {1}, une fois · réversibilité : $2"
+],
+[
+"once · reversibility: (.+)",
+"une fois · réversibilité : $1"
+],
+[
+"Install (\\d+) control\\(s\\) on (.+)\\.",
+"Installer $1 contrôle(s) sur {2}."
+],
+[
+"Installed (\\d+) control\\(s\\) · Companion acknowledged at (.+)\\. This is not a physical effect yet\\.",
+"$1 contrôle(s) installé(s) · confirmé par le Companion à $2. Ce n'est pas encore un effet physique."
+],
+[
+"Run “(.+)” from this PC",
+"Lancer « {1} » depuis ce PC"
+],
+[
+"(.+): (Verified by read-back|Sent · effect not verified|Result not confirmed · not retried|Refused)",
+"{1} : {2}"
+],
+[
+"limit (.+)",
+"seuil $1"
+],
+[
+"(.+) \\((installed|preview)\\)",
+"{1} ({2})"
+],
+[
+"Move (.+) up",
+"Monter {1}"
+],
+[
+"Move (.+) down",
+"Descendre {1}"
+],
+[
+"Workflow receipts unavailable: (.+)",
+"Reçus indisponibles : $1"
+],
+[
+"Automation schedules and traces unavailable: (.+)",
+"Programmations et traces indisponibles : $1"
+],
+[
+"Automation suggestions unavailable: (.+)",
+"Suggestions indisponibles : $1"
+],
+[
+"Draft error details \\((\\d+)\\)",
+"Détail des erreurs du brouillon ($1)"
+],
+[
+"(\\d+) draft error\\(s\\)",
+"$1 erreur(s) de brouillon"
+],
+[
+"scope: (.+)",
+"portée : $1"
+],
+[
+"source: (.+)",
+"source : $1"
+],
+[
+"trigger: (.+)",
+"déclencheur : $1"
+],
+[
+"verify: (.+)",
+"vérification : {1}"
+],
+[
+"Connected (\\S+) \\((on this PC|outside this PC)\\)( · active)?\\. Press Test to check it answers\\.",
+"$1 connecté ({2}). Appuyez sur Tester pour vérifier qu'il répond."
+],
+[
+"(.+) runs outside this PC: tick “allow one test sentence” first\\.",
+"$1 tourne hors de ce PC : cochez d'abord « autoriser une phrase de test »."
+],
+[
+"Testing (.+)…",
+"Test de $1…"
+],
+[
+"(.+) answered “(.*)” in (.+)s \\((.+)\\)\\.",
+"$1 a répondu « $2 » en $3 s ($4)."
+],
+[
+"(.+) answered, but not with OK: “(.*)”\\.",
+"$1 a répondu, mais pas OK : « $2 »."
+],
+[
+"Test failed: (.+)",
+"Échec du test : $1"
+],
+[
+"(Activating|Deactivating|Removing)…",
+"{1}…"
+],
+[
+"(Activating|Deactivating|Removing) failed: (.+)",
+"{1} : échec : $2"
+],
+[
+"Active: (.+)\\.",
+"Active : $1."
+],
+[
+"Connected AI unavailable: (.+)",
+"IA connectée indisponible : $1"
+],
+[
+"(.+) · key (stored|none)",
+"$1 · clé {2}"
+],
+[
+"(.+) · key from (.+)",
+"$1 · clé depuis $2"
+],
+[
+"Watch detected: (.+) · active page: (.+)",
+"Montre détectée : $1 · page active : $2"
+],
+[
+"Watch detected: (.+)",
+"Montre détectée : $1"
+],
+[
+"Explore failed: (.+)",
+"Échec de l'exploration : $1"
+],
+[
+"Render failed: (.+)",
+"Affichage impossible : $1"
+],
+[
+"Save failed: (.+)",
+"Échec de l'enregistrement : $1"
+],
+[
+"Follow-up failed: (.+)",
+"Demande non appliquée : $1"
+],
+[
+"Saved “(.+)”\\.",
+"« $1 » enregistrée."
+],
+[
+"Run “(.+)”\\?",
+"Lancer « {1} » ?"
+],
+[
+"(.+): enter (.+)",
+"{1} : entrez $2"
+],
+[
+"Grant hint: (.+) — (.+)",
+"Autorisation à donner : $1 — $2"
+],
+[
+"Untitled layout \\((v\\d+)\\)",
+"Disposition sans nom ($1)"
+],
+[
+"Step (\\d+) of 9",
+"Étape $1 sur 9"
+],
+[
+"Step (\\d+) of 9 · (.+)",
+"Étape $1 sur 9 · {2}"
+],
+[
+"Step (\\d+): (.+)",
+"Étape $1 : {2}"
+],
+[
+"Source: (.+)",
+"Source : $1"
+],
+[
+"Recorded (\\S+) · (.+)",
+"Enregistré le $1 · $2"
+],
+[
+"Replay unavailable: (.+)",
+"Relecture indisponible : $1"
+],
+[
+"Reasons: (.+)",
+"Raisons : {1}"
+],
+[
+"Request failed: (.+)",
+"La demande a échoué : $1"
+],
+[
+"Active device: (.+)",
+"Appareil actif : $1"
+],
+[
+"(.+) · remote",
+"$1 · distant"
+],
+[
+"Refused · (.+)",
+"Refusé · {1}"
+],
+[
+"SIM · (.+)",
+"SIM · {1}"
+],
+[
+"TEST · (.+)",
+"TEST · {1}"
+],
+[
+"(.+) / REAL READING · (.+)",
+"$1 / LECTURE RÉELLE · $2"
+],
+[
+"SIMULATED / SYNTHETIC · (.+)",
+"SIMULÉ / SYNTHÉTIQUE · $1"
+],
+[
+"Reading failed: (.+)\\. List devices again\\.",
+"Échec de la lecture : $1. Listez de nouveau les appareils."
+],
+[
+"(.+) · Synthetic facts",
+"$1 · faits synthétiques"
+],
+[
+"SIMULATED · Screen timeout: (\\d+)s\\. No active transaction\\.",
+"SIMULÉ · Mise en veille : $1 s. Aucune transaction en cours."
+],
+[
+"SIMULATED · Screen timeout: (\\d+)s\\. Journal state: (.+)\\.",
+"SIMULÉ · Mise en veille : $1 s. État du journal : $2."
+],
+[
+"Simulated journal unavailable: (.+)",
+"Journal simulé indisponible : $1"
+],
+[
+"SIMULATED · (\\S+)\\. Original: (\\d+)s\\. Proposed: (\\d+)s\\. (.+\\.) No physical device was accessed\\.",
+"SIMULÉ · $1. Origine : $2 s. Proposé : $3 s. {4} Aucun appareil physique n'a été touché."
+],
+[
+"SIMULATED transaction (\\S+)\\. No physical device was accessed\\.",
+"Transaction SIMULÉE $1. Aucun appareil physique n'a été touché."
+],
+[
+"SIMULATED operation blocked: (.+)\\. Check the saved journal state\\.",
+"Opération SIMULÉE bloquée : $1. Vérifiez l'état du journal."
+],
+[
+"Why: (.+)",
+"Pourquoi : $1"
+],
+[
+"Already tried automatically: (.+)",
+"Déjà essayé automatiquement : $1"
+],
+[
+"(\\d+) SIMULATED DEVICE",
+"$1 APPAREIL SIMULÉ"
+],
+[
+"(\\d+) ADB DEVICE\\(S\\)",
+"$1 APPAREIL(S) ADB"
+],
+[
+"(\\d+) LOCAL GATEWAY\\(S\\)",
+"$1 ROUTEUR(S) LOCAL(AUX)"
+],
+[
+"Gateway identification complete: (\\d+) public identity response\\(s\\)\\.",
+"Identification du routeur terminée : $1 réponse(s) d'identité publique."
+],
+[
+"Inventory complete: (\\d+) authorized device\\(s\\)\\.",
+"Inventaire terminé : $1 appareil(s) autorisé(s)."
+],
+[
+"Inventory failed: (.+)\\. Try again\\.",
+"Échec de l'inventaire : $1. Réessayez."
+],
+[
+"Agent stopped safely: (.+)",
+"L'agent s'est arrêté sans risque : $1"
+],
+[
+"(.+) \\(weak signal such as a shared IP; not merged, no action can target both\\)",
+"$1 (signal faible, comme une IP partagée ; non fusionnés, aucune action ne peut viser les deux)"
+],
+[
+"(.+) · reported, not verified",
+"$1 · déclaré, non vérifié"
+],
+[
+"strong: (.+) \\(pseudonymized\\)",
+"fort : $1 (pseudonymisé)"
+],
+[
+"· counterexamples: (\\d+) symptom\\(s\\) without it, (\\d+) occurrence\\(s\\) without symptom",
+"· contre-exemples : $1 symptôme(s) sans lui, $2 occurrence(s) sans symptôme"
+],
+[
+"INFERRED from (\\d+) symptom\\(s\\) in a ±(\\d+) s window\\. Correlation in time, not proof\\.",
+"DÉDUIT de $1 symptôme(s) dans une fenêtre de ±$2 s. Corrélation dans le temps, pas une preuve."
+],
+[
+"Paired\\. Before scanning, on the device: (.+)",
+"Appairé. Avant de scanner, sur l'appareil : $1"
+],
+[
+"Companion not reachable: (.+)",
+"Companion injoignable : $1"
+],
+[
+"Waiting for the device \\(attempt (\\d+)\\)…",
+"En attente de l'appareil (essai $1)…"
+],
+[
+"Installation not completed: (.+)\\.",
+"Installation non terminée : $1."
+],
+[
+"Installation not started: (.+)",
+"Installation non lancée : $1"
+],
+[
+"Pairing refused: (.+)",
+"Appairage refusé : $1"
+],
+[
+"(\\d+) Bluetooth advertiser\\(s\\) added under (.+) \\(observe only\\)\\.",
+"$1 appareil(s) Bluetooth ajouté(s) sous {2} (observation seule)."
+],
+[
+"Scan not performed: (.+)",
+"Scan non effectué : $1"
+],
+[
+"Discovery stopped: (.+)",
+"Découverte arrêtée : $1"
+],
+[
+"Freebox authorization stopped: (.+)",
+"Autorisation Freebox arrêtée : $1"
+],
+[
+"Advice unavailable: (.+)",
+"Conseil indisponible : $1"
+],
+[
+"Not connected \\((.+)\\)\\.",
+"Non connecté ($1)."
+],
+[
+"Connection not attempted: (.+)",
+"Connexion non tentée : $1"
+],
+[
+"Session changes unavailable: (.+)",
+"Changements de session indisponibles : $1"
+],
+[
+"Restore stopped: (.+)",
+"Restauration arrêtée : $1"
+],
+[
+"Not connected yet \\((.+)\\)\\.",
+"Pas encore connecté ($1)."
+],
+[
+"Proposal: (.+) \\((\\S+)\\)\\. (.+)",
+"Proposition : $1 ($2). $3"
+],
+[
+"(.+)\\. Type the command instead\\.",
+"$1. Tapez plutôt la commande."
+],
+[
+"(.+) \\(NOT exact — check the (?:switch|robot)\\)",
+"$1 (PAS exact — vérifiez l'appareil)"
+],
+[
+"(.+) \\(NOT exact: check the device\\)",
+"$1 (PAS exact : vérifiez l'appareil)"
+],
+[
+"(.+) \\(read back\\)",
+"$1 (relu)"
+],
+[
+"(.+) · read back",
+"$1 · relu"
+],
+[
+"Set the volume to (\\d+)( ·.+)?",
+"Régler le volume à $1$2"
+],
+[
+"A screen keeps at most (\\d+) profiles\\. Delete one first\\.",
+"Un écran garde $1 profils au plus. Supprimez-en un d'abord."
+],
+[
+"Delete \\\"(.+)\\\"\\? Buttons already on the (.+) stay there until you send another profile or remove them\\.",
+"Supprimer « $1 » ? Les boutons déjà sur l'appareil ({2}) y restent jusqu'à l'envoi d'un autre profil ou leur retrait."
+],
+[
+"These (\\d+) buttons? will appear on (.+)\\. Each press runs its action once\\. You can change or remove them at any time\\.",
+"Ces $1 bouton(s) apparaîtront sur {2}. Chaque appui lance son action une fois. Vous pouvez les changer ou les retirer à tout moment."
+],
+[
+"This removes every button from (.+)\\.",
+"Ceci retire tous les boutons de {1}."
+],
+[
+"Send \\\"(.+)\\\" to the (.+)\\?",
+"Envoyer « $1 » sur : {2} ?"
+],
+[
+"\\\"(.+)\\\" is on the (.+)\\.",
+"« $1 » est sur : {2}."
+],
+[
+"Remove every button from (.+)\\? Your saved profiles are kept\\.",
+"Retirer tous les boutons de {1} ? Vos profils enregistrés sont conservés."
+],
+[
+"✓ (\\d+) controls?(?: on (\\d+) page\\(s\\))?\\. Apply to use it\\.",
+"✓ $1 contrôle(s). Appliquez pour l'utiliser."
+],
+[
+"Saved as (.+)\\. Edit it in any editor, then import it again or turn on live reload\\.",
+"Enregistré sous $1. Modifiez-le dans un éditeur, puis réimportez-le ou activez le rechargement en direct."
+],
+[
+"This screen shows at most (\\d+) buttons\\.",
+"Cet écran montre $1 boutons au plus."
+],
+[
+"Removed \\\"(.+)\\\"\\.",
+"« $1 » retiré."
+],
+[
+"Last sent to the (.+)",
+"Dernier envoi sur : {1}"
+],
+[
+"No (TV|robot vacuum) discovered yet",
+"Aucun appareil de ce type découvert ({1})"
+],
+[
+"Ready-made buttons for (.+)",
+"Boutons tout prêts pour {1}"
+],
+[
+"Edit (.+)",
+"Modifier {1}"
+],
+[
+"Remove (.+)",
+"Retirer {1}"
+],
+[
+"On: (.+) · Off: (.+) · (.+)",
+"Marche : {1} · Arrêt : {2} · {3}"
+],
+[
+"⟳ Live from (.+)",
+"⟳ En direct depuis $1"
+],
+[
+"The OpenBridge Companion on this (.+) is older: it shows up to (\\d+) plain buttons\\. Update it to see switches, sliders, sections and more buttons\\.",
+"Le Companion OpenBridge de cet appareil ({1}) est plus ancien : il montre $2 boutons simples au plus. Mettez-le à jour pour voir interrupteurs, curseurs, sections et plus de boutons."
+],
+[
+"OpenBridge installs Companion (\\S+) on this (.+) over USB \\(or Wi-Fi debugging\\)\\. The pairing and your screens are kept\\. The app restarts once\\.",
+"OpenBridge installe le Companion $1 sur cet appareil ({2}) par USB (ou débogage Wi-Fi). L'appairage et vos écrans sont conservés. L'app redémarre une fois."
+],
+[
+"The (.+) can edit its own layout\\.",
+"Cet appareil ({1}) peut modifier sa propre disposition."
+],
+[
+"Editing from the (.+) is off\\.",
+"La modification depuis l'appareil ({1}) est désactivée."
+],
+[
+"ENGO 3 controls \\((.+)\\) sent to watch\\.",
+"Contrôles ENGO 3 ($1) envoyés sur la montre."
+],
+[
+"ENGO watch controls: (.+)",
+"Contrôles ENGO de la montre : $1"
+],
+[
+"(.+) · Port (\\d+) · (\\d+) devices · no scan yet",
+"$1 · Port $2 · $3 appareils · pas encore de scan"
+],
+[
+"(.+) · Port (\\d+) · (\\d+) devices · last scan (.+)",
+"$1 · Port $2 · $3 appareils · dernier scan $4"
+],
+[
+"Not on the (.+)",
+"Pas sur : {1}"
+],
 [
 "Unavailable: (.+)",
 "Indisponible : $1"

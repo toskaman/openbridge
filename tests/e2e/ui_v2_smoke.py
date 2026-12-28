@@ -4,6 +4,7 @@ keyboard, Studio rehearsal and Studio live path on fixtures, classic fallback, n
   python -m tests.e2e.ui_v2_smoke
 """
 import os
+import re
 from playwright.sync_api import sync_playwright, expect
 from tests.e2e import _browser
 from tests.e2e._server import running
@@ -225,8 +226,37 @@ def main():
                 for v in VIEWS:
                     page.goto(url + '#/' + v, wait_until='networkidle')
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), (v, w)
+                    assert '[object Object]' not in page.locator('#view').inner_text(), (v, w)
                 assert not errors, (w, errors)
                 ctx.close()
+
+            # 11. One language at a time: the Connect assistant in English, the late views in French.
+            ctx = browser.new_context(viewport={'width': 1440, 'height': 900})
+            page = ctx.new_page()
+            page.goto(url + '#/workflows', wait_until='networkidle')
+            expect(page.locator('.wf-suggestion p.muted').first).to_contain_text(' ')
+            page.locator('#sidebar [data-action=connect]').click()
+            for kind in ('Found on my network', 'Robot vacuum', 'Smart plug / bulb socket (Tuya)', 'Home Assistant / Zigbee2MQTT'):
+                page.locator('#connect-types').get_by_role('button', name=kind, exact=True).click()
+                page.wait_for_timeout(400)
+                words = page.locator('#connect').inner_text()
+                assert not re.search(r'[éèêàçùœ«»]|\b(vous|votre|appareils?|dans|avec)\b', words), (kind, words)
+            ctx.close()
+            ctx = browser.new_context(viewport={'width': 390, 'height': 844}, locale='fr-FR')
+            page = ctx.new_page()
+            page.route('**/api/fabric', lambda r: r.fulfill(json=SNAP))
+            page.goto(url + '#/studio', wait_until='networkidle')
+            expect(page.locator('.step-now')).to_contain_text("Étape 1 · DEMANDE")
+            expect(page.locator('.step-now')).to_contain_text('Avance quand : demande comprise')
+            assert page.locator('.stepper-wrap').bounding_box()['width'] > 300      # the steps use the width of a phone
+            page.goto(url + '#/settings', wait_until='networkidle')
+            expect(page.locator('#set-motion-title')).to_have_text('Effets visuels')
+            page.goto(url + '#/workflows', wait_until='networkidle')
+            expect(page.locator('#wf-suggest-title')).to_have_text('Automatisations suggérées pour vos appareils')
+            page.goto(url + '#/devices', wait_until='networkidle')
+            page.locator('.dcard').first.click()
+            assert page.locator('#device-inspector .ihead h2').bounding_box()['width'] > 150   # the name is not squeezed by the buttons
+            ctx.close()
             browser.close()
     print('UI V2 workspace passed: real-event comets (IN/OUT direction + colours), refusal, lifecycle (100 navigations, hidden tab), '
           'motion Full/Reduced/Off + harness, keyboard, Studio rehearsal + live fixtures, classic fallback, 390–3440 px.')

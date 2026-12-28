@@ -97,6 +97,7 @@ version = { attr = "openbridge.__version__" }
     "ui/*.html",
     "ui/*.js",
     "ui/*.css",
+    "ui/*.svg",
     "ui/i18n/*.json",
     "ui/fonts/*.woff2",
     "ui/fonts/*.txt",

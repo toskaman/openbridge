@@ -23,6 +23,7 @@
     timeTaken: 'Time taken', evidence: 'Evidence', state: 'State', answer: 'Answer', source: 'Source',
     clarification: 'One question before I act', unsupported: 'Not supported',
     escalation: 'Needs a stronger model or setup step', reasons: 'Reasons',
+    emptyAsk: 'Type what you want first, or pick an example.',
     suggestions: 'Try', recents: 'Recent', error: 'Request failed',
     micTitle: 'Voice input arrives in P1; text only for now',
     micReady: 'Record a voice command (local STT)', micStop: 'Stop and transcribe',
@@ -221,7 +222,7 @@
     for (const l of ['en', 'fr']) {
       const b = el('button', l.toUpperCase(), 'lang-btn' + (reqLang === l ? ' active' : ''));
       b.type = 'button'; b.setAttribute('aria-pressed', reqLang === l ? 'true' : 'false');
-      b.title = l === 'en' ? 'I will type in English' : 'Je tape ma demande en français';
+      b.title = l === 'en' ? 'I will type in English' : 'I will type in French';
       b.onclick = () => { reqLang = l; render(); };
       langBox.append(b);
     }
@@ -236,9 +237,16 @@
     input.value = typed;
     keep.input = input;
     const ask = el('button', t('ask'), 'primary ask-go');
-    ask.type = 'button'; ask.onclick = () => run(input.value);
+    ask.type = 'button';
+    const submit = () => {
+      if (input.value.trim() || running) { run(input.value); return; }
+      stages().replaceChildren();
+      resultBox().append(el('p', t('emptyAsk'), 'muted'));
+      input.focus();
+    };
+    ask.onclick = submit;
     ask.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') run(input.value); });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
     const mic = el('button', undefined, 'ghost ask-mic');
     mic.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
     mic.type = 'button';

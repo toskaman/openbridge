@@ -68,7 +68,10 @@ function exStatus(text) {
 async function exRefresh(root, full) {
   exStatus('Loading live capabilities…');
   try {
-    if (full || !ex.explore) ex.explore = await request('/api/v2/capabilities/explore');
+    if (full || !ex.explore) {
+      if ((await request('/api/fabric')).status === 'NOT_RUN') throw new Error('No graph yet');
+      ex.explore = await request('/api/v2/capabilities/explore');
+    }
     ex.layouts = (await request('/api/v2/capabilities/layouts')).layouts || [];
     try { if (!ex.perms) ex.perms = await request('/api/v2/permissions/catalog'); } catch { ex.perms = null; }
     const sel = document.querySelector('#ex-layouts');
