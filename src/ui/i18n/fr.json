@@ -1,5 +1,16 @@
 {
 "strings": {
+"Read-only": "Lecture seule",
+"proven on real hardware": "prouvées sur du vrai matériel",
+"providers online in this session": "fournisseurs en ligne dans cette session",
+"fresh Bluetooth relays": "relais Bluetooth à jour",
+"no relay paired this session": "aucun relais appairé dans cette session",
+"iPhone / Apple control": "Contrôle iPhone / Apple",
+"mDNS only · iOS Companion planned": "mDNS seulement · Companion iOS prévu",
+"no AI connected": "aucune IA connectée",
+"connected AI disabled": "IA connectée désactivée",
+"AirGradient ONE not found on this network": "AirGradient ONE introuvable sur ce réseau",
+"no ADB link yet": "pas encore de lien ADB",
 "I will type in French": "J'écris en français",
 "Simulated change verified by read-back": "Changement simulé vérifié par relecture",
 "Sent · result not confirmed by a read-back": "Envoyé · résultat non confirmé par une relecture",

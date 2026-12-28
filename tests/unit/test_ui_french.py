@@ -154,7 +154,7 @@ class French(unittest.TestCase):
     def test_built_sentences_are_translated(self):
         for k in ('Step 1 · REQUEST', 'Advances when: You approve these exact effects.', '— What do I want?', '— What do I want? — pending',
                   'Volume +: skill tv_volume_step exists in the catalog', 'Install 2 control(s) on Watch (SIMULATED).',
-                  'Run “Volume +” once now? This sends one SIMULATED tv_volume_step command to the device.', 'Revoke failed: no route — the controls may still be active.', 'SIM · Preview ready · nothing installed', 'All 2', 'Read-only 0', '⟳ Live from tv.obui.json',
+                  'Run “Volume +” once now? This sends one SIMULATED tv_volume_step command to the device.', 'Revoke failed: no route — the controls may still be active.', 'SIM · Preview ready · nothing installed', 'All 2', 'Read-only 0', 'Read-only', 'proven on real hardware', 'AirGradient ONE not found on this network', '⟳ Live from tv.obui.json',
                   '2 DEVICE(S) · 2 LINK(S)', '0 DEVICE(S) · 0 LINK(S) · 5600 MS', 'Step 1 of 9', 'Step 1 of 9 · User intent', 'Source: docs/x.md (Task T1)',
                   'Active: ollama.', 'ollama · llama3.2 · http://127.0.0.1:11434 · key none', 'Saved “TV”.', 'Run “Volume”?',
                   'SIMULATED · Screen timeout: 30s. No active transaction.', '1 ADB DEVICE(S)', 'Device saved, but the local test is incomplete (offline).',
