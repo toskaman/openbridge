@@ -92,7 +92,8 @@ def slug(text: str) -> str:
     """Approximate GitHub's heading anchor for a Markdown heading."""
     text = re.sub(r"<[^>]+>", "", text).strip().lower()
     text = re.sub(r"[^\w\s-]", "", text, flags=re.UNICODE)
-    return re.sub(r"\s+", "-", text)
+    # GitHub turns each space into its own hyphen: "A × B" gives "a--b", so runs of spaces must not collapse.
+    return re.sub(r"\s", "-", text)
 
 
 def anchors(path: Path) -> set[str]:
