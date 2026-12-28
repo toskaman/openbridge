@@ -424,7 +424,7 @@
     g.append(s('text', { x: cx, y: 524, 'text-anchor': 'middle', class: 'g-empty' }, 'Read-only discovery.'));
     g.append(s('text', { x: cx, y: 542, 'text-anchor': 'middle', class: 'g-empty' }, 'Devices, links and capabilities appear here.'));
     svg.append(g);
-    const btn = s('g', { class: 'g-empty-cta g-ghost-cta', role: 'button', tabindex: '0', style: 'cursor:pointer' });
+    const btn = s('g', { class: 'g-empty-cta g-ghost-cta', role: 'button', tabindex: '0' });
     btn.append(s('rect', { x: cx - 92, y: 558, width: '184', height: '34', rx: '17' }));
     btn.append(s('text', { x: cx, y: 580, 'text-anchor': 'middle' }, 'Discover devices'));
     btn.addEventListener('click', discoverAndOpen);
@@ -467,7 +467,8 @@
     const order = { control: 0, read: 1, observe: 2, none: 3 };
     shown.sort((a, b) => order[grantOf(a.key)] - order[grantOf(b.key)] || label(a).localeCompare(label(b)));
     for (const d of shown) grid.append(deviceCard(d, false));
-    if (!shown.length) grid.append(empty('No device matches', 'Clear the filter to see everything.', h('button', { class: 'ghost small', type: 'button', onclick: () => { st.status = 'all'; st.group = 'all'; st.filter = ''; $('#device-filter').value = ''; renderDevices(); filterTree(); } }, 'Reset filters')));
+    if (!shown.length && !sn.devices.length) grid.append(empty('No device found', 'The last discovery found nothing on this network. Check that your devices are on and on the same network, then try again.', h('button', { class: 'ghost small', type: 'button', onclick: () => $('#fabric-discover').click() }, 'Discover again')));
+    else if (!shown.length) grid.append(empty('No device matches', 'Clear the filter to see everything.', h('button', { class: 'ghost small', type: 'button', onclick: () => { st.status = 'all'; st.group = 'all'; st.filter = ''; $('#device-filter').value = ''; renderDevices(); filterTree(); } }, 'Reset filters')));
     if (st.selected && !sn.devices.some(d => d.key === st.selected)) st.selected = null;
     if (st.selected) renderInspectorHead(sn.devices.find(d => d.key === st.selected));
   }
@@ -971,32 +972,32 @@
           const targetEnabled = !enabled;
           toggleBtn.disabled = true;
           consent.disabled = true;
-          statusOut.textContent = targetEnabled ? 'Activation du pont Windows…' : 'Désactivation du pont Windows…';
+          statusOut.textContent = targetEnabled ? 'Turning the Windows bridge on…' : 'Turning the Windows bridge off…';
           try {
             await post('/api/v2/windows-bridge/toggle', { enabled: targetEnabled, consent: true });
             bridgeConsentChecked = false;
-            toast(targetEnabled ? 'Pont Windows activé' : 'Pont Windows désactivé');
+            toast(targetEnabled ? 'Windows bridge on' : 'Windows bridge off');
             const s3 = await api('/api/v2/onboarding/install-portal').catch(() => Object.assign({}, s2, { agent_listening: targetEnabled }));
             draw(s3);
           } catch (err) {
-            statusOut.textContent = 'Échec : ' + err.message;
+            statusOut.textContent = 'Failed: ' + err.message;
             consent.disabled = false;
             toggleBtn.disabled = !consent.checked;
           }
         }
-      }, enabled ? 'Désactiver le pont Windows' : 'Activer le pont Windows');
+      }, enabled ? 'Turn the Windows bridge off' : 'Turn the Windows bridge on');
       consent.addEventListener('change', () => {
         bridgeConsentChecked = consent.checked;
         toggleBtn.disabled = !consent.checked;
       });
       return h('div', { class: 'ip-bridge' },
         h('p', { class: enabled ? 'sub' : 'bad', text: enabled
-          ? 'Pont Windows actif sur ce PC : les agents peuvent se connecter (clé gérée automatiquement dans le coffre local).'
-          : 'Les ordinateurs ne peuvent pas encore se lier : activez le pont Windows ci-dessous (aucune ligne de commande requise).' }),
-        enabled && s2.can_enroll === false ? h('p', { class: 'sub', text: 'Clé d’enrôlement locale non initialisée : désactivez puis réactivez le pont Windows pour la créer automatiquement.' }) : null,
+          ? 'The Windows bridge is on: agents can connect to this PC (the key is managed automatically in the local vault).'
+          : 'Computers cannot connect yet: turn the Windows bridge on below (no command line needed).' }),
+        enabled && s2.can_enroll === false ? h('p', { class: 'sub', text: 'The local enrolment key is not set up: turn the Windows bridge off, then on again, to create it automatically.' }) : null,
         h('label', { class: 'transaction-consent' }, consent, enabled
-          ? ' Je confirme vouloir désactiver le pont Windows local.'
-          : ' J’autorise l’activation du pont Windows local sur ce PC (la clé reste stockée dans le coffre local et n’est jamais affichée).'),
+          ? ' I confirm that I want to turn the local Windows bridge off.'
+          : ' I allow the local Windows bridge on this PC (the key stays in the local vault and is never shown).'),
         toggleBtn,
         statusOut);
     };
@@ -1085,7 +1086,7 @@
     return h('details', { class: 'method ' + cls, open: true }, h('summary', {}, h('strong', { text: title }), h('span', { class: 'pill ' + cls, text: t })), detail ? h('p', { class: 'sub', text: detail }) : null, steps ? h('ol', {}, ...steps.map(x => h('li', { text: x }))) : null, ...(extra || []));
   }
   function tuyaQrMethod(onLinked) {
-    const userCodeInp = h('input', { 'aria-label': 'Code utilisateur Tuya / Smart Life', autocomplete: 'off', placeholder: 'Code utilisateur (ex. eu170...)' });
+    const userCodeInp = h('input', { 'aria-label': 'Tuya / Smart Life User Code', autocomplete: 'off', placeholder: 'User Code (e.g. eu170...)' });
     const qrBox = h('div', { class: 'ip-qr' });
     const statusOut = h('p', { role: 'status' });
     let pollTimer = null;
@@ -1093,7 +1094,7 @@
     let cancelled = false;
 
     const isMissingDep = x => Boolean(x && (x.code === 'MISSING_DEPENDENCY' || x.error === 'MISSING_DEPENDENCY' || x.status === 409 || /MISSING_DEPENDENCY|\b409\b|tuya-device-sharing-sdk/i.test(String(x.message || x.detail || x.error || ''))));
-    const missingDepMsg = 'Dépendance optionnelle Tuya QR absente sur ce PC (tuya-device-sharing-sdk). Installez-la dans l’environnement Python d’OpenBridge ou utilisez une autre méthode ci-dessous.';
+    const missingDepMsg = 'The optional Tuya QR package is missing on this PC (tuya-device-sharing-sdk). Install it in the Python environment of OpenBridge, or use another method below.';
     const stopPoll = () => {
       cancelled = true;
       activeSession = null;
@@ -1105,8 +1106,8 @@
     const cancelBtn = h('button', { class: 'ghost small', type: 'button', hidden: true, onclick: () => {
       stopPoll();
       qrBox.replaceChildren();
-      statusOut.textContent = 'Appairage QR annulé.';
-    } }, 'Annuler');
+      statusOut.textContent = 'QR pairing cancelled.';
+    } }, 'Cancel');
 
     const pollOnce = async () => {
       if (cancelled || !activeSession || !qrBox.isConnected) { stopPoll(); return; }
@@ -1121,8 +1122,10 @@
           stopPoll();
           qrBox.replaceChildren();
           const cnt = pr.imported != null ? pr.imported : (pr.linked_count != null ? pr.linked_count : (Array.isArray(pr.devices) ? pr.devices.length : null));
-          statusOut.textContent = `Appairage Tuya réussi${cnt != null ? ` (${cnt} appareil(s))` : ''} ! Fermez complètement Smart Life / Tuya Smart maintenant. Actualisation du graphe…`;
-          toast('Appareils Tuya liés — actualisation en cours…');
+          statusOut.textContent = cnt != null
+            ? `Tuya pairing succeeded (${cnt} device(s)). Close Smart Life / Tuya Smart completely now. Refreshing the device map…`
+            : 'Tuya pairing succeeded. Close Smart Life / Tuya Smart completely now. Refreshing the device map…';
+          toast('Tuya devices linked — refreshing…');
           if (typeof onLinked === 'function') { try { await onLinked(); } catch {} }
           try {
             const s2 = await post('/api/fabric-discover', { device_id: 'fabric', providers: ['tuya'] });
@@ -1137,57 +1140,57 @@
           stopPoll();
           qrBox.replaceChildren();
           statusOut.textContent = pr.message || (stName === 'expired' || stName === 'timeout'
-            ? 'Le QR code a expiré. Cliquez sur « Générer le QR code » pour recommencer.'
-            : 'Échec de l’appairage QR.');
+            ? 'The QR code expired. Press “Generate the QR code” to start again.'
+            : 'QR pairing failed.');
           return;
         }
-        if (stName === 'scanned') statusOut.textContent = 'QR code scanné — confirmez la connexion dans l’app Smart Life / Tuya Smart…';
+        if (stName === 'scanned') statusOut.textContent = 'QR code scanned — confirm the connection in the Smart Life / Tuya Smart app…';
         pollTimer = setTimeout(pollOnce, 2000);
       } catch (e) {
         if (cancelled || activeSession !== sid) return;
         stopPoll();
         qrBox.replaceChildren();
-        statusOut.textContent = isMissingDep(e) ? missingDepMsg : 'Erreur pendant la vérification QR : ' + e.message;
+        statusOut.textContent = isMissingDep(e) ? missingDepMsg : 'QR check failed: ' + e.message;
       }
     };
 
     const startBtn = h('button', { class: 'primary small', type: 'button', onclick: async () => {
       const uc = userCodeInp.value.trim();
       userCodeInp.value = '';
-      if (!uc) { statusOut.textContent = 'Saisissez votre Code utilisateur (User Code) depuis Smart Life / Tuya Smart.'; return; }
+      if (!uc) { statusOut.textContent = 'Type your User Code from Smart Life / Tuya Smart.'; return; }
       stopPoll();
       cancelled = false;
       startBtn.disabled = true;
       qrBox.replaceChildren();
-      statusOut.textContent = 'Génération du QR code Tuya…';
+      statusOut.textContent = 'Generating the Tuya QR code…';
       try {
         const r = await post('/api/v2/tuya/qr-start', { user_code: uc });
         if (isMissingDep(r)) { startBtn.disabled = false; statusOut.textContent = missingDepMsg; return; }
         if (!r || !r.session_id || !renderQrSvg(qrBox, r.qr_svg)) {
           startBtn.disabled = false;
-          statusOut.textContent = (r && r.message) || 'Impossible d’afficher le QR code renvoyé par le serveur.';
+          statusOut.textContent = (r && r.message) || 'The QR code sent by the server cannot be shown.';
           return;
         }
         activeSession = r.session_id;
         cancelBtn.hidden = false;
-        statusOut.textContent = 'Scannez ce QR code avec Smart Life / Tuya Smart, puis confirmez sur votre téléphone…';
+        statusOut.textContent = 'Scan this QR code with Smart Life / Tuya Smart, then confirm on your phone…';
         pollTimer = setTimeout(pollOnce, 2000);
       } catch (e) {
         startBtn.disabled = false;
         qrBox.replaceChildren();
-        statusOut.textContent = isMissingDep(e) ? missingDepMsg : 'Échec de génération du QR code : ' + e.message;
+        statusOut.textContent = isMissingDep(e) ? missingDepMsg : 'QR code not generated: ' + e.message;
       }
-    } }, 'Générer le QR code');
+    } }, 'Generate the QR code');
 
-    const tip = h('p', { class: 'sub', text: 'Astuce débutant : fermez complètement l’application Smart Life / Tuya Smart après l’appairage (les appareils Tuya v3.1 n’acceptent qu’une seule connexion TCP locale sur le port 6668 à la fois).' });
+    const tip = h('p', { class: 'sub', text: 'Tip: close the Smart Life / Tuya Smart app completely after pairing (Tuya v3.1 devices accept only one local TCP connection on port 6668 at a time).' });
     return methodCard(
-      '1. Connexion par QR Code Smart Life / Tuya (recommandé, sans compte développeur)',
+      '1. Smart Life / Tuya QR code (recommended, no developer account)',
       'READY',
-      'Récupérez automatiquement vos appareils et clés locales en scannant un QR code depuis l’application mobile, sans créer de compte Tuya IoT.',
+      'Get your devices and their local keys automatically by scanning a QR code with the mobile app, without a Tuya IoT account.',
       [
-        'Dans Smart Life / Tuya Smart : Moi → Paramètres → Compte et sécurité → Code utilisateur (User Code).',
-        'Collez votre Code utilisateur ci-dessous puis cliquez sur « Générer le QR code » (le champ est effacé immédiatement).',
-        'Scannez le QR code affiché avec l’icône Scan de l’app mobile et validez.'
+        'In Smart Life / Tuya Smart: Me → Settings → Account and Security → User Code.',
+        'Paste your User Code below, then press “Generate the QR code” (the field is cleared at once).',
+        'Scan the QR code with the Scan icon of the mobile app and confirm.'
       ],
       [tip, h('div', { class: 'pair-form' }, userCodeInp, startBtn, cancelBtn, statusOut), qrBox]
     );
@@ -1201,19 +1204,19 @@
     };
 
     // Shared inputs for Cloud Import & Direct Local Link
-    const cloudAccessId = h('input', { 'aria-label': 'Access ID', placeholder: 'Access ID (ex. q3a9...)' });
+    const cloudAccessId = h('input', { 'aria-label': 'Access ID', placeholder: 'Access ID (e.g. q3a9...)' });
     const cloudAccessSecret = h('input', { 'aria-label': 'Access Secret', type: 'password', placeholder: 'Access Secret' });
-    const cloudRegion = makeSelect('Région Tuya', [['eu', 'eu (Europe)'], ['us', 'us (Amériques)'], ['cn', 'cn (Chine)'], ['in', 'in (Inde)']], 'eu');
-    const cloudKnownId = h('input', { 'aria-label': 'ID appareil connu', placeholder: 'ID appareil connu (pré-rempli ou optionnel)' });
+    const cloudRegion = makeSelect('Tuya region', [['eu', 'eu (Europe)'], ['us', 'us (Americas)'], ['cn', 'cn (China)'], ['in', 'in (India)']], 'eu');
+    const cloudKnownId = h('input', { 'aria-label': 'Known device ID', placeholder: 'Known device ID (prefilled or optional)' });
 
-    const locLabel = h('input', { 'aria-label': 'Nom', placeholder: 'Nom (ex. Douille Salon)' });
+    const locLabel = h('input', { 'aria-label': 'Name', placeholder: 'Name (e.g. Living room socket)' });
     const locId = h('input', { 'aria-label': 'Device ID', placeholder: 'Device ID' });
     const locKey = h('input', { 'aria-label': 'Local Key (16 chars)', placeholder: 'Local Key (16 chars)', maxlength: '32' });
-    const locIp = h('input', { 'aria-label': 'IP (ou auto)', placeholder: 'IP (ou auto)', value: 'auto' });
-    const locVer = makeSelect('Version Tuya', [['3.1', 'Version 3.1'], ['3.3', 'Version 3.3'], ['3.4', 'Version 3.4'], ['3.5', 'Version 3.5']], '3.3');
+    const locIp = h('input', { 'aria-label': 'IP (or auto)', placeholder: 'IP (or auto)', value: 'auto' });
+    const locVer = makeSelect('Tuya version', [['3.1', 'Version 3.1'], ['3.3', 'Version 3.3'], ['3.4', 'Version 3.4'], ['3.5', 'Version 3.5']], '3.3');
 
     // 1. Linked devices + LAN Wi-Fi Scan
-    const linkedList = h('div', { class: 'tuya-linked-list' }, h('p', { class: 'sub', text: 'Chargement des appareils liés…' }));
+    const linkedList = h('div', { class: 'tuya-linked-list' }, h('p', { class: 'sub', text: 'Loading the linked devices…' }));
     const scanOut = h('div', { class: 'tuya-scan-list' });
     const scanStatus = h('p', { role: 'status' });
 
@@ -1223,7 +1226,7 @@
         const list = Array.isArray(data) ? data : (data.devices || data.links || []);
         if (list.length && !cloudKnownId.value.trim() && list[0].device_id) cloudKnownId.value = list[0].device_id;
         if (!list.length) {
-          linkedList.replaceChildren(h('p', { class: 'sub', text: 'Aucun appareil Tuya lié pour le moment.' }));
+          linkedList.replaceChildren(h('p', { class: 'sub', text: 'No Tuya device linked yet.' }));
           return;
         }
         linkedList.replaceChildren(h('ul', { class: 'ip-visits' }, ...list.map(d => {
@@ -1231,29 +1234,29 @@
             rmBtn.disabled = true;
             try {
               await post('/api/v2/tuya/unlink', { device_id: d.device_id });
-              toast('Appareil Tuya retiré');
+              toast('Tuya device removed');
               await refreshLinked();
-            } catch (e) { toast('Erreur : ' + e.message); rmBtn.disabled = false; }
-          } }, 'Retirer');
+            } catch (e) { toast('Error: ' + e.message); rmBtn.disabled = false; }
+          } }, 'Remove');
           return h('li', {},
             h('strong', { text: d.label || d.device_id }),
             h('span', { text: ` · ${d.device_id} · ${d.ip || 'auto'} · v${d.version || '?'} ` }),
             rmBtn);
         })));
       } catch (e) {
-        linkedList.replaceChildren(h('p', { class: 'bad', text: 'Impossible de charger les appareils liés : ' + e.message }));
+        linkedList.replaceChildren(h('p', { class: 'bad', text: 'The linked devices cannot be loaded: ' + e.message }));
       }
     };
     refreshLinked();
 
     const scanBtn = h('button', { class: 'primary small', type: 'button', onclick: async () => {
       scanBtn.disabled = true;
-      scanStatus.textContent = 'Scan du Wi-Fi local (4 secondes)…';
+      scanStatus.textContent = 'Scanning the local Wi-Fi (4 seconds)…';
       scanOut.replaceChildren();
       try {
         const r = await post('/api/v2/tuya/scan', { timeout: 4 });
         const found = Array.isArray(r) ? r : (r.devices || r.found || []);
-        scanStatus.textContent = found.length ? `${found.length} appareil(s) Tuya détecté(s) sur le LAN.` : 'Aucun appareil Tuya détecté sur le Wi-Fi (vérifiez qu’il est sous tension sur le même réseau).';
+        scanStatus.textContent = found.length ? `${found.length} Tuya device(s) found on the LAN.` : 'No Tuya device found on the Wi-Fi (check that it is powered and on the same network).';
         if (found.length) {
           scanOut.replaceChildren(h('ul', { class: 'ip-visits' }, ...found.map(d => {
             const useBtn = h('button', { class: 'ghost small', type: 'button', onclick: () => {
@@ -1263,26 +1266,26 @@
               if ([...locVer.options].some(o => o.value === v)) locVer.value = v;
               if (!cloudKnownId.value.trim() && d.device_id) cloudKnownId.value = d.device_id;
               locKey.focus();
-              toast('Appareil pré-rempli dans le formulaire local');
-            } }, 'Utiliser');
+              toast('Device filled in the local form');
+            } }, 'Use');
             return h('li', {},
-              h('strong', { text: d.device_id || 'Inconnu' }),
+              h('strong', { text: d.device_id || 'Unknown' }),
               h('span', { text: ` · ${d.ip || '?'} · v${d.version || '?'} ` }),
-              h('span', { class: 'pill ' + (d.linked ? 'ok' : ''), text: d.linked ? 'Lié' : 'Nouveau' }),
+              h('span', { class: 'pill ' + (d.linked ? 'ok' : ''), text: d.linked ? 'Linked' : 'New' }),
               ' ',
               useBtn);
           })));
         }
-      } catch (e) { scanStatus.textContent = 'Erreur de scan : ' + e.message; }
+      } catch (e) { scanStatus.textContent = 'Scan failed: ' + e.message; }
       finally { scanBtn.disabled = false; }
-    } }, 'Scanner le Wi-Fi (LAN)');
+    } }, 'Scan the Wi-Fi (LAN)');
 
     wrap.append(tuyaQrMethod(refreshLinked));
 
     wrap.append(methodCard(
-      '2. Appareils liés + Scan Wi-Fi (LAN)',
+      '2. Linked devices + Wi-Fi scan (LAN)',
       'READY',
-      'Repérez automatiquement vos douilles ou prises Tuya sur votre réseau local, puis cliquez sur « Utiliser » pour pré-remplir le formulaire.',
+      'Find your Tuya sockets or plugs on your local network, then press “Use” to fill in the form.',
       null,
       [linkedList, h('div', { class: 'pair-form' }, scanBtn, scanStatus), scanOut]
     ));
@@ -1292,30 +1295,30 @@
     const cloudBtn = h('button', { class: 'primary small', type: 'button', onclick: async () => {
       const aid = cloudAccessId.value.trim();
       const asec = cloudAccessSecret.value.trim();
-      if (!aid || !asec) { cloudOut.textContent = 'Renseignez Access ID et Access Secret.'; return; }
+      if (!aid || !asec) { cloudOut.textContent = 'Fill in Access ID and Access Secret.'; return; }
       cloudBtn.disabled = true;
-      cloudOut.textContent = 'Importation des douilles depuis Tuya IoT…';
+      cloudOut.textContent = 'Importing the sockets from Tuya IoT…';
       try {
         const body = { access_id: aid, access_secret: asec, region: cloudRegion.value };
         if (cloudKnownId.value.trim()) body.device_id = cloudKnownId.value.trim();
         const r = await post('/api/v2/tuya/cloud-import', body);
         const count = r.imported != null ? r.imported : (Array.isArray(r.devices) ? r.devices.length : 1);
-        cloudOut.textContent = `Import terminé : ${count} appareil(s) enregistré(s) en local (clés sauvegardées, le cloud n’est plus nécessaire ensuite).`;
+        cloudOut.textContent = `Import done: ${count} device(s) saved on this PC (keys stored, the cloud is no longer needed).`;
         cloudAccessSecret.value = '';
         await refreshLinked();
-        toast('Douilles Tuya importées');
-      } catch (e) { cloudOut.textContent = 'Échec de l’import : ' + e.message; }
+        toast('Tuya sockets imported');
+      } catch (e) { cloudOut.textContent = 'Import failed: ' + e.message; }
       finally { cloudBtn.disabled = false; }
-    } }, 'Importer toutes mes douilles');
+    } }, 'Import all my sockets');
 
     wrap.append(methodCard(
-      '3. Import automatique Tuya IoT (1 clic)',
+      '3. Automatic Tuya IoT import (1 click)',
       'NEEDS_STEP',
-      'Méthode recommandée pour débutant : récupère les clés locales une seule fois, puis OpenBridge pilote tout 100 % en local.',
+      'Gets the local keys once, then OpenBridge controls everything 100% locally.',
       [
-        'Ouvrez iot.tuya.com → Cloud → Create Cloud Project (choisissez votre région, ex. Central Europe).',
-        'Dans le projet, ouvrez Devices → Link Tuya/Smart Life App Account et scannez le QR code avec l’app mobile.',
-        'Dans Overview, copiez Access ID et Access Secret ci-dessous puis cliquez sur « Importer toutes mes douilles ».'
+        'Open iot.tuya.com → Cloud → Create Cloud Project (choose your region, e.g. Central Europe).',
+        'In the project, open Devices → Link Tuya/Smart Life App Account and scan the QR code with the mobile app.',
+        'In Overview, copy Access ID and Access Secret below, then press “Import all my sockets”.'
       ],
       [h('div', { class: 'pair-form' }, cloudAccessId, cloudAccessSecret, cloudRegion, cloudKnownId, cloudBtn, cloudOut)]
     ));
@@ -1325,10 +1328,10 @@
     const locBtn = h('button', { class: 'primary small', type: 'button', onclick: async () => {
       const id = locId.value.trim();
       const key = locKey.value.trim();
-      if (!id) { locOut.textContent = 'Renseignez le Device ID (utilisez le scan Wi-Fi ci-dessus pour le trouver).'; return; }
-      if (key.length !== 16) { locOut.textContent = `La Local Key doit contenir exactement 16 caractères (actuellement ${key.length}).`; return; }
+      if (!id) { locOut.textContent = 'Fill in the Device ID (the Wi-Fi scan above finds it).'; return; }
+      if (key.length !== 16) { locOut.textContent = `The Local Key must have exactly 16 characters (now ${key.length}).`; return; }
       locBtn.disabled = true;
-      locOut.textContent = 'Test de connexion locale et enregistrement…';
+      locOut.textContent = 'Testing the local connection and saving…';
       try {
         const r = await post('/api/v2/tuya/link', {
           label: locLabel.value.trim() || undefined,
@@ -1339,38 +1342,38 @@
           profile: 'tuya-switch-v1'
         });
         locOut.textContent = r.handshake_ok === false
-          ? `Appareil enregistré mais test local incomplet (${r.handshake || 'hors ligne'}).`
-          : `Douille installée et testée en local (${r.ip || locIp.value}).`;
+          ? `Device saved, but the local test is incomplete (${r.handshake || 'offline'}).`
+          : `Socket installed and tested locally (${r.ip || locIp.value}).`;
         locKey.value = '';
         await refreshLinked();
-        toast('Douille Tuya installée');
-      } catch (e) { locOut.textContent = 'Installation bloquée : ' + e.message; }
+        toast('Tuya socket installed');
+      } catch (e) { locOut.textContent = 'Install blocked: ' + e.message; }
       finally { locBtn.disabled = false; }
-    } }, 'Tester & Installer');
+    } }, 'Test and install');
 
     wrap.append(methodCard(
-      '4. Ajout direct (clé locale 16 chars, sans cloud)',
+      '4. Add directly (16-character local key, no cloud)',
       'NEEDS_STEP',
-      'Si vous avez déjà votre clé locale Tuya (16 caractères), ajoutez la douille directement sans jamais contacter le cloud Tuya.',
+      'If you already have the Tuya local key (16 characters), add the socket directly without ever contacting the Tuya cloud.',
       null,
       [h('div', { class: 'pair-form' }, locLabel, locId, locKey, locIp, locVer, locBtn, locOut)]
     ));
 
     // 4. 100% Tuya-free alternative
     wrap.append(methodCard(
-      '5. Voie 100 % sans Tuya (OpenBeken / Tasmota / ESPHome)',
+      '5. Without Tuya at all (OpenBeken / Tasmota / ESPHome)',
       'READY',
-      'Si votre douille est flashée en OpenBeken, Tasmota ou ESPHome (via tuya-cloudcutter depuis un Wi-Fi Linux), OpenBridge la pilote directement via MQTT ou ESPHome sans aucune clé ni compte Tuya.',
+      'If your socket runs OpenBeken, Tasmota or ESPHome (flashed with tuya-cloudcutter from a Linux PC with Wi-Fi), OpenBridge controls it directly over MQTT or ESPHome, with no Tuya key or account.',
       [
-        'Flashez la douille sans soudure avec tuya-cloudcutter depuis un PC Linux équipé Wi-Fi.',
-        'Activez MQTT (OpenBeken/Tasmota) ou l’API native ESPHome sur la douille.',
-        'OpenBridge la détecte et la contrôle en local via MQTT/ESPHome sans aucune clé Tuya.'
+        'Flash the socket without soldering, with tuya-cloudcutter on a Linux PC with Wi-Fi.',
+        'Turn on MQTT (OpenBeken/Tasmota) or the ESPHome native API on the socket.',
+        'OpenBridge finds and controls it locally over MQTT/ESPHome, without any Tuya key.'
       ]
     ));
 
     // 5. Home Assistant (MQTT Discovery)
-    const haHost = h('input', { 'aria-label': 'Broker MQTT', placeholder: 'Broker MQTT', value: '127.0.0.1' });
-    const haPort = h('input', { 'aria-label': 'Port MQTT', placeholder: 'Port', inputmode: 'numeric', value: '1883' });
+    const haHost = h('input', { 'aria-label': 'MQTT broker', placeholder: 'MQTT broker', value: '127.0.0.1' });
+    const haPort = h('input', { 'aria-label': 'MQTT port', placeholder: 'Port', inputmode: 'numeric', value: '1883' });
     const haOut = h('p', { role: 'status' });
     const haPre = h('pre', { class: 'sub' });
     haPre.style.display = 'none';
@@ -1379,28 +1382,28 @@
       const host = haHost.value.trim() || '127.0.0.1';
       const port = parseInt(haPort.value.trim(), 10) || 1883;
       btn.disabled = true;
-      haOut.textContent = dryRun ? 'Génération de l’aperçu MQTT Discovery…' : `Publication sur ${host}:${port}…`;
+      haOut.textContent = dryRun ? 'Building the MQTT Discovery preview…' : `Publishing to ${host}:${port}…`;
       try {
         const r = await post('/api/v2/ha/publish-mqtt', { host, port, dry_run: dryRun });
         if (dryRun) {
           haPre.style.display = 'block';
           haPre.textContent = JSON.stringify(r.configs || r, null, 2);
-          haOut.textContent = 'Aperçu généré (aucune connexion MQTT ouverte).';
+          haOut.textContent = 'Preview ready (no MQTT connection was opened).';
         } else {
           haPre.style.display = 'none';
-          haOut.textContent = `Publié dans Home Assistant via ${host}:${port}.`;
-          toast('Appareils publiés dans Home Assistant');
+          haOut.textContent = `Published to Home Assistant through ${host}:${port}.`;
+          toast('Devices published to Home Assistant');
         }
-      } catch (e) { haOut.textContent = 'Erreur MQTT Discovery : ' + e.message; }
+      } catch (e) { haOut.textContent = 'MQTT Discovery failed: ' + e.message; }
       finally { btn.disabled = false; }
     };
-    const haPreviewBtn = h('button', { class: 'ghost small', type: 'button', onclick: () => runHaMqtt(true, haPreviewBtn) }, 'Aperçu MQTT Discovery');
-    const haPublishBtn = h('button', { class: 'primary small', type: 'button', onclick: () => runHaMqtt(false, haPublishBtn) }, 'Publier dans Home Assistant');
+    const haPreviewBtn = h('button', { class: 'ghost small', type: 'button', onclick: () => runHaMqtt(true, haPreviewBtn) }, 'Preview MQTT Discovery');
+    const haPublishBtn = h('button', { class: 'primary small', type: 'button', onclick: () => runHaMqtt(false, haPublishBtn) }, 'Publish to Home Assistant');
 
     wrap.append(methodCard(
       '6. Home Assistant (MQTT Discovery)',
       'READY',
-      'Exposez automatiquement vos douilles Tuya liées dans Home Assistant via le broker MQTT (Mosquitto).',
+      'Show your linked Tuya sockets in Home Assistant automatically, through the MQTT broker (Mosquitto).',
       null,
       [h('div', { class: 'pair-form' }, haHost, haPort, haPreviewBtn, haPublishBtn, haOut), haPre]
     ));
@@ -1414,15 +1417,15 @@
 
     const probeEntry = (title, val, fallbackAddr) => {
       let ok = false;
-      let labelTxt = 'Non détecté';
+      let labelTxt = 'Not found';
       let detail = fallbackAddr || '';
-      if (val === true) { ok = true; labelTxt = 'Détecté'; }
+      if (val === true) { ok = true; labelTxt = 'Detected'; }
       else if (typeof val === 'string') {
         ok = /ok|ready|up|online|reachable|detected|connected/i.test(val);
-        labelTxt = ok ? 'Détecté' : val;
+        labelTxt = ok ? 'Detected' : val;
       } else if (val && typeof val === 'object') {
         ok = Boolean(val.reachable || val.available || val.online || val.detected || val.ok || /^(ok|ready|up|online|reachable|detected|connected)$/i.test(String(val.status || '')));
-        labelTxt = ok ? 'Détecté' : (typeof val.status === 'string' && !/^(false|none|offline|unreachable|not_found)$/i.test(val.status) ? val.status : 'Non détecté');
+        labelTxt = ok ? 'Detected' : (typeof val.status === 'string' && !/^(false|none|offline|unreachable|not_found)$/i.test(val.status) ? val.status : 'Not found');
         const addr = val.url || (val.host ? `${val.host}${val.port ? ':' + val.port : ''}` : fallbackAddr || ''); detail = [addr, val.version ? `v${val.version}` : '', val.detail || val.reason || val.error || ''].filter(Boolean).join(' · ');
       }
       return h('div', { class: 'node-row' },
@@ -1433,37 +1436,37 @@
 
     const probeBtn = h('button', { class: 'primary small', type: 'button', onclick: async () => {
       probeBtn.disabled = true;
-      statusOut.textContent = 'Détection en lecture seule sur votre réseau local…';
+      statusOut.textContent = 'Looking on your local network (read-only)…';
       results.replaceChildren();
       try {
         const r = await api('/api/v2/smarthome/probe');
         const rows = [
-          probeEntry('Broker MQTT (Zigbee2MQTT / Mosquitto)', r && r.mqtt_broker, '127.0.0.1:1883'),
-          probeEntry('Home Assistant', r && r.home_assistant, 'Réseau local (port 8123)')
+          probeEntry('MQTT broker (Zigbee2MQTT / Mosquitto)', r && r.mqtt_broker, '127.0.0.1:1883'),
+          probeEntry('Home Assistant', r && r.home_assistant, 'Local network (port 8123)')
         ];
-        if (r && r.zigbee2mqtt !== undefined) rows.push(probeEntry('Zigbee2MQTT', r.zigbee2mqtt, 'Bridge MQTT'));
+        if (r && r.zigbee2mqtt !== undefined) rows.push(probeEntry('Zigbee2MQTT', r.zigbee2mqtt, 'MQTT bridge'));
         results.replaceChildren(...rows);
-        statusOut.textContent = 'Sonde locale terminée (aucune modification effectuée).';
+        statusOut.textContent = 'Local check done (nothing was changed).';
       } catch (e) {
-        statusOut.textContent = 'Sonde impossible : ' + e.message;
+        statusOut.textContent = 'Check not possible: ' + e.message;
       } finally { probeBtn.disabled = false; }
-    } }, 'Détecter sur mon réseau');
+    } }, 'Look on my network');
 
     wrap.append(methodCard(
-      '1. Détection sur mon réseau (lecture seule)',
+      '1. Look on my network (read-only)',
       'READY',
-      'Vérifie en lecture seule la présence d’un broker MQTT local (127.0.0.1:1883) pour Zigbee2MQTT et d’une instance Home Assistant.',
+      'Checks, read-only, for a local MQTT broker (127.0.0.1:1883) for Zigbee2MQTT and for Home Assistant.',
       null,
       [h('div', { class: 'pair-form' }, probeBtn, statusOut), results]
     ));
     wrap.append(methodCard(
-      '2. Intégration locale',
+      '2. Local integration',
       'READY',
-      'Une fois le broker MQTT ou Home Assistant détecté, vous pouvez publier vos prises et douilles locales depuis l’assistant Tuya (MQTT Discovery) ou lancer une découverte.',
+      'Once the MQTT broker or Home Assistant is found, you can publish your local plugs and sockets from the Tuya assistant (MQTT Discovery) or run a discovery.',
       [
-        'Assurez-vous que votre broker MQTT (Mosquitto sur 127.0.0.1:1883) ou Home Assistant est actif sur le réseau local.',
-        'Cliquez sur « Détecter sur mon réseau » ci-dessus pour confirmer l’état des services.',
-        'Lancez ensuite une découverte pour afficher les appareils compatibles.'
+        'Make sure your MQTT broker (Mosquitto on 127.0.0.1:1883) or Home Assistant is running on the local network.',
+        'Press “Look on my network” above to confirm the state of the services.',
+        'Then run a discovery to show the compatible devices.'
       ]
     ));
     return wrap;
@@ -1476,9 +1479,9 @@
       tv: ['Android TV / Google TV', null, ['On the TV: Settings → Device preferences → About → press “Build” 7 times.', 'Developer options → Network debugging (or USB debugging): on.', 'Run discovery, open the TV in My Devices and press “Connect over ADB Wi-Fi”; accept the prompt on the TV.']],
       pc: ['Windows or Linux PC', 'Pick the build below that matches the other computer. The agent connects back to this PC with your local vault key; every command needs your approval.', ['Enable Windows Bridge in the install panel above (explicit confirmation required, no CLI needed).', 'Pick the matching build below, open the time-limited link on that computer, and run the agent as administrator.', 'It appears in My Devices as connected.']],
       router: ['Internet box / router (Freebox OS, UPnP-IGD)', null, ['Run discovery. A Freebox appears automatically; press “Authorize read-only Freebox inventory” and confirm on the box’s screen.', 'Other gateways: UPnP-IGD status is read automatically when the router allows it.', 'OpenBridge never changes router settings.']],
-      vacuum: ['Tuya robot vacuum', 'Liez votre robot aspirateur Tuya / Smart Life une seule fois par QR code, puis OpenBridge le pilote en local sur votre Wi-Fi.', ['Utilisez le QR code ci-dessous (méthode #1) avec votre Code utilisateur Smart Life / Tuya Smart.', 'Fermez complètement Smart Life / Tuya Smart après l’appairage (socket TCP 6668 unique sur Tuya v3.1).', 'Le graphe s’actualise automatiquement : le robot apparaît avec son statut et ses commandes.']],
-      switch: ['Douille / Prise connectée Tuya', 'Configurez vos douilles et prises Tuya (ex. LIVOO TEA232, profil tuya-switch-v1) en local sur votre Wi-Fi, puis publiez-les dans Home Assistant si besoin.'],
-      smarthome: ['Home Assistant / Zigbee2MQTT', 'Détectez en lecture seule votre broker MQTT local (127.0.0.1:1883) et Home Assistant sur votre réseau.'],
+      vacuum: ['Tuya robot vacuum', 'Link your Tuya / Smart Life robot vacuum once with a QR code; OpenBridge then controls it locally on your Wi-Fi.', ['Use the QR code below (method 1) with your Smart Life / Tuya Smart User Code.', 'Close Smart Life / Tuya Smart completely after pairing (Tuya v3.1 has a single TCP 6668 socket).', 'The device map refreshes by itself: the robot appears with its status and its commands.']],
+      switch: ['Tuya smart socket / plug', 'Set up your Tuya sockets and plugs (e.g. LIVOO TEA232, tuya-switch-v1 profile) locally on your Wi-Fi, then publish them to Home Assistant if you want.'],
+      smarthome: ['Home Assistant / Zigbee2MQTT', 'Finds, read-only, your local MQTT broker (127.0.0.1:1883) and Home Assistant on your network.'],
       iphone: ['iPhone / iPad', 'OpenBridge can see Apple devices on your network and read the model identifier they publish.'],
       unknown: ['Something else', null, ['Run discovery: OpenBridge shows what it can identify (mDNS, UPnP, router inventory, Bluetooth via relays).', 'Open the device in My Devices: unsupported capabilities are listed honestly.', 'Use “Teach a new skill” to check what is actually possible.']]
     }[type];

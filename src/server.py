@@ -40,6 +40,7 @@ ASSETS = {'/': ('index.html', 'text/html; charset=utf-8'), '/style.css': ('style
           '/views/studio_view.js': ('views/studio_view.js', 'text/javascript'), '/views/settings_view.js': ('views/settings_view.js', 'text/javascript'),
           '/views/workflows_view.js': ('views/workflows_view.js', 'text/javascript'), '/views/controls_view.js': ('views/controls_view.js', 'text/javascript'),
           '/i18n.js': ('i18n.js', 'text/javascript'), '/airquality.js': ('airquality.js', 'text/javascript'),
+          '/favicon.svg': ('favicon.svg', 'image/svg+xml'),
           '/i18n/fr.json': ('i18n/fr.json', 'application/json; charset=utf-8'),
           '/fonts/BricolageGrotesque.woff2': ('fonts/BricolageGrotesque.woff2', 'font/woff2'),
           '/fonts/InstrumentSans.woff2': ('fonts/InstrumentSans.woff2', 'font/woff2')}

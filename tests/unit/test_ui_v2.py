@@ -178,7 +178,7 @@ class StudioHonesty(unittest.TestCase):
     def test_airgradient_sensor_screen_template_is_real(self):
         src = text(UI / 'views/studio_view.js')
         for token in ("id: 'sensors'", 'companion_show_sensors', 'sim-airgradient', 'sensor-preview',
-                      'PM2.5', 'État', 'Seuils', 'example values', 'Inconnu · capteur hors ligne'):
+                      'PM2.5', "'State'", "'Limits'", 'example values', 'Unknown · sensor offline'):
             self.assertIn(token, src)
         self.assertIn("skill_id: 'companion_show_sensors'", src)
         self.assertIn('sensors: [d.label', src)
@@ -210,6 +210,18 @@ class ControlsHonesty(unittest.TestCase):
             self.assertNotIn('post(', line, fn)
             self.assertIn('return', line, fn)
         self.assertIn('SIMULATED DEMO', src)
+
+
+class Suggestions(unittest.TestCase):
+    def test_pack_summary_is_an_object_and_never_printed_as_one(self):
+        """/api/v2/skill_packs/suggest sends `summary` as an object; the page once showed "[object Object]"."""
+        from src.runtime import skill_packs
+        item = skill_packs.suggest({})[0]
+        self.assertIsInstance(item['summary'], dict)
+        self.assertTrue(item['summary']['title'] and item['summary']['description'])
+        src = text(UI / 'views/workflows_view.js')
+        self.assertNotIn('String(summary)', src)
+        self.assertIn("typeof s.summary === 'string' ? s.summary : (pack.description", src)
 
 
 if __name__ == '__main__':

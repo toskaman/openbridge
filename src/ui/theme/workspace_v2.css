@@ -173,7 +173,7 @@ body.ui-v2 .card-row{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
   .orb-chip{max-width:150px}
 }
 @media (max-width:1240px){.orb-chip .orb-state{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.orb-chip{padding:7px;max-width:none}}
-@media (max-width:520px){.orb-canvas-host{width:min(44vw,150px)}.ask-composer{flex-wrap:wrap}.ask-composer input{flex-basis:100%}.ask-composer button.primary{flex:1}}
+@media (max-width:520px){.stepper-wrap{flex-basis:100%}.orb-canvas-host{width:min(44vw,150px)}.ask-composer{flex-wrap:wrap}.ask-composer input{flex-basis:100%}.ask-composer button.primary{flex:1}}
 body.ui-v2[data-view=home] .orb-chip{display:none}
 .studio-block .row .primary{white-space:nowrap}
 /* Opacity-only view transition: a transform here would re-anchor fixed drawers (inspector) to the view and
