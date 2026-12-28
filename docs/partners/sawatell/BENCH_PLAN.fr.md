@@ -4,7 +4,7 @@
 # Sawatell × OpenBridge — Plan de banc de test
 
 <p align="center">
-  <a href="https://sawatell.shop/"><img src="../../assets/readme/partner-sawatell.svg" width="100%" alt="Partenaire matériel officiel : Sawatell, capteurs Shelly H&amp;T Gen3, SONOFF SNZB-02LD et SNZB-06P pour le banc de test OpenBridge"></a>
+  <a href="https://sawatell.shop/"><img src="../../assets/readme/partner-sawatell.svg" width="100%" alt="Partenaire matériel officiel : Sawatell, capteur de température et d’humidité Shelly H&amp;T Gen3 sur le banc de test OpenBridge"></a>
 </p>
 
 <p align="center">
@@ -21,18 +21,18 @@ réussite. Il couvre les deux points demandés par Sawatell :
    réglage. Le but est de valider la collecte locale HTTP et MQTT, le banc CI/CD, et les scénarios d’automatisation
    entre appareils. Les remontées sur seuil et la remontée périodique de 2 heures relèvent du mode pile, testées
    séparément si nécessaire.
-2. **Un coordinateur Zigbee et les capteurs SONOFF** : le coordinateur est attendu d’un collaborateur ; s’il
-   n’arrive pas à temps, OpenBridge en achète un à ses frais.
+2. **Un coordinateur Zigbee et les capteurs SONOFF** : le coordinateur est sur le banc (un SONOFF ZBDongle-E sur le
+   ChinaPC W6) ; les deux capteurs SONOFF n’y sont pas, et Sawatell ne les a pas fournis.
 
-Le statut est honnête : le Shelly est sur le banc et deux exécutions réelles sont vérifiées. L’exécution live de
-cadence USB-C de 60 minutes et l’exécution sur broker Mosquitto physique restent **prévues** (les deux exigent le
-capteur éveillé sur USB-C ; à l’audit du 2026-12-21 il était endormi/injoignable). **Mise à jour 2026-12-21 :** le
-banc Zigbee n’attend plus de coordinateur — un SONOFF ZBDongle-E tourne sur l’hôte banc W6 sous Zigbee2MQTT 2.14.4
-(EmberZNet 7.4.4) avec un capteur de mouvement SNZB-03P et un capteur d’ouverture SNZB-04P appairés, et OpenBridge
-fournit désormais un adaptateur + ingest SONOFF dédié (`src/adapters/sonoff_zigbee.py`). En parallèle, les jalons 1 à 3 disposent
+Statut : le Shelly est sur le banc et deux exécutions réelles sont vérifiées. L’exécution live de cadence USB-C de
+60 minutes et l’essai du Shelly sur un broker Mosquitto physique ne sont **pas encore exécutés** (les deux exigent le
+capteur éveillé sur USB-C ; à l’audit du 2026-12-21 il était endormi ou injoignable). Le coordinateur Zigbee est réglé :
+un SONOFF ZBDongle-E tourne sur l’hôte de banc W6 sous Zigbee2MQTT 2.14.4 (EmberZNet 7.4.4) avec un capteur de
+mouvement SNZB-03P et un capteur d’ouverture SNZB-04P appairés, et OpenBridge fournit un adaptateur et un ingest SONOFF
+(`src/adapters/sonoff_zigbee.py`). En parallèle, les jalons 1 à 3 disposent
 de suites de pré-validation en boucle locale `EMULATED / SIMULATED + HA` et d’une configuration YAML MQTT Home
 Assistant documentées dans [sawatell-simulated-suite-11dec.fr.md](../../evidence/sawatell-simulated-suite-11dec.fr.md)
-— prêtes à être rejouées sur le matériel physique dès son arrivée sans modifier aucun critère d’acceptation
+— prêtes à être rejouées sur le matériel physique sans modifier aucun critère d’acceptation
 matériel réel. Aucun résultat physique n’est revendiqué avant d’être mesuré.
 
 ## Objectif
@@ -47,11 +47,11 @@ matériel réel. Aucun résultat physique n’est revendiqué avant d’être me
 | Matériel | Rôle | Statut |
 |---|---|---|
 | **Shelly H&T Gen3** (`S3SN-0U12A`, firmware `1.4.5`) | Température et humidité Wi-Fi, BLE GATT, BTHome, MQTT | **Reçu et vérifié** le 11 déc. 2026 |
-| **SONOFF SNZB-02LD** | Sonde de température Zigbee étanche avec écran LCD | Commandé ; livraison à confirmer |
-| **SONOFF SNZB-06P** | Capteur de présence humaine Zigbee (radar 5,8 GHz) | Commandé ; livraison à confirmer |
-| **Coordinateur Zigbee** | Coordinateur USB Zigbee 3.0 pour le banc | **Pas sur le banc** ; plan d’approvisionnement ci-dessous |
-| **Hôte du banc** | PC Windows et mini-PC ChinaPC W6 pour le côté Zigbee et MQTT | Disponible ou prévu |
-| **Broker local** | Mosquitto sur le réseau local, sans cloud | Prévu pour l’exécution MQTT |
+| **SONOFF SNZB-02LD** | Sonde de température Zigbee étanche avec écran LCD | **Absent du banc** ; non fourni par Sawatell |
+| **SONOFF SNZB-06P** | Capteur de présence humaine Zigbee (radar 5,8 GHz) | **Absent du banc** ; non fourni par Sawatell |
+| **Coordinateur Zigbee** | Coordinateur USB Zigbee 3.0 pour le banc | **Sur le banc** : SONOFF ZBDongle-E sur le ChinaPC W6 |
+| **Hôte du banc** | PC Windows et mini-PC ChinaPC W6 pour le côté Zigbee et MQTT | Disponible |
+| **Broker local** | Mosquitto sur le réseau local, sans cloud | Actif sur le W6 ; l’essai du Shelly dessus n’est pas fait |
 
 ## Jalon 1 — Shelly H&T Gen3 : cadence de 5 minutes
 
@@ -146,19 +146,16 @@ et documentés dans [sawatell-simulated-suite-11dec.fr.md](../../evidence/sawate
 
 | Candidat | Puce | Pourquoi | Statut |
 |---|---|---|---|
-| **SONOFF ZBDongle-E** | EFR32MG21 | Zigbee 3.0, largement pris en charge par Zigbee2MQTT et ZHA, facile à sourcer | Recommandé |
+| **SONOFF ZBDongle-E** | EFR32MG21 | Zigbee 3.0, largement pris en charge par Zigbee2MQTT et ZHA, facile à sourcer | **Sur le banc** |
 | **SONOFF ZBDongle-P** | CC2652P | Alternative éprouvée si le modèle E est indisponible | Repli |
 
-Aucun coordinateur n’est sur le banc aujourd’hui. Aucun résultat n’est revendiqué pour l’un ou l’autre modèle.
+Un SONOFF ZBDongle-E est sur le banc (hôte W6, COM3, EmberZNet 7.4.4 [GA]) ; il fait tourner Zigbee2MQTT 2.14.4 avec un
+SNZB-03P et un SNZB-04P appairés ([preuve](../../evidence/sonoff-w6-21dec.md)). Rien n’est revendiqué pour le ZBDongle-P.
 
 ### Plan d’approvisionnement
 
-1. Le collaborateur de Sawatell doit envoyer un coordinateur compatible. OpenBridge attend une confirmation d’expédition.
-2. **Point de décision : 18 déc. 2026.** Si aucune confirmation d’expédition n’est arrivée d’ici là, OpenBridge achète un SONOFF ZBDongle-E à ses frais.
-3. L’achat est fait par OpenBridge, pas par Sawatell : **aucun coût et aucune action pour Sawatell**.
-4. Le reçu et le modèle sont notés dans l’inventaire du banc ; le coordinateur reste sur le banc pendant toute la durée de l’intégration.
-
-Ce calendrier est une proposition, pas un engagement de Sawatell.
+Réglé : le coordinateur est sur le banc, avec **aucun coût et aucune action pour Sawatell**. Il y reste pendant toute la
+durée de l’intégration. Le SNZB-02LD et le SNZB-06P restent à trouver ; aucune date n’est annoncée.
 
 ### Étapes d’intégration
 
@@ -185,15 +182,15 @@ Ce calendrier est une proposition, pas un engagement de Sawatell.
 | Confidentialité | La présence est réduite à un booléen ; aucun radar brut, aucune caméra, aucun cloud, aucune rétention longue |
 | Preuves | Un fichier de preuve daté, une entrée au registre, une matrice régénérée et un rapport partenaire |
 
-**Pré-validation simulée + Home Assistant (`EMULATED / SIMULATED + HA`, pas du matériel réel) :** En attendant
-l’arrivée du matériel physique dans les prochaines semaines, `src/adapters/sonoff_zigbee_emulator.py` (`SNZB-02LD`,
+**Pré-validation simulée + Home Assistant (`EMULATED / SIMULATED + HA`, pas du matériel réel) :** Avant les
+exécutions physiques, `src/adapters/sonoff_zigbee_emulator.py` (`SNZB-02LD`,
 `SNZB-06P`, `ZBDongle-E`), `Zigbee2MqttSensor` (`tests/fabric/test_mqtt_z2m_sensors.py`), l’E2E MQTT 3.1.1 TCP en
 boucle locale + Home Assistant `ZHA`/`Zigbee2MQTT` (`docs/partners/sawatell/tests/e2e/test_sonoff_zigbee_and_ha.py`) et
 [ha_sawatell_mqtt.yaml](tests/homeassistant/ha_sawatell_mqtt.yaml) pré-valident `sensor.snzb02ld_temperature`,
 `binary_sensor.snzb06p_occupancy`, les flux consentement/relecture/Undo sur présence et sonde froide, le garde-fou
 faux positifs pièce vide et le filtrage confidentialité radar/IEEE (voir
 [sawatell-simulated-suite-11dec.fr.md](../../evidence/sawatell-simulated-suite-11dec.fr.md)). Chaque critère
-d’acceptation physique ci-dessus reste inchangé et obligatoire dès l’arrivée du matériel réel.
+d’acceptation physique ci-dessus reste inchangé et obligatoire sur le matériel réel.
 
 ### Confidentialité
 
@@ -203,17 +200,17 @@ appareil réagisse. Le propriétaire peut désactiver l’automatisation à tout
 
 ## Calendrier
 
-| Date | Jalon | Statut |
-|---|---|---|
-| 11 déc. 2026 | BLE GATT, mise en service Wi-Fi, HTTP RPC et mDNS vérifiés sur le Shelly | **Fait** |
-| 12–16 déc. 2026 | Capture de cadence de 60 minutes sur USB-C, première exécution | Prévu |
-| 17–19 déc. 2026 | Exécution sur un vrai broker Mosquitto et acceptation MQTT | Prévu |
-| 18 déc. 2026 | Point de décision du coordinateur Zigbee | En attente |
-| 22–31 déc. 2026 | Coordinateur Zigbee, Zigbee2MQTT et intégration SONOFF | Prévu, dépend du matériel |
-| Janvier 2027 | Deuxième capture de cadence, soak de nuit, rapport partenaire | Prévu |
+| Jalon | Statut |
+|---|---|
+| BLE GATT, mise en service Wi-Fi, HTTP RPC et mDNS vérifiés sur le Shelly | **Fait**, 11 déc. 2026 |
+| Rapport de suivi envoyé à Sawatell | **Fait**, 12 déc. 2026 |
+| Coordinateur Zigbee sur le banc, Zigbee2MQTT actif | **Fait**, sur le W6 (observé le 21 déc. 2026) |
+| Capture de cadence de 60 minutes sur USB-C, première exécution | Pas encore exécutée |
+| Shelly sur un vrai broker Mosquitto, acceptation MQTT | Pas encore exécuté |
+| Intégration du SNZB-02LD et du SNZB-06P | Pas encore exécutée ; les capteurs ne sont pas sur le banc |
+| Deuxième capture de cadence, soak de nuit, rapport partenaire | Pas encore exécutés |
 
-Les dates sont des cibles pour un petit banc. Un retard matériel décale les lignes dépendantes ; il ne change pas
-les critères d’acceptation.
+Une date n’est publiée qu’une fois l’exécution faite. Un retard matériel ne change pas les critères d’acceptation.
 
 ## Livrables
 
@@ -235,8 +232,7 @@ les critères d’acceptation.
 
 | Risque | Impact | Réduction |
 |---|---|---|
-| Le coordinateur Zigbee n’arrive pas | Le jalon Zigbee glisse | Point de décision le 18 déc. 2026 ; OpenBridge achète un ZBDongle-E |
-| La livraison SONOFF glisse | Le jalon Zigbee glisse | Le firmware du coordinateur et Zigbee2MQTT peuvent être validés d’abord avec un appareil de test |
+| Les deux capteurs SONOFF ne sont pas disponibles | Le jalon Zigbee glisse | Le firmware du coordinateur et Zigbee2MQTT tournent déjà avec d’autres capteurs SONOFF |
 | Rupture de compatibilité Zigbee2MQTT | L’intégration casse après une mise à jour | Version figée, notée dans la preuve, mise à jour volontaire |
 | Interférences 2,4 GHz | Remontées manquées, LQI plus bas | Canal Zigbee fixe, rallonge USB, revue du canal Wi-Fi, RSSI/LQI consignés |
 | Le propriétaire n’active pas MQTT | Le collecteur préféré est indisponible | Repli HTTP avec états de veille honnêtes ; MQTT reste opt-in |

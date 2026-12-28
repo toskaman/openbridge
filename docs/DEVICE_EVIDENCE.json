@@ -1732,7 +1732,7 @@
   "independent_oracle": "Concurrent passive USB-CDC UART telemetry on ESP32-C3 (20 lines, 634 bytes, matching CO2 1925.67 ppm and PM2.5 384.17 ug/m3), GET /config read-back confirming brightness/mode round-trip and exact Undo, plus owner-confirmed RGB LED bar test sweep",
   "integration": "HOST_APP_ADAPTER",
   "limitations": [
-   "SHT40 (T/RH) and SGP41 (VOC/NOx) modules absent from the #AG-ENRWY kit; only PMS5003 + Senseair S8/S88 exercised",
+   "SHT40 (T/RH) and SGP41 (VOC/NOx) modules absent from the delivered kit; only PMS5003 + Senseair S8/S88 exercised",
    "Offline MQTT payload parser verified; live MQTT broker publish not yet run",
    "12 s / 387-request REST soak verified; multi-hour soak ongoing"
   ],
@@ -1942,7 +1942,7 @@
   "independent_oracle": "Independent raw GET the device /config endpoint readback from the device (ledBarBrightness 100 before, 60 after set, 100 after exact undo) in both runs; consent and safety refusals confirmed by unchanged raw config",
   "integration": "HOST_APP_ADAPTER",
   "limitations": [
-   "SHT40 (T/RH) and SGP41 (VOC/NOx) modules absent from the #AG-ENRWY kit; only PMS5003 + Senseair S8/S88 exercised",
+   "SHT40 (T/RH) and SGP41 (VOC/NOx) modules absent from the delivered kit; only PMS5003 + Senseair S8/S88 exercised",
    "Offline MQTT payload parser verified; live MQTT broker publish not yet run",
    "12 s / 387-request REST soak verified; multi-hour soak ongoing",
    "Local MQTT publish not verified 2026-12-21: with mqttBrokerUrl pointed at the W6 broker the device made no MQTT connection while offlineMode=false (firmware Settings UI toggle required); HTTP read/setting path verified"
@@ -1973,7 +1973,7 @@
   "independent_oracle": "Independent raw GET the device /config endpoint readback from the device (ledBarBrightness 100 before, 60 after set, 100 after exact undo) in both runs; consent and safety refusals confirmed by unchanged raw config",
   "integration": "HOST_APP_ADAPTER",
   "limitations": [
-   "SHT40 (T/RH) and SGP41 (VOC/NOx) modules absent from the #AG-ENRWY kit; only PMS5003 + Senseair S8/S88 exercised",
+   "SHT40 (T/RH) and SGP41 (VOC/NOx) modules absent from the delivered kit; only PMS5003 + Senseair S8/S88 exercised",
    "Offline MQTT payload parser verified; live MQTT broker publish not yet run",
    "12 s / 387-request REST soak verified; multi-hour soak ongoing",
    "Local MQTT publish not verified 2026-12-21: with mqttBrokerUrl pointed at the W6 broker the device made no MQTT connection while offlineMode=false (firmware Settings UI toggle required); HTTP read/setting path verified"

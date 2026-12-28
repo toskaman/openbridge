@@ -15,7 +15,7 @@
 
 ## Résumé
 
-Hub USB 3.2 Gen2 7 ports français (VIA Labs VL822, interrupteur par port) conservé sur le banc OpenBridge. Validation Jour 1 Windows 10 livrée le 2026-12-12 ; Jour 2 (jour UTC distinct) et Linux natif restent planifiés.
+Hub USB 3.2 Gen2 7 ports français (VIA Labs VL822, interrupteur par port) conservé sur le banc OpenBridge. Reçu et testé le 2026-12-12, deuxième jour de tests le 2026-12-21, badge `Verified by OpenBridge` obtenu. Linux natif, macOS et stockage `10 Gbps` restent planifiés.
 
 ## Statut
 
@@ -23,6 +23,7 @@ Hub USB 3.2 Gen2 7 ports français (VIA Labs VL822, interrupteur par port) conse
 |---|---|
 | Partenariat confirmé par Kalea Informatique | Terminé, 4 déc. 2026 |
 | Hub reçu et testé sur banc (Jour 1) | Terminé, 12 déc. 2026 (Windows 10 hôte réel + passthrough aval WSL2 `usbipd`) |
+| Rapport du Jour 1 envoyé à Kalea Informatique | Terminé, 12 déc. 2026 ([retour technique](kalea/TECHNICAL_FEEDBACK.md)) |
 | Badge `Verified by OpenBridge` (Jour 2 UTC) | **Gagné le 2026-12-21** (run Jour 2 [preuve](../evidence/kalea-hub-21dec.md), valide jusqu'au 2027-06-19) ; tests Linux bare-metal, macOS et stockage `10 Gbps` toujours planifiés |
 
 ## Résultats clés du banc — Jour 1 (12 déc. 2026)

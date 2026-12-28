@@ -26,6 +26,6 @@
 
 ## Limitations Observed on This Unit
 
-- The `SHT40` (temperature/humidity) and `SGP41` (VOC/NOx) daughter modules were not shipped in the `#AG-ENRWY` kit (`atmp`, `rhum`, `tvocIndex`, `noxIndex`, and `pm02Compensated` are omitted from `/measures/current` and gracefully skipped by OpenBridge).
+- The `SHT40` (temperature/humidity) and `SGP41` (VOC/NOx) daughter modules were not shipped in the delivered kit (`atmp`, `rhum`, `tvocIndex`, `noxIndex`, and `pm02Compensated` are omitted from `/measures/current` and gracefully skipped by OpenBridge).
 - Live MQTT broker publish/subscribe was not exercised in this run (only offline payload schema verification via `parse_mqtt_payload`).
 - Multi-hour reliability soak remains ongoing (`12 s` / `387`-request soak verified here).

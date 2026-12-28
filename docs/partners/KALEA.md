@@ -17,7 +17,7 @@ serial interfaces, KVM switches and cables. Kalea Informatique provided OpenBrid
 
 ## Summary
 
-French 7-port USB 3.2 Gen2 hub (VIA Labs VL822, per-port on/off switches) kept on the OpenBridge test bench. Day 1 Windows 10 validation delivered 2026-12-12; Day 2 distinct-UTC-day run and bare-metal Linux remain planned.
+French 7-port USB 3.2 Gen2 hub (VIA Labs VL822, per-port on/off switches) kept on the OpenBridge test bench. Received and tested 2026-12-12, second day of tests 2026-12-21, `Verified by OpenBridge` badge earned. Bare-metal Linux, macOS and `10 Gbps` storage runs remain planned.
 
 ## Status
 
@@ -25,6 +25,7 @@ French 7-port USB 3.2 Gen2 hub (VIA Labs VL822, per-port on/off switches) kept o
 |---|---|
 | Partnership confirmed by Kalea Informatique | Done, 4 Dec 2026 |
 | Hub received & Day 1 bench test | Done, 12 Dec 2026 (Windows 10 real host + WSL2 `usbipd` downstream passthrough) |
+| Day 1 report sent to Kalea Informatique | Done, 12 Dec 2026 ([technical feedback](kalea/TECHNICAL_FEEDBACK.md)) |
 | `Verified by OpenBridge` badge (Day 2 UTC run) | **Earned 2026-12-21** (Day-2 run [evidence](../evidence/kalea-hub-21dec.md), valid until 2027-06-19); bare-metal Linux, macOS and `10 Gbps` storage tests still planned |
 
 ## Day 1 bench results (12 Dec 2026)

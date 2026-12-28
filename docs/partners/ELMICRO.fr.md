@@ -7,7 +7,7 @@
   <a href="https://elmicro.com/"><img src="../assets/readme/partner-elmicro.svg" width="100%" alt="Partenaire matériel officiel : ELMICRO Computer (Leipzig, Allemagne), fournissant un ensemble adaptateur interface USB-vers-CAN LAWICEL CANUSB avec câble OBD-II depuis son fonds de soutien Open-Source pour le banc de test OpenBridge"></a>
 </p>
 
-Le diagnostic et la télémétrie sur bus CAN industriel et automobile doivent rester accessibles via des interfaces locales ouvertes et déterministes, sans dépendre d’écosystèmes cloud fermés. Basé à Leipzig en Allemagne, [ELMICRO Computer](https://elmicro.com/) (`ELMICRO Computer GmbH & Co. KG`) est spécialisé dans les outils de développement embarqué et les interfaces de bus industriels, dont l’adaptateur USB-vers-CAN [LAWICEL CANUSB](https://www.canusb.com/). Pour soutenir l’interopérabilité matérielle open source, ELMICRO Computer met à disposition un ensemble adaptateur interface USB-vers-CAN **LAWICEL CANUSB** avec câble OBD-II depuis son fonds de soutien Open-Source via DHL, sans obligation de retour ni de paiement (en attente de réception sur le banc de test OpenBridge).
+Le diagnostic et la télémétrie sur bus CAN industriel et automobile doivent rester accessibles via des interfaces locales ouvertes et déterministes, sans dépendre d’écosystèmes cloud fermés. Basé à Leipzig en Allemagne, [ELMICRO Computer](https://elmicro.com/) (`ELMICRO Computer GmbH & Co. KG`) est spécialisé dans les outils de développement embarqué et les interfaces de bus industriels, dont l’adaptateur USB-vers-CAN [LAWICEL CANUSB](https://www.canusb.com/). Pour soutenir l’interopérabilité matérielle open source, ELMICRO Computer a accepté de fournir un ensemble adaptateur interface USB-vers-CAN **LAWICEL CANUSB** avec câble OBD-II depuis son fonds de soutien Open-Source via DHL, sans obligation de retour ni de paiement (accepté le 2026-12-15 ; pas encore reçu).
 
 [Découvrir ELMICRO Computer](https://elmicro.com/) · [Documentation produit LAWICEL CANUSB](https://www.canusb.com/).
 
@@ -17,20 +17,20 @@ Le diagnostic et la télémétrie sur bus CAN industriel et automobile doivent r
 
 ## Résumé
 
-Partenaire électronique allemand envoyant un adaptateur USB-vers-CAN LAWICEL CANUSB et câble OBD-II via DHL (fonds de soutien Open-Source, sans obligation de retour). En attente de réception ; aucun résultat revendiqué au préalable.
+Partenaire électronique allemand fournissant un adaptateur USB-vers-CAN LAWICEL CANUSB et un câble OBD-II depuis son fonds de soutien Open-Source (sans obligation de retour). Accepté le 2026-12-15 ; aucun suivi reçu, matériel pas encore arrivé, aucun résultat revendiqué.
 
 ## Statut
 
 | Étape | Statut |
 |---|---|
-| Attribution depuis le fonds de soutien Open-Source convenue avec ELMICRO Computer GmbH & Co. KG (Leipzig, Allemagne) | Terminé |
-| Expédition via DHL de l’ensemble adaptateur USB-vers-CAN LAWICEL CANUSB avec câble OBD-II (sans obligation de retour ni de paiement) | En cours (en attente de réception du matériel ; aucun résultat revendiqué avant réception) |
+| Attribution depuis le fonds de soutien Open-Source convenue avec ELMICRO Computer GmbH & Co. KG (Leipzig, Allemagne) | Terminé, 15 déc. 2026 |
+| Expédition via DHL de l’ensemble adaptateur USB-vers-CAN LAWICEL CANUSB avec câble OBD-II (sans obligation de retour ni de paiement) | Pas reçu. Aucune information de suivi ne nous est encore parvenue ; aucun résultat revendiqué avant réception |
 | Réception sur banc, intégration Linux `slcan` / SocketCAN et pilote ASCII Windows VCP, télémétrie OBD-II Listen-Only et tests d’endurance loopback | Planifié (démarrage dès l’arrivée du kit LAWICEL CANUSB sur le banc de test) |
 | Connecteur MIT/Apache-2.0, guide d’installation reproductible, retours d’ingénierie et médias partenaires autorisés | Planifié après vérification physique sur le banc de test |
 
 ## Périmètre prévu sur le banc de test (en attente de réception du matériel)
 
-L’ensemble adaptateur interface USB-vers-CAN **LAWICEL CANUSB** avec câble OBD-II est en cours d’acheminement via DHL depuis le fonds de soutien Open-Source d’ELMICRO Computer, sans obligation de retour ni de paiement. **Aucun résultat de test n’est revendiqué avant l’arrivée effective du matériel.** Dès réception du kit sur notre banc de test OpenBridge, notre évaluation portera sur :
+L’ensemble adaptateur interface USB-vers-CAN **LAWICEL CANUSB** avec câble OBD-II doit être expédié via DHL depuis le fonds de soutien Open-Source d’ELMICRO Computer, sans obligation de retour ni de paiement. **Aucun résultat de test n’est revendiqué avant l’arrivée effective du matériel.** Dès réception du kit sur notre banc de test OpenBridge, notre évaluation portera sur :
 
 - **Réception matérielle et inspection des interfaces :** documenter la révision matérielle LAWICEL CANUSB reçue, l’énumération USB série FTDI, le brochage DB9 et le câblage de l’adaptateur OBD-II à réception.
 - **Linux SocketCAN (`slcan` via `slcand` et `can-utils`) :** valider l’attachement noyau `slcan` avec `slcand`, la configuration des débits binaires, l’activation de l’interface réseau `can0` ainsi que la capture et l’inspection de trames via `can-utils` (`candump`, `cansniffer` et `cansend` sur boucle de banc isolée).

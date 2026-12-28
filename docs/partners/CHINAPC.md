@@ -3,23 +3,24 @@
 > 🇫🇷 [Lire en français](CHINAPC.fr.md)
 
 <p align="center">
-  <a href="https://szboxking.com"><img src="../assets/readme/partner-chinapc.svg" width="100%" alt="Official hardware partner: ChinaPC, W6 mini PC (Celeron N3450) with a Sonoff ZBDongle-E for Home Assistant and Zigbee"></a>
+  <a href="https://szboxking.com"><img src="../assets/readme/partner-chinapc.svg" width="100%" alt="Official hardware partner: ChinaPC, W6 mini PC (Celeron N3450) with a Sonoff ZBDongle-E, a Zigbee door sensor and a smart plug"></a>
 </p>
 
 **[ChinaPC](https://szboxking.com)** is an OpenBridge hardware partner. ChinaPC sells mini PCs and Home Assistant
 hardware. ChinaPC sent OpenBridge a W6 mini PC, to be kept on the test bench after the evaluation, with a Zigbee
-kit to test it as a Home Assistant host. The kit is on hand; the W6 PC is being finished before the physical
-Home Assistant runs below.
+kit to test it as a Home Assistant host. The whole kit was received, smart plug included. **Today the W6 runs
+Windows 10 with OpenBridge, Mosquitto and Zigbee2MQTT. It does not run Home Assistant yet:** the Home Assistant OS
+phases below are planned and not run.
 
 | Hardware | Role in OpenBridge |
 |---|---|
-| **ChinaPC W6 mini PC (Intel Celeron N3450)** | Home Assistant OS host on the test bench, then the Home Assistant node OpenBridge drives. |
+| **ChinaPC W6 mini PC (Intel Celeron N3450)** | Today: the OpenBridge and Zigbee2MQTT server of the test bench (Windows 10). Planned: Home Assistant OS host, then the Home Assistant node OpenBridge drives. |
 | **Sonoff ZBDongle-E** (EFR32MG21) | Zigbee coordinator, used by ZHA or by Zigbee2MQTT, never by both at the same time. |
-| **A Zigbee door sensor and a Zigbee smart plug** (with a lamp on it) | The test scenario: the door opens, the lamp plug turns on, and its new state is read back. |
+| **A Zigbee door sensor and a Zigbee smart plug** (with a lamp on it) | The planned test scenario: the door opens, the lamp plug turns on, and its new state is read back. |
 
 ## Summary
 
-ChinaPC W6 mini PC (Celeron N3450) with Sonoff ZBDongle-E Zigbee coordinator, door sensor, and smart plug. Hardware received and deployed on the OpenBridge bench; see status table below for live vs planned validation.
+ChinaPC W6 mini PC (Celeron N3450) with Sonoff ZBDongle-E Zigbee coordinator, door sensor, and smart plug. Kit shipped 2026-12-11 and received in full. The W6 has been in service on the bench since its first audit (2026-12-16), on Windows 10; the Home Assistant OS phases are not run.
 
 ## Evaluation plan
 
@@ -44,18 +45,17 @@ every step: [W6 reproducibility guide](chinapc/W6_REPRODUCIBILITY.md). The runne
 | Step | Status |
 |---|---|
 | Partnership confirmed by ChinaPC | Done, evaluation plan opened 30 Nov 2026 ([#243](https://github.com/toskaman/openbridge/issues/243)) |
-| W6, ZBDongle-E, door sensor and smart plug received | Done, kit on hand; the Windows-host route on W6 (`DESKTOP-MO9NGSS`, Windows 10) is running today instead of Home Assistant OS so far (LAN ports `8123` and `1883` stay closed) |
-| Bench prerequisites (2026-12-20) — BIOS & power | BIOS `American Megatrends Inc. HL0201` (`2026-09-14`) verified (*Restore on AC Power Loss → Power On* and screen photo still pending) |
-| Bench prerequisites — Network | Static DHCP reservation active (Freebox OS, `ChinaPC-W6` / `DESKTOP-MO9NGSS`, stable LAN IP reserved); LAN ports `8123` and `1883` stay closed |
-| Bench prerequisites — Zigbee coordinator | ZBDongle-E detected on Windows (`COM3`, `VID_10C4&PID_EA60`, `Status: OK`, plugged directly — documented deviation vs. USB 2.0 extension cable), driven via Zigbee2MQTT 2.x `ember` adapter |
-| Bench prerequisites — Windows-host Zigbee stack (active today) | Mosquitto and Zigbee2MQTT run loopback-only on the Windows host (`127.0.0.1:1883` / `127.0.0.1:8080`) while LAN ports stay closed; paired sensors: `SNZB-03P` (motion) and `SNZB-04P` (contact) |
-| Bench prerequisites — OpenBridge host | OpenBridge bench host hardened (auto-start/recovery without 72h limit, auto fabric discovery -> `graph_ready: true`, 24 LAN devices) |
-| Phase 1: Home Assistant OS + ZHA | Planned / pending Home Assistant OS install (Windows-host route running today instead so far) |
-| Phase 2: Zigbee2MQTT + Mosquitto, compared with ZHA | Planned on HAOS / Windows-host loopback Mosquitto (`127.0.0.1:1883`) + Zigbee2MQTT (`127.0.0.1:8080`, `ember` adapter) active today |
-| Phase 3: power loss and auto-boot | Planned / pending Home Assistant OS install |
-| Phase 4: OpenBridge end to end | Planned / pending Home Assistant OS install |
-| Day 14 report | Planned (bench setup partially logged; Phases 1–4 not run) |
-| Day 30 report | Planned (template ready) |
+| W6, ZBDongle-E, door sensor and smart plug received | Done. Shipped 2026-12-11; the complete kit is on hand, smart plug included (owner-confirmed 2026-12-28). The exact arrival day was not recorded; the first W6 audit is dated 2026-12-16 ([Windows 10 report](chinapc/windows10/W6_WINDOWS10_REPORT.md)) |
+| W6 in service on the bench | Done, on Windows 10 (`DESKTOP-MO9NGSS`): OpenBridge, Mosquitto and Zigbee2MQTT ([evidence, 18 Dec](../evidence/chinapc-w6-18dec.md)). Home Assistant is not installed (nothing listens on `8123`) |
+| BIOS and power | BIOS `American Megatrends Inc. HL0201` (`2026-09-14`) recorded; *Restore on AC Power Loss → Power On* and its screen photo still to do |
+| Network | Static DHCP reservation active. OpenBridge listens on loopback only. The MQTT port `1883` has had an authenticated LAN listener (per-user login and access list) since 2026-12-22 |
+| Zigbee | ZBDongle-E on `COM3`, driven by Zigbee2MQTT 2.x (`ember` adapter); `SNZB-04P` (door contact) and `SNZB-03P` (motion) joined ([evidence, 21 Dec](../evidence/sonoff-w6-21dec.md)). The smart plug is on hand but no run with it is recorded yet |
+| Phase 1: Home Assistant OS + ZHA | Not run |
+| Phase 2: Zigbee2MQTT + Mosquitto, compared with ZHA | Not run under Home Assistant. Zigbee2MQTT itself is live on Windows; the counted `door → plug` trials are not run |
+| Phase 3: power loss and auto-boot | Not run |
+| Phase 4: OpenBridge end to end | Not run through Home Assistant. The same checks (consent refusal, change with independent read-back, exact Undo, safety refusals) passed twice on the W6 on 2026-12-21 against the AirGradient ONE ([evidence](../evidence/airgradient-phase4-21dec.md)) |
+| Day 14 report | In progress: [written on the real Windows deployment](chinapc/DAY_14_REPORT.md), Home Assistant phases marked not run |
+| Day 30 report | In progress, not closed ([draft](chinapc/DAY_30_REPORT.md)) |
 | Entry in the [hardware compatibility report](../HARDWARE_TEST_MATRIX.md) | Listed as a partner; test rows are added only once a run on the real W6 passes |
 
 As for every device, nothing is claimed before it is verified on the real hardware. The runner's automated tests use a

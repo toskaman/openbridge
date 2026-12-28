@@ -1,6 +1,6 @@
 # AirGradient ONE × OpenBridge — Test Campaign and Integration Audit
 
-> **Audience:** AirGradient R&D (Altair, ticket `#1404`) and the OpenBridge maintainers.
+> **Audience:** AirGradient R&D and the OpenBridge maintainers.
 > **Status of every result below:** `SIMULATED` unless it is explicitly attributed to
 > `docs/evidence/airgradient-one-10dec.md`, which is the only physical-hardware record in this tree.
 

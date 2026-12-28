@@ -98,7 +98,7 @@ Details and commitments: [SSK Technology partner page](SSK.md).
 ## Sawatell
 
 <p align="center">
-  <a href="https://sawatell.shop/"><img src="../assets/readme/partner-sawatell.svg" width="100%" alt="Official hardware partner: Sawatell, Shelly H&amp;T Gen3, SONOFF SNZB-02LD and SNZB-06P sensors for the OpenBridge test bench"></a>
+  <a href="https://sawatell.shop/"><img src="../assets/readme/partner-sawatell.svg" width="100%" alt="Official hardware partner: Sawatell, Shelly H&amp;T Gen3 temperature and humidity sensor on the OpenBridge test bench"></a>
 </p>
 
 **[Sawatell](https://sawatell.shop/)** (Poitiers, France) designs and installs home automation, connected security and IoT solutions. Sawatell sent OpenBridge a **Shelly H&T Gen3** (Wi-Fi temperature and humidity, e-paper display), a **SONOFF SNZB-02LD** (Zigbee waterproof temperature probe with LCD) and a **SONOFF SNZB-06P** (Zigbee human presence sensor, 5.8 GHz radar). The Shelly is on the bench and **verified on real hardware**: 18.6 °C / 58.6 % RH over Bluetooth LE, 20.8 °C / 52.5 % RH over local HTTP with mDNS discovery. The bench target is one report every 5 minutes on USB-C power, plus change-triggered reports. The SONOFF sensors wait for a Zigbee 3.0 coordinator: if the expected shipment does not arrive by 18 Dec 2026, OpenBridge buys one at its own cost.
@@ -121,7 +121,7 @@ Details and commitments: [Kalea Informatique partner page](KALEA.md).
   <a href="https://retrogear.gg/?ref=openbridge-github"><img src="../assets/readme/partner-retrogear.svg" width="100%" alt="Official hardware partner: RetroGear, returned Anbernic emulation handhelds for the OpenBridge test bench"></a>
 </p>
 
-**[RetroGear](https://retrogear.gg/?ref=openbridge-github)** is a Netherlands-based specialist in retro gaming and [emulation handhelds](https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-github) (Anbernic, Miyoo, TrimUI and modded Game Boys). Through a circular-tech approach that keeps good hardware in active use, RetroGear is sending returned **Anbernic emulation handheld units** to stay on the OpenBridge test bench for Linux and Android handheld interoperability, controller input and display testing. The hardware is on its way; no test results are claimed before arrival.
+**[RetroGear](https://retrogear.gg/?ref=openbridge-github)** is a Netherlands-based specialist in retro gaming and [emulation handhelds](https://retrogear.gg/?ref=openbridge-github) (Anbernic, Miyoo, TrimUI and modded Game Boys). Through a circular-tech approach that keeps good hardware in active use, RetroGear is sending returned **Anbernic emulation handheld units** to stay on the OpenBridge test bench for Linux and Android handheld interoperability, controller input and display testing. The hardware is on its way; no test results are claimed before arrival.
 
 Details and commitments: [RetroGear partner page](RETROGEAR.md).
 
@@ -200,7 +200,7 @@ If you build or sell connected devices (smart-home products, robot vacuums, TVs 
 
 **[Kalea Informatique](https://www.kalea-informatique.com/)** a rejoint le projet comme **partenaire matériel** : marque française de composants informatiques, de connectivité et d'interfaces électroniques depuis 2006, Kalea Informatique nous envoie un **hub USB 7 ports avec un interrupteur par port**, qui restera sur le banc de test : chaque appareil USB du banc (cartes ESP32, clé Zigbee, téléphones Android en ADB) reste branché et peut être éteint et redémarré seul. Aucun résultat annoncé avant l'arrivée du matériel.
 
-**[RetroGear](https://retrogear.gg/?ref=openbridge-github)** a rejoint le projet comme **partenaire matériel** : spécialiste basé aux Pays-Bas du rétrogaming et des [consoles portables d'émulation](https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-github) (Anbernic, Miyoo, TrimUI et Game Boy modifiées), RetroGear s'inscrit dans une démarche de tech circulaire et nous envoie des **consoles portables Anbernic retournées** pour le banc de test OpenBridge. Le matériel est en route, aucun résultat annoncé avant l'arrivée du matériel ([page partenaire](RETROGEAR.md)).
+**[RetroGear](https://retrogear.gg/?ref=openbridge-github)** a rejoint le projet comme **partenaire matériel** : spécialiste basé aux Pays-Bas du rétrogaming et des [consoles portables d'émulation](https://retrogear.gg/?ref=openbridge-github) (Anbernic, Miyoo, TrimUI et Game Boy modifiées), RetroGear s'inscrit dans une démarche de tech circulaire et nous envoie des **consoles portables Anbernic retournées** pour le banc de test OpenBridge. Le matériel est en route, aucun résultat annoncé avant l'arrivée du matériel ([page partenaire](RETROGEAR.md)).
 
 **[ThermoCeram](https://thermoceram.fr/)** a rejoint le projet comme **partenaire matériel** : marque française de **radiateurs électriques connectés à inertie sèche**, ThermoCeram rejoint OpenBridge via un prêt permanent d'évaluation R&D longue durée (expédition prévue le 16 décembre 2026) pour tester la régulation thermique locale en LAN/MQTT/Matter sans dépendance au cloud. Le matériel est en attente de livraison, aucun résultat annoncé avant son arrivée ([page partenaire](THERMOCERAM.md)).
 

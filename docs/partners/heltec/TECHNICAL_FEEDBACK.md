@@ -3,13 +3,14 @@
 **Prepared for:** Heltec Automation R&D, Hardware & Firmware Engineering Teams  
 **Prepared by:** OpenBridge Engineering (`info@lepcpro.fr`)  
 **Date:** `2026-12-09` (Day 1 Real-Hardware Bring-Up & Silicon Verification)  
+**Status:** sent to Heltec 2026-12-09; acknowledged 2026-12-10 and forwarded to its R&D team  
 **Partner Page:** [`../HELTEC.md`](../HELTEC.md) · **Setup Guide:** [`../../tutorials/07-heltec-wifi-lora-v4.md`](../../tutorials/07-heltec-wifi-lora-v4.md) · **Host Adapter:** [`src/adapters/heltec_lora.py`](../../../src/adapters/heltec_lora.py)
 
 ---
 
 ## 1. Executive Hardware Identity & Scope
 
-We completed a clean-room ESP-IDF (`v5.5.6`) firmware bring-up (`ob-heltec-0.1`, firmware tree `BridgeWindows-v4/agents/esp32-ob/heltec_v4/`) and Python host adapter integration (`src/adapters/heltec_lora.py`) for the **Heltec WiFi LoRa 32 V4R8**, exercising both **USB-Serial-JTAG** and **Wi-Fi STA TCP** encrypted transports on real silicon.
+We completed a clean-room ESP-IDF (`v5.5.6`) firmware bring-up (`ob-heltec-0.1`, firmware tree [`BridgeWindows-v4/agents/esp32-ob/heltec_v4/`](https://github.com/toskaman/BridgeWindows-v4/tree/main/agents/esp32-ob/heltec_v4)) and Python host adapter integration (`src/adapters/heltec_lora.py`) for the **Heltec WiFi LoRa 32 V4R8**, exercising both **USB-Serial-JTAG** and **Wi-Fi STA TCP** encrypted transports on real silicon.
 
 | Attribute | Verified Value on Test Unit |
 |---|---|
@@ -28,7 +29,7 @@ Overall silicon bring-up was clean once the V4R8 OPI-PSRAM pin relocation and `K
 
 ## 2. Critical Hardware Pinout & Architecture Findings
 
-The findings below were verified directly against the V4R8 board during bring-up of `BridgeWindows-v4/agents/esp32-ob/heltec_v4/`.
+The findings below were verified directly against the V4R8 board during bring-up of [`BridgeWindows-v4/agents/esp32-ob/heltec_v4/`](https://github.com/toskaman/BridgeWindows-v4/tree/main/agents/esp32-ob/heltec_v4).
 
 ### 2.1 OPI PSRAM (`GPIO33–37`) Pin Shift & Power Rails
 
