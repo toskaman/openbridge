@@ -50,6 +50,20 @@ jobs:
           [ "$code" = "200" ]
           grep -q 'demo edition' server.log
           [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: attacker.example:18765' http://127.0.0.1:18765/)" = "403" ]
+      - name: Uninstall stops the server and keeps the data (default folders; a macOS disk ignores case)
+        run: |
+          set -eu
+          export HOME="$RUNNER_TEMP/uninstall-home"
+          mkdir -p "$HOME/.local/share/OpenBridge"
+          echo mine > "$HOME/.local/share/OpenBridge/relays.json"
+          OB_NO_LAUNCH=1 OB_SKIP_DEMO=1 OB_SOURCE_DIR="$GITHUB_WORKSPACE" sh scripts/install/install.sh
+          "$HOME/.local/bin/openbridge-server" --port 18777 > /dev/null 2>&1 &
+          PID=$!
+          sleep 5
+          sh scripts/install/uninstall.sh
+          if kill -0 "$PID" 2>/dev/null; then echo 'the server still runs' >&2; exit 1; fi
+          [ ! -e "$HOME/.local/share/openbridge/app" ]
+          [ "$(cat "$HOME/.local/share/OpenBridge/relays.json")" = mine ]
       - name: Demo edition subset tests inside installed app
         run: |
           set -eu
@@ -124,6 +138,22 @@ jobs:
               & taskkill.exe /PID $proc.Id /T /F 2>$null | Out-Null
             }
           }
+      - name: uninstall.ps1 stops the server, removes the app and keeps the data
+        shell: powershell
+        run: |
+          $env:OB_SOURCE_ZIP = "$env:RUNNER_TEMP\OpenBridge-Windows-x64.zip"
+          $env:OB_HOME = "$env:RUNNER_TEMP\obhome2"
+          $env:OB_NO_LAUNCH = '1'
+          $env:OB_SKIP_DEMO = '1'
+          Get-Content -Raw ./scripts/install/install.ps1 | Invoke-Expression
+          $data = Join-Path $env:LOCALAPPDATA 'OpenBridge'
+          New-Item -ItemType Directory -Force $data | Out-Null
+          Set-Content (Join-Path $data 'keep-me.txt') 'mine'
+          Start-Process -FilePath "$env:OB_HOME\openbridge-server.cmd" -ArgumentList '--port', '18777' -WindowStyle Hidden
+          Start-Sleep -Seconds 8
+          Get-Content -Raw ./scripts/install/uninstall.ps1 | Invoke-Expression
+          if (Test-Path "$env:OB_HOME\app") { throw 'the application is still there' }
+          if (-not (Test-Path (Join-Path $data 'keep-me.txt'))) { throw 'the data was removed' }
       - name: Demo edition subset tests inside installed app
         shell: pwsh
         run: |
@@ -140,6 +170,25 @@ jobs:
             Remove-Item Env:OB_EDITION -ErrorAction SilentlyContinue
             Remove-Item -Recurse -Force $testsDir -ErrorAction SilentlyContinue
           }
+  wheel:
+    # `python -m pip install .` as the README says: a clean virtual environment, no optional package, another folder.
+    # 21 GET routes of the installed package were broken for two weeks because CI only ran from the checkout.
+    if: github.event_name != 'release'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Build the wheel, install it alone and use all of it
+        run: python scripts/verify/wheel_check.py
+      - name: The same for an editable install
+        run: python scripts/verify/wheel_check.py --editable
   docker:
     if: github.event_name != 'release'
     runs-on: ubuntu-24.04
@@ -165,6 +214,8 @@ jobs:
           [ "$(docker inspect -f '{{.State.Health.Status}}' ob)" = "healthy" ]
           [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: 127.0.0.1:18765' http://127.0.0.1:18765/)" = "200" ]
           [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: attacker.example:18765' http://127.0.0.1:18765/)" = "403" ]
+          docker stop ob
+          [ "$(docker inspect -f '{{.State.ExitCode}}' ob)" = "0" ]   # stopped cleanly, not killed after 10 seconds
   public-one-liners:
     # The exact commands from the README, against the release that was just published.
     if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
@@ -173,8 +224,9 @@ jobs:
       matrix:
         os: [ubuntu-24.04, macos-26, windows-2025]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Wait for the Windows download
         if: github.event_name == 'release' && runner.os == 'Windows'
         shell: pwsh
@@ -185,11 +237,35 @@ jobs:
             try { Invoke-WebRequest -UseBasicParsing -Method Head $url | Out-Null; exit 0 } catch { Start-Sleep 20 }
           }
           throw 'the Windows download was not attached within 20 minutes'
+      - name: Wait for the source download
+        if: github.event_name == 'release' && runner.os != 'Windows'
+        run: |
+          # release-windows.yml attaches it a minute or two after the release is published
+          url="https://github.com/toskaman/openbridge/releases/download/${{ github.event.release.tag_name }}/OpenBridge-Source.tar.gz.sha256"
+          for i in $(seq 1 45); do
+            curl -fsSL -o /dev/null "$url" && exit 0
+            sleep 20
+          done
+          echo 'the source download was not attached within 15 minutes' >&2
+          exit 1
       - name: curl | sh
         if: runner.os != 'Windows'
         env:
           REF: ${{ github.event.release.tag_name || github.ref_name }}
         run: curl -fsSL "https://raw.githubusercontent.com/toskaman/openbridge/$REF/scripts/install/install.sh" | sh
+      - name: The installed version is the released one, and it uninstalls
+        if: runner.os != 'Windows'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -eu
+          "$HOME/.local/bin/openbridge" version
+          if [ -n "$TAG" ]; then "$HOME/.local/bin/openbridge" version | grep -qx "version: ${TAG#v}"; fi
+          "$HOME/.local/bin/openbridge" backup --out "$RUNNER_TEMP/before.zip"
+          sh scripts/install/uninstall.sh
+          [ ! -e "$HOME/.local/bin/openbridge" ]
+          # The owner's data stays, also on a macOS disk where both folder names are the same folder.
+          [ -d "$HOME/.local/share/OpenBridge/evidence" ]
       - name: irm | iex
         if: runner.os == 'Windows'
         shell: pwsh
