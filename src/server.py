@@ -310,7 +310,7 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
             body = json.loads(_read_body(self.rfile, length))
         except (ValueError, TypeError, OSError):
             return self.reply(400, {'error': 'Invalid request'})
-        return self.reply(*api_v2.post(self.server, self.path, body))
+        return self.reply(*api_v2.post(self.server, self.path, body, headers=self.headers))
 
     def air_quality(self, body):
         """Air quality settings, a forced local read, a labelled voice test, and the local speech engine."""
@@ -455,7 +455,7 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path.startswith('/api/v2/'):
             from .runtime import api_v2
-            return self.reply(*api_v2.get(self.server, path, urlsplit(self.path).query))
+            return self.reply(*api_v2.get(self.server, path, urlsplit(self.path).query, headers=self.headers))
         if path == '/api/airquality':
             monitor = getattr(self.server, 'airquality', None)
             if monitor is None:
