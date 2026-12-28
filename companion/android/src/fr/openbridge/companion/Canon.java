@@ -63,7 +63,7 @@ final class Canon {
                 case '\b': b.append("\\b"); break;
                 case '\f': b.append("\\f"); break;
                 default:
-                    if (c < 0x20 || c > 0x7e && c != 0x7f) b.append(String.format("\\u%04x", (int) c));
+                    if (c < 0x20 || c > 0x7e) b.append(String.format("\\u%04x", (int) c));
                     else b.append(c);
             }
         }
