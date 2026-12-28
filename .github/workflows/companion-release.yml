@@ -8,11 +8,13 @@ on:
     tags: ['companion-v*']
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   release:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -35,7 +37,6 @@ jobs:
           echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/key/companion.jks"
           echo "OPENBRIDGE_KEYSTORE=$RUNNER_TEMP/key/companion.jks" >> $GITHUB_ENV
           echo "::add-mask::$KEY_PASS"
-          echo "OPENBRIDGE_KEYSTORE_PASS=$KEY_PASS" >> $GITHUB_ENV
       - name: Use preinstalled Android SDK
         run: |
           SDK=/usr/local/lib/android/sdk
@@ -48,6 +49,8 @@ jobs:
       - run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
       - run: python -m unittest tests.unit.test_companion_015 tests.runtime.test_companion_update
       - run: python -m dev.build_companion
+        env:
+          OPENBRIDGE_KEYSTORE_PASS: ${{ secrets.COMPANION_KEYSTORE_PASS }}
       - name: Checksum
         run: |
           cd artifacts/companion
@@ -67,3 +70,6 @@ jobs:
             --notes "Android Companion $VERSION (phone, Android TV, Wear OS). Install it from the PC (Devices > Install from this PC) or download the APK below. What's new: see README.md."
           gh release upload "$TAG" artifacts/companion/openbridge-companion.apk artifacts/companion/openbridge-companion.json \
             artifacts/companion/openbridge-companion.apk.sha256 --clobber
+      - name: Clean up release key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/key/companion.jks"

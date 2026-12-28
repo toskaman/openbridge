@@ -49,6 +49,7 @@ class CastWireEdgeTests(unittest.TestCase):
 
     def test_raw_set_volume_above_one_is_clamped(self):
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
         context.check_hostname = False
         context.verify_mode = ssl.CERT_NONE
         ns = 'urn:x-cast:com.google.cast.receiver'

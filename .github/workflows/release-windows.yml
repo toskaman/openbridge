@@ -14,7 +14,8 @@ permissions:
   contents: read
 jobs:
   bundle:
-    runs-on: windows-latest
+    runs-on: windows-2025
+    timeout-minutes: 30
     permissions:
       contents: write
       id-token: write
@@ -38,7 +39,10 @@ jobs:
           ver = sys.argv[1]
           prefix = f"openbridge-{ver}"
           out = "dist/OpenBridge-Source.tar.gz"
-          files = sorted(p for p in subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8").split("\0") if p)
+          files = sorted(
+              p for p in subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8").split("\0")
+              if p and not p.startswith("w6_driver_pack/exported_infs/") and ".bak-" not in p
+          )
           with open(out, "wb") as raw:
               with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as gz:
                   with tarfile.open(mode="w", fileobj=gz, format=tarfile.PAX_FORMAT) as tf:

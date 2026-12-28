@@ -8,7 +8,6 @@ LIVE graph at render: a revoked grant or vanished device disables the button,
 never executes from stale state.
 """
 import hashlib
-import re
 
 from ..fabric.android_actions import ACTIONS as ANDROID_ACTIONS
 from ..fabric.android_actions import KEYS, SETTINGS, TV_ONLY
@@ -387,22 +386,18 @@ def followup(layout, op, args, expected_version, explored=None):
 
 def parse_followup(text):
     t = (text or '').lower().strip().rstrip('.')
-    if len(t) > 500:
+    if len(t) > 500 or '\n' in t:
         raise ExplorerError('FOLLOWUP_UNPARSABLE')
-    m = re.fullmatch(r'remove everything except (.+)', t)
-    if m:
-        return 'keep_only', {'match': m[1].strip()}
-    if re.fullmatch(r'(clear|remove all|remove everything)', t):
+    if t.startswith('remove everything except ') and len(t) > len('remove everything except '):
+        return 'keep_only', {'match': t[len('remove everything except '):].strip()}
+    if t in ('clear', 'remove all', 'remove everything'):
         return 'clear', {}
-    m = re.fullmatch(r'remove the (.+?) button', t)
-    if m:
-        return 'remove_match', {'match': m[1].strip()}
-    m = re.fullmatch(r'remove (.+)', t)
-    if m:
-        return 'remove_match', {'match': m[1].strip()}
-    m = re.fullmatch(r'add (.+)', t)
-    if m:
-        return 'add_capability', {'match': m[1].strip()}
+    if t.startswith('remove the ') and t.endswith(' button') and len(t) > len('remove the ') + len(' button'):
+        return 'remove_match', {'match': t[len('remove the '):-len(' button')].strip()}
+    if t.startswith('remove ') and len(t) > len('remove '):
+        return 'remove_match', {'match': t[len('remove '):].strip()}
+    if t.startswith('add ') and len(t) > len('add '):
+        return 'add_capability', {'match': t[len('add '):].strip()}
     raise ExplorerError('FOLLOWUP_UNPARSABLE')
 
 

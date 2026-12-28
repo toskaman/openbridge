@@ -872,6 +872,7 @@
   }
   // ---------- optional modules (Oracle...) per screen ----------
   async function setModule(name, on) {
+    if (name === '__proto__' || name === 'constructor' || name === 'prototype') return;
     try {
       await post('/api/v2/companion_modules', { relay_id: C.screen, module: name, enabled: on, consent: true });
       const s = ((C.modules || {}).screens || {})[C.screen];

@@ -79,13 +79,14 @@ def _env_first(*names: str) -> str:
 
 def _client_tls_context(ssl_context: ssl.SSLContext | None = None) -> ssl.SSLContext:
     if ssl_context is not None:
+        try:
+            if ssl_context.minimum_version < ssl.TLSVersion.TLSv1_2:
+                ssl_context.minimum_version = ssl.TLSVersion.TLSv1_2
+        except Exception:
+            pass
         return ssl_context
     ctx = ssl.create_default_context()
-    try:
-        if ctx.minimum_version < ssl.TLSVersion.TLSv1_2:
-            ctx.minimum_version = ssl.TLSVersion.TLSv1_2
-    except Exception:
-        pass
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
     return ctx
 
 
@@ -147,43 +148,134 @@ def _truncate(text: Any, limit: int) -> str:
 
 
 def _extract_host(target: str) -> str:
-    raw = (target or "").strip()
-    if not raw or any(c in raw for c in (" ", "/", "\\", "@", "?", "#", "\r", "\n")):
+    raw_in = target or ""
+    if any(ord(c) < 0x20 or ord(c) == 0x7F for c in raw_in):
+        return ""
+    raw = raw_in.strip()
+    if not raw or any(c in raw for c in (" ", "/", "\\", "@", "?", "#", "%")):
         return ""
     if raw.startswith("["):
         end = raw.find("]")
         if end == -1:
             return ""
         rest = raw[end + 1:]
-        if rest and (not rest.startswith(":") or not rest[1:].isdigit()):
+        if rest and (not rest.startswith(":") or not rest[1:].isascii() or not rest[1:].isdigit() or not (1 <= int(rest[1:]) <= 65535)):
             return ""
         return raw[1:end]
     if raw.count(":") == 1:
         h, port = raw.split(":", 1)
-        if not port.isdigit():
+        if not port.isascii() or not port.isdigit() or not (1 <= int(port) <= 65535):
             return ""
         return h
     return raw
 
 
-def _is_valid_lan_target(target: str, allow_loopback: bool = False) -> bool:
-    """Allow only private LAN IPv4/IPv6 addresses or .local mDNS hostnames."""
-    host = _extract_host(target)
-    if not host:
-        return False
+def _validate_panel_target(
+    ip: str,
+    *,
+    allow_loopback: bool = False,
+    https: bool | None = None,
+    ssl_context: ssl.SSLContext | None = None,
+) -> tuple[str, str, str, bool] | None:
+    """Validate and reconstruct (scheme, authority, base_url, use_https) for a LAN panel target."""
+    raw_in = ip or ""
+    if any(ord(c) < 0x20 or ord(c) == 0x7F for c in raw_in):
+        return None
+    raw = raw_in.strip()
+    if not raw or any(c in raw for c in (" ", "\t", "@", "\\", "?", "#", "%")):
+        return None
+
+    explicit_scheme: str | None = None
+    if "://" in raw:
+        parsed = urllib.parse.urlsplit(raw)
+        if parsed.scheme.lower() not in ("http", "https"):
+            return None
+        if parsed.username is not None or parsed.password is not None:
+            return None
+        if parsed.path or parsed.query or parsed.fragment:
+            return None
+        explicit_scheme = "https" if parsed.scheme.lower() == "https" else "http"
+        authority = parsed.netloc
+    else:
+        if "/" in raw:
+            return None
+        authority = raw
+
+    if not authority or "@" in authority:
+        return None
+
+    bracketed = False
+    port: int | None = None
+    if authority.startswith("["):
+        bracketed = True
+        end = authority.find("]")
+        if end == -1:
+            return None
+        raw_host = authority[1:end]
+        rest = authority[end + 1:]
+        if rest:
+            if not rest.startswith(":") or not rest[1:].isascii() or not rest[1:].isdigit():
+                return None
+            port = int(rest[1:])
+    elif authority.count(":") == 1:
+        raw_host, port_str = authority.split(":", 1)
+        if not port_str or not port_str.isascii() or not port_str.isdigit():
+            return None
+        port = int(port_str)
+    else:
+        raw_host = authority
+
+    if port is not None and not (1 <= port <= 65535):
+        return None
+    if not raw_host:
+        return None
+
     try:
-        addr = ipaddress.ip_address(host)
+        addr = ipaddress.ip_address(raw_host)
+        if bracketed and addr.version != 6:
+            return None
+        if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped is not None:
+            addr = addr.ipv4_mapped
         if addr.is_loopback:
-            return bool(allow_loopback)
-        return (
+            if not allow_loopback:
+                return None
+        elif not (
             addr.is_private
             and not addr.is_link_local
             and not addr.is_unspecified
             and not addr.is_multicast
             and not addr.is_reserved
-        )
+        ):
+            return None
+        canonical_host = str(addr)
+        is_ipv6 = addr.version == 6
     except ValueError:
-        return bool(_LOCAL_HOST_RE.match(host))
+        if bracketed:
+            return None
+        matched = _LOCAL_HOST_RE.fullmatch(raw_host)
+        if not matched:
+            return None
+        canonical_host = matched.group(0).lower()
+        is_ipv6 = False
+
+    use_https = (
+        bool(https)
+        if https is not None
+        else (explicit_scheme == "https" or ssl_context is not None or _tls_env_on())
+    )
+    scheme = "https" if use_https else "http"
+    host_part = f"[{canonical_host}]" if is_ipv6 else canonical_host
+    authority_out = f"{host_part}:{port}" if port is not None else host_part
+    base_url = urllib.parse.urlunsplit((scheme, authority_out, "", "", ""))
+    return scheme, authority_out, base_url, use_https
+
+
+def _is_valid_lan_target(target: str, allow_loopback: bool = False) -> bool:
+    """Allow only private LAN IPv4/IPv6 addresses or .local mDNS hostnames."""
+    raw = (target or "").strip()
+    if "://" in raw:
+        return False
+    return _validate_panel_target(raw, allow_loopback=allow_loopback) is not None
 
 
 ALLOWED_CROWPANEL_PRIMITIVES = frozenset(
@@ -257,16 +349,19 @@ def push_message_to_crowpanel(
     auth_token: str | None = None,
 ) -> dict[str, Any]:
     """Push a short status message to CrowPanel's ESPHome text entity."""
-    scheme, target = _split_panel_target(ip or "")
-    if not target:
+    _raw_scheme, raw_target = _split_panel_target(ip or "")
+    if not raw_target:
         return {"ok": False, "ip": "", "error": "NO_PANEL", "state": "NO_PANEL"}
-    if not _is_valid_lan_target(target, allow_loopback=allow_loopback):
-        return {"ok": False, "ip": target, "error": "invalid_lan_target"}
-    use_https = (https if https is not None else (scheme == "https" or ssl_context is not None or _tls_env_on()))
+    validated = _validate_panel_target(
+        ip or "", allow_loopback=allow_loopback, https=https, ssl_context=ssl_context
+    )
+    if validated is None:
+        return {"ok": False, "ip": raw_target, "error": "invalid_lan_target"}
+    _scheme, target, base_url, use_https = validated
 
     clean_msg = _truncate(message, 96)
     encoded = urllib.parse.quote(clean_msg, safe="")
-    url = f"{'https' if use_https else 'http'}://{target}/text/OpenBridge%20Message/set?value={encoded}"
+    url = f"{base_url}/text/OpenBridge%20Message/set?value={encoded}"
     req = urllib.request.Request(url, data=b"", method="POST")
     if auth_token:
         req.add_header("Authorization", f"Bearer {auth_token}")
@@ -295,12 +390,15 @@ def trigger_crowpanel_sync(
     auth_token: str | None = None,
 ) -> dict[str, Any]:
     """Trigger CrowPanel's Sync OpenBridge Hub button over LAN HTTP."""
-    scheme, target = _split_panel_target(ip or "")
-    if not _is_valid_lan_target(target, allow_loopback=allow_loopback):
-        return {"ok": False, "ip": target, "error": "invalid_lan_target"}
-    use_https = (https if https is not None else (scheme == "https" or ssl_context is not None or _tls_env_on()))
+    _raw_scheme, raw_target = _split_panel_target(ip or "")
+    validated = _validate_panel_target(
+        ip or "", allow_loopback=allow_loopback, https=https, ssl_context=ssl_context
+    )
+    if validated is None:
+        return {"ok": False, "ip": raw_target, "error": "invalid_lan_target"}
+    _scheme, target, base_url, use_https = validated
 
-    url = f"{'https' if use_https else 'http'}://{target}/button/Sync%20OpenBridge%20Hub/press"
+    url = f"{base_url}/button/Sync%20OpenBridge%20Hub/press"
     req = urllib.request.Request(url, data=b"", method="POST")
     if auth_token:
         req.add_header("Authorization", f"Bearer {auth_token}")
@@ -370,11 +468,13 @@ def read_crowpanel_h2(
     auth_token: str | None = None,
 ) -> dict[str, Any]:
     """Read CrowPanel ESP32-H2 wireless module online & firmware sensors over LAN HTTP."""
-    scheme, target = _split_panel_target(ip or "")
-    if not _is_valid_lan_target(target, allow_loopback=allow_loopback):
-        return {"ok": False, "ip": target, "error": "invalid_lan_target"}
-    use_https = (https if https is not None else (scheme == "https" or ssl_context is not None or _tls_env_on()))
-    base = f"{'https' if use_https else 'http'}://{target}"
+    _raw_scheme, raw_target = _split_panel_target(ip or "")
+    validated = _validate_panel_target(
+        ip or "", allow_loopback=allow_loopback, https=https, ssl_context=ssl_context
+    )
+    if validated is None:
+        return {"ok": False, "ip": raw_target, "error": "invalid_lan_target"}
+    _scheme, target, base, use_https = validated
     context = _client_tls_context(ssl_context) if use_https else None
     headers = {"Authorization": f"Bearer {auth_token}", "X-OpenBridge-Token": auth_token} if auth_token else None
 
@@ -422,11 +522,17 @@ def probe_crowpanel_h2(
     settle_s is the maximum wait, capped at 5 s. Polling starts at once, so settle_s=0 is exactly one
     read pair, and it stops as soon as the online sensor answers instead of burning the whole window.
     """
-    target = (ip or "").strip()
-    if not _is_valid_lan_target(target, allow_loopback=allow_loopback):
-        return {"ok": False, "ip": target, "error": "invalid_lan_target"}
+    raw_target = (ip or "").strip()
+    validated = (
+        None
+        if "://" in raw_target
+        else _validate_panel_target(ip or "", allow_loopback=allow_loopback, https=False)
+    )
+    if validated is None:
+        return {"ok": False, "ip": raw_target, "error": "invalid_lan_target"}
+    _scheme, target, base, _use_https = validated
 
-    url = f"http://{target}/button/Probe%20ESP32-H2/press"
+    url = f"{base}/button/Probe%20ESP32-H2/press"
     req = urllib.request.Request(url, data=b"", method="POST")
     try:
         with _lan_opener().open(req, timeout=timeout) as resp:
@@ -445,7 +551,7 @@ def probe_crowpanel_h2(
     while time.monotonic() < deadline:
         remaining = deadline - time.monotonic()
         ok_on, _, data_on = _esphome_get_json(
-            f"http://{target}/binary_sensor/ESP32-H2%20Online",
+            f"{base}/binary_sensor/ESP32-H2%20Online",
             timeout=min(timeout, max(0.01, remaining / 2.0)),
         )
         if ok_on and isinstance(data_on, dict) and _parse_esphome_binary(data_on):
@@ -1895,11 +2001,12 @@ class CrowPanelBridge:
             self._listener_error = None
         self.port = int(self._httpd.server_port)
         if self.tls_enabled and self.ssl_context is not None:
-            self.ssl_context.minimum_version = ssl.TLSVersion.TLSv1_2
+            ctx = self.ssl_context
+            ctx.minimum_version = ssl.TLSVersion.TLSv1_2
             # Floor pinned in __init__ on every context path and again above:
             # the remaining CodeQL alert on this wrap call is a false positive.
             # codeql[py/insecure-protocol]
-            self._httpd.socket = self.ssl_context.wrap_socket(self._httpd.socket, server_side=True)
+            self._httpd.socket = ctx.wrap_socket(self._httpd.socket, server_side=True)
         self._thread = threading.Thread(
             target=self._serve_forever,
             args=(self._httpd,),
