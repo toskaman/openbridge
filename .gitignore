@@ -47,3 +47,6 @@ tests/xr/**/bin/
 # setuptools leftovers of `pip install .` (stale files there would be packed into the next wheel)
 /build/
 /dist/
+
+# Local Unity/MR XR workspace (>11 GB, never commit)
+xr/

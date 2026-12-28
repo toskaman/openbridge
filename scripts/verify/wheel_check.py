@@ -229,6 +229,9 @@ def main():
             r = run([cli, *cmd], cwd=work, env=env)
             text = r.stdout + r.stderr
             check('openbridge ' + name, expected in text and 'Traceback' not in text and 'INTERNAL' not in text, text[-1500:])
+        for name, cmd in (('openbridge', [cli]), ('python -m openbridge.cli', [python, '-m', 'openbridge.cli'])):
+            r = run([*cmd, 'ha', 'devices'], cwd=work, env=env)
+            check(name + ' ha devices says it is not connected', 'HA_NOT_CONNECTED' in r.stderr + r.stdout, r.stderr[-800:])
         check_server(check, commands, work, env, python)
     print('wheel check: %s' % ('OK' if not check.failed else '%d failed: %s' % (len(check.failed), ', '.join(check.failed))))
     return 1 if check.failed else 0

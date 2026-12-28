@@ -15,7 +15,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/Licence-AGPL--3.0-1f6feb?style=for-the-badge" alt="Licence : AGPL-3.0"></a>
 </p>
 
-<p align="center"><sub><a href="README.md">Read in English</a> · <a href="https://toskaman.github.io/openbridge/">Site web</a> · <a href="#démarrage-rapide">Démarrage rapide</a> · <a href="docs/README.fr.md">Toute la documentation</a></sub></p>
+<p align="center"><sub><a href="README.md">Read in English</a> · <a href="https://toskaman.github.io/openbridge/">Site web</a> · <a href="docs/START_HERE.fr.md">Commencez ici (5 min)</a> · <a href="#démarrage-rapide">Démarrage rapide</a> · <a href="docs/README.fr.md">Toute la documentation</a></sub></p>
 
 <p align="center"><sub>Version actuelle : cœur v0.7.0 · Companion Android 0.42.0 · <a href="docs/partners/PLANS.md">Licence commerciale et partenariats matériel</a> · <a href="mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Licence%20commerciale">info@lepcpro.fr</a></sub></p>
 
@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-27 14:43` **Nettoyage d'audit, libellés UI neutres & découpage modulaire :** correction des compteurs `60/50` périmés (`README.fr.md`, `KNOWN_LIMITATIONS*.md`), unification de Python `3.12+` et des deps de tests `PyYAML>=6`/`tzdata` (`ARCHITECTURE*.md`, `SUPPORT*.md`), documentation des 6 paliers de `src/runtime/edition.py`, clarification de `Install OpenBridge.cmd` (release démo vs `Start OpenBridge.cmd`), enrichissement de `START_HERE*.md`, ajout de `xr/` dans `.gitignore`, remplacement des libellés UI « Meta » figés par des libellés neutres (+ `tests/unit/test_ui_i18n.py` et 4 sélecteurs e2e), et extraction des modules plats `src/runtime/primitives_specs.py`, `src/runtime/api_v2_integrations.py` et `src/cli_ha.py` (zéro changement packaging, ré-exports complets).
 - `2026-12-25 01:33` **Remise au vert CI : démarrage serveur non bloquant, races & runners macOS :** déplacement de la découverte et des warmups/serveur APK hors du thread principal avant `serve_forever()` dans `src/server.py` (corrige les `TimeoutError` / `no UI in 60s` macOS), démarrage du keeper WindowsBridge dans `_auth_lock` (`src/adapters/windows_bridge.py`, corrige `test_keeper_stops_on_close`), attente de `bridge/state` et `bridge/info` avec marge `5.0s` dans `dev/w6_eval.py` (corrige `test_slow_retained_delivery_still_reads_bridge`), fichier log temporaire + `PYTHONUNBUFFERED=1` + `ProxyHandler({})` + timeout `5s` + dump d'erreur dans `scripts/verify/clean_install_check.py`, et rééquilibrage `install.yml` + `browser-macos` vers `macos-15-intel`.
 - `2026-12-25 00:40` **Correctif du scan de secrets cleanroom release-pack :** `tests/runtime/test_api_v2_secret_redact.py` assemble désormais dynamiquement ses chaînes de secrets synthétiques de test, débloquant `cleanroom.yml` / `scripts/release_pack.py app` sans affaiblir les règles du scanner.
-- `2026-12-24 23:50` **CodeQL Action alignée sur v4.39.7 (PR #383) :** alignement des épingles `github/codeql-action/init` et `analyze` sur `v4.39.7` dans `.github/workflows/codeql.yml`, corrigeant `GHSA-r4rr-x8p7-qv2x` dans `init` et supprimant la divergence de SHA entre `init` et `analyze`.
 
 <!-- whatsnew:end -->
 
@@ -165,6 +165,8 @@ L'édition complète utilise `openbridge-intent` en premier lorsqu'il est instal
 
 </details>
 
+**Éditions (`src/runtime/edition.py`) :** OpenBridge définit 6 paliers — `demo` (téléchargements publics, modèles publics uniquement), `full` / `community` (parcours open source depuis les sources, toutes les capacités locales dont le modèle de commandes OpenBridge s'il est installé), et les paliers commerciaux sous licence `pro`, `enterprise` et `oem` débloqués via des licences hors ligne signées `OB1.*` (`fleet_ota`, `cloud_relay`, `rbac`, `siem_audit`, `oem_sdk`). Voir [docs/ARCHITECTURE.fr.md#éditions](docs/ARCHITECTURE.fr.md#éditions) et les [offres commerciales](docs/partners/PLANS.fr.md).
+
 ## Comment ça marche
 
 1. **Découvrir.** OpenBridge cherche les appareils de votre réseau, et ceux en Bluetooth à travers un téléphone ou une TV.
@@ -206,7 +208,7 @@ Plus de détails (en anglais) : [pourquoi OpenBridge, et ce qui existe déjà](d
 Je le développe seul et je le teste sur mes propres appareils. Voici ce qui marche aujourd'hui.
 
 <details>
-<summary><b>Ouvrir la liste des appareils</b> — 13 appareils, 60 résultats vérifiés (50 sur du vrai matériel, 7 en machine virtuelle, 3 sur émulateur)</summary>
+<summary><b>Ouvrir la liste des appareils</b> — 13 appareils, 62 résultats vérifiés (52 sur du vrai matériel, 7 en machine virtuelle, 3 sur émulateur)</summary>
 
 <!-- device-rows:start -->
 
@@ -248,7 +250,7 @@ Si vous fabriquez des appareils connectés et voulez qu'ils fonctionnent avec Op
 
 ## Documentation
 
-[Démarrage rapide](docs/QUICKSTART.fr.md) · [Tutoriels (une tâche par page)](docs/tutorials/README.fr.md) · [Brancher votre propre appareil](docs/INTEGRATE_YOUR_DEVICE.fr.md) · [Contribuer](.github/CONTRIBUTING.fr.md) · [Sécurité](.github/SECURITY.fr.md) · [Confidentialité](docs/PRIVACY.fr.md) · [RGPD](docs/GDPR.fr.md) · [Index français](docs/README.fr.md) · [Index anglais](docs/README.md)
+[Commencez ici (5 min)](docs/START_HERE.fr.md) · [Démarrage rapide](docs/QUICKSTART.fr.md) · [Tutoriels (une tâche par page)](docs/tutorials/README.fr.md) · [Brancher votre propre appareil](docs/INTEGRATE_YOUR_DEVICE.fr.md) · [Contribuer](.github/CONTRIBUTING.fr.md) · [Sécurité](.github/SECURITY.fr.md) · [Confidentialité](docs/PRIVACY.fr.md) · [RGPD](docs/GDPR.fr.md) · [Index français](docs/README.fr.md) · [Index anglais](docs/README.md)
 
 ## Remerciements
 

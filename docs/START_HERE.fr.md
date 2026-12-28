@@ -1,11 +1,33 @@
 > **Français** · [English](START_HERE.md)
 > Version française. En cas d’écart, la version anglaise fait foi.
 
-# Commencez ici
+# Commencez ici (guide 5 minutes)
 
-OpenBridge a beaucoup de documentation. Vous n’avez pas besoin de la plupart. Choisissez le parcours qui correspond à votre raison d’être ici.
+OpenBridge est un hub local open source (AGPL-3.0) qui découvre vos appareils sur le réseau local et en Bluetooth, crée à la volée les commandes manquantes sur l’écran de votre choix à partir d’une phrase, et vérifie chaque action par relecture avec annulation exacte des changements de réglage. Rien ne quitte votre machine par défaut, et des règles codées en dur refusent les actions dangereuses comme les serrures et les alarmes.
 
 > 🇫🇷 **En français :** cette page est la traduction française du parcours de démarrage, et l’[index français de la documentation](README.fr.md) rassemble les pages traduites. L’anglais reste la langue canonique et par défaut ; les pages historiques et les preuves détaillées restent en anglais.
+
+## Options d’installation les plus simples
+
+| Option | Idéal pour | Comment démarrer |
+|---|---|---|
+| **Simulation navigateur** | Zéro installation (2 min) | Ouvrir [try.html](https://toskaman.github.io/openbridge/try.html) (simulation clairement indiquée, aucun appareil requis) |
+| **Édition démo** (zip Windows / 1 commande / Docker) | Installation locale la plus rapide (modèles publics uniquement) | Télécharger le [zip Windows](https://github.com/toskaman/openbridge/releases/latest) (Python inclus), lancer l’installeur en une commande du [README](../README.fr.md#édition-démo-une-commande), ou exécuter `docker compose up -d` |
+| **Édition complète** (depuis les sources) | Développeurs et toutes les capacités locales | Requiert **Python 3.12+** (bibliothèque standard uniquement à l’exécution) : `git clone https://github.com/toskaman/openbridge.git`, puis `python -m src.server` (ou double-cliquer sur `Start OpenBridge.cmd` sous Windows) |
+
+## Vos 5 premières minutes
+
+1. **Lancer la vérification hors ligne :** `python -m src.cli demo` — teste toute la boucle demande → accord → relecture → annulation sans aucun matériel.
+2. **Ouvrir l’interface locale :** lancez `python -m src.server` (ou *OpenBridge* depuis le menu Démarrer) puis ouvrez `http://127.0.0.1:18765`.
+3. **Exécuter `openbridge doctor` (ou `python -m src.cli doctor`) :** voyez ce qui est détecté sur votre machine et votre réseau.
+4. **Connecter un premier vrai appareil :** appairez le Companion Android (téléphone, Android TV, Wear OS) ou reliez [Home Assistant](HOME_ASSISTANT.fr.md), puis validez votre première action et testez la relecture/annulation.
+
+## Ce qui fonctionne aujourd’hui vs limites actuelles
+
+- **Vérifié aujourd’hui (62 entrées dans [DEVICE_EVIDENCE.json](DEVICE_EVIDENCE.json) : 52 sur vrai matériel, 7 en VM invité complet, 3 sur émulateurs officiels) :** panneaux et voix Android TV, voix et boutons en direct Samsung Galaxy Watch7, Companion Android + relais BLE (Xiaomi/Blackview), aspirateur robot Tuya local, Freebox Delta (lecture seule), PC Windows (BridgeWindows v5 scellé), lunettes ENGO 3, Elecrow CrowPanel Advance 4.3, Heltec WiFi LoRa 32 V4 (badge vérifié) et API locale AirGradient ONE.
+- **Limites actuelles (voir [KNOWN_LIMITATIONS.fr.md](KNOWN_LIMITATIONS.fr.md)) :** pas encore de contrôleur Matter natif (passer par Home Assistant), passerelle MQTT testée en bouclage uniquement (vrai broker en attente), configuration des routeurs en lecture seule par politique, les actions physiques ponctuelles ne sont pas annulables, et serrures/alarmes/firmware sont refusés par politique dure.
+
+## Aller plus loin selon votre profil
 
 | Vous êtes… | Vous voulez savoir… | Temps |
 |---|---|---|
@@ -41,7 +63,7 @@ Contact : **[info@lepcpro.fr](mailto:info@lepcpro.fr?subject=OpenBridge)**.
 
 ## 🛠️ Ingénieurs
 
-**Commencez par l’exécuter** (Windows, Linux ou macOS, Python 3.14, aucun paquet tiers) :
+**Commencez par l’exécuter** (Windows, Linux ou macOS, Python 3.12+, bibliothèque standard uniquement à l’exécution) :
 
 ```sh
 git clone https://github.com/toskaman/openbridge.git
@@ -78,7 +100,7 @@ Lisez ensuite, dans cet ordre :
 | Preuves de version | [Preuves de version](archive/RELEASE_EVIDENCE.md) · [Rapport de stress](internal/STRESS_14_REPORT.md) |
 | Ce qui ne fonctionne pas encore | [Limites connues](KNOWN_LIMITATIONS.fr.md) |
 
-Réexécutez tout vous-même, sans matériel :
+Réexécutez tout vous-même, sans matériel (les tests nécessitent `PyYAML>=6`, ainsi que `tzdata` sous Windows) :
 
 ```sh
 python -m unittest discover -s tests   # 2,400+ tests
