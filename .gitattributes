@@ -1,5 +1,8 @@
 * text=auto eol=lf
 *.ps1 text eol=crlf
+# cmd.exe misreads labels and long lines in batch files with LF endings.
+*.cmd text eol=crlf
+*.bat text eol=crlf
 # Generated binary assets; their source hashes are embedded in the files.
 *.pdf binary
 *.png binary
