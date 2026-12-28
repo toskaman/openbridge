@@ -293,7 +293,10 @@ def verify_ota_bundle(
         key_obj = verify_key
         if isinstance(verify_key, (bytes, str)):
             key_bytes = verify_key.encode("utf-8") if isinstance(verify_key, str) else verify_key
-            key_obj = serialization.load_pem_public_key(key_bytes)
+            try:
+                key_obj = serialization.load_pem_public_key(key_bytes)
+            except ValueError as exc:
+                raise OtaVerificationError("The OTA verification key is not a PEM public key") from exc
         if not isinstance(key_obj, ed25519.Ed25519PublicKey):
             raise OtaVerificationError("Expected Ed25519PublicKey for ed25519 verification")
         try:

@@ -273,6 +273,20 @@ def fleet_manager(server):
         return mgr
 
 
+def _ota_verify_key(server):
+    """Public key that signs OTA bundles, chosen by the owner of this server and never by the caller."""
+    import os
+    key = getattr(server, 'ota_verify_key', None)
+    path = os.environ.get('OB_OTA_VERIFY_KEY_FILE', '').strip()
+    if key is None and path:
+        try:
+            with open(path, 'rb') as f:
+                key = f.read()
+        except OSError:
+            return None
+    return key or None
+
+
 def rbac_policy(server):
     with _RBAC_INIT_LOCK:
         pol = getattr(server, 'rbac_policy', None)
@@ -3904,18 +3918,19 @@ def post(server, path, body, headers=None):
                         return 400, {'error': 'payload must be a string or bytes'}
                 else:
                     return 400, {'error': 'payload_b64 or payload is required'}
-                verify_key = body['verify_key'] if 'verify_key' in body else getattr(server, 'ota_verify_key', None)
+                if 'verify_key' in body or 'allow_hmac_fallback' in body:
+                    # A caller who picks the key can sign any payload: refuse instead of ignoring it.
+                    raise OtaVerificationError('verify_key and allow_hmac_fallback are set on the server, not in the request')
+                verify_key = _ota_verify_key(server)
                 if verify_key is None:
-                    return 400, {'error': 'verify_key is required'}
-                allow_hmac = body.get('allow_hmac_fallback', False)
-                if not isinstance(allow_hmac, bool):
-                    return 400, {'error': 'allow_hmac_fallback must be a boolean'}
+                    return 503, {'error': 'No OTA verification key on this server. Set OB_OTA_VERIFY_KEY_FILE to an Ed25519 public key (PEM).',
+                                 'code': 'OTA_KEY_NOT_CONFIGURED'}
                 dep = mgr.create_ota_deployment(
                     node_id,
                     bundle,
                     payload_bytes,
                     verify_key,
-                    allow_hmac_fallback=allow_hmac,
+                    allow_hmac_fallback=getattr(server, 'ota_allow_hmac_fallback', False) is True,
                     now=now,
                 )
                 audit_log(server).record(
