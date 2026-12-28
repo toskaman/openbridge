@@ -30,7 +30,6 @@ from .tuya_qr import (
     HA_SCHEMA,
     PAIRING_TIP as _QR_PAIRING_TIP,
     SWITCH_CATEGORIES,
-    _TUYA_SHARING_SUBMODULES,
     _load_tuya_sharing_modules,
 )
 

@@ -320,7 +320,7 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
     def answer_v2(self, call, path, value):
         """Every request gets an answer: a handler that fails unexpectedly is a logged 500, not a cut connection."""
         try:
-            return call(self.server, path, value)
+            return call(self.server, path, value, headers=self.headers)
         except Exception as exc:
             _log.exception('unhandled error in %s', path)
             return 500, {'error': 'Internal error; the detail is in the server log', 'code': 'INTERNAL',
