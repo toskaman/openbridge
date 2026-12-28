@@ -57,3 +57,6 @@ xr/
 # Proprietary Windows driver binaries (keep README, manifest & install script only)
 w6_driver_pack/exported_infs/
 *.bak-*
+
+# Lock created by a local run
+runtime-state.lock
