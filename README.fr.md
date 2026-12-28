@@ -17,7 +17,7 @@
 
 <p align="center"><sub><a href="README.md">Read in English</a> · <a href="https://toskaman.github.io/openbridge/">Site web</a> · <a href="docs/START_HERE.fr.md">Commencez ici (5 min)</a> · <a href="#démarrage-rapide">Démarrage rapide</a> · <a href="docs/README.fr.md">Toute la documentation</a></sub></p>
 
-<p align="center"><sub>Version actuelle : cœur v0.7.0 · Companion Android 0.42.0 · <a href="docs/partners/PLANS.md">Licence commerciale et partenariats matériel</a> · <a href="mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Licence%20commerciale">info@lepcpro.fr</a></sub></p>
+<p align="center"><sub>Version actuelle : cœur v0.8.0 · Companion Android 0.42.0 · <a href="docs/partners/PLANS.md">Licence commerciale et partenariats matériel</a> · <a href="mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Licence%20commerciale">info@lepcpro.fr</a></sub></p>
 
 <p align="center"><sub><b>Projet en cours.</b> Un seul développeur, pas d'entreprise, pas de financement. Tout ce qui est décrit ici marche déjà sur mes propres appareils ; le reste se construit.</sub></p>
 
@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
-- `2026-12-27 14:43` **Nettoyage d'audit, libellés UI neutres & découpage modulaire :** correction des compteurs `60/50` périmés (`README.fr.md`, `KNOWN_LIMITATIONS*.md`), unification de Python `3.12+` et des deps de tests `PyYAML>=6`/`tzdata` (`ARCHITECTURE*.md`, `SUPPORT*.md`), documentation des 6 paliers de `src/runtime/edition.py`, clarification de `Install OpenBridge.cmd` (release démo vs `Start OpenBridge.cmd`), enrichissement de `START_HERE*.md`, ajout de `xr/` dans `.gitignore`, remplacement des libellés UI « Meta » figés par des libellés neutres (+ `tests/unit/test_ui_i18n.py` et 4 sélecteurs e2e), et extraction des modules plats `src/runtime/primitives_specs.py`, `src/runtime/api_v2_integrations.py` et `src/cli_ha.py` (zéro changement packaging, ré-exports complets).
-- `2026-12-25 01:33` **Remise au vert CI : démarrage serveur non bloquant, races & runners macOS :** déplacement de la découverte et des warmups/serveur APK hors du thread principal avant `serve_forever()` dans `src/server.py` (corrige les `TimeoutError` / `no UI in 60s` macOS), démarrage du keeper WindowsBridge dans `_auth_lock` (`src/adapters/windows_bridge.py`, corrige `test_keeper_stops_on_close`), attente de `bridge/state` et `bridge/info` avec marge `5.0s` dans `dev/w6_eval.py` (corrige `test_slow_retained_delivery_still_reads_bridge`), fichier log temporaire + `PYTHONUNBUFFERED=1` + `ProxyHandler({})` + timeout `5s` + dump d'erreur dans `scripts/verify/clean_install_check.py`, et rééquilibrage `install.yml` + `browser-macos` vers `macos-15-intel`.
-- `2026-12-25 00:40` **Correctif du scan de secrets cleanroom release-pack :** `tests/runtime/test_api_v2_secret_redact.py` assemble désormais dynamiquement ses chaînes de secrets synthétiques de test, débloquant `cleanroom.yml` / `scripts/release_pack.py app` sans affaiblir les règles du scanner.
+- `2026-12-28 22:35` **OpenBridge 0.8.0 préparée :** la version passe de 0.7.0 à 0.8.0 avec tout ce qui a été intégré depuis le 13 décembre, et le Companion Android passe à 0.42.0.
+- `2026-12-28 22:34` **La commande d’installation Linux et macOS refonctionne :** elle demandait un fichier qu’aucune version ne contenait ; les prochaines versions le publient, la commande le vérifie, et désinstaller ne touche jamais à vos données.
+- `2026-12-28 22:33` **`pip install .` donne l’application complète :** un tiers des routes de lecture et `openbridge backup` échouaient une fois installés ; chaque commande, page et route est maintenant vérifiée depuis une installation propre.
 
 <!-- whatsnew:end -->
 

@@ -17,7 +17,7 @@
 
 <p align="center"><sub><a href="README.fr.md">Lire en français</a> · <a href="https://toskaman.github.io/openbridge/">Website</a> · <a href="docs/START_HERE.md">Start here (5 min)</a> · <a href="#quick-start">Quick start</a> · <a href="docs/README.md">All documentation</a></sub></p>
 
-<p align="center"><sub>Current release: core v0.7.0 · Android Companion 0.42.0 · <a href="docs/partners/PLANS.md">Commercial licensing &amp; hardware partnerships</a> · <a href="mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Commercial%20licensing">info@lepcpro.fr</a></sub></p>
+<p align="center"><sub>Current release: core v0.8.0 · Android Companion 0.42.0 · <a href="docs/partners/PLANS.md">Commercial licensing &amp; hardware partnerships</a> · <a href="mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Commercial%20licensing">info@lepcpro.fr</a></sub></p>
 
 <p align="center"><sub><b>Work in progress.</b> One developer, no company, no funding. Everything described here already works on my own devices; the rest is being built.</sub></p>
 
@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
-- `2026-12-27 14:43` **Fresh-eyes audit cleanup, engine-agnostic UI labels & modular splits:** fixed stale `60/50` evidence counts (`README.fr.md`, `KNOWN_LIMITATIONS*.md`), unified Python `3.12+` & `PyYAML>=6`/`tzdata` test deps (`ARCHITECTURE*.md`, `SUPPORT*.md`), documented all 6 edition tiers from `src/runtime/edition.py`, clarified `Install OpenBridge.cmd` (demo release vs `Start OpenBridge.cmd`), enriched `START_HERE*.md`, ignored local `xr/` workspace, replaced hardcoded "Meta" UI copy with engine-agnostic labels (+ `tests/unit/test_ui_i18n.py` and 4 e2e smoke selectors), and extracted flat modules `src/runtime/primitives_specs.py`, `src/runtime/api_v2_integrations.py`, and `src/cli_ha.py` (no packaging change, full re-exports).
-- `2026-12-25 01:33` **CI green-up: non-blocking server startup, race & runner fixes:** moved fabric discovery and startup warmups/APK server bind off the main thread before `serve_forever()` in `src/server.py` (fixing macOS `TimeoutError` / `no UI in 60s`), started the WindowsBridge keeper inside `_auth_lock` (`src/adapters/windows_bridge.py`, fixing `test_keeper_stops_on_close`), waited for both `bridge/state` and `bridge/info` with `5.0s` headroom in `dev/w6_eval.py` (fixing `test_slow_retained_delivery_still_reads_bridge`), switched `scripts/verify/clean_install_check.py` to a temp log file with `PYTHONUNBUFFERED=1`, `ProxyHandler({})`, `5s` timeout, and failure log dump, and rebalanced `install.yml` + `browser-macos` to `macos-15-intel`.
-- `2026-12-25 00:40` **Cleanroom release-pack secret scan fix:** `tests/runtime/test_api_v2_secret_redact.py` now assembles synthetic secret test strings dynamically, unblocking `cleanroom.yml` / `scripts/release_pack.py app` without weakening scanner rules.
+- `2026-12-28 22:35` **OpenBridge 0.8.0 prepared:** the version moves from 0.7.0 to 0.8.0 with everything merged since 13 December, and the Android Companion moves to 0.42.0.
+- `2026-12-28 22:34` **The Linux and macOS install command works again:** it asked for a file that no release had; the next releases publish it, the command checks it, and uninstalling never touches your data.
+- `2026-12-28 22:33` **`pip install .` gives the complete application:** a third of the read routes and `openbridge backup` failed once installed; every command, page and route is now checked from a clean install.
 
 <!-- whatsnew:end -->
 
