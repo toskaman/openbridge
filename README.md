@@ -60,14 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
-- `2026-12-28 22:35` **OpenBridge 0.8.0 prepared:** the version moves from 0.7.0 to 0.8.0 with everything merged since 13 December, and the Android Companion moves to 0.42.0.
-- `2026-12-28 22:34` **The Linux and macOS install command works again:** it asked for a file that no release had; the next releases publish it, the command checks it, and uninstalling never touches your data.
-- `2026-12-28 22:33` **`pip install .` gives the complete application:** a third of the read routes and `openbridge backup` failed once installed; every command, page and route is now checked from a clean install.
-- `2026-12-28 22:40` **Safer ChinaPC W6 automation and stricter local security:** the hallway light is switched off after a stop or a power cut, an unplugged Zigbee dongle is detected, installers keep an existing `mosquitto.conf`, and the phone update port opens only for a paired phone.
 - `2026-12-28 22:50` **Partner pages tell where each device really is:** the README, the website and every partner page now agree, in English and French, on what is received, tested, not run yet or still pending arrival.
 - `2026-12-28 22:45` **One language at a time in the PC interface:** the Connect assistant (Tuya, Home Assistant, Windows bridge) is in English when the interface is in English, Create, Explore, Workflows, Settings, Demo replay and Diagnostics are now in French when it is in French, and suggested automations show their description instead of “[object Object]”.
-- `2026-12-25 01:33` **CI green-up: non-blocking server startup, race & runner fixes:** moved fabric discovery and startup warmups/APK server bind off the main thread before `serve_forever()` in `src/server.py` (fixing macOS `TimeoutError` / `no UI in 60s`), started the WindowsBridge keeper inside `_auth_lock` (`src/adapters/windows_bridge.py`, fixing `test_keeper_stops_on_close`), waited for both `bridge/state` and `bridge/info` with `5.0s` headroom in `dev/w6_eval.py` (fixing `test_slow_retained_delivery_still_reads_bridge`), switched `scripts/verify/clean_install_check.py` to a temp log file with `PYTHONUNBUFFERED=1`, `ProxyHandler({})`, `5s` timeout, and failure log dump, and rebalanced `install.yml` + `browser-macos` to `macos-15-intel`.
-- `2026-12-25 00:40` **Cleanroom release-pack secret scan fix:** `tests/runtime/test_api_v2_secret_redact.py` now assembles synthetic secret test strings dynamically, unblocking `cleanroom.yml` / `scripts/release_pack.py app` without weakening scanner rules.
+- `2026-12-28 22:40` **Safer ChinaPC W6 automation and stricter local security:** the hallway light is switched off after a stop or a power cut, an unplugged Zigbee dongle is detected, installers keep an existing `mosquitto.conf`, and the phone update port opens only for a paired phone.
 
 <!-- whatsnew:end -->
 

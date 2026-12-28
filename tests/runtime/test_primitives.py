@@ -309,8 +309,8 @@ class Reliability(unittest.TestCase):
 
         t_now = [1000.0]
         emu = ShellyHtG3Emulator(
-            device_id='shellyhtg3-f85b1b014744',
-            mac='F85B1B014744',
+            device_id='shellyhtg3-a0b1c2014744',
+            mac='A0B1C2014744',
             sta_ip='192.168.1.28',
             temperature_c=21.9,
             humidity_pct=47.5,
@@ -357,7 +357,7 @@ class Reliability(unittest.TestCase):
         self.assertEqual(by_name['source_transport']['value'], 'http_rpc')
         self.assertEqual(by_name['temperature_c']['source'], 'Shelly H&T Gen3 local HTTP')
         dumped = json.dumps(r_live)
-        for secret in ('shellyhtg3-f85b1b014744', 'F85B1B014744', 'F8:5B:1B:01:47:44', '192.168.1.28'):
+        for secret in ('shellyhtg3-a0b1c2014744', 'A0B1C2014744', 'A0:B1:C2:01:47:44', '192.168.1.28'):
             self.assertNotIn(secret, dumped)
 
         # Generic read_facts delegates to Shelly H&T Gen3 read-only path.

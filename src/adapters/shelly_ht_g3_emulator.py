@@ -25,7 +25,7 @@ from ..adapters.shelly_ht_g3 import (
 
 
 class ShellyHtG3Emulator:
-    def __init__(self, device_id='shellyhtg3-f85b1b014744', mac='F85B1B014744',
+    def __init__(self, device_id='shellyhtg3-a0b1c2014744', mac='A0B1C2014744',
                  sta_ip='192.168.1.28', firmware='1.4.4', model='S3SN-0U12A',
                  temperature_c=21.4, humidity_pct=48.5, battery_pct=96, battery_v=5.92,
                  external_power=True, wifi_rssi_dbm=-58, temperature_unit='C',

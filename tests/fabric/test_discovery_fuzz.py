@@ -84,11 +84,11 @@ def _companion_packet():
 
 
 def _shelly_packet():
-    inst = 'shellyhtg3-f85b1b014744._shelly._tcp.local'
+    inst = 'shellyhtg3-a0b1c2014744._shelly._tcp.local'
     return _response([_rr('_shelly._tcp.local', mdns.PTR, mdns.encode_name(inst)),
-                      _rr(inst, mdns.SRV, struct.pack('!HHH', 0, 0, 80) + mdns.encode_name('shellyhtg3-f85b1b014744.local')),
-                      _rr(inst, mdns.TXT, b''.join(bytes([len(x)]) + x for x in (b'id=shellyhtg3-f85b1b014744', b'gen=3', b'app=S3HTG3', b'ver=1.4.4'))),
-                      _rr('shellyhtg3-f85b1b014744.local', mdns.A, socket.inet_aton('192.168.1.28'))])
+                      _rr(inst, mdns.SRV, struct.pack('!HHH', 0, 0, 80) + mdns.encode_name('shellyhtg3-a0b1c2014744.local')),
+                      _rr(inst, mdns.TXT, b''.join(bytes([len(x)]) + x for x in (b'id=shellyhtg3-a0b1c2014744', b'gen=3', b'app=S3HTG3', b'ver=1.4.4'))),
+                      _rr('shellyhtg3-a0b1c2014744.local', mdns.A, socket.inet_aton('192.168.1.28'))])
 
 
 MDNS_PACKETS = [_freebox_packet(), _companion_packet(), _shelly_packet()]

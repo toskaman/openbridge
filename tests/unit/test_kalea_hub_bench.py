@@ -106,15 +106,15 @@ class TestKaleaHubBench(unittest.TestCase):
 
     def test_redacts_mac_addresses_and_private_ips(self) -> None:
         raw = (
-            "Device USB\\VID_303A&PID_1001\\F8:5B:1B:01:47:44 "
+            "Device USB\\VID_303A&PID_1001\\A0:B1:C2:01:47:44 "
             "alt DE-AD-BE-EF-12-34 "
             "host=192.168.1.42 vpn=10.0.12.7 lab=172.20.4.88 "
             "owner=operator.test@example.com hub=VID_2109&PID_0822"
         )
         redacted = bench.redact_serial_or_mac(raw)
-        self.assertIn("f8:5b:1b:xx:xx:xx", redacted)
+        self.assertIn("a0:b1:c2:xx:xx:xx", redacted)
         self.assertIn("de:ad:be:xx:xx:xx", redacted)
-        self.assertNotIn("F8:5B:1B:01:47:44", redacted)
+        self.assertNotIn("A0:B1:C2:01:47:44", redacted)
         self.assertNotIn("DE-AD-BE-EF-12-34", redacted)
         self.assertIn("192.168.x.x", redacted)
         self.assertIn("10.x.x.x", redacted)
@@ -131,8 +131,8 @@ class TestKaleaHubBench(unittest.TestCase):
             self.assertIsNone(pat.search(redacted), f"Private pattern {pat.pattern} still matched: {redacted}")
 
         # Recursive redaction for nested reports
-        nested = bench.redact_data({"mac": "F8:5B:1B:01:47:44", "ips": ["192.168.0.10", "10.1.2.3"]})
-        self.assertEqual(nested["mac"], "f8:5b:1b:xx:xx:xx")
+        nested = bench.redact_data({"mac": "A0:B1:C2:01:47:44", "ips": ["192.168.0.10", "10.1.2.3"]})
+        self.assertEqual(nested["mac"], "a0:b1:c2:xx:xx:xx")
         self.assertEqual(nested["ips"], ["192.168.x.x", "10.x.x.x"])
 
     def test_topology_tier_classification(self) -> None:
@@ -151,10 +151,10 @@ class TestKaleaHubBench(unittest.TestCase):
             # Tier-1 direct USB3 storage (SSK DK204)
             {"InstanceId": "USB\\VID_0BDA&PID_9210\\0123456789AB", "Parent": t1_u3, "Present": True, "Status": "OK"},
             # Tier-1 composite USB2 ESP32-S3 -> MI_00 child
-            {"InstanceId": "USB\\VID_303A&PID_1001\\F8:5B:1B:01:47:44", "Parent": t1_u2, "Present": True, "Status": "OK"},
+            {"InstanceId": "USB\\VID_303A&PID_1001\\A0:B1:C2:01:47:44", "Parent": t1_u2, "Present": True, "Status": "OK"},
             {
                 "InstanceId": "USB\\VID_303A&PID_1001&MI_00\\7&AA&0&0000",
-                "Parent": "USB\\VID_303A&PID_1001\\F8:5B:1B:01:47:44",
+                "Parent": "USB\\VID_303A&PID_1001\\A0:B1:C2:01:47:44",
                 "Present": True,
                 "Status": "OK",
             },
@@ -244,8 +244,8 @@ class TestKaleaHubBench(unittest.TestCase):
             b"Statut\xa0:                        D\x82marr\x82\r\n"
             b"Parent\xa0:                        USB\\ROOT_HUB30\\4&100000&0&0\r\n"
             b"Enfants\xa0:                       USB\\VID_2109&PID_0822\\6&B2&0&4\r\n"
-            b"                                USB\\VID_303A&PID_1001\\F8:5B:1B:01:47:44\r\n\r\n"
-            b"ID d'instance\xa0:                 USB\\VID_303A&PID_1001\\F8:5B:1B:01:47:44\r\n"
+            b"                                USB\\VID_303A&PID_1001\\A0:B1:C2:01:47:44\r\n\r\n"
+            b"ID d'instance\xa0:                 USB\\VID_303A&PID_1001\\A0:B1:C2:01:47:44\r\n"
             b"Description de l'appareil\xa0:     P\x82riph\x82rique USB composite\r\n"
             b"Statut\xa0:                        D\x82marr\x82\r\n"
             b"Parent\xa0:                        USB\\VID_2109&PID_0822\\5&1A2B3C4D&0&1\r\n"
@@ -278,7 +278,7 @@ class TestKaleaHubBench(unittest.TestCase):
             dev["children"],
             [
                 "USB\\VID_2109&PID_0822\\6&B2&0&4",
-                "USB\\VID_303A&PID_1001\\F8:5B:1B:01:47:44",
+                "USB\\VID_303A&PID_1001\\A0:B1:C2:01:47:44",
             ],
         )
 
@@ -338,7 +338,7 @@ class TestKaleaHubBench(unittest.TestCase):
             b"Nom de la classe\xa0:              USB\r\n"
             b"Statut\xa0:                        D\xe9but\r\n"
             b"Parent\xa0:                        USB\\ROOT_HUB30\\4&100000&0&0\r\n"
-            b"Enfants\xa0:                       USB\\VID_303A&PID_1001\\F8:5B:1B:01:47:44\r\n"
+            b"Enfants\xa0:                       USB\\VID_303A&PID_1001\\A0:B1:C2:01:47:44\r\n"
             b"                                USB\\VID_1A86&PID_7522\\6&2B3C4D5E&0&3\r\n"
             b"                                USB\\VID_2109&PID_2822\\6&3C4D5E6F&0&4\r\n\r\n"
             b"ID d'instance\xa0:                 USB\\VID_2109&PID_2822\\6&3C4D5E6F&0&4\r\n"
@@ -377,7 +377,7 @@ class TestKaleaHubBench(unittest.TestCase):
         self.assertEqual(
             t1["children"],
             [
-                "USB\\VID_303A&PID_1001\\F8:5B:1B:01:47:44",
+                "USB\\VID_303A&PID_1001\\A0:B1:C2:01:47:44",
                 "USB\\VID_1A86&PID_7522\\6&2B3C4D5E&0&3",
                 "USB\\VID_2109&PID_2822\\6&3C4D5E6F&0&4",
             ],
@@ -426,10 +426,10 @@ class TestKaleaHubBench(unittest.TestCase):
             {
                 "device": "COM15",
                 "description": "Périphérique série USB (COM15)",
-                "hwid": "USB VID:PID=303A:1001 SER=F8:5B:1B:01:47:44 LOCATION=1-8.2:x.0",
+                "hwid": "USB VID:PID=303A:1001 SER=A0:B1:C2:01:47:44 LOCATION=1-8.2:x.0",
                 "vid": "303A",
                 "pid": "1001",
-                "serial_number": "F8:5B:1B:01:47:44",
+                "serial_number": "A0:B1:C2:01:47:44",
                 "manufacturer": "Espressif",
                 "location": "1-8.2:x.0",
             },
@@ -765,8 +765,8 @@ class TestKaleaHubBench(unittest.TestCase):
     def test_airgradient_serial_telemetry_redaction_and_parsing(self) -> None:
         sample_stream = (
             "AirGradient ONE I-9PSL ESP32-C3 Firmware Version: 3.1.4\r\n"
-            "Device MAC F8:5B:1B:01:47:44 local=192.168.1.77 token=ag_secret_999\r\n"
-            'Configuration: {"model":"I-9PSL","country":"FR","disableCloudConnection":true,"serialno":"f85b1b014744","api_key":"topsecret123"}\r\n'
+            "Device MAC A0:B1:C2:01:47:44 local=192.168.1.77 token=ag_secret_999\r\n"
+            'Configuration: {"model":"I-9PSL","country":"FR","disableCloudConnection":true,"serialno":"a0b1c2014744","api_key":"topsecret123"}\r\n'
             'Payload: {"wifi":-51,"rco2":642,"pm02":5,"pm01":3,"pm10":7,"atmp":22.6,"rhum":44,"tvocIndex":108,"noxIndex":1,"ip":"192.168.1.77"}\r\n'
         ).encode("utf-8")
 
@@ -819,12 +819,12 @@ class TestKaleaHubBench(unittest.TestCase):
         self.assertEqual(res["latest_measurements"]["pm25_ugm3"], 5)
 
         serialized = json.dumps(res)
-        self.assertNotIn("F8:5B:1B:01:47:44", serialized)
-        self.assertNotIn("f85b1b014744", serialized)
+        self.assertNotIn("A0:B1:C2:01:47:44", serialized)
+        self.assertNotIn("a0b1c2014744", serialized)
         self.assertNotIn("192.168.1.77", serialized)
         self.assertNotIn("ag_secret_999", serialized)
         self.assertNotIn("topsecret123", serialized)
-        self.assertIn("f85b1bxxxxxx", serialized)
+        self.assertIn("a0b1c2xxxxxx", serialized)
         self.assertIn("[REDACTED]", serialized)
         for pat in device_registry.PRIVATE:
             self.assertIsNone(pat.search(serialized), f"Private pattern {pat.pattern} leaked in AirGradient report")
