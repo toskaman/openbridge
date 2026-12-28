@@ -130,7 +130,7 @@ class InstallShTest(unittest.TestCase):
         cls.bin.mkdir()
         shim = cls.bin / 'curl'
         shim.write_text('#!/bin/sh\nfor a in "$@"; do shift; case "$a" in https://github.com/*) a="http://127.0.0.1:%d/${a#https://github.com/}";; '
-                        'esac; set -- "$@" "$a"; done\nexec %s --noproxy 127.0.0.1 "$@"\n' % (cls.http.server_port, shutil.which('curl')))
+                        'esac; set -- "$@" "$a"; done\nexec %s --noproxy 127.0.0.1 "$@"\n' % (cls.http.server_port, shutil.which('curl')), encoding='utf-8')
         shim.chmod(0o755)
         (cls.bin / 'python3.14').symlink_to(sys.executable)
 
@@ -159,22 +159,22 @@ class InstallShTest(unittest.TestCase):
 
     def test_install_from_the_release_then_uninstall(self):
         rc = self.home / '.bashrc'
-        rc.write_text('alias a=b\n')
+        rc.write_text('alias a=b\n', encoding='utf-8')
         code, out = self.sh('install.sh')
         self.assertEqual(code, 0, out)
         self.assertIn('SHA-256 verified (%s)' % self.sha, out)
         self.assertIn('version: ' + __version__, self.openbridge('version'))
         self.assertIn('edition: demo', self.openbridge('edition'))
-        self.assertIn('.local/bin', rc.read_text())
-        rc.write_text(rc.read_text() + 'alias c=d\n')
+        self.assertIn('.local/bin', rc.read_text(encoding='utf-8'))
+        rc.write_text(rc.read_text(encoding='utf-8') + 'alias c=d\n', encoding='utf-8')
         self.data.mkdir(exist_ok=True)
-        (self.data / 'relays.json').write_text('{}')
+        (self.data / 'relays.json').write_text('{}', encoding='utf-8')
         code, out = self.sh('uninstall.sh')
         self.assertEqual(code, 0, out)
         self.assertFalse(self.app.exists())
         self.assertFalse((self.home / '.local/bin/openbridge').exists())
         self.assertFalse((self.home / '.local/share/applications/openbridge.desktop').exists())
-        self.assertEqual(rc.read_text().split(), 'alias a=b alias c=d'.split())
+        self.assertEqual(rc.read_text(encoding='utf-8').split(), 'alias a=b alias c=d'.split())
         self.assertTrue((self.data / 'relays.json').exists())
 
     def test_uninstall_keeps_the_data_when_both_names_are_the_same_folder(self):
@@ -183,14 +183,14 @@ class InstallShTest(unittest.TestCase):
         (self.home / '.local/share/openbridge').symlink_to(self.data) if not (self.home / '.local/share/openbridge').exists() else None
         for rel in ('relays.json', 'logs/openbridge.log', 'evidence/demo.json'):
             (self.data / rel).parent.mkdir(exist_ok=True)
-            (self.data / rel).write_text('mine')
+            (self.data / rel).write_text('mine', encoding='utf-8')
         code, out = self.sh('install.sh', OB_SOURCE_DIR=str(ROOT))
         self.assertEqual(code, 0, out)
         code, out = self.sh('uninstall.sh')
         self.assertEqual(code, 0, out)
         self.assertFalse((self.data / 'app').exists())
         for rel in ('relays.json', 'logs/openbridge.log', 'evidence/demo.json'):
-            self.assertEqual((self.data / rel).read_text(), 'mine', rel)
+            self.assertEqual((self.data / rel).read_text(encoding='utf-8'), 'mine', rel)
 
     def test_uninstall_stops_the_running_server(self):
         code, out = self.sh('install.sh', OB_SOURCE_DIR=str(ROOT))
@@ -270,7 +270,7 @@ class InstallShTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             again = builder.build(__version__, tmp)
             self.assertEqual(again[1], self.sha)
-            self.assertEqual((Path(tmp) / (builder.ASSET + '.sha256')).read_text().split()[0],
+            self.assertEqual((Path(tmp) / (builder.ASSET + '.sha256')).read_text(encoding='utf-8').split()[0],
                              hashlib.sha256(self.archive.read_bytes()).hexdigest())
 
 
