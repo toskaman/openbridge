@@ -17,6 +17,7 @@ the pairing and the app data, and it is the only install the PC starts without a
 """
 import hashlib
 import hmac
+import ipaddress
 import json
 import logging
 import os
@@ -29,6 +30,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from ..fabric import relay as _R
+from .http_guard import GuardedHandlerMixin, GuardedServerMixin
 
 _log = logging.getLogger(__name__)
 
@@ -57,6 +59,12 @@ def available(server):
 APK_PORT_ENV = 'OPENBRIDGE_COMPANION_APK_PORT'
 APK_DEFAULT_PORT = 18871
 APK_MAX_BYTES = 50 * 1024 * 1024
+APK_SOCKET_TIMEOUT_S = 15.0      # per read or write; the APK is sent in chunks, so a slow Wi-Fi still completes
+APK_MAX_CONNECTIONS = 8
+SIG_WINDOW_S = 120
+MAX_NONCES = 4096
+_nonce_lock = threading.Lock()
+_LAN_NETS = tuple(ipaddress.ip_network(n) for n in ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'))
 
 
 def _key_bytes(relay):
@@ -87,26 +95,64 @@ def manifest_doc(server, relay):
     return doc
 
 
-def _lan_ip():
+def _lan_ip(toward='8.8.8.8'):
+    """This PC's address on the route to `toward` (a UDP connect sends no packet)."""
     try:
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.connect(('8.8.8.8', 80))
-        ip = s.getsockname()[0]
-        s.close()
-        return ip
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect((toward, 80))
+            return s.getsockname()[0]
     except OSError:
         return '127.0.0.1'
 
 
+def _is_lan(host):
+    try:
+        ip = ipaddress.IPv4Address(host)
+    except ValueError:
+        return False
+    return any(ip in net for net in _LAN_NETS)
+
+
+def _listen_host(server):
+    """The PC address facing a paired phone (a phone on Wi-Fi first, then the default route)."""
+    for relay in list((getattr(getattr(server, 'relays', None), 'relays', None) or {}).values()):
+        phone = urlparse(str(relay.get('url') or '')).hostname if isinstance(relay, dict) else None
+        if _is_lan(phone):
+            return _lan_ip(phone)
+    return _lan_ip()
+
+
 def pc_base_url(server):
     port = getattr(server, '_companion_apk_port', None) or int(os.environ.get(APK_PORT_ENV, APK_DEFAULT_PORT))
-    return 'http://%s:%d' % (_lan_ip(), port)
+    return 'http://%s:%d' % (_listen_host(server), port)
 
 
-class _ApkHandler(BaseHTTPRequestHandler):
+def _first_use(server, rid, nonce):
+    """Record an authenticated nonce. False when it was already used: a captured URL cannot be replayed."""
+    now = time.time()
+    with _nonce_lock:
+        seen = getattr(server, '_companion_apk_nonces', None)
+        if seen is None:
+            seen = server._companion_apk_nonces = {}
+        for old in [k for k, expires in seen.items() if expires < now]:
+            del seen[old]
+        if (rid, nonce) in seen or len(seen) >= MAX_NONCES:
+            return False
+        seen[(rid, nonce)] = now + 2 * SIG_WINDOW_S   # a timestamp may be up to one window ahead
+        return True
+
+
+class _ApkServer(GuardedServerMixin, ThreadingHTTPServer):
+    daemon_threads = True
+    max_connections = APK_MAX_CONNECTIONS
+
+
+class _ApkHandler(GuardedHandlerMixin, BaseHTTPRequestHandler):
     """LAN listener for phone-initiated self-update: GET /manifest and /apk, HMAC-authenticated
     per paired relay (same 120 s window + nonce shape as the voice fetch). Loopback bind of the
     main server cannot serve the phone, hence this dedicated listener (paths only, no UI)."""
+
+    timeout = APK_SOCKET_TIMEOUT_S
 
     def log_message(self, fmt, *args):
         _log.debug('companion-apk %s', fmt % args)
@@ -133,7 +179,7 @@ class _ApkHandler(BaseHTTPRequestHandler):
             ts = int(ts_s)
         except ValueError:
             ts = 0
-        ok = bool(key) and bool(rid) and abs(int(time.time()) - ts) <= 120             and re.fullmatch(r'[0-9a-f]{16}', nonce or '') and bool(sig)
+        ok = bool(key) and bool(rid) and abs(int(time.time()) - ts) <= SIG_WINDOW_S             and re.fullmatch(r'[0-9a-f]{16}', nonce or '') and bool(sig)
         if ok:
             # Phone formulas (SelfUpdater.java): the manifest binds the relay id
             # (manifest-v1|rid|ts|nonce) like the voice fetch binds its clip id;
@@ -141,7 +187,7 @@ class _ApkHandler(BaseHTTPRequestHandler):
             # every real phone's manifest fetch fail 403 (W6 live, 2026-12-22).
             text = ('%s|%s|%s|%s' % (prefix, rid, ts_s, nonce)) if prefix == 'manifest-v1' \
                 else ('%s|%s|%s' % (prefix, ts_s, nonce))
-            ok = hmac.compare_digest(sig, _hmac_hex(key, text))
+            ok = hmac.compare_digest(sig.encode(), _hmac_hex(key, text).encode()) and _first_use(server, rid, nonce)
         return relay if ok else None
 
     def do_GET(self):
@@ -163,31 +209,67 @@ class _ApkHandler(BaseHTTPRequestHandler):
             apk = Path(getattr(server, 'companion_apk', 'artifacts/companion/openbridge-companion.apk'))
             if avail is None or not apk.exists():
                 return self._json(404, {'error': 'no apk'})
-            data = apk.read_bytes()
-            if len(data) > APK_MAX_BYTES:
+            if apk.stat().st_size > APK_MAX_BYTES:
                 return self._json(500, {'error': 'apk too large'})
+            data = apk.read_bytes()
             self.send_response(200)
             self.send_header('Content-Type', 'application/vnd.android.package-archive')
             self.send_header('Content-Length', str(len(data)))
             self.end_headers()
-            self.wfile.write(data)
+            for start in range(0, len(data), 65536):
+                self.wfile.write(data[start:start + 65536])
             return
         return self._json(404, {'error': 'not found'})
 
 
-def start_apk_server(server, port=None):
+def start_apk_server(server, port=None, host='127.0.0.1'):
     """Start the companion self-update listener once (daemon thread). Returns the HTTP server."""
     existing = getattr(server, '_companion_apk_http', None)
     if existing is not None:
         return existing
     if port is None:
         port = int(os.environ.get(APK_PORT_ENV, APK_DEFAULT_PORT))
-    srv = ThreadingHTTPServer(('0.0.0.0', port), _ApkHandler)
+    srv = _ApkServer((host, port), _ApkHandler)
     srv.openbridge_server = server
     server._companion_apk_http = srv
     server._companion_apk_port = srv.server_address[1]
     threading.Thread(target=srv.serve_forever, name='openbridge-companion-apk', daemon=True).start()
-    _log.info('companion apk server on %s', pc_base_url(server))
+    _log.info('companion apk server on http://%s:%d', *srv.server_address[:2])
+    return srv
+
+
+def stop_apk_server(server):
+    srv = getattr(server, '_companion_apk_http', None)
+    if srv is not None:
+        server._companion_apk_http = server._companion_apk_port = None
+        srv.shutdown()
+        srv.server_close()
+
+
+def sync_apk_server(server, port=None):
+    """Listen only while a Companion is paired and an APK is ready, on the private LAN address only.
+
+    Called by the update loop, so it follows pairing, forgetting and a changed address within one tick.
+    """
+    stop = getattr(server, '_companion_auto_stop', None)
+    paired = bool(getattr(getattr(server, 'relays', None), 'relays', None))
+    host = _listen_host(server) if paired and available(server) is not None else None
+    if not _is_lan(host) or (stop is not None and stop.is_set()):
+        host = None
+    current = getattr(server, '_companion_apk_http', None)
+    if current is not None and current.server_address[0] != host:
+        stop_apk_server(server)
+        current = None
+    if host is None or current is not None:
+        return current
+    try:
+        srv = start_apk_server(server, port=port, host=host)
+    except OSError as exc:
+        _log.warning('companion apk server cannot listen on %s: %s', host, type(exc).__name__)
+        return None
+    if stop is not None and stop.is_set():     # the server closed while this was starting
+        stop_apk_server(server)
+        return None
     return srv
 
 
@@ -256,8 +338,11 @@ def auto_update(server):
     read over adb. A target version already installed, or attempted less than AUTO_RETRY_S ago, is left alone, so
     a retry storm cannot start.
     """
+    serve_apk = getattr(server, '_companion_apk_managed', False)
     avail = available(server)
     if avail is None:
+        if serve_apk:
+            sync_apk_server(server)
         return []
     # A stored pairing that never enrolled (phone opened after boot, ephemeral adb-wireless
     # serial churn, mDNS missed at boot) stays invisible forever: restore_relays only ran
@@ -274,6 +359,8 @@ def auto_update(server):
                 restore()
         except Exception as exc:  # noqa: BLE001 - re-probe is best-effort; the next tick retries
             _log.debug('companion relay re-probe failed: %s', exc)
+    if serve_apk:
+        sync_apk_server(server)      # before update_info: the phone checks as soon as it learns the address
     relays = getattr(getattr(server, 'relays', None), 'relays', {}) or {}
     known = [(rid, r) for rid, r in sorted(relays.items())
              if isinstance(r, dict) and isinstance(r.get('version_code'), int)
@@ -376,10 +463,13 @@ def auto_update(server):
     return []
 
 
-def start_auto_update(server, interval=60.0):
-    """Keep paired Companions current for the life of the real server (one daemon thread)."""
+def start_auto_update(server, interval=60.0, serve_apk=False):
+    """Keep paired Companions current for the life of the real server (one daemon thread).
+
+    With `serve_apk`, the loop also opens the LAN listener a paired phone downloads its update from."""
     if getattr(server, '_companion_auto_thread', None) is not None:
         return None
+    server._companion_apk_managed = serve_apk
     stop = threading.Event()
     server._companion_auto_stop = stop
 
