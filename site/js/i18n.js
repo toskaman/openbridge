@@ -7,7 +7,7 @@
     'nav.partners': 'Partenaires', 'nav.cta': 'Devenir partenaire', 'nav.cta_short': 'Partenaire', 'nav.integrate': 'Intégrer',
     'foot.by': 'OpenBridge, conçu par un développeur indépendant.', 'foot.start': 'Par où commencer',
     'foot.security': 'Sécurité', 'foot.privacy': 'Confidentialité', 'foot.licensing': 'Licences', 'foot.new': 'Nouveautés', 'foot.roadmap': 'Feuille de route',
-    'foot.notrack': 'Open source sous licence GNU AGPL-3.0 ; kit d\'intégration sous Apache 2.0. Aucun traceur sur ce site. La vidéo ne se charge depuis YouTube que si vous appuyez sur lecture.',
+    'foot.notrack': 'Open source sous licence GNU AGPL-3.0 ; kit d\'intégration sous Apache 2.0. Aucun traceur sur ce site. Le film est servi par ce site et ne se lance que si vous appuyez sur lecture.',
     'foot.tuya': 'Tuya local',
     'lvl.real': 'Matériel réel', 'lvl.vm': 'Machines virtuelles', 'lvl.off': 'Émulateurs officiels',
 
@@ -53,7 +53,7 @@
     'scene.aria': 'Une demande pour mettre des commandes d’aspirateur sur la TV : les boutons apparaissent sur la TV, on appuie sur Démarrer, le robot démarre, et un reçu confirme que c’est fait et vérifié.',
     'home.demo.h': 'De vrais appareils. Un vrai salon. Aucune maquette.',
     'home.demo.p': 'Chaque séquence a été filmée au téléphone, face au vrai matériel : une Android TV, une Galaxy Watch7, des téléphones Android et un robot aspirateur.',
-    'home.demo.alt': 'Film de démonstration d’OpenBridge', 'home.demo.play': 'Lancer le film', 'home.demo.playaria': 'Lancer le film OpenBridge de 3 minutes (charge YouTube)',
+    'home.demo.alt': 'Film de démonstration d’OpenBridge', 'home.demo.play': 'Lancer le film', 'home.demo.playaria': 'Lancer le film OpenBridge de 3 minutes',
     'home.c1.h': '« Lance l’aspirateur », dit à la TV', 'home.c1.p': 'La TV reçoit des boutons d’aspirateur qu’elle n’a jamais eus. On appuie, le robot démarre.', 'home.c1.alt': 'Dire « lance l’aspirateur » à la TV démarre le robot aspirateur',
     'home.c2.h': 'Votre montre devient une télécommande TV', 'home.c2.p': 'On le demande à voix haute à la montre. Des boutons de volume y apparaissent, et ils pilotent la TV.', 'home.c2.alt': 'Demander à la montre des boutons de volume TV, puis les utiliser',
     'home.c3.h': 'Il sait dire non', 'home.c3.p': 'L’état de l’appareil n’est pas confirmé à jour ? OpenBridge refuse, et dit pourquoi.', 'home.c3.alt': 'OpenBridge refuse une action car l’état de l’appareil n’est plus à jour',
