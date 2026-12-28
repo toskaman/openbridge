@@ -28,14 +28,17 @@ Station d'accueil double baie NVMe/SATA SSK DK204 sur le banc OpenBridge. Benchm
 | Forensique d’identité USB et SCSI VPD double baie (Windows et Linux) | Fait, 6–7 décembre 2026 (`StorageDeviceUniqueIdProperty` Windows et collision VPD `0x80`/`0x83` `sg_vpd` Linux sur `012345678976` / NAA `0x32031301c8934f14`, `disk 158`, `Ntfs 140`, `VPD 0xB2 LBPU=1`, BOS `SuperSpeedPlus 10Gbps` — voir [retour technique](ssk/TECHNICAL_FEEDBACK.md)) |
 | Benchmarks Windows UASP Pro, endurance SHA-256 et télémétrie thermique | Fait, 6–7 décembre 2026 (`446.42 / 446.37 MiB/s` lecture Q8 simple, `444.62 MiB/s` lecture double, `27,091.3` simple / `53,085.6` double IOPS 4K QD32, `45.25 GiB` vérifiés SHA-256 + étiquette de secteur 4K sur `300s` de stress, pics `39–41 °C`, `0` erreur et `0` erreur média SMART — [preuve](../evidence/ssk-dk204-06dec.md)) |
 | Audit Linux `sg_vpd`, BOS, `raw_fio` BOT et SMART matériel | Fait, 6–7 décembre 2026 (via `usbipd` / `usb-storage` BOT à `5 Gbps` : `130.68 / 129.56 MiB/s` lecture Q8 brute, `1,636.66 / 1,513.62` IOPS 4K Q32, `lsblk -D` `disc-gran=0B` contre `VPD 0xB2 LBPU=1`, `smartctl -d sntrealtek` `30–40 °C` et audit matériel `Data Units`, `0` erreur `dmesg`/SMART — [preuve](../evidence/ssk-dk204-06dec.md)) |
+| Retour technique et benchmarks envoyés à SSK | Fait, 7 décembre 2026 ([rapport](ssk/TECHNICAL_FEEDBACK.md)) |
 | Linux xHCI `uas` natif, `10 Gbps` Gen 2 vérifié, M.2 SATA et clonage hors ligne | Prévu / prochaine étape (pas encore exécuté) |
 
 Les vitesses de transfert Windows UASP Pro et Linux (`usbip` BOT), l’endurance cryptographique SHA-256 de `45.25 GiB`, les audits matériels SMART `Data Units`, la télémétrie thermique, les descripteurs BOS et la forensique d’identité SCSI VPD `0x80`/`0x83`/`0xB2` au niveau octet ont été mesurés sur la vraie DK204 (voir [preuve](../evidence/ssk-dk204-06dec.md)). Le Linux xHCI `uas` natif, les exécutions vérifiées sur port/câble USB 3.2 Gen 2 `10 Gbps`, les contrôles M.2 SATA et les exécutions de clonage hors ligne n’ont pas encore été exécutés et ne sont pas revendiqués.
 
-## Actions en attente pour SSK
+**Exécution lente inexpliquée, 21 décembre 2026.** Un contrôle court du 21 décembre a mesuré environ `37 MiB/s` sur une baie, contre environ `446 MiB/s` les 6–7 décembre. La liaison négociait toujours SuperSpeed : ce n’est donc pas un repli en USB 2.0, et la cause n’est pas connue (état des disques, port de l’hôte ou charge concurrente ne sont pas écartés). Les contrôles d’intégrité ont réussi sans erreur. Les chiffres des 6–7 décembre, mesurés dans des conditions contrôlées, restent la référence ([preuve, 21 déc.](../evidence/ssk-dk204-21dec-bounded.md)).
 
-- **Message à envoyer à SSK Technology :** transmettre la preuve de collision d’identité SCSI VPD `0x80`/`0x83` double baie au niveau octet sous Windows et Linux (`P0`), l’écart thermique Windows `Get-StorageReliabilityCounter = 0 °C` (`P1`), la découverte Linux BOT `disc-gran=0B` contre `VPD 0xB2 LBPU=1` (`P2`) et la preuve de passthrough RTL9210 (`VID_0BDA&PID_9210&REV_22C8`, firmware `1.01`) dans [ssk/TECHNICAL_FEEDBACK.md](ssk/TECHNICAL_FEEDBACK.md), puis consigner la réponse des ingénieurs SSK.
-- **Livrables matériels prévus (pas encore exécutés) :** benchmarks Linux xHCI `uas` natif, exécution vérifiée sur port/câble USB 3.2 Gen 2 `10 Gbps`, contrôles de disques M.2 SATA et clonage hors ligne avec des disques propres, en gardant les crédits SSK et les liens [ssk.cn](https://www.ssk.cn/) actifs.
+## Retour envoyé à SSK
+
+- **Envoyé le 2026-12-07 :** le retour technique et les benchmarks ([ssk/TECHNICAL_FEEDBACK.md](ssk/TECHNICAL_FEEDBACK.md)) : la collision d’identité double baie (SCSI VPD `0x80`/`0x83`, `P0`), la température Windows à `0 °C` (`P1`), le constat Linux BOT sur le discard (`P2`) et la preuve de passthrough RTL9210. Une réponse des ingénieurs SSK sera consignée ici.
+- **Reste à exécuter :** Linux xHCI `uas` natif, un port et un câble USB 3.2 Gen 2 `10 Gbps` vérifiés, des disques M.2 SATA et le clonage hors ligne. Il faut pour cela des disques vierges, un disque M.2 SATA et un hôte Linux natif.
 
 ## Ce à quoi OpenBridge s’est engagé
 

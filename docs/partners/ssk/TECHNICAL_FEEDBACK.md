@@ -1,6 +1,6 @@
 # Technical feedback for SSK Technology: DK204 Dual-Bay M.2 NVMe / SATA Cloner Docking Station
 
-> Written for the [SSK Technology](https://www.ssk.cn/) engineering team from OpenBridge hardware
+> **Sent to SSK on 2026-12-07.** Written for the [SSK Technology](https://www.ssk.cn/) engineering team from OpenBridge hardware
 > integration work on 6–7 Dec 2026 (see [SSK.md](../SSK.md) and full evidence in
 > [ssk-dk204-06dec.md](../../evidence/ssk-dk204-06dec.md)). All metrics below were measured on one
 > SSK DK204 unit (`USB\VID_0BDA&PID_9210&REV_22C8`, Realtek RTL9210 bridge, fw `1.01`) across

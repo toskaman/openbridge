@@ -168,14 +168,14 @@ class SiteBuildTests(unittest.TestCase):
         check_social.check()
         check_social.check(ROOT / 'docs' / 'assets' / 'readme' / 'social-preview.png')
 
-    def test_heltec_note_matches_the_pending_badge(self):
+    def test_heltec_note_matches_the_earned_badge(self):
         home = (ROOT / 'site' / 'index.html').read_text(encoding='utf-8')
         french = (ROOT / 'site' / 'js' / 'i18n.js').read_text(encoding='utf-8')
         self.assertNotIn('is sending', home)
-        self.assertIn('4 runs on one UTC day', home)
-        self.assertIn('badge is pending', home)
-        self.assertIn('4 exécutions sur un jour UTC', french)
-        self.assertIn('badge Verified by OpenBridge reste en attente', french)
+        self.assertIn('Verified by OpenBridge badge earned 21 Dec 2026', home)
+        self.assertIn('badge Verified by OpenBridge obtenu le 21 déc. 2026', french)
+        self.assertNotIn('badge is pending', home)
+        self.assertNotIn('badge Verified by OpenBridge reste en attente', french)
 
     def test_public_evidence_counts_match_the_registry(self):
         counts = evidence_facts.load()

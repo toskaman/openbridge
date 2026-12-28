@@ -8,17 +8,18 @@
 These companies provide real hardware so OpenBridge can be built and tested on their devices. Thank you.
 
 - **[ENGO](https://www.engoeyewear.com)**: [ENGO heads-up display smart glasses, powered by ActiveLook by Microoled](https://www.engoeyewear.com). [Partner page](partners/ENGO.md)
+- **[ActiveLook by Microoled](https://www.activelook.net)**: [ActiveLook micro-OLED display platform and Bluetooth protocol, inside the ENGO 3 glasses](https://www.activelook.net). [Partner page](partners/ENGO.md)
 - **[Heltec](https://heltec.cn)**: [Heltec WiFi LoRa 32 V4 development board (ESP32-S3 + SX1262 LoRa)](https://heltec.org/project/wifi-lora-32-v4/). [Partner page](partners/HELTEC.md)
 - **[Elecrow](https://www.elecrow.com)**: [CrowPanel Advance 4.3-inch HMI display (ESP32-S3)](https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html), ESP32-H2 wireless module (Thread / Zigbee / Matter). [Partner page](partners/ELECROW.md)
 - **[AirGradient](https://www.airgradient.com)**: [AirGradient ONE Indoor Monitor I-9PSL-DE (Kit, SKU #I-9PSL-DE_kit), kept on the test bench](https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501). [Partner page](partners/AIRGRADIENT.md)
 - **[ChinaPC](https://szboxking.com)**: ChinaPC W6 mini PC (Intel Celeron N3450), kept on the test bench, Sonoff ZBDongle-E Zigbee coordinator, Zigbee door sensor and smart plug (evaluation kit). [Partner page](partners/CHINAPC.md)
 - **[SSK Technology](https://www.ssk.cn/)**: SSK DK204 dual-bay NVMe/SATA cloner docking station, kept on the test bench. [Partner page](partners/SSK.md)
-- **[Sawatell](https://sawatell.shop/)**: [Shelly H&T Gen3 (Wi-Fi temperature and humidity sensor, e-paper display)](https://sawatell.shop/products/shelly-plus-gen3-h-t-capteur-temperature-humidite), SONOFF SNZB-02LD (Zigbee waterproof temperature probe with LCD), SONOFF SNZB-06P (Zigbee human presence sensor, 5.8 GHz radar). [Partner page](partners/SAWATELL.md)
+- **[Sawatell](https://sawatell.shop/)**: [Shelly H&T Gen3 (Wi-Fi temperature and humidity sensor, e-paper display)](https://sawatell.shop/products/shelly-plus-gen3-h-t-capteur-temperature-humidite). [Partner page](partners/SAWATELL.md)
 - **[Kalea Informatique](https://www.kalea-informatique.com/)**: Kalea Informatique USB DATA3.2 GEN2 HUB 7 Data Ports (HUB USB 3.2 10G x7 on-off, VIA Labs VL822). [Partner page](partners/KALEA.md)
-- **[RetroGear](https://retrogear.gg/?ref=openbridge-github)**: [Returned Anbernic emulation handheld devices (unchecked customer returns, pending arrival)](https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-github). [Partner page](partners/RETROGEAR.md)
-- **[ThermoCeram](https://thermoceram.fr/)**: Alice white 2,000 W (TC-AL2000H-W) connected dry-inertia electric radiator (permanent R&D long-term evaluation loan, received 2026-12-22). [Partner page](partners/THERMOCERAM.md)
-- **[ELMICRO Computer](https://elmicro.com/)**: [LAWICEL CANUSB USB-to-CAN interface adapter set with OBD-II cable (Open-Source support pool shipment via DHL without return obligation, pending arrival)](https://www.canusb.com/). [Partner page](partners/ELMICRO.md)
-- **[Magedok](https://www.magedok.com/)**: 16-inch 2K industrial monitor (permanent donation for the continuous Windows and Linux CI/CD testbed, received 2026-12-22). [Partner page](partners/MAGEDOK.md)
+- **[RetroGear](https://retrogear.gg/?ref=openbridge-github)**: [Returned Anbernic emulation handheld devices (unchecked customer returns, pending arrival)](https://retrogear.gg/?ref=openbridge-github). [Partner page](partners/RETROGEAR.md)
+- **[ThermoCeram](https://thermoceram.fr/)**: Alice connected dry-inertia electric radiator, white, 2,000 W, ref. TC-AL2000H-W (permanent R&D long-term evaluation loan, received 2026-12-22). [Partner page](partners/THERMOCERAM.md)
+- **[ELMICRO Computer](https://elmicro.com/)**: [LAWICEL CANUSB USB-to-CAN interface adapter set with OBD-II cable (Open-Source support pool, no return obligation, pending arrival)](https://www.canusb.com/). [Partner page](partners/ELMICRO.md)
+- **[Magedok](https://www.magedok.com/)**: 16-inch 2K industrial monitor (permanent donation for the Windows and Linux CI/CD testbed, on the bench, receipt confirmed 2026-12-22). [Partner page](partners/MAGEDOK.md)
 - **[ESPHome](https://esphome.io)**: [ESPHome local light protocol (ESPHome lights and CrowPanel panels)](https://esphome.io). [Partner page](partners/esphome_light/README.md)
 
 ## Test runs

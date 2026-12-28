@@ -20,7 +20,7 @@
 | « Dual-licensing : 2 000 € – 15 000 € / contrat » | Grille publique déjà affichée dans `PLANS.md` et le dossier `docs/partners/sellable/` : **Pilot 7 500 € HT**, **Partner 14 900 € HT/an**, **OEM 39 900 € HT/an** jusqu'à 25 000 unités, puis **0,40 € HT/unité**. Le dossier sellable contient PRICING, CONTRACT, ORDER_FORM, DPA, SLA, SECURITY, ENTITY. Toute communication commerciale doit utiliser ces prix, pas ceux du brouillon. |
 | « Intégrations sponsorisées : 500 € – 2 500 € / matériel » | Sous-évalué par rapport à ta grille. Le programme partenaire actuel demande du matériel à garder + un contact technique, et l'intégration maintenue + émulateur + tests à chaque version font partie du plan Partner. Si tu factures une intégration à la pièce, aligne-la sur le Pilot (7 500 € HT), pas sur 800–2 000 €. |
 | « Pack Pro B2C 29 € – 49 € à vie » | Aucun prix B2C de ce type dans le repo. Le mécanisme d'édition existe (`src/runtime/edition.py` : community / pro / enterprise / oem / full / demo, licence signée prioritaire), mais la grille publique est 100 % B2B. Décision à prendre avant tout prix affiché : soit B2B uniquement (cohérent avec PLANS), soit ajout explicite d'une édition personnelle. Ne rien publier avant cette décision. |
-| « Installeur 1-clic inexistant, pip partout » | Largement fait : simulation sans installation dans le navigateur (`site/try.html`), démo offline `python -m src.cli demo`, installation en une commande Windows (PowerShell), Linux/macOS (sh) et Docker GHCR, zip Windows ~15 Mo avec Python inclus et SHA-256 vérifié, téléchargements en édition « demo » (modèles publics uniquement). Installateurs testés en CI (`.github/workflows/install.yml`, `cleanroom.yml`, `scripts/verify/clean_install_check.py`). |
+| « Installeur 1-clic inexistant, pip partout » | Largement fait : simulation sans installation dans le navigateur (`site/try.html`), démo offline `python -m src.cli demo`, installation en une commande Windows (PowerShell), Linux/macOS (sh) et Docker GHCR, zip Windows ~18 Mo avec Python inclus et SHA-256 vérifié, téléchargements en édition « demo » (modèles publics uniquement). Installateurs testés en CI (`.github/workflows/install.yml`, `cleanroom.yml`, `scripts/verify/clean_install_check.py`). |
 | « Appairage QR code à créer » | Déjà livré : « QR-code pairing … shipped (Companion 0.17) » dans `docs/ROADMAP.md`, et pairing CPace livré (Companion 0.13.0, refus du legacy PBKDF2 par défaut). Reste un test parc réel TV/montre, pas un développement. |
 | « Auto-découverte LAN (mDNS/SSDP) à créer en P0 » | Déjà là pour l'essentiel : découverte SSDP/mDNS (Cast/DLNA), auto-publicité NSD du Companion sur le LAN, sonde lecture seule automatique après découverte (« shipped » dans ROADMAP). La partie « wizard guidé cases à cocher » reste à vérifier dans l'UI actuelle avant de la vendre comme nouveauté. |
 | « Filmer la démo TV + aspirateur, le refus, la montre » | Déjà filmé et publié : film officiel 3 min, démo 3 min en une prise, GIFs réels TV-aspirateur / montre-créée-des-boutons-TV / refus dans `README.md` et `docs/assets/readme/`. Les vidéos à tourner sont les manques listés en §8, pas celles-ci. |
@@ -43,7 +43,7 @@ Trois briques, toutes prouvables avec des preuves dans le repo :
    construire. C'est la démo qui se comprend en 10 secondes.
 3. **L'empreinte légère et locale.** Cœur en bibliothèque standard Python
    uniquement (`dependencies = []` dans `pyproject.toml`), binaire/zip Windows
-   ~15 Mo avec Python inclus, 100 % local par défaut, tourne sur du matériel
+   ~18 Mo avec Python inclus, 100 % local par défaut, tourne sur du matériel
    modeste (le banc de référence actuel est un ChinaPC W6). Ni cloud obligatoire,
    ni compte, ni abonnement.
 
@@ -171,7 +171,7 @@ terminal. Ses attentes, confrontées à l'existant :
 - **Démo offline** : `python -m src.cli demo`, sans appareils requis.
 - **Installation en une commande** (édition demo) : PowerShell Windows,
   `install.sh` Linux/macOS, Docker `ghcr.io/toskaman/openbridge:latest`,
-  zip Windows ~15 Mo Python inclus, somme SHA-256 vérifiée par l'installeur,
+  zip Windows ~18 Mo Python inclus, somme SHA-256 vérifiée par l'installeur,
   aucun droit administrateur requis.
 - **Appairage par QR code** (Companion 0.17) et pairing sécurisé CPace :
   plus de code à taper pour lier téléphone/TV/montre.
@@ -395,8 +395,8 @@ avec une preuve réelle :
 2. **« Zéro dashboard à construire »** — les utilisateurs Home Assistant
    passent des week-ends sur des cartes YAML. Promesse : tu demandes, l'écran
    apparaît sur l'écran devant toi, puis disparaît.
-3. **« 15 Mo, 100 % local, tourne sur un vieux PC »** — pas d'abonnement, pas
-   de cloud, pas de serveur à 1 000 €. Le zip Windows complet fait ~15 Mo.
+3. **« 18 Mo, 100 % local, tourne sur un vieux PC »** — pas d'abonnement, pas
+   de cloud, pas de serveur à 1 000 €. Le zip Windows complet fait ~18 Mo.
 4. **« Si internet coupe, ça marche encore »** — démonstration physique,
    pas un argument technique.
 5. **Pour les fabricants** — « ajoutez le contrôle IA local et sécurisé à

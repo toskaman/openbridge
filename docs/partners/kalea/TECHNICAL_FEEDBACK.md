@@ -1,13 +1,14 @@
 # Technical Feedback for Kalea Informatique: USB DATA3.2 GEN2 HUB 7 Data Ports (`HUB USB 3.2 10G x7 on-off`)
 
-> Prepared for the [Kalea Informatique](https://www.kalea-informatique.com/) product and engineering team
+> **Sent to Kalea Informatique on 2026-12-12.** A second day of tests followed on 2026-12-21
+> ([evidence](../../evidence/kalea-hub-21dec.md)). Prepared for the [Kalea Informatique](https://www.kalea-informatique.com/) product and engineering team
 > from OpenBridge Day 1 real-hardware testing on `2026-12-12` (see [KALEA.md](../KALEA.md) and full
 > measured evidence in [kalea-hub-12dec.md](../../evidence/kalea-hub-12dec.md), benchmark commit
 > `0b49016798fc1c3b007ecd9e30d7880a6b0064e6`). Every figure below was measured on the real
 > **Kalea Informatique USB DATA3.2 GEN2 HUB 7 Data Ports** (VIA Labs VL822 chipset, `VID_2109`,
 > external `12V 2A` power supply) on Windows 10 (`10.0.19045`, `AMD USB 3.10 eXtensible 1.10`) and
 > Linux WSL2 (`6.18.58.1-microsoft-standard-WSL2`) via `usbipd`. Native bare-metal Linux/Ubuntu,
-> macOS, `10 Gbps` USB storage throughput, upstream VBUS multimeter probing, and Day 2 UTC runs
+> macOS, `10 Gbps` USB storage throughput and upstream VBUS multimeter probing
 > remain planned and are explicitly separated from measured results.
 
 ## 1. Executive Summary (Plain-Language & Engineering View)

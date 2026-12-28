@@ -71,7 +71,7 @@
     <text x="97" y="21" text-anchor="middle" class="m">R&amp;D LONG-TERM LOAN</text>
 
     <rect x="206" y="0" width="170" height="32" rx="8" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.18"/>
-    <text x="291" y="21" text-anchor="middle" class="m">PENDING ARRIVAL</text>
+    <text x="291" y="21" text-anchor="middle" class="m">RECEIVED</text>
 
     <rect x="388" y="0" width="154" height="32" rx="8" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.18"/>
     <text x="465" y="21" text-anchor="middle" class="m">thermoceram.fr</text>
@@ -80,7 +80,7 @@
   <g>
     <rect x="740" y="38" width="476" height="304" rx="16" fill="url(#scr)" stroke="#fb923c" stroke-opacity="0.34" stroke-width="1.2"/>
     <circle cx="766" cy="66" r="5" fill="#fb923c" class="blink"/>
-    <text x="782" y="71" class="t">OPENBRIDGE BENCH · PENDING ARRIVAL</text>
+    <text x="782" y="71" class="t">OPENBRIDGE BENCH · NOT TESTED YET</text>
     <line x1="760" y1="88" x2="1196" y2="88" stroke="#ffffff" stroke-opacity="0.1"/>
 
     <g transform="translate(760,104)">
@@ -104,8 +104,8 @@
 
     <g transform="translate(922,104)">
       <rect x="0" y="0" width="274" height="40" rx="8" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.08"/>
-      <text x="12" y="15" class="lbl">SCHEDULED SHIPMENT</text>
-      <text x="12" y="33" class="val">Dec 16, 2026 (Permanent R&amp;D Loan)</text>
+      <text x="12" y="15" class="lbl">RECEIVED</text>
+      <text x="12" y="33" class="val">Dec 22, 2026 (R&amp;D Loan)</text>
 
       <rect x="0" y="48" width="274" height="40" rx="8" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.08"/>
       <text x="12" y="63" class="lbl">LOCAL REGULATION</text>
@@ -121,6 +121,6 @@
     </g>
 
     <line x1="760" y1="304" x2="1196" y2="304" stroke="#ffffff" stroke-opacity="0.1"/>
-    <text x="760" y="326" class="td">France · 100% functional R&amp;D unit · No test results claimed before arrival</text>
+    <text x="760" y="326" class="td">France · 100% functional R&amp;D unit · No test run yet, no results claimed</text>
   </g>
 </svg>

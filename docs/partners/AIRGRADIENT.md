@@ -15,7 +15,7 @@ air quality monitors: open hardware designs, open firmware, and a documented loc
 
 ## Summary
 
-Open-source indoor air quality monitor (AirGradient ONE I-9PSL-DE kit, received 2026-12-10, permanent R&D loan). Live offline MQTT to the W6 Mosquitto LAN listener verified 2026-12-22 with soak test running; full CI report pending.
+Open-source indoor air quality monitor (AirGradient ONE I-9PSL-DE kit, received 2026-12-10, permanent R&D loan). REST and UART bench done 2026-12-10. Live offline MQTT to the bench broker observed 2026-12-22; its evidence file is not published yet, so it is not counted as verified.
 
 ## What we are building
 
@@ -42,13 +42,15 @@ Open-source indoor air quality monitor (AirGradient ONE I-9PSL-DE kit, received 
 
 | Step | Status |
 |---|---|
-| Partnership agreed | Done, 25 Nov 2026 (order `#AG-ENRWY`) |
-| Shipped | Done, 26 Nov 2026 (Thai Post DDP, tracking `LE000174602TH`) |
+| Partnership agreed | Done, 25 Nov 2026 |
+| Shipped | Done, 26 Nov 2026 (tracked shipment) |
 | AirGradient ONE I-9PSL-DE (`#I-9PSL-DE_kit`) received and assembled | Done, 10 Dec 2026 (registered on the reference test bench — permanent long-term evaluation loan; SHT40/SGP41 modules absent from parcel) |
 | Local API adapter, `_airgradient._tcp` mDNS, REST & passive UART stress test and evidence record | Done, 10 Dec 2026 (`387/387` REST reqs OK, `20` UART lines, `led_bar_test` + exact Undo, [evidence](../evidence/airgradient-one-10dec.md)) |
+| Consent, read-back and exact Undo through the W6 | Done, 21 Dec 2026 (two runs, device `/config` read independently, [evidence](../evidence/airgradient-phase4-21dec.md)) |
 | MQTT discovery and ingest wired (`airgradient/readings/<serialno>` -> device graph, read-only) | Done, 10 Dec 2026 (loopback broker; `tests/fabric/test_mqtt_airgradient.py`) |
-| Live offline MQTT broker run | Done, 2026-12-22 (device `mqttBrokerUrl` set via direct operator `PUT /config` to the W6 Mosquitto LAN listener `192.168.1.28:1883` with per-user auth + write-only ACL, no cloud, `configurationControl` left at `"both"`, adapter policy untouched; authenticated `CONNECT` accepted, same-user `SUBSCRIBE` denied by ACL; first publishes observed 2026-12-22 on `airgradient/readings/f85b1b014744`, ×2 in one 115s window at 60s cadence, live `pm`/`co2`/`wifi`, fw `3.3.9`) |
-| Multi-hour MQTT soak and first-milestone report to Altair | Multi-hour soak running since `2026-12-22T16:08Z` on W6 (`C:\ProgramData\OpenBridge\airgradient_soak.py`, PID `680`, log `C:\ProgramData\OpenBridge\airgradient-soak.log`, `START 16:08:07Z`, `MSG #1 16:09:03Z`, ~1 msg/min; completion not yet claimed). First-milestone report ready to send once owner sends (Ticket `#1404`; live MQTT part now measured) |
+| Live offline MQTT broker run | Observed 2026-12-22, evidence file pending: with the monitor pointed at the bench's own Mosquitto broker (login and access list, no cloud), readings arrived on the monitor's `airgradient/readings/…` topic about once a minute. No dated evidence file is published yet, so this is not counted as a verified run. The previous attempt, on 2026-12-21, had received nothing ([evidence](../evidence/airgradient-phase4-21dec.md)) |
+| Multi-hour MQTT soak | Started 2026-12-22; no result published yet |
+| First-milestone report to AirGradient | Not sent yet. It will carry the REST and UART results and the MQTT evidence |
 | Entry in the [hardware compatibility report](../HARDWARE_TEST_MATRIX.md) | Done (`airgradient-one-01` recorded in [DEVICE_EVIDENCE.json](../DEVICE_EVIDENCE.json)) |
 
 As for every device, nothing is claimed before it is verified on the real hardware. Example values shown in
@@ -69,8 +71,8 @@ These commitments are tracked in [partners.json](partners.json) and checked in C
 3. **Native driver, pinout docs and bench validation.** Native OpenBridge driver (local REST `/measures/current`
    read-only by default + offline local MQTT), pinout documentation, UART / local REST / MQTT stress tests, and
    long-term reliability tests on the reference test bench.
-4. **First-milestone report to Altair.** A complete first-milestone technical report sent to Altair
-   (`customer-support@airgradient.com`, Ticket `#1404`) once milestone 1 is reached.
+4. **First-milestone report.** A complete first-milestone technical report sent to AirGradient once milestone 1 is
+   reached.
 5. **Demo videos and physical hackathons.** Featuring the real AirGradient ONE hardware in OpenBridge
    demonstration videos and physical hackathons.
 6. **Brand and co-marketing governance.** Governed by [CO_MARKETING.md](CO_MARKETING.md). The logo

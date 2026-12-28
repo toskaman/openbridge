@@ -3,13 +3,14 @@
 **Prepared for:** Heltec Automation R&D, Hardware & Firmware Engineering Teams  
 **Prepared by:** OpenBridge Engineering (`info@lepcpro.fr`)  
 **Date:** `2026-12-09` (Day 1 Real-Hardware Bring-Up & Silicon Verification)  
+**Status:** sent to Heltec 2026-12-09; acknowledged 2026-12-10 and forwarded to its R&D team  
 **Partner Page:** [`../HELTEC.md`](../HELTEC.md) · **Setup Guide:** [`../../tutorials/07-heltec-wifi-lora-v4.md`](../../tutorials/07-heltec-wifi-lora-v4.md) · **Host Adapter:** [`src/adapters/heltec_lora.py`](../../../src/adapters/heltec_lora.py)
 
 ---
 
 ## 1. Executive Hardware Identity & Scope
 
-We completed a clean-room ESP-IDF (`v5.5.6`) firmware bring-up (`ob-heltec-0.1`, firmware tree `BridgeWindows-v4/agents/esp32-ob/heltec_v4/`) and Python host adapter integration (`src/adapters/heltec_lora.py`) for the **Heltec WiFi LoRa 32 V4R8**, exercising both **USB-Serial-JTAG** and **Wi-Fi STA TCP** encrypted transports on real silicon.
+We completed a clean-room ESP-IDF (`v5.5.6`) firmware bring-up (`ob-heltec-0.1`, firmware tree [`BridgeWindows-v4/agents/esp32-ob/heltec_v4/`](https://github.com/toskaman/BridgeWindows-v4/tree/main/agents/esp32-ob/heltec_v4)) and Python host adapter integration (`src/adapters/heltec_lora.py`) for the **Heltec WiFi LoRa 32 V4R8**, exercising both **USB-Serial-JTAG** and **Wi-Fi STA TCP** encrypted transports on real silicon.
 
 | Attribute | Verified Value on Test Unit |
 |---|---|
@@ -20,7 +21,7 @@ We completed a clean-room ESP-IDF (`v5.5.6`) firmware bring-up (`ob-heltec-0.1`,
 | **RF Front-End** | Semtech `SX1262` + `KCT8103L` High-Power FEM (868 MHz filter) |
 | **Unit MAC Address** | `1c:29:04:xx:xx:xx` (redacted) |
 | **Agent Firmware** | `ob-heltec-0.1` (`ESP-IDF 5.5.6`, `OpenBridge v5 sealed`) |
-| **Verification Status** | Verified Bidirectional Wire Interoperability against Official Meshtastic `v2.7.26.54e0d8d` (`HELTEC_V4_R8`, `EU_868`, `preamble_len=16`, AES-128-CTR + Protobuf) & Dual-Node OTA LoRa (`2026-12-09`, 4 Day 1 `REAL_HARDWARE` runs); the `2026-12-11` second-day session is not badge-qualifying (same-channel Wi-Fi read-back, no independent oracle); badge pending per [`VERIFIED.md`](../VERIFIED.md) |
+| **Verification Status** | Verified Bidirectional Wire Interoperability against Official Meshtastic `v2.7.26.54e0d8d` (`HELTEC_V4_R8`, `EU_868`, `preamble_len=16`, AES-128-CTR + Protobuf) & Dual-Node OTA LoRa (`2026-12-09`, 4 Day 1 `REAL_HARDWARE` runs); badge earned `2026-12-21` with a second day ([evidence](../../evidence/heltec-v4r8-21dec.md), and its limit in [`VERIFIED.md`](../VERIFIED.md)); the `2026-12-11` session is not counted (no independent oracle) |
 
 Overall silicon bring-up was clean once the V4R8 OPI-PSRAM pin relocation and `KCT8103L` FEM power-sequencing requirements were accounted for: the `SX1262` + `KCT8103L` RF chain completed single-board RX/TX, live 2-node `ob-heltec-0.1` bidirectional over-the-air EU868 default and Meshtastic EU868 LongFast RX/TX, and full bidirectional wire interoperability against official `meshtastic/firmware` `v2.7.26.54e0d8d` (`HELTEC_V4_R8`, `EU_868`) with `crc_err_count=0` and `device_errors=0`, while the `OpenBridge v5 sealed` cryptographic transport ran smoothly over both USB and Wi-Fi STA TCP.
 
@@ -28,7 +29,7 @@ Overall silicon bring-up was clean once the V4R8 OPI-PSRAM pin relocation and `K
 
 ## 2. Critical Hardware Pinout & Architecture Findings
 
-The findings below were verified directly against the V4R8 board during bring-up of `BridgeWindows-v4/agents/esp32-ob/heltec_v4/`.
+The findings below were verified directly against the V4R8 board during bring-up of [`BridgeWindows-v4/agents/esp32-ob/heltec_v4/`](https://github.com/toskaman/BridgeWindows-v4/tree/main/agents/esp32-ob/heltec_v4).
 
 ### 2.1 OPI PSRAM (`GPIO33–37`) Pin Shift & Power Rails
 
@@ -178,5 +179,5 @@ To keep partner reporting strictly grounded in verified evidence:
 
 1. **Official Stock Meshtastic Firmware Interoperability (Protobuf + AES-128-CTR) — Completed & Verified (`2026-12-09`):**
    - Full bidirectional wire interoperability (16-byte OTA header, `preamble_len=16`, `0x24B4`, AES-128-CTR `AQ==` default key, and Protobuf `Data(portnum=1)` `TEXT_MESSAGE_APP`) is now verified over the air between OpenBridge `ob-heltec-0.1` (Node A) and official `meshtastic/firmware` `v2.7.26.54e0d8d` (`HELTEC_V4_R8`, `EU_868`, `LNA_MODE=1`, Node B).
-2. **Second UTC-Day Session (`Verified by OpenBridge` Badge — Pending):**
-   - A sealed Wi-Fi session on `2026-12-11` is a second UTC date, but it is not a badge-qualifying Day 2 run: its only oracle is the same OpenBridge Wi-Fi listener and the board's own read-back. No photo, serial-console transcript, second node, RF receipt or power measurement exists. `verified_label.py` still reports 4 qualifying runs on 1 UTC day; the badge remains pending. The no-LoRa-TX limit is documented but is not the blocker. [Evidence](../../evidence/heltec-v4r8-wifi-11dec.md).
+2. **Second UTC-Day Session (`Verified by OpenBridge` Badge — Earned `2026-12-21`):**
+   - The sealed Wi-Fi session of `2026-12-11` was not counted: its only oracle was the OpenBridge Wi-Fi listener and the board's own read-back. The session of `2026-12-21` added a reversible LED and SF change with exact Undo, one 868 MHz TX and the board's `tx_count` going from 1 to 2 ([evidence](../../evidence/heltec-v4r8-21dec.md)). Its limit: the OLED text was not photographed. [Evidence](../../evidence/heltec-v4r8-wifi-11dec.md).

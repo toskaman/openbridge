@@ -14,15 +14,16 @@ open hardware for makers and product teams, including the CrowPanel range of ESP
 
 ## Summary
 
-CrowPanel Advance 4.3-inch HMI (ESP32-S3) verified on real hardware (`Verified by OpenBridge`, 5-6 Dec 2026). ESP32-H2 Matter/Thread tests remain blocked by original board switch fault; replacement HMI dispatched 2026-12-21 (`YT2634800718674461`).
+CrowPanel Advance 4.3-inch HMI (ESP32-S3) verified on real hardware (`Verified by OpenBridge`, 5-6 Dec 2026). ESP32-H2 Matter/Thread tests are blocked by a function-switch fault on the first board; a replacement was shipped (tracked shipment, tracking received 2026-12-15) and its receipt is not confirmed.
 
 ## Status
 
 | Step | Status |
 |---|---|
 | Partnership agreed | Done, 24 Nov 2026 |
+| Reports sent to Elecrow | First progress report sent 2026-12-05; video of the function-switch fault sent 2026-12-09 |
 | CrowPanel Advance 4.3 integration | Native IDF v5 sealed firmware + OpenBridge adapter (`ob-crowpanel-0.2`) verified on real board across USB (`COM7`) and Wi-Fi STA TCP (`p50 4.46 ms`) on 5–6 Dec (`Verified by OpenBridge`, 3 real-hardware runs / 2 distinct UTC days): tiles, taps, status, devices list, Approve/Reject confirm dialog, mic audio, NVS Wi-Fi `panel.set_wifi`, fast reconnects ([Day-1 USB](../evidence/crowpanel-43-05dec.md), [features](../evidence/crowpanel-43-features-05dec.md), [Wi-Fi dual transport](../evidence/crowpanel-43-wifi-06dec.md), [setup guide](../tutorials/06-crowpanel-control-panel.md)); earlier 4 Dec Hub/Bridge ESPHome template + `CrowPanelBridge` Web UI panel + offline French STT also verified ([Hub evidence](../evidence/elecrow-crowpanel-43-04dec.md), [template](elecrow/crowpanel-43.yaml), [secrets example](elecrow/secrets.yaml.example)). |
-| ESP32-H2 Matter / Thread testing | In progress. The module runs Espressif's ot_rcp; tests are blocked because on our CrowPanel the function switch needed for the module turns the board off. [ESP32-H2 notes](elecrow/ESP32-H2_MATTER_THREAD.md), [technical feedback](elecrow/TECHNICAL_FEEDBACK.md). Replacement CrowPanel Advance 4.3-inch HMI (without acrylic case) dispatched 2026-12-21 (`YT2634800718674461`, pending arrival; no results claimed on the replacement unit before arrival). |
+| ESP32-H2 Matter / Thread testing | Blocked. The module runs Espressif's ot_rcp; tests are blocked because on our CrowPanel the function switch needed for the module turns the board off. [ESP32-H2 notes](elecrow/ESP32-H2_MATTER_THREAD.md), [technical feedback](elecrow/TECHNICAL_FEEDBACK.md). Elecrow shipped a replacement CrowPanel Advance 4.3-inch HMI (without acrylic case; tracked shipment, tracking received 2026-12-15). Its receipt is not confirmed, so these tests stay blocked and nothing is claimed for the replacement unit. |
 | Entry in the [hardware compatibility report](../HARDWARE_TEST_MATRIX.md) | Listed as partner with elecrow-crowpanel43-01 (5 Dec native runs) and crowpanel-advance-43-01 (4 Dec Hub/Bridge runs) |
 
 As for every device, nothing is claimed before it is verified on the real hardware. Emulator results, if

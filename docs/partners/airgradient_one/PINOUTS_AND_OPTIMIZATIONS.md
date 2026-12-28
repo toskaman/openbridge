@@ -1,7 +1,7 @@
 # Pinouts & Optimizations (AirGradient ONE I-9PSL-DE)
 
-> **Unité de référence :** AirGradient ONE Indoor Monitor (`I-9PSL-DE_kit`, PCB v9, commande `#AG-ENRWY`, Ticket `#1404`).
-> **Portée :** cartographie matérielle ESP32-C3-MINI, protocole de stress-test promis à Altair et rapport d'améliorations/optimisations (côté AirGradient et côté OpenBridge).
+> **Unité de référence :** AirGradient ONE Indoor Monitor (`I-9PSL-DE_kit`, PCB v9).
+> **Portée :** cartographie matérielle ESP32-C3-MINI, protocole de stress-test promis à AirGradient et rapport d'améliorations/optimisations (côté AirGradient et côté OpenBridge).
 
 ---
 
@@ -34,7 +34,7 @@ L'AirGradient ONE PCB v9 repose sur un module **ESP32-C3-MINI** (RISC-V monocœu
 
 ---
 
-## 2. Protocole de stress-test promis à Altair
+## 2. Protocole de stress-test promis à AirGradient
 
 Le banc `scripts/verify/airgradient_bench.py` automatise les quatre axes de validation avant passage du statut `SIMULATED_VERIFIED` à `HARDWARE_VERIFIED` (enregistrement final dans `docs/DEVICE_EVIDENCE.json`).
 
@@ -102,7 +102,7 @@ python scripts/verify/airgradient_bench.py \
 
 ## 3. Rapport d'améliorations possibles & optimisations
 
-### 3.1 Côté AirGradient (feedback constructif pour Altair)
+### 3.1 Côté AirGradient (feedback constructif pour AirGradient)
 
 1. **Authentification LAN optionnelle (HMAC ou mTLS léger) sur `PUT /config` :**
    Actuellement, l'API REST locale en HTTP clair permet à tout hôte du sous-réseau d'écrire sur `/config` (ex. modifier `mqttBrokerUrl`, `httpDomain` ou déclencher une calibration CO2). Un jeton pré-partagé optionnel (`X-AG-Signature` HMAC-SHA256 sur le corps + timestamp) ou un mode TLS/mTLS léger sécuriserait les environnements partagés (bureaux, écoles) sans alourdir la RAM de l'ESP32-C3.

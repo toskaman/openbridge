@@ -36,9 +36,15 @@ il n’est jamais effacé.
 | Téléphone Android avec l’application Companion (`phone-companion-01`) | ![](../assets/badges/verified-phone-companion-01.svg) |
 | Galaxy Watch (`watch-sm-l310-01`) | ![](../assets/badges/verified-watch-sm-l310-01.svg) |
 | Aspirateur robot Tuya (`vacuum-tuya-01`) | ![](../assets/badges/verified-vacuum-tuya-01.svg) (2 exécutions sur 3) |
-| Heltec WiFi LoRa 32 V4R8 (`heltec-v4r8-01`) | ![](../assets/badges/verified-heltec-v4r8-01.svg) (obtenu le 2026-12-21) |
+| Heltec WiFi LoRa 32 V4R8 (`heltec-v4r8-01`) | ![](../assets/badges/verified-heltec-v4r8-01.svg) (obtenu le 2026-12-21 ; pas de photo de l’écran du deuxième jour, voir note) |
 | Hub Kalea VL822 (`kalea-vl822-hub-01`) | ![](../assets/badges/verified-kalea-vl822-hub-01.svg) (obtenu le 2026-12-21) |
 | Elecrow CrowPanel 43 (`elecrow-crowpanel43-01`) | ![](../assets/badges/verified-elecrow-crowpanel43-01.svg) (obtenu) |
+
+**Note sur Heltec.** Le script compte la session du 2026-12-21 comme deuxième jour. Ses contrôles sont une session
+chiffrée côté PC, des relectures exactes et le compteur d’émission de la carte ; le texte affiché sur l’OLED n’a pas été
+photographié et son heure est notée `HH:MM` dans le relevé. Elle respecte la règle telle que le script l’applique, mais
+c’est le contrôle de deuxième jour le plus faible de cette liste ([preuve](../evidence/heltec-v4r8-21dec.md)) ; une
+session photographiée devrait la remplacer.
 
 Les badges sont régénérés avec `--device ID --badge FILE` ; la sortie du script fait foi, pas l’image.
 
