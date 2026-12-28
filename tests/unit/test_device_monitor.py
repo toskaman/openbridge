@@ -713,6 +713,38 @@ class TestUsbCoordinatorCheck(unittest.TestCase):
             self.assertEqual(recon["event"], "USB_RECONNECTED")
             self.assertEqual(recon["downtime_s"], 45.0)
 
+    def test_unplug_is_detected_as_launched_without_z2m_config_argument(self) -> None:
+        from scripts_w6 import z2m_supervisor as sup
+
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "configuration.yaml").write_text("serial:\n  port: COM3\n", encoding="utf-8")
+            tracker = dm.StateTracker(
+                state_path=Path(tmp) / "state.json",
+                events_log_path=Path(tmp) / "events.jsonl",
+            )
+            with mock.patch.dict(os.environ, {"ZIGBEE2MQTT_DATA": tmp}), \
+                 mock.patch.object(sup, "list_serial_ports", return_value=["COM1"]), \
+                 mock.patch.object(sup, "detect_cp210x_ports", return_value=[]):
+                self.assertEqual(dm.get_usb_coordinator_snapshot(), ("COM3", ["COM1"], []))
+                dm.run_probe_cycle(tracker, services=())
+            entity = tracker.get_entity("usb:zigbee_coordinator")
+            assert entity is not None
+            self.assertEqual(entity["state"], "offline")
+
+    def test_unplug_and_renumber_are_detected_even_if_the_z2m_config_is_unreadable(self) -> None:
+        for ports, event in (([], "USB_DISCONNECTED"), (["COM4"], "USB_RENUMBERED")):
+            with self.subTest(event=event), tempfile.TemporaryDirectory() as tmp:
+                tracker = dm.StateTracker(
+                    state_path=Path(tmp) / "state.json",
+                    events_log_path=Path(tmp) / "events.jsonl",
+                )
+                self.assertIsNone(dm.check_usb_coordinator(
+                    tracker, expected_port=None, available_ports=["COM3"], cp210x_ports=["COM3"], now_ts=1.0))
+                ev = dm.check_usb_coordinator(
+                    tracker, expected_port=None, available_ports=ports, cp210x_ports=ports, now_ts=2.0)
+                assert ev is not None
+                self.assertEqual(ev["event"], event)
+
 
 class TestCliModes(unittest.TestCase):
     def test_status_tail_and_check_cli(self) -> None:
