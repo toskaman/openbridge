@@ -79,7 +79,7 @@
     </nav>
     <div class="nav-secondary">
       <button type="button" id="ask-nav"><svg aria-hidden="true"><use href="#i-meta"/></svg>Ask OpenBridge</button>
-      <button type="button" class="classic-only" data-action="assistant"><svg aria-hidden="true"><use href="#i-meta"/></svg>Meta AI Assistant</button>
+      <button type="button" class="classic-only" data-action="assistant"><svg aria-hidden="true"><use href="#i-meta"/></svg>AI Assistant</button>
       <a href="#/replay" data-nav="replay" data-section="replay"><svg aria-hidden="true"><use href="#i-media"/></svg><span>Demo replay</span><span class="tag sim nav-tag">SIMULATED</span></a>
       <a href="#/settings" data-nav="settings" data-section="settings"><svg aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></a>
       <a href="#/advanced" data-nav="advanced" data-section="advanced"><svg aria-hidden="true"><use href="#i-search"/></svg><span>Diagnostics</span></a>
@@ -112,7 +112,7 @@
           <div class="ask-hero-main">
             <p class="eyebrow">One intelligent workspace</p>
             <h1 id="home-title">What would you like your devices to do?</h1>
-            <p class="lede">Ask in plain words. Meta proposes, OpenBridge checks it, and nothing runs until you approve.</p>
+            <p class="lede">Ask in plain words. OpenBridge (or your active AI model) proposes, checks safety rules, and nothing runs until you approve.</p>
             <div id="ask-root"></div>
           </div>
           <aside class="orb-stage ask-orb" id="home-orb" aria-label="OpenBridge activity">
@@ -276,9 +276,9 @@
           <div class="stack">
             <section aria-label="Device agent" class="report panel" id="agent">
               <h2>Device agent · plan → gate → act → verify → Undo</h2>
-              <p>A local Meta model (Llama 3.2 3B or Muse Glimmer) proposes at most one reversible step for an inspected Android phone. Deterministic policy decides; nothing runs without your consent.</p>
+              <p>A local AI model (such as Llama 3.2 3B or Muse Glimmer) proposes at most one reversible step for an inspected Android phone. Deterministic policy decides; nothing runs without your consent.</p>
               <fieldset class="agent-goals"><legend>Owner goal</legend><label><input checked name="agent-goal" type="radio" value="review"/> Review only</label><label><input name="agent-goal" type="radio" value="declutter"/> Declutter optional apps</label></fieldset>
-              <button class="secondary" disabled id="agent-plan">Ask Meta for a plan</button>
+              <button class="secondary" disabled id="agent-plan">Ask AI for a plan</button>
               <ol aria-live="polite" class="agent-steps" id="agent-steps"></ol>
               <label class="transaction-consent" hidden id="agent-consent-row"><input id="agent-consent" type="checkbox"/> I own this phone and approve this single reversible change.</label>
               <div class="transaction-actions"><button class="secondary" disabled hidden id="agent-execute">Execute approved step</button><button class="secondary" hidden id="agent-undo">Undo exactly</button><button class="secondary" hidden id="agent-recover">Recover exact original state</button></div>
@@ -299,7 +299,7 @@
       <!-- CAPABILITY CREATION STUDIO -->
       <section class="view" data-view="studio" aria-labelledby="studio-title" hidden>
         <div class="view-head">
-          <div><p class="eyebrow">Capabilities / Create</p><h1 id="studio-title">Create a capability</h1><p class="sub">Put a control on another device. Meta can propose; OpenBridge validates; you preview and approve; the device confirms. Nothing is installed before your approval.</p></div>
+          <div><p class="eyebrow">Capabilities / Create</p><h1 id="studio-title">Create a capability</h1><p class="sub">Put a control on another device. Your active AI model can propose; OpenBridge validates; you preview and approve; the device confirms. Nothing is installed before your approval.</p></div>
           <div class="view-actions"><a class="button ghost" href="#/capabilities">Close</a></div>
         </div>
         <div class="studio" id="studio-root"></div>
@@ -344,10 +344,10 @@
           </section>
         </section>
         <section id="evidence" class="panel"><div class="section-heading"><h2>Inspection evidence</h2><span>OBSERVE → VERIFY</span></div><div class="report" id="report"><span class="muted">No inspection yet.</span><p>List devices, then choose a device to inspect.</p></div></section>
-        <section aria-label="Meta advice" class="report panel">
-          <h2>Meta evidence review</h2>
-          <p>Optional local Meta Llama reviews approved numeric facts on this PC, for free. No paid model is built in.</p>
-          <div class="transaction-actions"><button class="secondary" disabled id="meta-advice">Request Meta advice</button></div>
+        <section aria-label="AI advice" class="report panel">
+          <h2>AI evidence review</h2>
+          <p>An optional local AI model (e.g. Llama 3.2 3B via Ollama) reviews approved numeric facts on this PC, for free. No paid model is built in.</p>
+          <div class="transaction-actions"><button class="secondary" disabled id="meta-advice">Request AI advice</button></div>
           <p id="meta-result" role="status">No model request has been made.</p>
         </section>
       </section>
@@ -357,9 +357,9 @@
   </div>
 </div>
 
-<!-- Meta AI assistant drawer -->
-<aside class="drawer" id="assistant" aria-label="Meta AI Assistant" hidden>
-  <div class="drawer-head"><h2><svg aria-hidden="true"><use href="#i-meta"/></svg>Meta AI Assistant</h2><button class="icon-btn" type="button" data-action="assistant-close" aria-label="Close assistant"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
+<!-- AI assistant drawer -->
+<aside class="drawer" id="assistant" aria-label="AI Assistant" hidden>
+  <div class="drawer-head"><h2><svg aria-hidden="true"><use href="#i-meta"/></svg>AI Assistant</h2><button class="icon-btn" type="button" data-action="assistant-close" aria-label="Close assistant"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <p class="drawer-note">Requests become typed proposals. Nothing runs until you review it and press Run; model text never authorizes an action.</p>
   <div class="prompt-chips" id="assistant-chips"></div>
   <div id="assistant-voice"></div>
@@ -367,7 +367,7 @@
     <h3>What should I do next?</h3>
     <label for="fabric-goal">Goal</label>
     <select id="fabric-goal"><option value="extend_coverage">See more of my devices</option><option value="find_bluetooth">Reach Bluetooth devices</option><option value="tidy_inventory">Clean up the inventory</option></select>
-    <button class="secondary" id="fabric-advise">Ask Meta what to do next</button>
+    <button class="secondary" id="fabric-advise">Ask AI what to do next</button>
     <p id="fabric-advice" role="status"></p>
   </section>
 </aside>

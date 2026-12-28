@@ -36,7 +36,7 @@
     return h('label', { class: 'toggle-row', for: id }, input, h('span', {}, h('strong', { text }), h('small', { text: sub })));
   }
 
-  /* Connected AI (manual). OpenBridge ships no paid model: local Meta Llama stays the default and is free.
+  /* Connected AI (manual). OpenBridge ships no paid model: a local AI model (such as OpenBridge's model or Ollama Llama 3.2 3B) stays the default and is free.
      The owner may connect any OpenAI-compatible server or an Ollama server by hand. The API key goes to this PC's
      secret store through the local server and is never sent back to the page. Built once and kept across re-renders. */
   const PRESETS = [

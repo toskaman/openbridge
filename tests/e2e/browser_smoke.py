@@ -25,7 +25,7 @@ def main():
             assert not errors, errors
             page.screenshot(path=str(artifacts / f'{width}-after.png'), full_page=True)
             assert page.locator('html').get_attribute('lang') == 'en'
-            assert page.get_by_role('button', name='Request Meta advice').is_disabled()
+            assert page.get_by_role('button', name='Request AI advice').is_disabled()
             assert page.get_by_role('button',name='View recorded Meta proof').count() == 0   # paid tier removed
             page.goto('http://127.0.0.1:18765/#/activity')   # simulated sandbox lives in Activity & Recovery
             page.locator('#demo-consent').check()
@@ -61,7 +61,7 @@ def main():
             page.get_by_role('radio', name='Freebox gateway').check()
             page.get_by_role('button', name='Identify local Freebox').click()
             page.get_by_text('Gateway identification complete:', exact=False).wait_for()
-            assert page.get_by_role('button', name='Request Meta advice').is_disabled()
+            assert page.get_by_role('button', name='Request AI advice').is_disabled()
             assert 'SIMULATED' not in page.locator('#device').inner_text()
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             page.screenshot(path=str(artifacts / f'{width}-gateway.png'), full_page=True)
