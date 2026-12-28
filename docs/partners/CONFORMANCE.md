@@ -112,8 +112,8 @@ This battery does **not** prove:
   ActiveLook BLE, CrowPanel/Elecrow ESP32 firmware.
 - MQTT/Zigbee paths: SONOFF Zigbee devices ship an adapter +
   fabric ingest since 2026-12-21 (`src/adapters/sonoff_zigbee.py`,
-  `src/fabric/sonoff_zigbee_ingest.py`), unit/emulator-verified — the live
-  Zigbee2MQTT run on the W6 is pending the PC2 bridge-agent restart —
+  `src/fabric/sonoff_zigbee_ingest.py`), unit/emulator-verified. No adapter run
+  against the live Zigbee2MQTT on the W6 is recorded yet. They are
   covered by the dedicated suite
   `tests/partners/test_sonoff_zigbee.py` (emulator-byte-faithful Zigbee2MQTT
   payloads). They are not in this HTTP battery because their transport is

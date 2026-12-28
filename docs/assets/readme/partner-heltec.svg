@@ -39,9 +39,9 @@
   <text x="128" y="164" class="w">Heltec</text>
   <text x="132" y="190" class="wa">AUTOMATION</text>
   <text x="64" y="236" class="s">ESP32 · LoRa · IoT development boards</text>
-  <text x="64" y="266" class="s">sending OpenBridge a <tspan class="sb">WiFi LoRa 32 V4</tspan></text>
+  <text x="64" y="266" class="s">provided OpenBridge with a <tspan class="sb">WiFi LoRa 32 V4</tspan></text>
   <circle cx="72" cy="318" r="6" fill="#38b6ff" class="blink"/>
-  <text x="88" y="324" class="m">Board on its way  ·  ESP32 agent moves from QEMU to real hardware</text>
+  <text x="88" y="324" class="m">On the test bench  ·  verified over USB, Wi-Fi and LoRa  ·  badge earned 21 Dec 2026</text>
 
   <!-- board concept -->
   <circle cx="960" cy="190" r="200" fill="url(#g)"/>

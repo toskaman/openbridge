@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-28 22:50` **Les pages partenaires disent où en est vraiment chaque appareil :** le README, le site et chaque page partenaire concordent désormais, en anglais et en français, sur ce qui est reçu, testé, pas encore exécuté ou en attente d'arrivée.
 - `2026-12-25 01:33` **Remise au vert CI : démarrage serveur non bloquant, races & runners macOS :** déplacement de la découverte et des warmups/serveur APK hors du thread principal avant `serve_forever()` dans `src/server.py` (corrige les `TimeoutError` / `no UI in 60s` macOS), démarrage du keeper WindowsBridge dans `_auth_lock` (`src/adapters/windows_bridge.py`, corrige `test_keeper_stops_on_close`), attente de `bridge/state` et `bridge/info` avec marge `5.0s` dans `dev/w6_eval.py` (corrige `test_slow_retained_delivery_still_reads_bridge`), fichier log temporaire + `PYTHONUNBUFFERED=1` + `ProxyHandler({})` + timeout `5s` + dump d'erreur dans `scripts/verify/clean_install_check.py`, et rééquilibrage `install.yml` + `browser-macos` vers `macos-15-intel`.
 - `2026-12-25 00:40` **Correctif du scan de secrets cleanroom release-pack :** `tests/runtime/test_api_v2_secret_redact.py` assemble désormais dynamiquement ses chaînes de secrets synthétiques de test, débloquant `cleanroom.yml` / `scripts/release_pack.py app` sans affaiblir les règles du scanner.
-- `2026-12-24 23:50` **CodeQL Action alignée sur v4.39.7 (PR #383) :** alignement des épingles `github/codeql-action/init` et `analyze` sur `v4.39.7` dans `.github/workflows/codeql.yml`, corrigeant `GHSA-r4rr-x8p7-qv2x` dans `init` et supprimant la divergence de SHA entre `init` et `analyze`.
 
 <!-- whatsnew:end -->
 
@@ -98,12 +98,12 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
     <td></td>
   </tr>
   <tr>
-    <td colspan="3" align="center"><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4,3 pouces</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE I-9PSL</a> · <a href="https://szboxking.com">ChinaPC</a> W6 + ZBDongle-E · <a href="https://www.ssk.cn/">SSK</a> DK204 · <a href="https://sawatell.shop/">Sawatell</a> Shelly H&amp;T Gen3 + SONOFF SNZB-02LD + SNZB-06P · <a href="https://www.kalea-informatique.com/">Kalea Informatique</a> hub USB 7 ports · <a href="https://retrogear.gg/?ref=openbridge-github">RetroGear</a> <a href="https://retrogear.gg/?ref=openbridge-github">consoles portables d'émulation</a> (<a href="docs/partners/RETROGEAR.fr.md">Anbernic, en attente d'arrivée</a>) · <a href="https://thermoceram.fr/">ThermoCeram</a> radiateur connecté à inertie sèche (<a href="docs/partners/THERMOCERAM.fr.md">en attente d'arrivée</a>) · <a href="https://elmicro.com/">ELMICRO</a> <a href="https://www.canusb.com/">LAWICEL CANUSB</a> (<a href="docs/partners/ELMICRO.fr.md">en attente d'arrivée</a>) · <a href="https://www.magedok.com/">Magedok</a> moniteur industriel 16 pouces 2K (<a href="docs/partners/MAGEDOK.fr.md">en attente d'arrivée, Amazon Logistics FR3310287056</a>) · <a href="https://esphome.io">ESPHome</a> protocole lumière locale (<a href="docs/partners/esphome_light/README.md">panneaux CrowPanel &amp; lumières ESPHome</a>)</sub></td>
+    <td colspan="3" align="center"><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4,3 pouces</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE I-9PSL</a> · <a href="https://szboxking.com">ChinaPC</a> W6 + kit Zigbee (<a href="docs/partners/CHINAPC.fr.md">en service sous Windows 10</a>) · <a href="https://www.ssk.cn/">SSK</a> DK204 · <a href="https://sawatell.shop/">Sawatell</a> Shelly H&amp;T Gen3 · <a href="https://www.kalea-informatique.com/">Kalea Informatique</a> hub USB 7 ports · <a href="https://retrogear.gg/?ref=openbridge-github">RetroGear</a> consoles portables d'émulation (<a href="docs/partners/RETROGEAR.fr.md">Anbernic, en attente d'arrivée</a>) · <a href="https://thermoceram.fr/">ThermoCeram</a> radiateur connecté à inertie sèche (<a href="docs/partners/THERMOCERAM.fr.md">reçu, pas encore testé</a>) · <a href="https://elmicro.com/">ELMICRO</a> <a href="https://www.canusb.com/">LAWICEL CANUSB</a> (<a href="docs/partners/ELMICRO.fr.md">en attente d'arrivée</a>) · <a href="https://www.magedok.com/">Magedok</a> moniteur industriel 16 pouces 2K (<a href="docs/partners/MAGEDOK.fr.md">sur le banc</a>) · <a href="https://esphome.io">ESPHome</a> protocole lumière locale (<a href="docs/partners/esphome_light/README.md">panneaux CrowPanel &amp; lumières ESPHome</a>)</sub></td>
   </tr>
 </table>
 <!-- partners:end -->
 
-<p align="center"><sub><a href="docs/partners/HARDWARE_PARTNERS.md">En savoir plus sur nos partenaires →</a></sub></p>
+<p align="center"><sub><a href="docs/partners/HARDWARE_PARTNERS.fr.md">En savoir plus sur nos partenaires →</a></sub></p>
 
 ## Démarrage rapide
 
@@ -139,7 +139,7 @@ curl -fsSL https://raw.githubusercontent.com/toskaman/openbridge/main/scripts/in
 docker run --rm -p 127.0.0.1:18765:18765 ghcr.io/toskaman/openbridge:latest
 ```
 
-OpenBridge s’ouvre alors tout seul dans votre navigateur. Sinon, ouvrez manuellement http://127.0.0.1:18765, ou lancez *OpenBridge* depuis le menu Démarrer. Vous pouvez aussi [télécharger le zip Windows](https://github.com/toskaman/openbridge/releases/latest/download/OpenBridge-Windows-x64.zip) (environ 15 Mo, Python inclus), le décompresser et double-cliquer sur *Start OpenBridge*.
+OpenBridge s’ouvre alors tout seul dans votre navigateur. Sinon, ouvrez manuellement http://127.0.0.1:18765, ou lancez *OpenBridge* depuis le menu Démarrer. Vous pouvez aussi [télécharger le zip Windows](https://github.com/toskaman/openbridge/releases/latest/download/OpenBridge-Windows-x64.zip) (environ 18 Mo, Python inclus), le décompresser et double-cliquer sur *Start OpenBridge*.
 
 Si Windows SmartScreen affiche « Windows a protégé votre PC » : cliquez sur *Plus d’informations*, puis *Exécuter quand même*. L’installateur ci-dessus vérifie le SHA-256 du téléchargement avant d’exécuter quoi que ce soit.
 
@@ -206,7 +206,7 @@ Plus de détails (en anglais) : [pourquoi OpenBridge, et ce qui existe déjà](d
 Je le développe seul et je le teste sur mes propres appareils. Voici ce qui marche aujourd'hui.
 
 <details>
-<summary><b>Ouvrir la liste des appareils</b> — 13 appareils, 60 résultats vérifiés (50 sur du vrai matériel, 7 en machine virtuelle, 3 sur émulateur)</summary>
+<summary><b>Ouvrir la liste des appareils</b> — 13 appareils, 62 résultats vérifiés (52 sur du vrai matériel, 7 en machine virtuelle, 3 sur émulateur)</summary>
 
 <!-- device-rows:start -->
 
@@ -219,12 +219,12 @@ Je le développe seul et je le teste sur mes propres appareils. Voici ce qui mar
 | Freebox Delta | Liste des appareils du réseau (lecture seule) | le vrai appareil |
 | PC Windows | Agent à distance ; chaque tâche demande votre accord | les vrais appareils |
 | Lunettes ENGO 3 | Menus et messages dans les lunettes, via le téléphone | le vrai appareil |
-| [Elecrow CrowPanel Advance 4.3](docs/evidence/elecrow-crowpanel-43-04dec.md) | Panneau tactile, actions hub en direct (2 essais le jour 1 ; essai du jour 2 pour le badge et ESP32-H2 à faire) | le vrai appareil |
+| [Elecrow CrowPanel Advance 4.3](docs/partners/ELECROW.fr.md) | Panneau de commande tactile, par USB et Wi-Fi (badge Verified by OpenBridge obtenu ; tests ESP32-H2 bloqués par un défaut du panneau) | le vrai appareil |
 | [Heltec WiFi LoRa 32 V4](docs/partners/HELTEC.fr.md) | LoRa 868 MHz et Meshtastic EU868, par USB et Wi-Fi (badge Verified by OpenBridge obtenu le 2026-12-21) | le vrai appareil |
 | Windows XP, Windows 7, Linux | Petit agent | machines virtuelles |
 | ESP32, Pixel 6, PICO OS 6 | Agent natif et application compagnon | émulateurs officiels |
-| AirGradient ONE | Qualité de l'air pour des alertes et des automatisations, via son API locale (vérifié sur l'appareil réel, 2026-12-10 ; exécution MQTT réelle en attente) | le vrai appareil |
-| ChinaPC W6 avec un kit Zigbee | Serveur OpenBridge + Zigbee2MQTT sous Windows 10 avec capteurs d'ouverture/mouvement (kit reçu ; rapports Jour 14/30 en cours) | intégration en cours |
+| AirGradient ONE | Qualité de l'air pour des alertes et des automatisations, via son API locale (vérifié sur l'appareil réel, 2026-12-10 ; MQTT réel observé le 2026-12-22, fichier de preuve en attente) | le vrai appareil |
+| ChinaPC W6 avec un kit Zigbee | Serveur OpenBridge + Zigbee2MQTT sous Windows 10 avec capteurs d'ouverture/mouvement (kit complet reçu ; tests Home Assistant et prise connectée non exécutés ; rapports Jour 14/30 en cours) | intégration en cours |
 
 <!-- device-rows:end -->
 

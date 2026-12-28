@@ -32,9 +32,14 @@ that the limitations are written down. A failure is recorded as such; it is neve
 | Android phone with the companion app (`phone-companion-01`) | ![](../assets/badges/verified-phone-companion-01.svg) |
 | Galaxy Watch (`watch-sm-l310-01`) | ![](../assets/badges/verified-watch-sm-l310-01.svg) |
 | Tuya robot vacuum (`vacuum-tuya-01`) | ![](../assets/badges/verified-vacuum-tuya-01.svg) (2 of 3 runs) |
-| Heltec WiFi LoRa 32 V4R8 (`heltec-v4r8-01`) | ![](../assets/badges/verified-heltec-v4r8-01.svg) (earned 2026-12-21) |
+| Heltec WiFi LoRa 32 V4R8 (`heltec-v4r8-01`) | ![](../assets/badges/verified-heltec-v4r8-01.svg) (earned 2026-12-21; no photo kept of the second-day screen, see note) |
 | Kalea VL822 hub (`kalea-vl822-hub-01`) | ![](../assets/badges/verified-kalea-vl822-hub-01.svg) (earned 2026-12-21) |
 | Elecrow CrowPanel 43 (`elecrow-crowpanel43-01`) | ![](../assets/badges/verified-elecrow-crowpanel43-01.svg) (earned) |
+
+**Note on Heltec.** The script counts the 2026-12-21 session as the second day. Its checks are a PC-side encrypted
+session, exact read-backs and the board's own transmit counter; the text shown on the OLED was not photographed and its
+time is written `HH:MM` in the record. It meets the rule as the script applies it, but it is the weakest second-day
+check in this list ([evidence](../evidence/heltec-v4r8-21dec.md)); a photographed session should replace it.
 
 Badges are regenerated with `--device ID --badge FILE`; the script's output is the authority, not the picture.
 

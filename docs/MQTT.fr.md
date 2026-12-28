@@ -73,9 +73,10 @@ topics bridge, availability et `/set` sont ignorés. Les topics bruts restent ho
 
 ## Prévu : un vrai broker (ChinaPC W6)
 
-L’évaluation ChinaPC W6 fait tourner Zigbee2MQTT et Mosquitto sur du matériel réel, et relit la prise connectée
-sur son topic `zigbee2mqtt/<name>`, indépendamment de Home Assistant ([plan](partners/CHINAPC.fr.md)). En attente de
-la livraison du matériel ; d’ici là, l’état ci-dessus reste valable.
+Zigbee2MQTT et Mosquitto tournent sur le ChinaPC W6, sur du matériel réel, avec un capteur de mouvement et un capteur
+d’ouverture appairés ([preuve](evidence/sonoff-w6-21dec.md)). Relire la prise connectée sur son topic
+`zigbee2mqtt/<name>`, indépendamment de Home Assistant, fait partie de l’évaluation ChinaPC et n’est pas encore exécuté
+([plan](partners/CHINAPC.fr.md)).
 
 ## Limites
 

@@ -3,6 +3,7 @@
 Source of truth: docs/partners/partners.json. See docs/partners/COMMITMENTS.md.
 """
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -23,7 +24,8 @@ class PartnerCommitments(unittest.TestCase):
         for p in PARTNERS:
             for rel in p.get('credit_required_in', []):
                 with self.subTest(partner=p['id'], file=rel):
-                    self.assertTrue(p['url'].split('://', 1)[1].removeprefix('www.') in read(rel),
+                    # The tracking suffix differs between GitHub pages and the website (?ref=...).
+                    self.assertTrue(p['url'].split('://', 1)[1].removeprefix('www.').split('?')[0] in read(rel),
                                   f"{p['name']} credit (link to {p['url']}) missing from {rel}")
 
     def test_product_links_kept(self):
@@ -169,6 +171,97 @@ class PartnerCommitments(unittest.TestCase):
         wf = read('.github/workflows/verify.yml')
         self.assertIn('partners.json', wf)
         self.assertIn('test_partner_commitments', wf)
+
+
+# Wording that says a partner's hardware is not here yet.
+_NOT_HERE_YET = re.compile(
+    r"pending (?:hardware )?(?:arrival|delivery)|awaiting (?:arrival|delivery)|on (?:its|their) way|in transit"
+    r"|\bis sending\b|sending OpenBridge|shipping (?:pending|in progress|dec)|scheduled shipment"
+    r"|(?:upon|once|after) (?:the )?[^.|]{0,60}\barriv(?:al|es)\b|delivery is still pending|template \(ready\)"
+    r"|en attente (?:d.arriv|de r[ée]ception|de livraison)|en transit|(?<!mise )en route|nous envoie|envoie à OpenBridge"
+    r"|(?:à|dès) r[ée]ception d|en cours d.(?:acheminement|exp[ée]dition)|exp[ée]dition (?:pr[ée]vue|en cours|d[ée]c)",
+    re.IGNORECASE)
+
+# Shared pages: only the part of the text that names the partner is checked.
+_SHARED_PAGES = (
+    'README.md', 'README.fr.md', 'site/index.html', 'site/compatibility.html', 'site/js/i18n.js',
+    'docs/HARDWARE_TEST_MATRIX.md', 'docs/DEVICE_ROWS.json', 'docs/QUICKSTART.md', 'docs/QUICKSTART.fr.md',
+    'docs/HOME_ASSISTANT.md', 'docs/HOME_ASSISTANT.fr.md', 'docs/MQTT.md', 'docs/MQTT.fr.md',
+    'docs/KNOWN_LIMITATIONS.md', 'docs/KNOWN_LIMITATIONS.fr.md',
+    *(f'docs/partners/{name}{lang}.md' for name in ('README', 'COMMITMENTS', 'CO_MARKETING', 'HARDWARE_PARTNERS')
+      for lang in ('', '.fr')),
+)
+
+
+def short_name(partner):
+    """'SSK Technology' -> 'SSK': pages use the short brand name too."""
+    return partner['name'].split(' ')[0]
+
+
+def stale_shipment_claims(partner, text, own_page):
+    """Passages that still call this partner's hardware pending. On a shared page a passage is a line, a
+    sentence or an item between two middle dots, and only those that name the partner count."""
+    if own_page:
+        passages = text.splitlines()
+    else:
+        text = re.sub(r'data-i18n="home\.pa\.[a-z]+"', '', text)
+        passages = [p for p in re.split(r'\n|\s·\s|(?<=\.)\s', text) if short_name(partner).lower() in p.lower()]
+    return [p.strip()[:160] for p in passages if _NOT_HERE_YET.search(p)]
+
+
+class ReceivedHardware(unittest.TestCase):
+    """Once partners.json says "received", no current page may say the hardware is still coming."""
+
+    def received(self):
+        return [p for p in PARTNERS if p.get('shipment', {}).get('status') == 'received']
+
+    def test_every_hardware_partner_states_where_the_hardware_is(self):
+        for p in PARTNERS:
+            if p['id'] in ('activelook', 'esphome'):     # a platform and a protocol: nothing is shipped
+                continue
+            with self.subTest(partner=p['id']):
+                self.assertIn(p.get('shipment', {}).get('status'), ('received', 'shipment_created', 'not_received'))
+        self.assertGreaterEqual(len(self.received()), 10)
+
+    def test_received_hardware_is_never_called_pending(self):
+        for p in self.received():
+            page = p['page']
+            banner = f"docs/assets/readme/partner-{p['id']}.svg"
+            own = [page, page.replace('.md', '.fr.md'), banner]
+            own += [f.relative_to(ROOT).as_posix() for f in sorted((ROOT / 'docs/partners' / p['id']).glob('*.md'))
+                    if p['id'] != 'engo']                # ENGO's folder is a design dossier, not a status page
+            for rel in own:
+                with self.subTest(partner=p['id'], file=rel):
+                    self.assertEqual(stale_shipment_claims(p, read(rel), True), [])
+            for rel in _SHARED_PAGES:
+                with self.subTest(partner=p['id'], file=rel):
+                    self.assertEqual(stale_shipment_claims(p, read(rel), False), [])
+
+    def test_guard_catches_the_wordings_that_were_published(self):
+        kalea = {'id': 'kalea', 'name': 'Kalea Informatique'}
+        for text in ("Kalea Informatique: a 7-port USB hub, hardware on its way",
+                     "Kalea Informatique is sending OpenBridge a **7-port USB hub**",
+                     "Kalea monitor (<a href='x'>pending arrival</a>)",
+                     "Kalea (in transit via a carrier)",
+                     "Kalea : un hub USB, matériel en route",
+                     "Kalea Informatique nous envoie un **hub USB 7 ports**",
+                     "Kalea : hub USB (en attente d'arrivée)", "Kalea : hub USB (en attente d’arrivée)",
+                     "Kalea (prêt R&D, expédition en cours)", "Kalea : en attente de réception"):
+            self.assertTrue(stale_shipment_claims(kalea, text, False), text)
+        for text in ("Kalea 7-port USB hub (on the bench) · RetroGear handhelds (pending arrival)",
+                     "Kalea hub received. RetroGear is sending handhelds"):
+            self.assertEqual(stale_shipment_claims(kalea, text, False), [], text)
+
+    def test_no_parcel_order_or_ticket_number_is_published(self):
+        number = re.compile(r'\b[A-Z]{2}\d{9}[A-Z]{2}\b|\bYT\d{16}\b|\bFR\d{10}\b|#AG-[A-Z]{4,}|[Tt]icket `#\d+')
+        pages = {*_SHARED_PAGES, 'docs/partners/partners.json', 'CHANGELOG.md', 'CHANGELOG.fr.md',
+                 *(f.relative_to(ROOT).as_posix() for f in (ROOT / 'docs/partners').rglob('*.md')),
+                 *(f.relative_to(ROOT).as_posix() for f in (ROOT / 'docs/assets/readme').glob('partner-*.svg'))}
+        for rel in sorted(pages):
+            with self.subTest(file=rel):
+                self.assertEqual(number.findall(read(rel)), [])
+        for p in PARTNERS:
+            self.assertFalse({'tracking_number', 'order_id', 'support_ticket'} & set(p.get('shipment', {})), p['id'])
 
 
 if __name__ == '__main__':

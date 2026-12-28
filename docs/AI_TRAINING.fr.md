@@ -219,7 +219,7 @@ v1 (12 compétences seulement) sur son propre jeu de test : 96,6 %. Llama 3.2 3B
     TV sont renvoyées en question. Les demandes de suivi (« pause it ») conservent leur appareil depuis la conversation.
   - **Données v4** (`make_dataset_v4.py`) : environ 70 formulations de tâches ménagères en français, anglais américain et britannique (poubelles, vaisselle, linge,
     animaux, plantes…), toutes « aucune compétence enregistrée ne fait cela », à côté de chaque commande d’aspirateur qui nomme le robot ;
-    demandes de tâches ménagères écrites à la main tenues à l’écart (`chores_novel`). Intégrées dans v4 : voir [v4](#v4-24-novembre-2026-tâches-ménagères-désormais-le-modèle-officiel).
+    demandes de tâches ménagères écrites à la main tenues à l’écart (`chores_novel`). Intégrées dans v4 : voir [v4](#v4-24-novembre-2026--tâches-ménagères-désormais-le-modèle-officiel).
 - **Import Ollama :** Ollama 0.40 sous Windows ne peut pas importer des safetensors fusionnés sans le runtime MLX ; le modèle passe donc
   par une conversion GGUF avec llama.cpp (`convert_hf_to_gguf.py --outtype q8_0`), puis
   `ollama create openbridge-intent`. `dev/ai_training/serve_hf.py` sert l’adaptateur directement quand cela n’est pas

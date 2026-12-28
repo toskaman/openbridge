@@ -20,7 +20,7 @@ Chaque élément est relu par les deux parties avant publication. Les logos et m
 les limites autorisées par chaque propriétaire. Avec une formule partenaire, une animation, une étude de cas et le
 référencement sont inclus ; les vidéos et les salons sont convenus au cas par cas (voir [Formules](PLANS.fr.md)).
 
-> **Checklists vidéo des partenaires actifs :** Avant de mettre en ligne ou publier de nouvelles vidéos de démo sur YouTube, vérifiez les pages des partenaires actifs pour les liens de suivi, logos et jalons matériels requis. En particulier, dès réception des consoles Anbernic retournées, suivez la checklist **RetroGear** dans [RETROGEAR.fr.md](RETROGEAR.fr.md) (liens de suivi `?ref=openbridge-youtube`, logo RetroGear dans la liste des partenaires du film, vidéo de démo mise à jour sur vrai matériel et clips finaux partagés avec `Jorne`). Dès réception du radiateur connecté, suivez également la checklist **ThermoCeram** dans [THERMOCERAM.fr.md](THERMOCERAM.fr.md) (ligne ThermoCeram dans la description YouTube, logo dans la liste des partenaires, séquences réelles de régulation thermique sur matériel réel et clips partagés avec Pierre Leblanc / ThermoCeram). Dès réception du coffret LAWICEL CANUSB via DHL, suivez également la checklist **ELMICRO Computer** dans [ELMICRO.fr.md](ELMICRO.fr.md) (inclure le logo ELMICRO / LAWICEL dans la liste des partenaires du film, enregistrer des séquences réelles CAN/OBD-II en mode Listen-Only et partager les clips avec Oliver chez `ELMICRO Computer`). Dès réception du moniteur industriel 16 pouces 2K via Amazon Logistics (`FR3310287056`), suivez également la checklist **Magedok** dans [MAGEDOK.fr.md](MAGEDOK.fr.md) (inclure le logo Magedok dans la liste des partenaires du film, filmer de vraies séquences sur le moniteur industriel 16 pouces 2K après livraison, mettre à jour la ligne de statut Magedok dans la description vidéo et envoyer le lien de la vidéo finale à Benny Xu sur `sales@magedok.com`).
+> **Checklists vidéo des partenaires actifs :** avant de publier une nouvelle vidéo de démo, suivez la checklist de chaque page partenaire (liens de suivi, logo dans la liste des partenaires, vraies séquences, clips finaux envoyés au partenaire). Reçus, donc filmables : **ThermoCeram** ([THERMOCERAM.fr.md](THERMOCERAM.fr.md), reçu le 2026-12-22, pas encore testé) et **Magedok** ([MAGEDOK.fr.md](MAGEDOK.fr.md), sur le banc). Pas encore reçus : **RetroGear** ([RETROGEAR.fr.md](RETROGEAR.fr.md), consoles Anbernic retournées, liens `?ref=openbridge-youtube`) et **ELMICRO Computer** ([ELMICRO.fr.md](ELMICRO.fr.md), kit LAWICEL CANUSB). Ne montrez jamais un appareil comme fonctionnel avant de l’avoir testé. Le W6 de **ChinaPC** fait tourner OpenBridge et Zigbee2MQTT sous Windows 10 ; un film ne doit pas dire qu’il exécute Home Assistant.
 
 ## Modèle de description YouTube & checklist de mise à jour vidéo
 
@@ -38,7 +38,7 @@ référencement sont inclus ; les vidéos et les salons sont convenus au cas par
 
 ### Modèle prêt à coller de description YouTube
 
-Copiez et mettez à jour le bloc ci-dessous avant de publier une nouvelle vidéo de démo (ne retirez les mentions « en attente de réception » / « expédition en cours » qu'après arrivée et tournage sur le matériel réel ; la version anglaise prête à coller se trouve dans [CO_MARKETING.md](CO_MARKETING.md)) :
+Copiez et mettez à jour le bloc ci-dessous avant de publier une nouvelle vidéo de démo (ne modifiez une mention « pas encore reçu » qu'une fois le matériel vraiment arrivé ; la version anglaise prête à coller se trouve dans [CO_MARKETING.md](CO_MARKETING.md)) :
 
 > OpenBridge est un pont multi-appareils open source et local-first reliant lunettes connectées HUD, capteurs, écrans, mini PC, consoles portables et actionneurs locaux sans dépendance à un cloud fermé.
 >
@@ -55,11 +55,11 @@ Copiez et mettez à jour le bloc ci-dessous avant de publier une nouvelle vidéo
 > • Heltec Automation, Matériel ESP32, LoRa & Meshtastic
 > • Elecrow, Écrans HMI ESP32 CrowPanel & matériel maker
 > • AirGradient, Moniteurs de qualité de l'air open source
-> • ChinaPC, Mini PC SZBOX pour banc de test (en transit)
+> • ChinaPC, mini PC SZBOX W6 et kit Zigbee (reçus ; OpenBridge et Zigbee2MQTT sous Windows 10)
 > • SSK Technology, Stockage externe & connectique matérielle
-> • Sawatell, Partenaire matériel connecté
+> • Sawatell, domotique et IoT (capteur Shelly H&T Gen3)
 > • Kalea Informatique, Partenaire matériel PC & interfaces
-> • RetroGear, Spécialiste Circular Tech des consoles rétro & d'émulation (consoles Anbernic retournées en attente de réception) : https://retrogear.gg/?ref=openbridge-youtube
-> • ThermoCeram, Radiateur électrique connecté à inertie sèche (prêt R&D longue durée, expédition en cours) : https://thermoceram.fr/
-> • ELMICRO Computer, adaptateur USB vers CAN LAWICEL CANUSB (dotation Open-Source via DHL, en attente d'arrivée) : https://elmicro.com/ | https://www.canusb.com/
-> • Magedok, Moniteur industriel 16 pouces 2K (en transit via Amazon Logistics FR3310287056, en attente d'arrivée) : https://www.magedok.com/
+> • RetroGear, Spécialiste Circular Tech des consoles rétro & d'émulation (consoles Anbernic retournées, pas encore reçues) : https://retrogear.gg/?ref=openbridge-youtube
+> • ThermoCeram, Radiateur électrique connecté à inertie sèche (prêt R&D longue durée, reçu le 2026-12-22, pas encore testé) : https://thermoceram.fr/
+> • ELMICRO Computer, adaptateur USB vers CAN LAWICEL CANUSB (dotation Open-Source, pas encore reçu) : https://elmicro.com/ | https://www.canusb.com/
+> • Magedok, Moniteur industriel 16 pouces 2K (reçu, tests d’affichage planifiés) : https://www.magedok.com/

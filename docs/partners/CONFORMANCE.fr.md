@@ -127,8 +127,8 @@ Cette batterie ne prouve **pas** :
   ENGO et ActiveLook BLE, firmware ESP32 CrowPanel et Elecrow.
 - Les voies MQTT : les appareils SONOFF Zigbee disposent d’un adaptateur +
   d’une ingestion fabric depuis le 2026-12-21 (`src/adapters/sonoff_zigbee.py`,
-  `src/fabric/sonoff_zigbee_ingest.py`), vérifiés en unitaire/émulateur — l’exécution
-  live Zigbee2MQTT sur le W6 attend le redémarrage de l’agent bridge du PC2 —
+  `src/fabric/sonoff_zigbee_ingest.py`), vérifiés en unitaire/émulateur. Aucune exécution
+  de l’adaptateur contre le Zigbee2MQTT réel du W6 n’est encore consignée. Ils sont
   couverts par la suite dédiée `tests/partners/test_sonoff_zigbee.py`
   (payloads Zigbee2MQTT fidèles à l’émulateur). Ils ne figurent pas dans cette
   batterie HTTP car leur transport est les topics d’état MQTT, pas un client
