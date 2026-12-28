@@ -274,5 +274,11 @@ class InstallShTest(unittest.TestCase):
                              hashlib.sha256(self.archive.read_bytes()).hexdigest())
 
 
+class WindowsScriptLineEndingsTest(unittest.TestCase):
+    def test_windows_scripts_are_checked_out_with_crlf(self):
+        rules = (ROOT / '.gitattributes').read_text(encoding='utf-8').splitlines()
+        for pattern in ('*.cmd', '*.bat', '*.ps1'):
+            self.assertIn(f'{pattern} text eol=crlf', rules)
+
 if __name__ == '__main__':
     unittest.main()

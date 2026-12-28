@@ -15,7 +15,19 @@ DROP_KEYS = {'ssid', 'key', 'password', 'passphrase', 'token', 'secret', 'serial
              'hostname', 'host', 'address', 'ip', 'ipv4', 'ipv6', 'email', 'phone', 'account', 'user', 'username',
              'owner', 'location', 'latitude', 'longitude', 'url', 'handles', 'identifiers', 'label', 'name',
              'api_key', 'apikey', 'api_secret', 'access_token', 'refresh_token', 'client_secret', 'authorization'}
+# Keys that control a device or its radio network. Matched inside a longer name too (wifi_psk, tuya-local-key).
+DEVICE_SECRET_TOKENS = ('localkey', 'psk', 'networkkey', 'linkkey', 'relaykey', 'installcode', 'sharedkey', 'sessionkey')
+DEVICE_SECRET_KEYS = frozenset(('irk', 'ltk', 'csrk', 'dsk', 'passkey'))
+
+
+def is_device_secret_key(name):
+    compact = str(name).strip().lower().replace('_', '').replace('-', '').replace(' ', '')
+    return compact in DEVICE_SECRET_KEYS or any(token in compact for token in DEVICE_SECRET_TOKENS)
+
+
 PATTERNS = [
+    ('device_secret', re.compile(r'(?:local[_-]?key|psk|(?:network|link|relay|shared|session)[_-]?key|install[_-]?code)'
+                                 r'["\']?\s{0,3}[:=]\s{0,3}(?:"[^"]{1,256}"|\'[^\'\s]{1,256}\'?|[^\s"]{1,256})', re.I)),
     ('mac', re.compile(r'\b[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5}\b')),
     ('email', re.compile(r'\b[\w.+-]+@[\w-]+\.[\w.-]+\b')),
     ('url', re.compile(r'\b(?:https?|ftp|adb)://\S+', re.I)),
@@ -98,7 +110,7 @@ class Redactor:
         if isinstance(obj, dict):
             out = {}
             for k, v in obj.items():
-                if str(k).lower() in DROP_KEYS:
+                if str(k).lower() in DROP_KEYS or is_device_secret_key(k):
                     self.diff.append({'path': f'{path}.{k}', 'action': 'dropped', 'kind': 'sensitive_key'})
                     continue
                 out[k] = self.walk(v, f'{path}.{k}')

@@ -311,6 +311,70 @@ class SelfUpdateHttp(unittest.TestCase):
         st, _ = self._get('/apk', bad)
         self.assertEqual(st, 403)
 
+    def test_a_captured_signed_url_cannot_be_replayed(self):
+        for path, prefix in (('/manifest', 'manifest-v1'), ('/apk', 'apk-v1')):
+            signed = self._signed(prefix)
+            self.assertEqual(self._get(path, signed)[0], 200)
+            self.assertEqual(self._get(path, signed)[0], 403)
+        forged = dict(self._signed('manifest-v1'), sig='00' * 32)
+        self._get('/manifest', forged)
+        self.assertNotIn((self.RID, forged['nonce']), self.srv._companion_apk_nonces)   # only signed ones are kept
+
+    def test_non_ascii_signature_is_refused_not_a_crash(self):
+        self.assertEqual(self._get('/manifest', dict(self._signed('manifest-v1'), sig='\u00e9' * 8))[0], 403)
+
+    def test_silent_clients_are_cut_and_cannot_hold_the_listener(self):
+        import socket
+        self.assertLessEqual(CU._ApkHandler.timeout, 30)
+        held = [socket.create_connection(('127.0.0.1', self.port), timeout=5)
+                for _ in range(self.http.max_connections + 2)]
+        try:
+            self.assertEqual(self._get('/manifest', self._signed('manifest-v1'))[0], 200)
+        finally:
+            for s in held:
+                s.close()
+
+    def test_listener_follows_pairing_and_uses_only_the_private_lan_address(self):
+        self.tearDown()
+        self.srv._companion_apk_http = None
+        relays = self.srv.relays.relays
+        with mock.patch.object(CU, '_lan_ip', return_value='127.0.0.1'):
+            self.assertIsNone(CU.sync_apk_server(self.srv, port=0))        # no LAN: nothing listens
+        with mock.patch.object(CU, '_lan_ip', return_value='203.0.113.7'), \
+             mock.patch.object(CU, 'start_apk_server', side_effect=AssertionError('must not listen')):
+            self.assertIsNone(CU.sync_apk_server(self.srv, port=0))        # public address: refused
+        # 127.0.0.1 stands in for the LAN address: this machine may have no private interface
+        with mock.patch.object(CU, '_lan_ip', return_value='127.0.0.1'), \
+             mock.patch.object(CU, '_is_lan', side_effect=lambda h: h == '127.0.0.1'):
+            relays.clear()
+            self.assertIsNone(CU.sync_apk_server(self.srv, port=0))        # nothing paired
+            relays[self.RID] = self.relay
+            self.http = CU.sync_apk_server(self.srv, port=0)
+            self.assertEqual(self.http.server_address[0], '127.0.0.1')
+            self.port = self.http.server_address[1]
+            self.assertIs(CU.sync_apk_server(self.srv, port=0), self.http)
+            self.assertEqual(self._get('/manifest', self._signed('manifest-v1'))[0], 200)
+            relays.clear()                                                 # forgotten: closed again
+            self.assertIsNone(CU.sync_apk_server(self.srv, port=0))
+            self.assertIsNone(self.srv._companion_apk_http)
+            with self.assertRaises(OSError):
+                self._get('/manifest', self._signed('manifest-v1'))
+        self.http = CU.start_apk_server(self.srv, port=0)                  # for tearDown
+        self.assertEqual(self.http.server_address[0], '127.0.0.1')         # never 0.0.0.0 by default
+
+    def test_update_loop_opens_the_listener_before_telling_the_phone(self):
+        self.srv.start_companion_install = lambda handle: (202, {'state': 'RETRYING', 'attempts': 0})
+        order = []
+        send = self.relay['send']
+        self.relay['send'] = lambda r, m: (order.append(m['op']), send(r, m))[1]
+        with mock.patch.object(CU, 'sync_apk_server', side_effect=lambda s: order.append('listen')):
+            CU.auto_update(self.srv)
+            self.assertNotIn('listen', order)                              # only the real server manages it
+            self.srv._companion_apk_managed, self.srv._companion_update_notified = True, None
+            order.clear()
+            CU.auto_update(self.srv)
+        self.assertEqual(order[:2], ['listen', 'update_info'])
+
     def test_auto_update_notifies_online_phone_once(self):
         def install(handle):
             return 202, {'state': 'RETRYING', 'attempts': 0}

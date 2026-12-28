@@ -18,7 +18,7 @@ télécommandes que leur propriétaire autorise. Ce document est destiné à la 
 | Rapporter les résultats d’un scan BLE quand le PC le demande (borné, validé) | Choisir la compétence, la cible ou les paramètres d’un contrôle |
 | Mettre en file une requête `{request_id, control_id, seq, pressed_at, gesture, touch}` pour un contrôle accordé par le propriétaire | Inventer un contrôle : les identifiants inconnus sont ignorés |
 | Afficher le résultat signé par le PC | Faire répéter une action au PC : un identifiant de requête ne s’exécute qu’une fois (registre d’invocations) ; les résultats échoués ou incertains ne sont jamais réémis |
-| | Joindre le PC de lui-même : le PC interroge le canal de relais signé ; rien n’écoute sur le PC pour l’appareil |
+| | Joindre le PC de lui-même : le PC interroge le canal de relais signé. Une exception : un téléphone appairé peut récupérer sa propre mise à jour, par une requête signée à usage unique, sur le port 18871 ([THREAT_MODEL.md](THREAT_MODEL.fr.md)) |
 
 ## Contrôles appliqués (côté PC, au moment de l’envoi)
 - La génération d’autorisation du contrôle existe toujours. Une nouvelle autorisation crée de nouveaux identifiants, une révocation supprime l’autorisation, et les deux sont vérifiées sous verrou juste avant l’invocation.

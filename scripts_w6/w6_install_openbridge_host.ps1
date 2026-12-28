@@ -20,6 +20,14 @@
 
 .PARAMETER SkipDeviceMonitorTask
     Skip registering and starting the OpenBridge_DeviceMonitor_Boot scheduled task.
+
+.PARAMETER DataDir
+    The one data folder shared by the server, the motion light and the device monitor. Default: the
+    folder already in use on this PC, else C:\ProgramData\OpenBridge.
+
+.PARAMETER ReplaceServerTask
+    Remove the 'OpenBridge-Server' task created by harden-openbridge-host.ps1 (same port, second server)
+    and register 'OpenBridgeServer_Boot' instead. Requires -DataDir. Without this switch the script stops.
 #>
 [CmdletBinding()]
 param(
@@ -31,7 +39,9 @@ param(
     [switch]$DryRun,
     [switch]$EnableWakeTrigger,
     [switch]$SkipMotionLightTask,
-    [switch]$SkipDeviceMonitorTask
+    [switch]$SkipDeviceMonitorTask,
+    [string]$DataDir = '',
+    [switch]$ReplaceServerTask
 )
 
 $ErrorActionPreference = 'Stop'
@@ -74,9 +84,41 @@ if ($DryRun) {
     Write-Output "[DRY-RUN] Mosquitto service recovery: depend=Tcpip/Dnscache, sc failure reset=86400 actions=restart/5000/restart/15000/restart/30000, failureflag=1"
     Write-Output "[DRY-RUN] Supervised wrappers (PYTHONUTF8=1, PYTHONIOENCODING=utf-8): start_openbridge.cmd, start_z2m.cmd, start_motion_light.cmd, and start_device_monitor.cmd invoking $ObDir\scripts_w6\z2m_supervisor.py (Python-owned log rotation)"
     Write-Output "[DRY-RUN] Boot tasks: $bootTasks (SYSTEM, $wakeSummary; StopOnIdleEnd=`$false, RestartOnIdle=`$false, RestartCount=999, ExecutionTimeLimit=0, MultipleInstances=IgnoreNew) + service mosquitto"
+    Write-Output "[DRY-RUN] An existing mosquitto.conf is kept as it is; a second server task (OpenBridge-Server) stops the install unless -ReplaceServerTask -DataDir is passed"
     Write-Output "[DRY-RUN] Local helpers: C:\ProgramData\OpenBridge\pair_zigbee_on.cmd, pair_zigbee_off.cmd, openbridge_mqtt_discover.cmd"
     exit 0
 }
+
+function Resolve-DataDir([string]$Requested, [string]$LauncherPath, [string]$UserFolder) {
+    # The server, the motion light and the device monitor must share one data folder.
+    # Order: explicit choice, machine-wide setting, folder of the launcher already installed, default.
+    if ($Requested) { return $Requested }
+    $machine = [Environment]::GetEnvironmentVariable('OPENBRIDGE_DATA_DIR', 'Machine')
+    if ($machine) { return $machine }
+    if (Test-Path -LiteralPath $LauncherPath) {
+        $found = [regex]::Match((Get-Content -LiteralPath $LauncherPath -Raw), 'OPENBRIDGE_DATA_DIR\s*=\s*''?([A-Za-z]:\\[^"''\r\n]+)')
+        if ($found.Success) { return $found.Groups[1].Value }
+    }
+    if ($UserFolder -and (Get-ChildItem -LiteralPath $UserFolder -File -ErrorAction SilentlyContinue)) {
+        throw "OpenBridge data already exists in $UserFolder. Choose the one folder to use: pass -DataDir '$UserFolder' to keep it, or -DataDir 'C:\ProgramData\OpenBridge' to start in the shared folder. Nothing was changed."
+    }
+    return 'C:\ProgramData\OpenBridge'
+}
+
+function Get-ConfigLines([string]$Path) {
+    # Lines that configure something: the file shipped by the Mosquitto installer has only comments.
+    if (-not (Test-Path -LiteralPath $Path)) { return }
+    Get-Content -LiteralPath $Path | Where-Object { $_.Trim() -and -not $_.Trim().StartsWith('#') }
+}
+
+# Refuse before changing anything: two server tasks would fight for port $OpenBridgePort with different data.
+$otherServerTask = 'OpenBridge-Server'
+$hasOtherServerTask = $null -ne (Get-ScheduledTask -TaskName $otherServerTask -ErrorAction SilentlyContinue)
+if ($hasOtherServerTask -and -not ($ReplaceServerTask -and $DataDir)) {
+    throw "The task '$otherServerTask' (harden-openbridge-host.ps1) already starts an OpenBridge server. Keep it and do not run this installer, or pass -ReplaceServerTask -DataDir '<folder used by that server>' to replace it. Nothing was changed."
+}
+$DataDir = Resolve-DataDir $DataDir 'C:\ProgramData\OpenBridge\start_openbridge.cmd' (Join-Path $env:LOCALAPPDATA 'OpenBridge')
+Write-Output "DATA_DIR $DataDir"
 
 function Invoke-CheckedDownload([string]$Url, [string]$Dest) {
     if ((Test-Path $Dest) -and ((Get-Item $Dest).Length -gt 102400)) {
@@ -121,7 +163,10 @@ if (-not (Test-Path 'C:\Program Files\nodejs\node.exe')) {
     }
 }
 
-# 4. Mosquitto (loopback-only 127.0.0.1:1883)
+# 4. Mosquitto (loopback-only 127.0.0.1:1883, unless this PC already has its own configuration)
+$mqConfPath = 'C:\Program Files\mosquitto\mosquitto.conf'
+$mqOwnConf = $null
+if (Get-ConfigLines $mqConfPath) { $mqOwnConf = [IO.File]::ReadAllBytes($mqConfPath) }
 if (-not (Test-Path 'C:\Program Files\mosquitto\mosquitto.exe')) {
     $mqExe = Join-Path $DlDir 'mosquitto-2.1.4-install-windows-x64.exe'
     Invoke-CheckedDownload $MosquittoUrl $mqExe
@@ -139,7 +184,16 @@ log_type error
 log_type warning
 log_type notice
 "@
-Set-Content -Path 'C:\Program Files\mosquitto\mosquitto.conf' -Value $mqConf -Encoding ascii
+if ($null -ne $mqOwnConf) {
+    # Never overwrite it: it can hold an authenticated LAN listener (AirGradient), password file and ACL.
+    [IO.File]::WriteAllBytes($mqConfPath, $mqOwnConf)   # same bytes, in case the Mosquitto setup replaced them
+    Write-Output "KEEP $mqConfPath (existing configuration left as it is)"
+    if (-not (Get-ConfigLines $mqConfPath | Where-Object { $_ -match '^\s*(listener|port)\s+1883\b' })) {
+        Write-Warning "$mqConfPath declares no listener on port 1883: Zigbee2MQTT and the motion light expect mqtt://127.0.0.1:1883"
+    }
+} else {
+    Set-Content -Path $mqConfPath -Value $mqConf -Encoding ascii
+}
 if (-not (Get-Service -Name 'mosquitto' -ErrorAction SilentlyContinue)) {
     & 'C:\Program Files\mosquitto\mosquitto.exe' install
 }
@@ -292,7 +346,7 @@ $startOpenBridgeCmd = @(
     "cd /d $ObDir"
     'set PYTHONUTF8=1'
     'set PYTHONIOENCODING=utf-8'
-    'if not defined OPENBRIDGE_DATA_DIR set "OPENBRIDGE_DATA_DIR=C:\ProgramData\OpenBridge"'
+    "set `"OPENBRIDGE_DATA_DIR=$DataDir`""
     "`"$py`" `"$supervisorPy`" --mode exec --name openbridge_server --log-file `"$LogDir\server.log`" -- `"$py`" -m src.server --port $OpenBridgePort --local-meta --glimmer --agent --windows-bridge"
     'exit /b %ERRORLEVEL%'
 ) -join "`r`n"
@@ -314,7 +368,7 @@ $startMotionLightCmd = @(
     "cd /d $ObDir"
     'set PYTHONUTF8=1'
     'set PYTHONIOENCODING=utf-8'
-    'if not defined OPENBRIDGE_DATA_DIR set "OPENBRIDGE_DATA_DIR=C:\ProgramData\OpenBridge"'
+    "set `"OPENBRIDGE_DATA_DIR=$DataDir`""
     'if not defined MOTION_OFF_DELAY_S set "MOTION_OFF_DELAY_S=10"'
     "`"$py`" `"$supervisorPy`" --mode exec --name motion_light --log-file `"$LogDir\motion_light.log`" -- `"$py`" `"$motionLightPy`""
     'exit /b %ERRORLEVEL%'
@@ -326,8 +380,8 @@ $startDeviceMonitorCmd = @(
     "cd /d $ObDir"
     'set PYTHONUTF8=1'
     'set PYTHONIOENCODING=utf-8'
-    'if not defined OPENBRIDGE_DATA_DIR set "OPENBRIDGE_DATA_DIR=C:\ProgramData\OpenBridge"'
-    "`"$py`" `"$supervisorPy`" --mode exec --name device_monitor --log-file `"$LogDir\device_monitor.log`" -- `"$py`" `"$deviceMonitorPy`" --daemon"
+    "set `"OPENBRIDGE_DATA_DIR=$DataDir`""
+    "`"$py`" `"$supervisorPy`" --mode exec --name device_monitor --log-file `"$LogDir\device_monitor.log`" -- `"$py`" `"$deviceMonitorPy`" --daemon --z2m-config `"$Z2mDir\data\configuration.yaml`""
     'exit /b %ERRORLEVEL%'
 ) -join "`r`n"
 Set-Content -Path 'C:\ProgramData\OpenBridge\start_device_monitor.cmd' -Value $startDeviceMonitorCmd -Encoding ascii
@@ -363,6 +417,12 @@ $settings.IdleSettings.StopOnIdleEnd = $false
 $settings.IdleSettings.RestartOnIdle = $false
 
 $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+[Environment]::SetEnvironmentVariable('OPENBRIDGE_DATA_DIR', $DataDir, 'Machine')
+if ($hasOtherServerTask) {
+    Stop-ScheduledTask -TaskName $otherServerTask
+    Unregister-ScheduledTask -TaskName $otherServerTask -Confirm:$false
+    Write-Output "REPLACED task $otherServerTask with OpenBridgeServer_Boot"
+}
 Register-ScheduledTask -TaskName 'OpenBridgeServer_Boot' -Action (New-ScheduledTaskAction -Execute 'cmd.exe' -Argument '/c "C:\ProgramData\OpenBridge\start_openbridge.cmd"') -Trigger $triggers -Settings $settings -Principal $principal -Force | Out-Null
 Register-ScheduledTask -TaskName 'OpenBridge_Zigbee2MQTT_Boot' -Action (New-ScheduledTaskAction -Execute 'cmd.exe' -Argument '/c "C:\ProgramData\OpenBridge\start_z2m.cmd"') -Trigger $triggers -Settings $settings -Principal $principal -Force | Out-Null
 if (-not $SkipMotionLightTask) {

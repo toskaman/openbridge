@@ -140,6 +140,7 @@ Une revue des accès doit être réalisée **au moins une fois par an** et aprè
 
 - Le serveur principal et l'interface web sont liés au loopback par défaut.
 - Les écouteurs LAN (BridgeWindows, agent headless, portail d'installation) ne s'ouvrent que sur action explicite.
+- Exception : dès qu'un Companion est appairé et qu'un APK est prêt, le port **18871** s'ouvre sur l'adresse privée du PC pour lui servir sa mise à jour. HTTP en clair, deux chemins (manifeste signé et APK), chaque requête signée avec la clé d'appairage, valable 120 s et une seule fois ; délais de socket et 8 connexions au maximum. Il se ferme quand plus aucun Companion n'est appairé.
 - Les routeurs et box sont en **lecture seule** par politique.
 - Les actions privilégiées exigent un consentement explicite ; les résultats sont relus et les échecs sont étiquetés comme non vérifiés.
 - Les observations d'un appareil appairé sont en lecture seule et ne déclenchent jamais une action à elles seules.

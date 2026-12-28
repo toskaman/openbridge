@@ -417,14 +417,28 @@ class AuditFleetAndRbacApi(unittest.TestCase):
                     signing_key='hmac-test-secret',
                     algorithm='hmac-sha256',
                 )
-                code, created = api_v2.post(s, '/api/v2/fleet/ota', {
+                request = {
                     'op': 'create',
                     'node_id': 'node-1',
                     'bundle': bundle.to_dict(),
                     'payload_b64': base64.b64encode(payload).decode('ascii'),
-                    'verify_key': 'hmac-test-secret',
-                    'allow_hmac_fallback': True,
-                })
+                }
+                # The caller may not choose the key or weaken the check, whether or not the server has a key
+                for server_key in (None, 'hmac-test-secret'):
+                    s.ota_verify_key, s.ota_allow_hmac_fallback = server_key, server_key is not None
+                    for extra in ({'verify_key': 'hmac-test-secret', 'allow_hmac_fallback': True},
+                                  {'verify_key': 'hmac-test-secret'}, {'allow_hmac_fallback': True}):
+                        code, refused = api_v2.post(s, '/api/v2/fleet/ota', {**request, **extra})
+                        self.assertEqual((code, refused['code']), (400, 'OTA_VERIFICATION_FAILED'))
+                s.ota_verify_key, s.ota_allow_hmac_fallback = None, False
+                with mock.patch.dict(os.environ, {'OB_OTA_VERIFY_KEY_FILE': ''}):
+                    code, refused = api_v2.post(s, '/api/v2/fleet/ota', request)
+                self.assertEqual((code, refused['code']), (503, 'OTA_KEY_NOT_CONFIGURED'))
+                s.ota_verify_key = 'hmac-test-secret'          # HMAC stays refused unless the server allows it
+                code, refused = api_v2.post(s, '/api/v2/fleet/ota', request)
+                self.assertEqual((code, refused['code']), (400, 'OTA_VERIFICATION_FAILED'))
+                s.ota_allow_hmac_fallback = True
+                code, created = api_v2.post(s, '/api/v2/fleet/ota', request)
                 self.assertEqual(code, 200)
                 dep_id = created['deployment']['deployment_id']
                 self.assertEqual(created['deployment']['state'], 'pending')
@@ -449,6 +463,42 @@ class AuditFleetAndRbacApi(unittest.TestCase):
                 self.assertEqual(code, 200)
                 self.assertTrue(audit_out['chain']['valid'])
                 self.assertGreaterEqual(audit_out['chain']['entries_checked'], 6)
+            finally:
+                _close_v2_stores(s)
+
+    def test_fleet_ota_uses_the_public_key_file_of_the_server(self):
+        import base64
+        try:
+            from cryptography.hazmat.primitives import serialization
+            from cryptography.hazmat.primitives.asymmetric import ed25519
+        except ImportError:
+            self.skipTest('cryptography is not installed')
+        from src.runtime.fleet import sign_ota_bundle
+
+        owner, attacker = ed25519.Ed25519PrivateKey.generate(), ed25519.Ed25519PrivateKey.generate()
+        with tempfile.TemporaryDirectory() as d:
+            s = srv(None, tmp=d)
+            s.state_dir = d
+            pem = os.path.join(d, 'ota.pem')
+            with open(pem, 'wb') as f:
+                f.write(owner.public_key().public_bytes(serialization.Encoding.PEM,
+                                                        serialization.PublicFormat.SubjectPublicKeyInfo))
+            bad = os.path.join(d, 'bad.pem')
+            with open(bad, 'wb') as f:
+                f.write(b'not a key')
+            try:
+                _, tok = api_v2.post(s, '/api/v2/fleet/enroll', {'site_id': 's1'})
+                code, _ = api_v2.post(s, '/api/v2/fleet/enroll', {
+                    'token': tok['token'], 'node_id': 'n1', 'hostname': 'n1', 'version': '1.0.0'})
+                self.assertEqual(code, 200)
+                for signer, path, expected in ((owner, pem, 200), (attacker, pem, 400), (owner, bad, 400),
+                                               (owner, os.path.join(d, 'missing.pem'), 503)):
+                    bundle = sign_ota_bundle(bundle_id='b', version='2.0.0', payload_bytes=b'fw',
+                                             signing_key=signer, algorithm='ed25519')
+                    with mock.patch.dict(os.environ, {'OB_OTA_VERIFY_KEY_FILE': path}):
+                        code, body = api_v2.post(s, '/api/v2/fleet/ota', {
+                            'node_id': 'n1', 'bundle': bundle.to_dict(), 'payload_b64': base64.b64encode(b'fw').decode()})
+                    self.assertEqual(code, expected, body)
             finally:
                 _close_v2_stores(s)
 

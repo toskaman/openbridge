@@ -88,9 +88,15 @@ Unattended operation relies on one native Windows service plus three `SYSTEM`-le
 | **`OpenBridgeServer_Boot`** | Scheduled Task | `NT AUTHORITY\SYSTEM` | `AtStartup` (`Running`) | Launches OpenBridge `0.7.0` API server on `http://127.0.0.1:18765` |
 | **`BridgeClientLAN_Boot`** | Scheduled Task | `NT AUTHORITY\SYSTEM` | `AtStartup` (`Running`) | Maintains the LAN bridge client session for remote/peer orchestration |
 
+### Re-running the installers
+
+- `w6_install_openbridge_host.ps1` keeps an existing `mosquitto.conf` byte for byte (for example an authenticated LAN listener). It writes the loopback policy below only when the file has no active line.
+- One server task only: this installer registers `OpenBridgeServer_Boot`, `harden-openbridge-host.ps1` registers `OpenBridge-Server`. Each stops before any change if the other task exists. To switch, pass `-ReplaceServerTask` with the data folder to use (`-DataDir`, or `-UserDataDir` for the second script).
+- One data folder: the choice is stored in the machine variable `OPENBRIDGE_DATA_DIR` and used by the server, the motion light and the device monitor.
+
 ### Reference Configuration Snippets
 
 **Mosquitto Loopback Policy (`mosquitto.conf`):**
 ```ini
-listener 127.0.0.1 1883
+listener 1883 127.0.0.1
 allow_anonymous true

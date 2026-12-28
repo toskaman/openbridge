@@ -57,6 +57,8 @@ SENSITIVE_KEY_TOKENS: tuple[str, ...] = (
     "token",
     "network_key",
     "networkkey",
+    "psk",
+    "link_key",
     "api_key",
     "apikey",
 )
@@ -115,6 +117,14 @@ def default_data_dir() -> Path:
 
 def default_tuya_config_path() -> Path:
     return default_data_dir() / "tuya.json"
+
+
+def default_z2m_config_path() -> Path:
+    """Where Zigbee2MQTT keeps its config (same default as z2m_supervisor.py)."""
+    env_val = os.environ.get("ZIGBEE2MQTT_DATA", "").strip()
+    if env_val:
+        return Path(env_val) / "configuration.yaml"
+    return Path(r"C:\Zigbee2MQTT\data\configuration.yaml")
 
 
 def format_utc_iso(ts: float | None = None) -> str:
@@ -2112,11 +2122,11 @@ def get_usb_coordinator_snapshot(
         parse_fn = getattr(sup, "parse_z2m_serial_port", None)
         if callable(parse_fn):
             try:
-                raw_exp = parse_fn(z2m_config_path) if z2m_config_path else parse_fn()
+                raw_exp = parse_fn(Path(z2m_config_path or default_z2m_config_path()))
                 if raw_exp:
                     expected = str(raw_exp).strip().upper()
-            except Exception:
-                expected = None
+            except Exception as exc:
+                print(f"z2m serial port unreadable: {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
 
         list_fn = getattr(sup, "list_serial_ports", None)
         if callable(list_fn):
@@ -2155,14 +2165,15 @@ def check_usb_coordinator(
     ts = time.time() if now_ts is None else float(now_ts)
     norm_avail = [str(p).strip().upper() for p in available_ports if str(p).strip()]
     norm_cp = [str(p).strip().upper() for p in cp210x_ports if str(p).strip()]
-    exp = str(expected_port).strip().upper() if expected_port else (norm_cp[0] if norm_cp else None)
-    if not exp:
-        return None
-
     entity_key = "usb:zigbee_coordinator"
     existing = tracker.get_entity(entity_key)
     prev_state = str(existing.get("state", "unknown")) if existing else "unknown"
     prev_meta = existing.get("metadata", {}) if existing else {}
+    # Without a readable Z2M config, compare with the port seen earlier: an unplugged
+    # dongle leaves no CP210x port behind, so falling back to that list alone sees nothing.
+    exp = str(expected_port or prev_meta.get("expected_port") or (norm_cp[0] if norm_cp else "")).strip().upper()
+    if not exp:
+        return None
 
     if exp in norm_avail:
         if prev_state in ("offline", "degraded"):
@@ -2612,6 +2623,7 @@ def cmd_check(
     state_path: Path,
     tuya_config_path: Path | None = None,
     *,
+    z2m_config_path: Path | None = None,
     as_json: bool = False,
 ) -> int:
     checks: dict[str, dict[str, Any]] = {}
@@ -2647,6 +2659,16 @@ def cmd_check(
                     "detail": f"unreadable: {exc}",
                 }
                 ok_all = False
+
+    if z2m_config_path is not None:
+        port = get_usb_coordinator_snapshot(z2m_config_path)[0]
+        present = z2m_config_path.exists()
+        checks["z2m_config"] = {
+            "ok": bool(port) or not present,
+            "path": str(z2m_config_path),
+            "detail": f"serial_port={port}" if port else "no_serial_port" if present else "optional_not_present",
+        }
+        ok_all = ok_all and checks["z2m_config"]["ok"]
 
     result = {"ok": ok_all, "checks": checks}
     if as_json:
@@ -2701,9 +2723,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     events_log = args.events_log or default_events_log_path()
     state_file = args.state_file or default_state_path()
     tuya_cfg = args.tuya_config or default_tuya_config_path()
+    z2m_cfg = args.z2m_config or default_z2m_config_path()
 
     if args.check:
-        return cmd_check(events_log, state_file, tuya_cfg, as_json=args.json)
+        return cmd_check(events_log, state_file, tuya_cfg, z2m_config_path=z2m_cfg, as_json=args.json)
 
     if args.tail is not None:
         return cmd_tail(events_log, args.tail, as_json=args.json)
@@ -2734,7 +2757,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         mqtt_pass=args.mqtt_pass,
         services=services,
         tuya_config_path=tuya_cfg,
-        z2m_config_path=args.z2m_config,
+        z2m_config_path=z2m_cfg,
         gateway_ip=gateway_ip,
         probe_interval_s=args.probe_interval,
     )

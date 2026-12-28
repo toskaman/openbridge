@@ -320,7 +320,7 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
     def answer_v2(self, call, path, value):
         """Every request gets an answer: a handler that fails unexpectedly is a logged 500, not a cut connection."""
         try:
-            return call(self.server, path, value)
+            return call(self.server, path, value, headers=self.headers)
         except Exception as exc:
             _log.exception('unhandled error in %s', path)
             return 500, {'error': 'Internal error; the detail is in the server log', 'code': 'INTERNAL',
@@ -1902,7 +1902,9 @@ def main():
                 return
             try:
                 from .runtime import companion_update
-                companion_update.start_auto_update(server)   # an outdated attached Companion is always updated
+                # An outdated attached Companion is always updated; a paired phone can also fetch its update
+                # over the LAN (signed manifest + APK). No paired phone: no LAN listener.
+                companion_update.start_auto_update(server, serve_apk=True)
             except Exception as exc:
                 if not startup_stop.is_set():
                     _log.warning('companion_update.start_auto_update failed: %s', type(exc).__name__)
@@ -1913,20 +1915,6 @@ def main():
                 threading.Thread(target=Oracle.warmup, name='oracle-warmup', daemon=True).start()
             except Exception:
                 pass
-            if startup_stop.is_set():
-                return
-            try:
-                from .runtime import companion_update
-                apk_srv = companion_update.start_apk_server(server)   # phone-initiated self-update (signed manifest + APK)
-                if startup_stop.is_set() and apk_srv is not None:
-                    try:
-                        apk_srv.shutdown()
-                        apk_srv.server_close()
-                    except Exception:
-                        pass
-            except Exception as exc:
-                if not startup_stop.is_set():
-                    _log.warning('companion_update.start_apk_server failed: %s', type(exc).__name__)
 
         print(banner(server), flush=True)
         threading.Thread(target=_background_startup, name='openbridge-startup', daemon=True).start()

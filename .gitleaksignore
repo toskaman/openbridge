@@ -15,5 +15,26 @@ dfee8017d991db5d8ea8d1ec01ad63d8411f21d4:tests/unit/test_broker_allowance.py:gen
 e9b44431522d6a60365e27d8cd536f22b7bbf69b:tests/unit/test_lot1_onboarding.py:generic-api-key:131
 e9b44431522d6a60365e27d8cd536f22b7bbf69b:tests/unit/test_lot1_onboarding.py:generic-api-key:132
 e9b44431522d6a60365e27d8cd536f22b7bbf69b:tests/unit/test_lot1_onboarding.py:generic-api-key:133
+# Added 2026-12-28, each line read in its commit. Sequential hex or letters, SECRETKEY/VACUUMKEY/sk-test/
+# AIzaSyDummyKey placeholders and a made-up user code, all in tests; the src/ line is a function name.
+6f534bd28dce24474fbcaad0698c1312aaf996b1:src/runtime/api_v2_integrations.py:generic-api-key:26
+11cc5fc250108420e8142b5076fc6c1908c996d2:tests/fabric/test_ha_mqtt_bridge.py:generic-api-key:513
+11cc5fc250108420e8142b5076fc6c1908c996d2:tests/fabric/test_ha_mqtt_bridge.py:generic-api-key:682
+11cc5fc250108420e8142b5076fc6c1908c996d2:tests/fabric/test_ha_mqtt_bridge.py:generic-api-key:690
+1ce49f1c9543c43b029a154b3a757820cce62e98:tests/fabric/test_ha_mqtt_bridge.py:generic-api-key:175
+1ce49f1c9543c43b029a154b3a757820cce62e98:tests/fabric/test_ha_mqtt_bridge.py:generic-api-key:183
+1ce49f1c9543c43b029a154b3a757820cce62e98:tests/fabric/test_ha_mqtt_bridge.py:generic-api-key:456
+1ce49f1c9543c43b029a154b3a757820cce62e98:tests/fabric/test_ha_mqtt_bridge.py:generic-api-key:616
+1ce49f1c9543c43b029a154b3a757820cce62e98:tests/fabric/test_ha_mqtt_bridge.py:generic-api-key:624
+d29f432c3e3dbdd333a2fba71728cef7fe0c7f29:tests/runtime/test_api_v2_secret_redact.py:generic-api-key:101
+d29f432c3e3dbdd333a2fba71728cef7fe0c7f29:tests/runtime/test_api_v2_secret_redact.py:generic-api-key:122
+d29f432c3e3dbdd333a2fba71728cef7fe0c7f29:tests/runtime/test_api_v2_secret_redact.py:generic-api-key:134
+d29f432c3e3dbdd333a2fba71728cef7fe0c7f29:tests/runtime/test_api_v2_secret_redact.py:generic-api-key:167
+1ce49f1c9543c43b029a154b3a757820cce62e98:tests/spatial/test_spatial_gateway.py:generic-api-key:969
+8cd1193e379c5aaa338e086e7bca88a5a024258d:tests/unit/test_motion_light.py:generic-api-key:90
+11cc5fc250108420e8142b5076fc6c1908c996d2:tests/unit/test_tuya_qr.py:generic-api-key:113
+11cc5fc250108420e8142b5076fc6c1908c996d2:tests/unit/test_tuya_qr.py:generic-api-key:138
+1ce49f1c9543c43b029a154b3a757820cce62e98:tests/unit/test_tuya_qr.py:generic-api-key:72
+1ce49f1c9543c43b029a154b3a757820cce62e98:tests/unit/test_tuya_qr.py:generic-api-key:95
 277c22278fb7d938608a6f8079d65fdcd38d6a11:tests/unit/test_tuya_qr.py:generic-api-key:72
 277c22278fb7d938608a6f8079d65fdcd38d6a11:tests/unit/test_tuya_qr.py:generic-api-key:95
