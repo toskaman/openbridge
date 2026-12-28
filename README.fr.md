@@ -17,7 +17,7 @@
 
 <p align="center"><sub><a href="README.md">Read in English</a> · <a href="https://toskaman.github.io/openbridge/">Site web</a> · <a href="docs/START_HERE.fr.md">Commencez ici (5 min)</a> · <a href="#démarrage-rapide">Démarrage rapide</a> · <a href="docs/README.fr.md">Toute la documentation</a></sub></p>
 
-<p align="center"><sub>Version actuelle : cœur v0.8.0 · Companion Android 0.42.0 · <a href="docs/partners/PLANS.md">Licence commerciale et partenariats matériel</a> · <a href="mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Licence%20commerciale">info@lepcpro.fr</a></sub></p>
+<p align="center"><sub>Version actuelle : cœur v0.8.0 · Companion Android 0.43.0 · <a href="docs/partners/PLANS.md">Licence commerciale et partenariats matériel</a> · <a href="mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Licence%20commerciale">info@lepcpro.fr</a></sub></p>
 
 <p align="center"><sub><b>Projet en cours.</b> Un seul développeur, pas d'entreprise, pas de financement. Tout ce qui est décrit ici marche déjà sur mes propres appareils ; le reste se construit.</sub></p>
 
@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-28 23:58` **Companion Android 0.43.0 :** les téléphones déjà en 0.42.0 reçoivent l'application corrigée, avec un contrôle du certificat qui fonctionne sur Android 8.
 - `2026-12-28 22:50` **Les pages partenaires disent où en est vraiment chaque appareil :** le README, le site et chaque page partenaire concordent désormais, en anglais et en français, sur ce qui est reçu, testé, pas encore exécuté ou en attente d'arrivée.
 - `2026-12-28 22:45` **Une seule langue à la fois dans l'interface PC :** l'assistant de connexion (Tuya, Home Assistant, pont Windows) est en anglais quand l'interface est en anglais, Créer, Explorer, Automatisations, Réglages, Relecture et Diagnostics sont maintenant en français quand elle est en français, et les automatisations suggérées affichent leur description au lieu de « [object Object] ».
-- `2026-12-28 22:40` **Automatisation ChinaPC W6 plus sûre et sécurité locale renforcée :** la lumière du couloir s'éteint après un arrêt ou une coupure de courant, un dongle Zigbee débranché est détecté, les installateurs gardent un `mosquitto.conf` existant, et le port de mise à jour du téléphone ne s'ouvre que pour un téléphone appairé.
 
 <!-- whatsnew:end -->
 

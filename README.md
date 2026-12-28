@@ -17,7 +17,7 @@
 
 <p align="center"><sub><a href="README.fr.md">Lire en français</a> · <a href="https://toskaman.github.io/openbridge/">Website</a> · <a href="docs/START_HERE.md">Start here (5 min)</a> · <a href="#quick-start">Quick start</a> · <a href="docs/README.md">All documentation</a></sub></p>
 
-<p align="center"><sub>Current release: core v0.8.0 · Android Companion 0.42.0 · <a href="docs/partners/PLANS.md">Commercial licensing &amp; hardware partnerships</a> · <a href="mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Commercial%20licensing">info@lepcpro.fr</a></sub></p>
+<p align="center"><sub>Current release: core v0.8.0 · Android Companion 0.43.0 · <a href="docs/partners/PLANS.md">Commercial licensing &amp; hardware partnerships</a> · <a href="mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Commercial%20licensing">info@lepcpro.fr</a></sub></p>
 
 <p align="center"><sub><b>Work in progress.</b> One developer, no company, no funding. Everything described here already works on my own devices; the rest is being built.</sub></p>
 
@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-28 23:58` **Android Companion 0.43.0:** phones that already have 0.42.0 are offered the corrected app, with a certificate check that works on Android 8.
 - `2026-12-28 22:50` **Partner pages tell where each device really is:** the README, the website and every partner page now agree, in English and French, on what is received, tested, not run yet or still pending arrival.
 - `2026-12-28 22:45` **One language at a time in the PC interface:** the Connect assistant (Tuya, Home Assistant, Windows bridge) is in English when the interface is in English, Create, Explore, Workflows, Settings, Demo replay and Diagnostics are now in French when it is in French, and suggested automations show their description instead of “[object Object]”.
-- `2026-12-28 22:40` **Safer ChinaPC W6 automation and stricter local security:** the hallway light is switched off after a stop or a power cut, an unplugged Zigbee dongle is detected, installers keep an existing `mosquitto.conf`, and the phone update port opens only for a paired phone.
 
 <!-- whatsnew:end -->
 

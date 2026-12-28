@@ -28,7 +28,7 @@ versions it ships, for the agreed period (see [Plans](partners/PLANS.md)).
 |---|---|
 | Windows 10 and 11, x64 ([ready-to-run download](https://github.com/toskaman/openbridge/releases)) | supported, tested in CI and on the author's PCs |
 | Linux and macOS, from source — Python 3.12+ (tested on 3.14.4 in CI) | supported for the core and the command line, tested in CI; hardware integrations vary |
-| Android Companion 0.42.0 (phone, Android TV, Wear OS) | supported; 0.10 to 0.12 still pair with a warning (no CPace) |
+| Android Companion 0.43.0 (phone, Android TV, Wear OS) | supported; 0.10 to 0.12 still pair with a warning (no CPace) |
 | Home Assistant (REST API, long-lived token) | supported, current stable releases |
 | Local models through Ollama | supported; models and Ollama are installed separately |
 
@@ -59,7 +59,7 @@ or security system and must not be used as one.
   maintenues. Les versions publiées sont l'**édition démo** : modèles d'IA publics uniquement, jamais le modèle de
   commandes entraîné d'OpenBridge ; l'édition complète tourne depuis les sources.
 - **Plateformes** : Windows 10/11 x64 (téléchargement prêt à l'emploi), Linux et macOS depuis les sources, Companion
-  Android 0.42.0, Home Assistant, modèles locaux via Ollama.
+  Android 0.43.0, Home Assistant, modèles locaux via Ollama.
 - **Aide** : issues GitHub (au mieux), politique de sécurité (accusé de réception sous 72 h), e-mail pour les
   licences d'évaluation, canal convenu pour les partenaires et OEM.
 - **Aucune garantie**, et OpenBridge n'est pas un système de sécurité.
