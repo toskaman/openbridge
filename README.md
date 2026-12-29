@@ -52,17 +52,17 @@ OpenBridge is the missing layer between them:
 A one-shot command (start the vacuum, run a PC command) cannot be undone. A setting change (a light, a Home Assistant entity, an Android setting) is undone exactly.
 
 <p align="center">
-  <a href="https://youtu.be/HESx2HJ7bas" title="Watch the OpenBridge film on YouTube"><img src="docs/assets/readme/film-poster.jpg" width="100%" alt="Watch the OpenBridge film (3 min) on YouTube"></a>
-  <br><sub><b><a href="https://youtu.be/HESx2HJ7bas">Watch the film</a></b> (3 min, YouTube)</sub>
+  <a href="https://youtu.be/usHpHUufpgY" title="Watch the OpenBridge film on YouTube"><img src="docs/assets/readme/film-poster.jpg" width="100%" alt="Watch the OpenBridge film (3 min) on YouTube"></a>
+  <br><sub><b><a href="https://youtu.be/usHpHUufpgY">Watch the film</a></b> (3 min, YouTube)</sub>
 </p>
 
 ## What's new
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-29 15:55` **Updated film on YouTube:** film links now point to [youtu.be/usHpHUufpgY](https://youtu.be/usHpHUufpgY) (latest 3-minute film with updated hardware partner statuses).
 - `2026-12-29 14:50` **Dependencies updated:** Bluetooth, voice and test libraries, the website publishing steps and the CodeQL security scan now use their current versions.
 - `2026-12-29 13:20` **OpenBridge 0.8.0:** installing with one command on Linux and macOS, or with `pip install .`, now gives a complete application; light, Zigbee and security fixes are included.
-- `2026-12-28 23:58` **Android Companion 0.43.0:** phones that already have 0.42.0 are offered the corrected app, with a certificate check that works on Android 8.
 
 <!-- whatsnew:end -->
 

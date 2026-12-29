@@ -49,7 +49,7 @@ Les consoles portables Anbernic retournées sont en cours d’acheminement vers 
 Utiliser cette checklist avant de mettre en ligne ou publier la nouvelle vidéo de démo OpenBridge dès réception des consoles portables Anbernic retournées sur le banc de test français :
 
 - [ ] **Lien de suivi dans la description vidéo :** inclure `https://retrogear.gg/?ref=openbridge-youtube` dans la description YouTube des vidéos de démo OpenBridge.
-- [ ] **Retourner / finaliser la vidéo de démo :** le film YouTube actuel (`https://youtu.be/HESx2HJ7bas`) est antérieur à la réception du matériel Anbernic physique. Une fois les unités Anbernic retournées reçues et intégrées sur le banc, ajouter le logo **RetroGear** à la liste des partenaires du film puis tourner et publier la vidéo de démo OpenBridge mise à jour montrant le vrai matériel portable en action.
+- [ ] **Retourner / finaliser la vidéo de démo :** le film YouTube actuel (`https://youtu.be/usHpHUufpgY`) est antérieur à la réception du matériel Anbernic physique. Une fois les unités Anbernic retournées reçues et intégrées sur le banc, ajouter le logo **RetroGear** à la liste des partenaires du film puis tourner et publier la vidéo de démo OpenBridge mise à jour montrant le vrai matériel portable en action.
 - [ ] **Clips 2D/3D et partage média :** envoyer les liens finaux des vidéos et clips 2D/3D à RetroGear afin qu'ils puissent les réutiliser sur leur site web et leurs réseaux sociaux.
 
 **Extrait prêt à coller pour la description YouTube :**
