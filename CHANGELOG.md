@@ -7,6 +7,7 @@ The newest changes first. Planned work is in the [roadmap](docs/ROADMAP.md).
 Evidence registry: 62 verified entries — 52 on real hardware, 7 in full guest-OS virtual machines, 3 on official platform emulators.
 
 ## Unreleased
+- `2026-12-29 16:00` **CodeQL updates arrive together:** automatic updates now move every CodeQL step in one go, so the security scan no longer breaks between two versions.
 - `2026-12-29 15:55` **Updated film on YouTube:** film links in `README.md`, `README.fr.md`, `docs/partners/RETROGEAR.md`, and `docs/partners/RETROGEAR.fr.md` now point to `https://youtu.be/usHpHUufpgY` (replaces `HESx2HJ7bas`). The real-device jury demo (`TZaxCcRmrLQ`) stays in historical/jury docs and the legacy demo block.
 - `2026-12-29 14:50` **Dependencies updated:** bleak 3.1.0 and faster-whisper 1.2.1 become the minimum versions, pyee moves to 16.1.2, the website uses upload-pages-artifact and deploy-pages 5.0.1, and both CodeQL steps move together to 4.39.7 (security advisory GHSA-r4rr-x8p7-qv2x). Dependabot #398 to #403.
 

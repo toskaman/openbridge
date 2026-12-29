@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-29 16:00` **Les mises à jour CodeQL arrivent ensemble :** les mises à jour automatiques changent maintenant toutes les étapes CodeQL d'un coup, donc l'analyse de sécurité ne casse plus entre deux versions.
 - `2026-12-29 15:55` **Nouveau film sur YouTube :** les liens du film pointent désormais vers [youtu.be/usHpHUufpgY](https://youtu.be/usHpHUufpgY) (dernière version 3 min avec statuts partenaires à jour).
 - `2026-12-29 14:50` **Dépendances mises à jour :** les bibliothèques Bluetooth, voix et tests, la publication du site et l'analyse de sécurité CodeQL utilisent maintenant leurs versions actuelles.
-- `2026-12-29 13:20` **OpenBridge 0.8.0 :** l'installation en une commande sous Linux et macOS, ou avec `pip install .`, donne maintenant une application complète ; des correctifs lumière, Zigbee et sécurité sont inclus.
 
 <!-- whatsnew:end -->
 
