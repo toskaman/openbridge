@@ -10,7 +10,7 @@
 # (see scripts/install/ and Dockerfile).
 
 [build-system]
-requires = ["setuptools>=77"]
+requires = ["setuptools>=84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
