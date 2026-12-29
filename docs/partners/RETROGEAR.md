@@ -48,7 +48,7 @@ The returned Anbernic handheld devices are on their way to our French OpenBridge
 Use this checklist before uploading or publishing the updated OpenBridge demo film once the returned Anbernic handheld units arrive on the French test bench:
 
 - [ ] **Video description tracking link:** Include `https://retrogear.gg/?ref=openbridge-youtube` in the YouTube description of the OpenBridge demo videos.
-- [ ] **Re-shoot / finalize demo film:** The current YouTube film (`https://youtu.be/HESx2HJ7bas`) predates the physical Anbernic hardware. Once the returned Anbernic units arrive and are integrated on the bench, add the **RetroGear** logo to the film partner lineup and record and publish the updated OpenBridge demo film showing real handheld hardware in action.
+- [ ] **Re-shoot / finalize demo film:** The current YouTube film (`https://youtu.be/usHpHUufpgY`) predates the physical Anbernic hardware. Once the returned Anbernic units arrive and are integrated on the bench, add the **RetroGear** logo to the film partner lineup and record and publish the updated OpenBridge demo film showing real handheld hardware in action.
 - [ ] **2D/3D clips & media sharing:** Send the final video and 2D/3D clip links to RetroGear so they can reuse them on their website and social channels.
 
 **Ready-to-paste YouTube description snippet:**
