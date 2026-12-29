@@ -149,7 +149,7 @@ jobs:
           cache: pip
       - name: Install optional dependencies and non-editable wheel
         run: |
-          python -m pip install --upgrade pip "setuptools>=77"
+          python -m pip install --upgrade pip "setuptools>=84.2.1"
           python -m pip install "bleak>=3.1.0,<4" "tinytuya>=1.21.2,<2" "pillow>=11,<14" "cryptography>=42"
           python -m pip install --no-build-isolation --no-deps .
       - name: Verify optional dependency and wheel imports outside repo
@@ -166,7 +166,7 @@ jobs:
           python-version: '3.14.4'
           cache: pip
       - run: python -m pip install --group dev
-      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
@@ -209,7 +209,7 @@ jobs:
           python-version: '3.14.4'
           cache: pip
       - run: python -m pip install --group dev
-      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: playwright-cache
         with:
           path: ~/Library/Caches/ms-playwright

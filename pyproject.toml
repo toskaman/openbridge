@@ -10,7 +10,7 @@
 # (see scripts/install/ and Dockerfile).
 
 [build-system]
-requires = ["setuptools>=77"]
+requires = ["setuptools>=84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -62,10 +62,10 @@ Security = "https://github.com/toskaman/openbridge/blob/main/.github/SECURITY.md
 
 [dependency-groups]
 dev = [
-    "playwright==1.66.0",
+    "playwright==1.66.1",
     "pypdf==7.4.1",
     "pyee==16.1.2",
-    "greenlet==3.4.0",
+    "greenlet==3.5.6",
     "typing_extensions==4.16.0",
 ]
 
