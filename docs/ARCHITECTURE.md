@@ -2,7 +2,7 @@
 
 > 🇫🇷 [Lire en français](ARCHITECTURE.fr.md)
 
-OpenBridge runs on a local PC using Python 3.14 and the standard library. It discovers devices, proposes actions or custom controls, checks policy and owner consent, verifies outcomes by read-back, and records reversible changes for undo. See [UNIVERSAL_DEVICE_ARCHITECTURE.md](UNIVERSAL_DEVICE_ARCHITECTURE.md) for the five-layer device fabric model.
+OpenBridge runs on a local PC using Python 3.12+ and the standard library. It discovers devices, proposes actions or custom controls, checks policy and owner consent, verifies outcomes by read-back, and records reversible changes for undo. See [UNIVERSAL_DEVICE_ARCHITECTURE.md](UNIVERSAL_DEVICE_ARCHITECTURE.md) for the five-layer device fabric model.
 
 ```text
 User (Web UI / CLI / Android, TV, Watch Companion / ENGO Glasses)
@@ -63,7 +63,7 @@ User (Web UI / CLI / Android, TV, Watch Companion / ENGO Glasses)
 
 ## Tests and CI
 
-- **Unit and smoke tests:** Run `python -m unittest discover -s tests -v` for all dependency-free tests. PR checks also run `python -m unittest tests.unit.test_whats_new tests.unit.test_partner_commitments` and `python -m dev.device_registry --check`.
+- **Unit and smoke tests:** Run `python -m unittest discover -s tests -v` to run the test suite (standard library only; the Google Home script tests need `pytest` and `PyYAML>=6`, plus `tzdata` on Windows, as in `.github/workflows/verify.yml`. At run time both are optional: the `[yaml]` and `[tz]` extras in `pyproject.toml`). PR checks also run `python -m unittest tests.unit.test_whats_new tests.unit.test_partner_commitments` and `python -m dev.device_registry --check`.
 - **CI workflows** (`.github/workflows/`): `verify.yml` runs on every push and pull request on Windows, Ubuntu and macOS
   with Python 3.14.4 (unit tests, What's new gate, micro-benchmarks, ENGO emulator, browser checks); `install.yml`
   installs the demo edition on fresh Windows, Ubuntu and macOS runners and in Docker; `cleanroom.yml` is the heavier
@@ -73,11 +73,17 @@ User (Web UI / CLI / Android, TV, Watch Companion / ENGO Glasses)
 
 ## Editions
 
-`src/runtime/edition.py` decides which edition runs. A clone from GitHub is the **full edition**: OpenBridge's own
-trained command model is tried first when the owner has installed it. The public downloads (Windows zip, Docker image,
-one-command installers) carry an `EDITION` file and run the **demo edition**: public models only (the pinned
-Llama 3.2 3B from the Ollama library when installed, else the deterministic parser), never the own model. `OB_EDITION`
-overrides both.
+`src/runtime/edition.py` resolves the active tier in priority order: a valid offline signed license (`OB1.*`) → `OB_EDITION` → the `EDITION` marker file → `'full'`.
+
+| Tier | Path | Models & entitlements |
+|---|---|---|
+| `demo` | Public open-source downloads (Windows zip, Docker, one-command installers) | Public models only (pinned Llama 3.2 3B via Ollama or deterministic parser); OpenBridge's own trained model is disabled |
+| `full` / `community` | Public open-source source builds (`git clone`) | Full local capabilities with no local throttling; OpenBridge's own command model (`own_model`) allowed when installed |
+| `pro` | Commercial (`OB1.*` offline signed license) | `own_model`, `fleet_ota`, `cloud_relay` |
+| `enterprise` | Commercial (`OB1.*` offline signed license) | `own_model`, `fleet_ota`, `cloud_relay`, `rbac`, `siem_audit` |
+| `oem` | Commercial (`OB1.*` offline signed license) | `own_model`, `fleet_ota`, `cloud_relay`, `rbac`, `siem_audit`, `oem_sdk` |
+
+`demo` and `full` / `community` are the public open-source paths; `pro`, `enterprise`, and `oem` are commercial license-backed entitlement tiers (see [commercial plans](partners/PLANS.md)).
 
 ## Known gaps
 

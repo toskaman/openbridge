@@ -52,7 +52,7 @@ problème touche les utilisateurs d’OpenBridge, un court message nous aide aus
 ## Versions prises en charge
 
 Les correctifs de sécurité arrivent d’abord sur la branche `main`, puis dans une version corrective des versions prises en charge listées dans la
-[politique de support](../docs/SUPPORT.fr.md) (aujourd’hui : 0.6.x ; correctifs critiques pour 0.5.x jusqu’au 3 mars 2027 et pour 0.4.x jusqu’au 23 février 2027). Chaque téléchargement
+[politique de support](../docs/SUPPORT.fr.md) (aujourd’hui : 0.8.x, 0.7.x jusqu’au 28 mars 2027 et 0.6.x jusqu’au 13 mars 2027 ; correctifs critiques pour 0.5.x jusqu’au 3 mars 2027 et pour 0.4.x jusqu’au 23 février 2027). Chaque téléchargement
 de version est fourni avec une attestation de build Sigstore et un SBOM CycloneDX (`OpenBridge-Windows-x64.cdx.json`, également
 attesté).
 

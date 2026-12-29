@@ -1,7 +1,7 @@
 """Rotating log: bounded size, tee capture of prints, idempotent install.
 
 
-Contract (docs/MONETISATION.md point 4): the server process writes to a
+Contract: the server process writes to a
 rotating file capped at max_bytes * (backup_count + 1) so a mini-PC disk is
 never filled by logs, prints are captured too (the server prints instead of
 logging), OPENBRIDGE_LOG=0 disables everything, and installing twice is a

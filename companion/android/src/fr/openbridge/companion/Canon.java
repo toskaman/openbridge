@@ -23,6 +23,9 @@ final class Canon {
         if (v instanceof Integer || v instanceof Long || v instanceof Short) { b.append(v.toString()); return; }
         if (v instanceof Number) {
             double d = ((Number) v).doubleValue();
+            if (Double.isNaN(d) || Double.isInfinite(d) || d < Long.MIN_VALUE || d >= Long.MAX_VALUE) {
+                throw new IllegalArgumentException("Numeric value out of range for canonical long");
+            }
             if (d == Math.rint(d) && Math.abs(d) < 1e15) { b.append((long) d); return; }
             throw new IllegalArgumentException("Non-integer numbers are not used by the protocol");
         }
@@ -63,7 +66,7 @@ final class Canon {
                 case '\b': b.append("\\b"); break;
                 case '\f': b.append("\\f"); break;
                 default:
-                    if (c < 0x20 || c > 0x7e && c != 0x7f) b.append(String.format("\\u%04x", (int) c));
+                    if (c < 0x20 || c > 0x7e) b.append(String.format("\\u%04x", (int) c));
                     else b.append(c);
             }
         }

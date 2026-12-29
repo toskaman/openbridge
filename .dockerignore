@@ -3,10 +3,15 @@
 !src/
 !config/
 !docs/schemas/
+!docs/tutorials/
+!docs/INSTALL_FACTS.json
+!docs/TROUBLESHOOTING.md
+!docs/TROUBLESHOOTING.fr.md
 !docs/evidence/demo-replay-s5-s5b.json
 !LICENSE
 !LICENSES/
 !README.md
+!README.fr.md
 !CHANGELOG.md
 !.github/SECURITY.md
 !pyproject.toml

@@ -1,6 +1,8 @@
 # ESP32-H2 on the Elecrow CrowPanel: Matter and Thread notes
 
-> **Status: hardware blocker resolved on `DIS01943A v1.1` (`S1=0, S0=1`); ESPHome Spinel probe (`crowpanel-43.yaml`) ready for Test 1 hardware verification with an off-board flashed `ot_rcp` ESP32-H2 module.**
+> **Status: blocked. On our CrowPanel, every function-switch position the module needs turns the board off. Elecrow
+> shipped a replacement panel (receipt not confirmed). The module is flashed and the probe firmware is ready; no test
+> on this page has passed.**
 > This page is filled in as the tests run on the real module. Promised to [Elecrow](https://www.elecrow.com)
 > (see [ELECROW.md](../ELECROW.md)); tracked in [partners.json](../partners.json).
 
@@ -33,8 +35,8 @@ firmware, examples). Every passed run is also recorded in
 ### Test 1, module detected: blocked (5 Dec 2026)
 
 Setup: CrowPanel Advance 4.3 with the ESP32-H2 module on the wireless-module header, CrowPanel firmware
-`ob-crowpanel-0.1` with the `wm.probe` and `wm.passthrough` diagnostics (BridgeWindows-v4
-`agents/esp32-ob/crowpanel`), run from the PC over USB.
+`ob-crowpanel-0.1` with the `wm.probe` and `wm.passthrough` diagnostics (BridgeWindows-v4,
+[`agents/esp32-ob/crowpanel`](https://github.com/toskaman/BridgeWindows-v4/tree/main/agents/esp32-ob/crowpanel)), run from the PC over USB.
 
 Wiring (Elecrow schematics V1.0 to V1.3): the function switch K1 drives SEL0/SEL1 of two CH486F muxes. On `01`
 (S1 off, S0 on), ESP32-S3 GPIO19 and GPIO20 go to the module header (UART1, 460800 baud in Elecrow's Thread
@@ -58,11 +60,14 @@ What was found, in order:
    up to 3.3 V against 10 kOhm pull-downs, so this points to a fault on this board (switch or mux), reported to
    Elecrow, not something firmware can fix.
 
-### Hardware unblock & ESPHome Spinel probe setup (8 Dec 2026)
+### ESPHome Spinel probe, prepared and not run (8 Dec 2026)
 
-- **Board fault resolved (`DIS01943A v1.1`, `S1=0, S0=1`):** The function switch position `S1=0, S0=1` now routes
-  ESP32-S3 `GPIO19`/`GPIO20` to the wireless-module header via the CH486F muxes without dropping the 3.3 V rail.
-  Because `S1=0, S0=1` disconnects the on-board MIC/SPK path, I2S audio remains disabled in firmware.
+- **Correction (2026-12-28):** this note used to say the board fault was resolved in the `S1=0, S0=1` position of
+  `DIS01943A v1.1`. No recorded run supports that, a video of the fault was sent to Elecrow the next day (2026-12-09)
+  and a replacement panel was shipped, so the fault is treated as open.
+- **Expected routing on a healthy board:** `S1=0, S0=1` connects ESP32-S3 `GPIO19`/`GPIO20` to the wireless-module
+  header through the CH486F muxes. It also disconnects the on-board MIC/SPK path, so I2S audio is disabled in this
+  firmware.
 - **ESP32-H2 firmware requirement (`ot_rcp` off-board):** The module must be detached from the CrowPanel header and
   flashed over its own USB-C port with Espressif's `ot_rcp` firmware configured on default `UART0` at `460800` baud
   (replacing the factory USB-only `esp_ot_cli` image).
@@ -76,6 +81,6 @@ What was found, in order:
     `btn_h2_probe`, a post-boot check (`on_boot` priority `-100`), and a compact clickable H2 status pill in the
     LVGL telemetry card.
 
-Next step: flash `crowpanel-43.yaml` to `DIS01943A v1.1` with `S1=0, S0=1` and the `ot_rcp` ESP32-H2 module seated,
+Next step, once the replacement panel is on the bench: flash `crowpanel-43.yaml` to it with `S1=0, S0=1` and the `ot_rcp` ESP32-H2 module seated,
 then confirm a valid `OPENTHREAD/...` Spinel reply to mark Test 1 `VERIFIED` (swap `GPIO19`/`GPIO20` in `uart_h2` if
 the carrier wiring is inverted).

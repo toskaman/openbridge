@@ -2,7 +2,7 @@
 
 > **Ce document est un résumé de lecture en français.** En cas d'écart, la version anglaise
 > [TEST_CAMPAIGN_2026-12-10.md](TEST_CAMPAIGN_2026-12-10.md) fait foi.
-> Destinataires : équipe R&D AirGradient (Altair, ticket `#1404`) et mainteneurs OpenBridge.
+> Destinataires : équipe R&D AirGradient et mainteneurs OpenBridge.
 
 | | |
 | :--- | :--- |

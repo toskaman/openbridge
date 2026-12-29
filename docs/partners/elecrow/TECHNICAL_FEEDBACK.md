@@ -36,5 +36,6 @@
 
 ## Status of the ESP32-H2 tests
 
-Blocked by item 1: see [ESP32-H2 notes](ESP32-H2_MATTER_THREAD.md). The module itself is ready (`ot_rcp`
+Blocked by item 1 (a video of the fault was sent to Elecrow on 2026-12-09; a replacement panel was shipped, receipt not
+confirmed): see [ESP32-H2 notes](ESP32-H2_MATTER_THREAD.md). The module itself is ready (`ot_rcp`
 flashed and verified, factory firmware backed up).

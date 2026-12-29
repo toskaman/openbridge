@@ -87,7 +87,7 @@
       { label: 'Back to dock', skill_id: 'vacuum_command', target: v, params: { command: 'dock' } }],
     words: 'robot vacuum → vacuum_command (start / pause / dock, one typed command per press)' });
   TEMPLATES.push({ id: 'sensors', test: /airgradient|air quality|qualit[ée] de l'air|\bpm2\.5\b|\bcapteur\b|\bsensor\b/i, source: 'any',
-    make: key => { const d = S.devices.find(x => x.key === key) || {}; return [{ label: 'Afficher le capteur', skill_id: 'companion_show_sensors', params: { sensors: [d.label || 'AirGradient'] } }]; },
+    make: key => { const d = S.devices.find(x => x.key === key) || {}; return [{ label: 'Show the sensor', skill_id: 'companion_show_sensors', params: { sensors: [d.label || 'AirGradient'] } }]; },
     words: 'AirGradient sensor screen → companion_show_sensors (PM2.5, CO2, state, thresholds; live read, no write)' });
   function pickTemplate(text) {
     const T = Object.fromEntries(TEMPLATES.map(t => [t.id, t]));
@@ -328,12 +328,12 @@
     const box = h('section', { class: 'panel studio-block' }, h('h2', { text: '3 · Proposal & checks' }));
     if (S.question) {
       box.append(h('p', {}, h('strong', { text: 'Needs clarification: ' }), S.question));
-      const opts = [['Volume up / down', 'TV volume on my watch'], ['Set an exact volume', 'TV volume to 10'], ['Robot vacuum', 'Robot vacuum controls on my TV'], ['AirGradient sensor screen', 'Affiche le capteur AirGradient sur ma montre'], ['Bluetooth scan', 'Bluetooth scan button'], ['Device status (read-only)', 'device status']];
+      const opts = [['Volume up / down', 'TV volume on my watch'], ['Set an exact volume', 'TV volume to 10'], ['Robot vacuum', 'Robot vacuum controls on my TV'], ['AirGradient sensor screen', 'AirGradient sensor on my watch'], ['Bluetooth scan', 'Bluetooth scan button'], ['Device status (read-only)', 'device status']];
       if (S.question.startsWith('Which')) box.append(h('div', { class: 'row wrap' }, ...opts.map(([t, q]) => h('button', { class: 'ghost small', type: 'button', onclick: () => { S.text = q; propose(); } }, t))));
       return box;
     }
     if (!S.proposal) { box.append(h('p', { class: 'muted', text: 'Choose a device to control to get a proposal.' })); return box; }
-    box.append(h('p', { class: 'small muted', text: `Proposed by the OpenBridge typed template (${S.proposal.template}) — deterministic, from the skill catalog. Meta suggestions in Ask follow the same validation.` }));
+    box.append(h('p', { class: 'small muted', text: `Proposed by the OpenBridge typed template (${S.proposal.template}) — deterministic, from the skill catalog. AI suggestions in Ask follow the same validation.` }));
     box.append(h('ul', { class: 'checks' }, ...S.checks.map(c => h('li', { class: c.ok ? 'ok' : 'bad' }, h('span', { 'aria-hidden': 'true', text: c.ok ? '✓ ' : '✗ ' }), h('span', { class: 'sr-only', text: c.ok ? 'Pass: ' : 'Fail: ' }), c.text))));
     if (S.checks.some(c => !c.ok)) box.append(h('p', { class: 'bad', text: 'Blocked: fix the failing check. Nothing can be installed.' }));
     return box;
@@ -389,7 +389,7 @@
     const hasT = [t.pm25, t.co2, t.co2_danger].every(v => Number.isFinite(Number(v)));
     const thresholdText = hasT ? `PM2.5 ${Number(t.pm25)} · CO2 ${Number(t.co2)}/${Number(t.co2_danger)}` : '—';
     const stateCode = S.sim ? 'ok' : (online && air ? air.state : 'unknown');
-    const stateWord = { ok: 'Bon · air sain', warning: 'À surveiller · aérer', danger: 'Mauvais · aérer' }[stateCode] || 'Inconnu · capteur hors ligne';
+    const stateWord = { ok: 'Good · healthy air', warning: 'Watch · air the room', danger: 'Bad · air the room' }[stateCode] || 'Unknown · sensor offline';
     const stateNote = S.sim ? 'example' : online ? 'current reading' : 'no current reading';
     const tag = installed
       ? (S.sim ? 'SIMULATED · installed; the control would read the sensor' : 'INSTALLED · the control reads the sensor and creates this screen')
@@ -399,10 +399,10 @@
     return h('div', { class: 'sensor-preview', 'aria-label': 'AirGradient sensor screen preview' },
       h('p', { class: 'tag warn', text: tag }),
       h('h3', { text: 'AirGradient ONE' }),
-      h('p', { class: 'sensor-line' }, h('span', { text: 'PM2.5' }), h('strong', { text: pmText }), h('small', { class: 'muted', text: hasT ? `seuil ${Number(t.pm25)}` : 'seuil —' })),
-      h('p', { class: 'sensor-line' }, h('span', { text: 'CO2' }), h('strong', { text: co2Text }), h('small', { class: 'muted', text: hasT ? `seuil ${Number(t.co2)} / ${Number(t.co2_danger)}` : 'seuil —' })),
-      h('p', { class: 'sensor-line' }, h('span', { text: 'État' }), h('strong', { text: stateWord }), h('small', { class: 'muted', text: stateNote })),
-      h('p', { class: 'sensor-line' }, h('span', { text: 'Seuils' }), h('strong', { text: thresholdText }), h('small', { class: 'muted', text: 'Air quality page' })));
+      h('p', { class: 'sensor-line' }, h('span', { text: 'PM2.5' }), h('strong', { text: pmText }), h('small', { class: 'muted', text: hasT ? `limit ${Number(t.pm25)}` : 'limit —' })),
+      h('p', { class: 'sensor-line' }, h('span', { text: 'CO2' }), h('strong', { text: co2Text }), h('small', { class: 'muted', text: hasT ? `limit ${Number(t.co2)} / ${Number(t.co2_danger)}` : 'limit —' })),
+      h('p', { class: 'sensor-line' }, h('span', { text: 'State' }), h('strong', { text: stateWord }), h('small', { class: 'muted', text: stateNote })),
+      h('p', { class: 'sensor-line' }, h('span', { text: 'Limits' }), h('strong', { text: thresholdText }), h('small', { class: 'muted', text: 'Air quality page' })));
   }
   function targetPreview() {
     const r = S.relays.find(x => x.relay_id === S.relay);

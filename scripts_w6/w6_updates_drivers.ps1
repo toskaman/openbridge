@@ -2,6 +2,7 @@
 [CmdletBinding()]
 param(
     [string]$ReportPath = "$env:PUBLIC\w6_updates_log.json",
+    [string]$BridgeClientDir = '',
     [switch]$SkipQuickScan,
     [switch]$SkipFeatureUpdate
 )
@@ -216,11 +217,16 @@ $report.power_no_sleep = [ordered]@{
 }
 
 # 1. Persistance BridgeClient-LAN avant reboot
-$bridgeDir = '<W6_USER_PROFILE>\Desktop\BridgeClient-LAN'
+$bridgeDir = $BridgeClientDir
+if (-not $bridgeDir) {
+    # Run by a user: that user's Desktop. Run as SYSTEM: the only profile that has the folder, never a guess.
+    $candidates = @("$env:USERPROFILE\Desktop\BridgeClient-LAN") + @(Get-ChildItem -Path "$env:SystemDrive\Users\*\Desktop\BridgeClient-LAN" -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+    if (-not (Test-Path -LiteralPath $candidates[0]) -and $candidates.Count -eq 2) { $bridgeDir = $candidates[1] } else { $bridgeDir = $candidates[0] }
+}
 $bridgeExe = Join-Path $bridgeDir 'agent_x64.exe'
 $bridgeReport = [ordered]@{ dir_exists = (Test-Path -LiteralPath $bridgeDir); boot_task = $null; logon_task = $null }
 if ($bridgeReport.dir_exists) {
-    $bootTr = 'cmd.exe /c \"cd /d <W6_USER_PROFILE>\Desktop\BridgeClient-LAN && start \"\" /min agent_x64.exe --require-sealed\"'
+    $bootTr = 'cmd.exe /c \"cd /d ' + $bridgeDir + ' && start \"\" /min agent_x64.exe --require-sealed\"'
     $bridgeReport.boot_task = Invoke-Native 'schtasks.exe' ('/Create /TN "BridgeClientLAN_Boot" /SC ONSTART /RU SYSTEM /RL HIGHEST /F /TR "' + $bootTr + '"')
 
     $isSystem = ([Security.Principal.WindowsIdentity]::GetCurrent().Name -match 'SYSTEM$')
@@ -235,7 +241,7 @@ if ($bridgeReport.dir_exists) {
             $bridgeReport.logon_task = [ordered]@{ exit_code = -1; stdout = ''; stderr = $_.Exception.Message }
         }
     } else {
-        $logonTr = '\"<W6_USER_PROFILE>\Desktop\BridgeClient-LAN\agent_x64.exe\" --require-sealed'
+        $logonTr = '\"' + $bridgeExe + '\" --require-sealed'
         $bridgeReport.logon_task = Invoke-Native 'schtasks.exe' ('/Create /TN "BridgeClientLAN" /SC ONLOGON /RL HIGHEST /F /TR "' + $logonTr + '"')
     }
 }

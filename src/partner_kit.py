@@ -18,7 +18,9 @@ Nothing is overwritten: the command refuses if any target file already exists. S
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+from .runtime._paths import source_root
+
+ROOT = source_root() or Path.cwd()   # a wheel has no checkout to add a partner to: use the current folder
 SLUG = re.compile(r'[a-z][a-z0-9_]{1,30}')
 RESERVED = {'android', 'freebox', 'tuya_local', 'home_assistant', 'activelook', 'simulated', 'retroarch', 'upnp_igd', 'windows_bridge'}
 

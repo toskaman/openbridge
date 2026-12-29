@@ -83,7 +83,7 @@ bridge.lora_config(
 
 ### 4. Compiler et flasher le firmware
 
-L’agent natif ESP-IDF (`ob-heltec-0.1`) se trouve dans `BridgeWindows-v4/agents/esp32-ob/heltec_v4/` et cible **ESP-IDF 5.5.6** (`esp32s3`, Flash QIO 16 Mo, PSRAM OPI 8 Mo).
+L’agent natif ESP-IDF (`ob-heltec-0.1`) se trouve dans [`BridgeWindows-v4/agents/esp32-ob/heltec_v4/`](https://github.com/toskaman/BridgeWindows-v4/tree/main/agents/esp32-ob/heltec_v4) et cible **ESP-IDF 5.5.6** (`esp32s3`, Flash QIO 16 Mo, PSRAM OPI 8 Mo).
 
 1. **Récupérer ou définir la clé pré-partagée (`OB_PSK`) :** OpenBridge lit le secret partagé depuis l’entrée `windows-bridge-psk` de son `Vault` local (ou la variable d’environnement `OPENBRIDGE_WINDOWS_PSK`). Exportez exactement la même valeur dans `OB_PSK` avant de compiler : elle est intégrée au binaire et jamais enregistrée dans Git.
 2. **Option de révision matérielle (V4.2 uniquement) :** laissez `OB_HELTEC_GC1109` non définie sur les cartes V4R8 (FEM `KCT8103L`). Définissez `OB_HELTEC_GC1109=1` **uniquement** pour les cartes Heltec V4.2 équipées du FEM `GC1109` (qui réutilise `GPIO46`).

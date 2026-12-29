@@ -30,9 +30,14 @@
     var k = s.trim();
     if (!k || !dict) return null;
     var v = dict[k];
-    if (v != null) return v === k ? null : s.replace(k, v);
+    if (v != null) return v === k ? null : s.replace(k, function () { return v; });
     for (var i = 0; i < pats.length; i++) {
-      if (pats[i][0].test(k)) { var out = k.replace(pats[i][0], pats[i][1]); return out === k ? null : s.replace(k, out); }
+      var m = pats[i][0].exec(k);
+      if (m) {
+        // $1 keeps the captured text; {1} translates it first when the dictionary knows it
+        var out = pats[i][1].replace(/\$(\d)|\{(\d)\}/g, function (_, raw, sub) { return raw ? (m[raw] || '') : (tr(m[sub] || '') || m[sub] || ''); });
+        return out === k ? null : s.replace(k, function () { return out; });
+      }
     }
     return null;
   }

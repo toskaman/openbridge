@@ -193,10 +193,12 @@ final class SelfUpdater {
 
     private static boolean certPinOk(Context c, File apk, String wantCert) {
         try {
-            PackageInfo archive = c.getPackageManager().getPackageArchiveInfo(
-                    apk.getAbsolutePath(), android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
-            PackageInfo installed = c.getPackageManager().getPackageInfo(
-                    c.getPackageName(), android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
+            // Android 8.0/8.1 has no GET_SIGNING_CERTIFICATES and fills pi.signatures only when GET_SIGNATURES is asked.
+            int flags = Build.VERSION.SDK_INT >= 28
+                    ? android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+                    : android.content.pm.PackageManager.GET_SIGNATURES;
+            PackageInfo archive = c.getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(), flags);
+            PackageInfo installed = c.getPackageManager().getPackageInfo(c.getPackageName(), flags);
             String archiveCert = signerSha256(archive);
             String installedCert = signerSha256(installed);
             boolean ok = wantCert.equals(archiveCert) && wantCert.equals(installedCert);

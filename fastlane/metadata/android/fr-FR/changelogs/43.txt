@@ -1,0 +1,1 @@
+Correctifs de sécurité et de compatibilité : la vérification du certificat lors de la mise à jour autonome fonctionne sur Android 8.0 et 8.1, et les messages signés contenant des caractères inhabituels ou des nombres hors limites sont traités exactement comme sur le PC.

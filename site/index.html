@@ -268,7 +268,7 @@
         <tr><td data-i18n="home.r4d">Tested Tuya robot vacuum</td><td data-i18n="home.r4">Start, pause and dock from the TV or the PC, with state read back</td><td><span class="lvl real" data-i18n="lvl.real">Real hardware</span></td></tr>
         <tr><td data-i18n="home.r5d">Freebox Delta router</td><td data-i18n="home.r5">Network inventory and device discovery, read-only by policy</td><td><span class="lvl real" data-i18n="lvl.real">Real hardware</span></td></tr>
         <tr><td data-i18n="home.r6d">Windows PCs</td><td data-i18n="home.r6">Remote agent between PCs, consent-gated jobs</td><td><span class="lvl real" data-i18n="lvl.real">Real hardware</span></td></tr>
-        <tr><td data-i18n="home.r7d">ENGO 3 smart glasses</td><td data-i18n="home.r7">Menus, messages and Oracle answers spoken into the phone, on the real glasses through the phone's Bluetooth; 38 HUD features</td><td><span class="lvl real" data-i18n="lvl.real">Real hardware</span></td></tr>
+        <tr><td data-i18n="home.r7d">ENGO 3 smart glasses</td><td data-i18n="home.r7">Menus, messages and Oracle answers spoken into the phone, on the real glasses through the phone's Bluetooth (two verified runs). The other HUD features run in the emulator only and are not counted here</td><td><span class="lvl real" data-i18n="lvl.real">Real hardware</span></td></tr>
         <tr><td data-i18n="home.r10d">Home Assistant bridge</td><td data-i18n="home.r10">Lights, plugs, thermostats and blinds exercised with demo entities; locks, robots and Matter are not verified yet</td><td><span class="lvl emu" data-i18n="lvl.simapi">Real Home Assistant, demo devices</span></td></tr>
         <tr><td>Windows XP, Windows 7, Linux</td><td data-i18n="home.r8">Lightweight agent on genuine guest operating systems</td><td><span class="lvl vm" data-i18n="lvl.vm">Virtual machines</span></td></tr>
         <tr><td>ESP32, Pixel 6, PICO</td><td data-i18n="home.r9">Native microcontroller agent, Android and PICO emulators</td><td><span class="lvl off" data-i18n="lvl.off">Official emulators</span></td></tr>
@@ -333,17 +333,17 @@
           <a href="https://elmicro.com/" rel="noopener"><img src="assets/partners/elmicro-white.svg" alt="ELMICRO Computer - LAWICEL CANUSB"></a>
           <a href="https://www.magedok.com/" rel="noopener"><img src="assets/partners/magedok-white.png" alt="Magedok"></a>
         </div>
-        <p class="note partner-products"><a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html" rel="noopener" data-i18n="home.pa.elecrow">Elecrow CrowPanel Advance 4.3-inch (ESP32-S3) panel verified; ESP32-H2 module integration in progress</a></p>
-        <p class="note partner-products"><a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501" rel="noopener" data-i18n="home.pa.airgradient">AirGradient ONE Indoor Monitor I-9PSL: air quality for alerts and automations, integration in progress</a></p>
-        <p class="note partner-products"><a href="https://szboxking.com" rel="noopener" data-i18n="home.pa.chinapc">ChinaPC W6 mini PC with Sonoff ZBDongle-E: OpenBridge 0.7.0 host &amp; SNZB-03P live on Win10 22H2 (263/263 tests PASS); HA OS bench pending</a></p>
+        <p class="note partner-products"><a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html" rel="noopener" data-i18n="home.pa.elecrow">Elecrow CrowPanel Advance 4.3-inch (ESP32-S3) panel verified on real hardware; ESP32-H2 module tests blocked by a fault on our first panel</a></p>
+        <p class="note partner-products"><a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501" rel="noopener" data-i18n="home.pa.airgradient">AirGradient ONE Indoor Monitor I-9PSL: air quality for alerts and automations, verified on the real monitor over its local API; live MQTT observed, evidence file pending</a></p>
+        <p class="note partner-products"><a href="https://szboxking.com" rel="noopener" data-i18n="home.pa.chinapc">ChinaPC W6 mini PC with a Sonoff ZBDongle-E and a Zigbee kit: received and in service as an OpenBridge and Zigbee2MQTT server on Windows 10. It does not run Home Assistant yet; those tests are planned</a></p>
         <p class="note partner-products"><a href="https://www.ssk.cn/" rel="noopener" data-i18n="home.pa.ssk">SSK DK204 dual-bay NVMe/SATA cloner docking station: test-bench storage; Windows UASP Pro (53.1k IOPS, 45.25 GiB SHA-256), Linux VPD/BOS/TRIM &amp; thermal endurance verified 6–7 Dec 2026 (offline clone pending)</a></p>
-        <p class="note partner-products"><a href="https://sawatell.shop/" rel="noopener" data-i18n="home.pa.sawatell">Sawatell: Shelly H&amp;T Gen3 verified over Bluetooth LE and Wi-Fi HTTP (20.8 °C, 52.5 % RH); 5-minute USB cadence and SONOFF Zigbee sensors next on the test bench</a></p>
-        <p class="note partner-products"><a href="https://www.kalea-informatique.com/" rel="noopener" data-i18n="home.pa.kalea">Kalea Informatique: a 7-port USB hub with an on/off button per port, to power and restart the test bench's USB devices one by one, hardware on its way</a></p>
-        <p class="note partner-products"><a href="https://retrogear.gg/?ref=openbridge" rel="noopener" data-i18n="home.pa.retrogear">RetroGear: Circular Tech specialist in retro gaming and emulation handhelds (returned Anbernic devices on their way for the test bench, hardware pending arrival)</a></p>
-        <p class="note partner-products"><a href="https://thermoceram.fr/" rel="noopener" data-i18n="home.pa.thermoceram">ThermoCeram: connected dry-inertia electric radiator for local thermal regulation tests (R&amp;D long-term evaluation loan, shipping Dec 2026, hardware pending arrival)</a></p>
-        <p class="note partner-products"><a href="https://elmicro.com/" rel="noopener" data-i18n="home.pa.elmicro">ELMICRO Computer: LAWICEL CANUSB USB-to-CAN adapter set with OBD-II cable (Open-Source pool via DHL, hardware pending arrival)</a></p>
-        <p class="note partner-products"><a href="https://www.magedok.com/" rel="noopener" data-i18n="home.pa.magedok">Magedok: 16-inch 2K industrial monitor for Windows and Linux display automation and CI testing (in transit via Amazon Logistics, hardware pending arrival)</a></p>
-        <p class="note partner-products" data-i18n="home.pa.heltec"><a href="https://heltec.org/project/wifi-lora-32-v4/" rel="noopener">Heltec Automation's WiFi LoRa 32 V4</a> is on the test bench: 4 runs on one UTC day are verified. The Verified by OpenBridge badge is pending until a second UTC day has an independent check.</p>
+        <p class="note partner-products"><a href="https://sawatell.shop/" rel="noopener" data-i18n="home.pa.sawatell">Sawatell: Shelly H&amp;T Gen3 verified over Bluetooth LE and Wi-Fi HTTP (20.8 °C, 52.5 % RH); 5-minute USB cadence run and MQTT run not done yet</a></p>
+        <p class="note partner-products"><a href="https://www.kalea-informatique.com/" rel="noopener" data-i18n="home.pa.kalea">Kalea Informatique: a 7-port USB hub with an on/off button per port, to power and restart the test bench's USB devices one by one; tested on real hardware, Verified by OpenBridge badge earned</a></p>
+        <p class="note partner-products"><a href="https://retrogear.gg/?ref=openbridge" rel="noopener" data-i18n="home.pa.retrogear">RetroGear: Circular Tech specialist in retro gaming and emulation handhelds (returned Anbernic devices on their way to the test bench, pending arrival)</a></p>
+        <p class="note partner-products"><a href="https://thermoceram.fr/" rel="noopener" data-i18n="home.pa.thermoceram">ThermoCeram: Alice connected dry-inertia electric radiator for local thermal regulation tests (R&amp;D long-term loan, received 22 Dec 2026, not tested yet)</a></p>
+        <p class="note partner-products"><a href="https://elmicro.com/" rel="noopener" data-i18n="home.pa.elmicro">ELMICRO Computer: LAWICEL CANUSB USB-to-CAN adapter set with OBD-II cable (from its Open-Source pool, pending arrival)</a></p>
+        <p class="note partner-products"><a href="https://www.magedok.com/" rel="noopener" data-i18n="home.pa.magedok">Magedok: 16-inch 2K industrial monitor for Windows and Linux display automation and CI testing (on the bench; display automation not tested yet)</a></p>
+        <p class="note partner-products" data-i18n="home.pa.heltec"><a href="https://heltec.org/project/wifi-lora-32-v4/" rel="noopener">Heltec Automation's WiFi LoRa 32 V4</a> is on the test bench: LoRa, Meshtastic, USB and Wi-Fi verified on real hardware; Verified by OpenBridge badge earned 21 Dec 2026.</p>
       </div>
     </div>
 
@@ -361,12 +361,12 @@
       <div>
         <h3 style="font-size:1.7rem" data-i18n="home.case.h">ENGO: ready before the glasses, working the day they arrived</h3>
         <ul>
-          <li><b>38</b><span data-i18n="home.case.1">heads-up display features, rendered and measured</span></li>
+          <li><b>38</b><span data-i18n="home.case.1">heads-up display features, rendered and measured in the emulator</span></li>
           <li><b>82</b><span data-i18n="home.case.2">dedicated automated tests, all green</span></li>
           <li><b>19</b><span data-i18n="home.case.3">technical documents, from BLE protocol to firmware pitfalls</span></li>
           <li><b>1</b><span data-i18n="home.case.4">professional emulator, driven by the official ActiveLook app</span></li>
         </ul>
-        <p class="status" data-i18n="home.case.st">Now on a real ENGO 3: every screen measured and redrawn for the panel, the Oracle answering in the glasses, navigation by double tap. Our wish list for ENGO is public.</p>
+        <p class="status" data-i18n="home.case.st">On a real ENGO 3: menus, messages, Oracle answers and double-tap navigation, in two verified runs. The other features are shown on the emulator. Our wish list for ENGO is public.</p>
         <p style="margin-top:20px"><a href="https://github.com/toskaman/openbridge/blob/main/docs/partners/ENGO.md" data-i18n="home.case.link" data-i18n-attr="href:home.case.link.href">Read the ENGO case study</a></p>
       </div>
     </div>
@@ -430,17 +430,9 @@
       <a href="https://github.com/toskaman/openbridge/blob/main/CHANGELOG.md" data-i18n="foot.new">What's new</a>
       <a href="https://github.com/toskaman/openbridge/blob/main/docs/ROADMAP.md" data-i18n="foot.roadmap">Roadmap</a>
     </nav>
-    <span data-i18n="foot.notrack">Open source under the GNU AGPL-3.0; integration kit under Apache 2.0. No trackers on this site. The video loads from YouTube only when you press play.</span>
+    <span data-i18n="foot.notrack">Open source under the GNU AGPL-3.0; integration kit under Apache 2.0. No trackers on this site. The film is served by this site and plays only when you press play.</span>
   </div>
 </footer>
 <script src="js/i18n.js"></script>
-<script>
-(function(){
-  var p=document.getElementById('player'); if(!p) return;
-  p.querySelector('button').addEventListener('click',function(){
-    p.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/TZaxCcRmrLQ?autoplay=1&rel=0" title="OpenBridge demo" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
-  });
-})();
-</script>
 </body>
 </html>

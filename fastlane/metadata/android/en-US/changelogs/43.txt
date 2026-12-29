@@ -1,0 +1,1 @@
+Security and compatibility fixes: the certificate check of the self-update now works on Android 8.0 and 8.1, and signed messages with unusual characters or out-of-range numbers are handled exactly like on the PC.

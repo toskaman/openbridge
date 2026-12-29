@@ -56,12 +56,12 @@ propriétaire.
 OpenBridge est testé sur de vrais appareils, dont certains fournis par ses partenaires matériels :
 
 - **[Elecrow](https://www.elecrow.com)** : [écran HMI CrowPanel Advance 4.3 pouces (ESP32-S3)](https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html)
-  et module ESP32-H2 (intégration en cours, [page partenaire](partners/ELECROW.fr.md)).
+  et module ESP32-H2 (écran vérifié ; tests H2 bloqués par un défaut de l’écran, [page partenaire](partners/ELECROW.fr.md)).
 - **[ENGO](https://www.engoeyewear.com)** : lunettes connectées à affichage tête haute fonctionnant avec ActiveLook ([page partenaire](partners/ENGO.fr.md)).
 - **[AirGradient](https://www.airgradient.com)** : [AirGradient ONE Indoor Monitor I-9PSL (Kit)](https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501)
-  (intégration en cours, [page partenaire](partners/AIRGRADIENT.fr.md)).
-- **[ChinaPC](https://szboxking.com)** : mini-PC W6 (Intel Celeron N3450) avec un Sonoff ZBDongle-E, comme hôte Home Assistant
-  (banc de test actif sur le W6 livré, [page partenaire](partners/CHINAPC.fr.md)).
+  (API locale vérifiée sur le vrai moniteur, [page partenaire](partners/AIRGRADIENT.fr.md)).
+- **[ChinaPC](https://szboxking.com)** : mini-PC W6 (Intel Celeron N3450) avec un Sonoff ZBDongle-E et un kit Zigbee, en service
+  comme serveur OpenBridge et Zigbee2MQTT sous Windows 10 (tests Home Assistant prévus, non exécutés, [page partenaire](partners/CHINAPC.fr.md)).
 
 ## Première session
 

@@ -2,6 +2,7 @@
 [CmdletBinding()]
 param(
     [string]$ReportPath = "$env:PUBLIC\w6_drivers_22h2_log.json",
+    [string]$BridgeClientDir = '',
     [switch]$SkipFeatureUpdate
 )
 
@@ -340,7 +341,12 @@ $powerRes = [ordered]@{
     hibernate_ac = Invoke-Proc 'powercfg.exe' '/change hibernate-timeout-ac 0' 30 -CaptureOutput
     hibernate_dc = Invoke-Proc 'powercfg.exe' '/change hibernate-timeout-dc 0' 30 -CaptureOutput
 }
-$bridgeDir = '<W6_USER_PROFILE>\Desktop\BridgeClient-LAN'
+$bridgeDir = $BridgeClientDir
+if (-not $bridgeDir) {
+    # Run by a user: that user's Desktop. Run as SYSTEM: the only profile that has the folder, never a guess.
+    $candidates = @("$env:USERPROFILE\Desktop\BridgeClient-LAN") + @(Get-ChildItem -Path "$env:SystemDrive\Users\*\Desktop\BridgeClient-LAN" -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+    if (-not (Test-Path -LiteralPath $candidates[0]) -and $candidates.Count -eq 2) { $bridgeDir = $candidates[1] } else { $bridgeDir = $candidates[0] }
+}
 $bridgeExe = Join-Path $bridgeDir 'agent_x64.exe'
 $bridgeRes = [ordered]@{ task_name = 'BridgeClientLAN_Boot'; exe_exists = (Test-Path -LiteralPath $bridgeExe); status = 'skipped_missing_exe'; verified = $false; error = $null }
 if ($bridgeRes.exe_exists) {

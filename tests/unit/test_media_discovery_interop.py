@@ -235,6 +235,7 @@ class RawCastClientInteropTests(unittest.TestCase):
         emu = CastWireEmulator().start()
         self.addCleanup(emu.stop)
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
         context.check_hostname = False
         # codeql[py/insecure-protocol] Test client against the loopback wire emulator's
         # throwaway self-signed certificate; never used outside tests.

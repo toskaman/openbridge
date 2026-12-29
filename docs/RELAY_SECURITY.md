@@ -17,7 +17,7 @@ owner-authorized remote controls they expose. Written for review; describes what
 | Report BLE scan results when the PC asks (bounded, validated) | Choose the skill, target or parameters of a control |
 | Queue a request `{request_id, control_id, seq, pressed_at, gesture, touch}` for a control the owner granted | Invent a control: unknown ids are dropped |
 | Show the PC's signed outcome | Make the PC repeat an action: a request id runs once (invocation ledger); failed or uncertain outcomes are never reissued |
-| | Reach the PC on its own: the PC polls over the signed relay channel; nothing listens on the PC for the device |
+| | Reach the PC on its own: the PC polls over the signed relay channel. One exception: a paired phone can fetch its own update, with a signed one-time request, from port 18871 ([THREAT_MODEL.md](THREAT_MODEL.md)) |
 
 ## Enforced checks (PC side, at the moment of dispatch)
 - The control's grant generation still exists. A re-grant gets new ids, a revoke drops the grant, and both are checked under the lock right before invoke.

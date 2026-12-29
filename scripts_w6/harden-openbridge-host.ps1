@@ -4,10 +4,13 @@ param(
     [string]$RepoPath = "C:\OpenBridge",
     [string]$PythonExe = "python.exe",
     [string]$RunAsUser = "$env:USERDOMAIN\$env:USERNAME",
-    [string]$UserDataDir = "$env:LOCALAPPDATA\OpenBridge",
+    [string]$UserDataDir = "",
     [int]$ServerPort = 18765,
     [int]$CrowPanelPort = 18799,
-    [string]$PreferredMac = "00-E0-F5-F6-03-2B"
+    [string]$PreferredMac = "00-E0-F5-F6-03-2B",
+    # Remove the 'OpenBridgeServer_Boot' task of w6_install_openbridge_host.ps1 (same port, second
+    # server) and register 'OpenBridge-Server' instead. Requires -UserDataDir.
+    [switch]$ReplaceServerTask
 )
 
 $ErrorActionPreference = "Continue"
@@ -15,12 +18,42 @@ $DataRoot = "C:\ProgramData\OpenBridge"
 $LauncherPath = Join-Path $DataRoot "start-openbridge-server.ps1"
 $EnvFilePath = Join-Path $DataRoot "crowpanel.env"
 $TaskName = "OpenBridge-Server"
+$OtherServerTask = "OpenBridgeServer_Boot"
 $Checks = New-Object System.Collections.Generic.List[object]
 
 function Add-Check {
     param([string]$Step, [string]$Status, [string]$Detail)
     $Checks.Add([pscustomobject]@{ Step = $Step; Status = $Status; Detail = $Detail })
     Write-Host ("[{0}] {1}: {2}" -f $Status, $Step, $Detail)
+}
+
+function Resolve-DataDir([string]$Requested, [string]$LauncherPath, [string]$UserFolder) {
+    # The server, the motion light and the device monitor must share one data folder.
+    # Order: explicit choice, machine-wide setting, folder of the launcher already installed, default.
+    if ($Requested) { return $Requested }
+    $machine = [Environment]::GetEnvironmentVariable('OPENBRIDGE_DATA_DIR', 'Machine')
+    if ($machine) { return $machine }
+    if (Test-Path -LiteralPath $LauncherPath) {
+        $found = [regex]::Match((Get-Content -LiteralPath $LauncherPath -Raw), 'OPENBRIDGE_DATA_DIR\s*=\s*''?([A-Za-z]:\\[^"''\r\n]+)')
+        if ($found.Success) { return $found.Groups[1].Value }
+    }
+    if ($UserFolder -and (Get-ChildItem -LiteralPath $UserFolder -File -ErrorAction SilentlyContinue)) {
+        throw "OpenBridge data already exists in $UserFolder. Choose the one folder to use: pass -UserDataDir '$UserFolder' to keep it, or -UserDataDir 'C:\ProgramData\OpenBridge' to start in the shared folder. Nothing was changed."
+    }
+    return 'C:\ProgramData\OpenBridge'
+}
+
+# Refuse before changing anything: two server tasks would fight for port $ServerPort with different data.
+$HasOtherServerTask = $null -ne (Get-ScheduledTask -TaskName $OtherServerTask -ErrorAction SilentlyContinue)
+if ($HasOtherServerTask -and -not ($ReplaceServerTask -and $UserDataDir)) {
+    Write-Host "STOP: the task '$OtherServerTask' (w6_install_openbridge_host.ps1) already starts an OpenBridge server. Keep it and do not run this script, or pass -ReplaceServerTask -UserDataDir '<folder used by that server>' to replace it. Nothing was changed."
+    exit 2
+}
+try {
+    $UserDataDir = Resolve-DataDir $UserDataDir $LauncherPath "$env:LOCALAPPDATA\OpenBridge"
+} catch {
+    Write-Host "STOP: $($_.Exception.Message)"
+    exit 2
 }
 
 $IsAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
@@ -86,6 +119,20 @@ try {
         -RestartInterval (New-TimeSpan -Minutes 1) `
         -MultipleInstances IgnoreNew
     $principal = New-ScheduledTaskPrincipal -UserId $RunAsUser -LogonType S4U -RunLevel Highest
+    [Environment]::SetEnvironmentVariable("OPENBRIDGE_DATA_DIR", $UserDataDir, "Machine")
+    foreach ($name in "start_motion_light.cmd", "start_device_monitor.cmd") {
+        # These helpers of the other installer must read the same folder as the server.
+        $wrapper = Join-Path $DataRoot $name
+        if (Test-Path -LiteralPath $wrapper) {
+            $text = (Get-Content -LiteralPath $wrapper -Raw) -replace 'OPENBRIDGE_DATA_DIR=[^"\r\n]+', "OPENBRIDGE_DATA_DIR=$UserDataDir"
+            Set-Content -LiteralPath $wrapper -Value $text -Encoding ascii -NoNewline
+        }
+    }
+    if ($HasOtherServerTask) {
+        Stop-ScheduledTask -TaskName $OtherServerTask -ErrorAction Stop
+        Unregister-ScheduledTask -TaskName $OtherServerTask -Confirm:$false -ErrorAction Stop
+        Add-Check "Server Task" "OK" "Replaced '$OtherServerTask' with '$TaskName' (one server, one data folder: $UserDataDir)"
+    }
     Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null
     Add-Check "Autostart Task" "OK" "Scheduled Task '$TaskName' registered (AtStartup+15s, Restart=999x/1m, User=$RunAsUser S4U)"
 } catch {

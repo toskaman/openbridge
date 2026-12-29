@@ -196,8 +196,8 @@ class ShellyGen3MqttE2ETests(unittest.TestCase):
     def setUp(self):
         self.broker = LoopbackBroker()
         self.emu = ShellyHtG3Emulator(
-            device_id='shellyhtg3-f85b1b014744',
-            mac='F85B1B014744',
+            device_id='shellyhtg3-a0b1c2014744',
+            mac='A0B1C2014744',
             sta_ip='192.168.1.28',
             temperature_c=25.6,
             humidity_pct=68.4,

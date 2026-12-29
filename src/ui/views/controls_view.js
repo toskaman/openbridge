@@ -872,10 +872,13 @@
   }
   // ---------- optional modules (Oracle...) per screen ----------
   async function setModule(name, on) {
+    if (name === '__proto__' || name === 'constructor' || name === 'prototype') return;
     try {
       await post('/api/v2/companion_modules', { relay_id: C.screen, module: name, enabled: on, consent: true });
-      const s = ((C.modules || {}).screens || {})[C.screen];
-      if (s) s.modules = { ...(s.modules || {}), [name]: on };
+      if (C.modules && C.modules.screens) {
+        C.modules.screens = Object.fromEntries(Object.entries(C.modules.screens).map(([id, s]) =>
+          id === C.screen ? [id, { ...s, modules: Object.fromEntries([...Object.entries(s.modules || {}), [name, on]]) }] : [id, s]));
+      }
       flash(on ? 'Module turned on.' : 'Module turned off.', 'ok');
     } catch (e) { C.error = 'Could not change the module: ' + e.message; }
     paint();

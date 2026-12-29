@@ -39,7 +39,27 @@ readme-review/index.html
 readme-review/thumbs/
 # Internal legal review notes for partner pack (never commit)
 docs/partners/sellable/_REVIEW.md
+# Internal fact sheet and business plan (never commit)
+docs/partners/sellable/_FACTS.md
+docs/MONETISATION.md
 # Local W6 offline driver binaries (>100 MB packages fetched via install_drivers.ps1)
 w6_driver_pack/official_packages/
 tests/xr/**/obj/
 tests/xr/**/bin/
+
+# setuptools leftovers of `pip install .` (stale files there would be packed into the next wheel)
+/build/
+/dist/
+
+# Local Unity/MR XR workspace (>11 GB, never commit)
+xr/
+
+# Local Unity/MR XR workspace (>11 GB, never commit)
+xr/
+
+# Proprietary Windows driver binaries (keep README, manifest & install script only)
+w6_driver_pack/exported_infs/
+*.bak-*
+
+# Lock created by a local run
+runtime-state.lock

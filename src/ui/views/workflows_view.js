@@ -21,7 +21,7 @@
   const STATUS_ORDER = ['VERIFIED', 'EXECUTED', 'FAILED', 'BLOCKED', 'INCONCLUSIVE', 'SKIPPED', 'CANCELLED'];
   const RUN = { COMPLETED: 'Completed', PARTIAL: 'Partly completed', FAILED: 'Failed', CANCELLED: 'Cancelled' };
   const TRIGGER_KIND = { schedule: 'schedule', sunrise: 'sunrise', sunset: 'sunset', cron: 'cron' };
-  const SUGGEST_STATUS = { ready: ['ready', 'ok'], needs_choice: ['needs_choice', 'warn'], partial: ['partial', 'muted'] };
+  const SUGGEST_STATUS = { ready: ['ready', 'ok'], needs_choice: ['needs a choice', 'warn'], partial: ['partial', 'muted'] };
   let seq = 0;
 
   function fmtTime(iso) {
@@ -136,7 +136,7 @@
     }
     if (mine !== seq) return;
     if (!receipts.length) {
-      runs.append(h('p', { class: 'muted', text: 'No multi-device workflow has run in this session. A workflow is a Meta-proposed plan (obv4.1-wf) that you sign once; each step keeps its own device permission.' }));
+      runs.append(h('p', { class: 'muted', text: 'No multi-device workflow has run in this session. A workflow is a plan proposed by the AI (obv4.1-wf) that you sign once; each step keeps its own device permission.' }));
       return;
     }
     const counts = Object.fromEntries(STATUS_ORDER.map(s => [s, 0]));
@@ -288,7 +288,7 @@
   async function loadSuggestions(mine, suggestPanel) {
     let data = null;
     try {
-      data = await request('/api/v2/skill_packs/suggest');   // eslint-disable-line no-undef
+      data = await request('/api/v2/skill_packs/suggest' + (global.OBI18N && global.OBI18N.lang === 'fr' ? '?lang=fr' : ''));   // eslint-disable-line no-undef
     } catch (e) {
       if (mine === seq) suggestPanel.append(h('p', { class: 'muted', text: 'Automation suggestions unavailable: ' + errText(e) }));
       return;
@@ -301,8 +301,9 @@
     }
     suggestPanel.append(h('ul', { class: 'wf-suggestions' }, ...suggestions.map(s => {
       const [stText, stCls] = SUGGEST_STATUS[s.status] || [String(s.status || 'unknown'), 'muted'];
-      const title = s.title || s.name || s.pack_id || s.id || 'Suggested automation';
-      const summary = s.summary || s.description || '';
+      const pack = s.summary && typeof s.summary === 'object' ? s.summary : {};   // the API sends the pack summary object
+      const title = s.title || s.name || pack.title || s.pack_id || s.id || 'Suggested automation';
+      const summary = typeof s.summary === 'string' ? s.summary : (pack.description || s.description || '');
       const matched = Array.isArray(s.matched_roles) ? s.matched_roles : (s.roles && Array.isArray(s.roles.matched) ? s.roles.matched : []);
       const missing = Array.isArray(s.missing_roles) ? s.missing_roles : (s.roles && Array.isArray(s.roles.missing) ? s.roles.missing : []);
       const prompt = s.studio_prompt || s.prompt || s.title || s.pack_id || '';
@@ -312,7 +313,7 @@
           h('strong', { text: String(title) }),
           h('span', { class: 'tag ' + stCls, 'data-status': s.status || '', text: stText })
         ),
-        summary ? h('p', { class: 'muted', text: String(summary) }) : null,
+        summary ? h('p', { class: 'muted', text: summary }) : null,
         matched.length ? h('div', { class: 'wf-roles' },
           h('small', { class: 'muted', text: 'Matched roles: ' }),
           ...matched.map(r => h('span', { class: 'tag ok', text: fmtRole(r) }))

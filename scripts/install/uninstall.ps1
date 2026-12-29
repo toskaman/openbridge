@@ -7,11 +7,11 @@
 #      $env:OB_HOME when set): the app subfolder and the launcher .cmd files the
 #      installer writes next to it. Older installs without the app subfolder are
 #      removed as a whole folder, as before;
-#   2. removes the "OpenBridge" Start menu shortcut;
+#   2. removes the "OpenBridge" Start menu and Desktop shortcuts;
 #   3. removes the application folder from your user PATH when it is there.
 # Your data (%LOCALAPPDATA%\OpenBridge: pairings, settings, logs) is KEPT, so a
 # reinstall picks up where you left off. Set OB_PURGE_DATA=1 to remove it too.
-# Stop OpenBridge first (close its window) or the removal of its files will fail.
+# An OpenBridge server started from that folder is stopped first.
 # No administrator rights. Works in Windows PowerShell 5.1 and PowerShell 7.
 
 & {
@@ -26,7 +26,8 @@
 
     # Refuse anything that cannot be an OpenBridge install folder: a filesystem
     # root, the profile folder, or %LOCALAPPDATA% itself are never application folders.
-    $unsafe = @([IO.Path]::GetPathRoot($target), $env:USERPROFILE, $env:LOCALAPPDATA)
+    # The data folder is refused too: an old layout is removed as a whole folder.
+    $unsafe = @([IO.Path]::GetPathRoot($target), $env:USERPROFILE, $env:LOCALAPPDATA, $dataDir)
     if ($unsafe -contains $target) { Fail "refusing to uninstall from unsafe path: $target" }
     $appPresent = Test-Path $target
     if (-not $appPresent) {
@@ -46,6 +47,16 @@
     $newLayout = (Test-Path (Join-Path $appDir 'src\cli.py')) -or (Test-Path (Join-Path $appDir 'EDITION'))
     $legacyLayout = (Test-Path (Join-Path $target 'src\cli.py')) -or (Test-Path (Join-Path $target 'Start OpenBridge.cmd')) -or (Test-Path (Join-Path $target 'EDITION'))
     if (-not $newLayout -and -not $legacyLayout) { Fail "$target does not look like an OpenBridge install (no app subfolder or legacy marker); refused" }
+
+    # Windows locks the python.exe of a running server: stop the ones started from this folder, and only those.
+    $escTarget = [regex]::Escape($target.TrimEnd('\') + '\')
+    $running = @(Get-CimInstance Win32_Process -Filter "Name='python.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.CommandLine -match $escTarget })
+    foreach ($process in $running) {
+        Say "stopping the running OpenBridge (pid $($process.ProcessId))"
+        Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue
+        Wait-Process -Id $process.ProcessId -Timeout 5 -ErrorAction SilentlyContinue
+    }
 
     try {
         if ($newLayout) {
@@ -68,11 +79,13 @@
         Fail "could not remove the OpenBridge install under $target - is OpenBridge still running? Close its window and run this again. ($($_.Exception.Message))"
     }
 
-    $programs = [Environment]::GetFolderPath('Programs')
-    $lnk = Join-Path $programs 'OpenBridge.lnk'
-    if (Test-Path $lnk) {
-        Remove-Item -Force $lnk
-        Say "removed Start menu shortcut: $lnk"
+    foreach ($folder in @([Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('Desktop'))) {
+        if (-not $folder) { continue }
+        $lnk = Join-Path $folder 'OpenBridge.lnk'
+        if (Test-Path $lnk) {
+            Remove-Item -Force $lnk
+            Say "removed shortcut: $lnk"
+        }
     }
 
     $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')

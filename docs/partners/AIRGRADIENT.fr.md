@@ -15,7 +15,7 @@
 
 ## Résumé
 
-Capteur de qualité de l'air open source (kit AirGradient ONE I-9PSL-DE, reçu le 2026-12-10, prêt R&D longue durée). MQTT hors ligne en direct vérifié sur le broker LAN W6 le 2026-12-22 (soak en cours) ; rapport CI complet à venir.
+Capteur de qualité de l'air open source (kit AirGradient ONE I-9PSL-DE, reçu le 2026-12-10, prêt R&D longue durée). Banc REST et UART fait le 2026-12-10. MQTT hors ligne en direct observé sur le broker du banc le 2026-12-22 ; son fichier de preuve n’est pas encore publié, il n’est donc pas compté comme vérifié.
 
 ## Ce que nous construisons
 
@@ -31,12 +31,15 @@ Capteur de qualité de l'air open source (kit AirGradient ONE I-9PSL-DE, reçu l
 
 | Étape | État |
 |---|---|
-| Partenariat conclu | Fait, 25 novembre 2026 (commande `#AG-ENRWY`) |
-| Expédié | Fait, 26 novembre 2026 (Thai Post DDP, suivi `LE000174602TH`) |
+| Partenariat conclu | Fait, 25 novembre 2026 |
+| Expédié | Fait, 26 novembre 2026 (envoi suivi) |
 | AirGradient ONE I-9PSL-DE (`#I-9PSL-DE_kit`) reçu et assemblé | Fait, 10 décembre 2026 (enregistré sur le banc de test de référence — prêt d’évaluation long terme ; modules SHT40/SGP41 absents du colis) |
 | Adaptateur API locale, mDNS `_airgradient._tcp`, stress-test REST & UART passif et dossier de preuve | Fait, 10 décembre 2026 (`387/387` reqs REST OK, `20` lignes UART, `led_bar_test` + Undo exact, [preuves](../evidence/airgradient-one-10dec.md)) |
+| Consentement, relecture et Undo exact depuis le W6 | Fait, 21 décembre 2026 (deux exécutions, `/config` de l’appareil relu indépendamment, [preuve](../evidence/airgradient-phase4-21dec.md)) |
 | Découverte et ingestion MQTT câblées (`airgradient/readings/<serialno>` -> graphe d’appareils, lecture seule) | Fait, 10 déc. 2026 (broker en boucle locale ; `tests/fabric/test_mqtt_airgradient.py`) |
-| MQTT local hors ligne (broker réel), soak longue durée et rapport complet de 1er jalon à Altair | En cours / Prévu (parseur et ingestion vérifiés, pas encore de broker réel ; Ticket `#1404`) |
+| Exécution MQTT locale hors ligne sur un vrai broker | Observée le 2026-12-22, fichier de preuve en attente : le moniteur pointé vers le broker Mosquitto du banc (identifiant et liste de droits, sans cloud), les mesures sont arrivées sur son sujet `airgradient/readings/…` environ une fois par minute. Aucun fichier de preuve daté n’est encore publié : ce n’est donc pas compté comme une exécution vérifiée. L’essai précédent, le 2026-12-21, n’avait rien reçu ([preuve](../evidence/airgradient-phase4-21dec.md)) |
+| Soak MQTT de plusieurs heures | Démarré le 2026-12-22 ; aucun résultat publié pour l’instant |
+| Rapport de premier jalon à AirGradient | Pas encore envoyé. Il reprendra les résultats REST et UART et la preuve MQTT |
 | Entrée dans le [rapport de compatibilité matérielle](../HARDWARE_TEST_MATRIX.md) | Fait (`airgradient-one-01` enregistré dans [DEVICE_EVIDENCE.json](../DEVICE_EVIDENCE.json)) |
 
 Comme pour chaque appareil, rien n’est revendiqué avant d’être vérifié sur le matériel réel. Les valeurs d’exemple montrées dans les illustrations sont étiquetées comme exemples.
@@ -48,7 +51,7 @@ Ces engagements sont suivis dans [partners.json](partners.json) et vérifiés en
 1. **Crédit partenaire et visibilité GitHub.** AirGradient est inscrit comme partenaire matériel dans la section partenaires du README ([github.com/toskaman/openbridge](https://github.com/toskaman/openbridge)), avec des liens vers airgradient.com et vers la page produit du kit AirGradient ONE I-9PSL-DE (`#I-9PSL-DE_kit`), ainsi que logo et lien sur le profil GitHub du mainteneur ([github.com/toskaman](https://github.com/toskaman)).
 2. **Crédit dans le dépôt et les rapports.** AirGradient est crédité dans le [README](../../README.fr.md), le [guide d’installation](../QUICKSTART.fr.md), le [rapport de compatibilité matérielle](../HARDWARE_TEST_MATRIX.md) et sur le site du projet.
 3. **Driver natif, documentation des pinouts et validation sur banc.** Driver natif OpenBridge (REST local `/measures/current` en lecture seule par défaut + MQTT local hors ligne), documentation des pinouts, stress-tests UART / REST local / MQTT et tests de fiabilité longue durée sur le banc de test de référence.
-4. **Rapport complet de 1er jalon à Altair.** Envoi d’un rapport technique complet à Altair (`customer-support@airgradient.com`, Ticket `#1404`) à l’atteinte du premier jalon.
+4. **Rapport de premier jalon.** Envoi d’un rapport technique complet à AirGradient à l’atteinte du premier jalon.
 5. **Vidéos de démonstration et hackathons physiques.** Présence de l’AirGradient ONE sur matériel réel dans les vidéos de démonstration OpenBridge et les hackathons physiques.
 6. **Gouvernance marque et co-marketing.** Encadrée par [CO_MARKETING.fr.md](CO_MARKETING.fr.md) ([CO_MARKETING.md](CO_MARKETING.md)). Le logo (`partner-airgradient.svg`) et cette page partenaire sont publiés dans le cadre du kit matériel open source ; AirGradient a confirmé l’utilisation de son logo et de ses liens le 16 décembre 2026 (voir la section « Autorisation média » ci-dessous).
 

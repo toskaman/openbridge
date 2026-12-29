@@ -37,7 +37,7 @@ Every component below was installed, executed, and verified live on `DESKTOP-MO9
 | **Toolchain** | Git | `2.56.1.2` | System `PATH` | Repository management for `C:\OpenBridge\` |
 | **Toolchain** | Python (x64) | `3.14.11` | System `PATH` | Hosts OpenBridge editable install & runtime |
 | **Toolchain** | Node.js / pnpm | `v24.24.0` / `11.26.0` | System `PATH` | Hosts Zigbee2MQTT runtime & dependency tree |
-| **MQTT Broker** | Eclipse Mosquitto | `2.1.4` | Windows Service `mosquitto` (`Automatic`) | Strict loopback `127.0.0.1:1883`; `allow_anonymous true` restricted strictly to loopback |
+| **MQTT Broker** | Eclipse Mosquitto | `2.1.4` | Windows Service `mosquitto` (`Automatic`) | As validated 2026-12-18: strict loopback `127.0.0.1:1883`, `allow_anonymous true` on loopback only. Since 2026-12-22 the bench W6 also has a LAN listener on `1883` with per-user login and an access list |
 | **Zigbee Bridge** | Zigbee2MQTT | `2.14.4` (`zigbee-herdsman 11.3.0`, `zigbee-herdsman-converters 26.139.0`) | `C:\Zigbee2MQTT\` / UI `127.0.0.1:8080` | `COM3`, `adapter: ember`, `baudrate: 115200`, `rtscts: false`, `channel: 25`, `panId: 55072`, `permit_join: false` |
 | **Gateway Core** | OpenBridge | `0.7.0` (`main` commit `4b634e2`) | `C:\OpenBridge\` / `http://127.0.0.1:18765` | `pip install -e ".[all]"` (`bleak`, `tinytuya`, `pillow`, `cryptography`, `piper-tts`, `onnxruntime`); strict loopback |
 
@@ -88,9 +88,15 @@ Unattended operation relies on one native Windows service plus three `SYSTEM`-le
 | **`OpenBridgeServer_Boot`** | Scheduled Task | `NT AUTHORITY\SYSTEM` | `AtStartup` (`Running`) | Launches OpenBridge `0.7.0` API server on `http://127.0.0.1:18765` |
 | **`BridgeClientLAN_Boot`** | Scheduled Task | `NT AUTHORITY\SYSTEM` | `AtStartup` (`Running`) | Maintains the LAN bridge client session for remote/peer orchestration |
 
+### Re-running the installers
+
+- `w6_install_openbridge_host.ps1` keeps an existing `mosquitto.conf` byte for byte (for example an authenticated LAN listener). It writes the loopback policy below only when the file has no active line.
+- One server task only: this installer registers `OpenBridgeServer_Boot`, `harden-openbridge-host.ps1` registers `OpenBridge-Server`. Each stops before any change if the other task exists. To switch, pass `-ReplaceServerTask` with the data folder to use (`-DataDir`, or `-UserDataDir` for the second script).
+- One data folder: the choice is stored in the machine variable `OPENBRIDGE_DATA_DIR` and used by the server, the motion light and the device monitor.
+
 ### Reference Configuration Snippets
 
 **Mosquitto Loopback Policy (`mosquitto.conf`):**
 ```ini
-listener 127.0.0.1 1883
+listener 1883 127.0.0.1
 allow_anonymous true

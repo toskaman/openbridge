@@ -1,0 +1,38 @@
+services:
+  openbridge:
+    build: .
+    container_name: openbridge
+    restart: unless-stopped
+    ports:
+      # Publish on 127.0.0.1 only: OpenBridge rejects requests with other Host headers.
+      - "127.0.0.1:18765:18765"
+    environment:
+      OB_EDITION: "demo"
+      OB_HOST: "0.0.0.0"
+    volumes:
+      # Persists OpenBridge configuration and state created under the openbridge user's home.
+      - openbridge_home:/home/openbridge
+    # Linux only — uncomment to try local-network discovery (mDNS/SSDP):
+    # network_mode: host
+    # Linux only — uncomment if passing host Bluetooth DBus socket:
+    # cap_add:
+    #   - NET_ADMIN
+    #   - NET_RAW
+    # volumes:
+    #   - openbridge_home:/home/openbridge
+    #   - /run/dbus:/run/dbus:ro
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import http.client; c=http.client.HTTPConnection('127.0.0.1', 18765, timeout=4); c.request('GET', '/', headers={'Host': '127.0.0.1:18765'}); raise SystemExit(0 if c.getresponse().status == 200 else 1)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  openbridge_home:

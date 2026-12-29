@@ -11,7 +11,7 @@
 
 [ENGO](https://www.engoeyewear.com) conçoit des lunettes connectées à affichage tête haute (HUD) à Grenoble, en France. Elles reposent sur [ActiveLook](https://www.activelook.net), la plateforme d’affichage micro-OLED ultra-légère et basse consommation de Microoled, pilotée en Bluetooth Low Energy.
 
-ENGO est le premier partenaire matériel officiel d’OpenBridge. **La paire ENGO 3 Photochromic est arrivée en novembre 2026 ; deux exécutions VERIFIED via le Bluetooth du téléphone couvrent les menus HUD, les cartes Oracle et les gestes.** Les autres fonctions (TV, aspirateur, écrans de sport, voix) sont validées sur émulateur ; la validation par le Bluetooth du PC reste à faire.
+ENGO est le premier partenaire matériel officiel d’OpenBridge. **La paire ENGO 3 Photochromic est arrivée en novembre 2026 ; deux exécutions VERIFIED via le Bluetooth du téléphone couvrent les menus HUD, les cartes Oracle et les gestes.** Les autres fonctions (TV, aspirateur, écrans de sport, voix) sont testées sur émulateur seulement et ne comptent pas comme preuve matérielle ; le Bluetooth direct depuis un PC n’est pas encore validé.
 
 ## Résumé
 
@@ -75,11 +75,15 @@ Détails et mesures : [guide des lunettes](../GLASSES.fr.md) · [preuve, 26 nove
 
 Chaque étape sera consignée dans le [registre de preuves](../DEVICE_EVIDENCE.json) une fois exécutée sur les vraies lunettes, avec les mêmes règles que le reste du projet : rien de simulé n’est jamais compté comme preuve physique.
 
-## Statut (2026-12-21)
+## Statut (2026-12-28)
 
 | Élément | Statut |
 |---|---|
 | Crédit partenaire + lien (README, site web) | Fait (imposé par le CI, voir `partners.json`) |
+| Exécutions vérifiées sur la vraie ENGO 3 | 2, par le Bluetooth du téléphone ([26 nov.](../evidence/engo3-phone-link-26nov.md), [27 nov.](../evidence/engo3-oracle-push-27nov.md)) |
+| Catalogue de fonctions HUD (38 fonctions) | Rendues et mesurées sur l’émulateur (HUD Studio) ; pas une preuve matérielle |
+| Rapport envoyé à ENGO | Fait, 28 novembre 2026 |
+| Crédit + lien ActiveLook (README, site web) | Fait (imposé par le CI, entrée dédiée dans `partners.json`) |
 | Adaptateur bridge IA ENGO (`src/adapters/engo_ai_bridge.py`) | Fait — livrable enregistré dans `partners.json` |
 | Adaptateur ActiveLook + émulateur (`src/adapters/activelook.py`) | Fait — livrable enregistré dans `partners.json` |
 | Couverture unitaire | 6× `tests/unit/test_engo_*.py` + `tests/unit/test_activelook.py` |

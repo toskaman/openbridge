@@ -12,6 +12,11 @@ on:
       - 'docs/benchmark/**'
       - 'docs/INSTALL_FACTS.json'
       - 'docs/partners/engo/img/**'
+      - 'docs/partners/examples/**'
+      - 'src/partner_kit.py'
+      - 'src/partner_kit_api.py'
+      - 'scripts/verify/verified_label.py'
+      - 'dev/device_registry.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:

@@ -168,7 +168,7 @@ class ShellyHtG3ParserTests(unittest.TestCase):
             'bat_v': '5.75',
             'ext': '1',
             'rssi': '-59',
-            'mac': 'F8:5B:1B:01:47:44',
+            'mac': 'A0:B1:C2:01:47:44',
             'ip': '192.168.1.28',
             'token': 'secret-token',
         })
@@ -337,7 +337,7 @@ class ShellyHtG3HttpLoopbackTests(unittest.TestCase):
             self.assertEqual(awake['temperature_c'], 21.6)
             self.assertEqual(awake['humidity_pct'], 47.0)
             self.assertEqual(awake['sleep_state'], 'awake')
-            self.assertEqual(dev.read_device_id(), 'shellyhtg3-f85b1b014744')
+            self.assertEqual(dev.read_device_id(), 'shellyhtg3-a0b1c2014744')
 
             # 2. Sensor sleeps -> timeout falls back cleanly to cached state without error.
             emu.sleep()
@@ -415,8 +415,8 @@ class ShellyHtG3HttpLoopbackTests(unittest.TestCase):
 
 class ShellyHtG3IngestTests(unittest.TestCase):
     def test_ingest_pseudonymizes_id_never_leaks_mac_or_ip_and_tracks_staleness(self):
-        raw_id = 'shellyhtg3-f85b1b014744'
-        raw_mac = 'F85B1B014744'
+        raw_id = 'shellyhtg3-a0b1c2014744'
+        raw_mac = 'A0B1C2014744'
         raw_ip = '192.168.1.28'
         clock = FakeClock(100.0)
         emu = ShellyHtG3Emulator(device_id=raw_id, mac=raw_mac, sta_ip=raw_ip, external_power=True)
@@ -428,7 +428,7 @@ class ShellyHtG3IngestTests(unittest.TestCase):
 
         snap = reg.snapshot()
         dumped = json.dumps(snap)
-        for secret in (raw_id, raw_mac, raw_mac.lower(), 'F8:5B:1B:01:47:44', raw_ip):
+        for secret in (raw_id, raw_mac, raw_mac.lower(), 'A0:B1:C2:01:47:44', raw_ip):
             self.assertNotIn(secret, dumped)
         self.assertIn('shelly_id', dumped)
         self.assertIn('shelly_ht_g3_status', dumped)
@@ -464,14 +464,14 @@ class ShellyHtG3IngestTests(unittest.TestCase):
         emu = ShellyHtG3Emulator(sleeping=True)
         dev = ShellyHtG3(emu)
         reg = Registry()
-        res = ingest_shelly_ht_g3(reg, dev, b'salt', raw_id='shellyhtg3-f85b1b014744', emulated=False)
+        res = ingest_shelly_ht_g3(reg, dev, b'salt', raw_id='shellyhtg3-a0b1c2014744', emulated=False)
         self.assertEqual(res, {'status': 'OK', 'devices': 1, 'emulated': False})
         snap = reg.snapshot()
         dumped = json.dumps(snap)
         self.assertIn('sleep_state', dumped)
         self.assertIn('sleeping_no_data', dumped)
         self.assertNotIn('temperature_c', dumped)
-        self.assertNotIn('shellyhtg3-f85b1b014744', dumped)
+        self.assertNotIn('shellyhtg3-a0b1c2014744', dumped)
         obs_keys = set()
         for d in snap['devices']:
             raw_obs = d.get('observations', [])
@@ -498,7 +498,7 @@ class ShellyHtG3IngestTests(unittest.TestCase):
             def capability(self, key, cap):
                 pass
 
-        ingest_shelly_ht_g3(SpyRegistry(), dev, b'salt', raw_id='shellyhtg3-f85b1b014744', emulated=False)
+        ingest_shelly_ht_g3(SpyRegistry(), dev, b'salt', raw_id='shellyhtg3-a0b1c2014744', emulated=False)
         self.assertEqual([(o.key, o.value, o.verified) for o in captured[0]],
                          [('sleep_state', 'sleeping_no_data', False)])
 

@@ -27,8 +27,10 @@ WORKDIR /app
 COPY src ./src
 COPY config ./config
 COPY docs/schemas ./docs/schemas
+COPY docs/tutorials ./docs/tutorials
+COPY docs/INSTALL_FACTS.json docs/TROUBLESHOOTING.md docs/TROUBLESHOOTING.fr.md ./docs/
 COPY docs/evidence/demo-replay-s5-s5b.json ./docs/evidence/demo-replay-s5-s5b.json
-COPY LICENSE README.md CHANGELOG.md pyproject.toml ./
+COPY LICENSE README.md README.fr.md CHANGELOG.md pyproject.toml ./
 COPY .github/SECURITY.md ./SECURITY.md
 COPY LICENSES ./LICENSES
 RUN printf 'demo\n' > EDITION \

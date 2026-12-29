@@ -86,10 +86,10 @@
 </g>
 </svg>
   <text x="64" y="226" class="s">Open-source air quality monitors</text>
-  <text x="64" y="256" class="s">sending OpenBridge an <tspan class="sb">AirGradient ONE</tspan> (I-9PSL kit)</text>
+  <text x="64" y="256" class="s">provided OpenBridge with an <tspan class="sb">AirGradient ONE</tspan> (I-9PSL kit)</text>
   <text x="64" y="284" class="s">PM2.5 · CO₂ · TVOC · NOx · temperature · humidity</text>
   <circle cx="72" cy="326" r="6" fill="#3a9ee8" class="blink"/>
-  <text x="88" y="332" class="m">Integration in progress  ·  local API, no cloud needed  ·  air-aware automations</text>
+  <text x="88" y="332" class="m">On the test bench since 10 Dec 2026  ·  local API verified, no cloud needed</text>
   <circle cx="960" cy="190" r="200" fill="url(#g)"/>
   <rect x="742" y="62" width="436" height="264" rx="20" fill="#0a0f18" stroke="#3a9ee8" stroke-opacity=".45" stroke-width="1.5"/>
   <rect x="760" y="80" width="400" height="228" rx="10" fill="url(#scr)"/>

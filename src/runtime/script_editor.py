@@ -6,7 +6,8 @@ detection, and cursor-aware autocompletion on top of ``src/runtime/automations.p
 and ``src/runtime/composer.py``.
 
 Safety invariants:
-- Uses ``yaml.safe_load`` / ``yaml.safe_dump`` exclusively.
+- Uses ``yaml.safe_load`` / ``yaml.safe_dump`` exclusively. PyYAML is optional: without it scripts are read and
+  exported as JSON (which is valid YAML), and a script in YAML syntax is refused as a missing dependency.
 - Compiled drafts are ALWAYS inactive (``enabled=False``,
   ``consent_granted=False``), tagged with ``source="script"`` and
   ``script_source=<raw yaml>``, and carry ``draft_errors`` openly.
@@ -16,11 +17,15 @@ Safety invariants:
 from __future__ import annotations
 
 import copy
+import json
 import math
 import re
 from typing import Any
 
-import yaml
+try:
+    import yaml
+except ImportError:        # optional: the runtime is standard library only, see _load_yaml_document
+    yaml = None
 
 from . import automations
 from . import composer
@@ -2109,9 +2114,38 @@ def _merge_engine_errors(
         errors.append(_make_diagnostic(code, msg, path=''))
 
 
+class MissingYamlError(ScriptEditorError):
+    """The script needs PyYAML, which is not installed."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            'YAML scripts need the optional PyYAML package: python -m pip install PyYAML '
+            '(or the [yaml] extra), then restart OpenBridge. Without it, write the script as JSON.',
+            code='MISSING_DEPENDENCY',
+        )
+
+
+def _load_json_document(text: str) -> dict[str, Any]:
+    if text.lstrip()[:1] not in ('{', '['):
+        raise MissingYamlError()
+    try:
+        doc = json.loads(text)
+    except ValueError as exc:
+        raise ScriptEditorError(
+            f'JSON syntax error: {exc}', code='yaml_syntax_error',
+            line=getattr(exc, 'lineno', None), column=getattr(exc, 'colno', None),
+        ) from None
+    if not isinstance(doc, dict):
+        raise ScriptEditorError(
+            f'Script root must be a mapping, got {type(doc).__name__}', code='invalid_root')
+    return doc
+
+
 def _load_yaml_document(text: str) -> dict[str, Any]:
     if not isinstance(text, str) or not text.strip():
         raise ScriptEditorError('Script text must be a non-empty YAML string', code='empty_script')
+    if yaml is None:
+        return _load_json_document(text)
     try:
         doc = yaml.safe_load(text)
     except yaml.YAMLError as exc:
@@ -2295,6 +2329,8 @@ def validate_script(
         return _compile_script(
             text, devices=devices, router=router, existing_names=existing_names,
         )
+    except MissingYamlError:
+        raise                      # nothing was validated: not the same as an invalid script
     except ScriptEditorError as exc:
         return {
             'valid': False,
@@ -2540,6 +2576,8 @@ def dump_script(automation_or_dict: Any, *, devices: Any = None) -> str:
     triggers = src.get('triggers') if 'triggers' in src else (src.get('starters') or [])
     conditions = src.get('conditions') or []
     actions = src.get('actions') if 'actions' in src else (src.get('steps') or [])
+    if not all(isinstance(block, (list, tuple)) for block in (triggers, conditions, actions)):
+        raise ScriptEditorError('triggers, conditions and actions must be lists', code='invalid_dump_input')
 
     payload: dict[str, Any] = {
         'metadata': meta,
@@ -2549,6 +2587,8 @@ def dump_script(automation_or_dict: Any, *, devices: Any = None) -> str:
         payload['conditions'] = [_dump_condition(c, records) for c in conditions if isinstance(c, dict)]
     payload['actions'] = [_dump_action(a, records) for a in actions if isinstance(a, dict)]
 
+    if yaml is None:
+        return json.dumps(payload, indent=2, ensure_ascii=False, default=str) + '\n'
     return yaml.safe_dump(payload, sort_keys=False, allow_unicode=True, default_flow_style=False)
 
 

@@ -48,12 +48,12 @@ Bluetooth, `tinytuya` for owner-linked Tuya devices.
 OpenBridge is tested on real devices, some of them provided by its hardware partners:
 
 - **[Elecrow](https://www.elecrow.com)**: [CrowPanel Advance 4.3-inch HMI display (ESP32-S3)](https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html)
-  and ESP32-H2 module (integration in progress, [partner page](partners/ELECROW.md)).
+  and ESP32-H2 module (panel verified; H2 tests blocked by a panel fault, [partner page](partners/ELECROW.md)).
 - **[ENGO](https://www.engoeyewear.com)**: heads-up display smart glasses powered by ActiveLook ([partner page](partners/ENGO.md)).
 - **[AirGradient](https://www.airgradient.com)**: [AirGradient ONE Indoor Monitor I-9PSL (Kit)](https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501)
-  (integration in progress, [partner page](partners/AIRGRADIENT.md)).
-- **[ChinaPC](https://szboxking.com)**: W6 mini PC (Intel Celeron N3450) with a Sonoff ZBDongle-E, as a Home Assistant host
-  (active bench testing on the delivered W6, [partner page](partners/CHINAPC.md)).
+  (local API verified on the real monitor, [partner page](partners/AIRGRADIENT.md)).
+- **[ChinaPC](https://szboxking.com)**: W6 mini PC (Intel Celeron N3450) with a Sonoff ZBDongle-E and a Zigbee kit, in service
+  as an OpenBridge and Zigbee2MQTT server on Windows 10 (Home Assistant tests planned, not run, [partner page](partners/CHINAPC.md)).
 
 ## First session
 

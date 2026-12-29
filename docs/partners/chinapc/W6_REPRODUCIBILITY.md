@@ -249,7 +249,8 @@ the delivered hardware, and stay open until then:
 ChinaPC is a hardware partner of OpenBridge. The agreed kit is one ChinaPC W6 mini PC (Intel Celeron N3450) kept on
 the test bench after the evaluation, one Sonoff ZBDongle-E coordinator (EFR32MG21), one Zigbee door sensor and one
 Zigbee smart plug with a lamp, following the four-phase plan in [issue #243](https://github.com/toskaman/openbridge/issues/243).
-Delivery is still pending; nothing here claims a result on the real machine.
+The kit was received in December 2026; the W6 runs Windows 10 today, and the Home Assistant OS phases described here
+are not run.
 
 What ChinaPC gains from the bench:
 

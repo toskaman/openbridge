@@ -10,7 +10,7 @@
 
 [ENGO](https://www.engoeyewear.com) designs heads-up display (HUD) smart glasses in Grenoble, France. They are built on [ActiveLook](https://www.activelook.net), Microoled's ultra-light, low-power micro-OLED display platform, driven over Bluetooth Low Energy.
 
-ENGO is OpenBridge's first official hardware partner. **The ENGO 3 Photochromic pair arrived in November 2026; two VERIFIED runs through the phone's Bluetooth cover the HUD menus, Oracle cards and gestures.** Other features (TV and vacuum control, sport screens, voice) are emulator-tested; PC-Bluetooth validation remains pending.
+ENGO is OpenBridge's first official hardware partner. **The ENGO 3 Photochromic pair arrived in November 2026; two VERIFIED runs through the phone's Bluetooth cover the HUD menus, Oracle cards and gestures.** Other features (TV and vacuum control, sport screens, voice) are tested on the emulator only and do not count as hardware proof; Bluetooth straight from a PC is not validated yet.
 
 ## Summary
 
@@ -74,11 +74,15 @@ Details and measurements: [glasses guide](../GLASSES.md) · [evidence, 26 Nov 20
 
 Every step will be logged in the [evidence registry](../DEVICE_EVIDENCE.json) once it runs on the real glasses, with the same rules as the rest of the project: nothing simulated is ever counted as physical proof.
 
-## Status (2026-12-21)
+## Status (2026-12-28)
 
 | Item | Status |
 |---|---|
 | Partner credit + link (README, website) | Done (CI-enforced, see `partners.json`) |
+| Verified runs on the real ENGO 3 | 2, through the phone's Bluetooth ([26 Nov](../evidence/engo3-phone-link-26nov.md), [27 Nov](../evidence/engo3-oracle-push-27nov.md)) |
+| HUD feature catalogue (38 features) | Rendered and measured in the emulator (HUD Studio); not hardware proof |
+| Report sent to ENGO | Done, 28 Nov 2026 |
+| ActiveLook credit + link (README, website) | Done (CI-enforced, own entry in `partners.json`) |
 | ENGO AI bridge adapter (`src/adapters/engo_ai_bridge.py`) | Done — registered deliverable in `partners.json` |
 | ActiveLook adapter + emulator (`src/adapters/activelook.py`) | Done — registered deliverable in `partners.json` |
 | Unit coverage | 6× `tests/unit/test_engo_*.py` + `tests/unit/test_activelook.py` |

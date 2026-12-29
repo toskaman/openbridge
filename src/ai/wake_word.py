@@ -13,7 +13,7 @@ import re
 import time
 from typing import Callable, Iterable, Iterator, Sequence
 
-from src.ai.vad import SileroVad, _pcm_to_floats, _to_pcm_bytes
+from .vad import SileroVad, _pcm_to_floats, _to_pcm_bytes
 
 
 @dataclass(frozen=True)

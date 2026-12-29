@@ -251,7 +251,7 @@ class IngestMdnsShellyHtG3(unittest.TestCase):
         self.assertEqual(mdns.CATEGORY.get('_shelly._tcp'), 'iot')
 
         salt = b'\x22' * 32
-        raw_id = 'shellyhtg3-f85b1b014744'
+        raw_id = 'shellyhtg3-a0b1c2014744'
         registry = Registry()
         mdns_result = {
             'status': 'OK',
@@ -293,7 +293,7 @@ class IngestMdnsShellyHtG3(unittest.TestCase):
         from src.fabric.discovery import ingest_mdns
         from src.fabric.registry import Registry
 
-        raw_id = 'shellyhtg3-f85b1b014744'
+        raw_id = 'shellyhtg3-a0b1c2014744'
         registry = Registry()
         result = {
             'status': 'OK',
@@ -333,7 +333,7 @@ class IngestMdnsShellyHtG3(unittest.TestCase):
         from src.fabric.discovery import ingest_mdns
         from src.fabric.registry import Registry
 
-        raw_id = 'shellyhtg3-f85b1b014744'
+        raw_id = 'shellyhtg3-a0b1c2014744'
 
         def instance(service, txt):
             return {
@@ -346,7 +346,7 @@ class IngestMdnsShellyHtG3(unittest.TestCase):
                 'txt': txt,
             }
 
-        mac_labels = ('F85B1B014744', 'F8:5B:1B:01:47:44', 'F8-5B-1B-01-47-44')
+        mac_labels = ('A0B1C2014744', 'A0:B1:C2:01:47:44', 'F8-5B-1B-01-47-44')
         for http_first in (True, False):
             for mac_label in mac_labels:
                 with self.subTest(http_first=http_first, mac_label=mac_label):
@@ -371,12 +371,12 @@ class IngestMdnsShellyHtG3(unittest.TestCase):
             'packets': 1,
             'instances': [{
                 'service': '_shelly._tcp',
-                'instance': 'shellyhtg3-f85b1b014744',
-                'host': 'shellyhtg3-f85b1b014744.local',
+                'instance': 'shellyhtg3-a0b1c2014744',
+                'host': 'shellyhtg3-a0b1c2014744.local',
                 'category': 'iot',
                 'addresses': ['192.168.1.28'],
                 'port': 80,
-                'txt': {'id': 'shellyhtg3-f85b1b014744', 'gen': '3', 'app': 'S3HTG3'},
+                'txt': {'id': 'shellyhtg3-a0b1c2014744', 'gen': '3', 'app': 'S3HTG3'},
             }],
         }
 

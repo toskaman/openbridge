@@ -1,0 +1,3 @@
+include README.fr.md docs/INSTALL_FACTS.json docs/TROUBLESHOOTING.md docs/TROUBLESHOOTING.fr.md
+include docs/evidence/demo-replay-s5-s5b.json
+recursive-include docs/tutorials *.md

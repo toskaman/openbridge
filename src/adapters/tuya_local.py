@@ -18,7 +18,7 @@ import socket
 import time
 from pathlib import Path
 
-from src.runtime.paths import data_dir
+from ..runtime.paths import data_dir
 
 LEGACY_PROFILE = 'tuya-vacuum-v1'
 SWITCH_PROFILE = 'tuya-switch-v1'
@@ -417,6 +417,8 @@ def scan_lan(timeout=4.0):
                     except OSError:
                         pass
                     s.setblocking(False)
+                    # Receive-only UDP discovery: Tuya devices broadcast to every interface.
+                    # codeql[py/bind-socket-all-network-interfaces]
                     s.bind((ip, port))
                     sockets.append(s)
                     bound_for_port = True
@@ -427,6 +429,8 @@ def scan_lan(timeout=4.0):
                 try:
                     s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
                     s.setblocking(False)
+                    # Receive-only UDP discovery fallback, same reason as above.
+                    # codeql[py/bind-socket-all-network-interfaces]
                     s.bind(('', port))
                     sockets.append(s)
                 except OSError:

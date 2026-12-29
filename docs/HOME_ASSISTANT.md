@@ -93,11 +93,11 @@ slower than their window but confirmed by a second read-back; a sign that window
 
 ## Planned: a real Home Assistant host (ChinaPC W6)
 
-Hardware partner [ChinaPC](partners/CHINAPC.md) is sending a W6 mini PC with a Sonoff ZBDongle-E, a Zigbee door sensor
-and a Zigbee smart plug. They will be the first physical devices tested through Home Assistant: ZHA, then
-Zigbee2MQTT, a power cut, then OpenBridge on top ([plan](https://github.com/toskaman/openbridge/issues/243)).
-`python -m dev.w6_eval` runs and logs each phase ([how](partners/chinapc/W6_REPRODUCIBILITY.md)). Status: pending
-hardware delivery; nothing is claimed yet.
+Hardware partner [ChinaPC](partners/CHINAPC.md) sent a W6 mini PC with a Sonoff ZBDongle-E, a Zigbee door sensor
+and a Zigbee smart plug. The kit is received, but **the W6 runs Windows 10 today, not Home Assistant**. The plan is
+still to use it for the first physical devices tested through Home Assistant: ZHA, then Zigbee2MQTT, a power cut, then
+OpenBridge on top ([plan](https://github.com/toskaman/openbridge/issues/243)). `python -m dev.w6_eval` runs and logs
+each phase ([how](partners/chinapc/W6_REPRODUCIBILITY.md)). Status: not run; nothing is claimed yet.
 
 ## What OpenBridge never does
 

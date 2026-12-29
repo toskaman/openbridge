@@ -20,8 +20,12 @@ import re
 import unicodedata
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+from ._paths import PACKAGE_DIR, source_root
+
+ROOT = source_root() or PACKAGE_DIR / '_bundled'     # a wheel carries these guides under _bundled/docs (setup.py)
 DOCS = ROOT / 'docs'
+# An installed application ships these guides but not every page they link to; a checkout must have them all.
+ALL_DOCS_PRESENT = (DOCS / 'README.md').is_file()
 FACTS_PATH = DOCS / 'INSTALL_FACTS.json'
 SKILL_ID = 'help.tutorial'
 PRIMITIVE_ID = 'help_tutorial'
@@ -339,7 +343,7 @@ def check(ans, facts=None):
         errs.append('source: %r is not the guide of this topic' % ans.get('source'))
     if not ans.get('steps'):
         errs.append('steps: empty section')
-    for target in _links(lines, path):
+    for target in (_links(lines, path) if ALL_DOCS_PRESENT else ()):
         errs.append('link: %s points to a missing file' % target)
     known = python_versions(facts)
     for v in sorted(set(_PY.findall('\n'.join(lines)))):

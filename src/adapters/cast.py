@@ -284,6 +284,7 @@ class CastTransport:
         try:
             raw = socket.create_connection((self.host, self.port), timeout=self.timeout)
             context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+            context.minimum_version = ssl.TLSVersion.TLSv1_2
             context.check_hostname = False          # Cast devices use self-signed certificates
             # codeql[py/insecure-protocol] Self-signed receiver certs; the dialled host is
             # already restricted to private/LAN addresses by _host_allowed.

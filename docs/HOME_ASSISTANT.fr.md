@@ -77,7 +77,7 @@ La sortie indique, par action : exécutions, vérifiées, non vérifiées, taux 
 
 ## Prévu : un vrai hôte Home Assistant (ChinaPC W6)
 
-Le partenaire matériel [ChinaPC](partners/CHINAPC.fr.md) envoie un mini-PC W6 avec un Sonoff ZBDongle-E, un capteur de porte Zigbee et une prise intelligente Zigbee. Ils seront les premiers appareils physiques testés via Home Assistant : ZHA, puis Zigbee2MQTT, une coupure de courant, puis OpenBridge par-dessus ([plan](https://github.com/toskaman/openbridge/issues/243)). `python -m dev.w6_eval` exécute et journalise chaque phase ([comment](partners/chinapc/W6_REPRODUCIBILITY.md)). État : livraison matérielle en attente ; rien n’est encore affirmé.
+Le partenaire matériel [ChinaPC](partners/CHINAPC.fr.md) a envoyé un mini-PC W6 avec un Sonoff ZBDongle-E, un capteur de porte Zigbee et une prise intelligente Zigbee. Le kit est reçu, mais **le W6 tourne aujourd’hui sous Windows 10, pas sous Home Assistant**. Il doit toujours servir aux premiers appareils physiques testés via Home Assistant : ZHA, puis Zigbee2MQTT, une coupure de courant, puis OpenBridge par-dessus ([plan](https://github.com/toskaman/openbridge/issues/243)). `python -m dev.w6_eval` exécute et journalise chaque phase ([comment](partners/chinapc/W6_REPRODUCIBILITY.md)). État : non exécuté ; rien n’est encore affirmé.
 
 ## Ce qu’OpenBridge ne fait jamais
 

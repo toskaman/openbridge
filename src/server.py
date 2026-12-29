@@ -1,9 +1,12 @@
 """Loopback-only demo server with explicit host/origin and CSRF boundaries."""
 import argparse
+import errno
 import hmac
+import http.client
 import json
 import logging
 import re
+import signal
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import secrets
@@ -40,6 +43,7 @@ ASSETS = {'/': ('index.html', 'text/html; charset=utf-8'), '/style.css': ('style
           '/views/studio_view.js': ('views/studio_view.js', 'text/javascript'), '/views/settings_view.js': ('views/settings_view.js', 'text/javascript'),
           '/views/workflows_view.js': ('views/workflows_view.js', 'text/javascript'), '/views/controls_view.js': ('views/controls_view.js', 'text/javascript'),
           '/i18n.js': ('i18n.js', 'text/javascript'), '/airquality.js': ('airquality.js', 'text/javascript'),
+          '/favicon.svg': ('favicon.svg', 'image/svg+xml'),
           '/i18n/fr.json': ('i18n/fr.json', 'application/json; charset=utf-8'),
           '/fonts/BricolageGrotesque.woff2': ('fonts/BricolageGrotesque.woff2', 'font/woff2'),
           '/fonts/InstrumentSans.woff2': ('fonts/InstrumentSans.woff2', 'font/woff2')}
@@ -149,6 +153,8 @@ def _read_body(rfile, length):
 class LocalServer(GuardedServerMixin, ThreadingHTTPServer):
     max_connections = MAX_CONNECTIONS
     header_deadline_s = HEADER_DEADLINE_S
+    # On Windows SO_REUSEADDR lets a second server share a port that is in use; the owner would then reach either one.
+    allow_reuse_address = os.name != 'nt'
 
     def server_close(self):
         startup_stop=getattr(self,'_startup_stop',None)
@@ -310,7 +316,16 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
             body = json.loads(_read_body(self.rfile, length))
         except (ValueError, TypeError, OSError):
             return self.reply(400, {'error': 'Invalid request'})
-        return self.reply(*api_v2.post(self.server, self.path, body))
+        return self.reply(*self.answer_v2(api_v2.post, self.path, body))
+
+    def answer_v2(self, call, path, value):
+        """Every request gets an answer: a handler that fails unexpectedly is a logged 500, not a cut connection."""
+        try:
+            return call(self.server, path, value, headers=self.headers)
+        except Exception as exc:
+            _log.exception('unhandled error in %s', str(path).replace('\r', '').replace('\n', '')[:200])
+            return 500, {'error': 'Internal error; the detail is in the server log', 'code': 'INTERNAL',
+                         'type': type(exc).__name__}
 
     def air_quality(self, body):
         """Air quality settings, a forced local read, a labelled voice test, and the local speech engine."""
@@ -455,7 +470,7 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path.startswith('/api/v2/'):
             from .runtime import api_v2
-            return self.reply(*api_v2.get(self.server, path, urlsplit(self.path).query))
+            return self.reply(*self.answer_v2(api_v2.get, path, urlsplit(self.path).query))
         if path == '/api/airquality':
             monitor = getattr(self.server, 'airquality', None)
             if monitor is None:
@@ -1670,7 +1685,7 @@ def owner_server(port=18765, broker=None, agent=False, host='127.0.0.1'):
     from .runtime.paths import data_dir
     private_root = data_dir()
     try:
-        from src.runtime.rotating_log import install_rotating_log
+        from .runtime.rotating_log import install_rotating_log
         install_rotating_log(private_root)
     except Exception as exc:  # the server must still start; the console keeps the output
         print('Rotating log unavailable, console output only: %s: %s' % (type(exc).__name__, exc), flush=True)
@@ -1696,6 +1711,39 @@ def owner_server(port=18765, broker=None, agent=False, host='127.0.0.1'):
     if os.environ.get('OPENBRIDGE_AIRQUALITY', '1') != '0':
         server.airquality.start()
     return server
+
+
+def port_in_use_message(port, error):
+    """One plain sentence when `port` cannot be opened because something listens there; None for any other error."""
+    if error.errno not in (errno.EADDRINUSE, errno.EACCES, 10048, 10013):   # 10048/10013: the Windows spellings
+        return None
+    if error.errno in (errno.EACCES, 10013):
+        return (f'OpenBridge cannot open port {port}: the system refuses it (reserved, or used by another program). '
+                f'Choose another one, for example --port {port + 1 if 1024 <= port < 65535 else 18765}.')
+    probe = http.client.HTTPConnection('127.0.0.1', port, timeout=2)
+    try:
+        probe.request('GET', '/')
+        ours = b'OpenBridge' in probe.getresponse().read(65536)
+    except (OSError, http.client.HTTPException):
+        ours = False
+    finally:
+        probe.close()
+    if ours:
+        return (f'OpenBridge is already running: open http://127.0.0.1:{port} (or stop it first, or start a second one '
+                f'with --port {port + 1}).')
+    return f'Port {port} is already used by another program. Stop it, or choose another port, for example --port {port + 1}.'
+
+
+def _stop_on_sigterm():
+    """`docker stop`, systemd and service managers send SIGTERM: leave through the normal clean-up, with exit code 0.
+    As process 1 of a container Python would otherwise ignore the signal until it is killed."""
+    def stop(signum, frame):
+        signal.signal(signal.SIGTERM, signal.SIG_DFL)      # a second request stops at once
+        raise SystemExit(0)
+    try:
+        signal.signal(signal.SIGTERM, stop)
+    except (OSError, ValueError):       # not the main thread, or not supported here
+        pass
 
 
 def _model_state(server):
@@ -1765,7 +1813,15 @@ def main():
         print(f'Listening on {args.host}:{args.port}. Only requests addressed to 127.0.0.1:{args.port} are answered; '
               'publish the port on the host loopback only (docker run -p 127.0.0.1:18765:18765).', flush=True)
     host = '127.0.0.1' if args.host == 'localhost' else args.host
-    with owner_server(args.port, broker=broker, agent=args.agent, host=host) as server, _crowpanel_lifecycle(server, enabled=args.crowpanel_bridge, port=args.crowpanel_port, token=args.crowpanel_token):
+    _stop_on_sigterm()
+    try:
+        opened = owner_server(args.port, broker=broker, agent=args.agent, host=host)
+    except OSError as error:
+        message = port_in_use_message(args.port, error)
+        if message is None:
+            raise
+        raise SystemExit(message) from None
+    with opened as server, _crowpanel_lifecycle(server, enabled=args.crowpanel_bridge, port=args.crowpanel_port, token=args.crowpanel_token):
         if args.windows_bridge:
             server.windows_bridge = start_windows_bridge(server=server)
         if args.spatial_bind is not None:
@@ -1847,7 +1903,9 @@ def main():
                 return
             try:
                 from .runtime import companion_update
-                companion_update.start_auto_update(server)   # an outdated attached Companion is always updated
+                # An outdated attached Companion is always updated; a paired phone can also fetch its update
+                # over the LAN (signed manifest + APK). No paired phone: no LAN listener.
+                companion_update.start_auto_update(server, serve_apk=True)
             except Exception as exc:
                 if not startup_stop.is_set():
                     _log.warning('companion_update.start_auto_update failed: %s', type(exc).__name__)
@@ -1858,20 +1916,6 @@ def main():
                 threading.Thread(target=Oracle.warmup, name='oracle-warmup', daemon=True).start()
             except Exception:
                 pass
-            if startup_stop.is_set():
-                return
-            try:
-                from .runtime import companion_update
-                apk_srv = companion_update.start_apk_server(server)   # phone-initiated self-update (signed manifest + APK)
-                if startup_stop.is_set() and apk_srv is not None:
-                    try:
-                        apk_srv.shutdown()
-                        apk_srv.server_close()
-                    except Exception:
-                        pass
-            except Exception as exc:
-                if not startup_stop.is_set():
-                    _log.warning('companion_update.start_apk_server failed: %s', type(exc).__name__)
 
         print(banner(server), flush=True)
         threading.Thread(target=_background_startup, name='openbridge-startup', daemon=True).start()

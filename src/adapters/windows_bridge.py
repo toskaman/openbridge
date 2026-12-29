@@ -299,6 +299,8 @@ class WindowsBridge:
     def start(self):
         s = self._sock_factory(socket.AF_INET, socket.SOCK_STREAM)
         s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        # __init__ refuses an empty address and 0.0.0.0: this is always one chosen interface.
+        # codeql[py/bind-socket-all-network-interfaces]
         s.bind((self.bind_ip, self.port))
         s.listen(8)
         s.settimeout(1.0)

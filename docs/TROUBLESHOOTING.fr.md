@@ -27,8 +27,8 @@ son port et ne laisse aucun processus orphelin.
 
 ## Mauvaise version de Python
 
-OpenBridge exige Python 3.14 (version 3.14.4 épinglée en CI ; les versions
-antérieures ne sont ni testées ni prises en charge), avec uniquement la bibliothèque standard. Si `doctor` signale
+OpenBridge exige Python 3.12 ou plus récent (la CI utilise 3.12, 3.13 et 3.14.4),
+avec uniquement la bibliothèque standard. Si `doctor` signale
 une incompatibilité, installez une version de Python prise en charge et relancez la commande. Le contrôle en
 environnement isolé (clean-room) (`scripts/verify/clean_install_check.py`)
 s’exécute dans un venv isolé, sans paquet tiers ; tout import tiers au

@@ -11,6 +11,9 @@ Behavior:
 - Repeated `occupancy: true` events reset the countdown without spamming
   the Tuya v3.1 single-TCP-6668 socket.
 - After `OFF_DELAY_S` with no new motion event: turns target light OFF.
+- A light switched on here is always owed an OFF: it is sent on a clean stop,
+  retried while the socket does not answer, and recorded on disk so that a
+  restart after a power cut or a killed process still switches it off.
 """
 from __future__ import annotations
 
@@ -32,6 +35,7 @@ if str(REPO_ROOT) not in sys.path:
 from src.adapters.tuya_local import build_tuya_device, command, owner_links  # noqa: E402
 from src.fabric.guidance import tuya_error_guide  # noqa: E402
 from src.runtime.motion_schedule import is_allowed, load_schedule, schedule_path  # noqa: E402
+from src.runtime.paths import data_dir  # noqa: E402
 
 try:
     from scripts_w6.device_monitor import append_event, classify_os_error
@@ -51,6 +55,7 @@ OFF_DELAY_S = float(os.environ.get("MOTION_OFF_DELAY_S", "10"))
 CLIENT_ID = os.environ.get("MOTION_MQTT_CLIENT_ID", "openbridge-motion-light")
 KEEPALIVE_S = 30
 PING_INTERVAL_S = 15.0
+OFF_RECHECK_S = 300.0  # after the quick OFF retries are used up, try again at this pace
 
 
 def _log(msg: str) -> None:
@@ -210,8 +215,23 @@ def _find_target_link() -> dict:
     raise RuntimeError(f"Target Tuya socket not found in tuya.json ({TARGET_LABEL!r})")
 
 
+def _read_is_on() -> bool | None:
+    """Read the socket: True/False when it answers, None when its state is unknown."""
+    try:
+        value = build_tuya_device(_find_target_link()).dps().get("1")
+    except Exception as exc:
+        _log(f"STATE_READ_ERR kind={_classify_err(exc)}")
+        return None
+    return value if isinstance(value, bool) else None
+
+
 class MotionLightController:
-    def __init__(self, off_delay_s: float = OFF_DELAY_S, max_off_retries: int = 5) -> None:
+    def __init__(
+        self,
+        off_delay_s: float = OFF_DELAY_S,
+        max_off_retries: int = 5,
+        state_path: Path | None = None,
+    ) -> None:
         self.off_delay_s = max(1.0, float(off_delay_s))
         self.max_off_retries = max(0, int(max_off_retries))
         self._state_lock = threading.Lock()
@@ -220,6 +240,13 @@ class MotionLightController:
         self._maybe_on = False
         self._turning_on = False
         self._off_retries = 0
+        self._off_gen: int | None = None  # generation whose OFF is on the wire
+        self._stopped = False
+        # An OFF is owed. Mirrored on disk (state_path) to survive a power cut.
+        self._state_path = state_path
+        self._pending = state_path is not None and state_path.exists()
+        self._pending_gen: int | None = None
+        self._recheck_at: float | None = None
         self._gen = 0
         self._timer: threading.Timer | None = None
         self._sched_sig: tuple[bool, int] | None = None
@@ -229,6 +256,57 @@ class MotionLightController:
         self._last_tuya_label: str = TARGET_LABEL
         self._last_tuya_device_id: str = TARGET_DEVICE_ID
         self._last_tuya_target: str = ""
+
+    def _mark_pending(self) -> None:
+        """Record, before the light is switched on, that it must be switched off."""
+        if self._pending:
+            return
+        self._pending = True
+        self._pending_gen = self._gen
+        if self._state_path is not None:
+            try:
+                self._state_path.parent.mkdir(parents=True, exist_ok=True)
+                self._state_path.write_text('{"pending_off": true}', encoding="utf-8")
+            except OSError as exc:
+                _log(f"STATE_WRITE_ERR err={_format_exc_safe(exc)}")
+
+    def _clear_pending(self) -> None:
+        self._pending = False
+        self._pending_gen = None
+        self._recheck_at = None
+        if self._state_path is not None:
+            try:
+                self._state_path.unlink(missing_ok=True)
+            except OSError as exc:
+                _log(f"STATE_WRITE_ERR err={_format_exc_safe(exc)}")
+
+    def recheck_due(self, now: float) -> bool:
+        with self._state_lock:
+            return self._recheck_at is not None and now >= self._recheck_at
+
+    def recover_pending(self) -> None:
+        """Finish an OFF owed by a previous run, or by OFF retries that all failed.
+
+        A light with no such record was not switched on here and is left alone.
+        """
+        with self._state_lock:
+            self._recheck_at = None
+            if not self._pending or self._stopped:
+                return
+        with self._tuya_lock:
+            is_on = _read_is_on()
+        with self._state_lock:
+            if self._stopped or self._is_on or self._turning_on or self._timer is not None:
+                return  # a new motion took over and has its own OFF countdown
+            if is_on is False:
+                self._clear_pending()
+                _log("RECOVER light already off")
+                return
+            self._maybe_on = True
+            self._off_retries = 0
+            self._gen += 1
+            self._schedule_off(self._gen)
+        _log(f"RECOVER light on={is_on} from an unfinished cycle -> OFF in {self.off_delay_s:.0f}s")
 
     def _current_schedule(self) -> dict:
         p = schedule_path()
@@ -268,6 +346,8 @@ class MotionLightController:
 
     def _run_tuya(self, cmd_name: str) -> tuple[bool, bool]:
         with self._tuya_lock:
+            if self._stopped and cmd_name != "turn_off":
+                return (False, False)  # stopping: nothing may be switched on any more
             link: dict | None = None
             try:
                 link = _find_target_link()
@@ -361,6 +441,8 @@ class MotionLightController:
             return (False, True)
 
     def _schedule_off(self, gen: int, delay_s: float | None = None) -> None:
+        if self._stopped:
+            return
         if self._timer is not None:
             self._timer.cancel()
         delay = self.off_delay_s if delay_s is None else max(0.0, float(delay_s))
@@ -374,26 +456,35 @@ class MotionLightController:
             if gen != self._gen:
                 return
             self._timer = None
-            should_off = self._is_on or self._maybe_on
-        if not should_off:
-            return
+            if not (self._is_on or self._maybe_on):
+                return
+            self._off_gen = gen
         _log(f"TIMER_EXPIRED ({self.off_delay_s:.0f}s) -> turning OFF")
         ok, _ = self._run_tuya("turn_off")
         retry_info: tuple[int, float] | None = None
         gave_up = False
         with self._state_lock:
-            if ok:
+            if self._off_gen == gen:
+                self._off_gen = None
+            if gen != self._gen:
+                pass  # superseded: the newer motion (or shutdown) owns the light now
+            elif ok:
                 self._is_on = False
                 self._maybe_on = False
                 self._off_retries = 0
-            elif gen == self._gen:
+                self._clear_pending()
+            else:
                 self._off_retries += 1
                 if self._off_retries <= self.max_off_retries:
                     delay = min(60.0, 5.0 * (2 ** (self._off_retries - 1)))
                     retry_info = (self._off_retries, delay)
                     self._schedule_off(gen, delay_s=delay)
                 else:
+                    # State unknown: the next motion must send a real ON, and the
+                    # MQTT loop comes back to the OFF that is still owed.
+                    self._is_on = False
                     self._maybe_on = False
+                    self._recheck_at = time.monotonic() + OFF_RECHECK_S
                     gave_up = True
         if retry_info is not None:
             retry_num, delay = retry_info
@@ -434,12 +525,20 @@ class MotionLightController:
             _log(f"MOTION_SUPPRESSED reason={reason}")
             return
         with self._state_lock:
+            if self._stopped:
+                return
             self._gen += 1
             gen = self._gen
             self._off_retries = 0
+            self._recheck_at = None
+            if self._off_gen is not None:
+                # An OFF is on the wire: the light is going off, so this is not a repeat.
+                self._is_on = False
+                self._maybe_on = True
             already_on = self._is_on or self._turning_on
             if not already_on:
                 self._turning_on = True
+                self._mark_pending()
             self._schedule_off(gen)
         if already_on:
             _log(f"MOTION_REPEAT gen={gen} -> timer reset to {self.off_delay_s:.0f}s")
@@ -466,18 +565,41 @@ class MotionLightController:
                 if gen == self._gen and not self._is_on and not self._maybe_on and self._timer is not None:
                     self._timer.cancel()
                     self._timer = None
+                    if self._pending_gen == gen:
+                        self._clear_pending()  # nothing was sent, nothing to undo
 
     def shutdown(self) -> None:
+        """Stop the automation and switch off the light if it switched it on."""
         with self._state_lock:
+            self._stopped = True
+            self._gen += 1  # callbacks still in flight no longer own the light
             if self._timer is not None:
                 self._timer.cancel()
                 self._timer = None
+            owed = self._pending or self._is_on or self._maybe_on or self._turning_on
+        if not owed:
+            return
+        _log("SHUTDOWN -> turning OFF")
+        ok, _ = self._run_tuya("turn_off")
+        with self._state_lock:
+            self._is_on = False
+            self._maybe_on = False
+            if ok:
+                self._clear_pending()
+            else:
+                self._pending = False  # do not block a second shutdown() call; the disk record stays
+                _log("SHUTDOWN_OFF_FAILED: the next start will retry")
 
     def test_cycle(self) -> int:
         _log(f"TEST_CYCLE start: ON -> wait {self.off_delay_s:.0f}s -> OFF")
+        with self._state_lock:
+            self._mark_pending()
         ok_on, _ = self._run_tuya("turn_on")
         time.sleep(self.off_delay_s)
         ok_off, _ = self._run_tuya("turn_off")
+        if ok_off:
+            with self._state_lock:
+                self._clear_pending()
         _log(f"TEST_CYCLE done: on={ok_on} off={ok_off}")
         return 0 if (ok_on and ok_off) else 1
 
@@ -594,6 +716,8 @@ def _run_mqtt_loop(
                 last_pingresp = last_ping
                 while not stop.is_set():
                     now = time.monotonic()
+                    if ctrl.recheck_due(now):
+                        threading.Thread(target=ctrl.recover_pending, daemon=True).start()
                     if now - last_pingresp > 3 * PING_INTERVAL_S:
                         raise ConnectionError(f"MQTT PINGRESP timeout ({now - last_pingresp:.1f}s)")
                     if now - last_ping >= PING_INTERVAL_S:
@@ -651,7 +775,7 @@ def _run_mqtt_loop(
 def main() -> int:
     if "--check" in sys.argv:
         return run_health_check()
-    ctrl = MotionLightController(off_delay_s=OFF_DELAY_S)
+    ctrl = MotionLightController(off_delay_s=OFF_DELAY_S, state_path=data_dir() / "motion_light_state.json")
     if "--test-cycle" in sys.argv:
         try:
             return ctrl.test_cycle()
@@ -670,6 +794,7 @@ def main() -> int:
                 signal.signal(sig, _handle_signal)
             except (OSError, ValueError):
                 pass
+    threading.Thread(target=ctrl.recover_pending, daemon=True).start()
     try:
         _run_mqtt_loop(ctrl, stop_event=stop_event)
     except KeyboardInterrupt:

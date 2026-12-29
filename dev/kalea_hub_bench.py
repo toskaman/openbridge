@@ -3522,11 +3522,11 @@ def selftest() -> dict[str, Any]:
     """Run 100% offline self-tests for VL822 topology parsing, anomaly detection, redaction, and guards."""
     # 1. Redaction test
     sample_sensitive = (
-        "ESP32 MAC F8:5B:1B:01:47:44 alt AA-BB-CC-11-22-33 "
+        "ESP32 MAC A0:B1:C2:01:47:44 alt AA-BB-CC-11-22-33 "
         "LAN 192.168.1.42 / 10.20.30.40 / 172.16.5.9 mail tester@example.org VID_2109&PID_0822"
     )
     redacted = redact_serial_or_mac(sample_sensitive)
-    assert "f8:5b:1b:xx:xx:xx" in redacted, f"MAC colon redaction failed: {redacted}"
+    assert "a0:b1:c2:xx:xx:xx" in redacted, f"MAC colon redaction failed: {redacted}"
     assert "aa:bb:cc:xx:xx:xx" in redacted, f"MAC hyphen redaction failed: {redacted}"
     assert "192.168.x.x" in redacted and "192.168.1.42" not in redacted
     assert "10.x.x.x" in redacted and "10.20.30.40" not in redacted

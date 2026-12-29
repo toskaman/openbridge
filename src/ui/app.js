@@ -92,7 +92,7 @@ for (const radio of document.querySelectorAll('input[name="source"]')) radio.add
   const demo = source() === 'demo';
   syncTransactionControls();
   syncMetaControl();
-  document.querySelector('#meta-result').textContent = demo ? 'Synthetic facts only. Explicit request required.' : metaLocal && source() === 'android' ? 'Inspect a device first. Approved numeric facts stay on this PC for local Meta review.' : 'Model requests are unavailable for this source.';
+  document.querySelector('#meta-result').textContent = demo ? 'Synthetic facts only. Explicit request required.' : metaLocal && source() === 'android' ? 'Inspect a device first. Approved numeric facts stay on this PC for local AI review.' : 'Model requests are unavailable for this source.';
   discoverButton.textContent = demo ? 'Refresh demo ↗' : source() === 'android' ? 'List USB devices ↗' : 'Identify local Freebox ↗';
   const banner = document.querySelector('#mode-banner'); banner.classList.toggle('usb', !demo);
   banner.replaceChildren(element('strong', demo ? 'SIMULATED / DEMO' : source() === 'android' ? 'USB / READ-ONLY' : 'FREEBOX / PUBLIC IDENTITY'), element('span', demo ? 'Synthetic data. No real measurements.' : source() === 'android' ? 'Authorized ADB devices only. No writes.' : 'Documented discovery endpoint only. No pairing or router changes.'));
@@ -152,11 +152,13 @@ request('/api/model-status').then(state => {
   metaSessionConfigured = state.inference_available ?? state.supervised_session_configured;
   metaLocal = state.inference_mode === 'local';
   agentEnabled = state.agent_enabled === true;
-  if (agentEnabled) document.querySelector('#agent-result').textContent = 'Agent ready. Inspect an authorized Android phone, choose a goal, then ask Meta for a plan.';
+  if (agentEnabled) document.querySelector('#agent-result').textContent = 'Agent ready. Inspect an authorized Android phone, choose a goal, then ask AI for a plan.';
   runtimeMetaModel = state.model_id || 'llama3.2:3b-instruct-q4_K_M';
   syncMetaControl();
   document.querySelector('#model-state').textContent = metaSessionConfigured
-    ? (runtimeMetaModel.startsWith('muse-glimmer') ? 'Meta Muse Glimmer (open weights) · local GPU/CPU · free' : 'Built with Llama · local CPU · free')
+    ? (runtimeMetaModel.startsWith('muse-glimmer') ? 'Muse Glimmer (local) · GPU/CPU · free'
+      // The Llama licence asks for this mention wherever a Llama model (OpenBridge's own one included) is used.
+      : /llama|openbridge-intent/i.test(runtimeMetaModel) ? `Built with Llama · Local AI model (${runtimeMetaModel}) · free` : `Local AI model (${runtimeMetaModel}) · free`)
     : 'Local model: not started (start OpenBridge with --local-meta) · no paid model is built in';
 }).catch(() => { document.querySelector('#model-state').textContent = 'Model state unavailable.'; });
 
@@ -169,7 +171,7 @@ metaButton.addEventListener('click', async () => {
   const resultPanel = document.querySelector('#meta-result');
   metaButton.disabled = true;
   metaPending = true;
-  resultPanel.textContent = `Requesting local Meta ${runtimeMetaModel} review… Numeric facts stay on this PC.`;
+  resultPanel.textContent = `Requesting local AI (${runtimeMetaModel}) review… Numeric facts stay on this PC.`;
   try {
     if (!csrfToken) csrfToken = (await request('/api/session')).csrf_token;
     const result = await request('/api/recommend', {
@@ -179,7 +181,7 @@ metaButton.addEventListener('click', async () => {
     if (version !== generation) return;
     resultPanel.textContent = `${result.model_id}: ${result.proposal.summary} Evidence: ${result.proposal.evidence_refs.join(', ')}. Limits: ${result.proposal.uncertainty} Cost: $0 (local). No device action performed.`;
   } catch (error) {
-    if (version === generation) resultPanel.textContent = `Meta request blocked or failed: ${error.message}`;
+    if (version === generation) resultPanel.textContent = `AI request blocked or failed: ${error.message}`;
   } finally { metaPending = false; syncMetaControl(); }
 });
 function inventorySignature(result) {
@@ -291,11 +293,11 @@ document.querySelector('#agent-plan').addEventListener('click', async event => {
   agentSteps.replaceChildren(); agentExecute.hidden = true; agentUndo.hidden = true;
   document.querySelector('#agent-consent-row').hidden = true; agentConsent.checked = false;
   const goal = document.querySelector('input[name="agent-goal"]:checked').value;
-  agentResult.textContent = 'Observing the phone and asking the local Meta model for a plan… (about 10 s on CPU)';
+  agentResult.textContent = 'Observing the phone and asking the local AI model for a plan… (about 10 s on CPU)';
   try {
     const plan = await agentPost('/api/agent-plan', { goal });
     agentStep('Observe', `ADB facts ${Object.entries(plan.facts).map(([k, v]) => k + '=' + v).join(', ')}; ${Object.keys(plan.candidates).length} allowlisted optional apps found`);
-    agentStep('Meta plan', `${plan.model.model_id} (${plan.model.elapsed_ms} ms, $0): ${plan.model.proposal.summary}`);
+    agentStep('AI plan', `${plan.model.model_id} (${plan.model.elapsed_ms} ms, $0): ${plan.model.proposal.summary}`);
     const allowed = plan.gate.decision === 'REVIEW_REQUIRED';
     agentStep('Policy gate', `${plan.gate.decision} — ${plan.gate.reasons.join(' ')}`, allowed ? 'ok' : (plan.gate.decision === 'DENY' ? 'deny' : ''));
     agentPlan = plan;
@@ -624,7 +626,7 @@ request('/api/fabric').then(snap => { if (snap.status !== 'NOT_RUN') renderFabri
 
 document.querySelector('#fabric-advise').addEventListener('click', async event => {
   const button = event.currentTarget; button.disabled = true; const out = document.querySelector('#fabric-advice');
-  out.textContent = 'Asking the local Meta model (it sees categories and counts only)…';
+  out.textContent = 'Asking the local AI model (it sees categories and counts only)…';
   try {
     const r = await postJson('/api/fabric-advise', { device_id: 'fabric', goal: document.querySelector('#fabric-goal').value });
     if (!r.step) { out.textContent = r.summary || 'No further step available.'; return; }
@@ -747,7 +749,7 @@ document.querySelector('#watch-pair').addEventListener('click', async event => {
       const chunks = []; proc.onaudioprocess = e => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
       src.connect(proc); proc.connect(ctx.destination);
       rec = { stream, ctx, chunks, rate: ctx.sampleRate, t: setTimeout(() => talk.dispatchEvent(new Event('pointerup')), 15000) };
-      talk.textContent = 'Listening… release to send to Meta (audio only)';
+      talk.textContent = 'Listening… release to transcribe (audio only)';
     } catch (e) { out.replaceChildren(element('p', 'Microphone unavailable: type the command instead.')); }
   });
   talk.addEventListener('pointerup', async () => {
@@ -757,11 +759,11 @@ document.querySelector('#watch-pair').addEventListener('click', async event => {
     const n = Math.floor(all.length * 16000 / r.rate); const pcm = new Int16Array(n);
     for (let i = 0; i < n; i++) pcm[i] = Math.max(-1, Math.min(1, all[Math.floor(i * r.rate / 16000)])) * 32767;
     let bin = ''; const u8 = new Uint8Array(pcm.buffer); for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
-    out.replaceChildren(element('p', 'Transcribing with Meta Muse Voice Transcribe…'));
+    out.replaceChildren(element('p', 'Transcribing speech locally…'));
     try { const t = await postJson('/api/v2/voice/transcribe', { audio_b64: btoa(bin), language: lang.value }); text.value = t.transcript; out.replaceChildren(element('p', 'Review the transcript, edit it if needed, then press Propose.')); }
     catch (e) { out.replaceChildren(element('p', `${e.message}. Type the command instead.`)); }
   });
-  box.append(element('h3', 'Voice or text command'), element('p', 'Push-to-talk sends only the audio clip to Meta (muse-voice-transcribe-1.0). Voice never authorizes anything: you review the transcript and press Run.'), lang, talk, text, go, out);
+  box.append(element('h3', 'Voice or text command'), element('p', 'Push-to-talk transcribes only the audio clip using local STT. Voice never authorizes anything: you review the transcript and press Run.'), lang, talk, text, go, out);
   host.append(box);
 })();
 

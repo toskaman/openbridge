@@ -15,9 +15,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-1f6feb?style=for-the-badge" alt="License: AGPL-3.0"></a>
 </p>
 
-<p align="center"><sub><a href="README.fr.md">Lire en français</a> · <a href="https://toskaman.github.io/openbridge/">Website</a> · <a href="#quick-start">Quick start</a> · <a href="docs/README.md">All documentation</a></sub></p>
+<p align="center"><sub><a href="README.fr.md">Lire en français</a> · <a href="https://toskaman.github.io/openbridge/">Website</a> · <a href="docs/START_HERE.md">Start here (5 min)</a> · <a href="#quick-start">Quick start</a> · <a href="docs/README.md">All documentation</a></sub></p>
 
-<p align="center"><sub>Current release: core v0.7.0 · Android Companion 0.42.0 · <a href="docs/partners/PLANS.md">Commercial licensing &amp; hardware partnerships</a> · <a href="mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Commercial%20licensing">info@lepcpro.fr</a></sub></p>
+<p align="center"><sub>Current release: core v0.8.0 · Android Companion 0.43.0 · <a href="docs/partners/PLANS.md">Commercial licensing &amp; hardware partnerships</a> · <a href="mailto:info@lepcpro.fr?subject=OpenBridge%3A%20Commercial%20licensing">info@lepcpro.fr</a></sub></p>
 
 <p align="center"><sub><b>Work in progress.</b> One developer, no company, no funding. Everything described here already works on my own devices; the rest is being built.</sub></p>
 
@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
-- `2026-12-25 01:33` **CI green-up: non-blocking server startup, race & runner fixes:** moved fabric discovery and startup warmups/APK server bind off the main thread before `serve_forever()` in `src/server.py` (fixing macOS `TimeoutError` / `no UI in 60s`), started the WindowsBridge keeper inside `_auth_lock` (`src/adapters/windows_bridge.py`, fixing `test_keeper_stops_on_close`), waited for both `bridge/state` and `bridge/info` with `5.0s` headroom in `dev/w6_eval.py` (fixing `test_slow_retained_delivery_still_reads_bridge`), switched `scripts/verify/clean_install_check.py` to a temp log file with `PYTHONUNBUFFERED=1`, `ProxyHandler({})`, `5s` timeout, and failure log dump, and rebalanced `install.yml` + `browser-macos` to `macos-15-intel`.
-- `2026-12-25 00:40` **Cleanroom release-pack secret scan fix:** `tests/runtime/test_api_v2_secret_redact.py` now assembles synthetic secret test strings dynamically, unblocking `cleanroom.yml` / `scripts/release_pack.py app` without weakening scanner rules.
-- `2026-12-24 23:50` **CodeQL Action aligned to v4.39.7 (PR #383):** aligned `github/codeql-action/init` and `analyze` pins to `v4.39.7` in `.github/workflows/codeql.yml`, patching `GHSA-r4rr-x8p7-qv2x` in `init` and eliminating the `init`/`analyze` SHA mismatch.
+- `2026-12-29 13:20` **OpenBridge 0.8.0:** installing with one command on Linux and macOS, or with `pip install .`, now gives a complete application; light, Zigbee and security fixes are included.
+- `2026-12-28 23:58` **Android Companion 0.43.0:** phones that already have 0.42.0 are offered the corrected app, with a certificate check that works on Android 8.
+- `2026-12-28 22:50` **Partner pages tell where each device really is:** the README, the website and every partner page now agree, in English and French, on what is received, tested, not run yet or still pending arrival.
 
 <!-- whatsnew:end -->
 
@@ -98,7 +98,7 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
     <td></td>
   </tr>
   <tr>
-    <td colspan="3" align="center"><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4.3-inch</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE I-9PSL</a> · <a href="https://szboxking.com">ChinaPC</a> W6 + ZBDongle-E · <a href="https://www.ssk.cn/">SSK</a> DK204 · <a href="https://sawatell.shop/">Sawatell</a> Shelly H&amp;T Gen3 + SONOFF SNZB-02LD + SNZB-06P · <a href="https://www.kalea-informatique.com/">Kalea Informatique</a> 7-port USB hub · <a href="https://retrogear.gg/?ref=openbridge-github">RetroGear</a> <a href="https://retrogear.gg/en/collections/emulation-handhelds?ref=openbridge-github">emulation handhelds</a> (<a href="docs/partners/RETROGEAR.md">Anbernic, pending arrival</a>) · <a href="https://thermoceram.fr/">ThermoCeram</a> connected dry-inertia radiator (<a href="docs/partners/THERMOCERAM.md">pending arrival</a>) · <a href="https://elmicro.com/">ELMICRO</a> <a href="https://www.canusb.com/">LAWICEL CANUSB</a> (<a href="docs/partners/ELMICRO.md">pending arrival</a>) · <a href="https://www.magedok.com/">Magedok</a> 16-inch 2K industrial monitor (<a href="docs/partners/MAGEDOK.md">pending arrival, Amazon Logistics FR3310287056</a>) · <a href="https://esphome.io">ESPHome</a> local light protocol (<a href="docs/partners/esphome_light/README.md">CrowPanel panels &amp; ESPHome lights</a>)</sub></td>
+    <td colspan="3" align="center"><sub><a href="https://www.engoeyewear.com">ENGO</a> × <a href="https://www.activelook.net">ActiveLook</a> · <a href="https://heltec.cn/">Heltec</a> <a href="https://heltec.org/project/wifi-lora-32-v4/">WiFi LoRa 32 V4</a> · <a href="https://www.elecrow.com">Elecrow</a> <a href="https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html">CrowPanel Advance 4.3-inch</a> + ESP32-H2 · <a href="https://www.airgradient.com">AirGradient</a> <a href="https://www.airgradient.com/shop/#!/AirGradient-ONE-Indoor-Monitor-I-9PSL-Kit/p/594725501">ONE I-9PSL</a> · <a href="https://szboxking.com">ChinaPC</a> W6 + Zigbee kit (<a href="docs/partners/CHINAPC.md">in service on Windows 10</a>) · <a href="https://www.ssk.cn/">SSK</a> DK204 · <a href="https://sawatell.shop/">Sawatell</a> Shelly H&amp;T Gen3 · <a href="https://www.kalea-informatique.com/">Kalea Informatique</a> 7-port USB hub · <a href="https://retrogear.gg/?ref=openbridge-github">RetroGear</a> emulation handhelds (<a href="docs/partners/RETROGEAR.md">Anbernic, pending arrival</a>) · <a href="https://thermoceram.fr/">ThermoCeram</a> connected dry-inertia radiator (<a href="docs/partners/THERMOCERAM.md">received, not tested yet</a>) · <a href="https://elmicro.com/">ELMICRO</a> <a href="https://www.canusb.com/">LAWICEL CANUSB</a> (<a href="docs/partners/ELMICRO.md">pending arrival</a>) · <a href="https://www.magedok.com/">Magedok</a> 16-inch 2K industrial monitor (<a href="docs/partners/MAGEDOK.md">on the bench</a>) · <a href="https://esphome.io">ESPHome</a> local light protocol (<a href="docs/partners/esphome_light/README.md">CrowPanel panels &amp; ESPHome lights</a>)</sub></td>
   </tr>
 </table>
 <!-- partners:end -->
@@ -139,7 +139,7 @@ curl -fsSL https://raw.githubusercontent.com/toskaman/openbridge/main/scripts/in
 docker run --rm -p 127.0.0.1:18765:18765 ghcr.io/toskaman/openbridge:latest
 ```
 
-OpenBridge then opens in your browser by itself. If it does not, open http://127.0.0.1:18765 manually, or launch *OpenBridge* from the Start menu. You can also [download the Windows zip](https://github.com/toskaman/openbridge/releases/latest/download/OpenBridge-Windows-x64.zip) (about 15 MB, Python included), unzip it and double-click *Start OpenBridge*.
+OpenBridge then opens in your browser by itself. If it does not, open http://127.0.0.1:18765 manually, or launch *OpenBridge* from the Start menu. You can also [download the Windows zip](https://github.com/toskaman/openbridge/releases/latest/download/OpenBridge-Windows-x64.zip) (about 18 MB, Python included), unzip it and double-click *Start OpenBridge*.
 
 If Windows SmartScreen says "Windows protected your PC": click *More info*, then *Run anyway*. The one-command installer above verifies the SHA-256 of the download before running anything.
 
@@ -164,6 +164,8 @@ python -m src.server        # then open http://127.0.0.1:18765
 The full edition uses `openbridge-intent` first when it is installed; otherwise the public Llama 3.2 3B or the deterministic parser. `python -m pip install .` (or `python -m pip install -e .` for editable development) installs the `openbridge` and `openbridge-server` commands.
 
 </details>
+
+**Editions (`src/runtime/edition.py`):** OpenBridge defines 6 tiers — `demo` (public downloads, public models only), `full` / `community` (public open-source source builds, full local capabilities including OpenBridge's own command model when installed), and the commercial/license-backed tiers `pro`, `enterprise`, and `oem` unlocked via `OB1.*` offline signed licenses (`fleet_ota`, `cloud_relay`, `rbac`, `siem_audit`, `oem_sdk`). See [docs/ARCHITECTURE.md#editions](docs/ARCHITECTURE.md#editions) and [commercial plans](docs/partners/PLANS.md).
 
 ## How it works
 
@@ -219,12 +221,12 @@ I build it alone and test it on my own devices. This is what works today.
 | Freebox Delta | List of devices on the network (read only) | real device |
 | Windows PCs | Remote agent; each job needs your OK | real devices |
 | ENGO 3 glasses | Menus and messages in the glasses, through the phone | real device |
-| [Elecrow CrowPanel Advance 4.3](docs/evidence/elecrow-crowpanel-43-04dec.md) | Touch panel, live hub actions (2 runs on day 1; second-day badge run and ESP32-H2 pending) | real device |
+| [Elecrow CrowPanel Advance 4.3](docs/partners/ELECROW.md) | Touch control panel over USB and Wi-Fi (Verified by OpenBridge badge earned; ESP32-H2 tests blocked by a panel fault) | real device |
 | [Heltec WiFi LoRa 32 V4](docs/partners/HELTEC.md) | 868 MHz LoRa and Meshtastic EU868, over USB and Wi-Fi (Verified by OpenBridge badge earned 2026-12-21) | real device |
 | Windows XP, Windows 7, Linux | Small agent | virtual machines |
 | ESP32, Pixel 6, PICO OS 6 | Native agent and companion app | official emulators |
-| AirGradient ONE | Air quality readings for alerts and automations, over its local API (verified on the real device, 2026-12-10; live MQTT broker run pending) | real device |
-| ChinaPC W6 with a Zigbee kit | OpenBridge + Zigbee2MQTT server on Windows 10 with door/motion sensors (kit received; Day 14/30 reports in progress) | in progress |
+| AirGradient ONE | Air quality readings for alerts and automations, over its local API (verified on the real device, 2026-12-10; live MQTT observed 2026-12-22, evidence file pending) | real device |
+| ChinaPC W6 with a Zigbee kit | OpenBridge + Zigbee2MQTT server on Windows 10 with door/motion sensors (complete kit received; Home Assistant and smart-plug tests not run; Day 14/30 reports in progress) | in progress |
 
 <!-- device-rows:end -->
 
@@ -248,7 +250,7 @@ If you make connected devices and want them to work with OpenBridge, I can write
 
 ## Documentation
 
-[Quickstart](docs/QUICKSTART.md) · [Tutorials (one task each)](docs/tutorials/README.md) · [Connect your own device](docs/INTEGRATE_YOUR_DEVICE.md) · [Contributing](.github/CONTRIBUTING.md) · [Security](.github/SECURITY.md) · [Privacy](docs/PRIVACY.md) · [All documentation](docs/README.md)
+[Start here (5 min)](docs/START_HERE.md) · [Quickstart](docs/QUICKSTART.md) · [Tutorials (one task each)](docs/tutorials/README.md) · [Connect your own device](docs/INTEGRATE_YOUR_DEVICE.md) · [Contributing](.github/CONTRIBUTING.md) · [Security](.github/SECURITY.md) · [Privacy](docs/PRIVACY.md) · [All documentation](docs/README.md)
 
 ## Acknowledgements
 

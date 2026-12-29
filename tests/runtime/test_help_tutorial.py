@@ -86,6 +86,7 @@ class Topics(unittest.TestCase):
         facts['python']['full']['display_version'] = '3.99'
         facts['python']['demo']['windows_bundle'] = '3.99'
         facts['python']['demo']['docker'] = '3.99'
+        facts['python']['demo']['linux_macos_minimum'] = '3.99'
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'INSTALL_FACTS.json'
             path.write_text(json.dumps(facts), encoding='utf-8')

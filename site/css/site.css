@@ -161,7 +161,7 @@ td:nth-child(2){color:var(--muted)}
 
 /* partners */
 .partners .wrap{display:grid;gap:72px}
-.partner-top{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:end}
+.partner-top{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:start}
 .logos{display:flex;flex-wrap:wrap;align-items:center;gap:26px 40px;margin-top:30px}
 .logos a{display:inline-flex;align-items:center;flex:none}
 .logos img{height:34px;width:auto}

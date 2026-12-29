@@ -2,6 +2,7 @@
 No route accepts commands, shell strings, packages or addresses: writes are primitives run by the Executor."""
 from urllib.parse import parse_qs
 
+from . import api_v2_integrations as _api_v2_integrations
 from ..runtime import capabilities, contract
 from ..runtime.primitives import PRIMITIVES, Executor
 from ..runtime.contract import to_json, DeviceIdentity, RelayRoute, EvidenceFact
@@ -184,7 +185,7 @@ def automation_engine(server):
     with _AUTOMATION_INIT_LOCK:
         eng = getattr(server, 'automation_engine', None)
         if eng is None:
-            from src.runtime.automations import AutomationEngine
+            from .automations import AutomationEngine
             trace_path = _runtime_data_dir(server) / 'automation_traces.sqlite'
             eng = AutomationEngine(trace_path=trace_path)
             rtr = getattr(server, 'skill_router', None)
@@ -226,7 +227,7 @@ def timeseries_store(server):
     with _TIMESERIES_INIT_LOCK:
         store = getattr(server, 'timeseries_store', None)
         if store is None:
-            from src.runtime.timeseries import TimeSeriesStore
+            from .timeseries import TimeSeriesStore
             db_path = _runtime_data_dir(server) / 'timeseries.sqlite'
             store = TimeSeriesStore(db_path)
             server.timeseries_store = store
@@ -255,7 +256,7 @@ def audit_log(server):
     with _AUDIT_INIT_LOCK:
         log = getattr(server, 'audit_log', None)
         if log is None:
-            from src.runtime.audit_log import AuditLog
+            from .audit_log import AuditLog
             log_path = _runtime_data_dir(server) / 'audit.jsonl'
             log = AuditLog(log_path)
             server.audit_log = log
@@ -266,18 +267,32 @@ def fleet_manager(server):
     with _FLEET_INIT_LOCK:
         mgr = getattr(server, 'fleet_manager', None)
         if mgr is None:
-            from src.runtime.fleet import FleetManager
+            from .fleet import FleetManager
             state_path = _runtime_data_dir(server) / 'fleet_state.json'
             mgr = FleetManager(state_path)
             server.fleet_manager = mgr
         return mgr
 
 
+def _ota_verify_key(server):
+    """Public key that signs OTA bundles, chosen by the owner of this server and never by the caller."""
+    import os
+    key = getattr(server, 'ota_verify_key', None)
+    path = os.environ.get('OB_OTA_VERIFY_KEY_FILE', '').strip()
+    if key is None and path:
+        try:
+            with open(path, 'rb') as f:
+                key = f.read()
+        except OSError:
+            return None
+    return key or None
+
+
 def rbac_policy(server):
     with _RBAC_INIT_LOCK:
         pol = getattr(server, 'rbac_policy', None)
         if pol is None:
-            from src.runtime.rbac import RbacPolicy
+            from .rbac import RbacPolicy
             pol = RbacPolicy(enabled=_rbac_env_enabled())
             server.rbac_policy = pol
         return pol
@@ -287,7 +302,7 @@ def api_token_store(server):
     with _RBAC_INIT_LOCK:
         store = getattr(server, 'api_token_store', None)
         if store is None:
-            from src.runtime.rbac import ApiTokenStore
+            from .rbac import ApiTokenStore
             store_path = _runtime_data_dir(server) / 'api_tokens.json'
             store = ApiTokenStore(store_path)
             server.api_token_store = store
@@ -326,7 +341,7 @@ def _extract_auth_token(headers):
 
 def _authenticate_headers(server, headers):
     import os
-    from src.runtime.rbac import JwtVerificationError, OidcJwtVerifier, TokenVerificationError
+    from .rbac import JwtVerificationError, OidcJwtVerifier, TokenVerificationError
 
     raw_token = _extract_auth_token(headers)
     if not raw_token:
@@ -427,7 +442,7 @@ def check_rbac(server, headers, action, resource=None):
 
     pol = rbac_policy(server)
     if not pol.enabled:
-        from src.runtime.rbac import RbacPolicy
+        from .rbac import RbacPolicy
         pol = RbacPolicy(enabled=True, role_permissions=pol.role_permissions)
 
     decision = pol.authorize(principal, action, resource=resource)
@@ -485,7 +500,7 @@ def _automation_error_response(err):
     detail = getattr(err, 'detail', None)
     if code == 'not_found' or (code is None and 'unknown run_id' in str(err)):
         status = 404
-    elif code in ('running', 'consent_required', 'rbac_denied', 'forbidden', 'draft_errors'):
+    elif code in ('running', 'consent_required', 'rbac_denied', 'forbidden', 'draft_errors', 'MISSING_DEPENDENCY'):
         status = 409
     else:
         status = 400
@@ -981,365 +996,16 @@ def _cleanup_empty_tuya_file(tuya_mod):
 
 
 def _post_tuya_or_ha(server, path, body):
-    if path == '/api/v2/tuya/scan':
-        from src.adapters import tuya_local as TL
-        payload = body if isinstance(body, dict) else {}
-        raw_timeout = payload.get('timeout', 4.0)
-        try:
-            timeout = float(raw_timeout)
-        except (TypeError, ValueError):
-            return 400, {'error': 'timeout must be a number'}
-        if timeout <= 0 or timeout > 30.0:
-            return 400, {'error': 'timeout must be between 0 and 30 seconds'}
-        try:
-            scanned = TL.scan_lan(timeout=timeout) or []
-        except Exception as e:
-            return 502, {'error': f'Tuya LAN scan failed: {e}'}
-        linked_ids = {
-            str(d.get('device_id') or '').strip()
-            for d in (TL.owner_links() or [])
-            if isinstance(d, dict) and d.get('device_id')
-        }
-        devices = []
-        for item in scanned:
-            if not isinstance(item, dict):
-                continue
-            row = _scrub_secret_keys(item)
-            dev_id = str(row.get('device_id') or row.get('id') or row.get('gwId') or '').strip()
-            if dev_id and 'device_id' not in row:
-                row['device_id'] = dev_id
-            row['linked'] = bool(dev_id and dev_id in linked_ids)
-            devices.append(row)
-        return 200, {'ok': True, 'devices': devices, 'count': len(devices)}
-
-    if path == '/api/v2/tuya/link':
-        from src.adapters import tuya_local as TL
-        if not isinstance(body, dict):
-            return 400, {'error': 'JSON object body required'}
-        device_id = str(body.get('device_id') or '').strip()
-        local_key = str(body.get('local_key') or '').strip()
-        if not device_id:
-            return 400, {'error': 'device_id is required'}
-        if len(local_key) != 16:
-            return 400, {'error': 'local_key must be exactly 16 characters'}
-        profile = str(body.get('profile') or 'tuya-switch-v1').strip() or 'tuya-switch-v1'
-        label = str(body.get('label') or '').strip()
-        ip = str(body.get('ip') or '').strip()
-        version = str(body.get('version') or '').strip()
-        verify = body.get('verify', True)
-        if not isinstance(verify, bool):
-            return 400, {'error': 'verify must be a boolean'}
-
-        if not ip or ip.lower() == 'auto':
-            try:
-                scanned = TL.scan_lan() or []
-            except Exception as e:
-                return 502, {'error': f'Tuya LAN scan failed: {_redact_secrets(e, local_key)}'}
-            match = None
-            for item in scanned:
-                if not isinstance(item, dict):
-                    continue
-                cand_id = str(item.get('device_id') or item.get('id') or item.get('gwId') or '').strip()
-                if cand_id == device_id:
-                    match = item
-                    break
-            if match is None or not str(match.get('ip') or '').strip():
-                return 404, {'error': f'device {device_id} not found on LAN; provide ip explicitly'}
-            ip = str(match['ip']).strip()
-            if not version and match.get('version'):
-                version = str(match['version']).strip()
-
-        if not version:
-            version = '3.3'
-
-        entry = {
-            'profile': profile,
-            'device_id': device_id,
-            'ip': ip,
-            'local_key': local_key,
-            'version': version,
-        }
-        if label:
-            entry['label'] = label
-
-        facts = None
-        if verify:
-            try:
-                dev = _build_tuya_device(TL, entry)
-                facts = dev.facts()
-            except getattr(TL, 'TuyaBlocked', ValueError) as e:
-                return 400, {'error': _redact_secrets(e, local_key)}
-            except Exception as e:
-                return 502, {'error': f'device verification failed: {_redact_secrets(e, local_key)}'}
-            if isinstance(facts, dict) and facts.get('error'):
-                return 502, {'error': f'device verification failed: {_redact_secrets(facts["error"], local_key)}'}
-
-        try:
-            TL.upsert_link(entry)
-        except getattr(TL, 'TuyaBlocked', ValueError) as e:
-            return 400, {'error': _redact_secrets(e, local_key)}
-        except ValueError as e:
-            return 400, {'error': _redact_secrets(e, local_key)}
-
-        server.tuya = None
-        saved = None
-        try:
-            for link in (TL.owner_links() or []):
-                if isinstance(link, dict) and link.get('device_id') == device_id:
-                    saved = link
-                    break
-        except Exception:
-            saved = None
-        resp = {
-            'ok': True,
-            'device': _tuya_public_device(saved if saved is not None else entry),
-            'verified': verify,
-        }
-        if verify and facts is not None:
-            resp['facts'] = _scrub_secret_keys(facts, local_key)
-        return 200, resp
-
-    if path == '/api/v2/tuya/cloud-import':
-        import inspect
-        from dev import tuya_link as TLink
-        from src.adapters import tuya_local as TL
-        if not isinstance(body, dict):
-            return 400, {'error': 'JSON object body required'}
-        api_key = str(body.get('api_key') or '').strip()
-        api_secret = str(body.get('api_secret') or '').strip()
-        if not api_key or not api_secret:
-            return 400, {'error': 'api_key and api_secret are required'}
-        region = str(body.get('region') or 'eu').strip() or 'eu'
-        known_device_id = str(body.get('known_device_id') or '').strip() or None
-        verify = body.get('verify', True)
-        if not isinstance(verify, bool):
-            return 400, {'error': 'verify must be a boolean'}
-
-        try:
-            lan = TL.scan_lan() or []
-        except Exception:
-            lan = []
-        lan_by_id = {}
-        for item in lan:
-            if not isinstance(item, dict):
-                continue
-            cid = str(item.get('device_id') or item.get('id') or item.get('gwId') or '').strip()
-            if cid:
-                lan_by_id[cid] = item
-
-        fetch_kw = {
-            'api_key': api_key,
-            'api_secret': api_secret,
-            'region': region,
-            'lan_devices': lan,
-        }
-        if known_device_id:
-            fetch_kw['known_device_id'] = known_device_id
-        try:
-            sig = inspect.signature(TLink.cloud_fetch_devices)
-            has_var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values())
-            if not has_var_kw:
-                fetch_kw = {k: v for k, v in fetch_kw.items() if k in sig.parameters}
-        except (TypeError, ValueError):
-            pass
-
-        try:
-            fetched = TLink.cloud_fetch_devices(**fetch_kw) or []
-        except ValueError as e:
-            return 400, {'error': _redact_secrets(e, api_secret)}
-        except Exception as e:
-            return 502, {'error': f'Tuya cloud import failed: {_redact_secrets(e, api_secret)}'}
-
-        imported = []
-        skipped = []
-        for item in fetched:
-            if not isinstance(item, dict):
-                continue
-            dev_id = str(item.get('device_id') or item.get('id') or '').strip()
-            local_key = str(item.get('local_key') or '').strip()
-            profile = item.get('profile')
-            label = str(item.get('label') or item.get('name') or '').strip()
-            lan_hit = lan_by_id.get(dev_id) or {}
-            ip = str(lan_hit.get('ip') or item.get('ip') or '').strip()
-            version = str(lan_hit.get('version') or item.get('version') or '3.3').strip() or '3.3'
-
-            if not dev_id:
-                continue
-            if not profile:
-                skipped.append({'device_id': dev_id, 'label': label, 'reason': 'unsupported_profile'})
-                continue
-            if len(local_key) != 16:
-                skipped.append({'device_id': dev_id, 'label': label, 'profile': profile, 'reason': 'invalid_local_key'})
-                continue
-            if not ip:
-                skipped.append({'device_id': dev_id, 'label': label, 'profile': profile, 'reason': 'missing_ip'})
-                continue
-
-            entry = {
-                'profile': profile,
-                'device_id': dev_id,
-                'ip': ip,
-                'local_key': local_key,
-                'version': version,
-            }
-            if label:
-                entry['label'] = label
-
-            try:
-                TL.upsert_link(entry)
-            except Exception as e:
-                skipped.append({
-                    'device_id': dev_id,
-                    'label': label,
-                    'profile': profile,
-                    'reason': _redact_secrets(e, local_key, api_secret),
-                })
-                continue
-
-            pub = _tuya_public_device(entry)
-            if verify:
-                try:
-                    dev = _build_tuya_device(TL, entry)
-                    facts = dev.facts()
-                    if isinstance(facts, dict) and facts.get('error'):
-                        pub['online'] = False
-                        pub['verify_error'] = _redact_secrets(facts['error'], local_key, api_secret)
-                    else:
-                        pub['online'] = True
-                except Exception as e:
-                    pub['online'] = False
-                    pub['verify_error'] = _redact_secrets(e, local_key, api_secret)
-            imported.append(pub)
-
-        server.tuya = None
-        return 200, {
-            'ok': True,
-            'region': region,
-            'imported': imported,
-            'skipped': skipped,
-            'count': len(imported),
-        }
-
-    if path == '/api/v2/tuya/unlink':
-        from src.adapters import tuya_local as TL
-        if not isinstance(body, dict):
-            return 400, {'error': 'JSON object body required'}
-        device_id = str(body.get('device_id') or '').strip()
-        if not device_id:
-            return 400, {'error': 'device_id is required'}
-        removed = bool(TL.remove_link(device_id))
-        if removed:
-            _cleanup_empty_tuya_file(TL)
-        server.tuya = None
-        if not removed:
-            return 404, {'ok': False, 'removed': False, 'device_id': device_id, 'error': f'device not linked: {device_id}'}
-        return 200, {'ok': True, 'removed': True, 'device_id': device_id}
-
-    if path == '/api/v2/tuya/qr-start':
-        from src.adapters import tuya_qr as TQR
-        if not isinstance(body, dict):
-            return 400, {'error': 'JSON object body required'}
-        user_code = str(body.get('user_code') or '').strip()
-        if not user_code:
-            return 400, {'error': 'user_code is required'}
-        try:
-            res = TQR.start_qr_session(user_code)
-        except TQR.MissingDependencyError as e:
-            return 409, {'error': str(e), 'code': e.code}
-        except ValueError as e:
-            return 400, {'error': _redact_secrets(e, user_code)}
-        except Exception as e:
-            return 502, {'error': f'Tuya QR start failed: {_redact_secrets(e, user_code)}'}
-        return 200, {'ok': True, **res}
-
-    if path == '/api/v2/tuya/qr-poll':
-        from src.adapters import tuya_qr as TQR
-        if not isinstance(body, dict):
-            return 400, {'error': 'JSON object body required'}
-        session_id = str(body.get('session_id') or '').strip()
-        if not session_id:
-            return 400, {'error': 'session_id is required'}
-        res = TQR.poll_qr_session(session_id)
-        if isinstance(res, dict) and res.get('status') == 'linked':
-            if hasattr(server, 'tuya'):
-                server.tuya = None
-            if hasattr(server, 'tuya_devices'):
-                server.tuya_devices = None
-        return 200, res
-
-    if path == '/api/v2/ha/publish-mqtt':
-        from src.adapters import tuya_local as TL
-        from src.fabric.ha_mqtt_bridge import HaMqttBridge, build_discovery_configs
-        payload = body if isinstance(body, dict) else {}
-        host = str(payload.get('host') or '127.0.0.1').strip() or '127.0.0.1'
-        raw_port = payload.get('port', 1883)
-        try:
-            port = int(raw_port)
-        except (TypeError, ValueError):
-            return 400, {'error': 'port must be an integer'}
-        if port < 1 or port > 65535:
-            return 400, {'error': 'port must be between 1 and 65535'}
-        username = payload.get('username')
-        if username == '':
-            username = None
-        elif username is not None:
-            username = str(username)
-        password = payload.get('password')
-        if password == '':
-            password = None
-        elif password is not None:
-            password = str(password)
-        dry_run = payload.get('dry_run', False)
-        if not isinstance(dry_run, bool):
-            return 400, {'error': 'dry_run must be a boolean'}
-
-        links = TL.owner_links() or []
-        switches = []
-        for link in links:
-            if not isinstance(link, dict):
-                continue
-            if link.get('profile') != 'tuya-switch-v1':
-                continue
-            dev = _build_tuya_device(TL, link)
-            if link.get('label') and not getattr(dev, 'label', None):
-                try:
-                    dev.label = link['label']
-                except Exception:
-                    pass
-            switches.append(dev)
-
-        bridge = HaMqttBridge(
-            switches,
-            host=host,
-            port=port,
-            username=username,
-            password=password,
-        )
-        if dry_run:
-            configs = build_discovery_configs(switches)
-            return 200, {
-                'ok': True,
-                'dry_run': True,
-                'host': host,
-                'port': port,
-                'count': len(configs),
-                'configs': configs,
-            }
-        try:
-            configs = bridge.publish_discovery()
-        except Exception as e:
-            return 502, {'error': f'MQTT discovery publish failed: {_redact_secrets(e, password)}'}
-        server.ha_mqtt_bridge = bridge
-        return 200, {
-            'ok': True,
-            'dry_run': False,
-            'host': host,
-            'port': port,
-            'count': len(configs),
-            'configs': configs,
-        }
-
-    return 404, {'error': f'unknown route: {path}'}
+    return _api_v2_integrations._post_tuya_or_ha(
+        server,
+        path,
+        body,
+        redact_secrets=_redact_secrets,
+        scrub_secret_keys=_scrub_secret_keys,
+        tuya_public_device=_tuya_public_device,
+        build_tuya_device=_build_tuya_device,
+        cleanup_empty_tuya_file=_cleanup_empty_tuya_file,
+    )
 
 
 def _probe_smarthome(server):
@@ -1482,7 +1148,7 @@ def get(server, path, query, headers=None):
     if path == '/api/v2/ai/providers':
         return ai_providers(path)
     if path == '/api/v2/tuya/devices':
-        from src.adapters import tuya_local as TL
+        from ..adapters import tuya_local as TL
         links = TL.owner_links() or []
         devices = [_tuya_public_device(d) for d in links]
         return 200, {'ok': True, 'devices': devices, 'count': len(devices)}
@@ -1849,7 +1515,7 @@ def get(server, path, query, headers=None):
         return 200, {'blueprints': [_serialize_blueprint(bp) for bp in eng.list_blueprints()]}
     if path == '/api/v2/history':
         import time as _time
-        from src.runtime.timeseries import TimeSeriesError
+        from .timeseries import TimeSeriesError
         entity_id = (q.get('entity_id') or [''])[0]
         metric = (q.get('metric') or [''])[0]
         if not entity_id or not metric:
@@ -1876,7 +1542,7 @@ def get(server, path, query, headers=None):
         }
     if path == '/api/v2/energy':
         import time as _time
-        from src.runtime.timeseries import TimeSeriesError
+        from .timeseries import TimeSeriesError
         now = _time.time()
         end_ts, err_msg = _parse_float_param(q, 'end_ts', now)
         if err_msg:
@@ -2049,141 +1715,7 @@ def get(server, path, query, headers=None):
 
 
 def voice(server, path, body):
-    from ..ai import voice_intent, voice_stt
-
-    # ------------------------------------------------------------------
-    # VoiceAI Oracle: STT + LLM answer → glasses HUD in one round-trip
-    # Accepts: {"audio_b64": "<pcm16 base64>", "language": "fr"|"en"}
-    #       OR {"transcript": "<already-transcribed text>"}
-    # Returns: {"query_class", "answer", "latency_ms", "source", "transcript"}
-    # ------------------------------------------------------------------
-    if path == '/api/v2/voice/oracle':
-        from ..ai import oracle as Oracle
-        import base64, binascii
-        transcript = None
-
-        if 'transcript' in body and isinstance(body['transcript'], str):
-            # Fast path: phone already did STT, skip local STT
-            transcript = body['transcript'][:400]
-        elif 'audio_b64' in body and isinstance(body.get('audio_b64'), str):
-            # Full path: decode PCM and run local STT first
-            try:
-                pcm = base64.b64decode(body['audio_b64'], validate=True)
-            except (binascii.Error, ValueError):
-                return 400, {'error': 'invalid audio_b64'}
-            from ..ai import stt_local
-            try:
-                if not stt_local.available():
-                    raise voice_stt.STTBlocked('local STT not installed')
-                result = stt_local.transcribe_pcm(bytes(pcm), body.get('language', 'fr'))
-                transcript = result.get('transcript', '')
-            except voice_stt.STTBlocked as e:
-                return 409, {'error': str(e), 'hint': 'pass transcript directly'}
-            except Exception as e:
-                return 503, {'error': f'STT failed: {type(e).__name__}'}
-        else:
-            return 400, {'error': 'audio_b64 or transcript required'}
-
-        if not transcript or not transcript.strip():
-            return 200, {'query_class': 'GENERAL', 'answer': '', 'latency_ms': 0,
-                         'source': 'empty', 'transcript': ''}
-
-        mic_source = body.get('mic_source') if isinstance(body.get('mic_source'), str) else 'phone_mic'
-        if body.get('partial') is True:
-            # Speculative web pre-fetch + fast live transcript preview without running LLM
-            Oracle.prefetch_web(transcript)
-            pushed = Oracle.push_oracle_to_hud(
-                server, {'transcript': transcript}, mic_source=mic_source, partial=True
-            )
-            return 200, {'status': 'listening', 'transcript': transcript,
-                         'mic_source': mic_source, 'hud_pushed': pushed}
-
-        answer_data = Oracle.oracle_answer(transcript)
-        answer_data['mic_source'] = mic_source
-        answer_data['hud_pushed'] = Oracle.push_oracle_to_hud(
-            server, answer_data, mic_source=mic_source, partial=False
-        )
-        bridge = getattr(server, 'crowpanel_bridge', None)
-        if bridge is not None and answer_data.get('answer'):
-            try:
-                bridge.push_reply(answer_data['answer'], sync_hub=False)
-            except Exception:
-                pass
-        return 200, answer_data
-
-    if path == '/api/v2/voice/intent':
-        if set(body) - {'text', 'lang', 'session_id', 'reset_context'} or 'text' not in body:
-            return 400, {'error': 'text plus optional lang, session_id, reset_context'}
-        from ..runtime import conversation_context as CC
-        hint = body.get('lang')
-        hint = hint if hint in ('fr', 'en') else None
-        snap = server.fabric_snapshot or {'devices': []}
-        raw_devs = snap.get('devices')
-        snap_devs = list(raw_devs.values()) if isinstance(raw_devs, dict) else list(raw_devs or ())
-        store = CC.for_server(server)
-        sid = body.get('session_id') or CC.DEFAULT_SESSION_ID
-        if body.get('reset_context'):
-            store.clear(sid)
-        active = (store.summary(sid) or {}).get('active')
-        prior_device = (
-            {'key': active['device_key'], 'category': active.get('category'), 'label': active.get('label')}
-            if isinstance(active, dict) and active.get('device_key')
-            else None
-        )
-        res = voice_intent.compile_intent(
-            body['text'],
-            [{'key': d['key'], 'category': d['category'], 'label': d.get('label'), 'room': d.get('room')}
-             for d in snap_devs if isinstance(d, dict) and d.get('key')],
-            lang_hint=hint,
-            prior_device=prior_device,
-        )
-        if isinstance(res, dict):
-            if res.get('outcome') == 'resolved' and res.get('device_key'):
-                dev = next((d for d in snap_devs if isinstance(d, dict) and d.get('key') == res['device_key']), None)
-                if dev is not None:
-                    try:
-                        store.record_resolved(
-                            sid,
-                            None,
-                            [CC.extract_device_record(dev, skill_id=res.get('primitive_id') or '')],
-                        )
-                    except Exception:
-                        pass
-            res.setdefault('session_id', sid)
-        return 200, res
-    if path == '/api/v2/voice/stt/install':
-        from ..ai import stt_local
-        try:
-            installed = bool(stt_local.install_tiny_model())
-        except voice_stt.STTBlocked as e:
-            return 409, {'error': str(e), 'status': stt_local.status()}
-        try:
-            stt_local.prewarm()
-        except Exception:
-            pass
-        return 200, {'installed': installed, 'status': stt_local.status()}
-    if set(body) - {'audio_b64', 'language'} or not isinstance(body.get('audio_b64'), str):
-        return 400, {'error': 'audio_b64 required'}
-    import base64, binascii
-    try:
-        pcm = base64.b64decode(body['audio_b64'], validate=True)
-    except (binascii.Error, ValueError):
-        return 400, {'error': 'invalid audio'}
-    # Local-only: on-device STT costs nothing and keeps audio home. There is no cloud STT.
-    from ..ai import stt_local
-    try:
-        if not stt_local.available():
-            raise voice_stt.STTBlocked('local STT model not installed on this PC')
-        try:
-            return 200, stt_local.transcribe_pcm(bytes(pcm), body.get('language', 'fr'))
-        except voice_stt.STTBlocked:
-            raise
-        except Exception as e:
-            raise OSError(f'local STT failed ({type(e).__name__})') from e
-    except voice_stt.STTBlocked as e:
-        return 409, {'error': str(e), 'fallback': 'type the command instead'}
-    except OSError as e:
-        return 503, {'error': f'local STT unavailable ({type(e).__name__})', 'fallback': 'type the command instead'}
+    return _api_v2_integrations.voice(server, path, body)
 
 
 def agent_key():
@@ -2370,12 +1902,22 @@ def _perm_sdk(runner):
         return None
 
 
+# Looked up as dict keys all over the v2 handlers: a list or an object there is a malformed request, whatever the route.
+_IDENTIFIERS = ('id', 'relay_id', 'skill_id', 'primitive_id', 'layout_id', 'transplant_id', 'form_factor', 'question',
+                'task')
+
+
 def post(server, path, body, headers=None):
     denied = check_rbac(server, headers, _rbac_action_for_post(path), resource=path)
     if denied is not None:
         return denied
     if path.startswith('/api/v2/ai/providers'):
         return ai_providers(path, body if body is not None else {})
+    if not isinstance(body, dict):
+        return 400, {'error': 'body must be a JSON object'}
+    for field in _IDENTIFIERS:
+        if isinstance(body.get(field), (list, dict)):
+            return 400, {'error': field + ' must be a string'}
     if path in (
         '/api/v2/tuya/scan',
         '/api/v2/tuya/link',
@@ -2676,6 +2218,9 @@ def post(server, path, body, headers=None):
             return e.status, {'error': str(e)}
     if path.startswith('/api/v2/migrate/') and isinstance(body, dict):
         from ..runtime import migrate as M
+        for field in ('text', 'source', 'target', 'match'):
+            if path == '/api/v2/migrate/propose' and not isinstance(body.get(field), (str, type(None))):
+                return 400, {'error': field + ' must be a string'}
         try:
             if path == '/api/v2/migrate/propose':
                 return 200, M.propose(server, body.get('text'), source=body.get('source'),
@@ -2981,6 +2526,10 @@ def post(server, path, body, headers=None):
         if store is None:
             return 409, {'error': 'no state store on this server'}
         if path == '/api/v2/capabilities/layouts':
+            if not isinstance(body.get('name'), (str, type(None))):
+                return 400, {'error': 'name must be a string'}
+            if body.get('draft') and server.fabric_snapshot is None:
+                return 409, {'error': 'No graph yet; execute bounded_discovery first'}
             try:
                 if body.get('draft'):
                     layout = X.draft_layout(_explorer_data(server), (body.get('name') or 'Untitled layout')[:80])
@@ -3193,7 +2742,7 @@ def post(server, path, body, headers=None):
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
         import secrets as _secrets
-        from src.runtime.automations import Automation, AutomationError
+        from .automations import Automation, AutomationError
         eng = automation_engine(server)
         op = body.get('op') or body.get('action')
         actor, role = _audit_actor(server, headers)
@@ -3380,12 +2929,12 @@ def post(server, path, body, headers=None):
                     auto = eng.register_automation(auto_obj)
                 return 200, {'automation': _serialize_automation(auto)}
             return 400, {'error': f'unsupported op: {op!r}'}
-        except AutomationError as e:
+        except ValueError as e:          # AutomationError, or a script that cannot be read
             return _automation_error_response(e)
     if path == '/api/v2/automations/validate':
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
-        from src.runtime.automations import Automation, AutomationError
+        from .automations import Automation, AutomationError
         eng = automation_engine(server)
         devices = _snapshot_devices(server)
         try:
@@ -3449,7 +2998,7 @@ def post(server, path, body, headers=None):
     if path == '/api/v2/automations/enable':
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
-        from src.runtime.automations import AutomationError
+        from .automations import AutomationError
         eng = automation_engine(server)
         aid = body.get('automation_id')
         if not isinstance(aid, str) or not aid:
@@ -3493,7 +3042,7 @@ def post(server, path, body, headers=None):
     if path == '/api/v2/automations/pause':
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
-        from src.runtime.automations import AutomationError
+        from .automations import AutomationError
         eng = automation_engine(server)
         aid = body.get('automation_id')
         if not isinstance(aid, str) or not aid:
@@ -3510,7 +3059,7 @@ def post(server, path, body, headers=None):
     if path == '/api/v2/automations/favorite':
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
-        from src.runtime.automations import AutomationError
+        from .automations import AutomationError
         eng = automation_engine(server)
         aid = body.get('automation_id')
         if not isinstance(aid, str) or not aid:
@@ -3527,7 +3076,7 @@ def post(server, path, body, headers=None):
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
         from ..runtime import script_editor as SE
-        from src.runtime.automations import AutomationError
+        from .automations import AutomationError
         text = body.get('script') if 'script' in body else body.get('text')
         if not isinstance(text, str):
             return 400, {'error': 'text or script string is required'}
@@ -3561,12 +3110,12 @@ def post(server, path, body, headers=None):
         except AutomationError as e:
             return _automation_error_response(e)
         except ValueError as e:
-            return 400, {'error': str(e)}
+            return _automation_error_response(e)
     if path == '/api/v2/automations/script/validate':
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
         from ..runtime import script_editor as SE
-        from src.runtime.automations import AutomationError
+        from .automations import AutomationError
         text = body.get('script') if 'script' in body else body.get('text')
         if not isinstance(text, str):
             return 400, {'error': 'text or script string is required'}
@@ -3592,12 +3141,12 @@ def post(server, path, body, headers=None):
         except AutomationError as e:
             return _automation_error_response(e)
         except ValueError as e:
-            return 400, {'error': str(e)}
+            return _automation_error_response(e)
     if path == '/api/v2/automations/script/export':
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
         from ..runtime import script_editor as SE
-        from src.runtime.automations import AutomationError
+        from .automations import AutomationError
         eng = automation_engine(server)
         devices = _snapshot_devices(server)
         try:
@@ -3623,7 +3172,7 @@ def post(server, path, body, headers=None):
         except AutomationError as e:
             return _automation_error_response(e)
         except ValueError as e:
-            return 400, {'error': str(e)}
+            return _automation_error_response(e)
     if path == '/api/v2/automations/script/autocomplete':
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
@@ -3646,12 +3195,12 @@ def post(server, path, body, headers=None):
             items = list(res or ())
             return 200, {'suggestions': items, 'items': items}
         except ValueError as e:
-            return 400, {'error': str(e)}
+            return _automation_error_response(e)
     if path == '/api/v2/automations/trigger':
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
         import math as _math
-        from src.runtime.automations import AutomationError
+        from .automations import AutomationError
         eng = automation_engine(server)
         try:
             if (
@@ -3724,7 +3273,7 @@ def post(server, path, body, headers=None):
     if path == '/api/v2/history/record':
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
-        from src.runtime.timeseries import TimeSeriesError
+        from .timeseries import TimeSeriesError
         rec_type = body.get('type')
         if rec_type is not None and rec_type not in ('metric', 'energy'):
             return 400, {'error': "type must be 'metric' or 'energy'"}
@@ -3756,7 +3305,7 @@ def post(server, path, body, headers=None):
     if path == '/api/v2/fleet/enroll':
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
-        from src.runtime.fleet import EnrollmentError
+        from .fleet import EnrollmentError
         mgr = fleet_manager(server)
         actor, role = _audit_actor(server, headers)
         op = body.get('op') or body.get('action')
@@ -3836,7 +3385,7 @@ def post(server, path, body, headers=None):
     if path == '/api/v2/fleet/heartbeat':
         if not isinstance(body, dict):
             return 400, {'error': 'body must be an object'}
-        from src.runtime.fleet import FleetError
+        from .fleet import FleetError
         node_id = body.get('node_id')
         if not isinstance(node_id, str) or not node_id:
             return 400, {'error': 'node_id is required'}
@@ -3868,7 +3417,7 @@ def post(server, path, body, headers=None):
             return 400, {'error': 'body must be an object'}
         import base64 as _b64
         import binascii as _binascii
-        from src.runtime.fleet import FleetError, OtaBundle, OtaStateError, OtaVerificationError
+        from .fleet import FleetError, OtaBundle, OtaStateError, OtaVerificationError
         mgr = fleet_manager(server)
         actor, role = _audit_actor(server, headers)
         op = body.get('op') or body.get('action') or 'create'
@@ -3904,18 +3453,19 @@ def post(server, path, body, headers=None):
                         return 400, {'error': 'payload must be a string or bytes'}
                 else:
                     return 400, {'error': 'payload_b64 or payload is required'}
-                verify_key = body['verify_key'] if 'verify_key' in body else getattr(server, 'ota_verify_key', None)
+                if 'verify_key' in body or 'allow_hmac_fallback' in body:
+                    # A caller who picks the key can sign any payload: refuse instead of ignoring it.
+                    raise OtaVerificationError('verify_key and allow_hmac_fallback are set on the server, not in the request')
+                verify_key = _ota_verify_key(server)
                 if verify_key is None:
-                    return 400, {'error': 'verify_key is required'}
-                allow_hmac = body.get('allow_hmac_fallback', False)
-                if not isinstance(allow_hmac, bool):
-                    return 400, {'error': 'allow_hmac_fallback must be a boolean'}
+                    return 503, {'error': 'No OTA verification key on this server. Set OB_OTA_VERIFY_KEY_FILE to an Ed25519 public key (PEM).',
+                                 'code': 'OTA_KEY_NOT_CONFIGURED'}
                 dep = mgr.create_ota_deployment(
                     node_id,
                     bundle,
                     payload_bytes,
                     verify_key,
-                    allow_hmac_fallback=allow_hmac,
+                    allow_hmac_fallback=getattr(server, 'ota_allow_hmac_fallback', False) is True,
                     now=now,
                 )
                 audit_log(server).record(
