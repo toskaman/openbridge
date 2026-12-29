@@ -101,7 +101,7 @@ sleeping_cached` with `reading_age_s`, or `sleeping_no_data` when nothing was ev
 - **Power:** 4 AA (LR6) 1.5 V batteries, or USB-C power for bench work. USB-C changes the reporting mode.
 - **Network:** a 2.4 GHz Wi-Fi network. The H&T Gen3 does not join 5 GHz networks.
 - **Host:** Windows, Linux or macOS with Python 3.12 or newer.
-- **Bluetooth (optional):** a Bluetooth LE adapter (4.2 or newer) and the optional dependency `bleak==3.0.2`.
+- **Bluetooth (optional):** a Bluetooth LE adapter (4.2 or newer) and the optional dependency `bleak>=3.1.0,<4`.
 - **Access:** the sensor must be physically reachable to press its `SEt` button once.
 
 ## 4. Install OpenBridge
@@ -110,7 +110,7 @@ sleeping_cached` with `reading_age_s`, or `sleeping_no_data` when nothing was ev
 git clone https://github.com/toskaman/openbridge.git
 cd openbridge
 python -m pip install -e .
-python -m pip install "bleak==3.0.2"   # only for BLE GATT and BLE commissioning
+python -m pip install "bleak>=3.1.0,<4"   # only for BLE GATT and BLE commissioning
 python -m src.cli --version
 ~~~
 

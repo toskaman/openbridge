@@ -15,10 +15,10 @@ The OpenBridge repository's own source code is offered under the [GNU Affero Gen
 | Python 3.14.4 standard library | Application runtime | PSF License and included component notices: https://docs.python.org/3/license.html |
 | Browser HTML/CSS/JavaScript APIs | Interface; no external JavaScript library | Browser implementation terms apply to separately installed browsers. |
 | Playwright 1.63.0 | Optional development browser verification | Apache-2.0: https://github.com/microsoft/playwright-python/blob/main/LICENSE |
-| pyee 13.0.1 | Playwright dependency | MIT: https://github.com/jfhbrook/pyee/blob/main/LICENSE |
+| pyee 16.1.2 | Playwright dependency | MIT: https://github.com/jfhbrook/pyee/blob/main/LICENSE |
 | greenlet 3.4.0 | Playwright dependency | MIT / PSF-2.0 licensing and notices: https://github.com/python-greenlet/greenlet/blob/master/LICENSE |
 | typing_extensions 4.16.0 | Development dependency | PSF-2.0: https://github.com/python/typing_extensions/blob/main/LICENSE |
-| bleak 3.0.2 | Optional PC Bluetooth | MIT: https://github.com/hbldh/bleak/blob/develop/LICENSE |
+| bleak 3.1.0 | Optional PC Bluetooth | MIT: https://github.com/hbldh/bleak/blob/develop/LICENSE |
 | tinytuya 1.20.0 | Optional owner-linked Tuya local protocol (`src/adapters/tuya_local.py` lazy import, `dev/tuya_link.py` enrollment) | MIT: https://github.com/jasonacox/tinytuya/blob/master/LICENSE |
 | winrt-runtime and Windows BLE projections | Optional Windows Bluetooth dependencies; resolve versions from installed environment | MIT: https://github.com/pywinrt/pywinrt/blob/main/LICENSE; record exact installed wheel versions before packaging. |
 | Ollama | Separately installed local inference service | MIT code: https://github.com/ollama/ollama/blob/main/LICENSE. Model weights have separate licenses below. |

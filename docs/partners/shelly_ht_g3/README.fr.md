@@ -102,7 +102,7 @@ Le runtime ne sert jamais une valeur en cache comme si elle était live. Un capt
 - **Alimentation :** 4 piles AA (LR6) 1,5 V, ou une alimentation USB-C pour le banc. L’USB-C change le mode de remontée.
 - **Réseau :** un réseau Wi-Fi 2,4 GHz. Le H&T Gen3 ne rejoint pas les réseaux 5 GHz.
 - **Hôte :** Windows, Linux ou macOS avec Python 3.12 ou plus récent.
-- **Bluetooth (facultatif) :** une clé Bluetooth LE (4.2 ou plus récente) et la dépendance facultative `bleak==3.0.2`.
+- **Bluetooth (facultatif) :** une clé Bluetooth LE (4.2 ou plus récente) et la dépendance facultative `bleak>=3.1.0,<4`.
 - **Accès :** le capteur doit être accessible physiquement pour appuyer une fois sur son bouton `SEt`.
 
 ## 4. Installer OpenBridge
@@ -111,7 +111,7 @@ Le runtime ne sert jamais une valeur en cache comme si elle était live. Un capt
 git clone https://github.com/toskaman/openbridge.git
 cd openbridge
 python -m pip install -e .
-python -m pip install "bleak==3.0.2"   # seulement pour le BLE GATT et la mise en service BLE
+python -m pip install "bleak>=3.1.0,<4"   # seulement pour le BLE GATT et la mise en service BLE
 python -m src.cli --version
 ~~~
 

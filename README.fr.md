@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-29 14:50` **Dépendances mises à jour :** les bibliothèques Bluetooth, voix et tests, la publication du site et l'analyse de sécurité CodeQL utilisent maintenant leurs versions actuelles.
 - `2026-12-29 13:20` **OpenBridge 0.8.0 :** l'installation en une commande sous Linux et macOS, ou avec `pip install .`, donne maintenant une application complète ; des correctifs lumière, Zigbee et sécurité sont inclus.
 - `2026-12-28 23:58` **Companion Android 0.43.0 :** les téléphones déjà en 0.42.0 reçoivent l'application corrigée, avec un contrôle du certificat qui fonctionne sur Android 8.
-- `2026-12-28 22:50` **Les pages partenaires disent où en est vraiment chaque appareil :** le README, le site et chaque page partenaire concordent désormais, en anglais et en français, sur ce qui est reçu, testé, pas encore exécuté ou en attente d'arrivée.
 
 <!-- whatsnew:end -->
 

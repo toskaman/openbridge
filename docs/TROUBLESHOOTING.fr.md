@@ -111,7 +111,7 @@ et n’est jamais inclus dans les archives de version ; voir le fichier
 
 ## Modules optionnels Bluetooth / Tuya manquants
 
-- Le Bluetooth du PC nécessite `bleak==3.0.2` (`pip install -e ".[ble]"`),
+- Le Bluetooth du PC nécessite `bleak>=3.1.0,<4` (`pip install -e ".[ble]"`),
   ou utilisez plutôt un relais Companion Android — aucun adaptateur PC n’est nécessaire.
 - Les appareils Tuya nécessitent `tinytuya==1.21.2` ainsi qu’une liaison propriétaire préalable
   (`python -m dev.tuya_link`). Les appareils non liés sont refusés.
