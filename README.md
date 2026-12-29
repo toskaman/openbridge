@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-29 17:15` **OpenBridge survives a late network:** after a PC restart the server keeps running and starts the Windows bridge as soon as the network is up; build and test tools are also up to date.
 - `2026-12-29 16:00` **CodeQL updates arrive together:** automatic updates now move every CodeQL step in one go, so the security scan no longer breaks between two versions.
 - `2026-12-29 15:55` **Updated film on YouTube:** film links now point to [youtu.be/usHpHUufpgY](https://youtu.be/usHpHUufpgY) (latest 3-minute film with updated hardware partner statuses).
-- `2026-12-29 14:50` **Dependencies updated:** Bluetooth, voice and test libraries, the website publishing steps and the CodeQL security scan now use their current versions.
 
 <!-- whatsnew:end -->
 

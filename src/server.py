@@ -1678,6 +1678,34 @@ def start_windows_bridge(port=9876, *, server=None, psk=None, force_sealed=False
         return started
 
 
+def start_windows_bridge_at_boot(server, retry_s=5.0):
+    """Start the Windows bridge, or keep serving and start it as soon as this PC has its LAN address.
+
+    After a reboot OpenBridge can run before the network is up; without an address the bridge cannot listen, and
+    that used to stop the whole server. Any other problem (no key, port taken) is still reported at once.
+    Returns the waiting thread, or None when the bridge is already started."""
+    from .fabric.mdns import lan_interface_ip, default_scope
+    if lan_interface_ip(default_scope()):
+        start_windows_bridge(server=server)
+        return None
+    stop = server._windows_bridge_wait_stop = threading.Event()
+    print('Windows bridge: no LAN address yet; it starts as soon as the network is up.', flush=True)
+
+    def wait_for_lan():
+        while not stop.wait(retry_s):
+            if not lan_interface_ip(default_scope()):
+                continue
+            try:
+                start_windows_bridge(server=server)
+            except Exception as exc:
+                _log.warning('Windows bridge: not started after the network came up: %s: %s', type(exc).__name__, exc)
+            return
+
+    thread = threading.Thread(target=wait_for_lan, name='openbridge-windows-bridge-wait', daemon=True)
+    thread.start()
+    return thread
+
+
 def owner_server(port=18765, broker=None, agent=False, host='127.0.0.1'):
     """The server as the owner runs it: saved Companion pairings, PC consent, remembered Wi-Fi adb devices and the
     simulated sandbox journal, all under %LOCALAPPDATA%/OpenBridge. `python -m src.server` and `openbridge serve`
@@ -1823,7 +1851,7 @@ def main():
         raise SystemExit(message) from None
     with opened as server, _crowpanel_lifecycle(server, enabled=args.crowpanel_bridge, port=args.crowpanel_port, token=args.crowpanel_token):
         if args.windows_bridge:
-            server.windows_bridge = start_windows_bridge(server=server)
+            start_windows_bridge_at_boot(server)
         if args.spatial_bind is not None:
             from .spatial.gateway import SpatialGateway
             from .runtime.paths import data_dir
@@ -1925,6 +1953,9 @@ def main():
             pass
         finally:
             startup_stop.set()
+            wait_stop = getattr(server, '_windows_bridge_wait_stop', None)
+            if wait_stop is not None:
+                wait_stop.set()
             sg = getattr(server, 'spatial_gateway', None)
             if sg is not None:
                 sg.stop()

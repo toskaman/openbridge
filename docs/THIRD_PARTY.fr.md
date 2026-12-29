@@ -17,7 +17,7 @@ Le code source propre au dépôt OpenBridge est proposé sous [GNU Affero Genera
 | API HTML/CSS/JavaScript du navigateur | Interface ; aucune bibliothèque JavaScript externe | Les conditions de mise en œuvre du navigateur s’appliquent aux navigateurs installés séparément. |
 | Playwright 1.63.0 | Vérification navigateur facultative en développement | Apache-2.0 : https://github.com/microsoft/playwright-python/blob/main/LICENSE |
 | pyee 16.1.2 | Dépendance de Playwright | MIT : https://github.com/jfhbrook/pyee/blob/main/LICENSE |
-| greenlet 3.4.0 | Dépendance de Playwright | Licences et notices MIT / PSF-2.0 : https://github.com/python-greenlet/greenlet/blob/master/LICENSE |
+| greenlet 3.5.6 | Dépendance de Playwright | Licences et notices MIT / PSF-2.0 : https://github.com/python-greenlet/greenlet/blob/master/LICENSE |
 | typing_extensions 4.16.0 | Dépendance de développement | PSF-2.0 : https://github.com/python/typing_extensions/blob/main/LICENSE |
 | bleak 3.1.0 | Bluetooth PC facultatif | MIT : https://github.com/hbldh/bleak/blob/develop/LICENSE |
 | tinytuya 1.20.0 | Protocole local Tuya facultatif, lié au propriétaire (`src/adapters/tuya_local.py` import paresseux, appairage `dev/tuya_link.py`) | MIT : https://github.com/jasonacox/tinytuya/blob/master/LICENSE |
