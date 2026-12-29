@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-29 16:00` **CodeQL updates arrive together:** automatic updates now move every CodeQL step in one go, so the security scan no longer breaks between two versions.
 - `2026-12-29 14:50` **Dependencies updated:** Bluetooth, voice and test libraries, the website publishing steps and the CodeQL security scan now use their current versions.
 - `2026-12-29 13:20` **OpenBridge 0.8.0:** installing with one command on Linux and macOS, or with `pip install .`, now gives a complete application; light, Zigbee and security fixes are included.
-- `2026-12-28 23:58` **Android Companion 0.43.0:** phones that already have 0.42.0 are offered the corrected app, with a certificate check that works on Android 8.
 
 <!-- whatsnew:end -->
 

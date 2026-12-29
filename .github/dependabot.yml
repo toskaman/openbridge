@@ -9,6 +9,11 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 3
+    # CodeQL refuses to run when its steps use different versions: update them together.
+    groups:
+      codeql-action:
+        patterns:
+          - 'github/codeql-action*'
   - package-ecosystem: pip
     directory: /
     schedule:
