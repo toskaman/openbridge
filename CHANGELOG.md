@@ -8,7 +8,7 @@ Evidence registry: 62 verified entries — 52 on real hardware, 7 in full guest-
 
 ## Unreleased
 
-## v0.8.0: 28 December 2026
+## v0.8.0: 29 December 2026
 Everything below shipped since 0.7.0. Hardware partners: ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow,
 AirGradient, ChinaPC, SSK Technology, Sawatell, Kalea Informatique, RetroGear, ThermoCeram, ELMICRO, Magedok.
 Android Companion: 0.43.0 (0.38.0 with OpenBridge 0.7.0).
