@@ -14,8 +14,9 @@ import check_partner_pack  # noqa: E402
 class PartnerPackTests(unittest.TestCase):
 
     def test_pack_is_consistent(self):
-        self.assertEqual(len(check_partner_pack.EXPECTED_FILES), 10)
-        self.assertNotIn('_REVIEW.md', check_partner_pack.EXPECTED_FILES)
+        self.assertEqual(len(check_partner_pack.EXPECTED_FILES), 9)
+        for private in ('_REVIEW.md', '_FACTS.md'):
+            self.assertNotIn(private, check_partner_pack.EXPECTED_FILES)
         self.assertEqual(check_partner_pack.check_all(), [])
 
     def _errors_after_edit(self, name, old, new):
@@ -39,7 +40,8 @@ class PartnerPackTests(unittest.TestCase):
         self.assertTrue(any('unexpected price 3 000' in error for error in errors), errors)
 
     def test_a_broken_source_reference_fails(self):
-        errors = self._errors_after_edit('_FACTS.md', '../PLANS.fr.md', '../MISSING.fr.md')
+        errors = self._errors_after_edit(
+            'CONTRACT.md', '`ORDER_FORM.md`', '`../MISSING.fr.md`')
         self.assertTrue(any('broken source reference' in error for error in errors), errors)
 
 

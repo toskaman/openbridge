@@ -39,6 +39,9 @@ readme-review/index.html
 readme-review/thumbs/
 # Internal legal review notes for partner pack (never commit)
 docs/partners/sellable/_REVIEW.md
+# Internal fact sheet and business plan (never commit)
+docs/partners/sellable/_FACTS.md
+docs/MONETISATION.md
 # Local W6 offline driver binaries (>100 MB packages fetched via install_drivers.ps1)
 w6_driver_pack/official_packages/
 tests/xr/**/obj/

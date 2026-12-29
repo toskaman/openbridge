@@ -23,8 +23,21 @@ PUBLIC = (
     'README.md', 'ENTITY.md', 'PRICING.md', 'ORDER_FORM.md', 'CONTRACT.md',
     'DPA.md', 'SLA.md', 'SECURITY.md', 'CONTINUITY.md',
 )
+# Internal fact sheet: kept out of the public repository, checked only where the owner has a local copy.
 INTERNAL = ('_FACTS.md',)
-EXPECTED_FILES = set(PUBLIC + INTERNAL)
+EXPECTED_FILES = set(PUBLIC)
+
+
+def internal():
+    return tuple(name for name in INTERNAL if (PACK / name).is_file())
+
+
+def pack_files():
+    return EXPECTED_FILES | set(internal())
+
+
+def present(names):
+    return tuple(name for name in names if name not in INTERNAL or name in internal())
 VERSION = 'Version 1.0 — 8 décembre 2026'
 WARNING = re.compile(r'Modèle.*relire par un juriste', re.I)
 LINK = re.compile(r'\[[^\]]*\]\(([^)]+)\)')
@@ -90,7 +103,7 @@ def amounts_in(line):
 
 def check_price_lines():
     errors = []
-    for name in sorted(EXPECTED_FILES):
+    for name in sorted(pack_files()):
         for number, line in enumerate(text_of(PACK / name).splitlines(), 1):
             actual = amounts_in(line)
             if not actual:
@@ -136,9 +149,9 @@ def anchors(path):
 def check_files():
     errors = []
     actual = {path.name for path in PACK.glob('*.md')}
-    for name in sorted(EXPECTED_FILES - actual):
+    for name in sorted(pack_files() - actual):
         errors.append('missing pack file: %s' % name)
-    for name in sorted(actual - EXPECTED_FILES):
+    for name in sorted(actual - pack_files()):
         errors.append('unlisted pack file: %s' % name)
     return errors
 
@@ -146,7 +159,7 @@ def check_files():
 def check_links():
     errors = []
     anchor_cache = {}
-    for name in sorted(EXPECTED_FILES):
+    for name in sorted(pack_files()):
         page = PACK / name
         text = re.sub(r'```.*?```', '', read(page), flags=re.S)
         for raw in REF.findall(text):
@@ -188,10 +201,11 @@ def check_readme_index():
     for name in PUBLIC[1:]:
         if '](%s)' % name not in readme:
             errors.append('README.md: missing document link %s' % name)
-    facts = text_of(PACK / '_FACTS.md')
-    for name in sorted(EXPECTED_FILES):
-        if name not in facts:
-            errors.append('_FACTS.md: missing document entry %s' % name)
+    if internal():
+        facts = text_of(PACK / '_FACTS.md')
+        for name in sorted(pack_files()):
+            if name not in facts:
+                errors.append('_FACTS.md: missing document entry %s' % name)
     return errors
 
 
@@ -211,27 +225,27 @@ def check_prices():
         ('1 500', ('PRICING.md', 'ORDER_FORM.md', '_FACTS.md')),
     )
     for amount, required in canonical:
-        for name in required:
+        for name in present(required):
             if not has_amount(text_of(PACK / name), amount):
                 errors.append('%s: missing canonical price %s €' % (name, amount))
     errors.extend(check_price_lines())
 
-    for name in ('README.md', 'PRICING.md', 'ORDER_FORM.md', '_FACTS.md'):
+    for name in present(('README.md', 'PRICING.md', 'ORDER_FORM.md', '_FACTS.md')):
         text = normalize(text_of(PACK / name))
         if not re.search(r'60\s+jours', text, re.I):
             errors.append('%s: missing 60-day Pilot credit' % name)
-    for name in ('README.md', 'PRICING.md', 'ORDER_FORM.md', '_FACTS.md'):
+    for name in present(('README.md', 'PRICING.md', 'ORDER_FORM.md', '_FACTS.md')):
         text = normalize(text_of(PACK / name))
         if not re.search(r'90\s+jours', text, re.I):
             errors.append('%s: missing 90-day price validity' % name)
         if not re.search(r'20\s*%', text):
             errors.append('%s: missing 20%% VAT mention' % name)
-    for name in ('README.md', 'PRICING.md', 'ORDER_FORM.md', '_FACTS.md', 'CONTRACT.md'):
+    for name in present(('README.md', 'PRICING.md', 'ORDER_FORM.md', '_FACTS.md', 'CONTRACT.md')):
         if not re.search(r'25\s*000', normalize(text_of(PACK / name))):
             errors.append('%s: missing 25 000 unit threshold' % name)
 
     stale = ('2 400', '9 900', '19 900', '29 900', '49 900', '12 000')
-    for name in sorted(EXPECTED_FILES):
+    for name in sorted(pack_files()):
         text = normalize(text_of(PACK / name))
         for amount in stale:
             if amount_re(amount).search(text):
@@ -309,10 +323,11 @@ def check_mentions():
             if needle.replace('’', "'") not in text:
                 errors.append('%s: missing key mention %r' % (name, needle))
 
-    facts = text_of(PACK / '_FACTS.md')
-    for needle in ('LPC PRO', '991 455 791', 'entité distincte'):
-        if needle not in facts:
-            errors.append('_FACTS.md: missing entity warning %r' % needle)
+    if internal():
+        facts = text_of(PACK / '_FACTS.md')
+        for needle in ('LPC PRO', '991 455 791', 'entité distincte'):
+            if needle not in facts:
+                errors.append('_FACTS.md: missing entity warning %r' % needle)
     return errors
 
 
@@ -329,7 +344,7 @@ def main():
         return 1
     print('Partner pack OK: %d files, 3 formulas, 25 contract articles, '
           '15 DPA articles + 4 annexes, evidence counters and prices checked.'
-          % len(EXPECTED_FILES))
+          % len(pack_files()))
     return 0
 
 

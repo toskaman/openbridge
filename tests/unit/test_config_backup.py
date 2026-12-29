@@ -1,6 +1,6 @@
 """Config backup/restore: round-trip, secret exclusion, tamper and rollback.
 
-The contract under test (docs/MONETISATION.md point 4):
+The contract under test:
 - one zip file holds the private-root state JSON files plus a manifest with
   SHA-256 of every entry;
 - secret-named files (vault key, tokens, PSKs) are never included and are

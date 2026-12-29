@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-29 13:20` **OpenBridge 0.8.0:** installing with one command on Linux and macOS, or with `pip install .`, now gives a complete application; light, Zigbee and security fixes are included.
 - `2026-12-28 23:58` **Android Companion 0.43.0:** phones that already have 0.42.0 are offered the corrected app, with a certificate check that works on Android 8.
 - `2026-12-28 22:50` **Partner pages tell where each device really is:** the README, the website and every partner page now agree, in English and French, on what is received, tested, not run yet or still pending arrival.
-- `2026-12-28 22:45` **One language at a time in the PC interface:** the Connect assistant (Tuya, Home Assistant, Windows bridge) is in English when the interface is in English, Create, Explore, Workflows, Settings, Demo replay and Diagnostics are now in French when it is in French, and suggested automations show their description instead of “[object Object]”.
 
 <!-- whatsnew:end -->
 
