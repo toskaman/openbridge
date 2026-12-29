@@ -323,7 +323,7 @@ class Handler(GuardedHandlerMixin, BaseHTTPRequestHandler):
         try:
             return call(self.server, path, value, headers=self.headers)
         except Exception as exc:
-            _log.exception('unhandled error in %s', path)
+            _log.exception('unhandled error in %s', str(path).replace('\r', '').replace('\n', '')[:200])
             return 500, {'error': 'Internal error; the detail is in the server log', 'code': 'INTERNAL',
                          'type': type(exc).__name__}
 

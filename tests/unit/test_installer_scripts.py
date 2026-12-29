@@ -108,7 +108,7 @@ class InstallShTest(unittest.TestCase):
             def do_GET(self):
                 if self.path.endswith('/releases/latest'):
                     self.send_response(302)
-                    self.send_header('Location', self.path.replace('/latest', '/tag/' + Site.latest))
+                    self.send_header('Location', '/toskaman/openbridge/releases/tag/' + Site.latest)
                     self.send_header('Content-Length', '0')
                     return self.end_headers()
                 if '/releases/tag/' in self.path:

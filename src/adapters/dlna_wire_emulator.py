@@ -181,8 +181,9 @@ class DlnaWireEmulator:
             self._soap_fault(handler, 501, 'bad SOAP body')
             return
         try:
-            # codeql[py/xml-bomb] Body capped at 64 KiB above and DOCTYPE/ENTITY rejected
-            # before this parse, mirroring DlnaTransport.parse_soap_response.
+            # Body capped at 64 KiB above and DOCTYPE/ENTITY rejected before this parse,
+            # mirroring DlnaTransport.parse_soap_response.
+            # codeql[py/xml-bomb]
             root = ET.fromstring(raw)
         except ET.ParseError:
             self._soap_fault(handler, 501, 'bad SOAP body')

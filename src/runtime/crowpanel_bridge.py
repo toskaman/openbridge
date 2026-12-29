@@ -362,6 +362,9 @@ def push_message_to_crowpanel(
     clean_msg = _truncate(message, 96)
     encoded = urllib.parse.quote(clean_msg, safe="")
     url = f"{base_url}/text/OpenBridge%20Message/set?value={encoded}"
+    # base_url is rebuilt by _validate_panel_target: private LAN address or .local name only,
+    # no redirect and no proxy (_panel_open); the message is percent-encoded.
+    # codeql[py/partial-ssrf]
     req = urllib.request.Request(url, data=b"", method="POST")
     if auth_token:
         req.add_header("Authorization", f"Bearer {auth_token}")
