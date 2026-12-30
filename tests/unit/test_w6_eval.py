@@ -14,6 +14,37 @@ from src.runtime.primitives import Executor
 from tests.fabric import test_home_assistant as T
 
 
+class BrokerKeptAliveWhileWaiting(unittest.TestCase):
+    """ChinaPC W6, 30 December 2026: the broker closed the read-back channel while the runner waited for the door."""
+
+    def test_wait_serves_the_broker_and_lasts_as_long(self):
+        now, polls = [0.0], []
+
+        def poll(timeout):
+            polls.append(timeout)
+            now[0] += 0.05                               # returns early, as poll() may
+
+        nap = W._serving_sleep(SimpleNamespace(poll=poll), clock=lambda: now[0],
+                               sleep=lambda s: now.__setitem__(0, now[0] + s))
+        nap(0.2)
+        self.assertEqual(polls, [0.2])
+        self.assertAlmostEqual(now[0], 0.2)
+
+    def test_a_lost_broker_does_not_stop_the_wait(self):
+        slept = []
+
+        def poll(timeout):
+            raise OSError('broker closed the connection')
+
+        W._serving_sleep(SimpleNamespace(poll=poll), clock=lambda: 0.0, sleep=slept.append)(0.2)
+        self.assertEqual(slept, [0.2])
+
+    def test_without_a_broker_it_is_a_plain_sleep(self):
+        slept = []
+        W._serving_sleep(None, sleep=slept.append)(0.2)
+        self.assertEqual(slept, [0.2])
+
+
 class Clock:
     def __init__(self):
         self.t = 0.0

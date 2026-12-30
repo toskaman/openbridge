@@ -1247,6 +1247,26 @@ def _z2m_readback(client, name):
     return read
 
 
+def _serving_sleep(client, clock=time.monotonic, sleep=time.sleep):
+    """A sleep that keeps the broker session alive: the wait for a door can outlast the MQTT keepalive.
+
+    A lost session does not stop the wait; the read-back of the trial reports it.
+    """
+    if client is None:
+        return sleep
+
+    def nap(seconds):
+        start = clock()
+        try:
+            client.poll(timeout=seconds)
+        except Exception:
+            pass
+        left = seconds - (clock() - start)
+        if left > 0:
+            sleep(left)
+    return nap
+
+
 def _ask(prompt):
     return input(prompt).strip().lower().startswith(('y', 'o'))
 
@@ -1277,15 +1297,16 @@ def cmd_trials(args, phase, expected):
     readback = _z2m_readback(client, args.z2m_plug) if client and args.z2m_plug else None
     if expected == 'z2m' and readback is None:
         raise SystemExit('FAIL: phase 2 needs --mqtt-host and --z2m-plug for the independent read-back')
-    trials = []
+    trials, nap = [], _serving_sleep(client)
     for i in range(args.trials):
         log('%s trial %d/%d: open the door' % (phase, i + 1, args.trials))
-        t = run_trial(ha, args.door, args.plug, args.window, readback=readback, ask=_ask if args.confirm_lamp else None)
+        t = run_trial(ha, args.door, args.plug, args.window, readback=readback, ask=_ask if args.confirm_lamp else None,
+                      sleep=nap)
         trials.append(t)
         log('%s trial %d: %s %s ms' % (phase, i + 1, t['status'], t.get('latency_ms')))
         if i + 1 < args.trials:
             log('close the door and switch the plug off (or let your reset automation do it)')
-            _wait_reset(ha, args.door, args.plug)
+            _wait_reset(ha, args.door, args.plug, sleep=nap)
     s = summarize(trials)
     return {'phase': phase, 'stack': stack, 'door': args.door, 'plug': args.plug, 'trials': trials, 'summary': s,
             'readback_channel': 'zigbee2mqtt' if readback else 'home_assistant_second_read',
@@ -1293,12 +1314,12 @@ def cmd_trials(args, phase, expected):
             'status': 'PASS' if s['verified'] == s['trials'] and s['trials'] else 'FAIL'}
 
 
-def _wait_reset(ha, door, plug, timeout_s=300.0):
+def _wait_reset(ha, door, plug, timeout_s=300.0, sleep=time.sleep):
     end = time.monotonic() + timeout_s
     while time.monotonic() < end:
         if ha.state(door).get('state') == 'off' and ha.state(plug).get('state') == 'off':
             return True
-        time.sleep(1.0)
+        sleep(1.0)
     raise SystemExit('FAIL: door still open or plug still on after %gs' % timeout_s)
 
 
