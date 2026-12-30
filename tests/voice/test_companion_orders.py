@@ -43,3 +43,18 @@ class CompanionOrders(unittest.TestCase):
             for sealed in (True, False):
                 result = replay(dict(cases()[0], path=path), enabled=False, aead=sealed)
                 self.assertEqual(bool(result['calls']), path == 'text' and sealed)
+
+    def test_oracle_never_becomes_an_order(self):
+        from src.ai import oracle
+        from tests.runtime.test_command_drain import voice_cmd
+        pcm = bytes(16000)
+        phrase = "allume la lampe du salon"
+        for item in (dict(text_cmd(phrase), kind='oracle'),
+                     dict(voice_cmd(pcm), mode='oracle')):
+            with patch.object(oracle, 'oracle_answer', return_value={'answer': 'OK', 'latency_ms': 1}) as answer, \
+                    patch.object(oracle, 'push_oracle_to_hud') as hud, \
+                    patch.object(command, 'parse_request', side_effect=AssertionError('Oracle reached device parser')):
+                command_drain._handle(fixture(), dict(url='fake', key=b''), RID, item, None,
+                                      lambda *a, **k: pcm, lambda *a: phrase, None)
+                answer.assert_called_once_with(phrase)
+                hud.assert_called_once()

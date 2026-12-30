@@ -94,11 +94,6 @@ def _transcribe(pcm, lang, transcribe_fn, stt_available):
 def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, stt_available):
     """Return (report_status, report_text) for one validated command."""
     parse_fn = parse_fn or CMD.parse_request
-    if cmd['kind'] == 'oracle':
-        from ..ai import oracle as Oracle
-        ans = Oracle.oracle_answer(cmd['text'])
-        Oracle.push_oracle_to_hud(server, ans, mic_source=cmd.get('mic_source') or rid)
-        return ('resolved', _short(f"{ans['answer']} ({ans['latency_ms']}ms)"))
     if cmd['kind'] == 'voice':
         fetch = fetch_voice_fn or R.fetch_voice_urls
         # Identity check on the default multi-URL fetch: wrappers/partials of
@@ -121,6 +116,12 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
         text = heard
     else:
         prefix, text = '', cmd['text']
+    if cmd['kind'] == 'oracle' or cmd.get('mode') == 'oracle':
+        from ..ai import oracle as Oracle
+        source = 'phone_mic_pc_stt' if cmd['kind'] == 'voice' else cmd.get('mic_source') or rid
+        ans = Oracle.oracle_answer(text)
+        Oracle.push_oracle_to_hud(server, ans, mic_source=source)
+        return ('resolved', _short(f"{ans['answer']} ({ans['latency_ms']}ms)"))
     if cmd['kind'] == 'text':                        # on-device layout editor (custom_ui.device_edit)
         from ..runtime import custom_ui as _UI
         edited = _UI.handle_command(server, rid, cmd['text'])
