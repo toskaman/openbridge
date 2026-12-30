@@ -1,0 +1,28 @@
+{
+ "phase": "preflight",
+ "ha_version": "2026.12.4",
+ "stack": {
+  "zha": true,
+  "z2m": false,
+  "conflict": false,
+  "active": "zha"
+ },
+ "z2m": {
+  "bridge": "offline",
+  "info": {
+   "z2m_version": "2.14.4",
+   "coordinator_type": "EmberZNet",
+   "firmware": "7.4.4 [GA]"
+  },
+  "bridge_age_s": 0.1,
+  "stale_suspect": false,
+  "permit_join": false,
+  "channel": 25
+ },
+ "status": "PASS",
+ "partner": "ChinaPC (SZBOX) W6 + Sonoff ZBDongle-E",
+ "issue": "https://github.com/toskaman/openbridge/issues/243",
+ "measured_on": "ChinaPC W6 (Celeron N3450) + Sonoff ZBDongle-E",
+ "started": "2026-12-30T21:28:12.284263+00:00",
+ "finished": "2026-12-30T21:28:12.570325+00:00"
+}

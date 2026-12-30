@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-31 00:31` **CI runs the AirGradient ONE page tests:** the 87 checks of the air quality page now run on every pull request.
 - `2026-12-31 00:22` **AirGradient ONE page repaired:** a failed first load no longer stops the page, the monitor's address is shown, and screen readers hear a danger once, at once.
 - `2026-12-31 00:22` **Tests no longer touch your OpenBridge profile:** they use a temporary one, and no longer download the 63 MB voice.
-- `2026-12-31 00:13` **A new search no longer loses devices or names:** every way to search now asks the same providers, including a connected Home Assistant, and keeps the names you gave your devices.
 
 <!-- whatsnew:end -->
 
@@ -226,7 +226,7 @@ I build it alone and test it on my own devices. This is what works today.
 | Windows XP, Windows 7, Linux | Small agent | virtual machines |
 | ESP32, Pixel 6, PICO OS 6 | Native agent and companion app | official emulators |
 | AirGradient ONE | Air quality readings for alerts and automations, over its local API (verified on the real device, 2026-12-10; live MQTT observed 2026-12-22, evidence file pending) | real device |
-| ChinaPC W6 with a Zigbee kit | OpenBridge + Zigbee2MQTT server on Windows 10 with door/motion sensors (complete kit received; Zigbee2MQTT door test and OpenBridge through Home Assistant passed, ZHA and power-cut tests not run; Day 14/30 reports in progress) | in progress |
+| ChinaPC W6 with a Zigbee kit | OpenBridge + Zigbee2MQTT server on Windows 10 with door/motion sensors (complete kit received; ZHA and Zigbee2MQTT door tests and OpenBridge through Home Assistant passed, power-cut test not run; Day 14/30 reports in progress) | in progress |
 
 <!-- device-rows:end -->
 

@@ -1,0 +1,47 @@
+{
+ "phase": "phase1",
+ "stack": {
+  "zha": true,
+  "z2m": false,
+  "conflict": false,
+  "active": "zha"
+ },
+ "door": "binary_sensor.ewelink_snzb_04p",
+ "plug": "switch.sonoff_s60zbtpf",
+ "trials": [
+  {
+   "status": "VERIFIED",
+   "latency_ms": 426,
+   "door_changed": "2026-12-30T22:35:36.894642+00:00",
+   "plug_changed": "2026-12-30T22:35:37.320426+00:00",
+   "readback": {
+    "channel": "home_assistant_second_read",
+    "power": "on"
+   }
+  }
+ ],
+ "summary": {
+  "trials": 1,
+  "verified": 1,
+  "success_rate": 1.0,
+  "latency_ms": {
+   "min": 426,
+   "p50": 426,
+   "p95": 426,
+   "max": 426,
+   "mean": 426
+  },
+  "failures": {},
+  "lamp_seen_on": null
+ },
+ "readback_channel": "home_assistant_second_read",
+ "firmware": {
+  "coordinator_firmware": "EmberZNet 7.4.4 [GA] (same dongle, not reflashed; read by Zigbee2MQTT)"
+ },
+ "status": "PASS",
+ "partner": "ChinaPC (SZBOX) W6 + Sonoff ZBDongle-E",
+ "issue": "https://github.com/toskaman/openbridge/issues/243",
+ "measured_on": "ChinaPC W6 (Celeron N3450) + Sonoff ZBDongle-E",
+ "started": "2026-12-30T22:34:59.549586+00:00",
+ "finished": "2026-12-30T22:35:36.472471+00:00"
+}

@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-31 00:31` **La CI lance les tests de la page AirGradient ONE :** les 87 contrôles de la page de qualité de l'air tournent maintenant à chaque pull request.
 - `2026-12-31 00:22` **Page AirGradient ONE réparée :** un premier chargement raté n'arrête plus la page, l'adresse du moniteur est affichée, et les lecteurs d'écran annoncent un danger une seule fois, tout de suite.
 - `2026-12-31 00:22` **Les tests ne touchent plus à votre profil OpenBridge :** ils utilisent un profil temporaire et ne téléchargent plus la voix de 63 Mo.
-- `2026-12-31 00:13` **Une nouvelle recherche ne perd plus d'appareils ni de noms :** toutes les recherches interrogent maintenant les mêmes sources, y compris un Home Assistant connecté, et gardent les noms donnés à vos appareils.
 
 <!-- whatsnew:end -->
 
@@ -226,7 +226,7 @@ Je le développe seul et je le teste sur mes propres appareils. Voici ce qui mar
 | Windows XP, Windows 7, Linux | Petit agent | machines virtuelles |
 | ESP32, Pixel 6, PICO OS 6 | Agent natif et application compagnon | émulateurs officiels |
 | AirGradient ONE | Qualité de l'air pour des alertes et des automatisations, via son API locale (vérifié sur l'appareil réel, 2026-12-10 ; MQTT réel observé le 2026-12-22, fichier de preuve en attente) | le vrai appareil |
-| ChinaPC W6 avec un kit Zigbee | Serveur OpenBridge + Zigbee2MQTT sous Windows 10 avec capteurs d'ouverture/mouvement (kit complet reçu ; test de porte Zigbee2MQTT et OpenBridge à travers Home Assistant réussis, tests ZHA et coupure de courant non exécutés ; rapports Jour 14/30 en cours) | intégration en cours |
+| ChinaPC W6 avec un kit Zigbee | Serveur OpenBridge + Zigbee2MQTT sous Windows 10 avec capteurs d'ouverture/mouvement (kit complet reçu ; tests de porte ZHA et Zigbee2MQTT et OpenBridge à travers Home Assistant réussis, test de coupure de courant non exécuté ; rapports Jour 14/30 en cours) | intégration en cours |
 
 <!-- device-rows:end -->
 
