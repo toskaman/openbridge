@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-30 15:15` **ESPHome lights publish their controls:** the capability list now says what an ESPHome light accepts (on/off and brightness from 0 to 100, with your consent), and offers Undo only where it really works; tested on the emulator.
 - `2026-12-30 13:10` **ChinaPC W6 and Magedok monitor, tests repeated:** Home Assistant OS runs in a virtual machine on the W6 next to OpenBridge ([record](docs/evidence/chinapc-haos-vm-30dec.md)) and the Magedok monitor passed its first Windows display tests ([record](docs/evidence/magedok-linux-vm-30dec.md)), with the Zigbee, power-cut and Linux-on-the-monitor tests still to do.
 - `2026-12-29 17:15` **OpenBridge survives a late network:** after a PC restart the server keeps running and starts the Windows bridge as soon as the network is up; build and test tools are also up to date.
-- `2026-12-29 16:00` **CodeQL updates arrive together:** automatic updates now move every CodeQL step in one go, so the security scan no longer breaks between two versions.
 
 <!-- whatsnew:end -->
 
