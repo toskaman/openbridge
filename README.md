@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-31 00:22` **AirGradient ONE page repaired:** a failed first load no longer stops the page, the monitor's address is shown, and screen readers hear a danger once, at once.
+- `2026-12-31 00:22` **Tests no longer touch your OpenBridge profile:** they use a temporary one, and no longer download the 63 MB voice.
 - `2026-12-31 00:13` **A new search no longer loses devices or names:** every way to search now asks the same providers, including a connected Home Assistant, and keeps the names you gave your devices.
-- `2026-12-31 00:13` **CI runs the Spatial Gateway tests:** 36 checks that CI ignored without a message now run, and a test prevents it from happening again.
-- `2026-12-30 20:16` **ESPHome lights keep their controls after a new search:** the default search now includes them, and power, brightness and Undo were verified on one real CrowPanel backlight, without a headset ([record](docs/evidence/crowpanel-43-esphome-undo-30dec.md)).
 
 <!-- whatsnew:end -->
 

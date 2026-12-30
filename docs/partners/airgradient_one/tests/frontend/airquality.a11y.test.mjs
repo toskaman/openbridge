@@ -58,12 +58,12 @@ test('status changes are also written in words, never colour alone', async () =>
   assert.match(body, /danger: open everything/);
 });
 
-test('the alarm state is not exposed as an assertive alert, only as a polite status', { todo: 'AUDIT-F-10: a danger reading uses role=status' }, async () => {
+test('a danger is exposed as an assertive alert', async () => {
   const sb = await rendered({ snapshotData: snapshot({ metrics: { pm02: 20, rco2: 1925 }, alerts: [alert('co2', 'danger', 1925)], state: 'danger' }) });
   assert.equal(sb.el('#air-banner').getAttribute('role'), 'alert');
 });
 
-test('an identical refresh rebuilds the banner nodes: a screen reader hears the same alert again', { todo: 'AUDIT-F-11: replaceChildren on every 10 s poll re-announces an unchanged alert' }, async () => {
+test('an identical refresh leaves the banner untouched, so a screen reader does not repeat the alert', async () => {
   const sb = await rendered({ snapshotData: snapshot({ metrics: { pm02: 640, rco2: 1925 }, alerts: [alert('co2', 'danger', 1925)], state: 'danger' }) });
   const banner = sb.el('#air-banner');
   const before = banner.childNodes.slice();
@@ -72,8 +72,8 @@ test('an identical refresh rebuilds the banner nodes: a screen reader hears the 
   await settle(sb);
   const after = banner.childNodes.slice();
   assert.equal(banner.textContent, beforeText, 'the text did not change');
-  assert.notEqual(after[0], before[0], 'but every node was replaced (test asserts the current churn)');
-  assert.equal(banner.getAttribute('aria-atomic'), 'true');
+  assert.equal(after[0], before[0]);
+  assert.equal(after[1], before[1]);
 });
 
 test('the banner carries no aria-atomic, so only the changed node is read out (evidence)', async () => {
@@ -81,7 +81,7 @@ test('the banner carries no aria-atomic, so only the changed node is read out (e
   assert.equal(sb.el('#air-banner').getAttribute('aria-atomic'), null);
 });
 
-test('the voice state dot is decorative and does not add an empty stop for screen readers', { todo: 'AUDIT-F-12: .air-dot has no aria-hidden' }, async () => {
+test('the voice state dot is decorative and does not add an empty stop for screen readers', async () => {
   const sb = await rendered();
   assert.equal(sb.el('#air-voicebar .air-dot').getAttribute('aria-hidden'), 'true');
 });
@@ -112,7 +112,7 @@ test('reduced motion is honoured: the stylesheet collapses every animation and t
   assert.doesNotMatch(air, /@keyframes|animation:/);
 });
 
-test('colour contrast of the tokens this view uses meets WCAG AA', { todo: 'AUDIT a11y: at least one token pair used by this view is below 4.5:1; see logs/07-frontend/30_contrast.txt' }, async () => {
+test('colour contrast of the tokens this view uses meets WCAG AA', async () => {
   const { execFileSync } = await import('node:child_process');
   const { fileURLToPath } = await import('node:url');
   const out = execFileSync(process.execPath, [fileURLToPath(new URL('scripts/contrast.mjs', import.meta.url))], {

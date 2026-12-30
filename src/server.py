@@ -1061,7 +1061,7 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
     # The polling thread is started by `owner_server` (the normal `openbridge serve`) or on the first page
     # request, so unit tests that build a throwaway server never touch the network.
     from .voice import VoicePlayer
-    server.voice = VoicePlayer()
+    server.voice = VoicePlayer(prepare=False)      # `owner_server` prepares it: this may download 63 MB
     from .airquality import AirQualityMonitor
     server.airquality = AirQualityMonitor(on_alert=lambda due: _push_air_alert(server, due))
     from .runtime.relay_health import RelayLedger
@@ -1746,6 +1746,8 @@ def owner_server(port=18765, broker=None, agent=False, host='127.0.0.1'):
     pc_consent = PcConsentStore(private_root / 'pc_full_control.json')
     server = create_server(port, model_broker=broker, demo_engine=demo_engine, agent_dir=agent_dir, relay_store=relay_store,
                            pc_consent=pc_consent, adb_remember=private_root / 'adb_known.json', host=host)
+    if os.environ.get('OPENBRIDGE_VOICE_DOWNLOAD', '1') != '0':
+        server.voice.prepare()
     # Air quality alerts start with the owner's server, so a threshold is spoken even when no page is open.
     if os.environ.get('OPENBRIDGE_AIRQUALITY', '1') != '0':
         server.airquality.start()

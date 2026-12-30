@@ -357,7 +357,7 @@ class SystemPlayer:
 class VoicePlayer:
     """Queue, synthesise and play alert sentences on this PC. One worker keeps the monitor thread free."""
 
-    def __init__(self, config_path=None, synth=None, player=None, clock=time.time, vad=None):
+    def __init__(self, config_path=None, synth=None, player=None, clock=time.time, vad=None, prepare=True):
         self.config_path = Path(config_path) if config_path else _config_path()
         self._configured = self.config_path.exists()
         self.config = load_config(self.config_path)
@@ -369,7 +369,8 @@ class VoicePlayer:
         self._owner = self._lease.acquire() if self.config['enabled'] else False
         self._test_active = False
         self._synth = synth or tts.synthesize
-        self._warm_enabled = synth is None      # a test fake must not load the real 70 MB voice
+        self._real_synth = synth is None        # a test fake must not load the real 70 MB voice
+        self._warm_enabled = self._real_synth and prepare
         self._player = player or SystemPlayer()
         self._clock = clock
         self._lock = threading.RLock()
@@ -423,6 +424,13 @@ class VoicePlayer:
         if not self._owner:
             self._owner = self._lease.acquire()
         return self._owner
+
+    def prepare(self) -> None:
+        """Allow the voice download and load it now. Only the owner's server calls this: a throwaway server (a
+        command-line call, a test) must not download 63 MB."""
+        self._warm_enabled = self._real_synth
+        if self._owner:
+            self._warm_voice()
 
     def _warm_voice(self) -> None:
         """Install (when missing) then load the neural voice in the background.

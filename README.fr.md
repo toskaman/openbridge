@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-31 00:22` **Page AirGradient ONE réparée :** un premier chargement raté n'arrête plus la page, l'adresse du moniteur est affichée, et les lecteurs d'écran annoncent un danger une seule fois, tout de suite.
+- `2026-12-31 00:22` **Les tests ne touchent plus à votre profil OpenBridge :** ils utilisent un profil temporaire et ne téléchargent plus la voix de 63 Mo.
 - `2026-12-31 00:13` **Une nouvelle recherche ne perd plus d'appareils ni de noms :** toutes les recherches interrogent maintenant les mêmes sources, y compris un Home Assistant connecté, et gardent les noms donnés à vos appareils.
-- `2026-12-31 00:13` **La CI lance les tests de la passerelle spatiale :** 36 vérifications que la CI ignorait sans message sont maintenant exécutées, et un test empêche que cela se reproduise.
-- `2026-12-30 20:16` **Les lumières ESPHome gardent leurs commandes après une nouvelle recherche :** la recherche par défaut les inclut maintenant, et la marche, la luminosité et l'annulation ont été vérifiées sur le rétroéclairage d'un vrai CrowPanel, sans casque ([relevé](docs/evidence/crowpanel-43-esphome-undo-30dec.md)).
 
 <!-- whatsnew:end -->
 
