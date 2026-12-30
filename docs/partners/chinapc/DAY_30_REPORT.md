@@ -1,7 +1,7 @@
 # ChinaPC W6: Day 30 report
 
 > **Status: in progress — hardware received, in service.** The W6 is on the bench and running as the
-> OpenBridge test-bench server (Windows 10 + OpenBridge + Zigbee2MQTT); since 2026-12-30 it also runs Home Assistant OS in a virtual machine, without any Zigbee device yet. This report
+> OpenBridge test-bench server (Windows 10 + OpenBridge + Zigbee2MQTT); since 2026-12-30 it also runs Home Assistant OS in a virtual machine, linked to Zigbee2MQTT. This report
 > closes at 30 days of service with the measurements below filled from runs on the
 > real W6 only (each with its runner file). Until then cells say "not run" — nothing is estimated.
 
@@ -16,13 +16,13 @@ being silently dropped.
 
 | Item | Value |
 |---|---|
-| Days in service | Counted from the first W6 audit, 2026-12-16, because the arrival day was not recorded; not closed yet |
+| Days in service | 14 on 2026-12-30, counted from the first W6 audit, 2026-12-16, because the arrival day was not recorded. Day 30 is 2027-01-15; not closed before |
 | Stack in use (ZHA or Zigbee2MQTT) and why | Zigbee2MQTT 2.14.4 on Windows 10 (W6 kept as OpenBridge server; Home Assistant OS added in a virtual machine on 2026-12-30, [record](../../evidence/chinapc-haos-vm-30dec.md)) |
 | Unplanned reboots or freezes | none attributed to the W6 host during the December bench sessions; the 2026-12-21 freeze was the *bridge agent process*, not the host (Day 14, "What went wrong") |
-| Automation `door → plug`: openings, plug on, misses | not run (smart plug received but no run with it recorded; door sensor SNZB-04P joined and reporting on event) |
+| Automation `door → plug`: openings, plug on, misses | 2026-12-30: 30 counted openings, plug on 30 times, no miss; 24 of 30 confirmed by the independent read-back ([phase 2 evidence](../../evidence/chinapc-phase2-30dec.md)). The automation was then turned off at the owner's request, so no count builds up after that day |
 | Power cuts (planned / unplanned), auto-boot each time | not run as a timed protocol; BIOS *Restore on AC Power Loss* setting + photo still pending physically |
 | Recorded cuts in total (bench target 20) | 0 recorded |
-| Soak samples and API availability | server up across the December sessions (fabric snapshot served 2026-12-21); counted soak not started |
+| Soak samples and API availability | Started on 2026-12-30, one read-only sample every 5 minutes (Home Assistant, door, plug, Zigbee2MQTT) until 2027-01-15; no availability figure before the end. The virtual machine does not start with Windows, so a Windows restart will show as Home Assistant down until it is started again |
 | Door battery at start and end | at start: reported by the joined SNZB-04P on its next event, recorded then |
 | CPU temperature range, if a sensor is configured | not configured |
 | ZBDongle-E lost after a reboot | not observed (coordinator enumerated COM3 OK and Z2M bridge `online` on 2026-12-21) |
@@ -32,17 +32,17 @@ being silently dropped.
 
 | Check | Result | Evidence |
 |---|---|---|
-| Phase 4 repeated on the final setup | Run twice on 2026-12-21 against the AirGradient ONE (consent refusal, change + read-back, exact Undo, safety refusals); not run through Home Assistant with the plug | [evidence](../../evidence/airgradient-phase4-21dec.md) |
-| Home Assistant soak (`python -m src.cli ha soak --entity switch.<plug> --consent ALLOW`) | not run — Home Assistant OS has been installed since 2026-12-30 with the plug joined; the soak itself is not started. The Phase 2 run passed that day ([evidence](../../evidence/chinapc-phase2-30dec.md)) | — |
-| Exact Undo rate | 2 of 2 on the AirGradient ONE (2026-12-21); no Home Assistant figure | [evidence](../../evidence/airgradient-phase4-21dec.md) |
-| Safety refusals held | 6 of 6 in the same two runs (2 without consent, 2 unknown primitives, 2 invalid values); no Home Assistant figure | [evidence](../../evidence/airgradient-phase4-21dec.md) |
+| Phase 4 repeated on the final setup | PASS, 2 runs of 2 on 2026-12-30 with the plug through Home Assistant ([phase 4 evidence](../../evidence/chinapc-phase4-30dec.md)). Before that, twice on 2026-12-21 against the AirGradient ONE. To be repeated at day 30 | [phase 4 evidence](../../evidence/chinapc-phase4-30dec.md), [21 Dec](../../evidence/airgradient-phase4-21dec.md) |
+| Home Assistant soak (`python -m src.cli ha soak --entity switch.<plug> --consent ALLOW`) | 2026-12-30, 20 cycles in 26 s: 40 of 40 actions verified, 20 of them real changes to on; the 20 "turn off" commands found the plug already off | [phase 4 evidence](../../evidence/chinapc-phase4-30dec.md) |
+| Exact Undo rate | Through Home Assistant: 22 of 22 undos that had a real change to restore (2 in phase 4, 20 in the soak). AirGradient ONE: 2 of 2 | [phase 4 evidence](../../evidence/chinapc-phase4-30dec.md), [21 Dec](../../evidence/airgradient-phase4-21dec.md) |
+| Safety refusals held | Through Home Assistant: 4 of 4 (2 without consent, 2 `unlock`). AirGradient ONE: 6 of 6 (2 without consent, 2 unknown primitives, 2 invalid values) | [phase 4 evidence](../../evidence/chinapc-phase4-30dec.md), [21 Dec](../../evidence/airgradient-phase4-21dec.md) |
 
 ## Verdict
 
 Written only from the tables above, once they are filled in. Interim verdict from Day 14 evidence: the W6 is a
 viable always-on OpenBridge+Zigbee2MQTT server on Windows 10 as shipped (coordinator firmware current, no
-reflash needed); the remaining Day-30 unknowns are the timed power-loss protocol and the counted toggle runs,
-neither of them blocked by the hardware.
+reflash needed). The counted door runs and OpenBridge through Home Assistant passed on 2026-12-30. The remaining unknowns
+are ZHA, the timed power-loss protocol and the 30-day availability; none of them is blocked by a fault of the W6.
 
 ## For ChinaPC
 

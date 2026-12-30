@@ -53,8 +53,8 @@ every step: [W6 reproducibility guide](chinapc/W6_REPRODUCIBILITY.md). The runne
 | Phase 1: Home Assistant OS + ZHA | Not run. Home Assistant OS is ready in a virtual machine, a setup accepted by ChinaPC for the first functional tests; ZHA is not set up |
 | Phase 2: Zigbee2MQTT + Mosquitto, compared with ZHA | **Zigbee2MQTT run passed on 2026-12-30:** 10 door openings out of 10 verified, 48 to 59 ms. Two earlier runs that day failed (5 and 9 of 10) because of OpenBridge's own test tool, since fixed ([evidence](../evidence/chinapc-phase2-30dec.md)). The comparison waits for phase 1 |
 | Phase 3: power loss and auto-boot | Not run. Agreed with ChinaPC: evaluated separately, on a spare drive or another W6 |
-| Phase 4: OpenBridge end to end | Not run through Home Assistant. The same checks (consent refusal, change with independent read-back, exact Undo, safety refusals) passed twice on the W6 on 2026-12-21 against the AirGradient ONE ([evidence](../evidence/airgradient-phase4-21dec.md)) |
-| Day 14 report | In progress: [written on the real Windows deployment](chinapc/DAY_14_REPORT.md), with phase 2 passed and the other Home Assistant phases marked not run |
+| Phase 4: OpenBridge end to end | **Passed on 2026-12-30, 2 runs of 2,** on the real plug through Home Assistant and Zigbee2MQTT: consent refusal, change with independent read-back, exact Undo, safety refusal ([evidence](../evidence/chinapc-phase4-30dec.md)). The same checks had passed on 2026-12-21 against the AirGradient ONE ([evidence](../evidence/airgradient-phase4-21dec.md)). Not run under ZHA |
+| Day 14 report | In progress: [written on the real Windows deployment](chinapc/DAY_14_REPORT.md), phases 2 and 4 passed, phases 1 (ZHA) and 3 (power loss) not run |
 | Day 30 report | In progress, not closed ([draft](chinapc/DAY_30_REPORT.md)) |
 | Entry in the [hardware compatibility report](../HARDWARE_TEST_MATRIX.md) | Listed as a partner; test rows are added only once a run on the real W6 passes |
 

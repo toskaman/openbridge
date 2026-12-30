@@ -37,7 +37,8 @@ Over the 30 openings, verified or not, Home Assistant recorded the plug as on ev
 - **Independent check:** the runner reads the plug on Zigbee2MQTT's own topic. Without it a trial is not verified.
 - **Power:** first non-zero reading of the plug's meter after each opening, from the Home Assistant history. The plug
   sends power at intervals, so a missing reading is not a failure. There is one for 25 of the 30 openings.
-- `--confirm-lamp` was not used, so the reports contain no human confirmation that the lamp was seen on.
+- `--confirm-lamp` was not used, so the reports say nothing about the lamp. The person at the door confirmed afterwards
+  that the lamp lit correctly during the tests.
 
 | Trial | Run 1 | Run 2 | Run 3 |
 |---|---|---|---|
@@ -66,8 +67,9 @@ Raw reports: [run 1](chinapc-phase2-30dec/phase2-20261230T135801Z.json),
   6 times out of 6, against 1 out of 6 with the old order.
 - Runs 2 and 3 used a corrected copy of the tool on the W6, before the fix was merged.
 
+Phase 4 passed later the same day ([record](chinapc-phase4-30dec.md)), after the two automations were turned off.
+
 ## Still to do
 
 1. Phase 1: the same ten openings with ZHA, then the comparison. Zigbee2MQTT must be stopped during that window.
 2. Phase 3: mains power cut, on a spare drive or another W6.
-3. Phase 4: OpenBridge through Home Assistant.

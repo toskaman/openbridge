@@ -14,6 +14,29 @@ from src.runtime.primitives import Executor
 from tests.fabric import test_home_assistant as T
 
 
+class SoakReadsTheBridgeAfresh(unittest.TestCase):
+    """A sample every 300 s outlasts the MQTT keepalive, and a bridge that stays online sends nothing new:
+    a kept session would be logged as lost or stale. Each sample reads the retained state again."""
+
+    def test_each_sample_opens_and_closes_its_own_session(self):
+        opened, closed = [], []
+
+        def connect(args):
+            opened.append(args)
+            return SimpleNamespace(close=lambda: closed.append(1)), {'bridge': 'online', 'stale_suspect': False}
+
+        read = W._fresh_bridge('args', connect=connect)
+        self.assertEqual([read()['bridge'] for _ in range(3)], ['online'] * 3)
+        self.assertEqual((len(opened), len(closed)), (3, 3))
+
+    def test_an_unreachable_broker_is_reported_then_recovers(self):
+        answers = [(None, {'bridge': None, 'error': 'refused'}),
+                   (SimpleNamespace(close=lambda: None), {'bridge': 'online'})]
+        read = W._fresh_bridge('args', connect=lambda args: answers.pop(0))
+        self.assertIsNone(read()['bridge'])
+        self.assertEqual(read()['bridge'], 'online')
+
+
 class LiveOnlyBroker:
     """Delivers a message only to a filter subscribed before it was published (no retained state)."""
 

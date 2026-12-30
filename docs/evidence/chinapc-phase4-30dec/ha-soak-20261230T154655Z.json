@@ -1,0 +1,36 @@
+{
+ "cli_version": 1,
+ "command": "ha soak",
+ "ok": true,
+ "data": {
+  "cycles": 20,
+  "actions": 40,
+  "verified": 40,
+  "verified_pct": 100.0,
+  "undo_exact_pct": 100.0,
+  "duration_s": 25.8,
+  "by_action": {
+   "ha_set:turn_on": {
+    "runs": 20,
+    "verified": 20,
+    "blocked": 0,
+    "other": 0,
+    "undo_exact": 20,
+    "undo_runs": 20
+   },
+   "ha_set:turn_off": {
+    "runs": 20,
+    "verified": 20,
+    "blocked": 0,
+    "other": 0,
+    "undo_exact": 20,
+    "undo_runs": 20
+   }
+  },
+  "learned": 3,
+  "acknowledged_after_readback": 0,
+  "verified_late": 0,
+  "not_verified_reasons": {}
+ },
+ "error": null
+}

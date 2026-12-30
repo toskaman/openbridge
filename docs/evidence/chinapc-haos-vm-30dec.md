@@ -1,6 +1,8 @@
 # ChinaPC W6: Home Assistant OS in a virtual machine, 30 Dec 2026
 
-> This page describes the state at midday. The Zigbee2MQTT door test passed later the same day: [phase 2 record](chinapc-phase2-30dec.md).
+> This page describes the state at midday. The Zigbee2MQTT door test and OpenBridge
+> through Home Assistant passed later the same day: [phase 2 record](chinapc-phase2-30dec.md),
+> [phase 4 record](chinapc-phase4-30dec.md).
 
 ## In short
 

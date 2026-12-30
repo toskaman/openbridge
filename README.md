@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-30 16:52` **OpenBridge drives the ChinaPC W6 plug through Home Assistant:** consent, check, exact undo and refusal passed in two runs out of two ([record](docs/evidence/chinapc-phase4-30dec.md)), and the data collection for the Day 30 report has started.
 - `2026-12-30 16:41` **ChinaPC pages match the new result:** the partner lists no longer say that Home Assistant on the W6 has no Zigbee device.
 - `2026-12-30 16:39` **ChinaPC W6 passes the Zigbee2MQTT door test:** ten door openings out of ten switched the smart plug on in 48 to 59 ms, on the third run, after two runs failed because of our own test tool ([record](docs/evidence/chinapc-phase2-30dec.md)).
-- `2026-12-30 16:35` **Door test tool hears the first event:** the ChinaPC W6 test tool now listens to the plug before the first door opening, so the first trial is no longer missed.
 
 <!-- whatsnew:end -->
 
@@ -226,7 +226,7 @@ I build it alone and test it on my own devices. This is what works today.
 | Windows XP, Windows 7, Linux | Small agent | virtual machines |
 | ESP32, Pixel 6, PICO OS 6 | Native agent and companion app | official emulators |
 | AirGradient ONE | Air quality readings for alerts and automations, over its local API (verified on the real device, 2026-12-10; live MQTT observed 2026-12-22, evidence file pending) | real device |
-| ChinaPC W6 with a Zigbee kit | OpenBridge + Zigbee2MQTT server on Windows 10 with door/motion sensors (complete kit received; Zigbee2MQTT door test passed, ZHA and power-cut tests not run; Day 14/30 reports in progress) | in progress |
+| ChinaPC W6 with a Zigbee kit | OpenBridge + Zigbee2MQTT server on Windows 10 with door/motion sensors (complete kit received; Zigbee2MQTT door test and OpenBridge through Home Assistant passed, ZHA and power-cut tests not run; Day 14/30 reports in progress) | in progress |
 
 <!-- device-rows:end -->
 

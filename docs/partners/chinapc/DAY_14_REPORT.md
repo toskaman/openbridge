@@ -1,6 +1,7 @@
 # ChinaPC W6: Day 14 report
 
-> **Status: in progress. Rewritten on the real deployment 2026-12-21, updated 2026-12-30.** The W6 was **not** reinstalled with
+> **Status on day 14 (2026-12-30, counted from the first W6 audit on 2026-12-16): phases 2 and 4 pass, phases 1 and 3
+> are not run. The report stays open until they are.** The W6 was **not** reinstalled with
 > Home Assistant OS: it stays on Windows 10 as the bench host running OpenBridge (the role it now fills as the
 > only OpenBridge server). The original four-phase plan assumed HAOS/ZHA; that deviation is recorded phase by
 > phase below instead of being silently skipped. Cells say "not run" until the phase has been executed on the
@@ -9,6 +10,17 @@
 
 Partner: [ChinaPC](../CHINAPC.md) · Plan: [issue #243](https://github.com/toskaman/openbridge/issues/243) ·
 How it was run: [W6 reproducibility guide](W6_REPRODUCIBILITY.md)
+
+## In short, on day 14
+
+| Phase | Result |
+|---|---|
+| 1. ZHA, 10 door openings | **Not run.** It needs a window with Zigbee2MQTT stopped and someone at the door |
+| 2. Zigbee2MQTT, 10 door openings | **PASS** on the third run: 10 of 10, 48 to 59 ms. The first two runs failed because of OpenBridge's test tool ([phase 2 evidence](../../evidence/chinapc-phase2-30dec.md)) |
+| 3. Mains power cut | **Not run.** Agreed with ChinaPC on a spare drive or another W6; BIOS setting photo missing |
+| 4. OpenBridge through Home Assistant | **PASS**, 2 runs of 2 ([phase 4 evidence](../../evidence/chinapc-phase4-30dec.md)) |
+
+No fault of the W6, the ZBDongle-E or the Zigbee devices was found in phases 2 and 4.
 
 ## Setup
 
@@ -33,10 +45,10 @@ How it was run: [W6 reproducibility guide](W6_REPRODUCIBILITY.md)
 | Phase | What passes | Result | Evidence |
 |---|---|---|---|
 | 1. ZHA | 10 door openings: plug on, read back, lamp seen on | **not run**. Home Assistant OS has been running in a virtual machine since 2026-12-30, but the coordinator is still with Zigbee2MQTT on Windows and ZHA is not set up | [installation record](../../evidence/chinapc-haos-vm-30dec.md) |
-| 2. Zigbee2MQTT | same 10, plug read back on Zigbee2MQTT's topic | **PASS on the third run, 2026-12-30**: 10 of 10 verified. The two earlier runs that day count as FAIL (5 of 10 and 9 of 10): the plug switched on every time, but OpenBridge's own runner missed the read-back, since fixed. The lamp prompt was not used | [evidence](../../evidence/chinapc-phase2-30dec.md) |
+| 2. Zigbee2MQTT | same 10, plug read back on Zigbee2MQTT's topic | **PASS on the third run, 2026-12-30**: 10 of 10 verified. The two earlier runs that day count as FAIL (5 of 10 and 9 of 10): the plug switched on every time, but OpenBridge's own runner missed the read-back, since fixed. The lamp prompt was not used; the person at the door confirmed afterwards that the lamp lit correctly | [evidence](../../evidence/chinapc-phase2-30dec.md) |
 | 1 vs 2 | latency p50 / p95 / max, success rate, firmware | not run (no ZHA run to compare yet) | — |
 | 3. Power loss | auto-boot, dongle back, automation fires again, with nobody touching anything | **not run as a timed mains-pull protocol**. Service-level auto-start/auto-recovery was hardened 2026-12-20 and the host survived reboots during the bench work; the BIOS *Restore on AC Power Loss* setting and its screen photo are still pending physically | setup table above |
-| 4. OpenBridge | refused without consent, change + read-back, exact Undo, safety refusal | **run twice on the W6 on 2026-12-21, on another device than planned**: through the real Executor against the AirGradient ONE, not through Home Assistant. Both runs: refusal without consent `BLOCKED` with the device unchanged, `ledBarBrightness` 100 → 60 `VERIFIED`, Undo exact (100), unknown primitive and invalid value `BLOCKED`. The oracle was a raw read of the device's own `/config`. **Phase 4 on a real Home Assistant with the plug is not run** | [airgradient-phase4-21dec.md](../../evidence/airgradient-phase4-21dec.md) |
+| 4. OpenBridge | refused without consent, change + read-back, exact Undo, safety refusal | **PASS, 2 runs of 2, 2026-12-30**, on the real plug through Home Assistant: `BLOCKED` without consent, change `VERIFIED` on Zigbee2MQTT's topic, Undo exact, `unlock` `BLOCKED`. Under Zigbee2MQTT only, not under ZHA. The same checks had passed twice on 2026-12-21 against the AirGradient ONE ([evidence](../../evidence/airgradient-phase4-21dec.md)) | [phase 4 evidence](../../evidence/chinapc-phase4-30dec.md) |
 
 ## ZHA vs Zigbee2MQTT
 

@@ -1231,6 +1231,21 @@ def _z2m_session(args, retry_s=2.0, clock=time.monotonic, connect=None):
     return current_bridge, close
 
 
+def _fresh_bridge(args, connect=None):
+    """Bridge reader for samples minutes apart: one short session each, so the retained state is read again.
+
+    A session kept open would age: a bridge that stays online publishes nothing new and would look stale.
+    """
+    connect = connect or _z2m
+
+    def read():
+        client, bridge = connect(args)
+        if client is not None:
+            client.close()
+        return bridge
+    return read
+
+
 def _z2m_readback(client, name):
     from src.adapters import mqtt as M
     dev = M.Zigbee2MqttDevice(client, name)
@@ -1425,25 +1440,22 @@ def cmd_diagnose(args):
 def cmd_soak(args):
     """Unattended bench soak: one JSONL record per sample, flushed as it goes, summary at the end."""
     ha = _ha()
-    session_bridge, session_close = _z2m_session(args) if getattr(args, 'mqtt_host', None) else (None, lambda: None)
+    bridge = _fresh_bridge(args) if getattr(args, 'mqtt_host', None) else None
 
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     soak_path = out_dir / ('soak-%s.jsonl' % now_utc().strftime('%Y%m%dT%H%M%SZ'))
-    try:
-        with open(soak_path, 'a', encoding='utf-8') as f:
-            def on_record(rec):
-                f.write(json.dumps(rec) + '\n')
-                f.flush()
-                os.fsync(f.fileno())      # a wall cut must not lose the last sample(s) from the OS buffer
-                log('soak sample api_ok=%s tags=%s' % (rec['api_ok'], ','.join(rec['tags']) or '-'))
-            result = run_soak(ha, door=args.door, plug=args.plug, automation=args.automation,
-                              boot_sensor=args.boot_sensor, temp_sensor=args.temp_sensor,
-                              z2m_state=session_bridge,
-                              duration_s=args.duration_h * 3600.0, interval_s=args.interval_s,
-                              on_record=on_record)
-    finally:
-        session_close()
+    with open(soak_path, 'a', encoding='utf-8') as f:
+        def on_record(rec):
+            f.write(json.dumps(rec) + '\n')
+            f.flush()
+            os.fsync(f.fileno())      # a wall cut must not lose the last sample(s) from the OS buffer
+            log('soak sample api_ok=%s tags=%s' % (rec['api_ok'], ','.join(rec['tags']) or '-'))
+        result = run_soak(ha, door=args.door, plug=args.plug, automation=args.automation,
+                          boot_sensor=args.boot_sensor, temp_sensor=args.temp_sensor,
+                          z2m_state=bridge,
+                          duration_s=args.duration_h * 3600.0, interval_s=args.interval_s,
+                          on_record=on_record)
     summary = {k: v for k, v in result.items() if k != 'records'}
     log('soak done: %d samples, api availability %s, reboots seen %d -> %s'
         % (summary['samples'], summary['api_availability'], summary['reboots_seen'], soak_path))

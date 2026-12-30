@@ -10,6 +10,7 @@ Everything for the ChinaPC W6 evaluation ([partner page](../CHINAPC.md), [issue 
 | [chinapc-w6-18dec.md](../../evidence/chinapc-w6-18dec.md) | `REAL_HARDWARE` evidence record for the W6 audit, ZBDongle-E check, and live OpenBridge host | Delivered (`2026-12-18`) |
 | [chinapc-haos-vm-30dec.md](../../evidence/chinapc-haos-vm-30dec.md) | Home Assistant OS in a virtual machine on the W6: installation, repeated measurements, raw data | Delivered (`2026-12-30`) |
 | [chinapc-phase2-30dec.md](../../evidence/chinapc-phase2-30dec.md) | Phase 2, door sensor to smart plug with Zigbee2MQTT: three runs of ten openings, raw reports | Delivered (`2026-12-30`) |
+| [chinapc-phase4-30dec.md](../../evidence/chinapc-phase4-30dec.md) | Phase 4, OpenBridge drives the plug through Home Assistant: two runs and a short endurance test, raw reports | Delivered (`2026-12-30`) |
 | [DAY14_DAY30_PROTOCOL.md](DAY14_DAY30_PROTOCOL.md) | Exact data to capture on Day 14 and Day 30: fields, sources, units and where each value lands in the reports | Ready, no measurement yet |
 | [DAY_14_REPORT.md](DAY_14_REPORT.md) | Phases 1 to 4, first results | In progress, on the Windows deployment; Home Assistant OS phases not run |
 | [DAY_30_REPORT.md](DAY_30_REPORT.md) | Thirty days on the bench: stability, power cuts, OpenBridge on top | In progress, on the Windows deployment; Home Assistant OS phases not run |
