@@ -105,6 +105,37 @@ _EXTRA_MIME_TYPES: dict[str, str] = {
 }
 
 
+def normalize_execute_body(body: Mapping[str, Any]) -> tuple[Optional[dict[str, Any]], Optional[dict[str, Any]]]:
+    """Accept the XR dialect (`primitive`/`args`/`slider`) and the Runtime v2 one (`primitive_id`/`params`).
+
+    Returns `(policy_body, None)` or `(None, error)`. RBAC and the anti-burst guard read the returned body, and
+    `execute_body_for_upstream` derives the relayed one from it, so the primitive that was authorized is always the
+    primitive that runs. Two spellings that disagree are refused instead of guessed.
+    """
+    normalized = dict(body)
+    for alias, canonical in (("primitive_id", "primitive"), ("params", "args")):
+        if alias not in normalized:
+            continue
+        value = normalized.pop(alias)
+        if canonical in normalized and normalized[canonical] != value:
+            return None, {
+                "error": f"'{canonical}' and '{alias}' disagree",
+                "code": "ambiguous_execute_body",
+            }
+        normalized[canonical] = value
+    return normalized, None
+
+
+def execute_body_for_upstream(normalized: Mapping[str, Any]) -> dict[str, Any]:
+    """Canonical `/api/v2/execute` body. Unknown fields are kept so the Runtime itself refuses them."""
+    upstream = {k: v for k, v in normalized.items() if k not in ("primitive", "args", "slider")}
+    if "primitive" in normalized:
+        upstream["primitive_id"] = normalized["primitive"]
+    if normalized.get("args") is not None:
+        upstream["params"] = normalized["args"]
+    return upstream
+
+
 def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -1141,6 +1172,13 @@ class _SpatialRequestHandler(BaseHTTPRequestHandler):
             self._send_json(403, {"error": "Route not allowed on Spatial Gateway", "code": "route_not_allowed"})
             return
 
+        if path == "/api/v2/execute":
+            body, execute_error = normalize_execute_body(body)
+            if execute_error is not None:
+                self._send_json(400, execute_error)
+                return
+            assert body is not None
+
         decision = self.gw.rbac.authorize_http(session.role, "POST", path, body=body, subject=session.subject)
         if not decision.allowed:
             self._send_json(
@@ -1210,7 +1248,8 @@ class _SpatialRequestHandler(BaseHTTPRequestHandler):
             return
 
         if path in ALLOWED_POST_ROUTES:
-            status, payload = self.gw.relay_to_upstream("POST", path, body=body)
+            relay_body = execute_body_for_upstream(body) if path == "/api/v2/execute" else body
+            status, payload = self.gw.relay_to_upstream("POST", path, body=relay_body)
             if 200 <= status < 300:
                 self.gw.notify_change(f"relay:{path}")
             self._send_json(status, payload)

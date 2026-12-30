@@ -680,6 +680,10 @@ class DiscoveryAirGradientProbe(unittest.TestCase):
                 mock.patch('src.adapters.esphome_light.EsphomeLight', FakeLight):
             snap, _ = discovery.run({}, b'\xdd' * 32, mdns_fn=fake_mdns)
         self.assertEqual(snap['providers']['esphome_probe']['verified'], 1)
+        status = {c['name']: c['status'] for d in snap['devices'] for c in d['capabilities']}
+        self.assertEqual(status['esphome_light_status'], 'REAL_HARDWARE_VERIFIED')
+        # The probe only reads: it proves nothing about writing to this light.
+        self.assertEqual(status['esphome_light_setting'], 'IMPLEMENTED_UNVERIFIED')
 
     def test_airgradient_adapter_branch_ingests_the_device(self):
         from src.fabric.discovery import run

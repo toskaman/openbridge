@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-30 16:47` **Lumières ESPHome : Undo fonctionne, aussi depuis le casque :** Undo rétablit maintenant une lumière trouvée sur le réseau sans configuration, et la passerelle de réalité mixte transmet les commandes de lumière à OpenBridge ; testé sur l'émulateur.
 - `2026-12-30 15:15` **Les lumières ESPHome annoncent leurs commandes :** la liste des capacités dit maintenant ce qu'une lumière ESPHome accepte (marche/arrêt et luminosité de 0 à 100, avec votre accord), et ne propose Undo que là où il fonctionne vraiment ; testé sur l'émulateur.
 - `2026-12-30 13:10` **ChinaPC W6 et moniteur Magedok, tests refaits :** Home Assistant OS tourne dans une machine virtuelle sur le W6 à côté d'OpenBridge ([relevé](docs/evidence/chinapc-haos-vm-30dec.md)) et le moniteur Magedok a réussi ses premiers tests d'affichage sous Windows ([relevé](docs/evidence/magedok-linux-vm-30dec.md)) ; restent les tests Zigbee, de coupure de courant et de Linux sur le moniteur.
-- `2026-12-29 17:15` **OpenBridge supporte un réseau en retard :** après un redémarrage du PC, le serveur reste en marche et lance le pont Windows dès que le réseau est là ; les outils de compilation et de test sont aussi à jour.
 
 <!-- whatsnew:end -->
 
