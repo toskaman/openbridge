@@ -9,8 +9,8 @@
 **[ChinaPC](https://szboxking.com)** is an OpenBridge hardware partner. ChinaPC sells mini PCs and Home Assistant
 hardware. ChinaPC sent OpenBridge a W6 mini PC, to be kept on the test bench after the evaluation, with a Zigbee
 kit to test it as a Home Assistant host. The whole kit was received, smart plug included. **Today the W6 runs
-Windows 10 with OpenBridge, Mosquitto and Zigbee2MQTT. It does not run Home Assistant yet:** the Home Assistant OS
-phases below are planned and not run.
+Windows 10 with OpenBridge, Mosquitto and Zigbee2MQTT. Home Assistant OS has run on it
+in a virtual machine since 2026-12-30:** phases 1, 2 and 4 below passed, and the power cut is still to do.
 
 | Hardware | Role in OpenBridge |
 |---|---|
@@ -20,7 +20,7 @@ phases below are planned and not run.
 
 ## Summary
 
-ChinaPC W6 mini PC (Celeron N3450) with Sonoff ZBDongle-E Zigbee coordinator, door sensor, and smart plug. Kit shipped 2026-12-11 and received in full. The W6 has been in service on the bench since its first audit (2026-12-16), on Windows 10; the Home Assistant OS phases are not run.
+ChinaPC W6 mini PC (Celeron N3450) with Sonoff ZBDongle-E Zigbee coordinator, door sensor, and smart plug. Kit shipped 2026-12-11 and received in full. The W6 has been in service on the bench since its first audit (2026-12-16), on Windows 10; phases 1, 2 and 4 passed on 2026-12-30 with Home Assistant OS in a virtual machine, and the power cut is not run.
 
 ## Evaluation plan
 
@@ -50,11 +50,11 @@ every step: [W6 reproducibility guide](chinapc/W6_REPRODUCIBILITY.md). The runne
 | BIOS and power | BIOS `American Megatrends Inc. HL0201` (`2026-09-14`) recorded; *Restore on AC Power Loss → Power On* and its screen photo still to do |
 | Network | Static DHCP reservation active. OpenBridge listens on loopback only. The MQTT port `1883` has had an authenticated LAN listener (per-user login and access list) since 2026-12-22 |
 | Zigbee | ZBDongle-E on `COM3`, driven by Zigbee2MQTT 2.x (`ember` adapter); `SNZB-04P` (door contact) and `SNZB-03P` (motion) joined ([evidence, 21 Dec](../evidence/sonoff-w6-21dec.md)). The smart plug, a SONOFF `S60ZBTPF`, joined on 2026-12-30 |
-| Phase 1: Home Assistant OS + ZHA | Not run. Home Assistant OS is ready in a virtual machine, a setup accepted by ChinaPC for the first functional tests; ZHA is not set up |
-| Phase 2: Zigbee2MQTT + Mosquitto, compared with ZHA | **Zigbee2MQTT run passed on 2026-12-30:** 10 door openings out of 10 verified, 48 to 59 ms. Two earlier runs that day failed (5 and 9 of 10) because of OpenBridge's own test tool, since fixed ([evidence](../evidence/chinapc-phase2-30dec.md)). The comparison waits for phase 1 |
+| Phase 1: Home Assistant OS + ZHA | **Passed on 2026-12-30:** 10 door openings out of 10 verified, 112 to 405 ms, in a virtual machine, a setup accepted by ChinaPC for the first functional tests. The automation also worked again after an abrupt stop of the virtual machine, a simulated power loss ([evidence](../evidence/chinapc-phase1-30dec.md)) |
+| Phase 2: Zigbee2MQTT + Mosquitto, compared with ZHA | **Zigbee2MQTT run passed on 2026-12-30:** 10 door openings out of 10 verified, 48 to 59 ms. Two earlier runs that day failed (5 and 9 of 10) because of OpenBridge's own test tool, since fixed ([evidence](../evidence/chinapc-phase2-30dec.md)). Median delay 52 ms, against 152 ms with ZHA the same day, under conditions that were not identical ([comparison](../evidence/chinapc-phase1-30dec.md)) |
 | Phase 3: power loss and auto-boot | Not run. Agreed with ChinaPC: evaluated separately, on a spare drive or another W6 |
 | Phase 4: OpenBridge end to end | **Passed on 2026-12-30, 2 runs of 2,** on the real plug through Home Assistant and Zigbee2MQTT: consent refusal, change with independent read-back, exact Undo, safety refusal ([evidence](../evidence/chinapc-phase4-30dec.md)). The same checks had passed on 2026-12-21 against the AirGradient ONE ([evidence](../evidence/airgradient-phase4-21dec.md)). Not run under ZHA |
-| Day 14 report | In progress: [written on the real Windows deployment](chinapc/DAY_14_REPORT.md), phases 2 and 4 passed, phases 1 (ZHA) and 3 (power loss) not run |
+| Day 14 report | In progress: [written on the real Windows deployment](chinapc/DAY_14_REPORT.md), phases 1, 2 and 4 passed, phase 3 (power loss) not run |
 | Day 30 report | In progress, not closed ([draft](chinapc/DAY_30_REPORT.md)) |
 | Entry in the [hardware compatibility report](../HARDWARE_TEST_MATRIX.md) | Listed as a partner; test rows are added only once a run on the real W6 passes |
 

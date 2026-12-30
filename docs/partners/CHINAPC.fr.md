@@ -7,7 +7,7 @@
   <a href="https://szboxking.com"><img src="../assets/readme/partner-chinapc.svg" width="100%" alt="Partenaire matériel officiel : ChinaPC, mini-PC W6 (Celeron N3450) avec un Sonoff ZBDongle-E, un capteur d’ouverture Zigbee et une prise connectée"></a>
 </p>
 
-**[ChinaPC](https://szboxking.com)** est un partenaire matériel d’OpenBridge. ChinaPC vend des mini-PC et du matériel Home Assistant. ChinaPC a envoyé à OpenBridge un mini-PC W6, à conserver sur le banc de test après l’évaluation, avec un kit Zigbee pour le tester comme hôte Home Assistant. Le kit complet a été reçu, prise connectée comprise. **Aujourd’hui, le W6 tourne sous Windows 10 avec OpenBridge, Mosquitto et Zigbee2MQTT. Il n’exécute pas encore Home Assistant :** les phases Home Assistant OS ci-dessous sont prévues et non exécutées.
+**[ChinaPC](https://szboxking.com)** est un partenaire matériel d’OpenBridge. ChinaPC vend des mini-PC et du matériel Home Assistant. ChinaPC a envoyé à OpenBridge un mini-PC W6, à conserver sur le banc de test après l’évaluation, avec un kit Zigbee pour le tester comme hôte Home Assistant. Le kit complet a été reçu, prise connectée comprise. **Aujourd’hui, le W6 tourne sous Windows 10 avec OpenBridge, Mosquitto et Zigbee2MQTT. Home Assistant OS y tourne dans une machine virtuelle depuis le 2026-12-30 :** les phases 1, 2 et 4 ci-dessous ont réussi, la coupure de courant reste à faire.
 
 | Matériel | Rôle dans OpenBridge |
 |---|---|
@@ -17,7 +17,7 @@
 
 ## Résumé
 
-Mini-PC ChinaPC W6 (Celeron N3450) avec coordinateur Zigbee Sonoff ZBDongle-E, capteur d'ouverture et prise connectée. Kit expédié le 2026-12-11 et reçu en entier. Le W6 est en service sur le banc depuis son premier audit (2026-12-16), sous Windows 10 ; les phases Home Assistant OS ne sont pas exécutées.
+Mini-PC ChinaPC W6 (Celeron N3450) avec coordinateur Zigbee Sonoff ZBDongle-E, capteur d'ouverture et prise connectée. Kit expédié le 2026-12-11 et reçu en entier. Le W6 est en service sur le banc depuis son premier audit (2026-12-16), sous Windows 10 ; les phases 1, 2 et 4 ont réussi le 2026-12-30 avec Home Assistant OS dans une machine virtuelle, et la coupure de courant n’est pas exécutée.
 
 ## Plan d’évaluation
 
@@ -40,11 +40,11 @@ Puis deux rapports : **[Jour 14](chinapc/DAY_14_REPORT.md)** et **[Jour 30](chin
 | BIOS et alimentation | BIOS `American Megatrends Inc. HL0201` (`2026-09-14`) relevé ; *Restore on AC Power Loss → Power On* et sa photo d’écran restent à faire |
 | Réseau | Réservation DHCP statique active. OpenBridge n’écoute qu’en boucle locale. Le port MQTT `1883` a une écoute LAN authentifiée (identifiant par utilisateur et liste de droits) depuis le 2026-12-22 |
 | Zigbee | ZBDongle-E sur `COM3`, pilotée par Zigbee2MQTT 2.x (adaptateur `ember`) ; `SNZB-04P` (contact de porte) et `SNZB-03P` (mouvement) appairés ([preuve, 21 déc.](../evidence/sonoff-w6-21dec.md)). La prise connectée, une SONOFF `S60ZBTPF`, a été appairée le 2026-12-30 |
-| Phase 1 : Home Assistant OS + ZHA | Non exécutée. Home Assistant OS est prêt dans une machine virtuelle, solution acceptée par ChinaPC pour les premiers tests fonctionnels ; ZHA n’est pas configuré |
-| Phase 2 : Zigbee2MQTT + Mosquitto, comparé à ZHA | **Mesure Zigbee2MQTT réussie le 2026-12-30 :** 10 ouvertures de porte sur 10 vérifiées, en 48 à 59 ms. Deux mesures précédentes du même jour ont échoué (5 et 9 sur 10) à cause de l’outil de test d’OpenBridge, corrigé depuis ([preuve](../evidence/chinapc-phase2-30dec.md)). La comparaison attend la phase 1 |
+| Phase 1 : Home Assistant OS + ZHA | **Réussie le 2026-12-30 :** 10 ouvertures de porte sur 10 vérifiées, en 112 à 405 ms, dans une machine virtuelle, solution acceptée par ChinaPC pour les premiers tests fonctionnels. L’automatisation a aussi refonctionné après un arrêt brutal de la machine virtuelle, une coupure de courant simulée ([preuve](../evidence/chinapc-phase1-30dec.md)) |
+| Phase 2 : Zigbee2MQTT + Mosquitto, comparé à ZHA | **Mesure Zigbee2MQTT réussie le 2026-12-30 :** 10 ouvertures de porte sur 10 vérifiées, en 48 à 59 ms. Deux mesures précédentes du même jour ont échoué (5 et 9 sur 10) à cause de l’outil de test d’OpenBridge, corrigé depuis ([preuve](../evidence/chinapc-phase2-30dec.md)). Délai médian de 52 ms, contre 152 ms avec ZHA le même jour, dans des conditions qui n’étaient pas identiques ([comparaison](../evidence/chinapc-phase1-30dec.md)) |
 | Phase 3 : coupure de courant et redémarrage automatique | Non exécutée. Convenu avec ChinaPC : évaluée à part, sur un autre disque ou un autre W6 |
 | Phase 4 : OpenBridge de bout en bout | **Réussie le 2026-12-30, 2 mesures sur 2,** sur la vraie prise à travers Home Assistant et Zigbee2MQTT : refus sans consentement, changement avec relecture indépendante, Undo exact, refus de sécurité ([preuve](../evidence/chinapc-phase4-30dec.md)). Les mêmes contrôles avaient réussi le 2026-12-21 avec l’AirGradient ONE ([preuve](../evidence/airgradient-phase4-21dec.md)). Non exécutée sous ZHA |
-| Rapport Jour 14 | En cours : [rédigé sur le vrai déploiement Windows](chinapc/DAY_14_REPORT.md), phases 2 et 4 réussies, phases 1 (ZHA) et 3 (coupure de courant) non exécutées |
+| Rapport Jour 14 | En cours : [rédigé sur le vrai déploiement Windows](chinapc/DAY_14_REPORT.md), phases 1, 2 et 4 réussies, phase 3 (coupure de courant) non exécutée |
 | Rapport Jour 30 | En cours, non clos ([brouillon](chinapc/DAY_30_REPORT.md)) |
 | Entrée dans le [rapport de compatibilité matérielle](../HARDWARE_TEST_MATRIX.md) | Inscrit comme partenaire ; les lignes de test ne sont ajoutées qu’une fois une exécution sur le vrai W6 réussie |
 
