@@ -2,6 +2,7 @@
 
 Everything here runs against the ESPHome emulator. It proves the software path, never a physical light.
 """
+import functools
 import threading
 import unittest
 from types import SimpleNamespace
@@ -9,6 +10,7 @@ from unittest import mock
 
 from src.adapters import esphome_light
 from src.adapters.esphome_light_emulator import EsphomeLightEmulator
+from src.fabric import discovery
 from src.fabric.contracts import Capability, Identifier, Link
 from src.fabric.esphome_light_ingest import ingest_esphome_light
 from src.fabric.registry import Registry
@@ -184,6 +186,38 @@ class MdnsOnlyRoute(unittest.TestCase):
         self.assertNotEqual(self._undo('brightness')['state'], 'REVERTED')     # the light ignores the restore too
         self.emulator.drop_writes = False
         self.assertEqual(self._undo('brightness')['after'], 50)
+
+
+class DefaultDiscovery(unittest.TestCase):
+    """`bounded_discovery` replaces the graph: its default run must keep the controls of an ESPHome light."""
+
+    def _discover(self, params):
+        """Run it on one announced light, with no configured adapter. Returns the context and the hosts it asked."""
+        announced = {'status': 'OK', 'packets': 1, 'instances': [{
+            'service': '_esphomelib._tcp', 'instance': 'lamp', 'host': 'lamp.local', 'category': 'iot',
+            'addresses': ['192.168.1.50'], 'port': 6053, 'txt': {}}]}
+        asked = []
+
+        def transport(host, *args, **kwargs):
+            asked.append(host)
+            return EsphomeLightEmulator()
+
+        ctx = _context(Registry(), {'ssdp_discover': lambda: {'status': 'OK', 'devices': []}})
+        run = functools.partial(discovery.run, mdns_fn=lambda timeout: announced)
+        with mock.patch.object(discovery, 'run', run), mock.patch.object(esphome_light, 'EsphomeLightTransport', transport):
+            receipt = ctx.runtime_executor.execute('bounded_discovery', 'fabric', params)
+        self.assertEqual(receipt['state'], 'VERIFIED', receipt['errors'])
+        return ctx, asked
+
+    def test_default_run_publishes_the_controls_of_an_esphome_light(self):
+        ctx, asked = self._discover({})
+        self.assertEqual(asked, ['192.168.1.50'])
+        self.assertEqual(_descriptor(ctx).operations, ('esphome_light_setting', 'esphome_light_undo'))
+
+    def test_a_run_limited_to_other_providers_never_contacts_the_light(self):
+        ctx, asked = self._discover({'providers': ['mdns']})
+        self.assertEqual(asked, [])
+        self.assertEqual([d for d in describe(ctx.fabric_snapshot) if d.name == 'esphome_light_setting'], [])
 
 
 class SpatialRole(unittest.TestCase):

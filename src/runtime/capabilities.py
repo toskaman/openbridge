@@ -43,7 +43,7 @@ ROUTE_LIMITATIONS = {
         'setting or restoring the brightness turns the light on',
         'Undo restores the value before the latest change of that setting, until OpenBridge restarts',
         'only a light whose ESPHome id is Backlight is reached',
-        'real-device proof covers the brightness of one CrowPanel backlight only, not Undo'),
+        'real-device proof covers power, brightness and their Undo on one CrowPanel backlight only'),
 }
 
 
