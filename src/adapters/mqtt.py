@@ -201,7 +201,7 @@ class Client:
         self._pktid = 0
         self._puback = {}         # pktid -> Event-less flag set
         self._pending_subs = {}   # pktid -> filter (SUBACK tracking)
-        self._last_io = clock()
+        self._last_sent = clock()
 
     def _next_id(self):
         self._pktid = (self._pktid % 0xFFFF) + 1
@@ -259,7 +259,7 @@ class Client:
             self.sock.sendall(data)
         except OSError as e:
             raise MqttError('send failed: %s' % e) from None
-        self._last_io = self.clock()
+        self._last_sent = self.clock()
 
     def _fill(self, want, deadline):
         while len(self._buf) < want:
@@ -276,7 +276,6 @@ class Client:
             self._buf += chunk
             if len(self._buf) > MAX_PACKET + 5:
                 raise MqttError('packet too large')
-            self._last_io = self.clock()
 
     def _read_packet(self, timeout=None):
         if self.sock is None:
@@ -330,7 +329,9 @@ class Client:
         """Process incoming packets for up to timeout seconds. Returns [(topic, payload)]."""
         if self.sock is None:
             raise MqttError('not connected')
-        if self.keepalive and self.clock() - self._last_io > self.keepalive:
+        # Only what we send counts: the broker drops a client silent for 1.5 x keepalive, even while it
+        # receives a steady stream of messages. Half the interval leaves room for a late poll.
+        if self.keepalive and self.clock() - self._last_sent >= self.keepalive / 2:
             self._send(PINGREQ)
         end, out = self.clock() + timeout, []
         while True:

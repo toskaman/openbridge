@@ -1,0 +1,48 @@
+{
+ "status": "PASS",
+ "steps": [
+  {
+   "step": "consent_required",
+   "ok": true,
+   "receipt_state": "BLOCKED",
+   "errors": [
+    "CONSENT_REQUIRED: Owner consent is required for this primitive"
+   ]
+  },
+  {
+   "step": "change_with_consent",
+   "ok": true,
+   "uncertain": false,
+   "receipt_state": "VERIFIED",
+   "transaction_id": "tx-5e90f6091bdbbc89",
+   "readback": {
+    "channel": "zigbee2mqtt/s60_plug",
+    "power": "on",
+    "age_s": 0.3
+   }
+  },
+  {
+   "step": "exact_undo",
+   "ok": true,
+   "receipt_state": "REVERTED",
+   "restored": "off",
+   "expected": "off"
+  },
+  {
+   "step": "safety_refusal",
+   "ok": true,
+   "receipt_state": "BLOCKED",
+   "errors": [
+    "INVALID_PARAMS: params.action not allowed"
+   ]
+  }
+ ],
+ "plug_before": "off",
+ "phase": "phase4",
+ "plug": "switch.s60_plug",
+ "partner": "ChinaPC (SZBOX) W6 + Sonoff ZBDongle-E",
+ "issue": "https://github.com/toskaman/openbridge/issues/243",
+ "measured_on": "ChinaPC W6 (Celeron N3450) + Sonoff ZBDongle-E",
+ "started": "2026-12-30T15:46:49.541741+00:00",
+ "finished": "2026-12-30T15:46:51.615567+00:00"
+}

@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
-- `2026-12-30 16:47` **ESPHome lights: Undo works, also from the headset:** Undo now restores a light found on the network without setup, and the mixed reality gateway passes light commands on to OpenBridge; tested on the emulator.
-- `2026-12-30 15:15` **ESPHome lights publish their controls:** the capability list now says what an ESPHome light accepts (on/off and brightness from 0 to 100, with your consent), and offers Undo only where it really works; tested on the emulator.
-- `2026-12-30 13:10` **ChinaPC W6 and Magedok monitor, tests repeated:** Home Assistant OS runs in a virtual machine on the W6 next to OpenBridge ([record](docs/evidence/chinapc-haos-vm-30dec.md)) and the Magedok monitor passed its first Windows display tests ([record](docs/evidence/magedok-linux-vm-30dec.md)), with the Zigbee, power-cut and Linux-on-the-monitor tests still to do.
+- `2026-12-30 17:23` **Redirect refusal test steady on Windows:** its fake server now reads the whole request before it answers, which removes a random CI failure.
+- `2026-12-30 16:56` **ChinaPC W6 hardware row corrected at its source:** the row generated from `docs/DEVICE_ROWS.json` now shows the Zigbee2MQTT and Home Assistant tests that passed.
+- `2026-12-30 16:52` **OpenBridge drives the ChinaPC W6 plug through Home Assistant:** consent, check, exact undo and refusal passed in two runs out of two ([record](docs/evidence/chinapc-phase4-30dec.md)), and the data collection for the Day 30 report has started.
 
 <!-- whatsnew:end -->
 
@@ -226,7 +226,7 @@ I build it alone and test it on my own devices. This is what works today.
 | Windows XP, Windows 7, Linux | Small agent | virtual machines |
 | ESP32, Pixel 6, PICO OS 6 | Native agent and companion app | official emulators |
 | AirGradient ONE | Air quality readings for alerts and automations, over its local API (verified on the real device, 2026-12-10; live MQTT observed 2026-12-22, evidence file pending) | real device |
-| ChinaPC W6 with a Zigbee kit | OpenBridge + Zigbee2MQTT server on Windows 10 with door/motion sensors (complete kit received; Home Assistant and smart-plug tests not run; Day 14/30 reports in progress) | in progress |
+| ChinaPC W6 with a Zigbee kit | OpenBridge + Zigbee2MQTT server on Windows 10 with door/motion sensors (complete kit received; Zigbee2MQTT door test and OpenBridge through Home Assistant passed, ZHA and power-cut tests not run; Day 14/30 reports in progress) | in progress |
 
 <!-- device-rows:end -->
 

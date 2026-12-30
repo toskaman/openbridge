@@ -1,0 +1,151 @@
+{
+ "phase": "phase2",
+ "stack": {
+  "zha": false,
+  "z2m": true,
+  "conflict": false,
+  "active": "z2m"
+ },
+ "door": "binary_sensor.snzb04p_contact",
+ "plug": "switch.s60_plug",
+ "trials": [
+  {
+   "status": "READBACK_MISMATCH",
+   "latency_ms": 134,
+   "door_changed": "2026-12-30T15:32:31.352740+00:00",
+   "plug_changed": "2026-12-30T15:32:31.486518+00:00",
+   "readback": {
+    "channel": "zigbee2mqtt/s60_plug",
+    "power": null,
+    "age_s": null
+   }
+  },
+  {
+   "status": "VERIFIED",
+   "latency_ms": 78,
+   "door_changed": "2026-12-30T15:32:43.693803+00:00",
+   "plug_changed": "2026-12-30T15:32:43.771853+00:00",
+   "readback": {
+    "channel": "zigbee2mqtt/s60_plug",
+    "power": "on",
+    "age_s": 0.2
+   }
+  },
+  {
+   "status": "VERIFIED",
+   "latency_ms": 56,
+   "door_changed": "2026-12-30T15:32:54.838490+00:00",
+   "plug_changed": "2026-12-30T15:32:54.894187+00:00",
+   "readback": {
+    "channel": "zigbee2mqtt/s60_plug",
+    "power": "on",
+    "age_s": 0.3
+   }
+  },
+  {
+   "status": "VERIFIED",
+   "latency_ms": 67,
+   "door_changed": "2026-12-30T15:33:06.734164+00:00",
+   "plug_changed": "2026-12-30T15:33:06.801245+00:00",
+   "readback": {
+    "channel": "zigbee2mqtt/s60_plug",
+    "power": "on",
+    "age_s": 0.2
+   }
+  },
+  {
+   "status": "VERIFIED",
+   "latency_ms": 59,
+   "door_changed": "2026-12-30T15:33:18.269482+00:00",
+   "plug_changed": "2026-12-30T15:33:18.328422+00:00",
+   "readback": {
+    "channel": "zigbee2mqtt/s60_plug",
+    "power": "on",
+    "age_s": 0.4
+   }
+  },
+  {
+   "status": "VERIFIED",
+   "latency_ms": 60,
+   "door_changed": "2026-12-30T15:33:29.944036+00:00",
+   "plug_changed": "2026-12-30T15:33:30.004415+00:00",
+   "readback": {
+    "channel": "zigbee2mqtt/s60_plug",
+    "power": "on",
+    "age_s": 0.3
+   }
+  },
+  {
+   "status": "VERIFIED",
+   "latency_ms": 66,
+   "door_changed": "2026-12-30T15:33:41.543072+00:00",
+   "plug_changed": "2026-12-30T15:33:41.608913+00:00",
+   "readback": {
+    "channel": "zigbee2mqtt/s60_plug",
+    "power": "on",
+    "age_s": 0.1
+   }
+  },
+  {
+   "status": "VERIFIED",
+   "latency_ms": 64,
+   "door_changed": "2026-12-30T15:33:53.375573+00:00",
+   "plug_changed": "2026-12-30T15:33:53.439562+00:00",
+   "readback": {
+    "channel": "zigbee2mqtt/s60_plug",
+    "power": "on",
+    "age_s": 0.4
+   }
+  },
+  {
+   "status": "VERIFIED",
+   "latency_ms": 62,
+   "door_changed": "2026-12-30T15:34:05.797404+00:00",
+   "plug_changed": "2026-12-30T15:34:05.859367+00:00",
+   "readback": {
+    "channel": "zigbee2mqtt/s60_plug",
+    "power": "on",
+    "age_s": 0.3
+   }
+  },
+  {
+   "status": "VERIFIED",
+   "latency_ms": 55,
+   "door_changed": "2026-12-30T15:34:18.091142+00:00",
+   "plug_changed": "2026-12-30T15:34:18.146118+00:00",
+   "readback": {
+    "channel": "zigbee2mqtt/s60_plug",
+    "power": "on",
+    "age_s": 0.5
+   }
+  }
+ ],
+ "summary": {
+  "trials": 10,
+  "verified": 9,
+  "success_rate": 0.9,
+  "latency_ms": {
+   "min": 55,
+   "p50": 62,
+   "p95": 78,
+   "max": 78,
+   "mean": 63
+  },
+  "failures": {
+   "READBACK_MISMATCH": 1
+  },
+  "lamp_seen_on": null
+ },
+ "readback_channel": "zigbee2mqtt",
+ "firmware": {
+  "z2m_version": "2.14.4",
+  "coordinator_type": "EmberZNet",
+  "firmware": "7.4.4 [GA]"
+ },
+ "status": "FAIL",
+ "partner": "ChinaPC (SZBOX) W6 + Sonoff ZBDongle-E",
+ "issue": "https://github.com/toskaman/openbridge/issues/243",
+ "measured_on": "ChinaPC W6 (Celeron N3450) + Sonoff ZBDongle-E",
+ "started": "2026-12-30T15:32:21.391265+00:00",
+ "finished": "2026-12-30T15:34:17.340908+00:00"
+}

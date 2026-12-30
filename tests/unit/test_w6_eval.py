@@ -14,6 +14,90 @@ from src.runtime.primitives import Executor
 from tests.fabric import test_home_assistant as T
 
 
+class SoakReadsTheBridgeAfresh(unittest.TestCase):
+    """A sample every 300 s outlasts the MQTT keepalive, and a bridge that stays online sends nothing new:
+    a kept session would be logged as lost or stale. Each sample reads the retained state again."""
+
+    def test_each_sample_opens_and_closes_its_own_session(self):
+        opened, closed = [], []
+
+        def connect(args):
+            opened.append(args)
+            return SimpleNamespace(close=lambda: closed.append(1)), {'bridge': 'online', 'stale_suspect': False}
+
+        read = W._fresh_bridge('args', connect=connect)
+        self.assertEqual([read()['bridge'] for _ in range(3)], ['online'] * 3)
+        self.assertEqual((len(opened), len(closed)), (3, 3))
+
+    def test_an_unreachable_broker_is_reported_then_recovers(self):
+        answers = [(None, {'bridge': None, 'error': 'refused'}),
+                   (SimpleNamespace(close=lambda: None), {'bridge': 'online'})]
+        read = W._fresh_bridge('args', connect=lambda args: answers.pop(0))
+        self.assertIsNone(read()['bridge'])
+        self.assertEqual(read()['bridge'], 'online')
+
+
+class LiveOnlyBroker:
+    """Delivers a message only to a filter subscribed before it was published (no retained state)."""
+
+    def __init__(self):
+        self.subs, self.cache, self.clock = set(), {}, lambda: 0.0
+
+    def subscribe(self, filt, qos=0):
+        self.subs.add(filt)
+
+    def publish(self, topic, payload):
+        if topic in self.subs:
+            self.cache[topic] = (payload, 0.0)
+
+    def poll(self, timeout=0.2):
+        return []
+
+    def cached(self, topic, max_age=30.0):
+        return self.cache.get(topic, (None,))[0]
+
+
+class ReadbackListensFromTheStart(unittest.TestCase):
+    """ChinaPC W6, second run: the plug's first message came before the runner had subscribed to it."""
+
+    def test_first_trial_sees_a_state_that_is_not_retained(self):
+        broker = LiveOnlyBroker()
+        read = W._z2m_readback(broker, 's60_plug')
+        broker.publish('zigbee2mqtt/s60_plug', b'{"state": "ON"}')
+        self.assertEqual(read()['power'], 'on')
+
+
+class BrokerKeptAliveWhileWaiting(unittest.TestCase):
+    """ChinaPC W6, 30 December 2026: the broker closed the read-back channel while the runner waited for the door."""
+
+    def test_wait_serves_the_broker_and_lasts_as_long(self):
+        now, polls = [0.0], []
+
+        def poll(timeout):
+            polls.append(timeout)
+            now[0] += 0.05                               # returns early, as poll() may
+
+        nap = W._serving_sleep(SimpleNamespace(poll=poll), clock=lambda: now[0],
+                               sleep=lambda s: now.__setitem__(0, now[0] + s))
+        nap(0.2)
+        self.assertEqual(polls, [0.2])
+        self.assertAlmostEqual(now[0], 0.2)
+
+    def test_a_lost_broker_does_not_stop_the_wait(self):
+        slept = []
+
+        def poll(timeout):
+            raise OSError('broker closed the connection')
+
+        W._serving_sleep(SimpleNamespace(poll=poll), clock=lambda: 0.0, sleep=slept.append)(0.2)
+        self.assertEqual(slept, [0.2])
+
+    def test_without_a_broker_it_is_a_plain_sleep(self):
+        slept = []
+        W._serving_sleep(None, sleep=slept.append)(0.2)
+        self.assertEqual(slept, [0.2])
+
+
 class Clock:
     def __init__(self):
         self.t = 0.0

@@ -86,7 +86,7 @@ Unattended operation relies on one native Windows service plus three `SYSTEM`-le
 | **`mosquitto`** | Windows Service | `LocalSystem` / Service Account | `Running` / `Automatic` | Starts loopback MQTT broker (`127.0.0.1:1883`) before downstream bridges |
 | **`OpenBridge_Zigbee2MQTT_Boot`** | Scheduled Task | `NT AUTHORITY\SYSTEM` | `AtStartup` (`Running`) | Launches Zigbee2MQTT `2.14.4` bound to `COM3` and `127.0.0.1:8080` |
 | **`OpenBridgeServer_Boot`** | Scheduled Task | `NT AUTHORITY\SYSTEM` | `AtStartup` (`Running`) | Launches OpenBridge `0.7.0` API server on `http://127.0.0.1:18765` |
-| **`BridgeClientLAN_Boot`** | Scheduled Task | `NT AUTHORITY\SYSTEM` | `AtStartup` (`Running`) | Maintains the LAN bridge client session for remote/peer orchestration |
+| **`OpenBridgeAgentSupervisor`** | Scheduled Task | `NT AUTHORITY\SYSTEM` | `AtStartup` (`Running`) | Keeps exactly one LAN bridge agent. Since 2026-12-30 it replaces `BridgeClientLAN_Boot` (disabled), which started a second agent with the same name |
 
 ### Re-running the installers
 

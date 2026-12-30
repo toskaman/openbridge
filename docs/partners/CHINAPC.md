@@ -46,15 +46,15 @@ every step: [W6 reproducibility guide](chinapc/W6_REPRODUCIBILITY.md). The runne
 |---|---|
 | Partnership confirmed by ChinaPC | Done, evaluation plan opened 30 Nov 2026 ([#243](https://github.com/toskaman/openbridge/issues/243)) |
 | W6, ZBDongle-E, door sensor and smart plug received | Done. Shipped 2026-12-11; the complete kit is on hand, smart plug included (owner-confirmed 2026-12-28). The exact arrival day was not recorded; the first W6 audit is dated 2026-12-16 ([Windows 10 report](chinapc/windows10/W6_WINDOWS10_REPORT.md)) |
-| W6 in service on the bench | Done, on Windows 10 (`DESKTOP-MO9NGSS`): OpenBridge, Mosquitto and Zigbee2MQTT ([evidence, 18 Dec](../evidence/chinapc-w6-18dec.md)). Since 2026-12-30, Home Assistant OS 18.4 also runs there in a virtual machine, with no account or device yet ([record](../evidence/chinapc-haos-vm-30dec.md)) |
+| W6 in service on the bench | Done, on Windows 10 (`DESKTOP-MO9NGSS`): OpenBridge, Mosquitto and Zigbee2MQTT ([evidence, 18 Dec](../evidence/chinapc-w6-18dec.md)). Since 2026-12-30, Home Assistant OS 18.4 also runs there in a virtual machine ([record](../evidence/chinapc-haos-vm-30dec.md)) and is linked to Zigbee2MQTT |
 | BIOS and power | BIOS `American Megatrends Inc. HL0201` (`2026-09-14`) recorded; *Restore on AC Power Loss → Power On* and its screen photo still to do |
 | Network | Static DHCP reservation active. OpenBridge listens on loopback only. The MQTT port `1883` has had an authenticated LAN listener (per-user login and access list) since 2026-12-22 |
-| Zigbee | ZBDongle-E on `COM3`, driven by Zigbee2MQTT 2.x (`ember` adapter); `SNZB-04P` (door contact) and `SNZB-03P` (motion) joined ([evidence, 21 Dec](../evidence/sonoff-w6-21dec.md)). The smart plug is on hand but no run with it is recorded yet |
+| Zigbee | ZBDongle-E on `COM3`, driven by Zigbee2MQTT 2.x (`ember` adapter); `SNZB-04P` (door contact) and `SNZB-03P` (motion) joined ([evidence, 21 Dec](../evidence/sonoff-w6-21dec.md)). The smart plug, a SONOFF `S60ZBTPF`, joined on 2026-12-30 |
 | Phase 1: Home Assistant OS + ZHA | Not run. Home Assistant OS is ready in a virtual machine, a setup accepted by ChinaPC for the first functional tests; ZHA is not set up |
-| Phase 2: Zigbee2MQTT + Mosquitto, compared with ZHA | Not run under Home Assistant. Zigbee2MQTT itself is live on Windows; the counted `door → plug` trials are not run |
+| Phase 2: Zigbee2MQTT + Mosquitto, compared with ZHA | **Zigbee2MQTT run passed on 2026-12-30:** 10 door openings out of 10 verified, 48 to 59 ms. Two earlier runs that day failed (5 and 9 of 10) because of OpenBridge's own test tool, since fixed ([evidence](../evidence/chinapc-phase2-30dec.md)). The comparison waits for phase 1 |
 | Phase 3: power loss and auto-boot | Not run. Agreed with ChinaPC: evaluated separately, on a spare drive or another W6 |
-| Phase 4: OpenBridge end to end | Not run through Home Assistant. The same checks (consent refusal, change with independent read-back, exact Undo, safety refusals) passed twice on the W6 on 2026-12-21 against the AirGradient ONE ([evidence](../evidence/airgradient-phase4-21dec.md)) |
-| Day 14 report | In progress: [written on the real Windows deployment](chinapc/DAY_14_REPORT.md), Home Assistant phases marked not run |
+| Phase 4: OpenBridge end to end | **Passed on 2026-12-30, 2 runs of 2,** on the real plug through Home Assistant and Zigbee2MQTT: consent refusal, change with independent read-back, exact Undo, safety refusal ([evidence](../evidence/chinapc-phase4-30dec.md)). The same checks had passed on 2026-12-21 against the AirGradient ONE ([evidence](../evidence/airgradient-phase4-21dec.md)). Not run under ZHA |
+| Day 14 report | In progress: [written on the real Windows deployment](chinapc/DAY_14_REPORT.md), phases 2 and 4 passed, phases 1 (ZHA) and 3 (power loss) not run |
 | Day 30 report | In progress, not closed ([draft](chinapc/DAY_30_REPORT.md)) |
 | Entry in the [hardware compatibility report](../HARDWARE_TEST_MATRIX.md) | Listed as a partner; test rows are added only once a run on the real W6 passes |
 

@@ -53,6 +53,38 @@ class Codec(unittest.TestCase):
         self.assertFalse(M.filter_match('a/#/c', 'a/b/c'))
 
 
+class KeepAlive(unittest.TestCase):
+    """MQTT 3.1.1 [MQTT-3.1.2-24]: the broker drops a client that has SENT nothing for 1.5 x keepalive."""
+
+    def _longest_silence(self, incoming):
+        now = [0.0]
+        ours, broker = socket.socketpair()
+        self.addCleanup(ours.close)
+        self.addCleanup(broker.close)
+        c = M.Client('127.0.0.1', keepalive=30, clock=lambda: now[0])
+        c.sock = ours
+        broker.setblocking(False)
+        last_sent, longest = 0.0, 0.0
+        for _ in range(15):                              # 150 s of simulated time
+            now[0] += 10.0
+            if incoming:
+                broker.sendall(M.encode_publish('zigbee2mqtt/sensor', b'{}'))
+            c.poll(timeout=0.05)
+            longest = max(longest, now[0] - last_sent)
+            try:
+                if broker.recv(4096):
+                    last_sent = now[0]
+            except BlockingIOError:
+                pass
+        return longest
+
+    def test_incoming_traffic_does_not_replace_our_own_ping(self):
+        self.assertLessEqual(self._longest_silence(incoming=True), 30.0)
+
+    def test_quiet_connection_is_pinged_in_time(self):
+        self.assertLessEqual(self._longest_silence(incoming=False), 30.0)
+
+
 class FakeBroker:
     """Minimal scripted broker: 3 devices, retained-style answers, state updates on writes."""
 
