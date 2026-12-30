@@ -51,7 +51,7 @@ test('a French page has no English sentence left, only units and brand names', a
   assert.deepEqual(unexpected, [], 'unexpected English token on the French page');
 });
 
-test('fr.json covers every sentence the module can render before the first reading', { todo: 'AUDIT-F-07: "Test CO2" and "Test CO2 danger" are absent from fr.json' }, () => {
+test('fr.json covers every sentence the module can render before the first reading', () => {
   const dict = frDict();
   const reachable = ['Test PM2.5', 'Test CO2', 'Test CO2 danger', 'Monitor unreachable', 'Partial reading', 'Volume', 'Save'];
   const missing = reachable.filter((s) => !(s in dict.strings));

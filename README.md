@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-31 00:32` **AirGradient ONE page fully in French:** four sentences were missing from the French dictionary.
 - `2026-12-31 00:31` **CI runs the AirGradient ONE page tests:** the 87 checks of the air quality page now run on every pull request.
 - `2026-12-31 00:22` **AirGradient ONE page repaired:** a failed first load no longer stops the page, the monitor's address is shown, and screen readers hear a danger once, at once.
-- `2026-12-31 00:22` **Tests no longer touch your OpenBridge profile:** they use a temporary one, and no longer download the 63 MB voice.
 
 <!-- whatsnew:end -->
 
