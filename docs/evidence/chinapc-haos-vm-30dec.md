@@ -2,7 +2,7 @@
 
 > This page describes the state at midday. The Zigbee2MQTT door test and OpenBridge
 > through Home Assistant passed later the same day: [phase 2 record](chinapc-phase2-30dec.md),
-> [phase 4 record](chinapc-phase4-30dec.md).
+> [phase 4 record](chinapc-phase4-30dec.md). ZHA passed in the evening: [phase 1 record](chinapc-phase1-30dec.md).
 
 ## In short
 

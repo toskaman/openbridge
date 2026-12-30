@@ -6,7 +6,7 @@
   confirmed on a second, independent channel. The delay was 48 to 59 ms.
 - **Two earlier runs the same day count as FAIL** (5 of 10, then 9 of 10). The plug switched on every time, but our own
   test tool could not confirm it. Both faults were in OpenBridge, not in the W6, the Sonoff dongle or the devices.
-- **The comparison with ZHA is still to do.** Phase 1 has not been run.
+- **ZHA passed later the same day** with the same devices: [phase 1 record and comparison](chinapc-phase1-30dec.md).
 
 ## Results
 
@@ -71,5 +71,4 @@ Phase 4 passed later the same day ([record](chinapc-phase4-30dec.md)), after the
 
 ## Still to do
 
-1. Phase 1: the same ten openings with ZHA, then the comparison. Zigbee2MQTT must be stopped during that window.
-2. Phase 3: mains power cut, on a spare drive or another W6.
+1. Phase 3: mains power cut, on a spare drive or another W6.

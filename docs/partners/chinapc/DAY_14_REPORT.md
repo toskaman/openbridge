@@ -15,12 +15,12 @@ How it was run: [W6 reproducibility guide](W6_REPRODUCIBILITY.md)
 
 | Phase | Result |
 |---|---|
-| 1. ZHA, 10 door openings | **Not run.** It needs a window with Zigbee2MQTT stopped and someone at the door |
+| 1. ZHA, 10 door openings | **PASS**, 10 of 10, 112 to 405 ms ([phase 1 evidence](../../evidence/chinapc-phase1-30dec.md)) |
 | 2. Zigbee2MQTT, 10 door openings | **PASS** on the third run: 10 of 10, 48 to 59 ms. The first two runs failed because of OpenBridge's test tool ([phase 2 evidence](../../evidence/chinapc-phase2-30dec.md)) |
-| 3. Mains power cut | **Not run.** Agreed with ChinaPC on a spare drive or another W6; BIOS setting photo missing |
+| 3. Mains power cut | **Not run.** Agreed with ChinaPC on a spare drive or another W6; BIOS setting photo missing. An abrupt stop of the virtual machine was tried instead, as a simulation only ([record](../../evidence/chinapc-phase1-30dec.md)) |
 | 4. OpenBridge through Home Assistant | **PASS**, 2 runs of 2 ([phase 4 evidence](../../evidence/chinapc-phase4-30dec.md)) |
 
-No fault of the W6, the ZBDongle-E or the Zigbee devices was found in phases 2 and 4.
+No fault of the W6, the ZBDongle-E or the Zigbee devices was found in phases 1, 2 and 4.
 
 ## Setup
 
@@ -33,7 +33,7 @@ No fault of the W6, the ZBDongle-E or the Zigbee devices was found in phases 2 a
 | ZBDongle-E firmware (before / after, tool) | Coordinator reported by Zigbee2MQTT: EmberZNet `7.4.4 [GA]`, EZSP 13 (bridge topic `zigbee2mqtt/bridge/info`, probed 2026-12-21) |
 | Zigbee2MQTT and Mosquitto versions | Zigbee2MQTT `2.14.4` (probed 2026-12-21); Mosquitto local on the W6, version not recorded |
 | Door sensor and smart plug (models) | Joined on Zigbee2MQTT: SONOFF SNZB-04P door sensor (`0xbc932afffe7463a8`), SONOFF SNZB-03P motion sensor (`0xf044d3fffe1191e7`). Smart plug: SONOFF S60ZBTPF (`0xa4c1380e3642ffff`), joined 2026-12-30 |
-| Zigbee channel (ZHA / Zigbee2MQTT) and local Wi-Fi channels | Zigbee2MQTT: channel 25. ZHA not set up. Local Wi-Fi channels not recorded |
+| Zigbee channel (ZHA / Zigbee2MQTT) and local Wi-Fi channels | Channel 25 with both: ZHA reused the Zigbee2MQTT network settings. Local Wi-Fi channels not recorded |
 | Coordinator serial path (`/dev/serial/by-id/...`) and USB port | Windows deployment: `Silicon Labs CP210x USB to UART Bridge (COM3)`, `VID_10C4&PID_EA60`, `Status: OK`, plugged directly into the W6 (documented deviation vs. recommended USB 2.0 extension cable for 2.4 GHz interference mitigation) |
 | Availability settings (Z2M passive/active, ZHA battery timeout) | not run |
 | OpenBridge version (commit) | Bench host hardened 2026-12-20 (auto-start/auto-recovery, automatic fabric discovery after boot). Fabric snapshot 2026-12-21: 14 devices (AirGradient ONE `I-9PSL`, `Lumière Salon`, Freebox, TVs, phones, BLE advertisers). Server listens on loopback `127.0.0.1:18765` |
@@ -44,9 +44,9 @@ No fault of the W6, the ZBDongle-E or the Zigbee devices was found in phases 2 a
 
 | Phase | What passes | Result | Evidence |
 |---|---|---|---|
-| 1. ZHA | 10 door openings: plug on, read back, lamp seen on | **not run**. Home Assistant OS has been running in a virtual machine since 2026-12-30, but the coordinator is still with Zigbee2MQTT on Windows and ZHA is not set up | [installation record](../../evidence/chinapc-haos-vm-30dec.md) |
+| 1. ZHA | 10 door openings: plug on, read back, lamp seen on | **PASS, 2026-12-30**: 10 of 10 verified, in the virtual machine, with the dongle passed to it. Lamp not recorded at each opening | [phase 1 evidence](../../evidence/chinapc-phase1-30dec.md) |
 | 2. Zigbee2MQTT | same 10, plug read back on Zigbee2MQTT's topic | **PASS on the third run, 2026-12-30**: 10 of 10 verified. The two earlier runs that day count as FAIL (5 of 10 and 9 of 10): the plug switched on every time, but OpenBridge's own runner missed the read-back, since fixed. The lamp prompt was not used; the person at the door confirmed afterwards that the lamp lit correctly | [evidence](../../evidence/chinapc-phase2-30dec.md) |
-| 1 vs 2 | latency p50 / p95 / max, success rate, firmware | not run (no ZHA run to compare yet) | — |
+| 1 vs 2 | latency p50 / p95 / max, success rate, firmware | p50 / p95 / max: 152 / 405 / 405 ms with ZHA, 52 / 59 / 59 ms with Zigbee2MQTT; 10 of 10 for both; same firmware. The official `compare` refuses the pair because the entity names differ | [phase 1 evidence](../../evidence/chinapc-phase1-30dec.md) |
 | 3. Power loss | auto-boot, dongle back, automation fires again, with nobody touching anything | **not run as a timed mains-pull protocol**. Service-level auto-start/auto-recovery was hardened 2026-12-20 and the host survived reboots during the bench work; the BIOS *Restore on AC Power Loss* setting and its screen photo are still pending physically | setup table above |
 | 4. OpenBridge | refused without consent, change + read-back, exact Undo, safety refusal | **PASS, 2 runs of 2, 2026-12-30**, on the real plug through Home Assistant: `BLOCKED` without consent, change `VERIFIED` on Zigbee2MQTT's topic, Undo exact, `unlock` `BLOCKED`. Under Zigbee2MQTT only, not under ZHA. The same checks had passed twice on 2026-12-21 against the AirGradient ONE ([evidence](../../evidence/airgradient-phase4-21dec.md)) | [phase 4 evidence](../../evidence/chinapc-phase4-30dec.md) |
 
@@ -54,13 +54,16 @@ No fault of the W6, the ZBDongle-E or the Zigbee devices was found in phases 2 a
 
 | | ZHA | Zigbee2MQTT |
 |---|---|---|
-| Verified / trials | not run (Home Assistant OS ready in a virtual machine, ZHA not set up) | 10 / 10 (third run; earlier runs 5 / 10 and 9 / 10) |
-| Latency p50 / p95 / max (ms) | — | 52 / 59 / 59 |
-| Failures | — | none on the third run; 5 and 1 `READBACK_MISMATCH` on the first two, caused by the runner |
-| Coordinator firmware | — | EmberZNet 7.4.4 [GA], EZSP 13 |
+| Verified / trials | 10 / 10 | 10 / 10 (third run; earlier runs 5 / 10 and 9 / 10) |
+| Latency p50 / p95 / max (ms) | 152 / 405 / 405 | 52 / 59 / 59 |
+| Failures | none | none on the third run; 5 and 1 `READBACK_MISMATCH` on the first two, caused by the runner |
+| Coordinator firmware | same dongle, not reflashed | EmberZNet 7.4.4 [GA], EZSP 13 |
 
 ## What went wrong
 
+- **2026-12-30 — after an abrupt stop of the virtual machine, the first door opening was missed.** Home Assistant still
+  showed the door as open. Closing the door corrected it and the next opening worked. An earlier stop did not count: our
+  own setup command had been cut short and ZHA had not been saved ([evidence](../../evidence/chinapc-phase1-30dec.md)).
 - **2026-12-30 — two phase 2 runs lost to our own runner.** The OpenBridge MQTT client let the broker close a busy link,
   and the runner subscribed to the plug too late. Both are fixed and the failed runs stay published ([evidence](../../evidence/chinapc-phase2-30dec.md)).
 - **2026-12-21 — PC2 bridge-agent wedge during Phase 4 prep.** A full-defaults fabric discovery on the W6
