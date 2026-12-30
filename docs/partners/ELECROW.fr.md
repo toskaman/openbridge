@@ -72,6 +72,8 @@ La CrowPanel exécute l’agent ESP32 d’OpenBridge avec un écran tactile alla
 
 La version ESPHome du panneau (le [modèle](elecrow/crowpanel-43.yaml)) rejoint OpenBridge via `CrowPanelBridge` sur le port 18799. ESPHome ne peut pas utiliser la liaison chiffrée ; ce pont parle donc HTTP en clair avec un jeton partagé : depuis le 6 décembre 2026, son port réseau ne s’ouvre que si le PC connaît le même jeton que le panneau (`OPENBRIDGE_CROWPANEL_TOKEN`, ou l’entrée de coffre `crowpanel-bridge-token`, égale à `ob_hub_token` dans le `secrets.yaml` du panneau), le jeton n’est lu que dans l’en-tête `X-OpenBridge-Token`, et `OPENBRIDGE_CROWPANEL_IP` refuse toute autre adresse. Préférez le firmware natif ci-dessus lorsque le réseau du panneau est partagé.
 
+Le 30 décembre 2026, le réglage et l’annulation (Undo) du rétroéclairage de la version ESPHome (luminosité et alimentation) ont été vérifiés sur le vrai panneau ([compte rendu, en anglais](../evidence/crowpanel-43-esphome-undo-30dec.md)). Aucun casque n’a été utilisé.
+
 ### Panneau ESPHome : configurer le jeton sur le PC (obligatoire depuis le 6 décembre 2026)
 
 Si vous utilisez la version ESPHome du panneau, donnez à OpenBridge la même valeur que `ob_hub_token` dans le `secrets.yaml` du panneau. Sinon, OpenBridge n’ouvre pas le port 18799 et le panneau ne peut plus se connecter.

@@ -83,6 +83,9 @@ shared token: since 6 Dec 2026 its network port opens only when the PC knows the
 `secrets.yaml`), the token is read from the `X-OpenBridge-Token` header only, and `OPENBRIDGE_CROWPANEL_IP` refuses
 every other address. Prefer the native firmware above when the panel's network is shared.
 
+On 30 Dec 2026, setting and Undo of the ESPHome panel's backlight (brightness and power) were verified on the real panel
+([record](../evidence/crowpanel-43-esphome-undo-30dec.md)). No headset was used.
+
 ### ESPHome panel: set the token on the PC (required since 6 Dec 2026)
 
 If you use the ESPHome version of the panel, give OpenBridge the same value as `ob_hub_token` in the panel's

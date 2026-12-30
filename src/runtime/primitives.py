@@ -264,7 +264,9 @@ class Executor:
         if not self.ctx.fabric_lock.acquire(blocking=False):
             raise PrimitiveError('BUSY', 'A discovery is already running')
         try:
-            providers = tuple(params.get('providers') or ('mdns', 'ssdp', 'android', 'freebox', 'tuya', 'home_assistant'))
+            # This run replaces the graph: without 'esphome_light', lights known from mDNS would lose their controls.
+            providers = tuple(params.get('providers') or ('mdns', 'ssdp', 'android', 'freebox', 'tuya', 'home_assistant',
+                                                          'esphome_light'))
             snap, reg = discovery.run(self.ctx.fabric_adapters(providers), self.ctx.fabric_salt, providers=providers)
         finally:
             self.ctx.fabric_lock.release()
