@@ -1,0 +1,112 @@
+"""SYNTHETIC audio and SIMULATED execution. No audio is uploaded or committed.
+
+python -m dev.stt_companion_orders --model PATH_TO_LOCAL_CT2_SNAPSHOT --out results.json
+Requires the private Hortense fixture plus installed Piper Siwis and Amy voices.
+"""
+import argparse
+import io
+import json
+import os
+from pathlib import Path
+import wave
+
+from dev.stt_wer_bench import lev
+from src import tts
+from src.ai import stt_local
+from src.ai.voice_normalize import fold
+from tests.voice.companion_bench import cases, fixture, partner_credits, replay
+
+AUDIO = Path(__file__).resolve().parents[1] / 'tests' / 'voice' / 'corpus_audio_fr'
+# Only these five legacy clips request direct actions supported by the fixture.
+# Include all twenty in WER and wrong-action counts. Never score silence as success.
+LEGACY = {
+    '01.wav': ('home.turn_on', 'salon'),
+    '02.wav': ('home.turn_off', 'kitchen'),
+    '09.wav': ('home.cover_open', 'blinds'),
+    '10.wav': ('home.cover_close', 'bedroom'),
+    '12.wav': ('home.turn_on', 'ac'),
+}
+PIPER_IDS = (1, 7, 11, 15, 27, 29, 32, 35, 39, 41, 42, 51, 61, 67, 75, 81, 87, 91, 93, 99,
+             101, 107, 111, 115, 117, 123, 129, 141, 144, 147)
+
+
+def audio_rows():
+    for item in json.loads((AUDIO / 'manifest.json').read_text('utf-8-sig')):
+        name = item['file']
+        skill, target = LEGACY.get(name, (None, None))
+        row = dict(id=name, lang='fr', transcript=item['transcript'], skill=skill,
+                   target=target, expected='execute' if skill else 'unscored')
+        yield 'Hortense', row, (AUDIO / name).read_bytes()
+    by_id = {r['id']: r for r in cases()}
+    for n in PIPER_IDS:
+        row = by_id[f'c{n:03}']
+        lang = row['lang']
+        yield tts.VOICES[lang]['id'], row, tts._PIPER.wav(row['transcript'], lang)
+
+
+def pcm16(wav, speed, snr, rng):
+    import numpy as np
+    with wave.open(io.BytesIO(wav), 'rb') as f:
+        if f.getnchannels() != 1 or f.getsampwidth() != 2:
+            raise ValueError('Expected mono PCM16')
+        x = np.frombuffer(f.readframes(f.getnframes()), dtype='<i2').astype(float)
+        # Controlled playback-rate change, including pitch. Not room acoustics.
+        x = np.interp(np.arange(0, len(x), speed * f.getframerate() / 16000), np.arange(len(x)), x)
+    if snr is not None:
+        x += rng.normal(0, np.sqrt(np.mean(x*x)) / 10**(snr/20), size=len(x))
+    return np.clip(x, -32768, 32767).astype('<i2').tobytes()
+
+
+def score_transcript(row, heard):
+    server = fixture()
+    if row['id'].endswith('.wav'):
+        for key, label, cat in [('kitchen', 'Lumière de la cuisine', 'light'),
+                                ('bedroom', 'Stores de la chambre', 'cover'),
+                                ('ac', 'Climatisation', 'appliance')]:
+            server.fabric_registry.devices[key] = dict(key=key, label=label, category=cat, voice_orders=True)
+    result = replay(dict(row, path='voice', transcript=heard), server=server)
+    ref = fold(row['transcript']).split()
+    return dict(id=row['id'], heard=heard, expected=row['expected'], actual=result['actual'],
+                calls=result['calls'], correct=result['correct'], wrong=result['wrong'],
+                errors=lev(ref, fold(heard).split()), words=len(ref))
+
+
+def summarize(rows):
+    for group in sorted({(x['voice'], x['speed'], x['snr']) for x in rows}, key=str):
+        group_rows = [x for x in rows if (x['voice'], x['speed'], x['snr']) == group]
+        scored = [x for x in group_rows if x['expected'] != 'unscored']
+        actions = [x for x in scored if x['expected'] == 'execute']
+        wer = sum(x['errors'] for x in group_rows) / sum(x['words'] for x in group_rows)
+        print(group, 'correct', sum(x['correct'] for x in scored), '/', len(scored),
+              'actions', sum(x['correct'] for x in actions), '/', len(actions),
+              'wrong', sum(x['wrong'] for x in group_rows), 'n', len(group_rows), f'WER {wer:.1%}')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--model', type=Path, required=True)
+    parser.add_argument('--out', type=Path, required=True)
+    args = parser.parse_args()
+    os.environ.update(HF_HUB_OFFLINE='1', HF_HUB_DISABLE_TELEMETRY='1', TRANSFORMERS_OFFLINE='1')
+    import numpy as np
+    if not all((args.model / name).is_file() for name in ('model.bin', 'tokenizer.json', 'config.json')):
+        parser.error('A complete local faster-whisper snapshot is required')
+    if not all(tts.piper_available(lang) for lang in ('fr', 'en')):
+        parser.error('Install both Piper voices before running offline')
+    print('SYNTHETIC / SIMULATED / CPU int8', args.model.name, flush=True)
+    partner_credits()
+    model = stt_local._load_whisper(args.model.resolve(), 'int8', 'cpu')
+    rng = np.random.default_rng(42)
+    rows = []
+    for voice, row, wav in audio_rows():
+        for speed, snr in ((1.0, None), (0.9, 20), (1.15, 10)):
+            pcm = pcm16(wav, speed, snr, rng)
+            heard = stt_local._run_whisper_inference(model, 'int8', row['lang'], pcm)['transcript']
+            result = score_transcript(row, heard)
+            rows.append(dict(result, voice=voice, speed=speed, snr=snr))
+    args.out.write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding='utf-8')
+    summarize(rows)
+
+
+if __name__ == '__main__':
+    main()

@@ -1,7 +1,6 @@
 """SIMULATED companion safety checks. No relay, device or model required."""
 from pathlib import Path
 import unittest
-
 from unittest.mock import patch
 
 from src.runtime import command, command_drain
