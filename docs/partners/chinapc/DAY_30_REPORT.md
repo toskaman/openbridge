@@ -19,10 +19,10 @@ being silently dropped.
 | Days in service | 14 on 2026-12-30, counted from the first W6 audit, 2026-12-16, because the arrival day was not recorded. Day 30 is 2027-01-15; not closed before |
 | Stack in use (ZHA or Zigbee2MQTT) and why | Zigbee2MQTT 2.14.4 on Windows 10 (W6 kept as OpenBridge server; Home Assistant OS added in a virtual machine on 2026-12-30, [record](../../evidence/chinapc-haos-vm-30dec.md)) |
 | Unplanned reboots or freezes | none attributed to the W6 host during the December bench sessions; the 2026-12-21 freeze was the *bridge agent process*, not the host (Day 14, "What went wrong") |
-| Automation `door → plug`: openings, plug on, misses | 2026-12-30: 30 counted openings, plug on 30 times, no miss; 24 of 30 confirmed by the independent read-back ([phase 2 evidence](../../evidence/chinapc-phase2-30dec.md)). The automation was then turned off at the owner's request, so no count builds up after that day |
+| Automation `door → plug`: openings, plug on, misses | 2026-12-30: Zigbee2MQTT, 30 counted openings, plug on 30 times, no miss; 24 of 30 confirmed by the independent read-back ([phase 2 evidence](../../evidence/chinapc-phase2-30dec.md)). ZHA, 10 of 10, then after an abrupt stop of the virtual machine 1 opening missed and 1 verified ([phase 1 evidence](../../evidence/chinapc-phase1-30dec.md)). The automation was then turned off at the owner's request, so no count builds up after that day |
 | Power cuts (planned / unplanned), auto-boot each time | not run as a timed protocol; BIOS *Restore on AC Power Loss* setting + photo still pending physically |
 | Recorded cuts in total (bench target 20) | 0 recorded |
-| Soak samples and API availability | Started on 2026-12-30, one read-only sample every 5 minutes (Home Assistant, door, plug, Zigbee2MQTT) until 2027-01-15; no availability figure before the end. The virtual machine does not start with Windows, so a Windows restart will show as Home Assistant down until it is started again |
+| Soak samples and API availability | Started on 2026-12-30, one read-only sample every 5 minutes (Home Assistant, door, plug, Zigbee2MQTT) until 2027-01-15; no availability figure before the end. The virtual machine does not start with Windows, so a Windows restart will show as Home Assistant down until it is started again. **Planned stop** on 2026-12-30, 22:22 to 23:37 Paris time, for the ZHA test: samples marked `bridge_offline` in that window are not faults ([record](../../evidence/chinapc-phase1-30dec.md)) |
 | Door battery at start and end | at start: reported by the joined SNZB-04P on its next event, recorded then |
 | CPU temperature range, if a sensor is configured | not configured |
 | ZBDongle-E lost after a reboot | not observed (coordinator enumerated COM3 OK and Z2M bridge `online` on 2026-12-21) |
@@ -41,8 +41,9 @@ being silently dropped.
 
 Written only from the tables above, once they are filled in. Interim verdict from Day 14 evidence: the W6 is a
 viable always-on OpenBridge+Zigbee2MQTT server on Windows 10 as shipped (coordinator firmware current, no
-reflash needed). The counted door runs and OpenBridge through Home Assistant passed on 2026-12-30. The remaining unknowns
-are ZHA, the timed power-loss protocol and the 30-day availability; none of them is blocked by a fault of the W6.
+reflash needed). The counted door runs and OpenBridge through Home Assistant passed on 2026-12-30. ZHA passed the
+same day in a virtual machine. The remaining unknowns are the timed power-loss protocol and the 30-day availability;
+neither is blocked by a fault of the W6.
 
 ## For ChinaPC
 
