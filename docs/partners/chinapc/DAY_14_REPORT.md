@@ -1,6 +1,6 @@
 # ChinaPC W6: Day 14 report
 
-> **Status: in progress. Rewritten on the real deployment 2026-12-21, updated 2026-12-28.** The W6 was **not** reinstalled with
+> **Status: in progress. Rewritten on the real deployment 2026-12-21, updated 2026-12-30.** The W6 was **not** reinstalled with
 > Home Assistant OS: it stays on Windows 10 as the bench host running OpenBridge (the role it now fills as the
 > only OpenBridge server). The original four-phase plan assumed HAOS/ZHA; that deviation is recorded phase by
 > phase below instead of being silently skipped. Cells say "not run" until the phase has been executed on the
@@ -17,7 +17,7 @@ How it was run: [W6 reproducibility guide](W6_REPRODUCIBILITY.md)
 | Hardware received | Yes, the complete kit, smart plug included (owner-confirmed 2026-12-28). Shipped 2026-12-11; the exact arrival day was not recorded, so no day 0 is claimed. First W6 audit: 2026-12-16 ([report](windows10/W6_WINDOWS10_REPORT.md)) |
 | W6 BIOS version, *Restore on AC Power Loss* path | `American Megatrends Inc. HL0201` (`2026-09-14`); *Restore on AC Power Loss → Power On* setting and screen photo still pending physically |
 | Network / DHCP reservation | Static DHCP reservation active on router (Freebox OS, label `ChinaPC-W6`, host `DESKTOP-MO9NGSS`, stable LAN IP reserved) |
-| Home Assistant OS / Core version | Since 2026-12-30, Home Assistant OS 18.4 in a VirtualBox virtual machine, accepted by ChinaPC for the first functional tests; Windows 10 stays the host ([record](../../evidence/chinapc-haos-vm-30dec.md)). Core version to be recorded after the first login |
+| Home Assistant OS / Core version | Since 2026-12-30, Home Assistant OS 18.4 in a VirtualBox virtual machine, accepted by ChinaPC for the first functional tests; Windows 10 stays the host ([record](../../evidence/chinapc-haos-vm-30dec.md)). Core 2026.12.4 |
 | ZBDongle-E firmware (before / after, tool) | Coordinator reported by Zigbee2MQTT: EmberZNet `7.4.4 [GA]`, EZSP 13 (bridge topic `zigbee2mqtt/bridge/info`, probed 2026-12-21) |
 | Zigbee2MQTT and Mosquitto versions | Zigbee2MQTT `2.14.4` (probed 2026-12-21); Mosquitto local on the W6, version not recorded |
 | Door sensor and smart plug (models) | Joined on Zigbee2MQTT: SONOFF SNZB-04P door sensor (`0xbc932afffe7463a8`), SONOFF SNZB-03P motion sensor (`0xf044d3fffe1191e7`). **Smart plug: received, model not recorded here yet, and not among the devices joined to Zigbee2MQTT at the 2026-12-21 probe** |
@@ -25,7 +25,7 @@ How it was run: [W6 reproducibility guide](W6_REPRODUCIBILITY.md)
 | Coordinator serial path (`/dev/serial/by-id/...`) and USB port | Windows deployment: `Silicon Labs CP210x USB to UART Bridge (COM3)`, `VID_10C4&PID_EA60`, `Status: OK`, plugged directly into the W6 (documented deviation vs. recommended USB 2.0 extension cable for 2.4 GHz interference mitigation) |
 | Availability settings (Z2M passive/active, ZHA battery timeout) | not run |
 | OpenBridge version (commit) | Bench host hardened 2026-12-20 (auto-start/auto-recovery, automatic fabric discovery after boot). Fabric snapshot 2026-12-21: 14 devices (AirGradient ONE `I-9PSL`, `Lumière Salon`, Freebox, TVs, phones, BLE advertisers). Server listens on loopback `127.0.0.1:18765` |
-| Ports | `18765` OpenBridge on loopback; `1883` Mosquitto: loopback only at the first 2026-12-21 probe, with an authenticated LAN listener (per-user login and access list) since 2026-12-22; `8123` (Home Assistant) absent |
+| Ports | `18765` OpenBridge on loopback; `1883` Mosquitto: loopback only at the first 2026-12-21 probe, with an authenticated LAN listener (per-user login and access list) since 2026-12-22; `8123` (Home Assistant) absent. Since 2026-12-30, Home Assistant answers on loopback only, `127.0.0.1:80` |
 | Runner self-test (`SIMULATED` — not a W6 result) | `pytest tests/unit/test_w6_eval_emulated.py tests/unit/test_partner_commitments.py -q` → `61 passed` (2026-12-20, `SIMULATED`); partner suites `180 passed, 284 subtests` (2026-12-21, emulator scope) |
 
 ## Results

@@ -42,6 +42,9 @@ linked to the master, session 39m45s — i.e. the Magedok *is* W6's live display
 
 ## Outstanding
 
+> Follow-up on 30 Dec 2026: dashboard projection, resolution, rotation and the Linux virtual machine checks are in the
+> [30 December record](magedok-linux-vm-30dec.md). 120 Hz was refused by the W6 graphics driver.
+
 - HUD projection test on this panel (OpenBridge overlay at native resolution)
 - Linux display-stack test (mode/DPI behaviour under Wayland/X11) — VM chantier
 - Optional: switch current mode to 120 Hz and re-enumerate (user decision)

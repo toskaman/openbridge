@@ -45,7 +45,7 @@ For a hardware maker, that means your product stops being an island.
 - **[RetroGear](RETROGEAR.md)** ([retrogear.gg](https://retrogear.gg/?ref=openbridge-github)): Netherlands-based Circular Tech specialist in retro gaming and emulation handhelds, providing returned Anbernic handhelds for the test bench (not received yet; no test results claimed before arrival).
 - **[ThermoCeram](THERMOCERAM.md)** ([thermoceram.fr](https://thermoceram.fr/)): connected dry-inertia electric radiator for local thermal regulation tests over LAN/MQTT/Matter (model Alice, 2,000 W, R&D long-term loan, received 2026-12-22; not tested yet).
 - **[ELMICRO Computer](ELMICRO.md)** ([elmicro.com](https://elmicro.com/)): [LAWICEL CANUSB](https://www.canusb.com/) USB-to-CAN interface adapter set with OBD-II cable via Open-Source support pool (accepted 2026-12-15, not received yet; no test results claimed before arrival).
-- **[Magedok](MAGEDOK.md)** ([magedok.com](https://www.magedok.com/)): 16-inch 2K industrial monitor donated permanently for the continuous Windows and Linux CI/CD testbed (on the bench, identity and display modes recorded; display automation not tested yet).
+- **[Magedok](MAGEDOK.md)** ([magedok.com](https://www.magedok.com/)): 16-inch 2K industrial monitor donated permanently for the continuous Windows and Linux CI/CD testbed (on the bench; resolution, portrait and full-screen dashboard tested under Windows, Linux on the real monitor not tested yet).
 
 What each partner was promised is tracked in [partners.json](partners.json) and checked in CI ([commitments](COMMITMENTS.md)).
 

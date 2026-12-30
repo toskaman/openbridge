@@ -264,7 +264,7 @@
      "id": "w6-day-14-report",
      "what": "Day 14 report: phases 1 to 4 (ZHA, Zigbee2MQTT, power loss, OpenBridge) on the real W6",
      "file": "docs/partners/chinapc/DAY_14_REPORT.md",
-     "status": "in_progress: written on the real Windows 10 deployment; phase 4 checks passed twice 2026-12-21 against the AirGradient ONE (docs/evidence/airgradient-phase4-21dec.md); Home Assistant OS phases (ZHA, Zigbee2MQTT under Home Assistant, door to plug, power loss) not run"
+     "status": "in_progress: written on the real Windows 10 deployment; phase 4 checks passed twice 2026-12-21 against the AirGradient ONE (docs/evidence/airgradient-phase4-21dec.md); Home Assistant OS 18.4 runs in a virtual machine since 2026-12-30 (docs/evidence/chinapc-haos-vm-30dec.md); Home Assistant OS phases (ZHA, Zigbee2MQTT under Home Assistant, door to plug, power loss) not run"
     },
     {
      "id": "w6-day-30-report",
@@ -585,7 +585,7 @@
     }
    ],
    "page": "docs/partners/MAGEDOK.md",
-   "test_bench_status": "on the bench by 2026-12-21, receipt confirmed 2026-12-22; attached to the ChinaPC W6; identity and display modes recorded (docs/evidence/magedok-w6-21dec.md); Linux EDID check and virtual-machine display checks done 2026-12-30 (docs/evidence/magedok-linux-vm-30dec.md); display automation, HUD projection and Linux on the physical monitor not run yet",
+   "test_bench_status": "on the bench by 2026-12-21, receipt confirmed 2026-12-22; attached to the ChinaPC W6; identity and display modes recorded (docs/evidence/magedok-w6-21dec.md); resolution, rotation and full-screen dashboard tested on the real monitor under Windows, plus EDID check and Linux virtual-machine checks, 2026-12-30 (docs/evidence/magedok-linux-vm-30dec.md); Linux on the physical monitor not run yet",
    "shipment": {
     "status": "received",
     "shipped_date": "2026-12-17",
@@ -619,13 +619,13 @@
      "id": "magedok-multi-os-display-automation-and-hud",
      "what": "Multi-OS display automation, local cross-device dashboard/HUD projection, continuous Windows/Linux CI stability and telemetry, and MIT/Apache-2.0 deliverables",
      "file": "docs/partners/MAGEDOK.md",
-     "status": "planned: monitor on the bench, intake recorded in docs/evidence/magedok-w6-21dec.md; no display automation run yet"
+     "status": "in_progress: resolution, rotation and full-screen dashboard tested under Windows 2026-12-30 (docs/evidence/magedok-linux-vm-30dec.md); Linux on the real monitor, 120 Hz, sleep/wake and long-running CI not run"
     },
     {
      "id": "magedok-guide-feedback-and-demos",
      "what": "Reproducible setup guide, engineering feedback, and demo video / hackathon visibility (video link shared with Magedok)",
      "file": "docs/partners/MAGEDOK.md",
-     "status": "planned: monitor on the bench, intake recorded in docs/evidence/magedok-w6-21dec.md; no display automation run yet"
+     "status": "in_progress: technical feedback written (docs/partners/magedok/TECHNICAL_FEEDBACK.md) and Linux setup guide drafted (docs/partners/magedok/LINUX_SETUP.md) 2026-12-30; final guide and demo video not done"
     }
    ]
   },

@@ -47,7 +47,7 @@ Pour un fabricant de matériel, cela signifie que votre produit cesse d’être 
 - **[RetroGear](RETROGEAR.fr.md)** ([retrogear.gg](https://retrogear.gg/?ref=openbridge-github)) : spécialiste néerlandais de la Circular Tech dédié au rétrogaming et aux consoles portables d’émulation, fournissant des consoles portables Anbernic issues de retours pour le banc de test (pas encore reçu ; aucun résultat de test revendiqué avant réception).
 - **[ThermoCeram](THERMOCERAM.fr.md)** ([thermoceram.fr](https://thermoceram.fr/)) : radiateur électrique connecté à inertie sèche pour les essais de régulation thermique locale sur LAN/MQTT/Matter (modèle Alice, 2 000 W, prêt R&D longue durée, reçu le 2026-12-22 ; pas encore testé).
 - **[ELMICRO Computer](ELMICRO.fr.md)** ([elmicro.com](https://elmicro.com/)) : adaptateur USB vers CAN [LAWICEL CANUSB](https://www.canusb.com/) avec câble OBD-II via le programme de soutien Open-Source (accepté le 2026-12-15, pas encore reçu ; aucun résultat de test revendiqué avant réception).
-- **[Magedok](MAGEDOK.fr.md)** ([magedok.com](https://www.magedok.com/)) : moniteur industriel 16 pouces 2K donné de façon permanente pour le banc de test CI/CD continu Windows et Linux (sur le banc, identité et modes d’affichage relevés ; automatisation d’affichage pas encore testée).
+- **[Magedok](MAGEDOK.fr.md)** ([magedok.com](https://www.magedok.com/)) : moniteur industriel 16 pouces 2K donné de façon permanente pour le banc de test CI/CD continu Windows et Linux (sur le banc ; résolution, portrait et tableau de bord plein écran testés sous Windows, Linux sur le vrai moniteur pas encore testé).
 
 Ce qui a été promis à chaque partenaire est suivi dans [partners.json](partners.json) et vérifié en CI ([engagements](COMMITMENTS.fr.md)).
 

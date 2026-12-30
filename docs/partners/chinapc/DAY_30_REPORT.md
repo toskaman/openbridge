@@ -1,7 +1,7 @@
 # ChinaPC W6: Day 30 report
 
 > **Status: in progress — hardware received, in service.** The W6 is on the bench and running as the
-> OpenBridge test-bench server (Windows 10 + OpenBridge + Zigbee2MQTT); it does not run Home Assistant. This report
+> OpenBridge test-bench server (Windows 10 + OpenBridge + Zigbee2MQTT); since 2026-12-30 it also runs Home Assistant OS in a virtual machine, without any Zigbee device yet. This report
 > closes at 30 days of service with the measurements below filled from runs on the
 > real W6 only (each with its runner file). Until then cells say "not run" — nothing is estimated.
 
@@ -26,14 +26,14 @@ being silently dropped.
 | Door battery at start and end | at start: reported by the joined SNZB-04P on its next event, recorded then |
 | CPU temperature range, if a sensor is configured | not configured |
 | ZBDongle-E lost after a reboot | not observed (coordinator enumerated COM3 OK and Z2M bridge `online` on 2026-12-21) |
-| Home Assistant / Zigbee2MQTT / firmware updates during the period | none (HAOS not installed); Z2M 2.14.4 and coordinator EmberZNet 7.4.4 [GA] as probed 2026-12-21 |
+| Home Assistant / Zigbee2MQTT / firmware updates during the period | Home Assistant OS 18.4 with Core 2026.12.4 installed 2026-12-30 in a virtual machine, no update since; Z2M 2.14.4 and coordinator EmberZNet 7.4.4 [GA] as probed 2026-12-21 |
 
 ## OpenBridge on the W6
 
 | Check | Result | Evidence |
 |---|---|---|
 | Phase 4 repeated on the final setup | Run twice on 2026-12-21 against the AirGradient ONE (consent refusal, change + read-back, exact Undo, safety refusals); not run through Home Assistant with the plug | [evidence](../../evidence/airgradient-phase4-21dec.md) |
-| Home Assistant soak (`python -m src.cli ha soak --entity switch.<plug> --consent ALLOW`) | not run — HAOS not installed (deviation); the Zigbee2MQTT-side equivalent is the Phase 2 latency protocol | — |
+| Home Assistant soak (`python -m src.cli ha soak --entity switch.<plug> --consent ALLOW`) | not run — Home Assistant OS has been installed since 2026-12-30 but has no account or plug yet; the Zigbee2MQTT-side equivalent is the Phase 2 latency protocol | — |
 | Exact Undo rate | 2 of 2 on the AirGradient ONE (2026-12-21); no Home Assistant figure | [evidence](../../evidence/airgradient-phase4-21dec.md) |
 | Safety refusals held | 6 of 6 in the same two runs (2 without consent, 2 unknown primitives, 2 invalid values); no Home Assistant figure | [evidence](../../evidence/airgradient-phase4-21dec.md) |
 
