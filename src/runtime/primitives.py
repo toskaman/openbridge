@@ -62,6 +62,7 @@ class Executor:
         self.receipts = {}
         self._receipt_order = deque()
         self._acknowledged = set()     # unresolved transactions the owner checked and acknowledged (outcome stays unverified)
+        self._esphome_before = {}      # device key -> {setting: value before the latest change}, for lights known from mDNS only
         self._admitted = 0             # potentially changing operations admitted but not yet recorded
         from ..runtime.state_store import StateStore
         self._store = StateStore.for_server(ctx)
@@ -662,7 +663,10 @@ class Executor:
                 ip = str(ep).split(':', 1)[0].strip()
             if ip:
                 from ..adapters.esphome_light import EsphomeLight, EsphomeLightTransport
-                return EsphomeLight(EsphomeLightTransport(ip, 'Backlight'))
+                # Built again on every call, so the Undo values live here. A new change replaces the pending Undo
+                # instead of being refused: panels send Off, 50% and 100% in a row on this route.
+                return EsphomeLight(EsphomeLightTransport(ip, 'Backlight'),
+                                    before=self._esphome_before.setdefault(key, {}), replace_pending=True)
         raise PrimitiveError('NOT_LINKED', f'no ESPHome light adapter or _esphomelib._tcp endpoint for {key!r}')
 
     def _esphome_light_setting(self, key, params):

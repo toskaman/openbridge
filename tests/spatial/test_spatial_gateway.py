@@ -13,6 +13,7 @@ import ssl
 import struct
 import threading
 import time
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -33,6 +34,8 @@ from src.spatial.gateway import (
     MAX_BODY_BYTES,
     SpatialGateway,
     ensure_self_signed_cert,
+    execute_body_for_upstream,
+    normalize_execute_body,
     validate_bind_ip,
     ws_accept_key,
     ws_read_frame,
@@ -989,3 +992,135 @@ def test_privacy_redaction_ipv6_mac_and_secrets() -> None:
     assert "[REDACTED_MAC]" in notes
     assert "[REDACTED_IP]" in notes
     assert "Bearer [REDACTED]" in notes
+
+
+# ---------------- 11. /api/v2/execute dialects ----------------
+
+def _pair_header(gateway: SpatialGateway, role: str) -> dict[str, str]:
+    st, d, _ = _http_req(gateway.port, "POST", "/spatial/v1/pair", body={"pin": "654321", "role": role})
+    assert st == 200
+    return {"Authorization": f"Bearer {d['token']}"}
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"primitive": "media_set", "args": {"setting": "volume", "value": 35}, "slider": True},
+        {"primitive_id": "media_set", "params": {"setting": "volume", "value": 35}},
+        {"primitive": "media_set", "primitive_id": "media_set", "params": {"setting": "volume", "value": 35}},
+    ],
+)
+def test_execute_relays_only_the_runtime_v2_contract(
+    gateway: SpatialGateway, upstream: FakeLocalServer, body: dict[str, Any]
+) -> None:
+    hdr = _pair_header(gateway, "DEMO_OPERATOR")
+    st, _, _ = _http_req(
+        gateway.port,
+        "POST",
+        "/api/v2/execute",
+        headers=hdr,
+        body={**body, "device_key": "dev-tv1", "consent": True, "idempotency_key": "mr-1"},
+    )
+    assert st == 200
+    assert upstream.received_posts[-1][1] == {
+        "primitive_id": "media_set",
+        "device_key": "dev-tv1",
+        "params": {"setting": "volume", "value": 35},
+        "consent": True,
+        "idempotency_key": "mr-1",
+    }
+
+
+def test_execute_alias_cannot_bypass_rbac(gateway: SpatialGateway, upstream: FakeLocalServer) -> None:
+    hdr = _pair_header(gateway, "DEMO_OPERATOR")
+    before = len(upstream.received_posts)
+
+    st, res, _ = _http_req(
+        gateway.port, "POST", "/api/v2/execute", headers=hdr, body={"primitive_id": "pc_run", "consent": True}
+    )
+    assert st == 403 and res["code"] == "primitive_blocked_for_demo_operator"
+
+    st, res, _ = _http_req(
+        gateway.port,
+        "POST",
+        "/api/v2/execute",
+        headers=hdr,
+        body={"action": "light", "primitive_id": "pc_run", "consent": True},
+    )
+    assert st == 403 and res["code"] == "primitive_blocked_for_demo_operator"
+
+    for conflicting in (
+        {"primitive": "light", "primitive_id": "pc_run"},
+        {"primitive": "media_set", "args": {"value": 1}, "params": {"value": 99}},
+    ):
+        st, res, _ = _http_req(
+            gateway.port, "POST", "/api/v2/execute", headers=hdr, body={**conflicting, "consent": True}
+        )
+        assert st == 400 and res["code"] == "ambiguous_execute_body"
+
+    assert len(upstream.received_posts) == before
+
+
+def test_execute_unknown_fields_reach_upstream_for_refusal() -> None:
+    normalized, err = normalize_execute_body({"primitive": "light", "consent": True, "shell": "x", "slider": True})
+    assert err is None and normalized is not None
+    assert execute_body_for_upstream(normalized) == {"primitive_id": "light", "consent": True, "shell": "x"}
+
+
+def test_demo_operator_changes_and_undoes_an_emulated_light_through_the_real_runtime(tmp_path: Path) -> None:
+    """Gateway, RBAC, relay, `/api/v2/execute` handler and executor are the real ones; only the light is emulated."""
+    from src.adapters.esphome_light import EsphomeLight
+    from src.adapters.esphome_light_emulator import EsphomeLightEmulator
+    from src.fabric.esphome_light_ingest import ingest_esphome_light
+    from src.fabric.registry import Registry
+    from src.runtime import api_v2
+    from src.runtime.primitives import Executor
+
+    emulator = EsphomeLightEmulator()
+    light = EsphomeLight(emulator)
+    registry = Registry()
+    ingest_esphome_light(registry, light, b"salt", "serial-1", emulated=True)
+    ctx = SimpleNamespace(
+        fabric_registry=registry, fabric_salt=b"salt", android=None, relays=None, agent=None,
+        fabric_lock=threading.Lock(), fabric_adapters=lambda providers=None: {"esphome_light": light},
+        fabric_snapshot=registry.snapshot(),
+    )
+    ctx.runtime_executor = Executor(ctx)
+    key = ctx.fabric_snapshot["devices"][0]["key"]
+
+    class _Runtime(BaseHTTPRequestHandler):
+        def log_message(self, *_: Any) -> None:
+            return
+
+        def do_POST(self) -> None:
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            code, data = api_v2.post(ctx, self.path, body)
+            raw = json.dumps(data).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), _Runtime)
+    threading.Thread(target=httpd.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+    gw = SpatialGateway(
+        bind_ip="127.0.0.1", port=0, upstream_port=httpd.server_address[1], pin="654321",
+        anchors_path=tmp_path / "anchors.json",
+    ).start()
+    try:
+        hdr = _pair_header(gw, "DEMO_OPERATOR")
+        change = {"primitive": "esphome_light_setting", "device_key": key, "args": {"setting": "brightness", "value": "80"}}
+        st, res, _ = _http_req(gw.port, "POST", "/api/v2/execute", headers=hdr, body=change)
+        assert st == 403 and res["code"] == "consent_required"
+        assert emulator.state["brightness"] == 50
+
+        st, res, _ = _http_req(gw.port, "POST", "/api/v2/execute", headers=hdr, body={**change, "consent": True, "slider": True})
+        assert (st, res["state"], emulator.state["brightness"]) == (200, "VERIFIED", 80)
+
+        undo = {"primitive": "esphome_light_undo", "device_key": key, "args": {"setting": "brightness"}, "consent": True}
+        st, res, _ = _http_req(gw.port, "POST", "/api/v2/execute", headers=hdr, body=undo)
+        assert (st, res["state"], emulator.state["brightness"]) == (200, "REVERTED", 50)
+    finally:
+        gw.stop()
+        httpd.shutdown()
+        httpd.server_close()
