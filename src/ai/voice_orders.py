@@ -27,7 +27,7 @@ def declined(lang):
 
 
 _ACTION = re.compile(
-    r'\b(?:allum\w*|alume|etei\w*|coupe\w*|ouvr\w*|ferm\w*|baiss\w*|mont\w*|verrouill\w*|'
+    r'\b(?:allum\w*|alume|etei\w*|coupe\w*|ouvr\w*|ferm\w*|baiss\w*|monte\w*|verrouill\w*|'
     r'turn (?:on|off)|switch (?:on|off)|open|close|raise|lower|lock|power (?:on|off))\b')
 _JOIN = re.compile(r'\b(?:et|puis|ensuite|ou|mais|and|then|or|but|also|ainsi que)\b')
 _DELAY = re.compile(

@@ -95,3 +95,11 @@ class CompanionOrders(unittest.TestCase):
         self.assertNotIn('submitCommand(', wake)
         self.assertIn('if (wake) item.put("kind", "wake")', relay)
         self.assertIn('optBoolean("wake_transcripts", false)', relay)
+
+    def test_fuzzy_room_metadata_needs_confirmation(self):
+        for room in ('salom', 'saloon', 'salon'):
+            server = fixture()
+            server.fabric_registry.devices['salon'].update(label='Liseuse', aliases=[])
+            row = dict(cases()[0], transcript=f'allume la lumière du {room}')
+            result = replay(row, server=server)
+            self.assertEqual(result['actual'], 'execute' if room == 'salon' else 'clarify')

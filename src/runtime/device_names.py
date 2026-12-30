@@ -556,7 +556,12 @@ def find_candidates(server_or_devices, text, devices=None):
                 continue
         else:
             score = 1
+        # A near match is useful for suggestions, never for automatic dispatch.
+        source = room_toks if score == 2 else label_toks
+        fuzzy_room = bool(room_tokens) and not any(
+            source[i:i + len(room_tokens)] == room_tokens for i in range(len(source)))
         hits.append({
+            'fuzzy_room': fuzzy_room,
             'device_key': key,
             'label': d.get('label') or key,
             'category': dev_cat,
@@ -800,7 +805,8 @@ def quick_intent(server, text, lang, *, include_candidates=False):
     label = d.get('label') or key
     if skill is None:
         return None
-    doc.update(status='resolved', skill_id=skill, params=params, confidence=0.9,
+    doc.update(status='resolved', skill_id=skill, params=params,
+               confidence=0.85 if cands[0]['fuzzy_room'] else 0.9,
                targets=[{'kind': 'device', 'ref': key}],
                risk_level=(S.get(skill) or {}).get('risk_level', 'medium'),
                outcome=_outcome_phrase(order, skill, label, lang))
