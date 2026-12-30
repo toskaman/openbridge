@@ -1235,6 +1235,11 @@ def _z2m_readback(client, name):
     from src.adapters import mqtt as M
     dev = M.Zigbee2MqttDevice(client, name)
     topic = 'zigbee2mqtt/' + name
+    # Listen before the first trial: a state that is not retained is lost to a later subscription.
+    try:
+        dev._ensure_subs()
+    except M.MqttError:
+        pass                              # read() subscribes again and reports the failure
 
     def read():
         facts = {f['name']: f['value'] for f in dev.facts()}

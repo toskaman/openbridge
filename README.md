@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-30 16:35` **Door test tool hears the first event:** the ChinaPC W6 test tool now listens to the plug before the first door opening, so the first trial is no longer missed.
 - `2026-12-30 15:03` **MQTT link stays up during long waits:** the ChinaPC W6 door test lost its check channel after about a minute because OpenBridge did not send its keep-alive while messages kept arriving; it now does.
 - `2026-12-30 13:10` **ChinaPC W6 and Magedok monitor, tests repeated:** Home Assistant OS runs in a virtual machine on the W6 next to OpenBridge ([record](docs/evidence/chinapc-haos-vm-30dec.md)) and the Magedok monitor passed its first Windows display tests ([record](docs/evidence/magedok-linux-vm-30dec.md)), with the Zigbee, power-cut and Linux-on-the-monitor tests still to do.
-- `2026-12-29 17:15` **OpenBridge survives a late network:** after a PC restart the server keeps running and starts the Windows bridge as soon as the network is up; build and test tools are also up to date.
 
 <!-- whatsnew:end -->
 

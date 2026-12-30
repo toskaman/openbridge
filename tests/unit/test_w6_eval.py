@@ -14,6 +14,36 @@ from src.runtime.primitives import Executor
 from tests.fabric import test_home_assistant as T
 
 
+class LiveOnlyBroker:
+    """Delivers a message only to a filter subscribed before it was published (no retained state)."""
+
+    def __init__(self):
+        self.subs, self.cache, self.clock = set(), {}, lambda: 0.0
+
+    def subscribe(self, filt, qos=0):
+        self.subs.add(filt)
+
+    def publish(self, topic, payload):
+        if topic in self.subs:
+            self.cache[topic] = (payload, 0.0)
+
+    def poll(self, timeout=0.2):
+        return []
+
+    def cached(self, topic, max_age=30.0):
+        return self.cache.get(topic, (None,))[0]
+
+
+class ReadbackListensFromTheStart(unittest.TestCase):
+    """ChinaPC W6, second run: the plug's first message came before the runner had subscribed to it."""
+
+    def test_first_trial_sees_a_state_that_is_not_retained(self):
+        broker = LiveOnlyBroker()
+        read = W._z2m_readback(broker, 's60_plug')
+        broker.publish('zigbee2mqtt/s60_plug', b'{"state": "ON"}')
+        self.assertEqual(read()['power'], 'on')
+
+
 class BrokerKeptAliveWhileWaiting(unittest.TestCase):
     """ChinaPC W6, 30 December 2026: the broker closed the read-back channel while the runner waited for the door."""
 
