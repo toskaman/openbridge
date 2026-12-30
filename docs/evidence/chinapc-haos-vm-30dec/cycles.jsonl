@@ -1,0 +1,17 @@
+{"ha":{"p50":7.9,"p99":12.4,"over50":0,"max":13.5,"p95":9.5},"bad":0,"state":"running","cycle":1,"t":"2026-12-30T12:44:58","z2m":{"p50":9.5,"p99":15.7,"over50":0,"max":18.9,"p95":12.4},"free_mb":1780,"test":"vm_on","n":150,"openbridge":{"p50":6.4,"p99":349.3,"over50":11,"max":463.9,"p95":121.4}}
+{"state":"saved","t":"2026-12-30T12:45:11","seconds":13,"cycle":1,"test":"savestate"}
+{"bad":0,"state":"saved","cycle":1,"t":"2026-12-30T12:45:45","z2m":{"p50":9.5,"p99":18.9,"over50":0,"max":38.8,"p95":13.5},"free_mb":3354,"test":"vm_off","n":150,"openbridge":{"p50":6.2,"p99":258.1,"over50":6,"max":403.1,"p95":10.9}}
+{"openbridge_failed_probes":0,"t":"2026-12-30T12:46:07","ha_back":true,"seconds":21.7,"test":"resume"}
+{"ha":{"p50":7.8,"p99":11.2,"over50":0,"max":12.1,"p95":9.8},"bad":0,"state":"running","cycle":2,"t":"2026-12-30T12:47:01","z2m":{"p50":9.1,"p99":12.4,"over50":0,"max":12.9,"p95":11.4},"free_mb":1702,"test":"vm_on","n":150,"openbridge":{"p50":6.4,"p99":339.1,"over50":15,"max":417,"p95":237.1}}
+{"state":"saved","t":"2026-12-30T12:47:13","seconds":12.7,"cycle":2,"test":"savestate"}
+{"bad":0,"state":"saved","cycle":2,"t":"2026-12-30T12:47:48","z2m":{"p50":9.2,"p99":15.2,"over50":0,"max":15.7,"p95":12},"free_mb":3345,"test":"vm_off","n":150,"openbridge":{"p50":6.2,"p99":330.3,"over50":8,"max":346.3,"p95":149.5}}
+{"openbridge_failed_probes":0,"t":"2026-12-30T12:48:09","ha_back":true,"seconds":20.8,"test":"resume"}
+{"ha":{"p50":7.8,"p99":11.8,"over50":0,"max":12.3,"p95":9.6},"bad":0,"state":"running","cycle":3,"t":"2026-12-30T12:49:01","z2m":{"p50":9.1,"p99":13.4,"over50":0,"max":13.4,"p95":11.6},"free_mb":1713,"test":"vm_on","n":150,"openbridge":{"p50":6.4,"p99":393.8,"over50":12,"max":404.4,"p95":195.9}}
+{"state":"saved","t":"2026-12-30T12:49:14","seconds":12.9,"cycle":3,"test":"savestate"}
+{"bad":0,"state":"saved","cycle":3,"t":"2026-12-30T12:49:48","z2m":{"p50":9.2,"p99":13.1,"over50":0,"max":13.2,"p95":11.1},"free_mb":3346,"test":"vm_off","n":150,"openbridge":{"p50":6.3,"p99":292.4,"over50":3,"max":292.5,"p95":8.7}}
+{"openbridge_failed_probes":0,"t":"2026-12-30T12:50:10","ha_back":true,"seconds":21.3,"test":"resume"}
+{"try":1,"state":"poweroff","t":"2026-12-30T12:51:02","seconds":24.1,"test":"clean_shutdown_ha_cli"}
+{"openbridge_failed_probes":0,"t":"2026-12-30T12:52:41","ha_back":true,"seconds":93.2,"test":"cold_start"}
+{"try":2,"state":"poweroff","t":"2026-12-30T12:53:41","seconds":26.5,"test":"clean_shutdown_ha_cli"}
+{"openbridge_failed_probes":0,"t":"2026-12-30T12:55:05","ha_back":true,"seconds":78.7,"test":"cold_start"}
+{"state":"running","t":"2026-12-30T12:55:30","free_mb":1707,"test":"done"}

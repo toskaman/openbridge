@@ -26,7 +26,7 @@ Local-first device orchestration benefits from dedicated, durable displays that 
 
 ## Summary
 
-16-inch 2K industrial monitor permanently donated for continuous Windows/Linux CI/CD display automation. On the bench by 2026-12-21, receipt confirmed 2026-12-22. It is attached to the ChinaPC W6 and its identity and display modes are recorded ([evidence](../evidence/magedok-w6-21dec.md)). Display automation, HUD projection and Linux tests are not run yet.
+16-inch 2K industrial monitor permanently donated for continuous Windows/Linux CI/CD display automation. On the bench by 2026-12-21, receipt confirmed 2026-12-22. It is attached to the ChinaPC W6 and its identity and display modes are recorded ([evidence](../evidence/magedok-w6-21dec.md)). On 2026-12-30, changing the resolution, turning the picture to portrait and showing the OpenBridge dashboard full screen were tested on the real monitor under Windows. The monitor's EDID was checked with Linux tools, and the dashboard ran at 2560×1600 in a Linux virtual machine ([record](../evidence/magedok-linux-vm-30dec.md)). The monitor itself has not been driven by Linux yet.
 
 ## Status
 
@@ -35,8 +35,12 @@ Local-first device orchestration benefits from dedicated, durable displays that 
 | Permanent hardware donation agreed with Magedok | Done |
 | Tracked shipment | Received: sent 2026-12-17, on the bench by 2026-12-21, receipt confirmed 2026-12-22 |
 | Bench intake: identity and display modes | Done 2026-12-21 on the W6 ([evidence](../evidence/magedok-w6-21dec.md)) |
-| Multi-OS display automation, local dashboard/HUD projection, and Windows/Linux CI stability & telemetry | Planned, not run yet |
-| Open-source MIT / Apache-2.0 deliverables, reproducible setup guide, engineering feedback, and demo video | Planned after physical verification on the testbed |
+| Linux: EDID check on the monitor's own data, and display stack in a virtual machine | Done 2026-12-30 ([record](../evidence/magedok-linux-vm-30dec.md)); not a test of the physical monitor |
+| Resolution, portrait rotation and full-screen dashboard on the real monitor, under Windows | Done 2026-12-30 ([record](../evidence/magedok-linux-vm-30dec.md)) |
+| Linux setup guide | Draft ([guide](magedok/LINUX_SETUP.md)); steps on the physical monitor still to run |
+| Sleep and wake, 120 Hz, status views from other devices, real monitor under Linux, and Windows/Linux CI stability & telemetry | Planned, not run yet |
+| Technical feedback for the product team | Written 2026-12-30 ([feedback](magedok/TECHNICAL_FEEDBACK.md)) |
+| Open-source MIT / Apache-2.0 deliverables, final setup guide, and demo video | Planned after physical verification on the testbed |
 
 ## Measured so far, and planned testbed scope
 
@@ -49,7 +53,7 @@ Local-first device orchestration benefits from dedicated, durable displays that 
 The full record, with what it does not cover, is in the [evidence file](../evidence/magedok-w6-21dec.md). An earlier
 version of this page quoted the identity of another monitor, attached to another PC; that was a mistake.
 
-**Everything below is planned and has not been run.** OpenBridge plans to test and build:
+**The list below is the full plan. Only the parts marked as done in the status table have been run.** OpenBridge plans to test and build:
 
 - **Hardware intake & baseline inspection:** Document input interfaces, power behavior and physical mount setup (identity, EDID and display modes are already recorded, see above).
 - **Multi-OS display automation:** Validate automated display detection, resolution and DPI scaling configuration, orientation switching, and wake/sleep control across Windows and Linux.

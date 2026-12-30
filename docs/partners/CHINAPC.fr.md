@@ -36,13 +36,13 @@ Puis deux rapports : **[Jour 14](chinapc/DAY_14_REPORT.md)** et **[Jour 30](chin
 |---|---|
 | Partenariat confirmé par ChinaPC | Fait, plan d’évaluation ouvert le 30 novembre 2026 ([#243](https://github.com/toskaman/openbridge/issues/243)) |
 | W6, ZBDongle-E, capteur d’ouverture et prise connectée reçus | Fait. Expédié le 2026-12-11 ; le kit complet est en main, prise connectée comprise (confirmé par le propriétaire le 2026-12-28). Le jour exact de réception n’a pas été noté ; le premier audit du W6 est daté du 2026-12-16 ([rapport Windows 10](chinapc/windows10/W6_WINDOWS10_REPORT.fr.md)) |
-| W6 en service sur le banc | Fait, sous Windows 10 (`DESKTOP-MO9NGSS`) : OpenBridge, Mosquitto et Zigbee2MQTT ([preuve, 18 déc.](../evidence/chinapc-w6-18dec.md)). Home Assistant n’est pas installé (rien n’écoute sur `8123`) |
+| W6 en service sur le banc | Fait, sous Windows 10 (`DESKTOP-MO9NGSS`) : OpenBridge, Mosquitto et Zigbee2MQTT ([preuve, 18 déc.](../evidence/chinapc-w6-18dec.md)). Depuis le 2026-12-30, Home Assistant OS 18.4 y tourne aussi dans une machine virtuelle, sans compte ni appareil pour l’instant ([relevé](../evidence/chinapc-haos-vm-30dec.md)) |
 | BIOS et alimentation | BIOS `American Megatrends Inc. HL0201` (`2026-09-14`) relevé ; *Restore on AC Power Loss → Power On* et sa photo d’écran restent à faire |
 | Réseau | Réservation DHCP statique active. OpenBridge n’écoute qu’en boucle locale. Le port MQTT `1883` a une écoute LAN authentifiée (identifiant par utilisateur et liste de droits) depuis le 2026-12-22 |
 | Zigbee | ZBDongle-E sur `COM3`, pilotée par Zigbee2MQTT 2.x (adaptateur `ember`) ; `SNZB-04P` (contact de porte) et `SNZB-03P` (mouvement) appairés ([preuve, 21 déc.](../evidence/sonoff-w6-21dec.md)). La prise connectée est en main, mais aucune exécution avec elle n’est encore consignée |
-| Phase 1 : Home Assistant OS + ZHA | Non exécutée |
+| Phase 1 : Home Assistant OS + ZHA | Non exécutée. Home Assistant OS est prêt dans une machine virtuelle, solution acceptée par ChinaPC pour les premiers tests fonctionnels ; ZHA n’est pas configuré |
 | Phase 2 : Zigbee2MQTT + Mosquitto, comparé à ZHA | Non exécutée sous Home Assistant. Zigbee2MQTT tourne bien sous Windows ; les essais comptés `porte → prise` ne sont pas faits |
-| Phase 3 : coupure de courant et redémarrage automatique | Non exécutée |
+| Phase 3 : coupure de courant et redémarrage automatique | Non exécutée. Convenu avec ChinaPC : évaluée à part, sur un autre disque ou un autre W6 |
 | Phase 4 : OpenBridge de bout en bout | Non exécutée à travers Home Assistant. Les mêmes contrôles (refus sans consentement, changement avec relecture indépendante, Undo exact, refus de sécurité) ont réussi deux fois sur le W6 le 2026-12-21 avec l’AirGradient ONE ([preuve](../evidence/airgradient-phase4-21dec.md)) |
 | Rapport Jour 14 | En cours : [rédigé sur le vrai déploiement Windows](chinapc/DAY_14_REPORT.md), phases Home Assistant marquées non exécutées |
 | Rapport Jour 30 | En cours, non clos ([brouillon](chinapc/DAY_30_REPORT.md)) |

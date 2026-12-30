@@ -1,0 +1,3 @@
+run1 modes 7/7 rot inverted:0 normal:0 left:1 right:1 dpms off=1 on=1
+run2 modes 7/7 rot inverted:0 normal:0 left:1 right:1 dpms off=1 on=1
+run3 modes 7/7 rot inverted:0 normal:0 left:1 right:1 dpms off=1 on=1
