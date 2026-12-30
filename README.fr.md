@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-30 16:56` **Ligne matérielle du W6 de ChinaPC corrigée à la source :** la ligne générée depuis `docs/DEVICE_ROWS.json` indique maintenant les tests Zigbee2MQTT et Home Assistant réussis.
 - `2026-12-30 16:52` **OpenBridge pilote la prise du W6 de ChinaPC à travers Home Assistant :** consentement, contrôle, annulation exacte et refus ont réussi dans deux mesures sur deux ([relevé](docs/evidence/chinapc-phase4-30dec.md)), et la collecte de données du rapport du jour 30 a commencé.
 - `2026-12-30 16:41` **Les pages ChinaPC suivent le nouveau résultat :** les listes de partenaires ne disent plus que Home Assistant sur le W6 n'a pas d'appareil Zigbee.
-- `2026-12-30 16:39` **Le W6 de ChinaPC réussit le test de porte Zigbee2MQTT :** dix ouvertures de porte sur dix ont allumé la prise connectée en 48 à 59 ms, à la troisième mesure, après deux mesures ratées à cause de notre propre outil de test ([relevé](docs/evidence/chinapc-phase2-30dec.md)).
 
 <!-- whatsnew:end -->
 
