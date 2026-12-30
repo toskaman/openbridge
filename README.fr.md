@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-30 16:39` **Le W6 de ChinaPC réussit le test de porte Zigbee2MQTT :** dix ouvertures de porte sur dix ont allumé la prise connectée en 48 à 59 ms, à la troisième mesure, après deux mesures ratées à cause de notre propre outil de test ([relevé](docs/evidence/chinapc-phase2-30dec.md)).
 - `2026-12-30 16:35` **L'outil de test de porte entend le premier événement :** l'outil de test du W6 de ChinaPC écoute maintenant la prise avant la première ouverture de porte, donc le premier essai n'est plus manqué.
 - `2026-12-30 15:03` **Le lien MQTT tient pendant les longues attentes :** le test de porte du W6 de ChinaPC perdait son canal de contrôle après environ une minute, car OpenBridge n'envoyait pas son signal de présence tant que des messages arrivaient ; il l'envoie maintenant.
-- `2026-12-30 13:10` **ChinaPC W6 et moniteur Magedok, tests refaits :** Home Assistant OS tourne dans une machine virtuelle sur le W6 à côté d'OpenBridge ([relevé](docs/evidence/chinapc-haos-vm-30dec.md)) et le moniteur Magedok a réussi ses premiers tests d'affichage sous Windows ([relevé](docs/evidence/magedok-linux-vm-30dec.md)) ; restent les tests Zigbee, de coupure de courant et de Linux sur le moniteur.
 
 <!-- whatsnew:end -->
 
@@ -226,7 +226,7 @@ Je le développe seul et je le teste sur mes propres appareils. Voici ce qui mar
 | Windows XP, Windows 7, Linux | Petit agent | machines virtuelles |
 | ESP32, Pixel 6, PICO OS 6 | Agent natif et application compagnon | émulateurs officiels |
 | AirGradient ONE | Qualité de l'air pour des alertes et des automatisations, via son API locale (vérifié sur l'appareil réel, 2026-12-10 ; MQTT réel observé le 2026-12-22, fichier de preuve en attente) | le vrai appareil |
-| ChinaPC W6 avec un kit Zigbee | Serveur OpenBridge + Zigbee2MQTT sous Windows 10 avec capteurs d'ouverture/mouvement (kit complet reçu ; tests Home Assistant et prise connectée non exécutés ; rapports Jour 14/30 en cours) | intégration en cours |
+| ChinaPC W6 avec un kit Zigbee | Serveur OpenBridge + Zigbee2MQTT sous Windows 10 avec capteurs d'ouverture/mouvement (kit complet reçu ; test de porte Zigbee2MQTT réussi, tests ZHA et coupure de courant non exécutés ; rapports Jour 14/30 en cours) | intégration en cours |
 
 <!-- device-rows:end -->
 

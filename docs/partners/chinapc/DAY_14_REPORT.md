@@ -20,8 +20,8 @@ How it was run: [W6 reproducibility guide](W6_REPRODUCIBILITY.md)
 | Home Assistant OS / Core version | Since 2026-12-30, Home Assistant OS 18.4 in a VirtualBox virtual machine, accepted by ChinaPC for the first functional tests; Windows 10 stays the host ([record](../../evidence/chinapc-haos-vm-30dec.md)). Core 2026.12.4 |
 | ZBDongle-E firmware (before / after, tool) | Coordinator reported by Zigbee2MQTT: EmberZNet `7.4.4 [GA]`, EZSP 13 (bridge topic `zigbee2mqtt/bridge/info`, probed 2026-12-21) |
 | Zigbee2MQTT and Mosquitto versions | Zigbee2MQTT `2.14.4` (probed 2026-12-21); Mosquitto local on the W6, version not recorded |
-| Door sensor and smart plug (models) | Joined on Zigbee2MQTT: SONOFF SNZB-04P door sensor (`0xbc932afffe7463a8`), SONOFF SNZB-03P motion sensor (`0xf044d3fffe1191e7`). **Smart plug: received, model not recorded here yet, and not among the devices joined to Zigbee2MQTT at the 2026-12-21 probe** |
-| Zigbee channel (ZHA / Zigbee2MQTT) and local Wi-Fi channels | not recorded (channel from the ZBDongle-E default set; read it from `bridge/info` config at run time) |
+| Door sensor and smart plug (models) | Joined on Zigbee2MQTT: SONOFF SNZB-04P door sensor (`0xbc932afffe7463a8`), SONOFF SNZB-03P motion sensor (`0xf044d3fffe1191e7`). Smart plug: SONOFF S60ZBTPF (`0xa4c1380e3642ffff`), joined 2026-12-30 |
+| Zigbee channel (ZHA / Zigbee2MQTT) and local Wi-Fi channels | Zigbee2MQTT: channel 25. ZHA not set up. Local Wi-Fi channels not recorded |
 | Coordinator serial path (`/dev/serial/by-id/...`) and USB port | Windows deployment: `Silicon Labs CP210x USB to UART Bridge (COM3)`, `VID_10C4&PID_EA60`, `Status: OK`, plugged directly into the W6 (documented deviation vs. recommended USB 2.0 extension cable for 2.4 GHz interference mitigation) |
 | Availability settings (Z2M passive/active, ZHA battery timeout) | not run |
 | OpenBridge version (commit) | Bench host hardened 2026-12-20 (auto-start/auto-recovery, automatic fabric discovery after boot). Fabric snapshot 2026-12-21: 14 devices (AirGradient ONE `I-9PSL`, `Lumière Salon`, Freebox, TVs, phones, BLE advertisers). Server listens on loopback `127.0.0.1:18765` |
@@ -33,7 +33,7 @@ How it was run: [W6 reproducibility guide](W6_REPRODUCIBILITY.md)
 | Phase | What passes | Result | Evidence |
 |---|---|---|---|
 | 1. ZHA | 10 door openings: plug on, read back, lamp seen on | **not run**. Home Assistant OS has been running in a virtual machine since 2026-12-30, but the coordinator is still with Zigbee2MQTT on Windows and ZHA is not set up | [installation record](../../evidence/chinapc-haos-vm-30dec.md) |
-| 2. Zigbee2MQTT | same 10, plug read back on Zigbee2MQTT's topic | **partial**: stack proven live on Windows 2026-12-21 (bridge `online`, coordinator EmberZNet 7.4.4, SNZB-03P + SNZB-04P joined). The 10-toggle latency protocol is **not run**: the smart plug is on hand but was not joined at the 2026-12-21 probe, and both joined devices are sleepy battery sensors (`last_seen` empty at probe time) | bridge/info + bridge/devices retained topics, probed 2026-12-21 |
+| 2. Zigbee2MQTT | same 10, plug read back on Zigbee2MQTT's topic | **PASS on the third run, 2026-12-30**: 10 of 10 verified. The two earlier runs that day count as FAIL (5 of 10 and 9 of 10): the plug switched on every time, but OpenBridge's own runner missed the read-back, since fixed. The lamp prompt was not used | [evidence](../../evidence/chinapc-phase2-30dec.md) |
 | 1 vs 2 | latency p50 / p95 / max, success rate, firmware | not run (no ZHA run to compare yet) | — |
 | 3. Power loss | auto-boot, dongle back, automation fires again, with nobody touching anything | **not run as a timed mains-pull protocol**. Service-level auto-start/auto-recovery was hardened 2026-12-20 and the host survived reboots during the bench work; the BIOS *Restore on AC Power Loss* setting and its screen photo are still pending physically | setup table above |
 | 4. OpenBridge | refused without consent, change + read-back, exact Undo, safety refusal | **run twice on the W6 on 2026-12-21, on another device than planned**: through the real Executor against the AirGradient ONE, not through Home Assistant. Both runs: refusal without consent `BLOCKED` with the device unchanged, `ledBarBrightness` 100 → 60 `VERIFIED`, Undo exact (100), unknown primitive and invalid value `BLOCKED`. The oracle was a raw read of the device's own `/config`. **Phase 4 on a real Home Assistant with the plug is not run** | [airgradient-phase4-21dec.md](../../evidence/airgradient-phase4-21dec.md) |
@@ -42,13 +42,15 @@ How it was run: [W6 reproducibility guide](W6_REPRODUCIBILITY.md)
 
 | | ZHA | Zigbee2MQTT |
 |---|---|---|
-| Verified / trials | not run (Home Assistant OS ready in a virtual machine, ZHA not set up) | stack live on Windows; `door → plug` trials not run |
-| Latency p50 / p95 / max (ms) | — | not run |
-| Failures | — | none observed at bridge level on 2026-12-21 (`bridge/state: online`) |
+| Verified / trials | not run (Home Assistant OS ready in a virtual machine, ZHA not set up) | 10 / 10 (third run; earlier runs 5 / 10 and 9 / 10) |
+| Latency p50 / p95 / max (ms) | — | 52 / 59 / 59 |
+| Failures | — | none on the third run; 5 and 1 `READBACK_MISMATCH` on the first two, caused by the runner |
 | Coordinator firmware | — | EmberZNet 7.4.4 [GA], EZSP 13 |
 
 ## What went wrong
 
+- **2026-12-30 — two phase 2 runs lost to our own runner.** The OpenBridge MQTT client let the broker close a busy link,
+  and the runner subscribed to the plug too late. Both are fixed and the failed runs stay published ([evidence](../../evidence/chinapc-phase2-30dec.md)).
 - **2026-12-21 — PC2 bridge-agent wedge during Phase 4 prep.** A full-defaults fabric discovery on the W6
   wedged the Windows bridge agent's exec worker (the known foreground BLE-scan hang pattern: even `sys.ping`
   timed out afterwards). Recovery is the documented one: restart `agent.exe` on the W6. It no longer blocks
@@ -69,5 +71,4 @@ Findings that would help W6 owners (BIOS defaults, USB placement, cooling, docum
 - Two operational notes for W6-as-server owners: keep the MQTT broker loopback-only if consumers are local, and
   require a login and an access list as soon as it listens on the LAN; never run unbounded BLE scans in a blocking exec path (see above) —
   bounded, file-output scans only.
-- Pending physically: the BIOS *Restore on AC Power Loss* photo (Phase 3 cannot close without it), and pairing the
-  received smart plug for the Phase 2 toggle count.
+- Pending physically: the BIOS *Restore on AC Power Loss* photo (Phase 3 cannot close without it).

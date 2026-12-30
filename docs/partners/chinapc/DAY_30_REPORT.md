@@ -33,7 +33,7 @@ being silently dropped.
 | Check | Result | Evidence |
 |---|---|---|
 | Phase 4 repeated on the final setup | Run twice on 2026-12-21 against the AirGradient ONE (consent refusal, change + read-back, exact Undo, safety refusals); not run through Home Assistant with the plug | [evidence](../../evidence/airgradient-phase4-21dec.md) |
-| Home Assistant soak (`python -m src.cli ha soak --entity switch.<plug> --consent ALLOW`) | not run — Home Assistant OS has been installed since 2026-12-30 but has no account or plug yet; the Zigbee2MQTT-side equivalent is the Phase 2 latency protocol | — |
+| Home Assistant soak (`python -m src.cli ha soak --entity switch.<plug> --consent ALLOW`) | not run — Home Assistant OS has been installed since 2026-12-30 with the plug joined; the soak itself is not started. The Phase 2 run passed that day ([evidence](../../evidence/chinapc-phase2-30dec.md)) | — |
 | Exact Undo rate | 2 of 2 on the AirGradient ONE (2026-12-21); no Home Assistant figure | [evidence](../../evidence/airgradient-phase4-21dec.md) |
 | Safety refusals held | 6 of 6 in the same two runs (2 without consent, 2 unknown primitives, 2 invalid values); no Home Assistant figure | [evidence](../../evidence/airgradient-phase4-21dec.md) |
 
