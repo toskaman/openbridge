@@ -691,6 +691,10 @@ def quick_intent(server, text, lang, *, include_candidates=False):
     order = verb_of(text)
     if order is None:
         return None
+    from ..ai import voice_orders
+    if voice_orders.non_order(text):
+        return dict(I.new_intent(text, lang), status='unsupported',
+                    ambiguities=[voice_orders.declined(lang)])
     devs = _devices_map(server)
     hits = _find_detailed(devs, text)
     cands = find_candidates(devs, text)

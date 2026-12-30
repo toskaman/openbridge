@@ -126,6 +126,9 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
         edited = _UI.handle_command(server, rid, cmd['text'])
         if edited is not None:
             return edited
+    from ..ai import voice_orders
+    if voice_orders.non_order(text):
+        return 'unsupported', prefix + voice_orders.declined(cmd.get('lang'))
     layout = getattr(server, 'voice_layout', None)   # opt-in (voice_layout.enable); None in production
     if layout is not None:
         hit = layout(rid, relay, text, cmd.get('lang'))
