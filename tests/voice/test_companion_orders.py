@@ -58,3 +58,9 @@ class CompanionOrders(unittest.TestCase):
                                       lambda *a, **k: pcm, lambda *a: phrase, None)
                 answer.assert_called_once_with(phrase)
                 hud.assert_called_once()
+
+    def test_multi_action_and_deferred(self):
+        for row in cases():
+            if row['safety'] in ('compound', 'deferred'):
+                with self.subTest(case=row['id']):
+                    self.assertTrue(replay(row)['correct'])

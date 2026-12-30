@@ -24,3 +24,23 @@ def non_order(text):
 def declined(lang):
     return ("Je n’ai rien lancé. Donne un ordre direct." if lang == 'fr'
             else "Nothing ran. Please give a direct command.")
+
+_ACTION = re.compile(
+    r'\b(?:allum\w*|alume|etei\w*|coupe\w*|ouvr\w*|ferm\w*|baiss\w*|mont\w*|verrouill\w*|'
+    r'turn (?:on|off)|switch (?:on|off)|open|close|raise|lower|lock|power (?:on|off))\b')
+_JOIN = re.compile(r'\b(?:et|puis|ensuite|ou|mais|and|then|or|but|also|ainsi que)\b')
+_DELAY = re.compile(
+    r'\b(?:si|demain|plus tard|ce soir|ce matin|cette nuit|apres|avant|dans \w+ (?:minutes?|secondes?|heures?)|'
+    r'if|tomorrow|tonight|later|after|before|when|in \w+ (?:minutes?|seconds?|hours?)|'
+    r'(?:a|at) \d+(?:h\d*)?|a midi|at noon|a minuit|at midnight)\b')
+
+
+def one_order(lang):
+    return ("Quel appareil et quelle action maintenant ? Donne un seul ordre."
+            if lang == 'fr' else "Which device and action now? Give one order at a time.")
+
+
+def needs_single_order(text):
+    words = fold(text)
+    actions = _ACTION.findall(words)
+    return len(actions) > 1 or bool(actions and (_JOIN.search(words) or _DELAY.search(words)))

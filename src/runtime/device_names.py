@@ -695,6 +695,8 @@ def quick_intent(server, text, lang, *, include_candidates=False):
     if voice_orders.non_order(text):
         return dict(I.new_intent(text, lang), status='unsupported',
                     ambiguities=[voice_orders.declined(lang)])
+    if voice_orders.needs_single_order(text):
+        return None  # Never resolve one part of a longer request.
     devs = _devices_map(server)
     hits = _find_detailed(devs, text)
     cands = find_candidates(devs, text)
