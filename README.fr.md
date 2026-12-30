@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-30 23:53` **Les tests des engagements partenaires passent dans tout dossier :** deux d'entre eux échouaient quand la copie du projet n'était pas dans un dossier nommé `OpenBridge`.
 - `2026-12-30 23:41` **Le W6 de ChinaPC réussit le test de porte avec ZHA :** 10 vraies ouvertures sur 10 ont allumé la prise avec la Sonoff ZBDongle-E, et l'automatisation a refonctionné après un arrêt brutal de la machine virtuelle ([relevé](docs/evidence/chinapc-phase1-30dec.md)).
 - `2026-12-30 20:16` **Les lumières ESPHome gardent leurs commandes après une nouvelle recherche :** la recherche par défaut les inclut maintenant, et la marche, la luminosité et l'annulation ont été vérifiées sur le rétroéclairage d'un vrai CrowPanel, sans casque ([relevé](docs/evidence/crowpanel-43-esphome-undo-30dec.md)).
-- `2026-12-30 17:23` **Test du refus de redirection stable sous Windows :** son faux serveur lit maintenant la requête entière avant de répondre, ce qui évite un échec aléatoire en CI.
 
 <!-- whatsnew:end -->
 

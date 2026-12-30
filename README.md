@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-30 23:53` **Partner commitment tests run in any folder:** two of them failed when the copy of the project was not in a folder named `OpenBridge`.
 - `2026-12-30 23:41` **ChinaPC W6 passes the ZHA door test:** 10 real door openings out of 10 switched the plug on with the Sonoff ZBDongle-E, and the automation worked again after an abrupt stop of the virtual machine ([record](docs/evidence/chinapc-phase1-30dec.md)).
 - `2026-12-30 20:16` **ESPHome lights keep their controls after a new search:** the default search now includes them, and power, brightness and Undo were verified on one real CrowPanel backlight, without a headset ([record](docs/evidence/crowpanel-43-esphome-undo-30dec.md)).
-- `2026-12-30 17:23` **Redirect refusal test steady on Windows:** its fake server now reads the whole request before it answers, which removes a random CI failure.
 
 <!-- whatsnew:end -->
 
