@@ -1,4 +1,5 @@
 """SIMULATED companion safety checks. No relay, device or model required."""
+from pathlib import Path
 import unittest
 
 from unittest.mock import patch
@@ -80,3 +81,17 @@ class CompanionOrders(unittest.TestCase):
                        'allume la lampe du salon et le four', 'I usually turn on the living room lamp'):
             with self.subTest(phrase=phrase):
                 self.assertFalse(replay(dict(cases()[0], transcript=phrase))['calls'])
+
+    def test_android_routes(self):
+        java = Path(__file__).resolve().parents[2] / 'companion/android/src/fr/openbridge/companion'
+        oracle = (java / 'OracleVoiceActivity.java').read_text('utf-8')
+        wake = (java / 'WakeService.java').read_text('utf-8')
+        relay = (java / 'RelayServer.java').read_text('utf-8')
+        self.assertFalse('LocalAi.handle(' in oracle or 'PhoneActions.run(' in oracle)
+        self.assertIn('LocalAi.ask(this, q)', oracle)
+        self.assertIn('submitVoice(clip, "oracle")', oracle)
+        self.assertIn('submitOracle(transcript,', oracle)
+        self.assertIn('submitWakeTranscript(said)', wake)
+        self.assertNotIn('submitCommand(', wake)
+        self.assertIn('if (wake) item.put("kind", "wake")', relay)
+        self.assertIn('optBoolean("wake_transcripts", false)', relay)
