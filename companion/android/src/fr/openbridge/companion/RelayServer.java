@@ -68,7 +68,7 @@ final class RelayServer {
             "app", "star", "bolt", "glasses", "info", "moon", "sun", "lock", "bell", "web"));
     static final java.util.Set<String> COLORS = new java.util.HashSet<>(java.util.Arrays.asList("cyan", "violet", "green", "amber", "red", "blue", "grey"));
     static final int MAX_COMMANDS = 8, MAX_COMMAND_TEXT = 500;
-    /** Owner-typed NL commands queued on this device; the PC drains them and reports parse outcomes. Never auto-executed. */
+    /** Typed orders, wake transcripts and clip references. The PC enforces per-origin permissions. */
     private final java.util.ArrayDeque<JSONObject> commands = new java.util.ArrayDeque<>();
     private final java.util.Set<String> pendingCommands = new java.util.HashSet<>();
     /** Voice clips: raw PCM16 mono 16 kHz, at most 15 s (480 000 bytes), at most 3 held. Dropped when the PC reports. */
@@ -416,7 +416,12 @@ final class RelayServer {
     }
 
     /** Queue one owner-typed command for the PC to parse (local tiers only). Explicit send; nothing automatic. */
-    String submitCommand(String text) {
+    String submitCommand(String text) { return queueOrder(text, false); }
+
+    /** Phone STT. Never send the audio or fall back to a typed order. */
+    String submitWakeTranscript(String text) { return queueOrder(text, true); }
+
+    private String queueOrder(String text, boolean wake) {
         if (!paired()) return L.t("Not paired with a PC");
         String t = text == null ? "" : text.trim();
         if (t.isEmpty()) return L.t("Type a command first");
@@ -425,7 +430,10 @@ final class RelayServer {
             if (commands.size() >= MAX_COMMANDS) return L.t("Too many pending commands; wait for the PC");
             try {
                 String lang = java.util.Locale.getDefault().getLanguage().startsWith("fr") ? "fr" : "en";
-                commands.add(new JSONObject().put("request_id", hex(bytes(16))).put("text", t).put("lang", lang).put("quality", "auto"));
+                JSONObject item = new JSONObject().put("request_id", hex(bytes(16))).put("text", t)
+                        .put("lang", wake ? L.lang : lang).put("quality", "auto");
+                if (wake) item.put("kind", "wake");
+                commands.add(item);
                 commands.notifyAll();
             } catch (Exception e) { return L.t("Could not queue the command"); }
         }
@@ -1068,7 +1076,20 @@ final class RelayServer {
                             try { commands.wait(rem); } catch (InterruptedException ignored) { break; }
                         }
                     }
-                    while (!commands.isEmpty()) { JSONObject r = commands.poll(); out.put(r); pendingCommands.add(r.getString("request_id")); }
+                    while (!commands.isEmpty()) {
+                        JSONObject r = commands.poll();
+                        if ("wake".equals(r.optString("kind"))) {
+                            if (gp == null || !gp.optBoolean("wake_transcripts", false)) {
+                                // An older PC cannot distinguish speech from typing. Never replay later.
+                                ui.status("fr".equals(L.lang) ? "Mettez à jour le PC ou utilisez le micro."
+                                        : "Update the PC or use the microphone button.");
+                                continue;
+                            }
+                            voiceRequests.add(r.getString("request_id"));
+                        }
+                        out.put(r);
+                        pendingCommands.add(r.getString("request_id"));
+                    }
                 }
                 params.put("commands", out); break;
             }

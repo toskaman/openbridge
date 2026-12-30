@@ -140,7 +140,7 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
     if _engo is not None:
         _res = _WC.apply_engo_watch_order(server, _engo, source_relay_id=rid)
         return (_res['status'], _short(prefix + _res['text']))
-    if cmd['kind'] == 'voice':
+    if cmd['kind'] in ('voice', 'wake'):
         # Campaign Two §4.6: deterministic fail-closed screens for STT
         # transcripts (refusals, conflicts, presses, moves, locate). Typed
         # text is certain input and always reaches the model tier.
@@ -208,6 +208,22 @@ def _report_one_bounded(*args):
         _WORKER_SEM.release()
 
 
+def _validated_orders(params):
+    """Validate phone STT with exactly the text bounds, retaining its less privileged kind."""
+    items = params.get('commands')
+    if not isinstance(items, list) or len(items) > R.MAX_COMMANDS:
+        raise R.RelayError('Malformed command list')
+    orders = []
+    for item in items:
+        wake = isinstance(item, dict) and item.get('kind') == 'wake'
+        wire = dict(item, kind='text') if wake else item
+        for checked in R.validate_commands({'commands': [wire]}):
+            if wake:
+                checked['kind'] = 'wake'
+            orders.append(checked)
+    return orders
+
+
 def poll_once(server, parse_fn=None, fetch_voice_fn=None, transcribe_fn=None,
               stt_available=None, sync=False, long_poll=False, wait_ms=3000):
     """Poll every command_submit-capable relay once. Never raises for relay errors.
@@ -225,13 +241,15 @@ def poll_once(server, parse_fn=None, fetch_voice_fn=None, transcribe_fn=None,
         if 'command_submit' in relay.get('capabilities', ()) and relay.get('online', True)
     ]
     eff_wait_ms = min(int(wait_ms), 1000) if len(eligible) > 1 else int(wait_ms)
-    params = {'wait_ms': eff_wait_ms} if (long_poll and not sync and eff_wait_ms > 0) else None
+    params = {'wake_transcripts': True}
+    if long_poll and not sync and eff_wait_ms > 0:
+        params['wait_ms'] = eff_wait_ms
     for rid, relay in eligible:
         stats['relays_polled'] += 1
         try:
             reply = relay['send'](relay, R.command(relay['key'], rid, 'get_commands', params))
             msg = R.verify(relay['key'], reply, relay.setdefault('seen', {}))
-            cmds = R.validate_commands(msg.get('params', {}))
+            cmds = _validated_orders(msg.get('params', {}))
         except Exception as e:
             stats['errors'].append('%s: %s: %s' % (rid, type(e).__name__, e))
             _poll_error_log(relay, rid, e)

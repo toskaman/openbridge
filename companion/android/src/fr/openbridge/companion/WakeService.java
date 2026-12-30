@@ -23,7 +23,7 @@ import java.text.Normalizer;
 /** "OK Bridge": hands-free commands. While the owner keeps it on (visible notification), the microphone is read on
  *  the phone only; short utterances are transcribed by the phone's own speech model and thrown away unless they start
  *  with the wake word. Then the command is handled: glasses navigation words on the phone, anything else sent to the
- *  paired PC as a typed command would be, or answered by the phone's model when the PC is away. */
+ *  paired PC as a voice transcript, or answered by the phone's model when the PC is away. */
 public class WakeService extends Service {
     static final String CHANNEL = "wake_word";
     static final int NOTIF_ID = 44;
@@ -143,21 +143,31 @@ public class WakeService extends Service {
         try { new ToneGenerator(AudioManager.STREAM_NOTIFICATION, 60).startTone(ToneGenerator.TONE_PROP_BEEP, 120); } catch (Exception ignored) { }
     }
 
+    static boolean isDirectOrder(String plainText) {
+        String words = plainText.replace('\'', ' ').replaceAll("\\s+", " ").trim();
+        return !words.matches(".*\\b(ne|pas|jamais|non|annule|no|not|never|don ?t|didn ?t|cancel|"
+                + "j ai|jai|tu as|il a|elle a|hier|dit|asked|said|turned|switched|yesterday|"
+                + "et|puis|ensuite|and|then|demain|tomorrow|later|minutes?)\\b.*")
+                && !words.matches("^(qui|comment|quand|pourquoi|est ce|did|who|why|when|how|if|si)\\b.*");
+    }
+
     private void handle(String said) {
         String p = plain(said);
-        Diag.log("wake word command: " + p);
+        // Do not hand a negation, report or compound request to the phone action model.
+        // Leave the transcript intact for the PC's checks and clarification messages.
+        boolean direct = isDirectOrder(p);
         String nav = p.matches("(suivant|next|apres)") ? "next" : p.matches("(ouvre|ouvrir|open|ok|valide)") ? "ok"
                 : p.matches("(retour|back|precedent)") ? "back" : p.matches("(accueil|home|menu)") ? "home" : null;
         RelayServer r = RelayServer.get(this, null);
         if (nav != null) { r.glasses().button(nav); return; }
-        String done = PhoneActions.run(this, LocalAi.intent(this, said), said);     // the phone's own orders, PC or not
+        String done = direct ? PhoneActions.run(this, LocalAi.intent(this, said), said) : null;     // the phone's own orders, PC or not
         if (done != null) { Diag.log("wake word: " + done); return; }
         if (LocalAi.useLocal(this)) {
             String a = LocalAi.ask(this, said);
             if (a != null && StandaloneHub.enabled(this)) StandaloneHub.get(this).oracle(said, a);
             return;
         }
-        if (r.paired()) r.submitCommand(said);
+        if (r.paired()) r.submitWakeTranscript(said);
     }
 
 

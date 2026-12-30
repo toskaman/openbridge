@@ -93,6 +93,13 @@ New pages, reached from the main screen (Glasses, Devices, Sensors, Settings):
 | **Wear OS ENGO 3 controls** | `RelayServer.status()` reports `"watch"` (`android.hardware.type.watch`) and `"form_factor"`. When running on a Wear OS watch, `MainActivity` exposes the **ENGO 3 Controls** button to summon/hide the 4 dynamic `<= 12`-button ENGO 3 (**ENGO** / **ActiveLook by Microoled**) remote pages on demand (never shown on phones/TVs). Also activatable anytime via text or voice. |
 | **Custom controls (layout v3)** | Pages as tabs, sections, a grid of 1-3 columns (one on Wear OS), icons, colors, full-width controls, switches, sliders and the PC's theme (accent, background, radius, density), up to 32 controls ([docs/CUSTOM_CONTROLS.md](CUSTOM_CONTROLS.md)). Every action is a long press; a slider is dragged (D-pad on Android TV) then sent with a long press on **Set**. **Edit** on the screen moves, restyles, removes, adds (from the devices the PC found) or regenerates controls; each edit is checked and saved on the PC. The owner can turn editing off per screen. Reported as the `controls_v3` capability (the PC picks it up from the next signed status, no re-pairing); older PCs keep sending plain buttons. Run on a Blackview BV9300 Pro ([evidence](evidence/companion-layout-v3-28nov.md)); Android TV and Wear OS not yet run on hardware. |
 
+**Wake word and permissions.** Update both ends before enabling “OK Bridge”. The phone sends only
+the transcript as a `wake` order when the PC advertises `wake_transcripts`. Like the microphone button,
+this requires `voice_orders` on the target. An older PC can still receive typed orders and microphone
+clips. The new app drops wake orders for that PC and suggests the microphone button. Older apps send
+wake orders exactly like typed input, so an updated PC alone cannot tell them apart. Leave wake
+detection off on those apps.
+
 **Standalone mode** (off by default): when the PC has not driven the glasses for 20 s, the phone draws a few screens
 itself (clock, messages, sport, Oracle answers) with the same display rules as the PC, takes the taps and buttons,
 and records sport sessions; when the PC comes back it takes over by itself (event `RESUMED`) and collects the

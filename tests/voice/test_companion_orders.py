@@ -1,7 +1,11 @@
 """SIMULATED companion safety checks. No relay, device or model required."""
 import unittest
 
-from tests.voice.companion_bench import cases, replay
+from unittest.mock import patch
+
+from src.runtime import command, command_drain
+from tests.runtime.test_command_drain import FakeRelay, RID, make_server, text_cmd
+from tests.voice.companion_bench import cases, fixture, replay
 
 
 class CompanionOrders(unittest.TestCase):
@@ -12,3 +16,30 @@ class CompanionOrders(unittest.TestCase):
                 row = next(r for r in cases() if r['transcript'] == phrase)
                 with self.subTest(path=path, phrase=phrase):
                     self.assertTrue(replay(dict(row, path=path))['correct'])
+
+    def test_signed_wake_requires_voice_orders_even_over_aead(self):
+        for enabled in (False, True):
+            typed = text_cmd()
+            typed.pop('kind')  # Legacy companion
+            wake = dict(text_cmd(), kind='wake')
+            refused = dict(text_cmd("n'allume pas la lampe du salon"), kind='wake')
+            screened = dict(text_cmd("redémarre la télé"), kind='wake')
+            invalid = dict(text_cmd(), kind='wake', lang='xx')
+            fake = FakeRelay([invalid, wake, typed, refused, screened])
+            server = make_server(fake)
+            server.fabric_registry = fixture(enabled).fabric_registry
+            server.relays.relays[RID]['aead'] = 1
+            with patch.object(command, 'approve', return_value={}) as approve, \
+                    patch.object(command, 'execute', return_value={'state': 'EXECUTED'}), \
+                    patch.object(command, '_cloud', return_value=None):
+                stats = command_drain.poll_once(server, sync=True)
+            self.assertEqual(stats['reported'], 4)
+            self.assertEqual([x[1] for x in fake.reports], [
+                'resolved' if enabled else 'escalation_required', 'resolved', 'unsupported', 'unsupported'])
+            self.assertEqual(approve.call_count, 1 + int(enabled))
+
+    def test_no_voice_bypass(self):
+        for path in ('text', 'voice', 'wake'):
+            for sealed in (True, False):
+                result = replay(dict(cases()[0], path=path), enabled=False, aead=sealed)
+                self.assertEqual(bool(result['calls']), path == 'text' and sealed)
