@@ -7,6 +7,7 @@ The newest changes first. Planned work is in the [roadmap](docs/ROADMAP.md).
 Evidence registry: 62 verified entries — 52 on real hardware, 7 in full guest-OS virtual machines, 3 on official platform emulators.
 
 ## Unreleased
+- `2026-12-30 23:53` **Partner commitment tests run in any folder:** two of them failed when the copy of the project was not in a folder named `OpenBridge`.
 - `2026-12-30 20:16` **ESPHome lights keep their controls after a new search:** `bounded_discovery` without `providers` now includes `esphome_light`. Before, this search replaced the graph without asking ESPHome lights, so their controls disappeared until the next full discovery. The limits shown for a light known from mDNS now say that power, brightness and their Undo were verified on one real CrowPanel backlight ([record](docs/evidence/crowpanel-43-esphome-undo-30dec.md)); no headset was used, and Undo with a configured adapter still has emulator tests only.
 - `2026-12-30 17:23` **Redirect refusal test steady on Windows:** its fake server now reads the whole request before it answers, which removes a random CI failure.
 - `2026-12-30 16:56` **ChinaPC W6 hardware row corrected at its source:** the row generated from `docs/DEVICE_ROWS.json` now shows the Zigbee2MQTT and Home Assistant tests that passed.
