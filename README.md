@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-30 16:41` **ChinaPC pages match the new result:** the partner lists no longer say that Home Assistant on the W6 has no Zigbee device.
 - `2026-12-30 16:39` **ChinaPC W6 passes the Zigbee2MQTT door test:** ten door openings out of ten switched the smart plug on in 48 to 59 ms, on the third run, after two runs failed because of our own test tool ([record](docs/evidence/chinapc-phase2-30dec.md)).
 - `2026-12-30 16:35` **Door test tool hears the first event:** the ChinaPC W6 test tool now listens to the plug before the first door opening, so the first trial is no longer missed.
-- `2026-12-30 15:03` **MQTT link stays up during long waits:** the ChinaPC W6 door test lost its check channel after about a minute because OpenBridge did not send its keep-alive while messages kept arriving; it now does.
 
 <!-- whatsnew:end -->
 

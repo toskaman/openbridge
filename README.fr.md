@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-30 16:41` **Les pages ChinaPC suivent le nouveau résultat :** les listes de partenaires ne disent plus que Home Assistant sur le W6 n'a pas d'appareil Zigbee.
 - `2026-12-30 16:39` **Le W6 de ChinaPC réussit le test de porte Zigbee2MQTT :** dix ouvertures de porte sur dix ont allumé la prise connectée en 48 à 59 ms, à la troisième mesure, après deux mesures ratées à cause de notre propre outil de test ([relevé](docs/evidence/chinapc-phase2-30dec.md)).
 - `2026-12-30 16:35` **L'outil de test de porte entend le premier événement :** l'outil de test du W6 de ChinaPC écoute maintenant la prise avant la première ouverture de porte, donc le premier essai n'est plus manqué.
-- `2026-12-30 15:03` **Le lien MQTT tient pendant les longues attentes :** le test de porte du W6 de ChinaPC perdait son canal de contrôle après environ une minute, car OpenBridge n'envoyait pas son signal de présence tant que des messages arrivaient ; il l'envoie maintenant.
 
 <!-- whatsnew:end -->
 
