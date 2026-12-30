@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-30 17:23` **Redirect refusal test steady on Windows:** its fake server now reads the whole request before it answers, which removes a random CI failure.
 - `2026-12-30 16:56` **ChinaPC W6 hardware row corrected at its source:** the row generated from `docs/DEVICE_ROWS.json` now shows the Zigbee2MQTT and Home Assistant tests that passed.
 - `2026-12-30 16:52` **OpenBridge drives the ChinaPC W6 plug through Home Assistant:** consent, check, exact undo and refusal passed in two runs out of two ([record](docs/evidence/chinapc-phase4-30dec.md)), and the data collection for the Day 30 report has started.
-- `2026-12-30 16:41` **ChinaPC pages match the new result:** the partner lists no longer say that Home Assistant on the W6 has no Zigbee device.
 
 <!-- whatsnew:end -->
 

@@ -262,11 +262,14 @@ def _refusal(name, value):
 
 
 class EsphomeLight:
-    def __init__(self, transport, settle_s=None, poll_interval=POLL_INTERVAL_S):
+    def __init__(self, transport, settle_s=None, poll_interval=POLL_INTERVAL_S, before=None, replace_pending=False):
+        """`before` lets a caller that rebuilds this object keep the recorded Undo values between two calls.
+        With `replace_pending`, a new verified change replaces a pending Undo instead of being refused."""
         self.transport = transport
         self.settle_s = max(0.0, float(getattr(transport, 'settle_s', 0.0) if settle_s is None else settle_s))
         self.poll_interval = max(0.0, float(poll_interval))
-        self._before = {}
+        self._before = {} if before is None else before
+        self.replace_pending = replace_pending
 
     def _read_settled(self, name, target):
         val = self.transport.read().get(name)
@@ -297,7 +300,7 @@ class EsphomeLight:
             raise EsphomeLightBlocked(reason)
         if name not in WRITABLE or value not in WRITABLE[name]:
             raise EsphomeLightBlocked('%s=%r is not an allowed setting' % (name, value))
-        if name in self._before:
+        if name in self._before and not self.replace_pending:
             raise EsphomeLightBlocked('this setting has a pending Undo; undo it before changing it again')
         before = self.transport.read()
         if name not in before:

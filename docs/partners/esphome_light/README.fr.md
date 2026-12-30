@@ -15,6 +15,7 @@ Généré par `openbridge partner new esphome_light`. Suivez [Intégrer votre ap
 | Entrée du graphe, pseudonymisée | `src/fabric/esphome_light_ingest.py` | ✅ générée |
 | Tests (émulateur + faux REST en loopback) | `tests/partners/test_esphome_light.py` | ✅ 14 tests passent |
 | Primitives (consentement, reçus, Undo) dans l’application | `src/runtime/primitives.py` | ⬜ voir le guide, étape 6 |
+| Entrée de capacité (opérations, paramètres, limites) | `src/runtime/capabilities.py` | ✅ marche et luminosité ; Undo aussi pour une lumière connue par mDNS seul (dernier changement, jusqu’au redémarrage d’OpenBridge) ; tests sur émulateur uniquement |
 | Tests et benchmarks sur l’exemplaire réel | `tests/partners/test_esphome_light.py` avec le transport réel | ⬜ |
 | Preuve enregistrée | `docs/DEVICE_EVIDENCE.json` | ⬜ seules les exécutions sur matériel réel comptent |
 

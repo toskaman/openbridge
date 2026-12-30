@@ -553,7 +553,8 @@ def run(adapters, salt, providers=DEFAULT_PROVIDERS, mdns_timeout=2.5, mdns_fn=m
                 if facts:
                     host_disp = f'[{ip}]' if ':' in ip else ip
                     registry.capability(key, Capability('esphome_light_status', 'read', 'REAL_HARDWARE_VERIFIED', 'ESPHOME_HTTP', f'http://{host_disp}:80'))
-                    registry.capability(key, Capability('esphome_light_setting', 'write', 'REAL_HARDWARE_VERIFIED', 'ESPHOME_HTTP', f'http://{host_disp}:80'))
+                    # The probe only reads, so it proves nothing about writing to this light.
+                    registry.capability(key, Capability('esphome_light_setting', 'write', 'IMPLEMENTED_UNVERIFIED', 'ESPHOME_HTTP', f'http://{host_disp}:80'))
                     for f in facts:
                         name = f['name'] if isinstance(f, dict) else getattr(f, 'name', '')
                         val = f['value'] if isinstance(f, dict) else getattr(f, 'value', '')

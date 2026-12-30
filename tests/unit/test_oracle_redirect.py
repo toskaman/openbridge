@@ -37,6 +37,8 @@ def _serve(fake):
             self.wfile.write(raw)
 
         def _handle(self):
+            # Unread request bytes make Windows reset the connection before the client sees the reply.
+            self.rfile.read(int(self.headers.get('Content-Length') or 0))
             with fake.lock:
                 fake.hits.append(self.path)
             if self.path == '/redirected':
