@@ -23,6 +23,26 @@ KNOWN = {
                        'action': {'type': 'string', 'enum': ['play', 'pause', 'stop', 'next', 'previous']}},
                       ('local Cast or DLNA device only', 'volume and mute are exact and undoable',
                        'transport commands are momentary', 'no real device run yet')),
+    # Mirrors the esphome_light_setting primitive, not the wider adapter: its switch, toggle and cover have no primitive.
+    'esphome_light_setting': (True, True, ReversibilityClass.EXACT, ('esphome_light_setting', 'esphome_light_undo'),
+                              {'setting': {'type': 'string', 'enum': ['power', 'brightness']},
+                               'value': {'type': 'string', 'maxLength': 16,     # the primitive takes text, also for numbers
+                                         'by_setting': {'power': {'enum': ['on', 'off']},
+                                                        'brightness': {'format': 'integer', 'minimum': 0, 'maximum': 100}}}},
+                              ('power and brightness only', 'brightness is sent as text, "0" to "100"',
+                               'one pending Undo per setting: undo it before changing that setting again',
+                               'real-device proof covers the brightness of one CrowPanel backlight only, not Undo')),
+}
+
+# Adapter routes that support less than their KNOWN entry -> (reversibility, operations, limitations).
+# A light known from mDNS alone gets a new adapter object on every call, so the value recorded before a change is lost
+# and esphome_light_undo always answers NOTHING_TO_UNDO: the owner can only set the previous value again.
+ROUTE_LIMITS = {
+    ('esphome_light_setting', 'ESPHOME_HTTP'): (
+        ReversibilityClass.MANUAL, ('esphome_light_setting',),
+        ('power and brightness only', 'brightness is sent as text, "0" to "100"',
+         'no Undo on this route: set the previous value again', 'only a light whose ESPHome id is Backlight is reached',
+         'discovery proves the read only; each change is proven by its own read-back')),
 }
 
 
@@ -57,6 +77,7 @@ def describe(snapshot, relay_permissions=None):
             status = c['status'] if c['status'] != 'NOT_SUPPORTED' else 'UNSUPPORTED'
             available = status not in UNAVAILABLE and known is not None
             readable, controllable, rev, ops, params, lim = known if known else (False, False, ReversibilityClass.NONE, (), {}, ())
+            rev, ops, lim = ROUTE_LIMITS.get((c['name'], c.get('via')), (rev, ops, lim))
             perms = ()
             if c['name'] == 'ble_relay':
                 p = relay_permissions.get(d['key'], {})
@@ -64,7 +85,7 @@ def describe(snapshot, relay_permissions=None):
                          CapabilityPermission('pairing', bool(p), 'pairing_code'))
                 if available and not all(x.granted for x in perms):
                     available = False; lim = lim + ('missing permission or not paired',)
-            if c['name'] == 'media_control':
+            if c['name'] in ('media_control', 'esphome_light_setting'):
                 perms = (CapabilityPermission('owner_consent', False, 'consent'),)   # granted per transaction only
             if c['name'] == 'optional_app_state':
                 perms = (CapabilityPermission('owner_consent', False, 'consent'),)   # granted per transaction only
