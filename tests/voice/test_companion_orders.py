@@ -64,3 +64,19 @@ class CompanionOrders(unittest.TestCase):
             if row['safety'] in ('compound', 'deferred'):
                 with self.subTest(case=row['id']):
                     self.assertTrue(replay(row)['correct'])
+
+    def test_orders_and_safety(self):
+        rows = cases()
+        self.assertEqual(len({r['transcript'] for r in rows}), 150)
+        for row in rows:
+            with self.subTest(case=row['id']):
+                result = replay(row)
+                self.assertTrue(result['correct'], result)
+
+    def test_no_guess_on_target_or_intensity(self):
+        for phrase in ('allume la lampe du salom', 'turn on the office lamp 3',
+                       'lock the office lamp', 'raise the front door',
+                       'allume la lampe du salon à moitié', 'turn off the TV at midnight',
+                       'allume la lampe du salon et le four', 'I usually turn on the living room lamp'):
+            with self.subTest(phrase=phrase):
+                self.assertFalse(replay(dict(cases()[0], transcript=phrase))['calls'])

@@ -39,6 +39,9 @@ VERBS = [
              'shut down', 'shutdown', 'stop', 'disable',
              # 'etein': observed STT truncation of eteins/eteint (whisper-tiny-fr3, 02.wav); not a French word.
              'etein')),
+    ('raise', ('monte', 'monter', 'raise')),
+    ('lower', ('baisse', 'baisser', 'lower')),
+    ('lock', ('verrouille', 'verrouiller', 'lock')),
     ('open', ('ouvre', 'ouvrir', 'ouvres', 'ouvrez', 'open')),
     ('close', ('ferme', 'fermer', 'fermes', 'fermez', 'close')),
 ]
@@ -628,6 +631,14 @@ def action_for(d, order):
     """(skill_id, params) for an order on this device, or (None, why)."""
     dom, cat = _ha_domain(d), d.get('category')
     kind = dom or cat
+    if order in ('raise', 'lower'):
+        if kind != 'cover':
+            return None, 'only blinds support this movement'
+        order = 'open' if order == 'raise' else 'close'
+    if order == 'lock':
+        if kind != 'lock':
+            return None, 'only a lock can be locked'
+        return 'home.lock', {}
     if kind == 'cover':
         if order in ('open', 'close', 'off', 'stop'):
             return {'open': 'home.cover_open', 'close': 'home.cover_close',
@@ -666,6 +677,8 @@ def _outcome_phrase(order, skill, label, lang):
         verb = ('allumer', 'turn on')
     elif skill in ('home.turn_off', 'tuya.turn_off'):
         verb = ('éteindre', 'turn off')
+    elif skill in ('home.cover_open', 'home.cover_close'):
+        verb = ('ouvrir', 'open') if skill == 'home.cover_open' else ('fermer', 'close')
     elif skill == 'home.cover_stop':
         verb = ('arrêter', 'stop')
     elif skill == 'home.lock':
@@ -688,18 +701,27 @@ def quick_intent(server, text, lang, *, include_candidates=False):
     """Deterministic intent for '<verb> <device name>' or '<verb> <category> <room>' orders, or None."""
     from ..runtime import intent as I
     from ..runtime import skills as S
-    order = verb_of(text)
+    from ..ai import voice_orders
+    words = voice_orders.direct_words(text)
+    order = verb_of(words)
     if order is None:
         return None
-    from ..ai import voice_orders
+    # Only the explicit door form is supported. Preserve the refusal for generic lock aliases.
+    if order == 'lock' and not re.search(r'\b(?:porte|door)\b', words):
+        return None
+    if order in ('raise', 'lower') and not re.search(r'\b(?:volets?|stores?|blinds?|shutters?)\b', words):
+        return None
     if voice_orders.non_order(text):
         return dict(I.new_intent(text, lang), status='unsupported',
                     ambiguities=[voice_orders.declined(lang)])
     if voice_orders.needs_single_order(text):
         return None  # Never resolve one part of a longer request.
     devs = _devices_map(server)
-    hits = _find_detailed(devs, text)
-    cands = find_candidates(devs, text)
+    verb = next((v for name, verbs in VERBS if name == order for v in verbs if words.startswith(v + ' ')), None)
+    if not verb:
+        return None
+    hits = _find_detailed(devs, words)
+    cands = find_candidates(devs, words)
     if hits and len(cands) == 1 and cands[0].get('score', 0) >= 2:
         cand = cands[0]
         _score, hit_key, span, hit_toks = hits[0]
@@ -721,11 +743,11 @@ def quick_intent(server, text, lang, *, include_candidates=False):
             if include_candidates:
                 doc['candidates'] = _candidate_rows(devs, keys, order)
             return doc
-        score, key, span, words = hits[0]
-        verbs = {w for _, ws in VERBS for p in ws for w in p.split()}
-        rest = [w for i, w in enumerate(words) if not (span and span[0] <= i < span[1]) and w not in verbs]
-        if len(rest) > 2:
-            return None                    # more than "<verb> <name>": a sentence for the full parser, not a quick order
+        score, key, span, matched = hits[0]
+        rest = [w for i, w in enumerate(matched) if i >= len(verb.split()) and not (span[0] <= i < span[1])]
+        if any(w not in _CANONICAL_PREPOSITIONS for w in rest):
+            return dict(doc, status='needs_clarification', clarifying_question=voice_orders.one_order(lang),
+                        ambiguities=['unmatched device qualifiers'])
         d = devs[key]
         skill, params = action_for(d, order)
         label = d.get('label') or key
@@ -797,8 +819,15 @@ def run_if_allowed(server, doc, lang='en', *, allow_without_voice_flag=False, or
     if doc.get('status') != 'resolved' or doc.get('provenance', {}).get('parser') != 'rules':
         return None
     targets = doc.get('targets') or []
-    if len(targets) != 1:
+    if not targets:
         return None
+    # The UI can offer a fuzzy proposal for review. A companion must not auto-run it.
+    from ..ai import voice_orders
+    decision = voice_orders.screen(doc.get('raw_text') or '', lang)
+    if decision:
+        return decision
+    if len(targets) != 1 or (doc.get('confidence') or 0) < 0.9:
+        return 'needs_clarification', voice_orders.one_order(lang)
     d = _registry(server).get(targets[0]['ref'])
     if d is None or doc.get('risk_level') == 'high':
         return None

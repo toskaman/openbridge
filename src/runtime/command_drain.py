@@ -128,10 +128,9 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
         if edited is not None:
             return edited
     from ..ai import voice_orders
-    if voice_orders.non_order(text):
-        return 'unsupported', prefix + voice_orders.declined(cmd.get('lang'))
-    if voice_orders.needs_single_order(text):
-        return 'needs_clarification', prefix + voice_orders.one_order(cmd.get('lang'))
+    decision = voice_orders.screen(text, cmd.get('lang'))
+    if decision:
+        return decision[0], prefix + decision[1]
     layout = getattr(server, 'voice_layout', None)   # opt-in (voice_layout.enable); None in production
     if layout is not None:
         hit = layout(rid, relay, text, cmd.get('lang'))
@@ -145,8 +144,7 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
         return (_res['status'], _short(prefix + _res['text']))
     if cmd['kind'] in ('voice', 'wake'):
         # Campaign Two §4.6: deterministic fail-closed screens for STT
-        # transcripts (refusals, conflicts, presses, moves, locate). Typed
-        # text is certain input and always reaches the model tier.
+        # transcripts (refusals, conflicts, presses, moves, locate).
         from ..ai import voice_intent as _VI
         from ..ai import voice_normalize as _VN
         _screen = _VN.screen_voice_transcript(text, lang_hint=cmd.get('lang'))

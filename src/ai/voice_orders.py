@@ -8,7 +8,7 @@ _NEGATIVE = re.compile(
     r"\b(?:ne|n|pas|jamais|aucun[e]?|rien|sans|ni|annule|non|not|never|no|cancel|"
     r"don ?t|didn ?t|can ?t|won ?t|wouldn ?t|shouldn ?t|do not|avoid)\b")
 _REPORT = re.compile(
-    r"\b(?:j ai|jai|tu as|as tu|(?:il|elle|on) a|nous avons|vous avez|ils ont|elles ont|"
+    r"\b(?:j ai|jai|tu as|as tu|(?:il|elle) a|^on a|nous avons|vous avez|ils ont|elles ont|"
     r"hier|deja|disait|dit|demande de|racont\w*|citation|yesterday|already|said|told|asked|"
     r"turned|switched|opened|closed|locked|i did|i have|i ve|he did|she did)\b")
 _QUESTION = re.compile(
@@ -24,6 +24,7 @@ def non_order(text):
 def declined(lang):
     return ("Je n’ai rien lancé. Donne un ordre direct." if lang == 'fr'
             else "Nothing ran. Please give a direct command.")
+
 
 _ACTION = re.compile(
     r'\b(?:allum\w*|alume|etei\w*|coupe\w*|ouvr\w*|ferm\w*|baiss\w*|mont\w*|verrouill\w*|'
@@ -44,3 +45,38 @@ def needs_single_order(text):
     words = fold(text)
     actions = _ACTION.findall(words)
     return len(actions) > 1 or bool(actions and (_JOIN.search(words) or _DELAY.search(words)))
+
+
+_POLITE = re.compile(
+    r'\b(?:s il (?:te|vous) plait|s te plait|please|merci|svp|stp|euh|'
+    r'tu peux|peux tu|pourrais tu|vous pouvez|pouvez vous|pourriez vous|'
+    r'je voudrais|(?:can|could|would) you)\b')
+_LEVEL = re.compile(r'\b(?:pour cent|percent|per cent|moitie|half|dim|luminosite|brightness)\b')
+_ALL = re.compile(r'\b(?:tout|tous|toutes|all|every|everything)\b')
+_ACCESS = re.compile(r'\b(?:deverrouill\w*|unlock\w*)\b|'
+                     r'\b(?:ouvr\w*|open|raise|monte\w*)\b.*\b(?:garage|portail|porte|door|gate)\b')
+
+
+def direct_words(text):
+    """Repair only a small, unambiguous vocabulary. Never guess a room or number."""
+    words = ' '.join(_POLITE.sub(' ', fold(text)).split())
+    words = re.sub(r'^alume\b', 'allume', words)
+    return re.sub(r'\blanpe\b', 'lampe', words)
+
+
+def screen(text, lang):
+    """A refusal or question must take priority over a substring that looks actionable."""
+    words = fold(text)
+    if non_order(text):
+        return 'unsupported', declined(lang)
+    if _ACCESS.search(words):
+        return 'unsupported', ("Je ne peux pas ouvrir ou déverrouiller cet accès."
+                               if lang == 'fr' else "I can't open or unlock that entrance.")
+    if needs_single_order(text) or (_ACTION.search(words) and _ALL.search(words)):
+        return 'needs_clarification', one_order(lang)
+    if ('%' in text or _LEVEL.search(words) or
+            re.search(r'\b(?:monte|baisse|raise|lower)\b.*\b(?:lampe|lumiere|lamp|light)\b', words)):
+        return 'needs_clarification', (
+            "Aucun réglage appliqué. Veux-tu allumer ou éteindre un appareil ?"
+            if lang == 'fr' else "No level applied. Do you want to switch a device on or off?")
+    return None
