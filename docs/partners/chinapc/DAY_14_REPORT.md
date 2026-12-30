@@ -17,7 +17,7 @@ How it was run: [W6 reproducibility guide](W6_REPRODUCIBILITY.md)
 | Hardware received | Yes, the complete kit, smart plug included (owner-confirmed 2026-12-28). Shipped 2026-12-11; the exact arrival day was not recorded, so no day 0 is claimed. First W6 audit: 2026-12-16 ([report](windows10/W6_WINDOWS10_REPORT.md)) |
 | W6 BIOS version, *Restore on AC Power Loss* path | `American Megatrends Inc. HL0201` (`2026-09-14`); *Restore on AC Power Loss → Power On* setting and screen photo still pending physically |
 | Network / DHCP reservation | Static DHCP reservation active on router (Freebox OS, label `ChinaPC-W6`, host `DESKTOP-MO9NGSS`, stable LAN IP reserved) |
-| Home Assistant OS / Core version | not installed — deviation by design: the W6 runs Windows 10 + OpenBridge as the production test-bench server (see Phase 1) |
+| Home Assistant OS / Core version | Since 2026-12-30, Home Assistant OS 18.4 in a VirtualBox virtual machine, accepted by ChinaPC for the first functional tests; Windows 10 stays the host ([record](../../evidence/chinapc-haos-vm-30dec.md)). Core version to be recorded after the first login |
 | ZBDongle-E firmware (before / after, tool) | Coordinator reported by Zigbee2MQTT: EmberZNet `7.4.4 [GA]`, EZSP 13 (bridge topic `zigbee2mqtt/bridge/info`, probed 2026-12-21) |
 | Zigbee2MQTT and Mosquitto versions | Zigbee2MQTT `2.14.4` (probed 2026-12-21); Mosquitto local on the W6, version not recorded |
 | Door sensor and smart plug (models) | Joined on Zigbee2MQTT: SONOFF SNZB-04P door sensor (`0xbc932afffe7463a8`), SONOFF SNZB-03P motion sensor (`0xf044d3fffe1191e7`). **Smart plug: received, model not recorded here yet, and not among the devices joined to Zigbee2MQTT at the 2026-12-21 probe** |
@@ -32,9 +32,9 @@ How it was run: [W6 reproducibility guide](W6_REPRODUCIBILITY.md)
 
 | Phase | What passes | Result | Evidence |
 |---|---|---|---|
-| 1. ZHA | 10 door openings: plug on, read back, lamp seen on | **not run — deviation**: HAOS/ZHA was not installed; the W6 keeps Windows 10 + OpenBridge. Running Phase 1 as written would require wiping the production bench server | — |
+| 1. ZHA | 10 door openings: plug on, read back, lamp seen on | **not run**. Home Assistant OS has been running in a virtual machine since 2026-12-30, but the coordinator is still with Zigbee2MQTT on Windows and ZHA is not set up | [installation record](../../evidence/chinapc-haos-vm-30dec.md) |
 | 2. Zigbee2MQTT | same 10, plug read back on Zigbee2MQTT's topic | **partial**: stack proven live on Windows 2026-12-21 (bridge `online`, coordinator EmberZNet 7.4.4, SNZB-03P + SNZB-04P joined). The 10-toggle latency protocol is **not run**: the smart plug is on hand but was not joined at the 2026-12-21 probe, and both joined devices are sleepy battery sensors (`last_seen` empty at probe time) | bridge/info + bridge/devices retained topics, probed 2026-12-21 |
-| 1 vs 2 | latency p50 / p95 / max, success rate, firmware | not run (no HAOS side to compare) | — |
+| 1 vs 2 | latency p50 / p95 / max, success rate, firmware | not run (no ZHA run to compare yet) | — |
 | 3. Power loss | auto-boot, dongle back, automation fires again, with nobody touching anything | **not run as a timed mains-pull protocol**. Service-level auto-start/auto-recovery was hardened 2026-12-20 and the host survived reboots during the bench work; the BIOS *Restore on AC Power Loss* setting and its screen photo are still pending physically | setup table above |
 | 4. OpenBridge | refused without consent, change + read-back, exact Undo, safety refusal | **run twice on the W6 on 2026-12-21, on another device than planned**: through the real Executor against the AirGradient ONE, not through Home Assistant. Both runs: refusal without consent `BLOCKED` with the device unchanged, `ledBarBrightness` 100 → 60 `VERIFIED`, Undo exact (100), unknown primitive and invalid value `BLOCKED`. The oracle was a raw read of the device's own `/config`. **Phase 4 on a real Home Assistant with the plug is not run** | [airgradient-phase4-21dec.md](../../evidence/airgradient-phase4-21dec.md) |
 
@@ -42,7 +42,7 @@ How it was run: [W6 reproducibility guide](W6_REPRODUCIBILITY.md)
 
 | | ZHA | Zigbee2MQTT |
 |---|---|---|
-| Verified / trials | not run (HAOS not installed — deviation) | stack live on Windows; `door → plug` trials not run |
+| Verified / trials | not run (Home Assistant OS ready in a virtual machine, ZHA not set up) | stack live on Windows; `door → plug` trials not run |
 | Latency p50 / p95 / max (ms) | — | not run |
 | Failures | — | none observed at bridge level on 2026-12-21 (`bridge/state: online`) |
 | Coordinator firmware | — | EmberZNet 7.4.4 [GA], EZSP 13 |

@@ -7,6 +7,7 @@ The newest changes first. Planned work is in the [roadmap](docs/ROADMAP.md).
 Evidence registry: 62 verified entries — 52 on real hardware, 7 in full guest-OS virtual machines, 3 on official platform emulators.
 
 ## Unreleased
+- `2026-12-30 12:35` **Home Assistant OS on the ChinaPC W6, first Linux checks for the Magedok monitor:** Home Assistant OS 18.4 runs in a virtual machine on the W6 next to OpenBridge ([record](docs/evidence/chinapc-haos-vm-30dec.md)); the ZHA, door-to-plug and power-cut phases are not run yet. The Magedok monitor's own EDID was checked with Linux tools and the dashboard was displayed at 2560×1600 in a virtual machine, not on the monitor ([record](docs/evidence/magedok-linux-vm-30dec.md), [draft setup guide](docs/partners/magedok/LINUX_SETUP.md)).
 - `2026-12-29 17:15` **OpenBridge survives a late network:** with `--windows-bridge`, a server started before the PC had its LAN address stopped with an error (seen on the ChinaPC W6 after a restart). It now keeps serving and starts the bridge when the address arrives. A missing key or a taken port is still reported at once.
 - `2026-12-29 17:15` **Build and test tools updated:** actions/cache 6.1.0, setup-java 6.3.0, CodeQL upload-sarif 4.39.7, setuptools 84.2.1 or newer, greenlet 3.5.6, playwright 1.66.1. Dependabot #408 to #413.
 - `2026-12-29 16:00` **CodeQL updates arrive together:** automatic updates now move every CodeQL step in one go, so the security scan no longer breaks between two versions.

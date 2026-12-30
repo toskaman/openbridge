@@ -585,7 +585,7 @@
     }
    ],
    "page": "docs/partners/MAGEDOK.md",
-   "test_bench_status": "on the bench by 2026-12-21, receipt confirmed 2026-12-22; attached to the ChinaPC W6; identity and display modes recorded (docs/evidence/magedok-w6-21dec.md); display automation, HUD projection and Linux tests not run yet",
+   "test_bench_status": "on the bench by 2026-12-21, receipt confirmed 2026-12-22; attached to the ChinaPC W6; identity and display modes recorded (docs/evidence/magedok-w6-21dec.md); Linux EDID check and virtual-machine display checks done 2026-12-30 (docs/evidence/magedok-linux-vm-30dec.md); display automation, HUD projection and Linux on the physical monitor not run yet",
    "shipment": {
     "status": "received",
     "shipped_date": "2026-12-17",

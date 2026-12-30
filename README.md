@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-30 12:35` **Home Assistant OS on the ChinaPC W6:** it now runs in a virtual machine next to OpenBridge ([record](docs/evidence/chinapc-haos-vm-30dec.md)), with the Zigbee and power-cut tests still to do. First Linux checks for the Magedok monitor are recorded too, in a virtual machine and not yet on the monitor ([record](docs/evidence/magedok-linux-vm-30dec.md)).
 - `2026-12-29 17:15` **OpenBridge survives a late network:** after a PC restart the server keeps running and starts the Windows bridge as soon as the network is up; build and test tools are also up to date.
 - `2026-12-29 16:00` **CodeQL updates arrive together:** automatic updates now move every CodeQL step in one go, so the security scan no longer breaks between two versions.
-- `2026-12-29 15:55` **Updated film on YouTube:** film links now point to [youtu.be/usHpHUufpgY](https://youtu.be/usHpHUufpgY) (latest 3-minute film with updated hardware partner statuses).
 
 <!-- whatsnew:end -->
 

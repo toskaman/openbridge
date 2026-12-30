@@ -26,7 +26,7 @@ Local-first device orchestration benefits from dedicated, durable displays that 
 
 ## Summary
 
-16-inch 2K industrial monitor permanently donated for continuous Windows/Linux CI/CD display automation. On the bench by 2026-12-21, receipt confirmed 2026-12-22. It is attached to the ChinaPC W6 and its identity and display modes are recorded ([evidence](../evidence/magedok-w6-21dec.md)). Display automation, HUD projection and Linux tests are not run yet.
+16-inch 2K industrial monitor permanently donated for continuous Windows/Linux CI/CD display automation. On the bench by 2026-12-21, receipt confirmed 2026-12-22. It is attached to the ChinaPC W6 and its identity and display modes are recorded ([evidence](../evidence/magedok-w6-21dec.md)). First Linux checks were done on 2026-12-30: the monitor's EDID was checked with Linux tools, and the dashboard ran at 2560×1600 in a virtual machine ([record](../evidence/magedok-linux-vm-30dec.md)). The monitor itself has not been driven by Linux yet; display automation and HUD projection are not run yet.
 
 ## Status
 
@@ -35,6 +35,8 @@ Local-first device orchestration benefits from dedicated, durable displays that 
 | Permanent hardware donation agreed with Magedok | Done |
 | Tracked shipment | Received: sent 2026-12-17, on the bench by 2026-12-21, receipt confirmed 2026-12-22 |
 | Bench intake: identity and display modes | Done 2026-12-21 on the W6 ([evidence](../evidence/magedok-w6-21dec.md)) |
+| Linux: EDID check on the monitor's own data, and display stack in a virtual machine | Done 2026-12-30 ([record](../evidence/magedok-linux-vm-30dec.md)); not a test of the physical monitor |
+| Linux setup guide | Draft ([guide](magedok/LINUX_SETUP.md)); steps on the physical monitor still to run |
 | Multi-OS display automation, local dashboard/HUD projection, and Windows/Linux CI stability & telemetry | Planned, not run yet |
 | Open-source MIT / Apache-2.0 deliverables, reproducible setup guide, engineering feedback, and demo video | Planned after physical verification on the testbed |
 

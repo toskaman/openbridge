@@ -27,7 +27,7 @@ L’orchestration locale d’appareils gagne à s’appuyer sur des écrans déd
 
 ## Résumé
 
-Moniteur industriel 16 pouces 2K donné de façon permanente pour l'automatisation d'affichage CI/CD Windows/Linux. Sur le banc au plus tard le 2026-12-21, réception confirmée le 2026-12-22. Il est branché au ChinaPC W6 ; son identité et ses modes d’affichage sont relevés ([preuve](../evidence/magedok-w6-21dec.md)). L’automatisation d’affichage, la projection HUD et les tests Linux ne sont pas encore exécutés.
+Moniteur industriel 16 pouces 2K donné de façon permanente pour l'automatisation d'affichage CI/CD Windows/Linux. Sur le banc au plus tard le 2026-12-21, réception confirmée le 2026-12-22. Il est branché au ChinaPC W6 ; son identité et ses modes d’affichage sont relevés ([preuve](../evidence/magedok-w6-21dec.md)). Premiers contrôles Linux faits le 2026-12-30 : EDID du moniteur vérifié avec des outils Linux, et tableau de bord affiché en 2560×1600 dans une machine virtuelle ([relevé](../evidence/magedok-linux-vm-30dec.md)). Le moniteur lui-même n’a pas encore été piloté par Linux ; l’automatisation d’affichage et la projection HUD ne sont pas encore exécutées.
 
 ## Statut
 
@@ -36,6 +36,8 @@ Moniteur industriel 16 pouces 2K donné de façon permanente pour l'automatisati
 | Don matériel permanent convenu avec Magedok | Terminé |
 | Envoi suivi | Reçu : parti le 2026-12-17, sur le banc au plus tard le 2026-12-21, réception confirmée le 2026-12-22 |
 | Inspection sur banc : identité et modes d’affichage | Fait le 2026-12-21 sur le W6 ([preuve](../evidence/magedok-w6-21dec.md)) |
+| Linux : contrôle de l’EDID réel du moniteur, et pile d’affichage en machine virtuelle | Fait le 2026-12-30 ([relevé](../evidence/magedok-linux-vm-30dec.md)) ; ce n’est pas un test du moniteur physique |
+| Guide d’installation Linux | Brouillon ([guide, en anglais](magedok/LINUX_SETUP.md)) ; étapes sur le moniteur physique encore à faire |
 | Automatisation d’affichage multi-OS, projection locale de tableaux de bord/HUD et stabilité/télémétrie CI Windows et Linux | Planifié, pas encore exécuté |
 | Livrables open source MIT / Apache-2.0, guide d’installation reproductible, retour d’ingénierie et vidéo de démonstration | Planifié après vérification physique sur le banc de test |
 

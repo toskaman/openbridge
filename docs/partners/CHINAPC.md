@@ -46,13 +46,13 @@ every step: [W6 reproducibility guide](chinapc/W6_REPRODUCIBILITY.md). The runne
 |---|---|
 | Partnership confirmed by ChinaPC | Done, evaluation plan opened 30 Nov 2026 ([#243](https://github.com/toskaman/openbridge/issues/243)) |
 | W6, ZBDongle-E, door sensor and smart plug received | Done. Shipped 2026-12-11; the complete kit is on hand, smart plug included (owner-confirmed 2026-12-28). The exact arrival day was not recorded; the first W6 audit is dated 2026-12-16 ([Windows 10 report](chinapc/windows10/W6_WINDOWS10_REPORT.md)) |
-| W6 in service on the bench | Done, on Windows 10 (`DESKTOP-MO9NGSS`): OpenBridge, Mosquitto and Zigbee2MQTT ([evidence, 18 Dec](../evidence/chinapc-w6-18dec.md)). Home Assistant is not installed (nothing listens on `8123`) |
+| W6 in service on the bench | Done, on Windows 10 (`DESKTOP-MO9NGSS`): OpenBridge, Mosquitto and Zigbee2MQTT ([evidence, 18 Dec](../evidence/chinapc-w6-18dec.md)). Since 2026-12-30, Home Assistant OS 18.4 also runs there in a virtual machine, with no account or device yet ([record](../evidence/chinapc-haos-vm-30dec.md)) |
 | BIOS and power | BIOS `American Megatrends Inc. HL0201` (`2026-09-14`) recorded; *Restore on AC Power Loss → Power On* and its screen photo still to do |
 | Network | Static DHCP reservation active. OpenBridge listens on loopback only. The MQTT port `1883` has had an authenticated LAN listener (per-user login and access list) since 2026-12-22 |
 | Zigbee | ZBDongle-E on `COM3`, driven by Zigbee2MQTT 2.x (`ember` adapter); `SNZB-04P` (door contact) and `SNZB-03P` (motion) joined ([evidence, 21 Dec](../evidence/sonoff-w6-21dec.md)). The smart plug is on hand but no run with it is recorded yet |
-| Phase 1: Home Assistant OS + ZHA | Not run |
+| Phase 1: Home Assistant OS + ZHA | Not run. Home Assistant OS is ready in a virtual machine, a setup accepted by ChinaPC for the first functional tests; ZHA is not set up |
 | Phase 2: Zigbee2MQTT + Mosquitto, compared with ZHA | Not run under Home Assistant. Zigbee2MQTT itself is live on Windows; the counted `door → plug` trials are not run |
-| Phase 3: power loss and auto-boot | Not run |
+| Phase 3: power loss and auto-boot | Not run. Agreed with ChinaPC: evaluated separately, on a spare drive or another W6 |
 | Phase 4: OpenBridge end to end | Not run through Home Assistant. The same checks (consent refusal, change with independent read-back, exact Undo, safety refusals) passed twice on the W6 on 2026-12-21 against the AirGradient ONE ([evidence](../evidence/airgradient-phase4-21dec.md)) |
 | Day 14 report | In progress: [written on the real Windows deployment](chinapc/DAY_14_REPORT.md), Home Assistant phases marked not run |
 | Day 30 report | In progress, not closed ([draft](chinapc/DAY_30_REPORT.md)) |

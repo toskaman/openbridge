@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-30 12:35` **Home Assistant OS sur le ChinaPC W6 :** il tourne maintenant dans une machine virtuelle à côté d'OpenBridge ([relevé](docs/evidence/chinapc-haos-vm-30dec.md)) ; les tests Zigbee et de coupure de courant restent à faire. Premiers contrôles Linux pour le moniteur Magedok, en machine virtuelle et pas encore sur le moniteur ([relevé](docs/evidence/magedok-linux-vm-30dec.md)).
 - `2026-12-29 17:15` **OpenBridge supporte un réseau en retard :** après un redémarrage du PC, le serveur reste en marche et lance le pont Windows dès que le réseau est là ; les outils de compilation et de test sont aussi à jour.
 - `2026-12-29 16:00` **Les mises à jour CodeQL arrivent ensemble :** les mises à jour automatiques changent maintenant toutes les étapes CodeQL d'un coup, donc l'analyse de sécurité ne casse plus entre deux versions.
-- `2026-12-29 15:55` **Nouveau film sur YouTube :** les liens du film pointent désormais vers [youtu.be/usHpHUufpgY](https://youtu.be/usHpHUufpgY) (dernière version 3 min avec statuts partenaires à jour).
 
 <!-- whatsnew:end -->
 

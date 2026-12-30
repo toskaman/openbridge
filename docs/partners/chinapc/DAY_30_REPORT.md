@@ -17,7 +17,7 @@ being silently dropped.
 | Item | Value |
 |---|---|
 | Days in service | Counted from the first W6 audit, 2026-12-16, because the arrival day was not recorded; not closed yet |
-| Stack in use (ZHA or Zigbee2MQTT) and why | Zigbee2MQTT 2.14.4 on Windows 10 (W6 kept as OpenBridge server; HAOS deferred by design — see Day 14) |
+| Stack in use (ZHA or Zigbee2MQTT) and why | Zigbee2MQTT 2.14.4 on Windows 10 (W6 kept as OpenBridge server; Home Assistant OS added in a virtual machine on 2026-12-30, [record](../../evidence/chinapc-haos-vm-30dec.md)) |
 | Unplanned reboots or freezes | none attributed to the W6 host during the December bench sessions; the 2026-12-21 freeze was the *bridge agent process*, not the host (Day 14, "What went wrong") |
 | Automation `door → plug`: openings, plug on, misses | not run (smart plug received but no run with it recorded; door sensor SNZB-04P joined and reporting on event) |
 | Power cuts (planned / unplanned), auto-boot each time | not run as a timed protocol; BIOS *Restore on AC Power Loss* setting + photo still pending physically |
