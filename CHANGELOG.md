@@ -7,6 +7,7 @@ The newest changes first. Planned work is in the [roadmap](docs/ROADMAP.md).
 Evidence registry: 62 verified entries — 52 on real hardware, 7 in full guest-OS virtual machines, 3 on official platform emulators.
 
 ## Unreleased
+- `2026-12-31 12:49` **ChinaPC W6 reports corrected:** the Day 30 report now lists three abrupt stops of the W6 in December, caused by the owner, and the Day 14 header says that the ZHA test passed. The W6 was off or asleep from 26 to 29 December. Mosquitto version, door sensor battery and nearby Wi-Fi channels are now recorded.
 - `2026-12-31 12:47` **French and English companion orders** now recognize more polite requests and spoken word orders. When speech correction overlaps a saved device name, OpenBridge asks which device you meant.
 - `2026-12-31 11:24` **Companion device choices:** OpenBridge asks for the exact device when several lamps share a room or a speech correction conflicts with a saved name.
 - `2026-12-31 06:45` **Companion conversations:** Commands stay in order during transcription, Oracle questions stay out of device control and spoken requests can name the target first.
