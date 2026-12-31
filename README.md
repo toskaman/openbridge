@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-31 23:06` **CI installs fixed package versions:** most Python tools used by the checks are now locked by version and SHA-256, so an upstream release cannot break or change a run.
 - `2026-12-31 22:29` **French and English voice commands** can recognize a repeated opening verb for one named device, and local Whisper Small can reduce a steady electrical hum.
 - `2026-12-31 21:02` **French voice commands** now support requests such as “Veux-tu bien…” and “La lampe du bureau, peux-tu l’éteindre ?”, with new offline noise tests for two French voices.
-- `2026-12-31 18:54` **Magedok touch panel works on Linux:** tested in a virtual machine with the real panel. Portrait, 120 Hz timing and suspend passed on a virtual screen; the picture of the real panel is not tested under Linux yet ([record](docs/evidence/magedok-linux-vm-31dec.md)).
 
 <!-- whatsnew:end -->
 

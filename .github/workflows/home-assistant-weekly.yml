@@ -30,7 +30,7 @@ jobs:
       - name: Pull Home Assistant image
         run: docker pull "ghcr.io/home-assistant/home-assistant:${OPENBRIDGE_HA_TAG}"
       - name: Install websockets (long-lived token mint only)
-        run: python -m pip install websockets==17.4
+        run: python -m pip install --require-hashes -r .github/requirements/home-assistant.txt
       - name: Home Assistant real-instance smoke
         env:
           OPENBRIDGE_HA_EVIDENCE: ${{ runner.temp }}/ha-evidence

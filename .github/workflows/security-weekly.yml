@@ -27,7 +27,7 @@ jobs:
       # Freeze the installed environment without the project and audit that file with
       # the pinned pip-audit CLI; --strict still fails on collection errors.
       - name: Install pip-audit
-        run: python -m pip install "pip-audit==2.10.1"
+        run: python -m pip install --require-hashes -r .github/requirements/pip-audit.txt
       - name: Audit the frozen environment without this project
         run: |
           # --exclude drops this project in every pip freeze line form (pinned,

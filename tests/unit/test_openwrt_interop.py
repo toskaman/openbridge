@@ -69,7 +69,7 @@ def _serve(fake):
             elif self.path == '/cgi-bin/luci/rpc/sys' and method == 'uptime':
                 if fake.mode == 'redirect':
                     self.send_response(302)
-                    self.send_header('Location', 'http://%s/redirected' % self.headers.get('Host'))
+                    self.send_header('Location', 'http://127.0.0.1:%d/redirected' % self.server.server_port)
                     self.send_header('Content-Length', '0')
                     self.end_headers()
                 elif fake.mode == 'broken_uptime':
