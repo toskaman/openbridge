@@ -37,6 +37,7 @@ COMPANION_RELAY_ID = re.compile(r'relay-[0-9a-f]{6,32}')
 PROBE_MAX_DEVICES = 16
 PROBE_BUDGET_S = 15.0
 # Fact names that must never reach the graph as observations (identity/address material).
+MAX_LIVE_SCAN = 512
 _PROBE_FACT_EXCLUDE = {'serialno', 'serial', 'mac', 'ip'}
 
 
@@ -85,6 +86,63 @@ def _probe_endpoint(ep):
     if not 1 <= port <= 65535:
         raise ValueError('port out of range')
     return ip, port
+
+
+def _airgradient_label(model) -> str:
+    """A name the owner recognises. The announcement itself only gives a model code or a name with the serial in it."""
+    model = str(model or '').strip()[:24]
+    name = 'AirGradient ONE' if model.upper().startswith('I-9PSL') else 'AirGradient'
+    return f'{name} ({model})' if model else name
+
+
+def read_airgradient_live(registry) -> dict:
+    """Read the current measures of every AirGradient found by discovery: {device_key: {name: value}}.
+
+    Read-only, LAN only, and nothing is written to the registry. A monitor that does not answer is left out.
+    """
+    from ..adapters.airgradient_one import AirgradientOne, AirgradientOneTransport
+    found = {}
+    for key, dev in list(registry.devices.items())[:MAX_LIVE_SCAN]:
+        try:
+            parsed = _probe_endpoint((dev.get('endpoints') or {}).get('_airgradient._tcp'))
+            if parsed is None or not _lan_probe_target(parsed[0]):
+                continue
+            facts = AirgradientOne(AirgradientOneTransport(parsed[0], port=parsed[1], timeout=2.0)).facts()
+        except Exception:  # noqa: BLE001 - one unreachable monitor must not hide the others
+            continue
+        if facts:
+            found[key] = {f['name']: f['value'] for f in facts}
+    return found
+
+
+def read_present_devices(server) -> set:
+    """Keys of the known devices that are on the network now: they announce themselves over mDNS, the Freebox lists
+    them as connected, or adb reaches them. Read-only and light; it adds no device and changes no graph."""
+    known = dict(server.fabric_registry.devices)
+    present = set()
+    providers = ('mdns', 'freebox')
+    if server.fabric_lock.acquire(blocking=False):       # held during a full discovery, which says the same and more
+        try:
+            _, light = run(server.fabric_adapters(providers), server.fabric_salt, providers=providers)
+        finally:
+            server.fabric_lock.release()
+        for dev in list(light.devices.values()):
+            if 'FREEBOX_API' in dev['observations'].get('sleep_state', {}) and not dev.get('endpoints'):
+                continue                                      # listed although it sleeps: that is not being here now
+            strong = {i for i in dev['identifiers'] if i.strong}
+            for key, other in known.items():
+                if strong & other['identifiers']:
+                    present.add(key)
+                elif not strong and not any(i.strong for i in other['identifiers']):
+                    # A phone that hides its MAC address: only the same name at the same address counts.
+                    kinds = {kind for kind, _ in dev['weak'] & other['weak']}
+                    if {'ip', 'name'} <= kinds:
+                        present.add(key)
+    reachable = {d.get('id') for d in server.android.discover().get('devices', []) if d.get('state') == 'device'}
+    for key, dev in known.items():
+        if reachable & {h for transport, h in (dev.get('handles') or {}).items() if transport != 'TUYA_LOCAL'}:
+            present.add(key)
+    return present
 
 
 def _lan_probe_target(ip) -> bool:
@@ -223,6 +281,8 @@ def ingest_mdns(registry, result, salt):
             if ((not mdns_label) or (raw_sid and raw_sid in label.lower())
                     or MAC_TOKEN.search(label) or SHELLY_MAC_LABEL.search(label)):
                 label = shelly_kind
+        if inst['service'] == '_airgradient._tcp' and not any(txt.get(k) for k in ('fn', 'friendly_name', 'name')):
+            label = _airgradient_label(txt.get('model'))
         if companion and txt.get('label'):
             label = txt['label'][:60]
         obs = []
@@ -290,9 +350,13 @@ def ingest_android(registry, adapter, salt):
                 category = 'tv' if facts.get('is_television') else 'watch' if facts.get('is_watch') else 'phone'
             except ValueError:
                 pass
-        label = next((o.value for o in obs if o.key == 'model'), device['name'])
+        market = next((str(o.value) for o in obs if o.key == 'market_name'), None)
+        label = market or next((o.value for o in obs if o.key == 'model'), device['name'])
         serial_ip = next((k.split(':')[0] for k, v in getattr(adapter, '_handles', {}).items() if v == device['id'] and ':' in k), None)
-        key = registry.upsert(ids, category=category, label=str(label), observations=obs, weak=[('ip', serial_ip)] if serial_ip else [])
+        weak = [('ip', serial_ip)] if serial_ip else []
+        if market:      # the name such a phone gives to the router: a hint that both entries may be one phone, never a proof
+            weak.append(('name', '-'.join(market.lower().split())))
+        key = registry.upsert(ids, category=category, label=str(label), observations=obs, weak=weak)
         grants = ('read', 'control') if device['state'] == 'device' else ('observe',)
         registry.link(Link('pc', key, device['transport'], grants, 'ADB:' + device['state']))
         registry.devices[key].setdefault('handles', {})[device['transport']] = device['id']
@@ -736,7 +800,9 @@ def ingest_tuya(registry, tuya_devices, salt):
         ids = [Identifier('tuya_device_id', opaque('tuya_device_id', dev.device_id, salt), True)]
         obs = [DeviceObservation(f['name'], f['value'], 'TUYA_LOCAL', 'LAN', t, True) for f in facts]
         obs.append(DeviceObservation('tuya_profile', profile_id, 'TUYA_LOCAL', 'LAN', t, True))
-        key = registry.upsert(ids, category=category, label=label, observations=obs, weak=[('ip', dev.ip)])
+        # Without an answer the stored address proves nothing: the router may have given it to another device since.
+        weak = [('ip', dev.ip)] if last_exc is None else []
+        key = registry.upsert(ids, category=category, label=label, observations=obs, weak=weak)
         registry.link(Link('pc', key, 'LAN', ('observe', 'read', 'control'), 'TUYA_LOCAL'))
         handle = getattr(dev, 'device_id', 'tuya-local') if (is_multi or profile_id != LEGACY_PROFILE) else 'tuya-local'
         registry.devices[key].setdefault('handles', {})['TUYA_LOCAL'] = handle

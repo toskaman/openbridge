@@ -349,6 +349,13 @@ Examples of automations the sensor can feed, with the owner's approval:
 These are examples, not claims of tested automations on this unit. OpenBridge still requires consent for any
 action that changes another device, and it reads the other device back after the action.
 
+### On a mixed reality headset
+
+While the Spatial Gateway runs, it asks the sensor every second, because on USB power it answers for about 4 s
+every 6 minutes or so. This was measured on the real sensor in the night of 30 to 31 Dec 2026, and the gateway caught
+two reports, 6 minutes apart: 20.4 °C, 60.1 % RH, then 20.5 °C, 59.7 % RH. Between two reports the headset receives the last reading with the time it was taken,
+for 24 hours at most, and the state `asleep`. The gateway reads only; it changes no setting of the sensor.
+
 ## 13. Test bench and CI
 
 Focused tests for this integration:

@@ -11,10 +11,12 @@ consumable resets, water level, work mode). Those commands are IRREVERSIBLE (a r
 each needs owner consent, is typed (no raw DP numbers from clients), read back when the device reports it, and manual
 moves always end with an automatic `stop` after at most 3 s. Optional dependency: tinytuya (MIT).
 """
+import ipaddress
 import json
 import os
 import select
 import socket
+import threading
 import time
 from pathlib import Path
 
@@ -479,6 +481,39 @@ def scan_lan(timeout=4.0):
                 s.close()
             except OSError:
                 pass
+
+
+_relocate_lock = threading.Lock()
+
+
+def relocate_links(path=None, timeout=8.0, scan=None, device_factory=None):
+    """Follow linked devices whose address changed; returns the labels or profiles of those that moved.
+
+    A router hands out addresses again, so a stored one can end up on another appliance. Every Tuya device announces
+    its id on the LAN: when that id speaks from a new private address and the device answers there, the link is updated.
+    Nothing is written to the device. Concurrent calls do not add up.
+    """
+    if not _relocate_lock.acquire(blocking=False):
+        return []
+    try:
+        if not owner_links(path):
+            return []
+        heard = {d['device_id']: d['ip'] for d in (scan or scan_lan)(timeout=timeout)}
+        moved = []
+        for link in owner_links(path):
+            ip = heard.get(link['device_id'])
+            try:
+                if not ip or ip == link['ip'] or not ipaddress.IPv4Address(ip).is_private:
+                    continue
+                fresh = {**link, 'ip': ip}
+                build_tuya_device(fresh, device_factory=device_factory and (lambda: device_factory(fresh))).dps()
+                upsert_link(fresh, path)
+            except Exception:  # noqa: BLE001 - no answer there: the stored address stays, and the next call tries again
+                continue
+            moved.append(link.get('label') or link['profile'])
+        return moved
+    finally:
+        _relocate_lock.release()
 
 
 class TuyaDevice:

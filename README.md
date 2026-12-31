@@ -61,8 +61,8 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
 - `2026-12-31 18:54` **Magedok touch panel works on Linux:** tested in a virtual machine with the real panel. Portrait, 120 Hz timing and suspend passed on a virtual screen; the picture of the real panel is not tested under Linux yet ([record](docs/evidence/magedok-linux-vm-31dec.md)).
-- `2026-12-31 17:26` **Magedok touch panel identified:** Linux detects it as ILITEK-2900, but it uses the USB vendor number of Wacom ([report](docs/partners/magedok/TECHNICAL_FEEDBACK.md)). Touch on Linux is not tested yet.
-- `2026-12-31 16:10` **ChinaPC W6 passes three real power cuts:** with Home Assistant OS on a USB drive, it started without its button and the door switched the plug on again. One start needed a second plug-in ([record](docs/evidence/chinapc-phase3-31dec.md)).
+- `2026-12-31 17:31` **The headset gateway sends live, clearly named devices:** a headset gets each device under a recognisable name with its current measurements, and the Shelly H&T Gen3 (Sawatell) is read when it wakes up instead of never.
+- `2026-12-31 17:30` **Tuya devices are followed when their address changes:** a linked robot or plug whose address the router gave to another device is found again by its own network announcements, and the old address no longer links it to that other device.
 
 <!-- whatsnew:end -->
 

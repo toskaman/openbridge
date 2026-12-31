@@ -907,6 +907,9 @@ def _run_fabric_discovery(server, providers=fabric_discovery.DEFAULT_PROVIDERS):
     if 'android' in providers:
         from .runtime import auto_probe
         auto_probe.start(server)        # read-only: what each Android device can do (volume range...)
+    if ((snap.get('providers') or {}).get('tuya') or {}).get('errors'):
+        from .adapters import tuya_local
+        threading.Thread(target=tuya_local.relocate_links, name='tuya-relocate', daemon=True).start()
     return snap
 
 
