@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-31 12:49` **Rapports du W6 de ChinaPC corrigés :** le rapport du jour 30 mentionne maintenant trois arrêts brutaux du W6 en décembre, causés par le propriétaire, et l'en-tête du jour 14 indique que le test ZHA a réussi.
 - `2026-12-31 00:59` **Les requêtes refusées reçoivent leur réponse sous Windows :** la raison du refus n'est plus perdue derrière une erreur « connexion abandonnée ».
 - `2026-12-31 00:41` **Page AirGradient ONE réparée :** un premier chargement raté n'arrête plus la page, l'adresse du moniteur est affichée, et ses 87 tests tournent maintenant dans la CI.
-- `2026-12-31 00:22` **Les tests ne touchent plus à votre profil OpenBridge :** ils utilisent un profil temporaire et ne téléchargent plus la voix de 63 Mo.
 
 <!-- whatsnew:end -->
 

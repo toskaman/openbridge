@@ -1,9 +1,9 @@
 # ChinaPC W6: Day 14 report
 
-> **Status on day 14 (2026-12-30, counted from the first W6 audit on 2026-12-16): phases 2 and 4 pass, phases 1 and 3
-> are not run. The report stays open until they are.** The W6 was **not** reinstalled with
+> **Status on day 14 (2026-12-30, counted from the first W6 audit on 2026-12-16): phases 1, 2 and 4 pass, phase 3
+> (mains power cut) is not run. The report stays open until it is.** The W6 was **not** reinstalled with
 > Home Assistant OS: it stays on Windows 10 as the bench host running OpenBridge (the role it now fills as the
-> only OpenBridge server). The original four-phase plan assumed HAOS/ZHA; that deviation is recorded phase by
+> only OpenBridge server). Phases 1, 2 and 4 ran with Home Assistant OS in a virtual machine on it. The original four-phase plan assumed HAOS/ZHA; that deviation is recorded phase by
 > phase below instead of being silently skipped. Cells say "not run" until the phase has been executed on the
 > real W6 and measured; nothing is filled from emulators or estimates. Runner files: `artifacts/partners/chinapc/`
 > and the session logs quoted inline.
@@ -31,9 +31,9 @@ No fault of the W6, the ZBDongle-E or the Zigbee devices was found in phases 1, 
 | Network / DHCP reservation | Static DHCP reservation active on router (Freebox OS, label `ChinaPC-W6`, host `DESKTOP-MO9NGSS`, stable LAN IP reserved) |
 | Home Assistant OS / Core version | Since 2026-12-30, Home Assistant OS 18.4 in a VirtualBox virtual machine, accepted by ChinaPC for the first functional tests; Windows 10 stays the host ([record](../../evidence/chinapc-haos-vm-30dec.md)). Core 2026.12.4 |
 | ZBDongle-E firmware (before / after, tool) | Coordinator reported by Zigbee2MQTT: EmberZNet `7.4.4 [GA]`, EZSP 13 (bridge topic `zigbee2mqtt/bridge/info`, probed 2026-12-21) |
-| Zigbee2MQTT and Mosquitto versions | Zigbee2MQTT `2.14.4` (probed 2026-12-21); Mosquitto local on the W6, version not recorded |
+| Zigbee2MQTT and Mosquitto versions | Zigbee2MQTT `2.14.4` (probed 2026-12-21); Mosquitto `2.1.4` on the W6 (read 2026-12-31) |
 | Door sensor and smart plug (models) | Joined on Zigbee2MQTT: SONOFF SNZB-04P door sensor (`0xbc932afffe7463a8`), SONOFF SNZB-03P motion sensor (`0xf044d3fffe1191e7`). Smart plug: SONOFF S60ZBTPF (`0xa4c1380e3642ffff`), joined 2026-12-30 |
-| Zigbee channel (ZHA / Zigbee2MQTT) and local Wi-Fi channels | Channel 25 with both: ZHA reused the Zigbee2MQTT network settings. Local Wi-Fi channels not recorded |
+| Zigbee channel (ZHA / Zigbee2MQTT) and local Wi-Fi channels | Channel 25 with both: ZHA reused the Zigbee2MQTT network settings. Strongest 2.4 GHz Wi-Fi networks seen from the W6 on 2026-12-31: channels 1 (91 %) and 11 (66 %), weaker ones on 6. The W6 itself uses Ethernet |
 | Coordinator serial path (`/dev/serial/by-id/...`) and USB port | Windows deployment: `Silicon Labs CP210x USB to UART Bridge (COM3)`, `VID_10C4&PID_EA60`, `Status: OK`, plugged directly into the W6 (documented deviation vs. recommended USB 2.0 extension cable for 2.4 GHz interference mitigation) |
 | Availability settings (Z2M passive/active, ZHA battery timeout) | not run |
 | OpenBridge version (commit) | Bench host hardened 2026-12-20 (auto-start/auto-recovery, automatic fabric discovery after boot). Fabric snapshot 2026-12-21: 14 devices (AirGradient ONE `I-9PSL`, `Lumière Salon`, Freebox, TVs, phones, BLE advertisers). Server listens on loopback `127.0.0.1:18765` |

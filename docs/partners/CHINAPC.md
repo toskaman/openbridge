@@ -14,9 +14,9 @@ in a virtual machine since 2026-12-30:** phases 1, 2 and 4 below passed, and the
 
 | Hardware | Role in OpenBridge |
 |---|---|
-| **ChinaPC W6 mini PC (Intel Celeron N3450)** | Today: the OpenBridge and Zigbee2MQTT server of the test bench (Windows 10). Planned: Home Assistant OS host, then the Home Assistant node OpenBridge drives. |
+| **ChinaPC W6 mini PC (Intel Celeron N3450)** | Today: the OpenBridge and Zigbee2MQTT server of the test bench (Windows 10), and since 2026-12-30 Home Assistant OS in a virtual machine, which OpenBridge drives. Planned: Home Assistant OS started directly from a USB drive for the power cut test. |
 | **Sonoff ZBDongle-E** (EFR32MG21) | Zigbee coordinator, used by ZHA or by Zigbee2MQTT, never by both at the same time. |
-| **A Zigbee door sensor and a Zigbee smart plug** (with a lamp on it) | The planned test scenario: the door opens, the lamp plug turns on, and its new state is read back. |
+| **A Zigbee door sensor and a Zigbee smart plug** (with a lamp on it) | The test scenario: the door opens, the lamp plug turns on, and its new state is read back. |
 
 ## Summary
 
