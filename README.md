@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-31 12:49` **ChinaPC W6 reports corrected:** the Day 30 report now lists three abrupt stops of the W6 in December, caused by the owner, and the Day 14 header says that the ZHA test passed.
 - `2026-12-31 00:59` **Refused requests get their answer on Windows:** the reason for a refusal is no longer lost to a "connection aborted" error.
 - `2026-12-31 00:41` **AirGradient ONE page repaired:** a failed first load no longer stops the page, the monitor's address is shown, and its 87 tests now run in CI.
-- `2026-12-31 00:22` **Tests no longer touch your OpenBridge profile:** they use a temporary one, and no longer download the 63 MB voice.
 
 <!-- whatsnew:end -->
 

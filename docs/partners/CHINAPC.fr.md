@@ -11,9 +11,9 @@
 
 | Matériel | Rôle dans OpenBridge |
 |---|---|
-| **Mini-PC ChinaPC W6 (Intel Celeron N3450)** | Aujourd’hui : serveur OpenBridge et Zigbee2MQTT du banc de test (Windows 10). Prévu : hôte Home Assistant OS, puis nœud Home Assistant piloté par OpenBridge. |
+| **Mini-PC ChinaPC W6 (Intel Celeron N3450)** | Aujourd’hui : serveur OpenBridge et Zigbee2MQTT du banc de test (Windows 10) et, depuis le 2026-12-30, Home Assistant OS dans une machine virtuelle, piloté par OpenBridge. Prévu : Home Assistant OS démarré directement depuis une clé USB pour le test de coupure de courant. |
 | **Sonoff ZBDongle-E** (EFR32MG21) | Coordinateur Zigbee, utilisé par ZHA ou par Zigbee2MQTT, jamais par les deux en même temps. |
-| **Un capteur d’ouverture Zigbee et une prise connectée Zigbee** (avec une lampe branchée dessus) | Le scénario de test prévu : la porte s’ouvre, la prise de la lampe s’allume et son nouvel état est relu. |
+| **Un capteur d’ouverture Zigbee et une prise connectée Zigbee** (avec une lampe branchée dessus) | Le scénario de test : la porte s’ouvre, la prise de la lampe s’allume et son nouvel état est relu. |
 
 ## Résumé
 
