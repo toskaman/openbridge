@@ -59,10 +59,10 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 ## Nouveautés
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
-- `2026-12-30 23:55` **Ordres plus sûrs depuis le companion :** le PC vérifie les autorisations vocales après le mot de réveil et demande un ordre précis en cas de doute.
 
-- `2026-12-30 20:16` **Les lumières ESPHome gardent leurs commandes après une nouvelle recherche :** la recherche par défaut les inclut maintenant, et la marche, la luminosité et l'annulation ont été vérifiées sur le rétroéclairage d'un vrai CrowPanel, sans casque ([relevé](docs/evidence/crowpanel-43-esphome-undo-30dec.md)).
-- `2026-12-30 16:56` **Ligne matérielle du W6 de ChinaPC corrigée à la source :** la ligne générée depuis `docs/DEVICE_ROWS.json` indique maintenant les tests Zigbee2MQTT et Home Assistant réussis.
+- `2026-12-30 23:55` **Ordres plus sûrs depuis le companion :** le PC vérifie les autorisations vocales après le mot de réveil et demande un ordre précis en cas de doute.
+- `2026-12-30 23:53` **Les tests des engagements partenaires passent dans tout dossier :** deux d'entre eux échouaient quand la copie du projet n'était pas dans un dossier nommé `OpenBridge`.
+- `2026-12-30 23:41` **Le W6 de ChinaPC réussit le test de porte avec ZHA :** 10 vraies ouvertures sur 10 ont allumé la prise avec la Sonoff ZBDongle-E, et l'automatisation a refonctionné après un arrêt brutal de la machine virtuelle ([relevé](docs/evidence/chinapc-phase1-30dec.md)).
 
 <!-- whatsnew:end -->
 
@@ -226,7 +226,7 @@ Je le développe seul et je le teste sur mes propres appareils. Voici ce qui mar
 | Windows XP, Windows 7, Linux | Petit agent | machines virtuelles |
 | ESP32, Pixel 6, PICO OS 6 | Agent natif et application compagnon | émulateurs officiels |
 | AirGradient ONE | Qualité de l'air pour des alertes et des automatisations, via son API locale (vérifié sur l'appareil réel, 2026-12-10 ; MQTT réel observé le 2026-12-22, fichier de preuve en attente) | le vrai appareil |
-| ChinaPC W6 avec un kit Zigbee | Serveur OpenBridge + Zigbee2MQTT sous Windows 10 avec capteurs d'ouverture/mouvement (kit complet reçu ; test de porte Zigbee2MQTT et OpenBridge à travers Home Assistant réussis, tests ZHA et coupure de courant non exécutés ; rapports Jour 14/30 en cours) | intégration en cours |
+| ChinaPC W6 avec un kit Zigbee | Serveur OpenBridge + Zigbee2MQTT sous Windows 10 avec capteurs d'ouverture/mouvement (kit complet reçu ; tests de porte ZHA et Zigbee2MQTT et OpenBridge à travers Home Assistant réussis, test de coupure de courant non exécuté ; rapports Jour 14/30 en cours) | intégration en cours |
 
 <!-- device-rows:end -->
 

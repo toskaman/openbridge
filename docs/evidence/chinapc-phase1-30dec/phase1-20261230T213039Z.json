@@ -1,0 +1,137 @@
+{
+ "phase": "phase1",
+ "stack": {
+  "zha": true,
+  "z2m": false,
+  "conflict": false,
+  "active": "zha"
+ },
+ "door": "binary_sensor.ewelink_snzb_04p",
+ "plug": "switch.sonoff_s60zbtpf",
+ "trials": [
+  {
+   "status": "VERIFIED",
+   "latency_ms": 127,
+   "door_changed": "2026-12-30T21:29:07.008170+00:00",
+   "plug_changed": "2026-12-30T21:29:07.135269+00:00",
+   "readback": {
+    "channel": "home_assistant_second_read",
+    "power": "on"
+   }
+  },
+  {
+   "status": "VERIFIED",
+   "latency_ms": 112,
+   "door_changed": "2026-12-30T21:29:17.090767+00:00",
+   "plug_changed": "2026-12-30T21:29:17.202275+00:00",
+   "readback": {
+    "channel": "home_assistant_second_read",
+    "power": "on"
+   }
+  },
+  {
+   "status": "VERIFIED",
+   "latency_ms": 274,
+   "door_changed": "2026-12-30T21:29:27.110036+00:00",
+   "plug_changed": "2026-12-30T21:29:27.383699+00:00",
+   "readback": {
+    "channel": "home_assistant_second_read",
+    "power": "on"
+   }
+  },
+  {
+   "status": "VERIFIED",
+   "latency_ms": 233,
+   "door_changed": "2026-12-30T21:29:37.138070+00:00",
+   "plug_changed": "2026-12-30T21:29:37.370725+00:00",
+   "readback": {
+    "channel": "home_assistant_second_read",
+    "power": "on"
+   }
+  },
+  {
+   "status": "VERIFIED",
+   "latency_ms": 160,
+   "door_changed": "2026-12-30T21:29:47.189180+00:00",
+   "plug_changed": "2026-12-30T21:29:47.349154+00:00",
+   "readback": {
+    "channel": "home_assistant_second_read",
+    "power": "on"
+   }
+  },
+  {
+   "status": "VERIFIED",
+   "latency_ms": 153,
+   "door_changed": "2026-12-30T21:29:57.739596+00:00",
+   "plug_changed": "2026-12-30T21:29:57.892171+00:00",
+   "readback": {
+    "channel": "home_assistant_second_read",
+    "power": "on"
+   }
+  },
+  {
+   "status": "VERIFIED",
+   "latency_ms": 405,
+   "door_changed": "2026-12-30T21:30:08.484120+00:00",
+   "plug_changed": "2026-12-30T21:30:08.888901+00:00",
+   "readback": {
+    "channel": "home_assistant_second_read",
+    "power": "on"
+   }
+  },
+  {
+   "status": "VERIFIED",
+   "latency_ms": 152,
+   "door_changed": "2026-12-30T21:30:19.997935+00:00",
+   "plug_changed": "2026-12-30T21:30:20.150156+00:00",
+   "readback": {
+    "channel": "home_assistant_second_read",
+    "power": "on"
+   }
+  },
+  {
+   "status": "VERIFIED",
+   "latency_ms": 137,
+   "door_changed": "2026-12-30T21:30:30.328709+00:00",
+   "plug_changed": "2026-12-30T21:30:30.465704+00:00",
+   "readback": {
+    "channel": "home_assistant_second_read",
+    "power": "on"
+   }
+  },
+  {
+   "status": "VERIFIED",
+   "latency_ms": 149,
+   "door_changed": "2026-12-30T21:30:40.739109+00:00",
+   "plug_changed": "2026-12-30T21:30:40.887881+00:00",
+   "readback": {
+    "channel": "home_assistant_second_read",
+    "power": "on"
+   }
+  }
+ ],
+ "summary": {
+  "trials": 10,
+  "verified": 10,
+  "success_rate": 1.0,
+  "latency_ms": {
+   "min": 112,
+   "p50": 152,
+   "p95": 405,
+   "max": 405,
+   "mean": 190
+  },
+  "failures": {},
+  "lamp_seen_on": null
+ },
+ "readback_channel": "home_assistant_second_read",
+ "firmware": {
+  "coordinator_firmware": "EmberZNet 7.4.4 [GA] (same dongle, not reflashed; read by Zigbee2MQTT)"
+ },
+ "status": "PASS",
+ "partner": "ChinaPC (SZBOX) W6 + Sonoff ZBDongle-E",
+ "issue": "https://github.com/toskaman/openbridge/issues/243",
+ "measured_on": "ChinaPC W6 (Celeron N3450) + Sonoff ZBDongle-E",
+ "started": "2026-12-30T21:28:45.132456+00:00",
+ "finished": "2026-12-30T21:30:39.430399+00:00"
+}

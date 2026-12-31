@@ -59,10 +59,10 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 ## What's new
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
-- `2026-12-30 23:55` **Safer companion orders:** the PC checks spoken permissions after the wake word and asks for one clear order before acting on ambiguous requests.
 
-- `2026-12-30 20:16` **ESPHome lights keep their controls after a new search:** the default search now includes them, and power, brightness and Undo were verified on one real CrowPanel backlight, without a headset ([record](docs/evidence/crowpanel-43-esphome-undo-30dec.md)).
-- `2026-12-30 16:56` **ChinaPC W6 hardware row corrected at its source:** the row generated from `docs/DEVICE_ROWS.json` now shows the Zigbee2MQTT and Home Assistant tests that passed.
+- `2026-12-30 23:55` **Safer companion orders:** the PC checks spoken permissions after the wake word and asks for one clear order before acting on ambiguous requests.
+- `2026-12-30 23:53` **Partner commitment tests run in any folder:** two of them failed when the copy of the project was not in a folder named `OpenBridge`.
+- `2026-12-30 23:41` **ChinaPC W6 passes the ZHA door test:** 10 real door openings out of 10 switched the plug on with the Sonoff ZBDongle-E, and the automation worked again after an abrupt stop of the virtual machine ([record](docs/evidence/chinapc-phase1-30dec.md)).
 
 <!-- whatsnew:end -->
 
@@ -226,7 +226,7 @@ I build it alone and test it on my own devices. This is what works today.
 | Windows XP, Windows 7, Linux | Small agent | virtual machines |
 | ESP32, Pixel 6, PICO OS 6 | Native agent and companion app | official emulators |
 | AirGradient ONE | Air quality readings for alerts and automations, over its local API (verified on the real device, 2026-12-10; live MQTT observed 2026-12-22, evidence file pending) | real device |
-| ChinaPC W6 with a Zigbee kit | OpenBridge + Zigbee2MQTT server on Windows 10 with door/motion sensors (complete kit received; Zigbee2MQTT door test and OpenBridge through Home Assistant passed, ZHA and power-cut tests not run; Day 14/30 reports in progress) | in progress |
+| ChinaPC W6 with a Zigbee kit | OpenBridge + Zigbee2MQTT server on Windows 10 with door/motion sensors (complete kit received; ZHA and Zigbee2MQTT door tests and OpenBridge through Home Assistant passed, power-cut test not run; Day 14/30 reports in progress) | in progress |
 
 <!-- device-rows:end -->
 

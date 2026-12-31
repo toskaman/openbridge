@@ -118,7 +118,7 @@ class PartnerCommitments(unittest.TestCase):
                     encoding='utf8') as tmp:
                 tmp.write('# Report\n' + content)
             try:
-                rel = tmp.name.replace('\\', '/').split('OpenBridge/')[-1]
+                rel = Path(tmp.name).relative_to(ROOT).as_posix()
                 fake = [{'id': 'audit-synthetic', 'deliverables': [
                     {'id': 'fake-variant', 'file': rel, 'status': status}]}]
                 violations = self._delivered_banner_violations(fake)
@@ -139,7 +139,7 @@ class PartnerCommitments(unittest.TestCase):
                 encoding='utf8') as tmp:
             tmp.write(content)
         try:
-            rel = tmp.name.replace('\\', '/').split('OpenBridge/')[-1]
+            rel = Path(tmp.name).relative_to(ROOT).as_posix()
             fake = [{'id': 'audit-synthetic', 'deliverables': [
                 {'id': 'fake-template', 'file': rel, 'status': 'done'}]}]
             violations = self._delivered_banner_violations(fake)

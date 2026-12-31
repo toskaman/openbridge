@@ -9,11 +9,12 @@ Everything for the ChinaPC W6 evaluation ([partner page](../CHINAPC.md), [issue 
 | [TECHNICAL_FEEDBACK.md](TECHNICAL_FEEDBACK.md) | OEM/R&D technical feedback (`P1`/`P2`/`P3` findings: RAM, BIOS/SMBIOS, drivers, GbE, CP210x, RF) | Delivered (`2026-12-18`) |
 | [chinapc-w6-18dec.md](../../evidence/chinapc-w6-18dec.md) | `REAL_HARDWARE` evidence record for the W6 audit, ZBDongle-E check, and live OpenBridge host | Delivered (`2026-12-18`) |
 | [chinapc-haos-vm-30dec.md](../../evidence/chinapc-haos-vm-30dec.md) | Home Assistant OS in a virtual machine on the W6: installation, repeated measurements, raw data | Delivered (`2026-12-30`) |
+| [chinapc-phase1-30dec.md](../../evidence/chinapc-phase1-30dec.md) | Phase 1, door sensor to smart plug with ZHA: ten openings, comparison with Zigbee2MQTT, abrupt stop of the virtual machine, raw reports | Delivered (`2026-12-30`) |
 | [chinapc-phase2-30dec.md](../../evidence/chinapc-phase2-30dec.md) | Phase 2, door sensor to smart plug with Zigbee2MQTT: three runs of ten openings, raw reports | Delivered (`2026-12-30`) |
 | [chinapc-phase4-30dec.md](../../evidence/chinapc-phase4-30dec.md) | Phase 4, OpenBridge drives the plug through Home Assistant: two runs and a short endurance test, raw reports | Delivered (`2026-12-30`) |
 | [DAY14_DAY30_PROTOCOL.md](DAY14_DAY30_PROTOCOL.md) | Exact data to capture on Day 14 and Day 30: fields, sources, units and where each value lands in the reports | Ready, no measurement yet |
-| [DAY_14_REPORT.md](DAY_14_REPORT.md) | Phases 1 to 4, first results | In progress, on the Windows deployment; Home Assistant OS phases not run |
-| [DAY_30_REPORT.md](DAY_30_REPORT.md) | Thirty days on the bench: stability, power cuts, OpenBridge on top | In progress, on the Windows deployment; Home Assistant OS phases not run |
+| [DAY_14_REPORT.md](DAY_14_REPORT.md) | Phases 1 to 4, first results | In progress, on the Windows deployment; phases 1, 2 and 4 passed in a virtual machine, power cut not run |
+| [DAY_30_REPORT.md](DAY_30_REPORT.md) | Thirty days on the bench: stability, power cuts, OpenBridge on top | In progress, on the Windows deployment; phases 1, 2 and 4 passed in a virtual machine, power cut not run |
 
 ![ChinaPC W6 dual-mode architecture](../../assets/partners/chinapc-w6-architecture.svg)
 
