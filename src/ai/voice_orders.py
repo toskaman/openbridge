@@ -44,7 +44,15 @@ def one_order(lang):
 def needs_single_order(text):
     words = fold(text)
     actions = _ACTION.findall(words)
-    return len(actions) > 1 or bool(actions and (_JOIN.search(words) or _DELAY.search(words)))
+    if not actions:
+        return False
+    if _JOIN.search(words) or _DELAY.search(words):
+        return True
+    # In "close the office lock", the final noun names the target. A second
+    # imperative ("close the blinds lock the door") must still be rejected.
+    if actions == ['close', 'lock'] and re.fullmatch(r'close (?:the|my) (?:\w+ )*lock', direct_words(text)):
+        return False
+    return len(actions) > 1
 
 
 _POLITE = re.compile(

@@ -7,6 +7,7 @@ The newest changes first. Planned work is in the [roadmap](docs/ROADMAP.md).
 Evidence registry: 62 verified entries — 52 on real hardware, 7 in full guest-OS virtual machines, 3 on official platform emulators.
 
 ## Unreleased
+- `2026-12-31 05:13` **Companion order checks:** English lock names work again, and the offline benchmarks explicitly select UTF-8.
 - `2026-12-30 23:55` **Safer companion orders:** the PC checks spoken permissions after the wake word and asks for one clear order before acting on ambiguous requests.
 - `2026-12-30 23:53` **Partner commitment tests run in any folder:** two of them failed when the copy of the project was not in a folder named `OpenBridge`.
 - `2026-12-30 23:41` **ChinaPC W6 passes the ZHA door test:** phase 1 with the Sonoff ZBDongle-E, an SNZB-04P door sensor and an S60ZBTPF plug: 10 of 10 verified, p50 152 ms, max 405 ms, against p50 52 ms with Zigbee2MQTT the same day. ZHA reused the existing Zigbee network, so nothing was paired again. After an abrupt stop of the virtual machine (simulated power loss), the first opening was missed because Home Assistant still showed the door as open, and the next one was verified. The real power cut is still to do ([record](docs/evidence/chinapc-phase1-30dec.md)).

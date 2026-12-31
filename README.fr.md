@@ -59,10 +59,10 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 ## Nouveautés
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
+- `2026-12-31 05:13` **Vérifications du companion :** les noms anglais de serrures fonctionnent de nouveau et les bancs hors ligne précisent l’encodage UTF-8.
 
 - `2026-12-30 23:55` **Ordres plus sûrs depuis le companion :** le PC vérifie les autorisations vocales après le mot de réveil et demande un ordre précis en cas de doute.
 - `2026-12-30 23:53` **Les tests des engagements partenaires passent dans tout dossier :** deux d'entre eux échouaient quand la copie du projet n'était pas dans un dossier nommé `OpenBridge`.
-- `2026-12-30 23:41` **Le W6 de ChinaPC réussit le test de porte avec ZHA :** 10 vraies ouvertures sur 10 ont allumé la prise avec la Sonoff ZBDongle-E, et l'automatisation a refonctionné après un arrêt brutal de la machine virtuelle ([relevé](docs/evidence/chinapc-phase1-30dec.md)).
 
 <!-- whatsnew:end -->
 

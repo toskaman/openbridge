@@ -83,9 +83,9 @@ class CompanionOrders(unittest.TestCase):
 
     def test_android_routes(self):
         java = Path(__file__).resolve().parents[2] / 'companion/android/src/fr/openbridge/companion'
-        oracle = (java / 'OracleVoiceActivity.java').read_text('utf-8')
-        wake = (java / 'WakeService.java').read_text('utf-8')
-        relay = (java / 'RelayServer.java').read_text('utf-8')
+        oracle = (java / 'OracleVoiceActivity.java').read_text(encoding='utf-8')
+        wake = (java / 'WakeService.java').read_text(encoding='utf-8')
+        relay = (java / 'RelayServer.java').read_text(encoding='utf-8')
         self.assertFalse('LocalAi.handle(' in oracle or 'PhoneActions.run(' in oracle)
         self.assertIn('LocalAi.ask(this, q)', oracle)
         self.assertIn('submitVoice(clip, "oracle")', oracle)
@@ -102,3 +102,15 @@ class CompanionOrders(unittest.TestCase):
             row = dict(cases()[0], transcript=f'allume la lumière du {room}')
             result = replay(row, server=server)
             self.assertEqual(result['actual'], 'execute' if room == 'salon' else 'clarify')
+
+    def test_lock_as_a_noun_is_not_a_second_order(self):
+        for phrase in ('close the office lock', 'could you close the office lock, please',
+                       'close the blinds and lock the front door', 'close the blinds lock the door',
+                       'close the blinds then lock', 'close the office lock tomorrow'):
+            with self.subTest(phrase=phrase):
+                server = fixture()
+                server.fabric_registry.devices['door']['aliases'].append('Office lock')
+                result = replay(dict(cases()[0], lang='en', transcript=phrase), server=server)
+                expected = [('home.lock', 'door')] if phrase in (
+                    'close the office lock', 'could you close the office lock, please') else []
+                self.assertEqual(result['calls'], expected)

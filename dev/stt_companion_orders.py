@@ -31,7 +31,7 @@ PIPER_IDS = (1, 7, 11, 15, 27, 29, 32, 35, 39, 41, 42, 51, 61, 67, 75, 81, 87, 9
 
 
 def audio_rows():
-    for item in json.loads((AUDIO / 'manifest.json').read_text('utf-8-sig')):
+    for item in json.loads((AUDIO / 'manifest.json').read_text(encoding='utf-8-sig')):
         name = item['file']
         skill, target = LEGACY.get(name, (None, None))
         row = dict(id=name, lang='fr', transcript=item['transcript'], skill=skill,

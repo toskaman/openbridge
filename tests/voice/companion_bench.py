@@ -11,12 +11,12 @@ from src.runtime import command, command_drain
 
 def partner_credits():
     registry = Path(__file__).resolve().parents[2] / 'docs' / 'partners' / 'partners.json'
-    names = [p['name'] for p in json.loads(registry.read_text('utf-8'))['partners']]
+    names = [p['name'] for p in json.loads(registry.read_text(encoding='utf-8'))['partners']]
     print('Partners (no hardware tested):', ', '.join('Heltec Automation' if n == 'Heltec' else n for n in names))
 
 
 def cases(split='corpus'):
-    return json.loads(Path(__file__).with_name(f'{split}_companion_orders.json').read_text('utf-8'))
+    return json.loads(Path(__file__).with_name(f'{split}_companion_orders.json').read_text(encoding='utf-8'))
 
 
 def fixture(enabled=True):
