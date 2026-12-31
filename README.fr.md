@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-31 17:26` **Tactile de l'écran Magedok identifié :** Linux le détecte comme ILITEK-2900, mais il utilise le numéro USB de Wacom ([rapport](docs/partners/magedok/TECHNICAL_FEEDBACK.md)). Le tactile sous Linux n'est pas encore testé.
 - `2026-12-31 16:10` **Le W6 de ChinaPC réussit trois vraies coupures de courant :** avec Home Assistant OS sur une clé USB, il a démarré sans son bouton et la porte a de nouveau allumé la prise. Un démarrage a demandé un second branchement ([relevé](docs/evidence/chinapc-phase3-31dec.md)).
 - `2026-12-31 12:49` **Rapports du W6 de ChinaPC corrigés :** le rapport du jour 30 mentionne maintenant trois arrêts brutaux du W6 en décembre, causés par le propriétaire, et l'en-tête du jour 14 indique que le test ZHA a réussi.
-- `2026-12-31 00:59` **Les requêtes refusées reçoivent leur réponse sous Windows :** la raison du refus n'est plus perdue derrière une erreur « connexion abandonnée ».
 
 <!-- whatsnew:end -->
 
