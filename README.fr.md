@@ -59,9 +59,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 ## Nouveautés
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
+- `2026-12-31 06:17` **Commandes vocales Android :** chaque compagnon garde ses propres choix en attente, comprend davantage de demandes polies et ignore les phrases interrompues par la limite d’enregistrement après le mot d’éveil.
 - `2026-12-31 05:47` **Ordres du compagnon** — OpenBridge vérifie le type des garages, portails et portes même si leur nom indique « volets ». Les ordres pour les volets et les demandes polies sont mieux reconnus.
 - `2026-12-31 05:15` **Réponses sur Android :** le companion comprend les ordres qui commencent par la pièce et empêche qu’une réponse tapée autorise un ordre vocal.
-- `2026-12-31 05:13` **Vérifications du companion :** les noms anglais de serrures fonctionnent de nouveau et les bancs hors ligne précisent l’encodage UTF-8.
 
 
 <!-- whatsnew:end -->

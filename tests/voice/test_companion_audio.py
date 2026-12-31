@@ -22,3 +22,11 @@ class PairedSpeech(unittest.TestCase):
         with patch.object(bench.tts._PIPER, 'wav', side_effect=[b'one', b'two']):
             self.assertEqual(bench.piper_wav('stop', 'fr'), b'one')
             self.assertEqual(bench.piper_wav('stop', 'fr'), b'two')
+
+    def test_inference_timing_excludes_synthesis_and_replay(self):
+        with patch.object(bench.stt_local, '_run_whisper_inference', return_value={'transcript': 'stop'}) as model, \
+                patch('time.perf_counter', side_effect=[10.0, 10.25]):
+            heard, timing = bench.timed_inference('fixture', 'fr', bytes(16000))
+        model.assert_called_once_with('fixture', 'int8', 'fr', bytes(16000))
+        self.assertEqual(heard, 'stop')
+        self.assertEqual(timing, {'inference_ms': 250.0, 'audio_ms': 500.0})

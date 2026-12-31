@@ -11,6 +11,7 @@ order TYPED on an AEAD-paired Companion runs through the normal approve/execute 
 (receipt reported back); spoken orders still require the per-device voice_orders flag.
 Anything else is only reported, never auto-approved from this channel.
 """
+import hashlib
 import sys
 import threading
 import time
@@ -66,7 +67,14 @@ def _outcome_text(doc):
     return 'Parse outcome unclear.'
 
 
-def _parse_local(server, parse_fn, text, cmd):
+def _companion_session(rid, cmd):
+    # ConversationStore truncates IDs to 64 characters. Keep the entire relay
+    # identity in the digest even when two maximum-length IDs share a prefix.
+    session = cmd.get('session_id') or 'default'
+    return 'cmp:' + hashlib.sha256(f'{rid}:{session}'.encode('utf-8')).hexdigest()[:60]
+
+
+def _parse_local(server, parse_fn, text, cmd, session):
     # Fast local tier only: the drain reports outcomes, it never spends medium/cloud
     # inference (medium OOMs small hosts and would stall the poll loop for minutes).
     body = {
@@ -74,7 +82,7 @@ def _parse_local(server, parse_fn, text, cmd):
         'lang': cmd['lang'],
         'quality': 'low',
         'cloud_consent': False,
-        'session_id': cmd.get('session_id') or 'default',
+        'session_id': session,
     }
     return parse_fn(server, body)['intent']
 
@@ -94,6 +102,12 @@ def _transcribe(pcm, lang, transcribe_fn, stt_available):
 def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, stt_available):
     """Return (report_status, report_text) for one validated command."""
     parse_fn = parse_fn or CMD.parse_request
+    session = _companion_session(rid, cmd)
+
+    def retire_choice():
+        if getattr(server, 'conversation_ctx', None) and CMD.get_context(server, session).get('pending_clarification'):
+            CMD.reset_context(server, session)
+
     if cmd['kind'] == 'voice':
         fetch = fetch_voice_fn or R.fetch_voice_urls
         # Identity check on the default multi-URL fetch: wrappers/partials of
@@ -108,15 +122,18 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
         secs = len(pcm) / 2 / 16000
         heard = _transcribe(pcm, cmd['lang'], transcribe_fn, stt_available)
         if heard is None:
+            retire_choice()
             return ('escalation_required',
                     'Voice received (%.0f s) but transcription is unavailable on this PC right now.' % secs)
         if not heard:
+            retire_choice()
             return ('escalation_required', 'Heard only silence — try again closer to the mic.')
         prefix = 'Heard: "%s". ' % heard[:60]
         text = heard
     else:
         prefix, text = '', cmd['text']
     if cmd['kind'] == 'oracle' or cmd.get('mode') == 'oracle':
+        retire_choice()
         from ..ai import oracle as Oracle
         source = 'phone_mic_pc_stt' if cmd['kind'] == 'voice' else cmd.get('mic_source') or rid
         ans = Oracle.oracle_answer(text)
@@ -126,24 +143,24 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
         from ..runtime import custom_ui as _UI
         edited = _UI.handle_command(server, rid, cmd['text'])
         if edited is not None:
+            retire_choice()
             return edited
     from ..ai import voice_orders
     decision = voice_orders.screen(text, cmd.get('lang'))
     if decision:
-        # A later room name must not complete an order the user just declined.
-        session = cmd.get('session_id') or 'default'
-        if getattr(server, 'conversation_ctx', None) and CMD.get_context(server, session).get('pending_clarification'):
-            CMD.reset_context(server, session)
+        retire_choice()
         return decision[0], prefix + decision[1]
     layout = getattr(server, 'voice_layout', None)   # opt-in (voice_layout.enable); None in production
     if layout is not None:
         hit = layout(rid, relay, text, cmd.get('lang'))
         if hit is not None:
+            retire_choice()
             return hit[0], prefix + hit[1]
     from ..glasses import watch_controls as _WC
     _from_watch = bool((relay.get('declared') or {}).get('watch') or (relay.get('declared') or {}).get('form_factor') == 'watch')
     _engo = _WC.match_engo_watch_command(text, lang_hint=cmd.get('lang'), from_watch=_from_watch)
     if _engo is not None:
+        retire_choice()
         _res = _WC.apply_engo_watch_order(server, _engo, source_relay_id=rid)
         return (_res['status'], _short(prefix + _res['text']))
     if cmd['kind'] in ('voice', 'wake'):
@@ -153,20 +170,25 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
         from ..ai import voice_normalize as _VN
         _screen = _VN.screen_voice_transcript(text, lang_hint=cmd.get('lang'))
         if _screen is not None and not _VI.is_safe_device_control(text, lang_hint=cmd.get('lang')):
+            retire_choice()
             return (_screen['status'], prefix + _screen['text'])
+    # Parse a fresh action on its own so a near-match cannot inherit the
+    # confidence of an answer to a previous question.
+    from ..runtime import device_names as _DN
+    if _DN.verb_of(voice_orders.direct_words(text)):
+        retire_choice()
     try:
-        doc = _parse_local(server, parse_fn, text, cmd)
+        doc = _parse_local(server, parse_fn, text, cmd, session)
     except CMD.CommandError as e:
         return 'escalation_required', prefix + 'Could not parse that (%s).' % e
     status = doc.get('status')
     if status == 'needs_clarification':
         return 'needs_clarification', prefix + _outcome_text(doc)
     if status == 'resolved':
-        from ..runtime import device_names as _DN
         _kind = cmd.get('kind')
         ran = _DN.run_if_allowed(
             server, doc, cmd.get('lang') or 'en',
-            allow_without_voice_flag=(_kind == 'text' and bool(relay.get('aead'))),
+            session_id=session, allow_without_voice_flag=(_kind == 'text' and bool(relay.get('aead'))),
             origin='companion-text' if _kind == 'text' else 'companion-voice')
         if ran is not None:
             return ran[0], prefix + ran[1]

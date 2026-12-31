@@ -13,6 +13,7 @@ The owner renames any discovered device and adds aliases. OpenBridge then:
 
 Names live in the runtime state file under "device_names": {device_key: {name, aliases, voice, wol_mac}}.
 """
+import inspect
 import logging
 import re
 import unicodedata
@@ -835,7 +836,19 @@ def _explicit_selection(text, device):
     return bool(reply) and any(reply == _fold(label) for label in labels if label)
 
 
-def run_if_allowed(server, doc, lang='en', *, allow_without_voice_flag=False, origin='companion-voice'):
+def _session_args(handler, session_id):
+    """Keep legacy approval/execution callbacks with no session keyword usable.
+
+    Check before calling. Retrying after a TypeError could execute an order twice.
+    """
+    params = inspect.signature(handler).parameters
+    if 'session_id' in params or any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
+        return {'session_id': session_id}
+    return {}
+
+
+def run_if_allowed(server, doc, lang='en', *, allow_without_voice_flag=False, origin='companion-voice',
+                   session_id='default'):
     """Run a resolved name order from a Companion.
 
     Spoken orders require the per-device voice_orders flag (owner opt-in). Typed orders on an
@@ -881,8 +894,8 @@ def run_if_allowed(server, doc, lang='en', *, allow_without_voice_flag=False, or
                origin, targets[0]['ref'], bool(d.get('voice_orders')), allow_without_voice_flag)
     label = d.get('label') or targets[0]['ref']
     try:
-        prev = CMD.approve(server, doc)
-        rc = CMD.execute(server, doc, consent=True, preview=prev)
+        prev = CMD.approve(server, doc, **_session_args(CMD.approve, session_id))
+        rc = CMD.execute(server, doc, consent=True, preview=prev, **_session_args(CMD.execute, session_id))
     except CMD.CommandError as e:
         return 'escalation_required', PT.labelled(label, str(e))
     state = (rc or {}).get('state') or (rc or {}).get('receipt', {}).get('state')

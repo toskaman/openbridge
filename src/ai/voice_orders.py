@@ -5,7 +5,8 @@ from .voice_normalize import fold
 
 # Match before stop-word removal. STT may omit apostrophes, punctuation and accents.
 _NEGATIVE = re.compile(
-    r"\b(?:ne|n|pas|jamais|aucun[e]?|rien|sans|ni|annule|non|not|never|no|cancel|"
+    r"\b(?:ne|n|pas|jamais|aucun[e]?|rien|sans|ni|annuler?|non|not|never|no|cancel|"
+    r"laisse tomber|oublie ca|tant pis|never ?mind|forget it|"
     r"don ?t|didn ?t|can ?t|won ?t|wouldn ?t|shouldn ?t|do not|avoid)\b")
 _REPORT = re.compile(
     r"\b(?:j ai|jai|tu as|as tu|(?:il|elle) a|^on a|nous avons|vous avez|ils ont|elles ont|"
@@ -71,8 +72,17 @@ _ACCESS = re.compile(r'\b(?:deverrouill\w*|unlock\w*)\b|'
 
 def direct_words(text):
     """Repair only a small, unambiguous vocabulary. Never guess a room or number."""
-    words = re.sub(rf'^(?:est ce que )?{_REQUEST} ', '', fold(text))
+    words = re.sub(r'^(?:s il (?:te|vous) plait|svp|stp|euh) ', '', fold(text))
+    request = rf'^(?:(?:est ce que )?{_REQUEST}|peux tu|pourrais tu|pouvez vous|pourriez vous) '
+    if re.match(request, words):
+        words = re.sub(request, '', words)
+        words = re.sub(r'^(?:m (?=allumer |eteindre |ouvrir )|me (?=fermer |couper |baisser |monter ))', '', words)
     words = ' '.join(_POLITE.sub(' ', words).split())
+    # Only remove the speaker pronoun next to an imperative or at the end
+    # of an English request. Keep every device and room qualifier intact.
+    words = re.sub(r'^(allume|eteins|ouvre|ferme|coupe|monte|baisse) moi (?=la |le |les |l )', r'\1 ', words)
+    if words.startswith(('turn ', 'switch ', 'power ', 'open ', 'close ', 'raise ', 'lower ')):
+        words = words.removesuffix(' for me')
     # Strip immediate timing only at the boundaries of an otherwise complete order.
     words = re.sub(r'^(?:maintenant|right now|now) | (?:maintenant|right now|now)$', '', words)
 

@@ -35,14 +35,14 @@ def fixture(enabled=True):
                            command_cloud_enabled=False, command_local_down_until=float('inf'))
 
 
-def replay(row, *, enabled=True, aead=True, server=None):
+def replay(row, *, enabled=True, aead=True, server=None, relay_id='fixture'):
     """Keep the real rules, fallback parser and permission gate. Stop before approval."""
     server = server or fixture(enabled)
     text = row['transcript']
     cmd = dict(kind=row['path'], lang=row['lang'], text=text, clip_id='vabc12', bytes=2, sha256='0'*64)
     calls = []
 
-    def record(server, doc):
+    def record(server, doc, session_id='default'):
         calls.append((doc['skill_id'], doc['targets'][0]['ref']))
         return {}
 
@@ -53,7 +53,7 @@ def replay(row, *, enabled=True, aead=True, server=None):
             patch.object(command, '_cloud', return_value=None), patch.object(command, 'approve', record), \
             patch.object(command, 'execute', return_value={'state': 'EXECUTED'}):
         status, message = command_drain._handle(
-            server, dict(url='simulated', key=b'', aead=aead), 'fixture', cmd, None,
+            server, dict(url='simulated', key=b'', aead=aead), relay_id, cmd, None,
             lambda *a, **k: bytes(2), lambda pcm, lang: text, None)
     if calls:
         actual = 'execute'

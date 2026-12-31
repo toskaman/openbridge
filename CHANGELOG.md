@@ -7,6 +7,7 @@ The newest changes first. Planned work is in the [roadmap](docs/ROADMAP.md).
 Evidence registry: 62 verified entries — 52 on real hardware, 7 in full guest-OS virtual machines, 3 on official platform emulators.
 
 ## Unreleased
+- `2026-12-31 06:17` **Android voice commands:** Each companion keeps its own pending choices, recognizes more polite requests and drops wake phrases cut off by the recording limit.
 - `2026-12-31 05:47` **Companion voice orders:** OpenBridge checks garage, gate and door metadata even when an alias says “blinds”. Added French shutter verbs and polite requests in both languages.
 - `2026-12-31 05:15` **Safer follow-ups on Android:** the companion understands room-first orders and checks that a typed reply cannot authorize a spoken action.
 - `2026-12-31 05:13` **Companion order checks:** English lock names work again, and the offline benchmarks explicitly select UTF-8.

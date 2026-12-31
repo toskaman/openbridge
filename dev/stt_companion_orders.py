@@ -7,8 +7,11 @@ import argparse
 import hashlib
 import io
 import json
+import math
 import os
 from pathlib import Path
+import statistics
+import time
 import wave
 
 from dev.stt_wer_bench import lev
@@ -99,6 +102,14 @@ def summarize(rows):
               'wrong', sum(x['wrong'] for x in group_rows), 'n', len(group_rows), f'WER {wer:.1%}')
 
 
+def timed_inference(model, lang, pcm):
+    """Time local inference only. Input is always mono PCM16 at 16 kHz."""
+    start = time.perf_counter()
+    heard = stt_local._run_whisper_inference(model, 'int8', lang, pcm)['transcript']
+    elapsed = time.perf_counter() - start
+    return heard, dict(inference_ms=elapsed * 1000, audio_ms=len(pcm) / 32)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--model', type=Path, required=True)
@@ -120,12 +131,17 @@ def main():
     for voice, row, wav in audio_rows(args.cache):
         for speed, snr in ((1.0, None), (0.9, 20), (1.15, 10)):
             pcm = pcm16(wav, speed, snr, rng)
-            heard = stt_local._run_whisper_inference(model, 'int8', row['lang'], pcm)['transcript']
+            heard, timing = timed_inference(model, row['lang'], pcm)
             result = score_transcript(row, heard)
-            rows.append(dict(result, voice=voice, speed=speed, snr=snr,
+            rows.append(dict(result, **timing, voice=voice, speed=speed, snr=snr,
                              pcm_sha256=hashlib.sha256(pcm).hexdigest()))
     args.out.write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding='utf-8')
     summarize(rows)
+    times = sorted(r['inference_ms'] for r in rows)
+    p95 = times[math.ceil(0.95 * len(times)) - 1]
+    factor = sum(times) / sum(r['audio_ms'] for r in rows)
+    print(f'Inference only, n={len(times)}, median={statistics.median(times):.0f} ms, '
+          f'p95={p95:.0f} ms, real-time factor={factor:.2f}')
 
 
 if __name__ == '__main__':
