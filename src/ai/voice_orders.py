@@ -11,8 +11,9 @@ _REPORT = re.compile(
     r"\b(?:j ai|jai|tu as|as tu|(?:il|elle) a|^on a|nous avons|vous avez|ils ont|elles ont|"
     r"hier|deja|disait|dit|demande de|racont\w*|citation|yesterday|already|said|told|asked|"
     r"turned|switched|opened|closed|locked|i did|i have|i ve|he did|she did)\b")
+_REQUEST = r'(?:tu (?:peux|pourrais)|vous (?:pouvez|pourriez))'
 _QUESTION = re.compile(
-    r"^(?:qui|quoi|quand|comment|pourquoi|faut il|est ce que (?!tu peux|vous pouvez)|"
+    rf"^(?:qui|quoi|quand|comment|pourquoi|faut il|est ce que (?!{_REQUEST} )|"
     r"la .+ est|les .+ sont|who|what|when|where|why|how|did|has|have|is|was|were|are|should)\b")
 
 
@@ -27,7 +28,8 @@ def declined(lang):
 
 
 _ACTION = re.compile(
-    r'\b(?:allum\w*|alume|etei\w*|coupe\w*|ouvr\w*|ferm\w*|baiss\w*|monte\w*|verrouill\w*|'
+    r'\b(?:allum\w*|alume|etei\w*|coupe\w*|ouvr\w*|ferm\w*|a?baiss\w*|descend\w*|'
+    r'(?:re)?(?:monte|leve)\w*|verrouill\w*|'
     r'turn (?:on|off)|switch (?:on|off)|open|close|raise|lower|lock|power (?:on|off))\b')
 _JOIN = re.compile(r'\b(?:et|puis|ensuite|ou|mais|and|then|or|but|also|ainsi que)\b')
 _DELAY = re.compile(
@@ -63,14 +65,16 @@ _POLITE = re.compile(
 _LEVEL = re.compile(r'\b(?:pour cent|percent|per cent|moitie|half|dim|luminosite|brightness)\b')
 _ALL = re.compile(r'\b(?:tout|tous|toutes|all|every|everything)\b')
 _ACCESS = re.compile(r'\b(?:deverrouill\w*|unlock\w*)\b|'
-                     r'\b(?:ouvr\w*|open|raise|monte\w*)\b.*\b(?:garage|portail|porte|door|gate)\b')
+                     r'\b(?:ouvr\w*|open|raise|lift|(?:re)?(?:monte|leve)\w*)\b.*'
+                     r'\b(?:garages?|portails?|portaux|portes?|doors?|gates?)\b')
 
 
 def direct_words(text):
     """Repair only a small, unambiguous vocabulary. Never guess a room or number."""
-    words = re.sub(r'^est ce que (?=tu peux |vous pouvez )', '', fold(text))
-    words = re.sub(r'^tu pourrais ', '', words)
+    words = re.sub(rf'^(?:est ce que )?{_REQUEST} ', '', fold(text))
     words = ' '.join(_POLITE.sub(' ', words).split())
+    # Strip immediate timing only at the boundaries of an otherwise complete order.
+    words = re.sub(r'^(?:maintenant|right now|now) | (?:maintenant|right now|now)$', '', words)
 
     # Move a single explicit room next to a bare device noun. Never drop a
     # second qualifier or turn an arbitrary sentence into an imperative.

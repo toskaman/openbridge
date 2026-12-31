@@ -1,0 +1,24 @@
+"""Synthetic-only tests for paired offline model comparisons."""
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from dev import stt_companion_orders as bench
+
+
+class PairedSpeech(unittest.TestCase):
+    def test_repeat_runs_reuse_the_same_waveform_per_voice_and_sentence(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(
+                bench.tts._PIPER, 'wav', side_effect=[b'one', b'two', b'three']) as synth:
+            cache = Path(directory)
+            self.assertEqual(bench.piper_wav('stop', 'fr', cache), b'one')
+            self.assertEqual(bench.piper_wav('stop', 'fr', cache), b'one')
+            self.assertEqual(bench.piper_wav('stop', 'en', cache), b'two')
+            self.assertEqual(bench.piper_wav('start', 'en', cache), b'three')
+            self.assertEqual(synth.call_count, 3)
+
+    def test_default_does_not_cache_audio(self):
+        with patch.object(bench.tts._PIPER, 'wav', side_effect=[b'one', b'two']):
+            self.assertEqual(bench.piper_wav('stop', 'fr'), b'one')
+            self.assertEqual(bench.piper_wav('stop', 'fr'), b'two')

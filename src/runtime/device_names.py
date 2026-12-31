@@ -39,9 +39,11 @@ VERBS = [
              'shut down', 'shutdown', 'stop', 'disable',
              # 'etein': observed STT truncation of eteins/eteint (whisper-tiny-fr3, 02.wav); not a French word.
              'etein')),
-    ('raise', ('monte', 'monter', 'raise')),
-    ('lower', ('baisse', 'baisser', 'lower')),
-    ('lock', ('verrouille', 'verrouiller', 'lock')),
+    ('raise', ('monte', 'monter', 'montez', 'remonte', 'remonter', 'remontez',
+               'releve', 'relever', 'relevez', 'leve', 'lever', 'levez', 'raise')),
+    ('lower', ('baisse', 'baisser', 'baissez', 'abaisse', 'abaisser', 'abaissez',
+               'descends', 'descendre', 'descendez', 'lower')),
+    ('lock', ('verrouille', 'verrouiller', 'verrouillez', 'lock')),
     ('open', ('ouvre', 'ouvrir', 'ouvres', 'ouvrez', 'open')),
     ('close', ('ferme', 'fermer', 'fermes', 'fermez', 'close')),
 ]
@@ -632,6 +634,19 @@ def _is_local_tuya_switch(d):
     )
 
 
+def _sensitive_cover(device):
+    """Check both live observations and snapshot facts, independent of aliases."""
+    from ..adapters.home_assistant import SENSITIVE_COVERS
+    facts = device.get('facts')
+    fact = facts.get('device_class') if isinstance(facts, dict) else None
+    observations = (device.get('observations') or {}).get('device_class') or {}
+    for entry in (device.get('device_class'), fact, *observations.values()):
+        value = entry.get('value') if isinstance(entry, dict) else getattr(entry, 'value', entry)
+        if value in SENSITIVE_COVERS:
+            return True
+    return False
+
+
 def action_for(d, order):
     """(skill_id, params) for an order on this device, or (None, why)."""
     dom, cat = _ha_domain(d), d.get('category')
@@ -844,6 +859,11 @@ def run_if_allowed(server, doc, lang='en', *, allow_without_voice_flag=False, or
     d = _registry(server).get(targets[0]['ref'])
     if d is None or doc.get('risk_level') == 'high':
         return None
+    # Preserve PC intent resolution. Recheck the live device at the companion
+    # boundary even if an alias or pending choice concealed its access class.
+    if _device_category(d) == 'cover' and _sensitive_cover(d):
+        return 'unsupported', ("Je ne peux pas manœuvrer cet accès." if lang == 'fr'
+                               else "I can't operate this door or gate.")
     raw = doc.get('raw_text') or ''
     if not d.get('voice_orders'):
         if not allow_without_voice_flag:

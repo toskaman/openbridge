@@ -4,6 +4,7 @@ python -m dev.stt_companion_orders --model PATH_TO_LOCAL_CT2_SNAPSHOT --out resu
 Requires the private Hortense fixture plus installed Piper Siwis and Amy voices.
 """
 import argparse
+import hashlib
 import io
 import json
 import os
@@ -30,7 +31,23 @@ PIPER_IDS = (1, 7, 11, 15, 27, 29, 32, 35, 39, 41, 42, 51, 61, 67, 75, 81, 87, 9
              101, 107, 111, 115, 117, 123, 129, 141, 144, 147)
 
 
-def audio_rows():
+def piper_wav(text, lang, cache=None):
+    """Reuse the same local waveform across benchmark runs despite Piper variation."""
+    if cache is None:
+        return tts._PIPER.wav(text, lang)
+    voice = tts.VOICES[lang]['id']
+    digest = hashlib.sha256(text.encode('utf-8')).hexdigest()
+    path = cache / f'{voice}-{digest}.wav'
+    if path.exists():
+        return path.read_bytes()
+    cache.mkdir(parents=True, exist_ok=True)
+    data = tts._PIPER.wav(text, lang)
+    with path.open('xb') as f:
+        f.write(data)
+    return data
+
+
+def audio_rows(cache=None):
     for item in json.loads((AUDIO / 'manifest.json').read_text(encoding='utf-8-sig')):
         name = item['file']
         skill, target = LEGACY.get(name, (None, None))
@@ -41,7 +58,7 @@ def audio_rows():
     for n in PIPER_IDS:
         row = by_id[f'c{n:03}']
         lang = row['lang']
-        yield tts.VOICES[lang]['id'], row, tts._PIPER.wav(row['transcript'], lang)
+        yield tts.VOICES[lang]['id'], row, piper_wav(row['transcript'], lang, cache)
 
 
 def pcm16(wav, speed, snr, rng):
@@ -86,6 +103,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--model', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--cache', type=Path, help='Local directory for synthetic Piper WAVs. '
+                        'Reuse across paired runs. Keep outside version control.')
     args = parser.parse_args()
     os.environ.update(HF_HUB_OFFLINE='1', HF_HUB_DISABLE_TELEMETRY='1', TRANSFORMERS_OFFLINE='1')
     import numpy as np
@@ -98,12 +117,13 @@ def main():
     model = stt_local._load_whisper(args.model.resolve(), 'int8', 'cpu')
     rng = np.random.default_rng(42)
     rows = []
-    for voice, row, wav in audio_rows():
+    for voice, row, wav in audio_rows(args.cache):
         for speed, snr in ((1.0, None), (0.9, 20), (1.15, 10)):
             pcm = pcm16(wav, speed, snr, rng)
             heard = stt_local._run_whisper_inference(model, 'int8', row['lang'], pcm)['transcript']
             result = score_transcript(row, heard)
-            rows.append(dict(result, voice=voice, speed=speed, snr=snr))
+            rows.append(dict(result, voice=voice, speed=speed, snr=snr,
+                             pcm_sha256=hashlib.sha256(pcm).hexdigest()))
     args.out.write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding='utf-8')
     summarize(rows)
 
