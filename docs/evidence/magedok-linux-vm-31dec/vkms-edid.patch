@@ -1,0 +1,12 @@
+--- a/vkms_output.c	(Linux 6.12.93, drivers/gpu/drm/vkms)
++++ b/vkms_output.c
+@@ vkms_conn_get_modes()
+-	int count;
++	int count = drm_edid_override_connector_update(connector);
+
++	if (count > 0)
++		return count;
+ 	count = drm_add_modes_noedid(connector, XRES_MAX, YRES_MAX);
+@@ everywhere
+-	DRM_MODE_CONNECTOR_VIRTUAL
++	DRM_MODE_CONNECTOR_HDMIA

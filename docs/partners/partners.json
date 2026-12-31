@@ -585,7 +585,7 @@
     }
    ],
    "page": "docs/partners/MAGEDOK.md",
-   "test_bench_status": "on the bench by 2026-12-21, receipt confirmed 2026-12-22; attached to the ChinaPC W6; identity and display modes recorded (docs/evidence/magedok-w6-21dec.md); resolution, rotation and full-screen dashboard tested on the real monitor under Windows, plus EDID check and Linux virtual-machine checks, 2026-12-30 (docs/evidence/magedok-linux-vm-30dec.md); Linux on the physical monitor not run yet",
+   "test_bench_status": "on the bench by 2026-12-21, receipt confirmed 2026-12-22; attached to the ChinaPC W6; identity and display modes recorded (docs/evidence/magedok-w6-21dec.md); resolution, rotation and full-screen dashboard tested on the real monitor under Windows, plus EDID check and Linux virtual-machine checks, 2026-12-30 (docs/evidence/magedok-linux-vm-30dec.md); real touch panel, portrait, 120 Hz timing and suspend tested in a Linux virtual machine 2026-12-31 (docs/evidence/magedok-linux-vm-31dec.md); picture of the real panel under Linux not tested yet",
    "shipment": {
     "status": "received",
     "shipped_date": "2026-12-17",
@@ -619,7 +619,7 @@
      "id": "magedok-multi-os-display-automation-and-hud",
      "what": "Multi-OS display automation, local cross-device dashboard/HUD projection, continuous Windows/Linux CI stability and telemetry, and MIT/Apache-2.0 deliverables",
      "file": "docs/partners/MAGEDOK.md",
-     "status": "in_progress: resolution, rotation and full-screen dashboard tested under Windows 2026-12-30 (docs/evidence/magedok-linux-vm-30dec.md); Linux on the real monitor, 120 Hz, sleep/wake and long-running CI not run"
+     "status": "in_progress: resolution, rotation and full-screen dashboard tested under Windows 2026-12-30 (docs/evidence/magedok-linux-vm-30dec.md); Linux virtual-machine tests with the real touch panel 2026-12-31 (docs/evidence/magedok-linux-vm-31dec.md); picture of the real panel under Linux, 120 Hz, sleep/wake on it and long-running CI not run"
     },
     {
      "id": "magedok-guide-feedback-and-demos",

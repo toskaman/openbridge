@@ -27,7 +27,7 @@ L’orchestration locale d’appareils gagne à s’appuyer sur des écrans déd
 
 ## Résumé
 
-Moniteur industriel 16 pouces 2K donné de façon permanente pour l'automatisation d'affichage CI/CD Windows/Linux. Sur le banc au plus tard le 2026-12-21, réception confirmée le 2026-12-22. Il est branché au ChinaPC W6 ; son identité et ses modes d’affichage sont relevés ([preuve](../evidence/magedok-w6-21dec.md)). Le 2026-12-30, le changement de résolution, le passage en portrait et l’affichage du tableau de bord OpenBridge en plein écran ont été testés sur le vrai moniteur sous Windows. L’EDID du moniteur a été vérifié avec des outils Linux, et le tableau de bord affiché en 2560×1600 dans une machine virtuelle Linux ([relevé](../evidence/magedok-linux-vm-30dec.md)). Le moniteur lui-même n’a pas encore été piloté par Linux.
+Moniteur industriel 16 pouces 2K donné de façon permanente pour l'automatisation d'affichage CI/CD Windows/Linux. Sur le banc au plus tard le 2026-12-21, réception confirmée le 2026-12-22. Il est branché au ChinaPC W6 ; son identité et ses modes d’affichage sont relevés ([preuve](../evidence/magedok-w6-21dec.md)). Le 2026-12-30, le changement de résolution, le passage en portrait et l’affichage du tableau de bord OpenBridge en plein écran ont été testés sur le vrai moniteur sous Windows. L’EDID du moniteur a été vérifié avec des outils Linux, et le tableau de bord affiché en 2560×1600 dans une machine virtuelle Linux ([relevé](../evidence/magedok-linux-vm-30dec.md)). Le 2026-12-31, son vrai tactile a fonctionné dans une machine virtuelle Linux, et le portrait, la cadence 120 Hz, la veille et le réveil ont réussi sur un écran virtuel qui utilise les données du moniteur ([relevé](../evidence/magedok-linux-vm-31dec.md)). L’image de la vraie dalle n’a pas encore été testée sous Linux.
 
 ## Statut
 
@@ -37,9 +37,10 @@ Moniteur industriel 16 pouces 2K donné de façon permanente pour l'automatisati
 | Envoi suivi | Reçu : parti le 2026-12-17, sur le banc au plus tard le 2026-12-21, réception confirmée le 2026-12-22 |
 | Inspection sur banc : identité et modes d’affichage | Fait le 2026-12-21 sur le W6 ([preuve](../evidence/magedok-w6-21dec.md)) |
 | Linux : contrôle de l’EDID réel du moniteur, et pile d’affichage en machine virtuelle | Fait le 2026-12-30 ([relevé](../evidence/magedok-linux-vm-30dec.md)) ; ce n’est pas un test du moniteur physique |
+| Linux : vrai tactile, et portrait, cadences 60/100/120 Hz, mise en veille et reconnexion sur un écran virtuel | Fait le 2026-12-31 ([relevé](../evidence/magedok-linux-vm-31dec.md)) ; l’image de la vraie dalle n’a pas été testée |
 | Résolution, rotation en portrait et tableau de bord plein écran sur le vrai moniteur, sous Windows | Fait le 2026-12-30 ([relevé](../evidence/magedok-linux-vm-30dec.md)) |
 | Guide d’installation Linux | Brouillon ([guide, en anglais](magedok/LINUX_SETUP.md)) ; étapes sur le moniteur physique encore à faire |
-| Veille et réveil, 120 Hz, vues de statut d’autres appareils, vrai moniteur sous Linux et stabilité/télémétrie CI Windows et Linux | Planifié, pas encore exécuté |
+| Image de la vraie dalle sous Linux, 120 Hz et veille/réveil sur la vraie dalle, vues de statut d’autres appareils et stabilité/télémétrie CI Windows et Linux | Planifié, pas encore exécuté |
 | Retour technique pour l’équipe produit | Rédigé le 2026-12-30 ([retour, en anglais](magedok/TECHNICAL_FEEDBACK.md)) |
 | Livrables open source MIT / Apache-2.0, guide d’installation final et vidéo de démonstration | Planifié après vérification physique sur le banc de test |
 

@@ -123,5 +123,8 @@ In [magedok-linux-vm-30dec/](magedok-linux-vm-30dec/):
 
 ## Next
 
+Done since, on 31 December, in a virtual machine: portrait, suspend, reconnection and the real touch panel
+([record](magedok-linux-vm-31dec.md)).
+
 Start Linux from a USB drive on a PC connected to the monitor, with its USB cable, and follow the
 [Linux setup guide](../partners/magedok/LINUX_SETUP.md).
