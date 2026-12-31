@@ -18,6 +18,13 @@ from unittest import mock
 from src import tts, voice
 from src.ai.vad import SileroVad
 from src.ai.wake_word import WakeWordDetector
+from tests import _profile
+
+# The voice files already on this PC, only read: the temporary test profile holds none.
+_REAL_VOICES = Path(_profile.REAL) / 'OpenBridge' / 'tts' / 'voices' if _profile.REAL else tts.voices_dir()
+_use_real_voices = mock.patch.object(tts, 'voices_dir', return_value=_REAL_VOICES)
+with _use_real_voices:
+    _HAS_PIPER_FR = tts.piper_available('fr')
 
 
 def make_wav(samples=(1000, -1000, 2000, -2000), rate=16000):
@@ -374,8 +381,10 @@ class VoiceTests(unittest.TestCase):
             with self.assertRaises(OSError):
                 voice.save_config({'volume': 42}, path=self.path)
 
-    @unittest.skipUnless(voice.tts.piper_available('fr'), 'Piper French voice is not installed')
+    @unittest.skipUnless(_HAS_PIPER_FR, 'Piper French voice is not installed')
     def test_the_server_path_really_uses_piper(self):
+        _use_real_voices.start()
+        self.addCleanup(_use_real_voices.stop)
         real_path = Path(self.folder.name) / 'real.json'
         voice.save_config({'lang': 'fr'}, path=real_path)   # pin French: the default now follows the PC locale
         real = voice.VoicePlayer(config_path=real_path, player=self.player)

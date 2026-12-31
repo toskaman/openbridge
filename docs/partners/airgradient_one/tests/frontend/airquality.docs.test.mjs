@@ -50,8 +50,7 @@ test('docs:66 "Test PM2.5, Test CO2 1500, Test CO2 1800" — the three buttons e
 test('docs:67 "the test is labelled TEST" — the only output of a TEST press starts with TEST', async () => {
   const sentence = { fr: 'x', en: 'Sentence.' };
   const sb = await rendered({ overrides: {
-    '/api/airquality/test': () => ({ json: { simulated: true, alert: { title: { fr: 'T', en: 'PM2.5 alert' }, say: sentence } } }),
-    '/api/voice/say': () => ({ json: { queued: true } }),
+    '/api/voice/test': () => ({ json: { queued: true, alert: { title: { fr: 'T', en: 'PM2.5 alert' }, say: sentence } } }),
   } });
   sb.document.querySelectorAll('.air-tests button')[0].click();
   await settle(sb);
@@ -85,11 +84,12 @@ test('docs:113 the settings route accepts exactly the fields the page sends', ()
 });
 
 test('docs:114 the three test scenarios are the ones the API accepts', async () => {
-  assert.match(server(), /samples = \{'pm25': \{'pm02': 560\.0\}, 'co2': \{'rco2': 1650\.0\}, 'co2_danger': \{'rco2': 1925\.0\}\}/);
+  const samples = /^SAMPLES = \{([\s\S]*?)^\}/m.exec(read(SRC.py))[1];
+  assert.deepEqual([...samples.matchAll(/^ {4}'(\w+)':/gm)].map((m) => m[1]), ['pm25', 'co2', 'co2_danger']);
   const sb = await rendered();
   for (const button of sb.document.querySelectorAll('.air-tests button')) button.click();
   await settle(sb);
-  const posted = sb.calls.filter((c) => c.path === '/api/airquality/test').map((c) => c.body.scenario);
+  const posted = sb.calls.filter((c) => c.path === '/api/voice/test').map((c) => c.body.scenario);
   assert.deepEqual(posted, ['pm25', 'co2', 'co2_danger']);
 });
 
@@ -99,7 +99,7 @@ test('docs:48 "100 phrasings" is the number of questions in the phrase list', ()
   assert.equal(count, 100);
 });
 
-test('docs:57 "the page shows the last PM2.5, CO2, the read time and the address" — the address of a discovered monitor is not shown', { todo: 'AUDIT-F-03: snapshot.host (mDNS result) is never rendered' }, async () => {
+test('docs:57 "the page shows the last PM2.5, CO2, the read time and the address" — the address of a discovered monitor is shown', async () => {
   const sb = await rendered({ snapshotData: snapshot({ host: '192.168.1.77', config: { host: '', enabled: true, poll_s: 15, repeat_s: 300, phone_alerts: true } }) });
   assert.match(text(sb, '#air-root'), /192\.168\.1\.77/);
 });

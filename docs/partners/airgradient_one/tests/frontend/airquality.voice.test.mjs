@@ -87,25 +87,25 @@ test('volume slider: the label follows the thumb while dragging and only the rel
 test('a TEST button plays the exact server sentence through the PC player and labels it TEST', async () => {
   const sentence = { fr: 'Phrase du serveur.', en: 'Sentence from the server.' };
   const sb = await rendered({ overrides: {
-    '/api/airquality/test': () => ({ json: { simulated: true, test: 'pm25', alert: { title: { fr: 'Alerte PM2.5', en: 'PM2.5 alert' }, say: sentence } } }),
-    '/api/voice/say': () => ({ json: { queued: true, voice: voiceStatus({ lang: 'en' }) } }),
+    '/api/voice/test': () => ({ json: { queued: true, alert: { title: { fr: 'Alerte PM2.5', en: 'PM2.5 alert' }, say: sentence }, voice: voiceStatus({ lang: 'en' }) } }),
   } });
   sb.document.querySelectorAll('button').find((b) => b.textContent === 'Test PM2.5').click();
   await settle(sb);
-  const call = sb.calls.find((c) => c.path === '/api/airquality/test');
-  assert.deepEqual(call.body, { device_id: 'air', scenario: 'pm25' });
-  const said = sb.calls.find((c) => c.path === '/api/voice/say');
-  assert.equal(said.body.text, sentence.en);
+  const call = sb.calls.find((c) => c.path === '/api/voice/test');
+  assert.deepEqual(call.body, { device_id: 'air', scenario: 'pm25', lang: 'en' });
   assert.match(sb.el('#air-test-out').textContent, /^TEST · PM2\.5 alert : « Sentence from the server\. »$/);
   assert.doesNotMatch(text(sb, '#air-banner'), /TEST/, 'a test never replaces the live banner');
 });
 
-test('a TEST button with the voice off says so and never posts', async () => {
-  const sb = await rendered({ voice: voiceStatus({ lang: 'en', enabled: false }) });
+test('a TEST button still speaks with the voice off, and says the alerts stay off', async () => {
+  const off = voiceStatus({ lang: 'en', enabled: false });
+  const sb = await rendered({ voice: off, overrides: {
+    '/api/voice/test': () => ({ json: { queued: true, alert: { title: { fr: 'T', en: 'PM2.5 alert' }, say: { fr: 'x', en: 'Sentence.' } }, voice: off } }),
+  } });
   sb.document.querySelectorAll('button').find((b) => b.textContent === 'Test PM2.5').click();
   await settle(sb);
-  assert.equal(sb.calls.filter((c) => c.path === '/api/airquality/test').length, 0);
-  assert.match(sb.el('#air-test-out').textContent, /voice is off/i);
+  assert.equal(sb.calls.filter((c) => c.path === '/api/voice/settings').length, 0, 'a test never switches the voice on');
+  assert.match(sb.el('#air-test-out').textContent, /alerts stay off/);
 });
 
 test('the English voice install button appears only when English is not installed', async () => {
@@ -119,7 +119,7 @@ test('the English voice install button appears only when English is not installe
 
 test('install downloads on an explicit press and reports the new status', async () => {
   const sb = await rendered({ overrides: {
-    '/api/tts/install': () => ({ json: { status: { languages: { fr: { installed: true, bytes: 1 }, en: { installed: true, bytes: 66000000, label: 'English (Piper)' } } } } }),
+    '/api/tts/install': () => ({ json: Object.assign(voiceStatus({ lang: 'en' }), { status: { languages: { fr: { installed: true, bytes: 1 }, en: { installed: true, bytes: 66000000, label: 'English (Piper)' } } } }) }),
   } });
   sb.el('#air-install-en').click();
   await settle(sb);
@@ -127,7 +127,7 @@ test('install downloads on an explicit press and reports the new status', async 
   assert.equal(sb.el('#air-install-en').hidden, true);
 });
 
-test('a failed install is reported in words, next to the card', { todo: 'AUDIT-F-04: updateVoiceStatus() overwrites the install error immediately' }, async () => {
+test('a failed install is reported in words, next to the card', async () => {
   const sb = await rendered({ overrides: { '/api/tts/install': () => ({ ok: false, status: 409, json: { error: 'Download blocked' } }) } });
   sb.el('#air-install-en').click();
   await settle(sb);
@@ -140,20 +140,10 @@ test('player missing (503): the page says no output and keeps the controls hones
   assert.match(text(sb, '#air-voice-status'), /Voice player is not running/);
 });
 
-test('a failed language sync must not hide a voice that is on (desired)', { skip: 'AUDIT-F-02 open: the page discards the valid /api/voice status when the language POST fails. Pinned as current behaviour by the regression test below.' }, async () => {
+test('a failed first-run migration must not hide a voice that is on', async () => {
   const sb = await rendered({
-    voice: voiceStatus({ lang: 'fr', enabled: true }),
+    voice: voiceStatus({ lang: 'fr', enabled: true, configured: false }),
     overrides: { '/api/voice/settings': () => ({ ok: false, status: 500, json: { error: 'disk full' } }) },
   });
   assert.equal(text(sb, '#air-voice-state'), 'Voice on');
-});
-
-test('a failed language sync currently turns the displayed voice off (regression evidence)', async () => {
-  const sb = await rendered({
-    voice: voiceStatus({ lang: 'fr', enabled: true }),
-    overrides: { '/api/voice/settings': () => ({ ok: false, status: 500, json: { error: 'disk full' } }) },
-  });
-  assert.equal(text(sb, '#air-voice-state'), 'Voice off');
-  assert.equal(text(sb, '#air-voice-toggle'), 'Turn voice on');
-  assert.match(text(sb, '#air-voice-status'), /Setting not saved : disk full/);
 });

@@ -57,6 +57,7 @@
   async function loadVoice() {
     try {
       let voice = await getJson('/api/voice');
+      state.voice = voice;   // kept even when the migration below fails: a voice that is on must not read as off
       if (!voice.configured) {
         // First run after the player moved to the server: adopt the old browser choices once, then delete them.
         const legacy = {
@@ -68,11 +69,6 @@
         const r = await postJson('/api/voice/settings', Object.assign({ device_id: 'air' }, legacy));
         voice = await r.json();
         for (const key of Object.values(LEGACY)) { try { localStorage.removeItem(key); } catch { /* private window */ } }
-      } else if (!voice.configured && voice.lang !== lang()) {
-        // Until the owner explicitly picks a voice language, it follows the interface language.
-        // Once configured (settings page choice), the saved voice language always wins.
-        const r = await postJson('/api/voice/settings', { device_id: 'air', lang: lang() });
-        voice = await r.json();
       }
       state.voice = voice;
       state.voiceError = null;
@@ -132,7 +128,7 @@
   function schedule() {
     clearTimeout(state.timer);
     const every = document.hidden ? 30000 : 10000;
-    state.timer = setTimeout(async () => { await refresh(false); schedule(); }, every);
+    state.timer = setTimeout(async () => { try { await refresh(false); } finally { schedule(); } }, every);
   }
 
   // ---- view ----
@@ -162,7 +158,7 @@
     button.addEventListener('click', () => setVoice(!enabled()));
     return h('div', { class: 'air-voicebar', id: 'air-voicebar', role: 'group',
       'aria-label': english() ? 'Voice on this PC' : 'Voix sur ce PC' },
-      h('span', { class: 'air-voicebar-state' }, h('span', { class: 'air-dot' }), h('span', { id: 'air-voice-state' })),
+      h('span', { class: 'air-voicebar-state' }, h('span', { class: 'air-dot', 'aria-hidden': 'true' }), h('span', { id: 'air-voice-state' })),
       button);
   }
 
@@ -284,7 +280,7 @@
           catch (e) { if (++failures >= 3) { state.voiceError = e.message; break; } continue; }
           syncVoiceUI(); updateVoiceStatus();
         }
-      } catch (e) { state.voiceError = e.message; updateVoiceStatus(); }
+      } catch (e) { state.voiceError = `${english() ? 'Install failed' : 'Installation échouée'}: ${e.message}`; }
       finally { if (btn) btn.disabled = false; syncVoiceUI(); updateVoiceStatus(); }
     }
     const installFr = h('button', { class: 'ghost small', type: 'button', id: 'air-install-fr', hidden: true },
@@ -407,7 +403,7 @@
         ? (enabled() ? '' : (english() ? ' The test is on its way; alerts stay off.' : ' Le test part sur le PC ; les alertes restent coupées.'))
         : ` (${reason})`;
       if (out) out.textContent = `TEST · ${title} : « ${shown} »${note}`;
-    } catch (error) { if (out) out.textContent = `Test not played: ${error.message}`; }
+    } catch (error) { if (out) out.textContent = `${english() ? 'Test not played' : 'Test non joué'}: ${error.message}`; }
   }
 
   function updateVoiceStatus() {
@@ -465,10 +461,11 @@
     const snap = state.snap;
     if (!snap) return;
     const english = lang() === 'en';
+    const config = snap.config || {};   // absent when the very first load failed
     const banner = $('#air-banner');
     if (banner) {
       const worst = (snap.alerts || [])[0];
-      const poll = Math.max(15, Number(snap.config.poll_s) || 15);
+      const poll = Math.max(15, Number(config.poll_s) || 15);
       const hasMetrics = !!(snap.metrics && Object.keys(snap.metrics).length);
       const stale = hasMetrics && (snap.online === false || snap.age_s === null || snap.age_s === undefined || snap.age_s > poll * 3 + 20);
       banner.className = `air-banner ${stale ? 'air-warn' : levelClass(worst ? worst.level : 'ok')}`;
@@ -477,6 +474,10 @@
       if (!hasMetrics) {
         title = english ? 'No reading yet' : 'Pas encore de relevé';
         sub = snap.error || (english ? 'Press Read now, or check the monitor address.' : 'Appuyez sur Lire maintenant, ou vérifiez l’adresse du moniteur.');
+      } else if (stale && config.enabled === false) {
+        title = english ? 'Automatic reading is off' : 'Lecture automatique désactivée';
+        sub = english ? 'The values below are old. Press Read now to refresh them.'
+          : 'Les valeurs ci-dessous sont anciennes. Appuyez sur Lire maintenant pour les actualiser.';
       } else if (stale) {
         // A lost sensor must never leave a green "air is fine" on screen.
         title = english ? 'Monitor unreachable' : 'Moniteur injoignable';
@@ -497,7 +498,14 @@
       } else {
         sub = english ? 'PM2.5 and CO2 are below the alert thresholds.' : 'Le PM2.5 et le CO2 sont sous les seuils d’alerte.';
       }
-      banner.replaceChildren(h('strong', { text: title }), h('span', { text: sub }));
+      // A danger interrupts a screen reader; every other state waits its turn.
+      const danger = banner.classList.contains('air-danger');
+      banner.setAttribute('role', danger ? 'alert' : 'status');
+      banner.setAttribute('aria-live', danger ? 'assertive' : 'polite');
+      // Only a changed text is written: rewriting the same alert at every poll makes a screen reader say it again.
+      const [head, detail] = [$('strong', banner), $('span', banner)];
+      if (head.textContent !== title) head.textContent = title;
+      if (detail.textContent !== sub) detail.textContent = sub;
     }
     const stats = $('#air-stats');
     if (stats) {
@@ -507,18 +515,19 @@
       // The numbers come from the server snapshot, not from a second copy in this page.
       const t = snap.thresholds || {};
       const pmLimit = Number(t.pm25) || 500, co2Limit = Number(t.co2) || 1500, dangerLimit = Number(t.co2_danger) || 1800;
+      const shown = limit => format(limit, lang(), 0);
       stats.replaceChildren(
-        card('PM2.5', format(pm, lang(), 1), 'µg/m³', pm === undefined ? (english ? 'not read yet' : 'pas encore lu') : (Number(pm) > pmLimit ? (english ? `above ${pmLimit}: vape or smoke` : `au-dessus de ${pmLimit} : vape ou fumée`) : (english ? `limit ${pmLimit}` : `seuil ${pmLimit}`)), Number(pm) > pmLimit ? 'air-danger' : ''),
-        card('CO2', format(co2, lang(), 0), 'ppm', co2 === undefined ? (english ? 'not read yet' : 'pas encore lu') : (Number(co2) >= dangerLimit ? (english ? 'danger: open everything' : 'danger : ouvrez tout') : Number(co2) > co2Limit ? (english ? `above ${co2Limit}: air the room` : `au-dessus de ${co2Limit} : aérez`) : (english ? `limit ${co2Limit}` : `seuil ${co2Limit}`)), Number(co2) >= dangerLimit ? 'air-danger' : Number(co2) > co2Limit ? 'air-warn' : ''),
-        card(english ? 'Read' : 'Relevé', snap.age_s === null || snap.age_s === undefined ? '—' : `${Math.round(snap.age_s)} s`, '', snap.online ? (english ? 'AirGradient ONE online' : 'AirGradient ONE en ligne') : (snap.error || (english ? 'offline' : 'hors ligne'))));
+        card('PM2.5', format(pm, lang(), 1), 'µg/m³', pm === undefined ? (english ? 'not read yet' : 'pas encore lu') : (Number(pm) > pmLimit ? (english ? `above ${shown(pmLimit)}: vape or smoke` : `au-dessus de ${shown(pmLimit)} : vape ou fumée`) : (english ? `limit ${shown(pmLimit)}` : `seuil ${shown(pmLimit)}`)), Number(pm) > pmLimit ? 'air-warn' : ''),
+        card('CO2', format(co2, lang(), 0), 'ppm', co2 === undefined ? (english ? 'not read yet' : 'pas encore lu') : (Number(co2) >= dangerLimit ? (english ? 'danger: open everything' : 'danger : ouvrez tout') : Number(co2) > co2Limit ? (english ? `above ${shown(co2Limit)}: air the room` : `au-dessus de ${shown(co2Limit)} : aérez`) : (english ? `limit ${shown(co2Limit)}` : `seuil ${shown(co2Limit)}`)), Number(co2) >= dangerLimit ? 'air-danger' : Number(co2) > co2Limit ? 'air-warn' : ''),
+        card(english ? 'Read' : 'Relevé', snap.age_s === null || snap.age_s === undefined ? '—' : `${Math.round(snap.age_s)} s`, '', snap.online ? (english ? 'AirGradient ONE online' : 'AirGradient ONE en ligne') + (snap.host ? ` · ${snap.host}` : '') : (snap.error || (english ? 'offline' : 'hors ligne'))));
       const co2Button = $('#air-test-co2');
       if (co2Button) co2Button.textContent = `${english ? 'Test' : 'Tester'} CO2 ${co2Limit}`;
       const dangerButton = $('#air-test-danger');
       if (dangerButton) dangerButton.textContent = `${english ? 'Test' : 'Tester'} CO2 ${dangerLimit}`;
     }
-    const host = $('#air-host'); if (host && document.activeElement !== host) host.value = snap.config.host || '';
-    const poll = $('#air-poll'); if (poll && document.activeElement !== poll) poll.value = String(snap.config.poll_s);
-    const phone = $('#air-phone'); if (phone) phone.checked = snap.config.phone_alerts !== false;
+    const host = $('#air-host'); if (host && document.activeElement !== host) host.value = config.host || '';
+    const poll = $('#air-poll'); if (poll && document.activeElement !== poll) poll.value = String(config.poll_s || 15);
+    const phone = $('#air-phone'); if (phone) phone.checked = config.phone_alerts !== false;
     renderExamples();
     updateVoiceStatus();
     // A test or another server changes the player while this page stays open. Refresh the voice card so

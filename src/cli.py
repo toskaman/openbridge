@@ -2104,9 +2104,10 @@ def snapshot_save(doc):
 
 
 def default_providers(args):
-    raw = getattr(args, 'providers', None) or 'mdns,ssdp,android,tuya,home_assistant'
+    raw = getattr(args, 'providers', None) or 'mdns,ssdp,android,tuya,home_assistant,airgradient_one,shelly_ht_g3,esphome_light'
     providers = [p.strip() for p in raw.split(',') if p.strip()]
-    allowed = {'mdns', 'ssdp', 'android', 'freebox', 'ble', 'tuya', 'home_assistant', 'shelly_ht_g3'}
+    from .fabric.discovery import DEFAULT_PROVIDERS
+    allowed = set(DEFAULT_PROVIDERS)
     unknown = [p for p in providers if p not in allowed]
     if unknown:
         raise CliError('args', 'BAD_PROVIDERS', 'Unknown providers: %s' % ', '.join(unknown))
@@ -2125,6 +2126,9 @@ def ensure_discovery(server, providers):
             server.restore_relays()
         except Exception:
             pass
+    finish = getattr(server, 'finish_discovery', None)
+    if callable(finish):                # the owner's names, so an order typed here can use them
+        snap = finish(tuple(providers)) or snap
     return snap
 
 

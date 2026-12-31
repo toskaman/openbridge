@@ -903,15 +903,25 @@ def _run_fabric_discovery(server, providers=fabric_discovery.DEFAULT_PROVIDERS):
     server.fabric_registry = reg
     if 'android' in providers:
         server.restore_relays()
+    snap = _finish_discovery(server, providers)
+    if 'android' in providers:
+        from .runtime import auto_probe
+        auto_probe.start(server)        # read-only: what each Android device can do (volume range...)
+    return snap
+
+
+def _finish_discovery(server, providers):
+    """Complete a graph that was just replaced. Every discovery path needs it (startup, API, order, CLI): without it
+    the owner's names, aliases and spoken-order choices are lost until the next full run. Returns the snapshot."""
+    snap, reg = server.fabric_snapshot, server.fabric_registry
+    if 'android' in providers:
         paired = [(rid, r.get('device_key')) for rid, r in (server.relays.relays or {}).items()]
         if fabric_discovery.merge_paired(reg, paired, server.fabric_salt):   # one entry per paired phone
             snap = dict(reg.snapshot(), **{k: snap[k] for k in ('providers', 'elapsed_ms', 'generated_at') if k in snap})
             server.fabric_snapshot = snap
-        from .runtime import auto_probe
-        auto_probe.start(server)        # read-only: what each Android device can do (volume range...)
     from .runtime import device_names
     device_names.apply(server)          # the owner's names on the fresh discovery
-    return server.fabric_snapshot if server.fabric_snapshot is not None else snap
+    return snap
 
 
 def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=None, fabric_salt=None, session_journal=None,
@@ -1003,6 +1013,7 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
             adapters['shelly_ht_g3']=sh
         return adapters
     server.fabric_adapters = fabric_adapters
+    server.finish_discovery = lambda providers: _finish_discovery(server, providers)
     server.windows_bridge = None
     server._windows_bridge_lock = threading.Lock()
     server.freebox_auth = {'state': 'IDLE'}
@@ -1050,7 +1061,7 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
     # The polling thread is started by `owner_server` (the normal `openbridge serve`) or on the first page
     # request, so unit tests that build a throwaway server never touch the network.
     from .voice import VoicePlayer
-    server.voice = VoicePlayer()
+    server.voice = VoicePlayer(prepare=False)      # `owner_server` prepares it: this may download 63 MB
     from .airquality import AirQualityMonitor
     server.airquality = AirQualityMonitor(on_alert=lambda due: _push_air_alert(server, due))
     from .runtime.relay_health import RelayLedger
@@ -1735,6 +1746,8 @@ def owner_server(port=18765, broker=None, agent=False, host='127.0.0.1'):
     pc_consent = PcConsentStore(private_root / 'pc_full_control.json')
     server = create_server(port, model_broker=broker, demo_engine=demo_engine, agent_dir=agent_dir, relay_store=relay_store,
                            pc_consent=pc_consent, adb_remember=private_root / 'adb_known.json', host=host)
+    if os.environ.get('OPENBRIDGE_VOICE_DOWNLOAD', '1') != '0':
+        server.voice.prepare()
     # Air quality alerts start with the owner's server, so a threshold is spoken even when no page is open.
     if os.environ.get('OPENBRIDGE_AIRQUALITY', '1') != '0':
         server.airquality.start()

@@ -14,6 +14,8 @@ import tempfile
 import time
 import unittest
 
+from tests import _profile
+
 REPO_ROOT = os.path.dirname(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 )
@@ -132,6 +134,9 @@ class EmuHarnessFailFastTest(unittest.TestCase):
                 EMU_DEVICE="phone",
                 EMU_APK=apk,
             )
+            if _profile.REAL:
+                # The Windows `python3` launcher finds its versions in the real %LOCALAPPDATA%.
+                env["LOCALAPPDATA"] = _profile.REAL
             start = time.time()
             try:
                 proc = subprocess.run(

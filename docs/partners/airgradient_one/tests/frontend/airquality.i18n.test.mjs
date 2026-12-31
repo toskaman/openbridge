@@ -51,7 +51,7 @@ test('a French page has no English sentence left, only units and brand names', a
   assert.deepEqual(unexpected, [], 'unexpected English token on the French page');
 });
 
-test('fr.json covers every sentence the module can render before the first reading', { todo: 'AUDIT-F-07: "Test CO2" and "Test CO2 danger" are absent from fr.json' }, () => {
+test('fr.json covers every sentence the module can render before the first reading', () => {
   const dict = frDict();
   const reachable = ['Test PM2.5', 'Test CO2', 'Test CO2 danger', 'Monitor unreachable', 'Partial reading', 'Volume', 'Save'];
   const missing = reachable.filter((s) => !(s in dict.strings));
@@ -79,7 +79,7 @@ test('English page: numbers use English grouping', async () => {
   assert.match(co2.textContent, /1,925\s*ppm/);
 });
 
-test('French page: the threshold shown in a card label is grouped like every other number', { todo: 'AUDIT-F-08: ${pmLimit} bypasses the locale formatter (1500 instead of 1 500)' }, async () => {
+test('French page: the threshold shown in a card label is grouped like every other number', async () => {
   const { sb } = await FRENCH();
   assert.match(cards(sb)[1].textContent, /seuil 1\u202f500/);
 });
@@ -119,7 +119,7 @@ test('Every hard-coded string in the French view of index.html resolves through 
   assert.ok('Read now' in dict.strings);
 });
 
-test('the header subtitle repeats the three thresholds in index.html without a test to keep them in sync', { todo: 'AUDIT-F-09: threshold copy duplicated in index.html:262' }, () => {
+test('the header subtitle repeats the three thresholds in index.html: this test keeps them in sync', () => {
   const html = read(SRC.html);
   const py = read(SRC.py);
   const shown = /above (\d+) µg\/m³, CO2 above (\d+) ppm, or CO2 reaches (\d+) ppm/.exec(html);

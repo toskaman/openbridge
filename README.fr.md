@@ -63,7 +63,6 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 - `2026-12-31 06:45` **Conversations du compagnon :** la transcription respecte l’ordre des demandes, les questions à l’Oracle restent séparées des commandes et on peut nommer l’appareil en premier.
 - `2026-12-31 06:17` **Commandes vocales Android :** chaque compagnon garde ses propres choix en attente, comprend davantage de demandes polies et ignore les phrases interrompues par la limite d’enregistrement après le mot d’éveil.
 
-
 <!-- whatsnew:end -->
 
 <sub>Heures de Paris. Historique complet : [CHANGELOG](CHANGELOG.md).</sub>

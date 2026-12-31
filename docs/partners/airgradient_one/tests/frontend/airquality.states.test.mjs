@@ -44,7 +44,7 @@ test('warning level: a PM2.5 breach says so in words beside the number', async (
   assert.match(text(sb, '#air-banner'), /PM2\.5 alert/);
 });
 
-test('warning level uses the warning colour class, never the danger class', { todo: 'AUDIT-F-05: PM2.5 warning is painted with .air-danger' }, async () => {
+test('warning level uses the warning colour class, never the danger class', async () => {
   const sb = await rendered({ snapshotData: snapshot({ metrics: { pm02: 640, rco2: 500 }, alerts: [alert('pm25', 'warning', 640)], state: 'warning' }) });
   assert.equal(cards(sb)[0].className.trim(), 'stat air-warn');
 });
@@ -93,28 +93,15 @@ test('partial reading: a missing metric is named instead of a partial all-clear'
   assert.match(text(sb, '#air-banner'), /PM2\.5 not measured/);
 });
 
-test('first-load failure without a snapshot: the error cannot be displayed (uncaught TypeError)', async () => {
-  // Evidence for AUDIT-F-01: a 503 leaves snap.config undefined and update() dereferences it at line 373.
+test('first-load failure shows the server error, and the page keeps polling', async () => {
   const sb = await boot({ overrides: { '/api/airquality': () => ({ ok: false, status: 503, json: { error: 'Air quality monitor is not running' } }) } });
-  let caught = null;
-  try { await sb.window.OBAirQuality.refresh(false); } catch (error) { caught = error; }
-  assert.ok(caught, 'the failure must surface');
-  assert.equal(caught.constructor.name, 'TypeError');
-  assert.match(String(caught.message), /poll_s/);
-  // The user-visible result: the wait banner never changes and no stats are drawn.
-  assert.match(text(sb, '#air-banner'), /Waiting for the first reading/);
-  assert.equal(cards(sb).length, 0);
-});
-
-test('first-load failure shows the server error (desired)', { todo: 'AUDIT-F-01: banner stays on "Waiting for the first reading"' }, async () => {
-  const sb = await boot({ overrides: { '/api/airquality': () => ({ ok: false, status: 503, json: { error: 'Air quality monitor is not running' } }) } });
-  try { await sb.window.OBAirQuality.refresh(false); } catch { /* the defect */ }
+  await sb.window.OBAirQuality.refresh(false);   // it used to throw here, which also stopped the polling for good
   assert.match(text(sb, '#air-banner'), /Air quality monitor is not running/);
 });
 
-test('polling switched off in the config is visible on the page (desired)', { todo: 'AUDIT-F-06: config.enabled=false still reads as "Monitor unreachable"' }, async () => {
+test('polling switched off in the config is visible on the page', async () => {
   const sb = await rendered({ snapshotData: snapshot({ age_s: 900, config: { host: '192.168.1.50', enabled: false, poll_s: 15, repeat_s: 300, phone_alerts: true } }) });
-  assert.match(text(sb, '#air-root'), /polling (is )?off|reading paused|désactiv/i);
+  assert.match(text(sb, '#air-root'), /Automatic reading is off/);
 });
 
 test('examples table is rendered from the server answer, never from a sentence copy in the page', async () => {

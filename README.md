@@ -63,7 +63,6 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 - `2026-12-31 06:45` **Companion conversations:** Commands stay in order during transcription, Oracle questions stay out of device control and spoken requests can name the target first.
 - `2026-12-31 06:17` **Android voice commands:** Each companion keeps its own pending choices, recognizes more polite requests and drops wake phrases cut off by the recording limit.
 
-
 <!-- whatsnew:end -->
 
 <sub>Times are Paris time (CET). Full history: [CHANGELOG](CHANGELOG.md).</sub>

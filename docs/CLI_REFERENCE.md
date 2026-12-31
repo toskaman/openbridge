@@ -41,7 +41,7 @@ the preview step prints a `--consent HASH` that must be passed back.
 - `backup [--out FILE]` — export the private-root state JSON files (pairings, PC consent, remembered devices) to one zip with a SHA-256 manifest; secret-named files (vault key, tokens, PSKs) are never included and are listed as excluded. `restore FILE --consent H` — verify every hash, snapshot the current state under `backups/pre-restore-<stamp>/`, then write; a failed write rolls back to the snapshot. Vault-held secrets stay on the original machine, so OS-vault pairings may need to be made again after a restore elsewhere.
 - `models list|status|test [--provider local|custom] [--deep]|benchmark`
 - `ai list|add --name N --base-url URL --model M [--kind openai|ollama] [--api-key-env VAR|--store-key] [--timeout-s S] [--max-tokens T] [--json-mode] [--no-activate]|use NAME|test NAME [--consent ALLOW-REMOTE]|remove NAME` — connect your own AI/API by hand ([guide](AI_PROVIDERS.md)).
-- `devices discover [--providers mdns,ssdp,android,freebox,ble]|list|inspect ID|pair ID|status`
+- `devices discover [--providers mdns,ssdp,android,freebox,ble,tuya,home_assistant,airgradient_one,shelly_ht_g3,esphome_light,sonoff_zigbee]|list|inspect ID|pair ID|status`
 - `ask "TEXT" [--prior intent.json]` — resolves via the skill router; writes return an approval request. `--prior` resolves follow-ups ("pause it") against the prior turn.
 - `routes list --target T|dispatch --target T [--op OP] [--params JSON] [--capability C] [--relay ID]|simulate-loss --target T --lost-relay R` — relay-route enumeration and at-most-once dispatch.
 - `diagnose --question Q --bundle facts.json [--device ID]` — owner why-questions over observed facts (deterministic; questions listed in `src/fabric/diagnostics.py`).

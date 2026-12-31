@@ -264,13 +264,15 @@ class Executor:
         if not self.ctx.fabric_lock.acquire(blocking=False):
             raise PrimitiveError('BUSY', 'A discovery is already running')
         try:
-            # This run replaces the graph: without 'esphome_light', lights known from mDNS would lose their controls.
-            providers = tuple(params.get('providers') or ('mdns', 'ssdp', 'android', 'freebox', 'tuya', 'home_assistant',
-                                                          'esphome_light'))
+            # This run replaces the graph: a provider missing from the default would make its devices disappear.
+            providers = tuple(params.get('providers') or discovery.DEFAULT_PROVIDERS)
             snap, reg = discovery.run(self.ctx.fabric_adapters(providers), self.ctx.fabric_salt, providers=providers)
         finally:
             self.ctx.fabric_lock.release()
         self.ctx.fabric_snapshot, self.ctx.fabric_registry = snap, reg
+        finish = getattr(self.ctx, 'finish_discovery', None)
+        if callable(finish):                      # one entry per paired phone, the owner's names and spoken-order choices
+            snap = finish(providers) or snap
         return 'VERIFIED', None, {'devices': len(snap['devices'])}, True, {'providers': snap.get('providers', {})}
 
     def _relay_ble_scan(self, key, params):

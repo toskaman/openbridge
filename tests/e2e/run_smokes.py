@@ -145,6 +145,8 @@ def main(argv=None):
     if args.timeout <= 0:
         parser.error('--timeout must be positive')
 
+    if args.mode == 'hermetic':
+        from tests import _profile  # noqa: F401 - the owner's real devices must not appear in a hermetic run
     selected = select(args.mode)
     if args.list:
         for smoke in selected:
