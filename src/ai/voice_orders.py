@@ -29,7 +29,7 @@ def declined(lang):
 
 
 _ACTION = re.compile(
-    r'\b(?:allum\w*|alume|allule|alime|mets?|touvre|etei\w*|coupe\w*|ouvr\w*|ferm\w*|a?baiss\w*|descend\w*|'
+    r'\b(?:allum\w*|alumer?|allule|alime|mets?|touvre|etei\w*|coupe\w*|ouvr\w*|ferm\w*|a?baiss\w*|descend\w*|'
     r'(?:re)?(?:monte|leve)\w*|verrouill\w*|'
     r'turn (?:on|off)|switch (?:on|off)|shut|turning|switching|opening|closing|'
     r'open|close|raise|lower|lock|power (?:on|off))\b')
@@ -45,8 +45,14 @@ def one_order(lang):
             if lang == 'fr' else "Which device and action now? Give one order at a time.")
 
 
+def _polite_spelling(text):
+    # Only the complete polite phrase at the start is exempt from the
+    # conditional "si" guard. Keep any later condition intact.
+    return re.sub(r'^si il (?=(?:te|vous) plait )', 's il ', fold(text))
+
+
 def needs_single_order(text):
-    words = fold(text)
+    words = _polite_spelling(text)
     actions = _ACTION.findall(words)
     if not actions:
         return bool(re.search(r'\b(?:turn|switch|power) .+ (?:on|off)\b', words)
@@ -74,8 +80,9 @@ _ACCESS = re.compile(r'\b(?:deverrouill\w*|unlock\w*)\b|'
 # The resolver checks whether a literal alias includes a replaced word.
 NOUN_REPAIRS = {'lanpe': 'lampe', 'telee': 'tele', 'tellee': 'tele'}
 _UNCERTAIN = re.compile(
-    r'\b(?:(?:etant|etat) (?:la|le|les|l)|(?:montre[rz]?|contre|entre) les (?:volets|stores)|'
-    r'mais la (?:lampe|lumiere|tele|television) .+ (?:en marche|en route|a l arret)|'
+    r'\b(?:(?:etant|etat) (?:la|le|les|l)|(?:montre[rz]?|montrent|mentre|contre|entre) les (?:volets|stores)|'
+    r'mais la (?:lampe|lumiere|langue|tele|television) .+ (?:en marche|en route|a l arret)|'
+    r'mets? la .+ en arche|toujours les (?:volets|stores)|etendre la (?:tele|lampe|lumiere)|'
     r'(?:open|close|raise|lower) (?:the )?(?:\w+ ){0,3}lines|'
     r'allum\w* (?:la langue|la lente|l alente))\b')
 
@@ -92,17 +99,43 @@ def _english_order(words):
     return re.sub(r'^open up (?=(?:the |my )?(?:\w+ ){0,3}(?:blinds|shutters)$)', 'open ', words)
 
 
-def direct_words(text):
-    """Repair only a small, unambiguous vocabulary. Never guess a room or number."""
+def _french_request(text):
+    """Unwrap complete French requests without dropping device or room qualifiers."""
     # A liaison can attach the final t of "plaît" to "ouvre". Require the
     # whole polite prefix and named blinds, never a generic opening request.
-    words = re.sub(r'^s il (?:te|vous) plait touvre (?=les (?:volets|stores) (?:du|de la|de l) \w+(?: \w+){0,2}$)',
-                   'ouvre ', fold(text))
+    words = re.sub(
+        r'^s il (?:te|vous) plait t ?ouvre (?=les (?:volets|stores) (?:du|de la|de l) \w+(?: \w+){0,2}$)',
+        'ouvre ', _polite_spelling(text))
     words = re.sub(r'^(?:s il (?:te|vous) plait|svp|stp|euh) ', '', words)
-    request = rf'^(?:(?:est ce que )?{_REQUEST}|peux tu|pourrais tu|pouvez vous|pourriez vous) '
+    # Speech can repeat the subject across an inversion ("vous, voulez-vous").
+    inverted = (r'(?:peu[xt] tu|pourrai[st] tu|pouvez vous|pourriez vous|'
+                r'(?:tu )?veu[xt] tu bien|(?:vous )?voulez vous bien)')
+    request = rf'^(?:(?:est ce que )?{_REQUEST}|{inverted}) '
     if re.match(request, words):
         words = re.sub(request, '', words)
-        words = re.sub(r'^(?:m (?=allumer |eteindre |ouvrir )|me (?=fermer |couper |baisser |monter ))', '', words)
+        words = re.sub(r'^bien (?=allumer |eteindre |ouvrir |fermer |monter |descendre )', '', words)
+        words = re.sub(
+            r'^(?:m (?=allumer |eteindre |ouvrir )|me (?=fermer |couper |baisser |(?:re)?monter |descendre ))',
+            '', words)
+    # Keep the explicit appliance and room in a topic-first question. Do
+    # not drop a leading object if the speaker names a second one.
+    topic = re.fullmatch(
+        r'(la (?:lampe|lumiere|tele|telee|tellee|television) (?:du|de la|de l) \w+(?: \w+){0,2}) '
+        rf'{inverted} l (allumer|alumer|eteindre)(?: s il (?:te|vous) plait)?', words)
+    if topic:
+        verb = 'eteindre' if topic[2] == 'eteindre' else 'allumer'
+        return f'{verb} {topic[1]}'
+    wish = re.fullmatch(
+        r'j aimerais que tu ((?:allumes?|eteignes?) la (?:lampe|lumiere|tele|television)|'
+        r'(?:fermes?|ouvres?) les (?:volets|stores)) ((?:du|de la|de l) \w+(?: \w+){0,2})', words)
+    if wish:
+        return re.sub(r'^eteignes? ', 'eteins ', f'{wish[1]} {wish[2]}')
+    return words
+
+
+def direct_words(text):
+    """Repair only a small, unambiguous vocabulary. Never guess a room or number."""
+    words = _french_request(text)
     polite = re.match(r'^would you mind (turning|switching|opening|closing) ', words)
     if polite:
         verb = {'turning': 'turn', 'switching': 'switch', 'opening': 'open', 'closing': 'close'}

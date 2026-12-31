@@ -59,9 +59,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 ## What's new
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
+- `2026-12-31 14:01` **French voice commands** now support requests such as “Veux-tu bien…” and “La lampe du bureau, peux-tu l’éteindre ?”, with new offline noise tests for two French voices.
 - `2026-12-31 12:49` **ChinaPC W6 reports corrected:** the Day 30 report now lists three abrupt stops of the W6 in December, caused by the owner, and the Day 14 header says that the ZHA test passed.
 - `2026-12-31 12:47` **French and English companion orders** now recognize more polite requests and spoken word orders. When speech correction overlaps a saved device name, OpenBridge asks which device you meant.
-- `2026-12-31 11:24` **Companion device choices:** OpenBridge asks for the exact device when several lamps share a room or a speech correction conflicts with a saved name.
 
 <!-- whatsnew:end -->
 

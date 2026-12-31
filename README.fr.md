@@ -59,9 +59,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 ## Nouveautés
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
+- `2026-12-31 14:01` **Commandes vocales en français** — OpenBridge comprend « Veux-tu bien… » et « La lampe du bureau, peux-tu l’éteindre ? », avec de nouveaux tests hors ligne sur deux voix dans le bruit.
 - `2026-12-31 12:49` **Rapports du W6 de ChinaPC corrigés :** le rapport du jour 30 mentionne maintenant trois arrêts brutaux du W6 en décembre, causés par le propriétaire, et l'en-tête du jour 14 indique que le test ZHA a réussi.
 - `2026-12-31 12:47` **Ordres des compagnons en français et en anglais** — OpenBridge comprend davantage de demandes polies et de tournures orales. Si une correction touche un nom enregistré, il demande de préciser l’appareil.
-- `2026-12-31 11:24` **Choix de l’appareil :** OpenBridge demande le nom exact quand plusieurs lampes partagent une pièce ou qu’une correction vocale contredit un nom enregistré.
 
 <!-- whatsnew:end -->
 
