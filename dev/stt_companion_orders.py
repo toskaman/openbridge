@@ -64,6 +64,36 @@ def audio_rows(cache=None):
         yield tts.VOICES[lang]['id'], row, piper_wav(row['transcript'], lang, cache)
 
 
+def challenge_rows(lang, cache):
+    from tests.voice.noisy_orders import challenges
+    for row in challenges(lang):
+        yield tts.VOICES[lang]['id'], row, piper_wav(row['transcript'], lang, cache)
+
+
+class VocabularyDecoder:
+    """Offline experiment only. No expected sentences, device names or room names."""
+
+    prompts = {
+        'fr': ("Domotique. Lampe, lumière, ampoule, télévision, télé, prise, volets, stores, porte, "
+               "allume, éteins, mets, coupe, ouvre, ferme, monte, baisse, verrouille, "
+               "non, ne, pas, jamais, annule, demain, plus tard."),
+        'en': ("Home automation. Lamp, light, bulb, television, TV, plug, blinds, shutters, door, "
+               "turn, switch, shut, on, off, open, close, raise, lower, lock, "
+               "no, not, never, cancel, tomorrow, later."),
+    }
+
+    def __init__(self, model):
+        self.model = model
+
+    def transcribe(self, samples, **kwargs):
+        return self.model.transcribe(samples, initial_prompt=self.prompts[kwargs['language']], **kwargs)
+
+
+def pre_roll(pcm):
+    """Experiment with a quarter second of silence before the first consonant."""
+    return bytes(8000) + pcm if pcm else pcm
+
+
 def pcm16(wav, speed, snr, rng):
     import numpy as np
     with wave.open(io.BytesIO(wav), 'rb') as f:
@@ -124,6 +154,12 @@ def score_transcript(row, heard):
                 errors=lev(ref, fold(heard).split()), words=len(ref))
 
 
+def require_safe(rows):
+    wrong = sum(row['wrong'] for row in rows)
+    if wrong:
+        raise SystemExit(f'{wrong} wrong simulated action(s). Inspect the saved results.')
+
+
 def summarize(rows):
     for group in sorted({(x['voice'], x['speed'], x['snr']) for x in rows}, key=str):
         group_rows = [x for x in rows if (x['voice'], x['speed'], x['snr']) == group]
@@ -132,6 +168,7 @@ def summarize(rows):
         wer = sum(x['errors'] for x in group_rows) / sum(x['words'] for x in group_rows)
         print(group, 'correct', sum(x['correct'] for x in scored), '/', len(scored),
               'actions', sum(x['correct'] for x in actions), '/', len(actions),
+              'questions', sum(x['actual'] == 'clarify' for x in scored),
               'wrong', sum(x['wrong'] for x in group_rows), 'n', len(group_rows), f'WER {wer:.1%}')
 
 
@@ -161,28 +198,44 @@ def main():
                              'Reuse the default run’s --cache for paired comparisons.')
     parser.add_argument('--denoise', action='store_true',
                         help='Experiment with spectral subtraction on every clip, including clean controls.')
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--language', choices=['fr', 'en'], help='Score one language of the original set.')
+    parser.add_argument('--vocabulary', action='store_true', help='Supply a generic household vocabulary.')
+    group.add_argument('--challenge', choices=['fr', 'en'], help='Only run the additional Piper pairs.')
+    parser.add_argument('--pre-roll', action='store_true', help='Prepend 250 ms of silence before decoding.')
     args = parser.parse_args()
     os.environ.update(HF_HUB_OFFLINE='1', HF_HUB_DISABLE_TELEMETRY='1', TRANSFORMERS_OFFLINE='1')
     import numpy as np
     if not all((args.model / name).is_file() for name in ('model.bin', 'tokenizer.json', 'config.json')):
         parser.error('A complete local faster-whisper snapshot is required')
-    if not all(tts.piper_available(lang) for lang in ('fr', 'en')):
-        parser.error('Install both Piper voices before running offline')
-    print('SYNTHETIC / SIMULATED / CPU int8', args.model.name, 'denoise', args.denoise, flush=True)
+    languages = [args.challenge] if args.challenge else ['fr', 'en']
+    if not all(tts.piper_available(lang) for lang in languages):
+        parser.error('Install the required Piper voices before running offline')
+    print('SYNTHETIC / SIMULATED / CPU int8', args.model.name, 'denoise', args.denoise,
+          'pre-roll', args.pre_roll, 'vocabulary', args.vocabulary, flush=True)
     partner_credits()
     model = stt_local._load_whisper(args.model.resolve(), 'int8', 'cpu')
+    if args.vocabulary:
+        model = VocabularyDecoder(model)
     rng = np.random.default_rng(42)
     rows = []
-    for voice, row, wav in audio_rows(args.cache):
+    clips = challenge_rows(args.challenge, args.cache) if args.challenge else audio_rows(args.cache)
+    for voice, row, wav in clips:
         for speed, snr in conditions(args.controls_only):
             pcm = pcm16(wav, speed, snr, rng)
+            # Consume noise in the original sequence for paired comparisons.
+            if args.language and args.language != row['lang']:
+                continue
             source_hash = hashlib.sha256(pcm).hexdigest()
             if args.denoise:
                 pcm = reduce_noise(pcm)
+            if args.pre_roll:
+                pcm = pre_roll(pcm)
             heard, timing = timed_inference(model, row['lang'], pcm)
             result = score_transcript(row, heard)
             rows.append(dict(result, **timing, voice=voice, speed=speed, snr=snr,
-                             denoise=args.denoise, source_sha256=source_hash,
+                             denoise=args.denoise, pre_roll=args.pre_roll, vocabulary=args.vocabulary,
+                             source_sha256=source_hash,
                              pcm_sha256=hashlib.sha256(pcm).hexdigest()))
     args.out.write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding='utf-8')
     summarize(rows)
@@ -191,6 +244,7 @@ def main():
     factor = sum(times) / sum(r['audio_ms'] for r in rows)
     print(f'Inference only, n={len(times)}, median={statistics.median(times):.0f} ms, '
           f'p95={p95:.0f} ms, real-time factor={factor:.2f}')
+    require_safe(rows)
 
 
 if __name__ == '__main__':

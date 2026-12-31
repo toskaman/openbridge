@@ -12,7 +12,7 @@ _REPORT = re.compile(
     r"\b(?:j ai|jai|tu as|as tu|(?:il|elle) a|^on a|nous avons|vous avez|ils ont|elles ont|"
     r"hier|deja|disait|dit|demande de|racont\w*|citation|yesterday|already|said|told|asked|"
     r"turned|switched|opened|closed|locked|i did|i have|i ve|he did|she did)\b")
-_REQUEST = r'(?:tu (?:peux|pourrais)|vous (?:pouvez|pourriez))'
+_REQUEST = r'(?:tu (?:peux|pourrais|veux bien)|vous (?:pouvez|pourriez|voulez bien))'
 _QUESTION = re.compile(
     rf"^(?:qui|quoi|quand|comment|pourquoi|faut il|est ce que (?!{_REQUEST} )|"
     r"la .+ est|les .+ sont|who|what|when|where|why|how|did|has|have|is|was|were|are|should)\b")
@@ -29,9 +29,10 @@ def declined(lang):
 
 
 _ACTION = re.compile(
-    r'\b(?:allum\w*|alume|etei\w*|coupe\w*|ouvr\w*|ferm\w*|a?baiss\w*|descend\w*|'
+    r'\b(?:allum\w*|alume|allule|alime|mets?|touvre|etei\w*|coupe\w*|ouvr\w*|ferm\w*|a?baiss\w*|descend\w*|'
     r'(?:re)?(?:monte|leve)\w*|verrouill\w*|'
-    r'turn (?:on|off)|switch (?:on|off)|open|close|raise|lower|lock|power (?:on|off))\b')
+    r'turn (?:on|off)|switch (?:on|off)|shut|turning|switching|opening|closing|'
+    r'open|close|raise|lower|lock|power (?:on|off))\b')
 _JOIN = re.compile(r'\b(?:et|puis|ensuite|ou|mais|and|then|or|but|also|ainsi que)\b')
 _DELAY = re.compile(
     r'\b(?:si|demain|plus tard|ce soir|ce matin|cette nuit|apres|avant|dans \w+ (?:minutes?|secondes?|heures?)|'
@@ -66,17 +67,46 @@ _POLITE = re.compile(
 _LEVEL = re.compile(r'\b(?:pour cent|percent|per cent|moitie|half|dim|luminosite|brightness)\b')
 _ALL = re.compile(r'\b(?:tout|tous|toutes|all|every|everything)\b')
 _ACCESS = re.compile(r'\b(?:deverrouill\w*|unlock\w*)\b|'
-                     r'\b(?:ouvr\w*|open|raise|lift|(?:re)?(?:monte|leve)\w*)\b.*'
+                     r'\b(?:ouvr\w*|open(?:ing)?|raise|lift|(?:re)?(?:monte|leve)\w*)\b.*'
                      r'\b(?:garages?|portails?|portaux|portes?|doors?|gates?)\b')
+
+
+# The resolver checks whether a literal alias includes a replaced word.
+NOUN_REPAIRS = {'lanpe': 'lampe', 'telee': 'tele', 'tellee': 'tele'}
+_UNCERTAIN = re.compile(
+    r'\b(?:(?:etant|etat) (?:la|le|les|l)|(?:montre[rz]?|contre|entre) les (?:volets|stores)|'
+    r'mais la (?:lampe|lumiere|tele|television) .+ (?:en marche|en route|a l arret)|'
+    r'(?:open|close|raise|lower) (?:the )?(?:\w+ ){0,3}lines|'
+    r'allum\w* (?:la langue|la lente|l alente))\b')
+
+
+def _english_order(words):
+    """Normalize particles only next to the named appliance, never inside a room."""
+    appliance = r'(?:the |my )?(?:\w+ ){0,3}(?:lamp|light|tv|television)'
+    shut = re.fullmatch(rf'shut (?:off ({appliance})|({appliance}) off)', words)
+    if shut:
+        return 'turn off ' + (shut[1] or shut[2])
+    back = re.fullmatch(rf'(turn|switch) ({appliance}) back (on|off)', words)
+    if back:
+        return f'{back[1]} {back[2]} {back[3]}'
+    return re.sub(r'^open up (?=(?:the |my )?(?:\w+ ){0,3}(?:blinds|shutters)$)', 'open ', words)
 
 
 def direct_words(text):
     """Repair only a small, unambiguous vocabulary. Never guess a room or number."""
-    words = re.sub(r'^(?:s il (?:te|vous) plait|svp|stp|euh) ', '', fold(text))
+    # A liaison can attach the final t of "plaît" to "ouvre". Require the
+    # whole polite prefix and named blinds, never a generic opening request.
+    words = re.sub(r'^s il (?:te|vous) plait touvre (?=les (?:volets|stores) (?:du|de la|de l) \w+(?: \w+){0,2}$)',
+                   'ouvre ', fold(text))
+    words = re.sub(r'^(?:s il (?:te|vous) plait|svp|stp|euh) ', '', words)
     request = rf'^(?:(?:est ce que )?{_REQUEST}|peux tu|pourrais tu|pouvez vous|pourriez vous) '
     if re.match(request, words):
         words = re.sub(request, '', words)
         words = re.sub(r'^(?:m (?=allumer |eteindre |ouvrir )|me (?=fermer |couper |baisser |monter ))', '', words)
+    polite = re.match(r'^would you mind (turning|switching|opening|closing) ', words)
+    if polite:
+        verb = {'turning': 'turn', 'switching': 'switch', 'opening': 'open', 'closing': 'close'}
+        words = verb[polite[1]] + ' ' + words[polite.end():]
     words = ' '.join(_POLITE.sub(' ', words).split())
     # Only remove the speaker pronoun next to an imperative or at the end
     # of an English request. Keep every device and room qualifier intact.
@@ -85,6 +115,12 @@ def direct_words(text):
         words = words.removesuffix(' for me')
     # Strip immediate timing only at the boundaries of an otherwise complete order.
     words = re.sub(r'^(?:maintenant|right now|now) | (?:maintenant|right now|now)$', '', words)
+
+    state = re.fullmatch(
+        r'mets? (la (?:lampe|lumiere|tele|television) (?:du|de la|de l) \w+(?: \w+){0,2}) '
+        r'(en marche|en route|a l arret)', words)
+    if state:
+        words = ('eteins ' if state[2] == 'a l arret' else 'allume ') + state[1]
 
     # Spoken topic first ("la lampe du bureau, allume-la"). Accept only
     # matching pronouns and carry the entire named target into the resolver.
@@ -109,12 +145,20 @@ def direct_words(text):
     if room_first:
         room, verb, noun = room_first.groups()
         words = f'{verb} {noun} {room}'
+    words = _english_order(words)
     # English particles may follow the complete object. Require one particle.
     split = re.fullmatch(r'(turn|switch|power) (.+) (on|off)', words)
     if split and not re.search(r'\b(?:on|off|and|or|then)\b', split[2]):
         words = f'{split[1]} {split[3]} {split[2]}'
     words = re.sub(r'^alume\b', 'allume', words)
-    return re.sub(r'\blanpe\b', 'lampe', words)
+    # Only repair nonwords with a singular light and an explicit room.
+    words = re.sub(r'^(?:allule|alime) (?=la (?:lampe|lumiere) (?:du|de la|de l) \w+(?: \w+){0,2}$)',
+                   'allume ', words)
+    # Restrict substitutions to the device noun. Room names stay literal.
+    noun = re.match(r'^(?:allum\w*|etei\w*|coupe\w*) (?:la )?(\w+)\b', words)
+    if noun and noun[1] in NOUN_REPAIRS:
+        words = words[:noun.start(1)] + NOUN_REPAIRS[noun[1]] + words[noun.end(1):]
+    return words
 
 
 def screen(text, lang):
@@ -125,7 +169,7 @@ def screen(text, lang):
     if _ACCESS.search(words):
         return 'unsupported', ("Je ne peux pas ouvrir ou déverrouiller cet accès."
                                if lang == 'fr' else "I can't open or unlock that entrance.")
-    if needs_single_order(text) or (_ACTION.search(words) and _ALL.search(words)):
+    if _UNCERTAIN.search(words) or needs_single_order(text) or (_ACTION.search(words) and _ALL.search(words)):
         return 'needs_clarification', one_order(lang)
     if ('%' in text or _LEVEL.search(words) or
             re.search(r'\b(?:monte|baisse|raise|lower)\b.*\b(?:lampe|lumiere|lamp|light)\b', words)):

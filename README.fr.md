@@ -59,9 +59,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 ## Nouveautés
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
+- `2026-12-31 12:47` **Ordres des compagnons en français et en anglais** — OpenBridge comprend davantage de demandes polies et de tournures orales. Si une correction touche un nom enregistré, il demande de préciser l’appareil.
 - `2026-12-31 11:24` **Choix de l’appareil :** OpenBridge demande le nom exact quand plusieurs lampes partagent une pièce ou qu’une correction vocale contredit un nom enregistré.
 - `2026-12-31 06:45` **Conversations du compagnon :** la transcription respecte l’ordre des demandes, les questions à l’Oracle restent séparées des commandes et on peut nommer l’appareil en premier.
-- `2026-12-31 06:17` **Commandes vocales Android :** chaque compagnon garde ses propres choix en attente, comprend davantage de demandes polies et ignore les phrases interrompues par la limite d’enregistrement après le mot d’éveil.
 
 <!-- whatsnew:end -->
 

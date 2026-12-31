@@ -13,6 +13,7 @@ The owner renames any discovered device and adds aliases. OpenBridge then:
 
 Names live in the runtime state file under "device_names": {device_key: {name, aliases, voice, wol_mac}}.
 """
+from collections import Counter
 import inspect
 import logging
 import re
@@ -746,14 +747,15 @@ def quick_intent(server, text, lang, *, include_candidates=False):
     verb = next((v for name, verbs in VERBS if name == order for v in verbs if words.startswith(v + ' ')), None)
     if not verb:
         return None
-    if 'lanpe' in _fold(text).split():
-        # A known transcription slip can also be a deliberate owner alias.
-        # Do not let spelling repair silently select a different device.
+    # Speech repairs and removable particles may be part of a literal alias.
+    # Check the original match before discarding any of its words.
+    removed = (Counter(tokens(text)) - Counter(tokens(words))).keys()
+    if removed:
         for score, _, (start, end), stream in _find_detailed(devs, text):
-            if score >= 2 and 'lanpe' in stream[start:end]:
+            if score >= 2 and removed & set(stream[start:end]):
                 return dict(I.new_intent(text, lang), status='needs_clarification',
                             clarifying_question=voice_orders.one_order(lang),
-                            ambiguities=['spelling repair overlaps a device name'])
+                            ambiguities=['normalization overlaps a device name'])
     hits = _find_detailed(devs, words)
     cands = find_candidates(devs, words)
     # Singular/plural canonicalization can make one label outrank a second
