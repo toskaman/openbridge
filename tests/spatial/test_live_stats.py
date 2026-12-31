@@ -137,6 +137,7 @@ def test_a_slow_source_is_read_once_at_a_time_and_old_values_expire():
     for _ in range(5):
         assert live.facts() == {}
     assert len(reads) == 1
+    live._sources["slow"].every = 3600.0      # no second read, which would renew the value made old below
     release.set()
     assert wait_for(live.facts)["dev"]["volume"]["value"] == 20
     at, rows = live._sources["slow"].rows["dev"]

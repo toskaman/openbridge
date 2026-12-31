@@ -84,6 +84,17 @@ from the public `main` branch (`349373a`).
 The virtual screen accepting the 120 Hz timing shows that the timing is well formed, not that the monitor displays it.
 At 100% the text is very small for a 16-inch panel; 150% or 200% is the comfortable setting.
 
+## Added on 31 December: the touch panel seen by Linux
+
+Home Assistant OS 18.4 was started directly on the W6 for [another test](chinapc-phase3-31dec.md), with the touch panel
+connected. Its system log shows:
+
+- maker `ILITEK`, product `ILITEK-2900`, USB number `056A:0001`, the vendor number of Wacom;
+- a touch screen, a stylus and a mouse, all handled by the standard `hid-generic` driver.
+
+This shows detection only. Nobody checked the touch, and the picture was not measured. As on Windows, the device is
+attributed to the monitor because no other touch screen is known on the W6.
+
 ## Raw data and method
 
 In [magedok-linux-vm-30dec/](magedok-linux-vm-30dec/):
@@ -95,6 +106,7 @@ In [magedok-linux-vm-30dec/](magedok-linux-vm-30dec/):
 | [windows-display.jsonl](magedok-linux-vm-30dec/windows-display.jsonl) | Real monitor on Windows, first run: mode list, switches, rotations |
 | [windows-display-awake.jsonl](magedok-linux-vm-30dec/windows-display-awake.jsonl) | Second run, after waking the display, with touch detection |
 | [windows-display.ps1](magedok-linux-vm-30dec/windows-display.ps1) | The script of the second run. Changes are temporary and are not saved in Windows |
+| [touch-linux-31dec.txt](magedok-linux-vm-30dec/touch-linux-31dec.txt) | Added on 31 December: how Linux detected the touch panel |
 | [x11-three-runs.txt](magedok-linux-vm-30dec/x11-three-runs.txt) | The three X11 runs |
 
 ## What went wrong
@@ -110,6 +122,9 @@ In [magedok-linux-vm-30dec/](magedok-linux-vm-30dec/):
   waking it, the capture was complete.
 
 ## Next
+
+Done since, on 31 December, in a virtual machine: portrait, suspend, reconnection and the real touch panel
+([record](magedok-linux-vm-31dec.md)).
 
 Start Linux from a USB drive on a PC connected to the monitor, with its USB cable, and follow the
 [Linux setup guide](../partners/magedok/LINUX_SETUP.md).
