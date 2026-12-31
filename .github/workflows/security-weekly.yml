@@ -33,7 +33,20 @@ jobs:
           # --exclude drops this project in every pip freeze line form (pinned,
           # direct-URL, or editable); its dependencies stay in the audit set.
           python -m pip freeze --exclude openbridge > "$RUNNER_TEMP/audit-reqs.txt"
-          python -m pip_audit -r "$RUNNER_TEMP/audit-reqs.txt" --strict
+          # CVE-2026-137940 (medium): a crash in Pillow's ImageMath integer division. Every release is affected and
+          # none fixes it yet; OpenBridge never calls ImageMath. The next step fails as soon as a fix is published.
+          python -m pip_audit -r "$RUNNER_TEMP/audit-reqs.txt" --strict --ignore-vuln CVE-2026-137940
+      - name: Stop ignoring the Pillow advisory once a fix exists
+        run: |
+          if git grep -nw ImageMath -- '*.py'; then echo "::error::ImageMath is now used; CVE-2026-137940 applies"; exit 1; fi
+          python -m pip_audit -r "$RUNNER_TEMP/audit-reqs.txt" -f json -o "$RUNNER_TEMP/audit.json" || true
+          python - "$RUNNER_TEMP/audit.json" <<'EOF'
+          import json, sys
+          vulns = [v for d in json.load(open(sys.argv[1], encoding='utf-8'))['dependencies'] for v in d.get('vulns', [])]
+          fixed = [v['fix_versions'] for v in vulns
+                   if 'CVE-2026-137940' in [v['id'], *v.get('aliases', [])] and v['fix_versions']]
+          sys.exit(f'Pillow fix published: {fixed}. Update Pillow and remove --ignore-vuln.' if fixed else 0)
+          EOF
   lychee:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -48,6 +61,8 @@ jobs:
       # Freebox LAN hostname are documentation examples, unreachable from CI by
       # design. dev.freebox.fr refuses connections from CI runners although the
       # link is live (verified HTTP 200 outside CI), so it is excluded as a URL too.
+      # www.ssk.cn (SSK Technology) serves a certificate chain that standard clients do not trust, and
+      # www.shelly.com answers 429 to CI runners and stalls the job past its time limit.
       - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           args: >-
@@ -55,7 +70,7 @@ jobs:
             --exclude-path 'docs/evidence'
             --exclude-path 'docs/partners/.*/logs'
             --exclude-path 'docs/archive'
-            --exclude '(127\.0\.0\.1|mafreebox\.freebox\.fr|dev\.freebox\.fr)'
+            --exclude '(127\.0\.0\.1|mafreebox\.freebox\.fr|dev\.freebox\.fr|www\.ssk\.cn|www\.shelly\.com)'
             README.md README.fr.md CHANGELOG.md CHANGELOG.fr.md docs/
           fail: true
   gitleaks:
