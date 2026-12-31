@@ -98,7 +98,7 @@ To preserve reproducibility across factory resets, we archived **`w6_driver_pack
 
 For home-automation gateways and edge-server deployments, unattended recovery after mains power loss is a mandatory hardware requirement:
 
-- **BIOS Access & Power-Loss Policy:** Please publish the exact firmware setup hotkey for `HL0201` and document the exact menu hierarchy for **Restore on AC Power Loss** (setting `Power On` / `Always On`) so integrators can script or standardize deployment SOPs without trial-and-error.
+- **BIOS Access & Power-Loss Policy:** Please publish the exact firmware setup hotkey for `HL0201` and document the exact menu hierarchy for **Restore on AC Power Loss** (setting `Power On` / `Always On`) so integrators can script or standardize deployment SOPs without trial-and-error. **Update 2026-12-31:** on this unit the setting is **Boot > State After G3** (`S0 State` = start when power returns, `S5 State` = stay off). With `S0 State`, the W6 started without its button after three real power cuts, once only at the second plug-in ([evidence, photo](../../evidence/chinapc-phase3-31dec.md)). The name and the setup hotkey still deserve a line in the documentation.
 - **Double SMBIOS / Baseboard Identity Mismatch:** BIOS `HL0201` (`2026-09-14`) currently exposes System Information (Type 1) as **`UNIQCELL Q15.6`** (`smbios_manufacturer: UNIQCELL`, `smbios_model: Q15.6`) while Baseboard Information (Type 2) reports **`MEDIACOM GTZS`** (`baseboard_manufacturer: MEDIACOM`, `baseboard_product: GTZS`). Aligning both Type 1 and Type 2 to **`SZBOX W6`** (and the exact board revision) will prevent misidentification across Windows System Information, Linux `dmidecode`, and partner telemetry dashboards.
 
 ---
@@ -139,7 +139,7 @@ Despite the factory image and SMBIOS issues documented above, the underlying W6 
 
 To maintain strict engineering traceability, the following items are **not yet executed (`not run`)** and are explicitly excluded from current claims:
 
-- **Mode B — Home Assistant OS Bare-Metal Validation (`issue #243`):** Bare-metal HA OS x86-64 installation (note Windows 10 host has `HYPER_V=Disabled`, `WSL_FEATURE=Disabled`, `docker=MISSING`), physical Zigbee door sensor + smart plug testing, and mains power-loss recovery tests have not yet been run.
+- **Mode B — Home Assistant OS Bare-Metal Validation (`issue #243`):** Bare-metal HA OS x86-64 installation (note Windows 10 host has `HYPER_V=Disabled`, `WSL_FEATURE=Disabled`, `docker=MISSING`), physical Zigbee door sensor + smart plug testing, and mains power-loss recovery tests have not yet been run. **Update 2026-12-31:** the power cuts were run with Home Assistant OS started from a USB drive, with the door sensor and plug ([evidence](../../evidence/chinapc-phase3-31dec.md)); an installation on the internal disk is still not run.
 - **Retained-State Re-Capture & Additional Zigbee End Devices:** While the real `SNZB-03P` motion sensor was paired and verified at `20:52`, capture of a new retained MQTT payload on `zigbee2mqtt/snzb03p_motion` and physical testing with a Zigbee door/contact sensor and smart plug remain pending.
 - **Multi-Week Endurance Soak Reports:** Unattended thermal, memory-leak, and Zigbee mesh stability milestones (`DAY_14_REPORT.md` and `DAY_30_REPORT.md`) have not yet been generated.
 

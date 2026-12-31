@@ -1,0 +1,130 @@
+{
+ "phase": "power-loss",
+ "before": {
+  "taken_at": "2026-12-31T12:53:01.297875+00:00",
+  "door": {
+   "state": "off",
+   "last_triggered": null,
+   "power_on_behavior": null
+  },
+  "plug": {
+   "state": "off",
+   "last_triggered": null,
+   "power_on_behavior": null
+  },
+  "automation": {
+   "state": "on",
+   "last_triggered": "2026-12-31T12:47:22.941697+00:00",
+   "power_on_behavior": null
+  },
+  "last_boot": "2026-12-31T12:33:26.739756+00:00",
+  "z2m": {
+   "bridge": "online",
+   "source": "home_assistant:binary_sensor.zigbee2mqtt_bridge_connection_state"
+  },
+  "last_boot_source": "supervisor /host/info boot_timestamp",
+  "usb": [
+   "ID 10c4:ea60 /dev/serial/by-id/usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2_<serial>-if00-port0"
+  ],
+  "door_id": "binary_sensor.snzb04p_contact",
+  "plug_id": "switch.s60_plug",
+  "automation_id": "automation.chinapc_door_opens_plug_on",
+  "boot_sensor": null
+ },
+ "after": {
+  "taken_at": "2026-12-31T13:06:04.114737+00:00",
+  "door": {
+   "state": "off",
+   "last_triggered": null,
+   "power_on_behavior": null
+  },
+  "plug": {
+   "state": "off",
+   "last_triggered": null,
+   "power_on_behavior": null
+  },
+  "automation": {
+   "state": "on",
+   "last_triggered": "2026-12-31T13:05:09.883871+00:00",
+   "power_on_behavior": null
+  },
+  "last_boot": "2026-12-31T12:58:29.916867+00:00",
+  "z2m": {
+   "bridge": "online",
+   "source": "home_assistant:binary_sensor.zigbee2mqtt_bridge_connection_state"
+  },
+  "last_boot_source": "supervisor /host/info boot_timestamp",
+  "usb": [
+   "ID 10c4:ea60 /dev/serial/by-id/usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2_<serial>-if00-port0"
+  ],
+  "cut_seen": "2026-12-31T12:54:40.790827+00:00",
+  "network_back_s": 126.0,
+  "api_ok": true,
+  "api_wait_s": 414.7,
+  "z2m_wait_s": 502.2,
+  "entities_wait_s": 557.0,
+  "waits_start": "first ping answered after the cut",
+  "readiness_detail": {
+   "api_wait_s": 414.7,
+   "z2m_wait_s": 502.2,
+   "entities_wait_s": 557.0,
+   "door_state": "off",
+   "plug_state": "off",
+   "ready": true
+  },
+  "core_state": null
+ },
+ "trial": {
+  "status": "VERIFIED",
+  "latency_ms": 58,
+  "door_changed": "2026-12-31T13:06:59.959757+00:00",
+  "plug_changed": "2026-12-31T13:07:00.017611+00:00",
+  "readback": {
+   "channel": "home_assistant_second_read",
+   "power": "on"
+  }
+ },
+ "status": "PASS",
+ "checks": {
+  "rebooted_after_cut": true,
+  "api_back": true,
+  "dongle_on_usb": true,
+  "zigbee_devices_available": true,
+  "automation_enabled": true,
+  "automation_fired_after_boot": true,
+  "z2m_bridge_back": true
+ },
+ "clock_suspect": false,
+ "uptime_s": 454,
+ "api_wait_s": 414.7,
+ "readiness": {
+  "api_wait_s": 414.7,
+  "z2m_wait_s": 502.2,
+  "entities_wait_s": 557.0,
+  "door_class": "available",
+  "plug_class": "available",
+  "plug_after_boot": {
+   "power_on_behavior": null,
+   "expected": null,
+   "observed": "off",
+   "class": "unknown"
+  }
+ },
+ "usb_serial": {
+  "dongle_present": true,
+  "serial_paths": [
+   "/dev/serial/by-id/usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2_<serial>-if00-port0"
+  ],
+  "by_id": [
+   "/dev/serial/by-id/usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2_<serial>-if00-port0"
+  ],
+  "bare_ttyacm": [],
+  "pinned": true,
+  "drift_warning": null
+ },
+ "partner": "ChinaPC (SZBOX) W6 + Sonoff ZBDongle-E",
+ "issue": "https://github.com/toskaman/openbridge/issues/243",
+ "measured_on": "ChinaPC W6, Home Assistant OS 18.4 started from a USB flash drive",
+ "started": "2026-12-31T13:06:10.259565+00:00",
+ "finished": "2026-12-31T13:07:00.068414+00:00"
+}

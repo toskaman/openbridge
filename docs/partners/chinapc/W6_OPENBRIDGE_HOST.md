@@ -62,7 +62,7 @@ Every component below was installed, executed, and verified live on `DESKTOP-MO9
 - **Automated Test Suites (`LOOPBACK / EMULATED` HA & MQTT):**
   - **Directly on W6 (`263/263 PASS`, `0` fail, `0` error):** 10 core suites (`test_mqtt`, `test_mqtt_z2m_sensors`, `test_sonoff_door_plug`, `test_mqtt_cli`, `test_home_assistant`, `test_ha_ingest_interop`, `test_ha_say`, `test_ha_soak`, `test_w6_eval`, `test_w6_eval_emulated`) `150/150` (`61.988s`), Sawatell E2E `10/10` (`16.033s`), AirGradient HA `91/91` (`40.713s`), `test_flagship_chain` + `test_chaos_network` + `test_no_local_leaks` `12/12` (`45.857s`).
   - **Dev Workstation Parity (`291/291 PASS`):** `150/150` (`56.391s`), `10/10` (`15.292s`), `91/91` (`35.215s`), plus `40/40` (`8.703s`: `test_flagship_chain`, `test_chaos_network`, `test_watch_vacuum_chain`, `test_hardware_api`, `test_f90_http_harden`, `test_refusal_channel`).
-  - **Still `not run`:** real bare-metal Home Assistant OS (`issue #243`, Zigbee door sensor + smart plug, mains outages, Day 14 / Day 30) and capture of a new retained message on `zigbee2mqtt/snzb03p_motion`.
+  - **Still `not run`:** real bare-metal Home Assistant OS (`issue #243`, Zigbee door sensor + smart plug, mains outages, Day 14 / Day 30; done from a USB drive on `2026-12-31`, [record](../../evidence/chinapc-phase3-31dec.md), not on the internal disk) and capture of a new retained message on `zigbee2mqtt/snzb03p_motion`.
 
 ### Verified App-Less End-Device Pairing (`SONOFF SNZB-03P`) & CLI `z2m_sensor` (`2026-12-18 20:52`)
 

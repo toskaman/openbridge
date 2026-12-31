@@ -1,0 +1,19 @@
+{
+ "phase": "usb-baseline-trial",
+ "trial": {
+  "status": "VERIFIED",
+  "latency_ms": 69,
+  "door_changed": "2026-12-31T12:47:22.940455+00:00",
+  "plug_changed": "2026-12-31T12:47:23.009673+00:00",
+  "readback": {
+   "channel": "home_assistant_second_read",
+   "power": "on"
+  }
+ },
+ "status": "PASS",
+ "partner": "ChinaPC (SZBOX) W6 + Sonoff ZBDongle-E",
+ "issue": "https://github.com/toskaman/openbridge/issues/243",
+ "measured_on": "ChinaPC W6, Home Assistant OS 18.4 started from a USB flash drive",
+ "started": "2026-12-31T12:42:30.513550+00:00",
+ "finished": "2026-12-31T12:47:22.858832+00:00"
+}
