@@ -7,6 +7,7 @@ The newest changes first. Planned work is in the [roadmap](docs/ROADMAP.md).
 Evidence registry: 62 verified entries — 52 on real hardware, 7 in full guest-OS virtual machines, 3 on official platform emulators.
 
 ## Unreleased
+- `2026-12-31 23:00` **Voice commands** now understand “Turn the light on in the office” and French requests such as “Peux-tu mettre la télé du salon en marche ?”. An overlapping device name prompts a question.
 - `2026-12-31 22:29` **French and English voice commands** can recognize a repeated opening verb for one named device, and local Whisper Small can reduce a steady electrical hum.
 - `2026-12-31 21:02` **French voice commands** now support requests such as “Veux-tu bien…” and “La lampe du bureau, peux-tu l’éteindre ?”, with new offline noise tests for two French voices.
 - `2026-12-31 18:54` **Magedok touch panel works on Linux:** in a Debian 13 virtual machine with the real MageCube-160B touch panel, four corners, five fingers and three swipes were received. Debian uses the Wacom driver because of the panel's USB number. On a virtual screen with the monitor's own EDID, Linux keeps 2560×1600 at 120 Hz, and portrait, suspend and reconnection pass 3 of 3. Touch needs `xinput map-to-output` after a rotation. The picture of the real panel is not tested under Linux yet ([record](docs/evidence/magedok-linux-vm-31dec.md)).
