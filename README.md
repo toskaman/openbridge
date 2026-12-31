@@ -59,10 +59,10 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 ## What's new
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
+- `2026-12-31 05:15` **Safer follow-ups on Android:** the companion understands room-first orders and checks that a typed reply cannot authorize a spoken action.
 - `2026-12-31 05:13` **Companion order checks:** English lock names work again, and the offline benchmarks explicitly select UTF-8.
 
 - `2026-12-30 23:55` **Safer companion orders:** the PC checks spoken permissions after the wake word and asks for one clear order before acting on ambiguous requests.
-- `2026-12-30 23:53` **Partner commitment tests run in any folder:** two of them failed when the copy of the project was not in a folder named `OpenBridge`.
 
 <!-- whatsnew:end -->
 

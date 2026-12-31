@@ -813,6 +813,13 @@ def quick_intent(server, text, lang, *, include_candidates=False):
     return doc
 
 
+def _explicit_selection(text, device):
+    """A clarification may name a room or device, never just mention it in passing."""
+    reply = re.sub(r'^(?:(?:celui|celle) (?:du|de la|des)|le|la|au|the|in the) ', '', _fold(text))
+    labels = [*names_of(device), device.get('room'), device.get('area')]
+    return bool(reply) and any(reply == _fold(label) for label in labels if label)
+
+
 def run_if_allowed(server, doc, lang='en', *, allow_without_voice_flag=False, origin='companion-voice'):
     """Run a resolved name order from a Companion.
 
@@ -837,8 +844,19 @@ def run_if_allowed(server, doc, lang='en', *, allow_without_voice_flag=False, or
     d = _registry(server).get(targets[0]['ref'])
     if d is None or doc.get('risk_level') == 'high':
         return None
-    if not allow_without_voice_flag and not d.get('voice_orders'):
-        return None
+    raw = doc.get('raw_text') or ''
+    if not d.get('voice_orders'):
+        if not allow_without_voice_flag:
+            return None
+        # The shared conversation can start with speech. Only a complete typed
+        # order which resolves independently may use the sealed-text exception.
+        direct = quick_intent(server, raw, lang)
+        if not direct or direct.get('status') != 'resolved' or direct.get('confidence', 0) < 0.9 or (
+                direct.get('skill_id'), direct.get('targets'), direct.get('params')) != (
+                doc.get('skill_id'), targets, doc.get('params')):
+            return 'needs_clarification', voice_orders.one_order(lang)
+    if not verb_of(voice_orders.direct_words(raw)) and not _explicit_selection(raw, d):
+        return 'needs_clarification', voice_orders.one_order(lang)
     _log.debug('companion order run origin=%s device=%s voice_orders=%s bypass=%s',
                origin, targets[0]['ref'], bool(d.get('voice_orders')), allow_without_voice_flag)
     label = d.get('label') or targets[0]['ref']

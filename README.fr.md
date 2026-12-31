@@ -59,10 +59,10 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 ## Nouveautés
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
+- `2026-12-31 05:15` **Réponses sur Android :** le companion comprend les ordres qui commencent par la pièce et empêche qu’une réponse tapée autorise un ordre vocal.
 - `2026-12-31 05:13` **Vérifications du companion :** les noms anglais de serrures fonctionnent de nouveau et les bancs hors ligne précisent l’encodage UTF-8.
 
 - `2026-12-30 23:55` **Ordres plus sûrs depuis le companion :** le PC vérifie les autorisations vocales après le mot de réveil et demande un ordre précis en cas de doute.
-- `2026-12-30 23:53` **Les tests des engagements partenaires passent dans tout dossier :** deux d'entre eux échouaient quand la copie du projet n'était pas dans un dossier nommé `OpenBridge`.
 
 <!-- whatsnew:end -->
 

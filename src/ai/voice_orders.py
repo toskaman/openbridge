@@ -45,7 +45,8 @@ def needs_single_order(text):
     words = fold(text)
     actions = _ACTION.findall(words)
     if not actions:
-        return False
+        return bool(re.search(r'\b(?:turn|switch|power) .+ (?:on|off)\b', words)
+                    and (_JOIN.search(words) or _DELAY.search(words)))
     if _JOIN.search(words) or _DELAY.search(words):
         return True
     # In "close the office lock", the final noun names the target. A second
@@ -67,7 +68,23 @@ _ACCESS = re.compile(r'\b(?:deverrouill\w*|unlock\w*)\b|'
 
 def direct_words(text):
     """Repair only a small, unambiguous vocabulary. Never guess a room or number."""
-    words = ' '.join(_POLITE.sub(' ', fold(text)).split())
+    words = re.sub(r'^est ce que (?=tu peux |vous pouvez )', '', fold(text))
+    words = re.sub(r'^tu pourrais ', '', words)
+    words = ' '.join(_POLITE.sub(' ', words).split())
+
+    # Move a single explicit room next to a bare device noun. Never drop a
+    # second qualifier or turn an arbitrary sentence into an imperative.
+    room_first = re.fullmatch(
+        r'(?:dans le|dans la|au|in the) ([a-z0-9]+(?: [a-z0-9]+){0,2}) '
+        r'(allume|eteins|ouvre|ferme|monte|baisse|(?:switch|turn) (?:on|off)|open|close) '
+        r'(?:la |le |les |the )?(lampe|lumiere|tele|volets?|stores?|lamp|light|tv|blinds?)', words)
+    if room_first:
+        room, verb, noun = room_first.groups()
+        words = f'{verb} {noun} {room}'
+    # English particles may follow the complete object. Require one particle.
+    split = re.fullmatch(r'(turn|switch|power) (.+) (on|off)', words)
+    if split and not re.search(r'\b(?:on|off|and|or|then)\b', split[2]):
+        words = f'{split[1]} {split[3]} {split[2]}'
     words = re.sub(r'^alume\b', 'allume', words)
     return re.sub(r'\blanpe\b', 'lampe', words)
 

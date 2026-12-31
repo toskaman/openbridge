@@ -130,6 +130,10 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
     from ..ai import voice_orders
     decision = voice_orders.screen(text, cmd.get('lang'))
     if decision:
+        # A later room name must not complete an order the user just declined.
+        session = cmd.get('session_id') or 'default'
+        if getattr(server, 'conversation_ctx', None) and CMD.get_context(server, session).get('pending_clarification'):
+            CMD.reset_context(server, session)
         return decision[0], prefix + decision[1]
     layout = getattr(server, 'voice_layout', None)   # opt-in (voice_layout.enable); None in production
     if layout is not None:

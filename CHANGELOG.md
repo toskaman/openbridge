@@ -7,6 +7,7 @@ The newest changes first. Planned work is in the [roadmap](docs/ROADMAP.md).
 Evidence registry: 62 verified entries — 52 on real hardware, 7 in full guest-OS virtual machines, 3 on official platform emulators.
 
 ## Unreleased
+- `2026-12-31 05:15` **Safer follow-ups on Android:** the companion understands room-first orders and checks that a typed reply cannot authorize a spoken action.
 - `2026-12-31 05:13` **Companion order checks:** English lock names work again, and the offline benchmarks explicitly select UTF-8.
 - `2026-12-30 23:55` **Safer companion orders:** the PC checks spoken permissions after the wake word and asks for one clear order before acting on ambiguous requests.
 - `2026-12-30 23:53` **Partner commitment tests run in any folder:** two of them failed when the copy of the project was not in a folder named `OpenBridge`.
