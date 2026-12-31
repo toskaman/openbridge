@@ -12,7 +12,8 @@ ever, and enough of them exhaust the process. Two bounds close that:
   sends its headers in milliseconds, so the cut one is a slow client); only when every held
   connection is past its headers is the new one closed, before any thread is started.
 
-Bodies keep their own total deadline (`read_body`), as `src/server.py` already does.
+Bodies keep their own total deadline (`read_body`), as `src/server.py` already does. A refused request is
+answered before its body is read: `RefusalMixin` makes sure that answer reaches the client.
 """
 from __future__ import annotations
 
@@ -173,7 +174,42 @@ class GuardedServerMixin:
         return self._guard()[1].fired(sock)
 
 
-class GuardedHandlerMixin:
+class RefusalMixin:
+    """Lets the client read a refusal that was sent before its body was read.
+
+    Closing a socket while request bytes are still unread or on their way resets the connection, and Windows then
+    drops the answer: the client sees "connection aborted" instead of the 401, 403 or 413. So after a refusal the
+    sending side is closed first, then the rest of the body is thrown away, within a small size and time."""
+
+    REFUSAL_DRAIN_S = 1.0
+    REFUSAL_DRAIN_BYTES = 256 * 1024
+
+    def send_response(self, code, message=None):
+        self._refused = int(code) >= 400
+        super().send_response(code, message)
+
+    def finish(self):
+        headers = getattr(self, 'headers', None)
+        if getattr(self, '_refused', False) and headers and (headers.get('Content-Length') or '0').strip() != '0':
+            self._drain_refused()
+        super().finish()
+
+    def _drain_refused(self):
+        deadline, left = time.monotonic() + self.REFUSAL_DRAIN_S, self.REFUSAL_DRAIN_BYTES
+        try:
+            self.wfile.flush()
+            self.connection.shutdown(socket.SHUT_WR)
+            while left > 0 and (wait := deadline - time.monotonic()) > 0:
+                self.connection.settimeout(wait)
+                chunk = self.connection.recv(min(left, 65536))
+                if not chunk:
+                    return
+                left -= len(chunk)
+        except (OSError, ValueError):
+            pass          # the client is gone or too slow: close as before
+
+
+class GuardedHandlerMixin(RefusalMixin):
     """Put before BaseHTTPRequestHandler in the bases: arms the header deadline for every request
     on the connection (keep-alive included) and refuses a request whose headers were cut short."""
 

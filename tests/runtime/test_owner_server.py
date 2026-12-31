@@ -30,6 +30,7 @@ class OwnerServer(unittest.TestCase):
         for build, extra, expected in ((S.create_server, {}, []), (S.owner_server, {'OPENBRIDGE_VOICE_DOWNLOAD': '0'}, []),
                                        (S.owner_server, {'OPENBRIDGE_VOICE_DOWNLOAD': '1'}, ['fr'])):
             with self.subTest(build=build.__name__, **extra), mock.patch.dict(os.environ, {**folder, **extra}), \
+                    mock.patch.object(voice.tts, 'detect_default_lang', return_value='fr'), \
                     mock.patch.object(voice.VoicePlayer, '_install_and_warm', autospec=True) as install:
                 srv = build(0)
                 srv.server_close()
