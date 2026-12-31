@@ -30,3 +30,10 @@ class PairedSpeech(unittest.TestCase):
         model.assert_called_once_with('fixture', 'int8', 'fr', bytes(16000))
         self.assertEqual(heard, 'stop')
         self.assertEqual(timing, {'inference_ms': 250.0, 'audio_ms': 500.0})
+
+    def test_isolated_controls_complete_the_speed_noise_matrix(self):
+        default = bench.conditions()
+        self.assertEqual(default, ((1.0, None), (0.9, 20), (1.15, 10)))
+        controls = bench.conditions(controls_only=True)
+        self.assertEqual(controls, ((1.0, 10), (1.15, None)))
+        self.assertFalse(set(default) & set(controls))

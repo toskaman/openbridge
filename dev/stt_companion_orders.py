@@ -110,12 +110,22 @@ def timed_inference(model, lang, pcm):
     return heard, dict(inference_ms=elapsed * 1000, audio_ms=len(pcm) / 32)
 
 
+def conditions(controls_only=False):
+    """Separate the effects of fast playback and added noise on the same cached speech."""
+    if controls_only:
+        return ((1.0, 10), (1.15, None))
+    return ((1.0, None), (0.9, 20), (1.15, 10))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--model', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--cache', type=Path, help='Local directory for synthetic Piper WAVs. '
                         'Reuse across paired runs. Keep outside version control.')
+    parser.add_argument('--controls-only', action='store_true',
+                        help='Run only normal-speed noisy and fast clean controls. '
+                             'Reuse the default run’s --cache for paired comparisons.')
     args = parser.parse_args()
     os.environ.update(HF_HUB_OFFLINE='1', HF_HUB_DISABLE_TELEMETRY='1', TRANSFORMERS_OFFLINE='1')
     import numpy as np
@@ -129,7 +139,7 @@ def main():
     rng = np.random.default_rng(42)
     rows = []
     for voice, row, wav in audio_rows(args.cache):
-        for speed, snr in ((1.0, None), (0.9, 20), (1.15, 10)):
+        for speed, snr in conditions(args.controls_only):
             pcm = pcm16(wav, speed, snr, rng)
             heard, timing = timed_inference(model, row['lang'], pcm)
             result = score_transcript(row, heard)

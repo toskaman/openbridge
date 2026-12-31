@@ -86,6 +86,20 @@ def direct_words(text):
     # Strip immediate timing only at the boundaries of an otherwise complete order.
     words = re.sub(r'^(?:maintenant|right now|now) | (?:maintenant|right now|now)$', '', words)
 
+    # Spoken topic first ("la lampe du bureau, allume-la"). Accept only
+    # matching pronouns and carry the entire named target into the resolver.
+    for pattern in (
+        r'(la (?:lampe|lumiere|tele|television) (?:du|de la|de l) \w+(?: \w+){0,2}) (allume|eteins) la',
+        r'(les (?:volets|stores) (?:du|de la|de l) \w+(?: \w+){0,2}) (ouvre|ferme|monte|baisse) les',
+        r'(the \w+(?: \w+){0,2} (?:lamp|light|tv)) (turn|switch) it (on|off)',
+        r'(the \w+(?: \w+){0,2} (?:blinds|shutters)) (open|close|raise|lower) them',
+    ):
+        topic = re.fullmatch(pattern, words)
+        if topic:
+            target, verb, *particle = topic.groups()
+            words = ' '.join([verb, *particle, target])
+            break
+
     # Move a single explicit room next to a bare device noun. Never drop a
     # second qualifier or turn an arbitrary sentence into an imperative.
     room_first = re.fullmatch(

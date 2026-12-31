@@ -59,9 +59,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 ## What's new
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
+- `2026-12-31 06:45` **Companion conversations:** Commands stay in order during transcription, Oracle questions stay out of device control and spoken requests can name the target first.
 - `2026-12-31 06:17` **Android voice commands:** Each companion keeps its own pending choices, recognizes more polite requests and drops wake phrases cut off by the recording limit.
 - `2026-12-31 05:47` **Companion voice orders:** OpenBridge checks garage, gate and door metadata even when an alias says “blinds”. Added French shutter verbs and polite requests in both languages.
-- `2026-12-31 05:15` **Safer follow-ups on Android:** the companion understands room-first orders and checks that a typed reply cannot authorize a spoken action.
 
 
 <!-- whatsnew:end -->

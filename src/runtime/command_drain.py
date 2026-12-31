@@ -26,6 +26,8 @@ POLL_INTERVAL_S = 5.0
 MAX_WORKERS = 16
 _WORKER_SEM = threading.BoundedSemaphore(MAX_WORKERS)
 _START_LOCK = threading.Lock()
+_ORDER_LOCK = threading.Lock()
+_ORDER_TAILS = {}
 
 
 POLL_ERROR_RELOG_S = 300.0
@@ -108,19 +110,41 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
         if getattr(server, 'conversation_ctx', None) and CMD.get_context(server, session).get('pending_clarification'):
             CMD.reset_context(server, session)
 
-    if cmd['kind'] == 'voice':
+    def fetch_clip():
         fetch = fetch_voice_fn or R.fetch_voice_urls
-        # Identity check on the default multi-URL fetch: wrappers/partials of
-        # it are not recognized and fail loudly (RelayError), never silently.
+        # Injected doubles keep the single-URL call shape.
+        source = relay['url']
         if fetch is R.fetch_voice_urls:
-            urls = list(dict.fromkeys(u for u in ([relay['url']] + list(relay.get('urls') or ())) if u))
-            pcm = fetch(urls, relay['key'], cmd['clip_id'],
-                        cmd['bytes'], cmd['sha256'], relay_id=rid, aead_version=relay.get('aead'))
-        else:  # injected doubles keep the single-URL call shape
-            pcm = fetch(relay['url'], relay['key'], cmd['clip_id'], cmd['bytes'], cmd['sha256'],
-                        relay_id=rid, aead_version=relay.get('aead'))
-        secs = len(pcm) / 2 / 16000
-        heard = _transcribe(pcm, cmd['lang'], transcribe_fn, stt_available)
+            source = list(dict.fromkeys(u for u in ([source] + list(relay.get('urls') or ())) if u))
+        return fetch(source, relay['key'], cmd['clip_id'], cmd['bytes'], cmd['sha256'],
+                     relay_id=rid, aead_version=relay.get('aead'))
+
+    if cmd['kind'] == 'vision':
+        # A photo caption is always a question, including on download failure.
+        retire_choice()
+        from ..ai import oracle as Oracle
+        if not relay.get('aead'):
+            return 'escalation_required', 'Visual Oracle requires an encrypted relay.'
+        if not Oracle._is_loopback_url(Oracle._OLLAMA_URL):
+            return 'escalation_required', 'Visual Oracle requires a local model.'
+        try:
+            jpeg = fetch_clip()
+        except (R.RelayError, OSError, KeyError):
+            jpeg = None
+        if not jpeg or not jpeg.startswith(b'\xff\xd8'):
+            return 'escalation_required', 'Photo download failed. Try again.'
+        ans = Oracle.vision_answer(jpeg, cmd['text'], cmd['lang'])
+        Oracle.push_oracle_to_hud(server, ans, mic_source='phone_camera')
+        return 'resolved', _short(f"{ans['answer']} ({ans['latency_ms']}ms)")
+    if cmd['kind'] == 'voice':
+        try:
+            pcm = fetch_clip()
+            secs = len(pcm) / 2 / 16000
+            heard = _transcribe(pcm, cmd['lang'], transcribe_fn, stt_available)
+        except Exception:
+            # A missing turn could have cancelled an earlier command.
+            retire_choice()
+            raise
         if heard is None:
             retire_choice()
             return ('escalation_required',
@@ -228,11 +252,40 @@ def _report_one(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn
                          % (rid, cmd['request_id'][:8], type(e).__name__, e))
 
 
-def _report_one_bounded(*args):
-    try:
-        _report_one(*args)
-    finally:
-        _WORKER_SEM.release()
+def _dispatch(key, args, sync):
+    """Preserve submission order per relay even across consecutive polls.
+
+    Only queue bookkeeping holds the lock. Other companions may transcribe
+    and report while this one waits for an earlier turn.
+    """
+    done = threading.Event()
+
+    def run():
+        try:
+            if previous is not None:
+                previous.wait()
+            _report_one(*args)
+        finally:
+            with _ORDER_LOCK:
+                if _ORDER_TAILS.get(key) is done:
+                    del _ORDER_TAILS[key]
+                done.set()
+            if not sync:
+                _WORKER_SEM.release()
+
+    if not sync:
+        _WORKER_SEM.acquire()
+    with _ORDER_LOCK:
+        previous = _ORDER_TAILS.get(key)
+        if not sync:
+            try:
+                threading.Thread(target=run, name='drain-worker', daemon=True).start()
+            except BaseException:
+                _WORKER_SEM.release()
+                raise
+        _ORDER_TAILS[key] = done
+    if sync:
+        run()
 
 
 def _validated_orders(params):
@@ -242,11 +295,17 @@ def _validated_orders(params):
         raise R.RelayError('Malformed command list')
     orders = []
     for item in items:
-        wake = isinstance(item, dict) and item.get('kind') == 'wake'
+        if not isinstance(item, dict) or item.get('mode') not in (None, 'oracle'):
+            continue
+        wake = item.get('kind') == 'wake'
         wire = dict(item, kind='text') if wake else item
         for checked in R.validate_commands({'commands': [wire]}):
             if wake:
                 checked['kind'] = 'wake'
+            # The shared validator preserves mode only on audio clips. Never
+            # reinterpret an explicitly marked Oracle transcript as typed input.
+            if item.get('mode') == 'oracle':
+                checked['mode'] = 'oracle'
             orders.append(checked)
     return orders
 
@@ -255,10 +314,9 @@ def poll_once(server, parse_fn=None, fetch_voice_fn=None, transcribe_fn=None,
               stt_available=None, sync=False, long_poll=False, wait_ms=3000):
     """Poll every command_submit-capable relay once. Never raises for relay errors.
 
-    Each queued command is handled in its own bounded daemon worker so a slow parse
-    or a multi-GB transcription never stalls the poll loop (sync=True handles inline,
-    for tests). At-most-once holds either way: get_commands already polled the
-    command off the relay queue, and each worker reports exactly once.
+    Commands run in submission order on each relay. The global worker limit
+    bounds concurrent and waiting commands. sync=True runs inline for tests.
+    A command dequeued by get_commands is never retried.
     """
     stats = {'relays_polled': 0, 'commands': 0, 'reported': 0, 'errors': []}
     lock = threading.Lock()
@@ -286,16 +344,7 @@ def poll_once(server, parse_fn=None, fetch_voice_fn=None, transcribe_fn=None,
             stats['commands'] += 1
             args = (server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn,
                     stt_available, stats, lock)
-            if sync:
-                _report_one(*args)
-            else:
-                _WORKER_SEM.acquire()
-                try:
-                    threading.Thread(target=_report_one_bounded, args=args, name='drain-worker',
-                                     daemon=True).start()
-                except BaseException:
-                    _WORKER_SEM.release()
-                    raise
+            _dispatch((id(server), rid), args, sync)
     return stats
 
 
