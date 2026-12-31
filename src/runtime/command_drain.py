@@ -201,6 +201,12 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
     from ..runtime import device_names as _DN
     if _DN.verb_of(voice_orders.direct_words(text)):
         retire_choice()
+    elif getattr(server, 'conversation_ctx', None):
+        pending = CMD.get_context(server, session).get('pending_clarification')
+        if pending and _DN.ambiguous_selection(server, text, pending.get('candidates') or []):
+            question = ("Plusieurs appareils correspondent. Quel est le nom exact ?"
+                        if cmd.get('lang') == 'fr' else "Several devices match. What is the exact name?")
+            return 'needs_clarification', prefix + question
     try:
         doc = _parse_local(server, parse_fn, text, cmd, session)
     except CMD.CommandError as e:

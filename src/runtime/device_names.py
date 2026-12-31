@@ -560,9 +560,14 @@ def find_candidates(server_or_devices, text, devices=None):
         else:
             score = 1
         # A near match is useful for suggestions, never for automatic dispatch.
-        source = room_toks if score == 2 else label_toks
-        fuzzy_room = bool(room_tokens) and not any(
-            source[i:i + len(room_tokens)] == room_tokens for i in range(len(source)))
+        if score == 2:
+            # A room fragment is useful for suggestions only. Compare each
+            # field separately so "salon" cannot select "salon nord".
+            fuzzy_room = not any(room_tokens == _canonical_tokens(place)
+                                 for place in (d.get('room'), d.get('area')) if place)
+        else:
+            fuzzy_room = bool(room_tokens) and not any(
+                label_toks[i:i + len(room_tokens)] == room_tokens for i in range(len(label_toks)))
         hits.append({
             'fuzzy_room': fuzzy_room,
             'device_key': key,
@@ -741,8 +746,22 @@ def quick_intent(server, text, lang, *, include_candidates=False):
     verb = next((v for name, verbs in VERBS if name == order for v in verbs if words.startswith(v + ' ')), None)
     if not verb:
         return None
+    if 'lanpe' in _fold(text).split():
+        # A known transcription slip can also be a deliberate owner alias.
+        # Do not let spelling repair silently select a different device.
+        for score, _, (start, end), stream in _find_detailed(devs, text):
+            if score >= 2 and 'lanpe' in stream[start:end]:
+                return dict(I.new_intent(text, lang), status='needs_clarification',
+                            clarifying_question=voice_orders.one_order(lang),
+                            ambiguities=['spelling repair overlaps a device name'])
     hits = _find_detailed(devs, words)
     cands = find_candidates(devs, words)
+    # Singular/plural canonicalization can make one label outrank a second
+    # device in the same room. Keep all candidates for a plural request.
+    if len(cands) > 1 and re.search(
+            r'\b(?:lampes|lumieres|ampoules|lamps|lights|volets|stores|blinds|shutters|'
+            r'rideaux|curtains|prises|plugs|ventilateurs|fans|televisions|tvs)\b', words):
+        hits = []
     if hits and len(cands) == 1 and cands[0].get('score', 0) >= 2:
         cand = cands[0]
         _score, hit_key, span, hit_toks = hits[0]
@@ -834,6 +853,17 @@ def _explicit_selection(text, device):
     reply = re.sub(r'^(?:(?:celui|celle) (?:du|de la|des)|le|la|au|the|in the) ', '', _fold(text))
     labels = [*names_of(device), device.get('room'), device.get('area')]
     return bool(reply) and any(reply == _fold(label) for label in labels if label)
+
+
+def ambiguous_selection(server, text, candidates):
+    """Do not resolve shared rooms or aliases by a partial label match."""
+    devices = _registry(server)
+    matches = set()
+    for candidate in candidates:
+        key = candidate.get('device_key')
+        if _explicit_selection(text, candidate) or _explicit_selection(text, devices.get(key) or {}):
+            matches.add(key)
+    return len(matches) > 1
 
 
 def _session_args(handler, session_id):

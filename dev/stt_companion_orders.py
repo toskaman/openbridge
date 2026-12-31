@@ -77,6 +77,39 @@ def pcm16(wav, speed, snr, rng):
     return np.clip(x, -32768, 32767).astype('<i2').tobytes()
 
 
+def reduce_noise(pcm):
+    """Experimental spectral subtraction for the offline benchmark only.
+
+    Estimate stationary noise from the quietest fifth of each clip. Never
+    use the clean reference, expected transcript or injected SNR.
+    """
+    import numpy as np
+    x = np.frombuffer(pcm, dtype='<i2').astype(float)
+    size, hop = 512, 128  # 32 ms frames, 8 ms stride at 16 kHz
+    if len(x) < 2 * size or not x.any():
+        return pcm
+    window = np.hanning(size)
+    padded = np.pad(x, size, mode='reflect')
+    frames = np.lib.stride_tricks.sliding_window_view(padded, size)[::hop]
+    spectrum = np.fft.rfft(frames * window)
+    power = np.abs(spectrum) ** 2
+    quiet = np.argsort(power.mean(axis=1))[:len(frames) // 5]
+    floor = power[quiet].mean(axis=0)
+    # Smooth across adjacent frames and keep a gain floor to avoid hard cuts.
+    extended = np.pad(power, ((1, 1), (0, 0)), mode='edge')
+    smooth = (extended[:-2] + 2 * power + extended[2:]) / 4
+    gain = np.maximum(0.1, 1 - 1.5 * floor / np.maximum(smooth, 1e-12))
+    restored = np.fft.irfft(spectrum * gain) * window
+    output = np.zeros_like(padded)
+    weight = np.zeros_like(padded)
+    for i, frame in enumerate(restored):
+        start = i * hop
+        output[start:start + size] += frame
+        weight[start:start + size] += window ** 2
+    result = output[size:-size] / weight[size:-size]
+    return np.clip(np.rint(result), -32768, 32767).astype('<i2').tobytes()
+
+
 def score_transcript(row, heard):
     server = fixture()
     if row['id'].endswith('.wav'):
@@ -126,6 +159,8 @@ def main():
     parser.add_argument('--controls-only', action='store_true',
                         help='Run only normal-speed noisy and fast clean controls. '
                              'Reuse the default run’s --cache for paired comparisons.')
+    parser.add_argument('--denoise', action='store_true',
+                        help='Experiment with spectral subtraction on every clip, including clean controls.')
     args = parser.parse_args()
     os.environ.update(HF_HUB_OFFLINE='1', HF_HUB_DISABLE_TELEMETRY='1', TRANSFORMERS_OFFLINE='1')
     import numpy as np
@@ -133,7 +168,7 @@ def main():
         parser.error('A complete local faster-whisper snapshot is required')
     if not all(tts.piper_available(lang) for lang in ('fr', 'en')):
         parser.error('Install both Piper voices before running offline')
-    print('SYNTHETIC / SIMULATED / CPU int8', args.model.name, flush=True)
+    print('SYNTHETIC / SIMULATED / CPU int8', args.model.name, 'denoise', args.denoise, flush=True)
     partner_credits()
     model = stt_local._load_whisper(args.model.resolve(), 'int8', 'cpu')
     rng = np.random.default_rng(42)
@@ -141,9 +176,13 @@ def main():
     for voice, row, wav in audio_rows(args.cache):
         for speed, snr in conditions(args.controls_only):
             pcm = pcm16(wav, speed, snr, rng)
+            source_hash = hashlib.sha256(pcm).hexdigest()
+            if args.denoise:
+                pcm = reduce_noise(pcm)
             heard, timing = timed_inference(model, row['lang'], pcm)
             result = score_transcript(row, heard)
             rows.append(dict(result, **timing, voice=voice, speed=speed, snr=snr,
+                             denoise=args.denoise, source_sha256=source_hash,
                              pcm_sha256=hashlib.sha256(pcm).hexdigest()))
     args.out.write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding='utf-8')
     summarize(rows)
