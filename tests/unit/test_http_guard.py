@@ -1,6 +1,7 @@
 """Slow-client limits (src/runtime/http_guard.py): header deadline, connection cap, slowloris."""
 import json
 import socket
+import tempfile
 import threading
 import time
 import unittest
@@ -55,6 +56,54 @@ class _CountingHandler(GuardedHandlerMixin, BaseHTTPRequestHandler):
             self.wfile.write(b'ok')
         except OSError:
             pass                                # the test already dropped this client
+
+
+class RefusalTests(unittest.TestCase):
+    """A refusal answered before the body arrived must still reach the client (Windows used to drop it)."""
+
+    def refused(self, server, request_line, headers=''):
+        thread = threading.Thread(target=server.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)
+        thread.start()
+        self.addCleanup(thread.join, 2)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        body = b'{"a":"' + b'x' * 2000 + b'"}'
+        with socket.create_connection(('127.0.0.1', server.server_port), timeout=5) as sock:
+            sock.sendall(f'POST {request_line} HTTP/1.1\r\nHost: 127.0.0.1:{server.server_port}\r\n{headers}'
+                         f'Content-Type: application/json\r\nContent-Length: {len(body)}\r\n\r\n'.encode())
+            time.sleep(0.3)                 # the refusal is already sent
+            sock.sendall(body)
+            time.sleep(0.1)
+            started, answer = time.monotonic(), b''
+            while chunk := sock.recv(4096):
+                answer += chunk
+        self.assertLess(time.monotonic() - started, 2)
+        return int(answer.split()[1])
+
+    def test_main_server(self):
+        from src.fabric.session import SessionJournal
+        from src.server import create_server
+        folder = tempfile.mkdtemp()
+        self.assertEqual(self.refused(create_server(0, session_journal=SessionJournal(folder + '/s.json')), '/api/inspect'), 403)
+
+    def test_forge_server(self):
+        from src.forge.demo_host import create_forge_server
+        self.assertEqual(self.refused(create_forge_server(0), '/api/publish'), 403)
+
+    def test_a_client_that_never_sends_its_body_frees_the_thread(self):
+        class Refusing(_CountingHandler):
+            REFUSAL_DRAIN_S = 0.2
+
+            def do_POST(self):
+                self.send_response(403)
+                self.end_headers()
+        server = _CountingServer(('127.0.0.1', 0), Refusing)
+        self.addCleanup(server.server_close)
+        threading.Thread(target=server.handle_request, daemon=True).start()
+        with socket.create_connection(('127.0.0.1', server.server_port), timeout=5) as sock:
+            sock.sendall(b'POST / HTTP/1.1\r\nContent-Length: 50\r\n\r\n')
+            self.assertIn(b' 403 ', sock.recv(200))
+            self.assertTrue(_wait(lambda: server._guard()[0]._value == server.max_connections, 2))
 
 
 class HeaderDeadlineTests(unittest.TestCase):

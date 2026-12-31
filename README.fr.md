@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
-- `2026-12-30 23:53` **Les tests des engagements partenaires passent dans tout dossier :** deux d'entre eux échouaient quand la copie du projet n'était pas dans un dossier nommé `OpenBridge`.
-- `2026-12-30 23:41` **Le W6 de ChinaPC réussit le test de porte avec ZHA :** 10 vraies ouvertures sur 10 ont allumé la prise avec la Sonoff ZBDongle-E, et l'automatisation a refonctionné après un arrêt brutal de la machine virtuelle ([relevé](docs/evidence/chinapc-phase1-30dec.md)).
-- `2026-12-30 20:16` **Les lumières ESPHome gardent leurs commandes après une nouvelle recherche :** la recherche par défaut les inclut maintenant, et la marche, la luminosité et l'annulation ont été vérifiées sur le rétroéclairage d'un vrai CrowPanel, sans casque ([relevé](docs/evidence/crowpanel-43-esphome-undo-30dec.md)).
+- `2026-12-31 00:59` **Les requêtes refusées reçoivent leur réponse sous Windows :** la raison du refus n'est plus perdue derrière une erreur « connexion abandonnée ».
+- `2026-12-31 00:41` **Page AirGradient ONE réparée :** un premier chargement raté n'arrête plus la page, l'adresse du moniteur est affichée, et ses 87 tests tournent maintenant dans la CI.
+- `2026-12-31 00:22` **Les tests ne touchent plus à votre profil OpenBridge :** ils utilisent un profil temporaire et ne téléchargent plus la voix de 63 Mo.
 
 <!-- whatsnew:end -->
 

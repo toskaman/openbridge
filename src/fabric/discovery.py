@@ -24,7 +24,9 @@ COMPANION_SERVICE = '_openbridge-relay._tcp'
 # AirGradient ONE, Shelly H&T Gen3 and ESPHome lights are in: their mDNS devices are probed over
 # local HTTP so the graph carries live measures (and an awake/sleeping state), not just an
 # announcement. ESPHome is included because CrowPanel panels speak the ESPHome light protocol.
-DEFAULT_PROVIDERS = ('mdns', 'ssdp', 'android', 'freebox', 'ble', 'tuya', 'airgradient_one', 'shelly_ht_g3', 'esphome_light', 'sonoff_zigbee')
+# Home Assistant is in too, and does nothing until the owner connects it (`ha connect`).
+# A run replaces the whole device graph: a provider left out makes its devices disappear.
+DEFAULT_PROVIDERS = ('mdns', 'ssdp', 'android', 'freebox', 'ble', 'tuya', 'home_assistant', 'airgradient_one', 'shelly_ht_g3', 'esphome_light', 'sonoff_zigbee')
 # Store-compatible relay ids (relay_store.RID): 6-32 hex. Companions emit
 # exactly 12 today, but ingest must not drop store-valid ids.
 COMPANION_RELAY_ID = re.compile(r'relay-[0-9a-f]{6,32}')

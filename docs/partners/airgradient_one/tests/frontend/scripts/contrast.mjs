@@ -1,12 +1,13 @@
 // WCAG 2.1 contrast for the colours the Air quality view actually uses.
 // Tokens are read from the shipped stylesheet (src/ui/style.css), not retyped by hand.
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const normalize = (p) => {
   const m = /^\/([a-zA-Z])\/(.*)$/.exec(String(p));
   return m ? `${m[1].toUpperCase()}:/${m[2]}` : String(p);
 };
-const ROOT = normalize(process.env.UI_ROOT || new URL('../../../', import.meta.url).pathname);
+const ROOT = normalize(process.env.UI_ROOT || fileURLToPath(new URL('../../../../../../', import.meta.url)));
 const css = readFileSync(`${ROOT}/src/ui/style.css`, 'utf8');
 
 const token = (name) => {

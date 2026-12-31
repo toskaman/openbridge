@@ -49,15 +49,14 @@ test('a failed volume write is reported and the slider keeps the user value', as
   assert.match(text(sb, '#air-voice-status'), /could not save the voice settings/);
 });
 
-test('a failed sentence (voice say) is reported, not swallowed', async () => {
+test('a test sentence that the PC player refuses is reported, not swallowed', async () => {
   const sb = await rendered({ overrides: {
-    '/api/airquality/test': () => ({ json: { simulated: true, alert: { title: { fr: 'T', en: 'PM2.5 alert' }, say: { fr: 'x', en: 'Sentence.' } } } }),
-    '/api/voice/say': () => ({ ok: false, status: 409, json: { error: 'Voice is off or the volume is zero' } }),
+    '/api/voice/test': () => ({ json: { queued: false, alert: { title: { fr: 'T', en: 'PM2.5 alert' }, say: { fr: 'x', en: 'Sentence.' } }, voice: voiceStatus({ lang: 'en', error: 'No audio device' }) } }),
   } });
   sb.document.querySelectorAll('.air-tests button')[0].click();
   await settle(sb);
-  assert.match(text(sb, '#air-test-out'), /Voice is off or the volume is zero/);
-  assert.match(text(sb, '#air-voice-status'), /Voice is off or the volume is zero/);
+  assert.match(text(sb, '#air-test-out'), /No audio device/);
+  assert.match(text(sb, '#air-voice-status'), /No audio device/);
 });
 
 test('Read now with the device unreachable reports the failure without breaking the page', async () => {

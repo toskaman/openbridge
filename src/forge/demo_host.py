@@ -9,6 +9,7 @@ from ..forge.compiler import ForgeError,binding,eligible,validate_manifest
 from ..forge.fixtures import manifest
 from ..forge.service import ForgeService,MemoryProvider
 from ..forge.planner import rules_plan
+from ..runtime.http_guard import RefusalMixin
 
 UI=Path(__file__).parent/'ui'
 ASSETS={'/':('index.html','text/html; charset=utf-8'),'/forge.css':('forge.css','text/css; charset=utf-8'),'/forge.js':('forge.js','text/javascript; charset=utf-8'),
@@ -30,7 +31,7 @@ class ForgeServer(ThreadingHTTPServer):
     def server_close(self):
         self.forge.close();super().server_close()
 
-class Handler(BaseHTTPRequestHandler):
+class Handler(RefusalMixin,BaseHTTPRequestHandler):
     def log_message(self,*args):pass  # Never log bearer headers, names or observations.
     def reply(self,code,value,mime='application/json'):
         body=json.dumps(value,allow_nan=False).encode() if mime=='application/json' else value

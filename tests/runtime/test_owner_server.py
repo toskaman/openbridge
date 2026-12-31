@@ -23,6 +23,19 @@ class OwnerServer(unittest.TestCase):
         src = open(cli.__file__, encoding='utf-8').read()
         self.assertIn('server_mod.owner_server', src)
 
+    def test_only_the_owner_server_downloads_a_missing_voice(self):
+        from src import server as S
+        from src import voice
+        folder = {'LOCALAPPDATA': tempfile.mkdtemp()}
+        for build, extra, expected in ((S.create_server, {}, []), (S.owner_server, {'OPENBRIDGE_VOICE_DOWNLOAD': '0'}, []),
+                                       (S.owner_server, {'OPENBRIDGE_VOICE_DOWNLOAD': '1'}, ['fr'])):
+            with self.subTest(build=build.__name__, **extra), mock.patch.dict(os.environ, {**folder, **extra}), \
+                    mock.patch.object(voice.tts, 'detect_default_lang', return_value='fr'), \
+                    mock.patch.object(voice.VoicePlayer, '_install_and_warm', autospec=True) as install:
+                srv = build(0)
+                srv.server_close()
+                self.assertEqual([call.args[1] for call in install.call_args_list], expected)
+
     def test_banner_says_real_devices_and_never_claims_read_only(self):
         S, srv = self.owner()
         line = S.banner(srv)

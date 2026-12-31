@@ -39,7 +39,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 from ._paths import top_package
+from ..fabric.discovery import DEFAULT_PROVIDERS
 from ..runtime.http_guard import GuardedHandlerMixin, GuardedServerMixin, read_body
+
+# A scan replaces the device graph, so a panel scan asks every provider except the 5 s Bluetooth listen:
+# the panel firmware waits 25 s at most for its answer.
+SCAN_PROVIDERS = tuple(p for p in DEFAULT_PROVIDERS if p != 'ble')
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -737,7 +742,7 @@ def _device_actions(dev: dict[str, Any]) -> list[dict[str, Any]]:
             actions.append({"label": "100%", "primitive_id": "esphome_light_setting", "params": {"setting": "brightness", "value": "100"}})
 
         if str(dev.get("key") or "") == "pc":
-            actions.append({"label": "Scan", "primitive_id": "bounded_discovery", "params": {"providers": ["mdns", "ssdp", "freebox", "home_assistant", "esphome_light"]}})
+            actions.append({"label": "Scan", "primitive_id": "bounded_discovery", "params": {"providers": list(SCAN_PROVIDERS)}})
             actions.append({"label": "Report", "primitive_id": "diagnostic_report", "params": {}})
 
         if category in ("phone", "android") and ("relay_ble_scan" in caps_set or "ble_scan" in caps_set):
@@ -1693,7 +1698,7 @@ class CrowPanelBridge:
                     ex.execute(
                         "bounded_discovery",
                         "pc",
-                        {"providers": ["mdns", "ssdp", "android", "freebox", "tuya", "home_assistant", "esphome_light"]},
+                        {"providers": list(SCAN_PROVIDERS)},
                         consent=True,
                     )
                 )
