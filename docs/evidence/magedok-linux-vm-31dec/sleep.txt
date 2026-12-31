@@ -1,0 +1,13 @@
+states: freeze mem disk mem_sleep: [s2idle]
+suspend/resume 1 rc=0 before=2560x1600@120.00 after=2560x1600@120.00 1600x2560 measured=120.00Hz
+suspend/resume 2 rc=0 before=2560x1600@120.00 after=2560x1600@120.00 1600x2560 measured=120.00Hz
+suspend/resume 3 rc=0 before=2560x1600@120.00 after=2560x1600@120.00 1600x2560 measured=120.00Hz
+[  392.383337] PM: suspend entry (s2idle)
+[  407.747161] PM: suspend exit
+[  410.627036] PM: suspend entry (s2idle)
+[  416.867741] PM: suspend exit
+[  419.669322] PM: suspend entry (s2idle)
+[  425.977430] PM: suspend exit
+reconnect 1 unplug_seen=1 back=2560x1600@120.00 size=345mm x 215mm
+reconnect 2 unplug_seen=1 back=2560x1600@120.00 size=345mm x 215mm
+reconnect 3 unplug_seen=1 back=2560x1600@120.00 size=345mm x 215mm

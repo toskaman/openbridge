@@ -2,7 +2,8 @@
 
 > **Status: draft.** The commands were run in a Debian 13 virtual machine with a virtual 2560×1600 screen, except the
 > steps marked "real monitor only", which have not been run yet. See the
-> [test record](../../evidence/magedok-linux-vm-30dec.md).
+> [first test record](../../evidence/magedok-linux-vm-30dec.md) and the [second one](../../evidence/magedok-linux-vm-31dec.md), which adds
+> portrait, suspend and the real touch panel.
 
 Partner page: [Magedok](../MAGEDOK.md)
 
@@ -55,8 +56,8 @@ The monitor also announces 100 Hz, which needs less bandwidth (471 MHz):
 xrandr --newmode mg100 471.10 2560 2608 2640 2720 1600 1603 1609 1732 +hsync -vsync
 ```
 
-Set the scale to 150% or 200% in the display settings of your desktop. Automatic scaling may be wrong because the
-monitor announces a size of 42×26 cm.
+Set the scale to 150% or 200% in the display settings of your desktop. Automatic scaling may be wrong on some
+systems, because the monitor announces several sizes. Debian 13 with X.Org uses the right one.
 
 ## 5. Rotate
 
@@ -67,13 +68,17 @@ xrandr --output HDMI-1 --rotate normal
 
 ## 6. Check touch (real monitor only)
 
-The touch panel appears on USB as `056a:0001`. This vendor number belongs to Wacom, so Linux uses its `wacom` driver.
+The touch panel appears on USB as `ILITEK-2900`, number `056a:0001`. This number belongs to Wacom, so
+Debian 13 uses its `wacom` driver and names the panel `Wacom ILITEK-2900 Finger`. Touch works with it, five fingers at
+once ([test](../../evidence/magedok-linux-vm-31dec.md)).
+
+Run the last command again after each rotation: without it, touches land in the wrong place in portrait.
 If touch does not respond, note the output of the first command and report it.
 
 ```bash
 lsusb -d 056a:
 sudo libinput list-devices | grep -B2 -A8 -i touch
-xinput map-to-output "<touch device name>" HDMI-1
+xinput map-to-output "Wacom ILITEK-2900 Finger" HDMI-1
 ```
 
 ## 7. Show the OpenBridge dashboard full screen

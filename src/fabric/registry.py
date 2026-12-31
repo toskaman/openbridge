@@ -161,6 +161,22 @@ class Registry:
         return sorted(reversed(list(obs.values())),
                       key=lambda o: (o.verified, o.confidence, o.observed_at), reverse=True)[0]
 
+    def _same_address(self, a, b):
+        """Both answered at one IP address during this discovery: one machine, announced by several services.
+
+        Not when the same source tells them apart: a router never lists two connected hosts at one address, and two
+        serial numbers are two devices. This explains a hint to a person; it merges nothing and removes no hint.
+        """
+        one, two = self.devices.get(a), self.devices.get(b)
+        if not one or not two or not any(kind == 'ip' for kind, _ in one['weak'] & two['weak']):
+            return False
+        if all('FREEBOX_API' in d['observations'].get('lan_active', {}) for d in (one, two)):
+            return False
+        for kind in ('android_serial', 'airgradient_serial', 'shelly_id', 'tuya_device_id'):
+            if all(any(i.kind == kind for i in d['identifiers']) for d in (one, two)):
+                return False
+        return True
+
     def snapshot(self):
         with self._lock:
             devices = []
@@ -181,4 +197,5 @@ class Registry:
             hints = [sorted(h) for h in self.hints]
             for d in devices:
                 d['possibly_same_as'] = sorted(o for h in self.hints if d['key'] in h for o in h if o != d['key'])
+                d['same_address_as'] = [o for o in d['possibly_same_as'] if self._same_address(d['key'], o)]
             return {'schema_version': 1, 'devices': devices, 'links': links, 'possible_duplicates': hints}

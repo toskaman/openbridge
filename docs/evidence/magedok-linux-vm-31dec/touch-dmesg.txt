@@ -1,0 +1,10 @@
+[ 4410.695619] usb 1-1: New USB device found, idVendor=056a, idProduct=0001, bcdDevice= 0.02
+[ 4410.702845] usb 1-1: Product: ILITEK-2900
+[ 4410.706166] usb 1-1: Manufacturer: ILITEK
+[ 4410.952481] input: ILITEK ILITEK-2900 Touchscreen as /devices/pci0000:00/0000:00:0c.0/usb1/1-1/1-1:1.0/0003:056A:0001.0001/input/input7
+[ 4410.958244] input: ILITEK ILITEK-2900 Stylus as /devices/pci0000:00/0000:00:0c.0/usb1/1-1/1-1:1.0/0003:056A:0001.0001/input/input8
+[ 4410.963445] input: ILITEK ILITEK-2900 Mouse as /devices/pci0000:00/0000:00:0c.0/usb1/1-1/1-1:1.0/0003:056A:0001.0001/input/input10
+[ 4410.972760] hid-generic 0003:056A:0001.0001: input,hiddev0,hidraw0: USB HID v1.10 Mouse [ILITEK ILITEK-2900] on usb-0000:00:0c.0-1/input0
+[ 4411.169957] wacom 0003:056A:0001.0001: hidraw0: USB HID v1.10 Mouse [ILITEK ILITEK-2900] on usb-0000:00:0c.0-1/input0
+[ 4411.172696] input: Wacom ILITEK-2900 Pen as /devices/pci0000:00/0000:00:0c.0/usb1/1-1/1-1:1.0/0003:056A:0001.0001/input/input11
+[ 4411.178133] input: Wacom ILITEK-2900 Finger as /devices/pci0000:00/0000:00:0c.0/usb1/1-1/1-1:1.0/0003:056A:0001.0001/input/input12

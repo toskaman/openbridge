@@ -601,6 +601,33 @@ class Tuya(unittest.TestCase):
         vac_caps = capability_explorer._vacuum_caps(devices[0], {'control'}, 'fp-v')
         self.assertTrue(any(c['args'].get('command') == 'dock' for c in vac_caps))
 
+    def test_a_device_that_changed_address_is_followed_only_when_it_answers_there(self):
+        import tempfile
+        from pathlib import Path
+        robot = {'schema': 2, 'profile': 'tuya-vacuum-v1', 'device_id': 'robot', 'ip': '192.168.1.25', 'local_key': 'k' * 16, 'version': '3.4'}
+        plug = {**robot, 'profile': 'tuya-switch-v1', 'device_id': 'plug', 'ip': '192.168.1.50', 'version': '3.1', 'label': 'Hall'}
+        asked = []
+
+        def device(link):
+            asked.append(link['ip'])
+            return SimpleNamespace(status=lambda: {'dps': {'1': True}} if link['ip'] in answering else {'Error': 'Unreachable'})
+
+        def heard(**ips):
+            return lambda timeout: [{'device_id': k, 'ip': v} for k, v in ips.items()]
+
+        with tempfile.TemporaryDirectory() as folder:
+            p = Path(folder) / 'tuya.json'
+            t.save_links([robot, plug], p)
+            before, answering = t.owner_links(p), set()
+            self.assertEqual(t.relocate_links(p, scan=heard(robot='192.168.1.26', other='192.168.1.9'), device_factory=device), [])
+            self.assertEqual(t.owner_links(p), before, 'no answer there: nothing changes')
+            answering = {'192.168.1.26', '192.168.1.50', '8.8.8.8'}
+            asked.clear()
+            self.assertEqual(t.relocate_links(p, scan=heard(robot='8.8.8.8', plug='192.168.1.50'), device_factory=device), [])
+            self.assertEqual(asked, [], 'neither a public address nor an unchanged one is contacted')
+            self.assertEqual(t.relocate_links(p, scan=heard(robot='192.168.1.26'), device_factory=device), ['tuya-vacuum-v1'])
+            self.assertEqual(t.owner_links(p), [{**before[0], 'ip': '192.168.1.26'}, before[1]], 'the key and the other link are kept')
+
     def test_scan_lan_decodes_and_deduplicates(self):
         packets = [
             (b'pkt1', ('192.168.1.42', 6667)),

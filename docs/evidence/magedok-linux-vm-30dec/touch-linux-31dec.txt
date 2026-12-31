@@ -1,0 +1,20 @@
+2026-12-31 15:19:00.512+01:00 homeassistant kernel: Linux version 6.18.58-haos (builder@371c2064b27e) (x86_64-buildroot-linux-gnu-gcc.br_real (Buildroot -g30c038aa) 13.4.0, GNU ld (GNU Binutils) 2.43.1) #1 SMP PREEMPT_DYNAMIC Tue Oct 27 13:21:12 UTC 2026
+2026-12-31 15:19:00.629+01:00 homeassistant kernel: usb 1-4: new full-speed USB device number 4 using xhci_hcd
+2026-12-31 15:19:00.629+01:00 homeassistant kernel: usb 1-4: New USB device found, idVendor=056a, idProduct=0001, bcdDevice= 0.02
+2026-12-31 15:19:00.630+01:00 homeassistant kernel: usb 1-4: New USB device strings: Mfr=1, Product=2, SerialNumber=0
+2026-12-31 15:19:00.630+01:00 homeassistant kernel: usb 1-4: Product: ILITEK-2900
+2026-12-31 15:19:00.630+01:00 homeassistant kernel: usb 1-4: Manufacturer: ILITEK
+2026-12-31 15:19:00.630+01:00 homeassistant kernel: input: ILITEK ILITEK-2900 Touchscreen as /devices/pci0000:00/0000:00:15.0/usb1/1-4/1-4:1.0/0003:056A:0001.0003/input/input6
+2026-12-31 15:19:00.630+01:00 homeassistant kernel: input: ILITEK ILITEK-2900 Stylus as /devices/pci0000:00/0000:00:15.0/usb1/1-4/1-4:1.0/0003:056A:0001.0003/input/input7
+2026-12-31 15:19:00.630+01:00 homeassistant kernel: input: ILITEK ILITEK-2900 Mouse as /devices/pci0000:00/0000:00:15.0/usb1/1-4/1-4:1.0/0003:056A:0001.0003/input/input9
+2026-12-31 15:19:00.631+01:00 homeassistant kernel: hid-generic 0003:056A:0001.0003: input,hiddev97,hidraw2: USB HID v1.10 Mouse [ILITEK ILITEK-2900] on usb-0000:00:15.0-4/input0
+2026-12-31 15:19:03.455+01:00 homeassistant kernel: usb 1-4: USB disconnect, device number 4
+2026-12-31 15:19:04.463+01:00 homeassistant kernel: usb 1-4: new full-speed USB device number 8 using xhci_hcd
+2026-12-31 15:19:04.587+01:00 homeassistant kernel: usb 1-4: New USB device found, idVendor=056a, idProduct=0001, bcdDevice= 0.02
+2026-12-31 15:19:04.589+01:00 homeassistant kernel: usb 1-4: New USB device strings: Mfr=1, Product=2, SerialNumber=0
+2026-12-31 15:19:04.590+01:00 homeassistant kernel: usb 1-4: Product: ILITEK-2900
+2026-12-31 15:19:04.591+01:00 homeassistant kernel: usb 1-4: Manufacturer: ILITEK
+2026-12-31 15:19:04.598+01:00 homeassistant kernel: input: ILITEK ILITEK-2900 Touchscreen as /devices/pci0000:00/0000:00:15.0/usb1/1-4/1-4:1.0/0003:056A:0001.0004/input/input14
+2026-12-31 15:19:04.598+01:00 homeassistant kernel: input: ILITEK ILITEK-2900 Stylus as /devices/pci0000:00/0000:00:15.0/usb1/1-4/1-4:1.0/0003:056A:0001.0004/input/input15
+2026-12-31 15:19:04.599+01:00 homeassistant kernel: input: ILITEK ILITEK-2900 Mouse as /devices/pci0000:00/0000:00:15.0/usb1/1-4/1-4:1.0/0003:056A:0001.0004/input/input17
+2026-12-31 15:19:04.600+01:00 homeassistant kernel: hid-generic 0003:056A:0001.0004: input,hiddev97,hidraw2: USB HID v1.10 Mouse [ILITEK ILITEK-2900] on usb-0000:00:15.0-4/input0

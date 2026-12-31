@@ -18,7 +18,7 @@ from typing import Any
 
 import pytest
 
-from src.spatial.anchors import SpatialAnchor, SpatialAnchorStore
+from src.spatial.anchors import CATEGORY_ARCHETYPES, SpatialAnchor, SpatialAnchorStore
 from src.spatial.demo_director import (
     ACT_ORDER,
     MIN_INTERVAL_S,
@@ -37,6 +37,7 @@ from src.spatial.gateway import (
     execute_body_for_upstream,
     normalize_execute_body,
     validate_bind_ip,
+    with_observed_facts,
     ws_accept_key,
     ws_read_frame,
 )
@@ -994,7 +995,7 @@ def test_privacy_redaction_ipv6_mac_and_secrets() -> None:
     assert "Bearer [REDACTED]" in notes
 
 
-# ---------------- 11. /api/v2/execute dialects ----------------
+# ---------------- 11. /api/v2/execute dialects & archetype coverage ----------------
 
 def _pair_header(gateway: SpatialGateway, role: str) -> dict[str, str]:
     st, d, _ = _http_req(gateway.port, "POST", "/spatial/v1/pair", body={"pin": "654321", "role": role})
@@ -1124,3 +1125,219 @@ def test_demo_operator_changes_and_undoes_an_emulated_light_through_the_real_run
         gw.stop()
         httpd.shutdown()
         httpd.server_close()
+
+
+def test_archetypes_cover_every_schema_category() -> None:
+    schema_path = Path(__file__).resolve().parents[2] / "docs" / "schemas" / "openbridge-device.schema.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+
+    categories = schema["properties"]["match"]["properties"]["category"]["items"]["enum"]
+    assert "tv" in categories
+    missing = set(categories) - set(CATEGORY_ARCHETYPES)
+    assert not missing, f"categories without archetype: {sorted(missing)}"
+
+
+def test_snapshot_resolves_anchors_against_the_real_runtime_graph_shape(
+    gateway: SpatialGateway, upstream: FakeLocalServer
+) -> None:
+    """The Runtime names these fields `device_key` and `strong_identifier_kinds`."""
+    upstream.graph = {
+        "devices": [
+            {"device_key": "dev-a", "category": "tv", "label": "TV", "strong_identifier_kinds": ["cast_id"], "possibly_same_as": []},
+            {"device_key": "dev-b", "category": "lamp", "label": "Lampe", "strong_identifier_kinds": ["mac"], "possibly_same_as": []},
+        ],
+        "links": [],
+    }
+    for anchor in (
+        {"anchor_id": "exact", "device_key": "dev-a", "label": "TV"},
+        {"anchor_id": "rotated", "device_key": "dev-old", "label": "Lampe", "identifier_kinds": ["mac"]},
+    ):
+        gateway.anchor_store.upsert(anchor)
+
+    snapshot = gateway.build_snapshot()
+    assert [d["key"] for d in snapshot["graph"]["devices"]] == ["dev-a", "dev-b"]
+    assert snapshot["graph"]["devices"][0]["identifier_kinds"] == ["cast_id"]
+    resolved = {a["anchor_id"]: a for a in snapshot["anchors"]}
+    assert resolved["exact"]["resolution_status"] == "exact"
+    assert resolved["rotated"]["resolved_device_key"] == "dev-b"
+
+
+def test_partial_anchor_update_keeps_identity(tmp_path: Path) -> None:
+    path = tmp_path / "anchors.json"
+    store = SpatialAnchorStore(path)
+    store.upsert(
+        {"anchor_id": "anc-1", "device_key": "dev-tv1", "label": "Living Room TV", "category": "tv", "room_id": "salon"}
+    )
+    store.upsert({"anchor_id": "anc-1", "position": [1, 2, 3], "local_bounds": [1.2, 0.7, 0.1]})
+
+    reloaded = SpatialAnchorStore(path).get("anc-1")
+    assert reloaded is not None
+    assert (reloaded.device_key, reloaded.label, reloaded.room_id) == ("dev-tv1", "Living Room TV", "salon")
+    assert reloaded.position == [1.0, 2.0, 3.0] and reloaded.local_bounds == [1.2, 0.7, 0.1]
+
+
+def test_graph_devices_carry_only_allowlisted_observed_facts():
+    graph = {"devices": [{"key": "vac"}, {"key": "other"}], "links": []}
+    seen = {"sources": ["X"], "verified": True, "observed_at": "2026-12-30T10:00:00+00:00"}
+    fabric = {"devices": [{"key": "vac", "facts": {
+        "battery_percent": {"value": 78, **seen},
+        "muted": {"value": False, **seen},
+        "state": {"value": "cleaning", **seen},
+        "status": {"value": "see http://192.168.1.4", **seen},
+        "volume": {"value": float("nan"), **seen},
+        "ip": {"value": "192.168.1.4", **seen},
+        "hostname": {"value": "my-pc", **seen},
+    }}]}
+    devices = {d["key"]: d for d in with_observed_facts(graph, fabric)["devices"]}
+    facts = devices["vac"]["facts"]
+    assert set(facts) == {"battery_percent", "muted", "state"}
+    assert facts["battery_percent"] == {"value": 78, "observed_at": seen["observed_at"], "verified": True}
+    assert "facts" not in devices["other"], "a device without a measurement gets none"
+    assert with_observed_facts(graph, None)["devices"] == graph["devices"]
+
+
+def test_airgradient_reading_reaches_the_headset_and_expires(gateway, upstream, monkeypatch):
+    """EMULATED reading: checks names, freshness and expiry, not a real monitor."""
+    key = upstream.graph["devices"][0]["key"]
+    reads = []
+
+    def read(registry):
+        reads.append(registry)
+        return {key: {"rco2": 1474, "pm02": 313.83, "atmp": float("nan"), "wifi": -39, "firmware": "3.3.9"}}
+
+    monkeypatch.setattr("src.spatial.gateway.read_airgradient_live", read)
+    upstream.fabric_registry = object()
+    gateway._live_air()
+    deadline = time.monotonic() + 5
+    while not gateway._live_air() and time.monotonic() < deadline:
+        time.sleep(0.01)
+    row = next(d for d in gateway.build_snapshot()["graph"]["devices"] if d.get("key") == key)
+    assert {k: v["value"] for k, v in row["facts"].items() if k in ("co2_ppm", "pm25", "temperature_c")} == {"co2_ppm": 1474, "pm25": 313.83}
+    assert row["last_seen"] == row["facts"]["co2_ppm"]["observed_at"]
+    assert not {"wifi", "firmware", "rco2"} & set(row["facts"]), "only measurements the card knows are sent"
+    assert len(reads) == 1, "the monitor is not read at every snapshot"
+
+    measures, seen, at = gateway._air_live[key]
+    gateway._air_live[key] = (measures, seen, at - 61.0)
+    assert gateway._live_air() == {}, "an old reading is not shown as current"
+
+
+def test_airgradient_live_read_skips_silent_and_non_lan_monitors(monkeypatch):
+    from src.adapters import airgradient_one
+    from src.fabric.discovery import read_airgradient_live
+
+    asked = []
+
+    def facts(self):
+        asked.append(self.transport.base)
+        if "192.168.1.9" in self.transport.base:
+            raise OSError("no answer")
+        return [{"name": "rco2", "value": 600, "unit": "ppm"}]
+
+    monkeypatch.setattr(airgradient_one.AirgradientOne, "facts", facts)
+    end = "_airgradient._tcp"
+    registry = type("R", (), {"devices": {
+        "good": {"endpoints": {end: ("192.168.1.8", 80)}},
+        "silent": {"endpoints": {end: ("192.168.1.9", 80)}},
+        "loopback": {"endpoints": {end: ("127.0.0.1", 80)}},
+        "public": {"endpoints": {end: ("8.8.8.8", 80)}},
+        "other": {"endpoints": {"_http._tcp": ("192.168.1.7", 80)}},
+    }})()
+    assert read_airgradient_live(registry) == {"good": {"rco2": 600}}
+    assert asked == ["http://192.168.1.8:80", "http://192.168.1.9:80"]
+
+
+def test_clear_names_and_presence_keep_every_device_and_every_duplicate(gateway, upstream, monkeypatch):
+    from src.spatial.gateway import with_clear_names
+
+    graph = {"devices": [{"key": "a", "label": "espressif", "category": "computer", "possibly_same_as": ["b"]},
+                         {"key": "b", "label": "Android emulator (offline)", "category": "android"}, {"key": "c", "label": "?"}]}
+    fabric = {"devices": [{"key": "a", "label": "espressif", "category": "computer"},
+                          {"key": "b", "label": "Android emulator (offline)", "category": "android", "handles": {"EMULATOR": "x"}}]}
+    rows = with_clear_names(graph, fabric)["devices"]
+    assert [r["key"] for r in rows] == ["a", "b", "c"], "nothing is merged or removed"
+    assert (rows[0]["label"], rows[0]["category"], rows[0]["possibly_same_as"]) == ("ESP board", "iot", ["b"])
+    assert rows[1]["virtual"] is True and "virtual" not in rows[0]
+    assert rows[2] == graph["devices"][2]
+
+    key = upstream.graph["devices"][0]["key"]
+    monkeypatch.setattr("src.spatial.gateway.read_present_devices", lambda server: {key})
+    monkeypatch.setattr("src.spatial.gateway.read_airgradient_live", lambda registry: {})
+    upstream.fabric_registry = object()
+    deadline = time.monotonic() + 5
+    while not gateway._live_presence() and time.monotonic() < deadline:
+        time.sleep(0.01)
+    seen = gateway._live_presence()[key]
+    assert next(d for d in gateway.build_snapshot()["graph"]["devices"] if d.get("key") == key)["last_seen"] == seen
+
+
+def test_present_devices_need_a_strong_identifier_or_name_and_address(monkeypatch):
+    from src.fabric import discovery
+    from src.fabric.contracts import Identifier
+    from src.fabric.registry import Registry
+
+    mac = Identifier("mac_global", "m1", True)
+    known, light = Registry(), Registry()
+    pc = known.upsert([mac], label="PC")
+    hidden = known.upsert([], label="Galaxy-A50", weak=[("ip", "192.168.1.5"), ("name", "galaxy-a50")])
+    moved = known.upsert([], label="Redmi", weak=[("ip", "192.168.1.6"), ("name", "redmi")])
+    headset = known.upsert([Identifier("android_serial", "s", True)], label="Quest 3")
+    known.devices[headset]["handles"] = {"WIFI": "h1"}
+    silent = known.upsert([Identifier("mac_global", "m9", True)], label="Old PC")
+    light.upsert([mac], label="PC")
+    light.upsert([], label="Galaxy-A50", weak=[("ip", "192.168.1.5"), ("name", "galaxy-a50")])
+    light.upsert([], label="Other", weak=[("ip", "192.168.1.6"), ("name", "other")])
+    monkeypatch.setattr(discovery, "run", lambda *a, **k: ({}, light))
+
+    class Android:
+        def discover(self):
+            return {"devices": [{"id": "h1", "state": "device"}, {"id": "h2", "state": "offline"}]}
+
+    server = type("S", (), {"fabric_registry": known, "fabric_lock": threading.Lock(), "fabric_salt": b"s",
+                            "fabric_adapters": staticmethod(lambda p: {}), "android": Android()})()
+    assert discovery.read_present_devices(server) == {pc, hidden, headset}
+    assert moved in known.devices and silent in known.devices
+    assert not server.fabric_lock.locked()
+
+
+def test_questions_about_the_home_never_leave_the_gateway(gateway, upstream):
+    """The general assistant may search the web; the headset's own example questions are answered from the snapshot."""
+    hdr = _pair_header(gateway, "DEMO_OPERATOR")
+    before = len(upstream.received_posts)
+    st, res, _ = _http_req(gateway.port, "POST", "/api/v2/crowpanel/ask", headers=hdr, body={"text": "What is the state of the devices?", "lang": "en"})
+    assert (st, res["ok"], res["mode"]) == (200, True, "home") and "offline" in res["reply"]
+    assert len(upstream.received_posts) == before
+
+    assert _http_req(gateway.port, "POST", "/api/v2/crowpanel/ask", headers=hdr, body={"text": "Turn off the lamp", "lang": "en"})[0] == 200
+    assert upstream.received_posts[-1][0] == "/api/v2/crowpanel/ask"
+    viewer = _pair_header(gateway, "VIEWER")
+    assert _http_req(gateway.port, "POST", "/api/v2/crowpanel/ask", headers=viewer, body={"text": "Which devices are offline?"})[0] == 403
+
+
+def test_a_slow_endpoint_is_asked_once_and_its_late_answer_is_used(gateway, monkeypatch):
+    """Seen on a real runtime: abandoned hardware reads piled up to its connection limit and the headset list went empty."""
+    release, asked = threading.Event(), []
+    real = gateway.fetch_upstream_json
+
+    def fetch(path, *, timeout_s=None):
+        if path != "/api/v2/hardware/facts":
+            return real(path, timeout_s=timeout_s)
+        asked.append(path)
+        release.wait(10)
+        return {"devices": [{"key": "late"}]}, None
+
+    monkeypatch.setattr(gateway, "fetch_upstream_json", fetch)
+    try:
+        for _ in range(3):
+            snap = gateway.build_snapshot()
+            assert snap["graph"]["devices"], "a slow endpoint must not empty the list"
+            assert snap["upstream_errors"] == {"hardware_facts": "http_502"}
+        assert len(asked) == 1
+    finally:
+        release.set()
+    deadline = time.monotonic() + 5
+    while gateway._slow_ep_jobs and time.monotonic() < deadline:
+        time.sleep(0.01)
+    snap = gateway.build_snapshot()
+    assert snap["hardware_facts"] == {"devices": [{"key": "late"}]} and not snap["upstream_errors"]
+    assert len(asked) == 1

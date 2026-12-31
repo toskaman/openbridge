@@ -95,7 +95,7 @@ class TestIngestTuyaDegraded(unittest.TestCase):
         assert rec['ids'] == [expected_ident]
         assert rec['label'] == 'Lumière Couloir'
         assert rec['category'] == 'light'
-        assert rec['weak'] == [('ip', '192.168.1.42')]
+        assert rec['weak'] == [], 'its stored address may belong to another device by now'
         assert [(o.key, o.value) for o in rec['observations']] == [('tuya_profile', SWITCH_PROFILE)]
         assert [(link.parent, link.child, link.transport, link.grants, link.source) for link in reg.links] == [
             ('pc', key, 'LAN', ('observe', 'read', 'control'), 'TUYA_LOCAL')]

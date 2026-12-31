@@ -6,7 +6,7 @@
 - **ZHA was slower than Zigbee2MQTT that day:** median 152 ms against 52 ms. The two runs were made seven hours apart and
   the W6 load was not recorded during either, so this is an observation, not a verdict on ZHA.
 - **The automation works again after an abrupt stop of the virtual machine.** This is a simulated power loss: the W6
-  itself was not cut, so phase 3 is still to do.
+  itself was not cut. The real cuts were done the next day ([phase 3](chinapc-phase3-31dec.md)).
 
 ## Results
 

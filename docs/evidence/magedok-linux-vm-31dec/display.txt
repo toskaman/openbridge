@@ -1,0 +1,45 @@
+== run 1 16:41:06
+mode 2560x1600 60 rc=0 read=2560x1600@60.00 measured=60.00Hz
+mode 2560x1600 100 rc=0 read=2560x1600@100.00 measured=100.00Hz
+mode 2560x1600 120 rc=0 read=2560x1600@120.00 measured=120.00Hz
+mode 1920x1200 60 rc=0 read=1920x1200@59.95 measured=59.95Hz
+mode 1920x1080 60 rc=0 read=1920x1080@60.00 measured=60.00Hz
+rot 60 left rc=0 read=1600x2560 left
+rot 60 right rc=0 read=1600x2560 right
+rot 60 inverted rc=0 read=2560x1600 inverted
+rot 60 normal rc=0 read=2560x1600
+rot 120 left rc=0 read=1600x2560 left
+rot 120 right rc=0 read=1600x2560 right
+rot 120 inverted rc=0 read=2560x1600 inverted
+rot 120 normal rc=0 read=2560x1600
+screen off/on: Off -> On 2560x1600@120.00
+== run 2 16:41:22
+mode 2560x1600 60 rc=0 read=2560x1600@60.00 measured=60.00Hz
+mode 2560x1600 100 rc=0 read=2560x1600@100.00 measured=100.00Hz
+mode 2560x1600 120 rc=0 read=2560x1600@120.00 measured=120.00Hz
+mode 1920x1200 60 rc=0 read=1920x1200@59.95 measured=59.95Hz
+mode 1920x1080 60 rc=0 read=1920x1080@60.00 measured=60.00Hz
+rot 60 left rc=0 read=1600x2560 left
+rot 60 right rc=0 read=1600x2560 right
+rot 60 inverted rc=0 read=2560x1600 inverted
+rot 60 normal rc=0 read=2560x1600
+rot 120 left rc=0 read=1600x2560 left
+rot 120 right rc=0 read=1600x2560 right
+rot 120 inverted rc=0 read=2560x1600 inverted
+rot 120 normal rc=0 read=2560x1600
+screen off/on: Off -> On 2560x1600@120.00
+== run 3 16:41:38
+mode 2560x1600 60 rc=0 read=2560x1600@60.00 measured=60.00Hz
+mode 2560x1600 100 rc=0 read=2560x1600@100.00 measured=100.00Hz
+mode 2560x1600 120 rc=0 read=2560x1600@120.00 measured=120.00Hz
+mode 1920x1200 60 rc=0 read=1920x1200@59.95 measured=59.95Hz
+mode 1920x1080 60 rc=0 read=1920x1080@60.00 measured=60.00Hz
+rot 60 left rc=0 read=1600x2560 left
+rot 60 right rc=0 read=1600x2560 right
+rot 60 inverted rc=0 read=2560x1600 inverted
+rot 60 normal rc=0 read=2560x1600
+rot 120 left rc=0 read=1600x2560 left
+rot 120 right rc=0 read=1600x2560 right
+rot 120 inverted rc=0 read=2560x1600 inverted
+rot 120 normal rc=0 read=2560x1600
+screen off/on: Off -> On 2560x1600@120.00

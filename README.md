@@ -59,9 +59,10 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 ## What's new
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
-- `2026-12-31 14:01` **French voice commands** now support requests such as “Veux-tu bien…” and “La lampe du bureau, peux-tu l’éteindre ?”, with new offline noise tests for two French voices.
-- `2026-12-31 12:49` **ChinaPC W6 reports corrected:** the Day 30 report now lists three abrupt stops of the W6 in December, caused by the owner, and the Day 14 header says that the ZHA test passed.
-- `2026-12-31 12:47` **French and English companion orders** now recognize more polite requests and spoken word orders. When speech correction overlaps a saved device name, OpenBridge asks which device you meant.
+
+- `2026-12-31 21:02` **French voice commands** now support requests such as “Veux-tu bien…” and “La lampe du bureau, peux-tu l’éteindre ?”, with new offline noise tests for two French voices.
+- `2026-12-31 18:54` **Magedok touch panel works on Linux:** tested in a virtual machine with the real panel. Portrait, 120 Hz timing and suspend passed on a virtual screen; the picture of the real panel is not tested under Linux yet ([record](docs/evidence/magedok-linux-vm-31dec.md)).
+- `2026-12-31 17:31` **The headset gateway sends live, clearly named devices:** a headset gets each device under a recognisable name with its current measurements, and the Shelly H&T Gen3 (Sawatell) is read when it wakes up instead of never.
 
 <!-- whatsnew:end -->
 
@@ -225,7 +226,7 @@ I build it alone and test it on my own devices. This is what works today.
 | Windows XP, Windows 7, Linux | Small agent | virtual machines |
 | ESP32, Pixel 6, PICO OS 6 | Native agent and companion app | official emulators |
 | AirGradient ONE | Air quality readings for alerts and automations, over its local API (verified on the real device, 2026-12-10; live MQTT observed 2026-12-22, evidence file pending) | real device |
-| ChinaPC W6 with a Zigbee kit | OpenBridge + Zigbee2MQTT server on Windows 10 with door/motion sensors (complete kit received; ZHA and Zigbee2MQTT door tests and OpenBridge through Home Assistant passed, power-cut test not run; Day 14/30 reports in progress) | in progress |
+| ChinaPC W6 with a Zigbee kit | OpenBridge + Zigbee2MQTT server on Windows 10 with door/motion sensors (complete kit received; ZHA and Zigbee2MQTT door tests and OpenBridge through Home Assistant passed; 3 real power cuts passed with Home Assistant OS on a USB drive; Day 30 report in progress) | in progress |
 
 <!-- device-rows:end -->
 

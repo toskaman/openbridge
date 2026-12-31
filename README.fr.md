@@ -59,9 +59,10 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 ## Nouveautés
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
-- `2026-12-31 14:01` **Commandes vocales en français** — OpenBridge comprend « Veux-tu bien… » et « La lampe du bureau, peux-tu l’éteindre ? », avec de nouveaux tests hors ligne sur deux voix dans le bruit.
-- `2026-12-31 12:49` **Rapports du W6 de ChinaPC corrigés :** le rapport du jour 30 mentionne maintenant trois arrêts brutaux du W6 en décembre, causés par le propriétaire, et l'en-tête du jour 14 indique que le test ZHA a réussi.
-- `2026-12-31 12:47` **Ordres des compagnons en français et en anglais** — OpenBridge comprend davantage de demandes polies et de tournures orales. Si une correction touche un nom enregistré, il demande de préciser l’appareil.
+
+- `2026-12-31 21:02` **Commandes vocales en français** — OpenBridge comprend « Veux-tu bien… » et « La lampe du bureau, peux-tu l’éteindre ? », avec de nouveaux tests hors ligne sur deux voix dans le bruit.
+- `2026-12-31 18:54` **Le tactile Magedok fonctionne sous Linux :** testé en machine virtuelle avec le vrai tactile. Portrait, cadence 120 Hz et mise en veille ont réussi sur un écran virtuel ; l'image de la vraie dalle n'est pas encore testée sous Linux ([relevé](docs/evidence/magedok-linux-vm-31dec.md)).
+- `2026-12-31 17:31` **La passerelle du casque envoie des appareils bien nommés, en direct :** un casque reçoit chaque appareil sous un nom reconnaissable avec ses mesures actuelles, et le Shelly H&T Gen3 (Sawatell) est lu à son réveil au lieu de ne jamais l’être.
 
 <!-- whatsnew:end -->
 
@@ -225,7 +226,7 @@ Je le développe seul et je le teste sur mes propres appareils. Voici ce qui mar
 | Windows XP, Windows 7, Linux | Petit agent | machines virtuelles |
 | ESP32, Pixel 6, PICO OS 6 | Agent natif et application compagnon | émulateurs officiels |
 | AirGradient ONE | Qualité de l'air pour des alertes et des automatisations, via son API locale (vérifié sur l'appareil réel, 2026-12-10 ; MQTT réel observé le 2026-12-22, fichier de preuve en attente) | le vrai appareil |
-| ChinaPC W6 avec un kit Zigbee | Serveur OpenBridge + Zigbee2MQTT sous Windows 10 avec capteurs d'ouverture/mouvement (kit complet reçu ; tests de porte ZHA et Zigbee2MQTT et OpenBridge à travers Home Assistant réussis, test de coupure de courant non exécuté ; rapports Jour 14/30 en cours) | intégration en cours |
+| ChinaPC W6 avec un kit Zigbee | Serveur OpenBridge + Zigbee2MQTT sous Windows 10 avec capteurs d'ouverture/mouvement (kit complet reçu ; tests de porte ZHA et Zigbee2MQTT et OpenBridge à travers Home Assistant réussis ; 3 vraies coupures de courant réussies avec Home Assistant OS sur une clé USB ; rapport Jour 30 en cours) | intégration en cours |
 
 <!-- device-rows:end -->
 

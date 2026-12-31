@@ -491,6 +491,12 @@ class AndroidAdapter:
                     if not value or len(value) > 120 or serial in value or any(ord(c) < 32 for c in value):
                         unavailable.append(key); continue   # one missing fact never aborts the others
                     facts[key] = value
+                try:        # only some makers fill it in ("Xiaomi 11T Pro" for the model code 2107113SG), so its absence says nothing
+                    market = read('shell', 'getprop', 'ro.product.marketname')
+                except (ValueError, OSError, subprocess.SubprocessError):
+                    market = ''
+                if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 .+()'-]{1,39}", market) and serial not in market:
+                    facts['market_name'] = market
                 def optional(key, reader):
                     try:
                         value = reader()

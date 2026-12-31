@@ -238,6 +238,19 @@ class IngestMdnsAirGradient(unittest.TestCase):
         self.assertNotIn(serial, snap_json)
         self.assertNotIn(serial.lower(), snap_json)
         self.assertNotIn('serialno', snap_json)
+        self.assertEqual(dev['label'], 'AirGradient ONE (I-9PSL)')
+
+    def test_airgradient_label_is_recognisable_and_never_holds_the_serial(self):
+        from src.fabric.discovery import ingest_mdns
+        from src.fabric.registry import Registry
+
+        for txt, label in (({'model': 'I-9PSL-DE'}, 'AirGradient ONE (I-9PSL-DE)'), ({'model': 'O-1PST'}, 'AirGradient (O-1PST)'),
+                           ({}, 'AirGradient'), ({'model': 'I-9PSL', 'friendly_name': 'Bedroom air'}, 'Bedroom air')):
+            registry = Registry()
+            ingest_mdns(registry, {'status': 'OK', 'packets': 1, 'instances': [{
+                'service': '_airgradient._tcp', 'instance': 'airgradient_ecda3b1eaaaf', 'host': 'airgradient_ecda3b1eaaaf.local',
+                'category': 'sensor', 'addresses': ['192.168.1.42'], 'port': 80, 'txt': dict(txt, serialno='ecda3b1eaaaf')}]}, b'\x11' * 32)
+            self.assertEqual([d['label'] for d in registry.devices.values()], [label])
 
 
 class IngestMdnsShellyHtG3(unittest.TestCase):

@@ -348,6 +348,14 @@ Exemples d’automatisations que le capteur peut alimenter, avec l’accord du p
 Ce sont des exemples, pas des affirmations d’automatisations testées sur cette unité. OpenBridge exige toujours le
 consentement pour une action qui change un autre appareil, et relit l’autre appareil après l’action.
 
+### Sur un casque de réalité mixte
+
+Tant que la passerelle spatiale tourne, elle interroge le capteur chaque seconde, car sur alimentation USB il ne
+répond qu’environ 4 s toutes les 6 minutes à peu près. Mesuré sur le vrai capteur dans la nuit du 30 au 31 décembre
+2026 ; la passerelle a capté deux relevés, à 6 minutes d’écart : 20,4 °C, 60,1 % HR, puis 20,5 °C, 59,7 % HR. Entre deux relevés, le casque reçoit la dernière mesure avec l’heure où elle a
+été prise, pendant 24 heures au plus, et l’état `asleep`. La passerelle ne fait que lire ; elle ne change aucun
+réglage du capteur.
+
 ## 13. Banc de test et CI
 
 Tests ciblés de cette intégration :
