@@ -132,9 +132,11 @@ class FreeboxSession:
             if not isinstance(host, dict):
                 continue
             l2 = host.get('l2ident') or {}
+            every = [c.get('addr') for c in host.get('l3connectivities') or [] if isinstance(c, dict) and c.get('af') == 'ipv4']
             ips = [c.get('addr') for c in host.get('l3connectivities') or [] if isinstance(c, dict) and c.get('af') == 'ipv4' and c.get('active')]
             out.append({'name': str(host.get('primary_name') or '')[:60], 'type': str(host.get('host_type') or 'unknown')[:30],
                         'vendor': str(host.get('vendor_name') or '')[:60], 'active': bool(host.get('active')),
                         'reachable': bool(host.get('reachable')), 'mac': l2.get('id') if l2.get('type') == 'mac_address' else None,
-                        'ipv4': [i for i in ips if isinstance(i, str)][:4], 'last_activity': host.get('last_activity')})
+                        'ipv4': [i for i in ips if isinstance(i, str)][:4], 'last_activity': host.get('last_activity'),
+                        'last_ipv4': [i for i in every if isinstance(i, str)][:4]})
         return out

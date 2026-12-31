@@ -20,9 +20,11 @@ import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import ipaddress
 import json
+import math
 import mimetypes
 import os
 from pathlib import Path
+import re
 import secrets
 import select
 import socket
@@ -35,6 +37,9 @@ import time
 from typing import Any, Callable, Mapping, Optional
 from urllib.parse import parse_qs, unquote, urlsplit
 
+from ..fabric.clear_names import clear_identity, is_virtual
+from ..fabric.discovery import read_airgradient_live, read_present_devices
+from . import home_questions
 from .anchors import SpatialAnchorStore, _validate_id
 from .demo_director import (
     DemoDirector,
@@ -45,6 +50,7 @@ from .demo_director import (
     SpatialRole,
     is_slider_command,
 )
+from .live_stats import LiveStats
 
 DEFAULT_SPATIAL_PORT = 18766
 DEFAULT_SESSION_TTL_S = 3600.0
@@ -134,6 +140,147 @@ def execute_body_for_upstream(normalized: Mapping[str, Any]) -> dict[str, Any]:
     if normalized.get("args") is not None:
         upstream["params"] = normalized["args"]
     return upstream
+
+
+def with_spatial_graph_keys(graph: Mapping[str, Any]) -> dict[str, Any]:
+    """Add the `key` / `identifier_kinds` names that anchors and XR clients read.
+
+    The Runtime graph calls them `device_key` / `strong_identifier_kinds`. The original names are kept.
+    """
+    devices: list[Any] = []
+    for dev in graph.get("devices") or ():
+        if isinstance(dev, Mapping):
+            row = dict(dev)
+            if not row.get("key") and isinstance(row.get("device_key"), str):
+                row["key"] = row["device_key"]
+            if "identifier_kinds" not in row and isinstance(row.get("strong_identifier_kinds"), (list, tuple)):
+                row["identifier_kinds"] = list(row["strong_identifier_kinds"])
+            devices.append(row)
+        else:
+            devices.append(dev)
+    return {**graph, "devices": devices}
+
+
+# Measurements an XR card may show. Anything else, such as an address, a host name or free text, stays on the PC.
+SPATIAL_FACT_NUMBERS = frozenset({
+    "battery", "battery_pct", "battery_percent", "brightness", "co2_ppm", "energy_kwh", "external_power", "humidity", "humidity_pct",
+    "locked", "mute", "muted", "nox_index", "pm1", "pm10", "pm25", "position", "power", "power_w", "rssi", "state", "streaming",
+    "target_temperature", "temp_c", "temperature", "temperature_c", "tvoc_index", "volume",
+})
+SPATIAL_FACT_WORDS = frozenset({"mode", "power", "sleep_state", "state", "status"})
+_STATE_WORD = re.compile(r"[A-Za-z][A-Za-z_ -]{0,23}")
+
+
+def with_observed_facts(graph: Mapping[str, Any], fabric_snapshot: Any) -> dict[str, Any]:
+    """Add the measurements the Runtime already observed to the graph devices, each with its own observation time."""
+    observed: dict[str, dict[str, Any]] = {}
+    rows = fabric_snapshot.get("devices") if isinstance(fabric_snapshot, Mapping) else None
+    for dev in rows or ():
+        if not isinstance(dev, Mapping) or not isinstance(dev.get("facts"), Mapping):
+            continue
+        facts: dict[str, Any] = {}
+        for name, fact in dev["facts"].items():
+            value = fact.get("value") if isinstance(fact, Mapping) else None
+            number = isinstance(value, (bool, int, float)) and math.isfinite(value) and name in SPATIAL_FACT_NUMBERS
+            word = isinstance(value, str) and name in SPATIAL_FACT_WORDS and _STATE_WORD.fullmatch(value) is not None
+            if number or word:
+                facts[name] = {"value": value, "observed_at": fact.get("observed_at"), "verified": bool(fact.get("verified"))}
+        if facts:
+            observed[str(dev.get("key"))] = facts
+    devices = [
+        {**dev, "facts": observed[dev["key"]]}
+        if isinstance(dev, Mapping) and dev.get("key") in observed and "facts" not in dev else dev
+        for dev in graph.get("devices") or ()
+    ]
+    return {**graph, "devices": devices}
+
+
+# AirGradient ONE names, in order of preference, for the measurements an XR card knows.
+AIRGRADIENT_FACTS = {
+    "co2_ppm": ("rco2",),
+    "pm25": ("pm02", "pm02Compensated"),
+    "temperature_c": ("atmpCompensated", "atmp"),
+    "humidity_pct": ("rhumCompensated", "rhum"),
+    "tvoc_index": ("tvocIndex",),
+    "nox_index": ("noxIndex",),
+    "pm10": ("pm10",),
+    "pm1": ("pm01",),
+}
+AIR_REFRESH_S = 5.0
+AIR_MAX_AGE_S = 60.0
+PRESENCE_REFRESH_S = 60.0
+UPSTREAM_JOB_TIMEOUT_S = 120.0
+LATE_ANSWER_MAX_AGE_S = 30.0
+LATE_ERROR_MAX_AGE_S = 5.0
+# These rows carry the time each value was read, so they stay on the card while the next slow read is under way.
+KEPT_WHILE_REFRESHING_S = {"/api/v2/hardware/facts": 120.0}
+
+
+class _UpstreamJob:
+    """A runtime request that several snapshots may be waiting for."""
+
+    def __init__(self) -> None:
+        self.done = threading.Event()
+        self.data: Optional[Any] = None
+        self.err: Optional[str] = None
+        self.late = False
+
+
+def with_live_air(graph: Mapping[str, Any], live: Mapping[str, tuple[Mapping[str, Any], str]]) -> dict[str, Any]:
+    """Put a fresh AirGradient reading on its graph device. It also proves that the monitor is present right now."""
+    devices: list[Any] = []
+    for dev in graph.get("devices") or ():
+        reading = live.get(dev.get("key")) if isinstance(dev, Mapping) else None
+        if reading is not None:
+            measures, seen = reading
+            facts = dict(dev.get("facts") or {})
+            for name, sources in AIRGRADIENT_FACTS.items():
+                value = next((measures[s] for s in sources if s in measures), None)
+                if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
+                    facts[name] = {"value": value, "observed_at": seen, "verified": True}
+            dev = {**dev, "facts": facts, "last_seen": seen}
+        devices.append(dev)
+    return {**graph, "devices": devices}
+
+
+def with_live_facts(graph: Mapping[str, Any], live: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
+    """Replace what discovery saw at start-up by what the devices say now. The newest measurement proves presence."""
+    devices: list[Any] = []
+    for dev in graph.get("devices") or ():
+        rows = live.get(dev.get("key")) if isinstance(dev, Mapping) else None
+        if rows:
+            dev = {**dev, "facts": {**(dev.get("facts") or {}), **rows}}
+            seen = max((str(r["observed_at"]) for name, r in rows.items() if name != "sleep_state"), default="")
+            if seen > str(dev.get("last_seen") or ""):
+                dev["last_seen"] = seen
+        devices.append(dev)
+    return {**graph, "devices": devices}
+
+
+def with_clear_names(graph: Mapping[str, Any], fabric_snapshot: Any) -> dict[str, Any]:
+    """Give the graph devices names a person recognises. Every device stays, under its own key and with its duplicates."""
+    rows = fabric_snapshot.get("devices") if isinstance(fabric_snapshot, Mapping) else None
+    known = {row["key"]: row for row in rows or () if isinstance(row, Mapping) and isinstance(row.get("key"), str)}
+    devices: list[Any] = []
+    for dev in graph.get("devices") or ():
+        row = known.get(dev.get("key")) if isinstance(dev, Mapping) else None
+        if row is not None:
+            label, category = clear_identity(row)
+            dev = {**dev, "label": label, "category": category}
+            if row.get("same_address_as"):
+                dev["same_address_as"] = list(row["same_address_as"])
+            if is_virtual(row):
+                dev["virtual"] = True
+        devices.append(dev)
+    return {**graph, "devices": devices}
+
+
+def with_live_presence(graph: Mapping[str, Any], seen: Mapping[str, str]) -> dict[str, Any]:
+    """`last_seen` for the devices that answered, or that the router reported as connected, since discovery."""
+    return {**graph, "devices": [
+        {**dev, "last_seen": seen[dev["key"]]} if isinstance(dev, Mapping) and dev.get("key") in seen else dev
+        for dev in graph.get("devices") or ()
+    ]}
 
 
 def _utc_now_iso() -> str:
@@ -1247,6 +1394,10 @@ class _SpatialRequestHandler(BaseHTTPRequestHandler):
             self._send_json(200, st)
             return
 
+        if path == "/api/v2/crowpanel/ask" and home_questions.topic_of(body.get("text")):
+            self._send_json(200, home_questions.answer(body["text"], body.get("lang"), self.gw.build_snapshot()))
+            return
+
         if path in ALLOWED_POST_ROUTES:
             relay_body = execute_body_for_upstream(body) if path == "/api/v2/execute" else body
             status, payload = self.gw.relay_to_upstream("POST", path, body=relay_body)
@@ -1406,7 +1557,17 @@ class SpatialGateway:
         self._change_cond = threading.Condition()
         self._change_seq = 0
         self._slow_ep_lock = threading.Lock()
-        self._slow_ep_cooldown: dict[str, tuple[float, Optional[Any], Optional[str]]] = {}
+        self._slow_ep_jobs: dict[str, _UpstreamJob] = {}
+        self._slow_ep_late: dict[str, tuple[float, Optional[Any], Optional[str]]] = {}
+        self._air_lock = threading.Lock()
+        self._air_started: Optional[float] = None
+        self._air_live: dict[str, tuple[Mapping[str, Any], str, float]] = {}
+        self._presence_started: Optional[float] = None
+        self._presence_busy = False
+        self._presence_seen: dict[str, str] = {}
+        anchors = self.anchor_store.path
+        self.live_stats = LiveStats(
+            lambda: self.local_server, anchors.with_name("spatial_last_readings.json") if anchors is not None else None)
 
     @property
     def pin(self) -> str:
@@ -1465,10 +1626,12 @@ class SpatialGateway:
         )
         thread.start()
         self._thread = thread
+        self.live_stats.start()
         return self
 
     def stop(self) -> None:
         self._stop_event.set()
+        self.live_stats.stop()
         with self._change_cond:
             self._change_cond.notify_all()
         httpd = self._httpd
@@ -1676,6 +1839,87 @@ class SpatialGateway:
             "remote_count": len(remote_pcs),
         }
 
+    def _live_air(self) -> dict[str, tuple[Mapping[str, Any], str]]:
+        """The last AirGradient readings, renewed in the background while a headset is watching.
+
+        Discovery reads the monitor once, at start-up. A reading older than a minute is not shown as current.
+        """
+        registry = getattr(self.local_server, "fabric_registry", None)
+        now = time.monotonic()
+        with self._air_lock:
+            due = self._air_started is None or now - self._air_started >= AIR_REFRESH_S
+            if registry is not None and due:
+                self._air_started = now
+                threading.Thread(target=self._read_air, args=(registry,), name="spatial-airgradient", daemon=True).start()
+            return {k: (measures, seen) for k, (measures, seen, at) in self._air_live.items() if now - at <= AIR_MAX_AGE_S}
+
+    def _read_air(self, registry: Any) -> None:
+        readings = read_airgradient_live(registry)
+        seen, at = _utc_now_iso(), time.monotonic()
+        with self._air_lock:
+            self._air_live.update({key: (measures, seen, at) for key, measures in readings.items()})
+
+    def _live_presence(self) -> dict[str, str]:
+        """When each device was last seen, renewed every minute in the background while a headset is watching."""
+        server = self.local_server
+        now = time.monotonic()
+        with self._air_lock:
+            due = self._presence_started is None or now - self._presence_started >= PRESENCE_REFRESH_S
+            if due and not self._presence_busy and getattr(server, "fabric_registry", None) is not None:
+                self._presence_started, self._presence_busy = now, True
+                threading.Thread(target=self._read_presence, args=(server,), name="spatial-presence", daemon=True).start()
+            return dict(self._presence_seen)
+
+    def _read_presence(self, server: Any) -> None:
+        try:
+            keys = read_present_devices(server)
+        except Exception:  # noqa: BLE001 - without an answer the devices simply age, which is the truth
+            keys = set()
+        seen = _utc_now_iso()
+        with self._air_lock:
+            self._presence_seen.update({key: seen for key in keys})
+            self._presence_busy = False
+
+    def _fetch_once(self, ep: str, *, wait_s: float) -> tuple[Optional[Any], Optional[str]]:
+        """One request at a time per endpoint, however often headsets ask.
+
+        A snapshot waits `wait_s`, no longer. The runtime cannot tell that the caller gave up, so asking again while it
+        still works piles up its threads (ADB reads take seconds) until it refuses every connection. A late answer is
+        kept for the next snapshots instead.
+        """
+        with self._slow_ep_lock:
+            late = self._slow_ep_late.get(ep)
+            if late is not None and time.monotonic() - late[0] < (LATE_ANSWER_MAX_AGE_S if late[2] is None else LATE_ERROR_MAX_AGE_S):
+                return late[1], late[2]
+            kept = late if late is not None and late[2] is None and time.monotonic() - late[0] < KEPT_WHILE_REFRESHING_S.get(ep, 0.0) else None
+            job = self._slow_ep_jobs.get(ep)
+            if job is None:
+                job = self._slow_ep_jobs[ep] = _UpstreamJob()
+                threading.Thread(target=self._run_upstream_job, args=(ep, job), name="spatial-upstream", daemon=True).start()
+            if kept is not None:
+                job.late = True
+                return kept[1], None
+        job.done.wait(wait_s)
+        with self._slow_ep_lock:
+            if job.done.is_set():
+                return job.data, job.err
+            job.late = True
+        return None, "http_502"
+
+    def _run_upstream_job(self, ep: str, job: _UpstreamJob) -> None:
+        data, err = None, "http_502"
+        try:
+            data, err = self.fetch_upstream_json(ep, timeout_s=UPSTREAM_JOB_TIMEOUT_S)
+        finally:
+            with self._slow_ep_lock:
+                job.data, job.err = data, err
+                self._slow_ep_jobs.pop(ep, None)
+                if job.late:
+                    self._slow_ep_late[ep] = (time.monotonic(), data, err)
+                else:
+                    self._slow_ep_late.pop(ep, None)
+                job.done.set()
+
     def build_snapshot(self) -> dict[str, Any]:
         """Aggregate Local OpenBridge PC #1 + remote PCs (WindowsBridge/Companion) + anchors + director."""
         upstream_errors: dict[str, str] = {}
@@ -1688,21 +1932,10 @@ class SpatialGateway:
             "relays": "/api/v2/relays",
         }
         snap_timeout = min(self.upstream_timeout_s, 0.8)
-        now = time.monotonic()
 
         def _fetch_one(item: tuple[str, str]) -> tuple[str, Optional[Any], Optional[str]]:
             key, ep = item
-            with self._slow_ep_lock:
-                cached = self._slow_ep_cooldown.get(ep)
-                if cached is not None and (now - cached[0]) < 5.0:
-                    return key, cached[1], cached[2]
-            data, err = self.fetch_upstream_json(ep, timeout_s=snap_timeout)
-            if err == "http_502":
-                with self._slow_ep_lock:
-                    self._slow_ep_cooldown[ep] = (time.monotonic(), data, err)
-            elif err is None or err != "http_502":
-                with self._slow_ep_lock:
-                    self._slow_ep_cooldown.pop(ep, None)
+            data, err = self._fetch_once(ep, wait_s=snap_timeout)
             return key, data, err
 
         fetched: dict[str, Any] = {}
@@ -1712,7 +1945,14 @@ class SpatialGateway:
                 if err is not None:
                     upstream_errors[key] = err
 
-        graph = fetched["graph"] if isinstance(fetched["graph"], Mapping) else {"devices": [], "links": []}
+        graph = with_spatial_graph_keys(
+            fetched["graph"] if isinstance(fetched["graph"], Mapping) else {"devices": [], "links": []}
+        )
+        graph = with_observed_facts(graph, getattr(self.local_server, "fabric_snapshot", None))
+        graph = with_clear_names(graph, getattr(self.local_server, "fabric_snapshot", None))
+        graph = with_live_presence(graph, self._live_presence())
+        graph = with_live_air(graph, self._live_air())
+        graph = with_live_facts(graph, self.live_stats.facts())
         windows_bridge = self._windows_bridge_status(graph)
         multi_pc = self._build_multi_pc_summary(
             graph,

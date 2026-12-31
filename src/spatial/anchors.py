@@ -45,6 +45,21 @@ CATEGORY_ARCHETYPES: dict[str, str] = {
     "vacuum": "robot_vacuum",
     "ble": "ble_beacon",
     "apple": "apple_device",
+    # Remaining categories of docs/schemas/openbridge-device.schema.json.
+    "tablet": "handheld",
+    "light": "light",
+    "plug": "smart_plug",
+    "fan": "fan",
+    "media_player": "media_player",
+    "thermostat": "thermostat",
+    "cover": "cover",
+    "lock": "lock",
+    "robot": "robot",
+    "appliance": "appliance",
+    "glasses": "smart_glasses",
+    # Categories the registry ingests emit today.
+    "lamp": "light",
+    "sensor": "sensor_node",
     "unknown": "generic_device",
 }
 

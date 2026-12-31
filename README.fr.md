@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-31 17:31` **La passerelle du casque envoie des appareils bien nommés, en direct :** un casque reçoit chaque appareil sous un nom reconnaissable avec ses mesures actuelles, et le Shelly H&T Gen3 (Sawatell) est lu à son réveil au lieu de ne jamais l’être.
+- `2026-12-31 17:30` **Les appareils Tuya sont suivis quand leur adresse change :** un robot ou une prise liés dont la box a donné l’adresse à un autre appareil sont retrouvés grâce à leurs propres annonces réseau, et l’ancienne adresse ne les associe plus à cet autre appareil.
 - `2026-12-31 16:10` **Le W6 de ChinaPC réussit trois vraies coupures de courant :** avec Home Assistant OS sur une clé USB, il a démarré sans son bouton et la porte a de nouveau allumé la prise. Un démarrage a demandé un second branchement ([relevé](docs/evidence/chinapc-phase3-31dec.md)).
-- `2026-12-31 12:49` **Rapports du W6 de ChinaPC corrigés :** le rapport du jour 30 mentionne maintenant trois arrêts brutaux du W6 en décembre, causés par le propriétaire, et l'en-tête du jour 14 indique que le test ZHA a réussi.
-- `2026-12-31 00:59` **Les requêtes refusées reçoivent leur réponse sous Windows :** la raison du refus n'est plus perdue derrière une erreur « connexion abandonnée ».
 
 <!-- whatsnew:end -->
 
