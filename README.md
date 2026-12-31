@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-31 17:26` **Magedok touch panel identified:** Linux detects it as ILITEK-2900, but it uses the USB vendor number of Wacom ([report](docs/partners/magedok/TECHNICAL_FEEDBACK.md)). Touch on Linux is not tested yet.
 - `2026-12-31 16:10` **ChinaPC W6 passes three real power cuts:** with Home Assistant OS on a USB drive, it started without its button and the door switched the plug on again. One start needed a second plug-in ([record](docs/evidence/chinapc-phase3-31dec.md)).
 - `2026-12-31 12:49` **ChinaPC W6 reports corrected:** the Day 30 report now lists three abrupt stops of the W6 in December, caused by the owner, and the Day 14 header says that the ZHA test passed.
-- `2026-12-31 00:59` **Refused requests get their answer on Windows:** the reason for a refusal is no longer lost to a "connection aborted" error.
 
 <!-- whatsnew:end -->
 

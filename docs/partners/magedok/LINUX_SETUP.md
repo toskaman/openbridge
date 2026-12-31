@@ -67,7 +67,9 @@ xrandr --output HDMI-1 --rotate normal
 
 ## 6. Check touch (real monitor only)
 
-The touch panel appears on USB as `056a:0001`. This vendor number belongs to Wacom, so Linux uses its `wacom` driver.
+The touch panel appears on USB as `ILITEK-2900`, number `056a:0001`. This number belongs to Wacom, so a Linux system may
+use its `wacom` driver. Home Assistant OS used the standard `hid-generic` driver
+([log](../../evidence/magedok-linux-vm-30dec/touch-linux-31dec.txt)). Touch itself is not tested yet.
 If touch does not respond, note the output of the first command and report it.
 
 ```bash
