@@ -1,0 +1,18 @@
+run 1 normal not-mapped rc 0 max error px 1 OK [(32, 6), (2503, 14), (29, 1586), (2514, 1599)]
+run 1 normal mapped rc 0 max error px 1 OK [(32, 6), (2503, 14), (29, 1586), (2514, 1599)]
+run 1 left not-mapped rc 0 max error px 2507 WRONG PLACE [(20, 9), (1564, 22), (18, 2537), (1571, 2559)]
+run 1 left mapped rc 0 max error px 1 OK [(1593, 32), (1585, 2503), (13, 29), (0, 2514)]
+run 1 right not-mapped rc 0 max error px 2519 WRONG PLACE [(20, 9), (1564, 22), (18, 2537), (1571, 2559)]
+run 1 right mapped rc 0 max error px 1 OK [(6, 2527), (14, 56), (1586, 2530), (1599, 45)]
+run 2 normal not-mapped rc 0 max error px 1 OK
+run 2 normal mapped rc 0 max error px 1 OK
+run 2 left not-mapped rc 0 max error px 2507 WRONG PLACE
+run 2 left mapped rc 0 max error px 1 OK
+run 2 right not-mapped rc 0 max error px 2519 WRONG PLACE
+run 2 right mapped rc 0 max error px 1 OK
+run 3 normal not-mapped rc 0 max error px 1 OK
+run 3 normal mapped rc 0 max error px 1 OK
+run 3 left not-mapped rc 0 max error px 2507 WRONG PLACE
+run 3 left mapped rc 0 max error px 1 OK
+run 3 right not-mapped rc 0 max error px 2519 WRONG PLACE
+run 3 right mapped rc 0 max error px 1 OK
