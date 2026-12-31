@@ -89,7 +89,7 @@ def _parse_local(server, parse_fn, text, cmd, session):
     return parse_fn(server, body)['intent']
 
 
-def _transcribe(pcm, lang, transcribe_fn, stt_available):
+def _transcribe(pcm, lang, transcribe_fn, stt_available, *, order=False):
     """Return transcript text ('' when silence), or None when STT is unavailable."""
     if transcribe_fn is not None:
         return transcribe_fn(pcm, lang)
@@ -97,6 +97,9 @@ def _transcribe(pcm, lang, transcribe_fn, stt_available):
     ok = stt_local.available() if stt_available is None else stt_available
     if not ok:
         return None
+    if order:
+        from ..ai.voice_signal import order_audio
+        pcm = order_audio(pcm, *stt_local.resolve_backend())
     d = stt_local.transcribe_pcm(bytes(pcm), lang)
     return (d.get('transcript') or '').strip()
 
@@ -140,7 +143,8 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
         try:
             pcm = fetch_clip()
             secs = len(pcm) / 2 / 16000
-            heard = _transcribe(pcm, cmd['lang'], transcribe_fn, stt_available)
+            heard = _transcribe(pcm, cmd['lang'], transcribe_fn, stt_available,
+                                order=cmd.get('mode') != 'oracle')
         except Exception:
             # A missing turn could have cancelled an earlier command.
             retire_choice()

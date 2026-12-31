@@ -51,8 +51,41 @@ def _polite_spelling(text):
     return re.sub(r'^si il (?=(?:te|vous) plait )', 's il ', fold(text))
 
 
-def needs_single_order(text):
+_START_VERB = r'(?:allumes?|etein[st]|ouvres?|fermes?|open|close|(?:turn|switch)(?: on| off)?)'
+_RESTART = re.compile(
+    rf'((?:s il (?:te|vous) plait |please )?)({_START_VERB}) '
+    rf'(?:(?:euh|heu|uh|um) )?({_START_VERB}) (.+)')
+_SPOKEN_VERB = {'eteint': 'eteins', 'ouvres': 'ouvre', 'fermes': 'ferme', 'allumes': 'allume'}
+
+
+def _request_words(text):
+    """Collapse one repeated start only when neither start names a second object."""
     words = _polite_spelling(text)
+    restart = _RESTART.fullmatch(words)
+    if not restart:
+        return words
+    prefix, first, second, target = restart.groups()
+    # Ignore silent inflections only at the two verb positions.
+    verb = _SPOKEN_VERB.get(first, first)
+    if verb != _SPOKEN_VERB.get(second, second):
+        return words
+    if verb in ('allume', 'eteins'):
+        pattern = r'la (?:lampe|lumiere|tele|television) (?:du|de la|de l) \w+(?: \w+){0,2}'
+    elif verb in ('ouvre', 'ferme'):
+        pattern = r'les (?:volets|stores) (?:du|de la|de l) \w+(?: \w+){0,2}'
+    elif verb in ('open', 'close'):
+        pattern = r'the (?:\w+ ){1,3}(?:blinds|shutters)'
+    else:
+        pattern = r'the (?:\w+ ){1,3}(?:lamp|light|tv|television)'
+        if verb in ('turn', 'switch'):
+            pattern += r' (?:on|off)'
+    if not re.fullmatch(pattern, target):
+        return words
+    return f'{prefix}{verb} {target}'
+
+
+def needs_single_order(text):
+    words = _request_words(text)
     actions = _ACTION.findall(words)
     if not actions:
         return bool(re.search(r'\b(?:turn|switch|power) .+ (?:on|off)\b', words)
@@ -80,7 +113,7 @@ _ACCESS = re.compile(r'\b(?:deverrouill\w*|unlock\w*)\b|'
 # The resolver checks whether a literal alias includes a replaced word.
 NOUN_REPAIRS = {'lanpe': 'lampe', 'telee': 'tele', 'tellee': 'tele'}
 _UNCERTAIN = re.compile(
-    r'\b(?:(?:etant|etat) (?:la|le|les|l)|(?:montre[rz]?|montrent|mentre|contre|entre) les (?:volets|stores)|'
+    r'\b(?:(?:etant|etat) (?:a )?(?:la|le|les|l)|(?:montre[rz]?|montrent|mentre|contre|entre) les (?:volets|stores)|'
     r'mais la (?:lampe|lumiere|langue|tele|television) .+ (?:en marche|en route|a l arret)|'
     r'mets? la .+ en arche|toujours les (?:volets|stores)|etendre la (?:tele|lampe|lumiere)|'
     r'(?:open|close|raise|lower) (?:the )?(?:\w+ ){0,3}lines|'
@@ -105,7 +138,7 @@ def _french_request(text):
     # whole polite prefix and named blinds, never a generic opening request.
     words = re.sub(
         r'^s il (?:te|vous) plait t ?ouvre (?=les (?:volets|stores) (?:du|de la|de l) \w+(?: \w+){0,2}$)',
-        'ouvre ', _polite_spelling(text))
+        'ouvre ', _request_words(text))
     words = re.sub(r'^(?:s il (?:te|vous) plait|svp|stp|euh) ', '', words)
     # Speech can repeat the subject across an inversion ("vous, voulez-vous").
     inverted = (r'(?:peu[xt] tu|pourrai[st] tu|pouvez vous|pourriez vous|'

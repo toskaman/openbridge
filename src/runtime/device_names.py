@@ -357,7 +357,7 @@ def names_of(d):
     return [n for n in [d.get('label'), d.get('original_label'), *(d.get('aliases') or [])] if n]
 
 
-def _find_detailed(server_or_devices, text, devices=None):
+def _find_detailed(server_or_devices, text, devices=None, *, overlap=None):
     """Like find(), returning [(score, key, (start, end), matched_tokens)], best first."""
     devs = devices if devices is not None else (server_or_devices if isinstance(server_or_devices, dict) else _registry(server_or_devices))
     tt = tokens(text)
@@ -387,6 +387,10 @@ def _find_detailed(server_or_devices, text, devices=None):
                         attempts.append((cat, stream, True, 0, 0))
             for needle, stream, reorder, exact_order, is_raw in attempts:
                 score, span = match_score(needle, stream, allow_reorder=reorder)
+                # For a repair check, restrict matches *before* ranking. A
+                # longer unaffected label must not hide a short literal alias.
+                if score and overlap is not None and not overlap.intersection(stream[span[0]:span[1]]):
+                    continue
                 if score:
                     rank = (score, len(needle), exact_order, is_raw)
                     if rank > best_rank:
@@ -749,13 +753,11 @@ def quick_intent(server, text, lang, *, include_candidates=False):
         return None
     # Speech repairs and removable particles may be part of a literal alias.
     # Check the original match before discarding any of its words.
-    removed = (Counter(tokens(text)) - Counter(tokens(words))).keys()
-    if removed:
-        for score, _, (start, end), stream in _find_detailed(devs, text):
-            if score >= 2 and removed & set(stream[start:end]):
-                return dict(I.new_intent(text, lang), status='needs_clarification',
-                            clarifying_question=voice_orders.one_order(lang),
-                            ambiguities=['normalization overlaps a device name'])
+    removed = set(Counter(tokens(text)) - Counter(tokens(words)))
+    if removed and any(hit[0] >= 2 for hit in _find_detailed(devs, text, overlap=removed)):
+        return dict(I.new_intent(text, lang), status='needs_clarification',
+                    clarifying_question=voice_orders.one_order(lang),
+                    ambiguities=['normalization overlaps a device name'])
     hits = _find_detailed(devs, words)
     cands = find_candidates(devs, words)
     # Singular/plural canonicalization can make one label outrank a second
