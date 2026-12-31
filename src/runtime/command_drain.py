@@ -11,6 +11,7 @@ order TYPED on an AEAD-paired Companion runs through the normal approve/execute 
 (receipt reported back); spoken orders still require the per-device voice_orders flag.
 Anything else is only reported, never auto-approved from this channel.
 """
+import hashlib
 import sys
 import threading
 import time
@@ -25,6 +26,8 @@ POLL_INTERVAL_S = 5.0
 MAX_WORKERS = 16
 _WORKER_SEM = threading.BoundedSemaphore(MAX_WORKERS)
 _START_LOCK = threading.Lock()
+_ORDER_LOCK = threading.Lock()
+_ORDER_TAILS = {}
 
 
 POLL_ERROR_RELOG_S = 300.0
@@ -66,7 +69,14 @@ def _outcome_text(doc):
     return 'Parse outcome unclear.'
 
 
-def _parse_local(server, parse_fn, text, cmd):
+def _companion_session(rid, cmd):
+    # ConversationStore truncates IDs to 64 characters. Keep the entire relay
+    # identity in the digest even when two maximum-length IDs share a prefix.
+    session = cmd.get('session_id') or 'default'
+    return 'cmp:' + hashlib.sha256(f'{rid}:{session}'.encode('utf-8')).hexdigest()[:60]
+
+
+def _parse_local(server, parse_fn, text, cmd, session):
     # Fast local tier only: the drain reports outcomes, it never spends medium/cloud
     # inference (medium OOMs small hosts and would stall the poll loop for minutes).
     body = {
@@ -74,12 +84,12 @@ def _parse_local(server, parse_fn, text, cmd):
         'lang': cmd['lang'],
         'quality': 'low',
         'cloud_consent': False,
-        'session_id': cmd.get('session_id') or 'default',
+        'session_id': session,
     }
     return parse_fn(server, body)['intent']
 
 
-def _transcribe(pcm, lang, transcribe_fn, stt_available):
+def _transcribe(pcm, lang, transcribe_fn, stt_available, *, order=False):
     """Return transcript text ('' when silence), or None when STT is unavailable."""
     if transcribe_fn is not None:
         return transcribe_fn(pcm, lang)
@@ -87,6 +97,9 @@ def _transcribe(pcm, lang, transcribe_fn, stt_available):
     ok = stt_local.available() if stt_available is None else stt_available
     if not ok:
         return None
+    if order:
+        from ..ai.voice_signal import order_audio
+        pcm = order_audio(pcm, *stt_local.resolve_backend())
     d = stt_local.transcribe_pcm(bytes(pcm), lang)
     return (d.get('transcript') or '').strip()
 
@@ -94,71 +107,122 @@ def _transcribe(pcm, lang, transcribe_fn, stt_available):
 def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, stt_available):
     """Return (report_status, report_text) for one validated command."""
     parse_fn = parse_fn or CMD.parse_request
-    if cmd['kind'] == 'oracle':
-        from ..ai import oracle as Oracle
-        ans = Oracle.oracle_answer(cmd['text'])
-        Oracle.push_oracle_to_hud(server, ans, mic_source=cmd.get('mic_source') or rid)
-        return ('resolved', _short(f"{ans['answer']} ({ans['latency_ms']}ms)"))
-    if cmd['kind'] == 'voice':
+    session = _companion_session(rid, cmd)
+
+    def retire_choice():
+        if getattr(server, 'conversation_ctx', None) and CMD.get_context(server, session).get('pending_clarification'):
+            CMD.reset_context(server, session)
+
+    def fetch_clip():
         fetch = fetch_voice_fn or R.fetch_voice_urls
-        # Identity check on the default multi-URL fetch: wrappers/partials of
-        # it are not recognized and fail loudly (RelayError), never silently.
+        # Injected doubles keep the single-URL call shape.
+        source = relay['url']
         if fetch is R.fetch_voice_urls:
-            urls = list(dict.fromkeys(u for u in ([relay['url']] + list(relay.get('urls') or ())) if u))
-            pcm = fetch(urls, relay['key'], cmd['clip_id'],
-                        cmd['bytes'], cmd['sha256'], relay_id=rid, aead_version=relay.get('aead'))
-        else:  # injected doubles keep the single-URL call shape
-            pcm = fetch(relay['url'], relay['key'], cmd['clip_id'], cmd['bytes'], cmd['sha256'],
-                        relay_id=rid, aead_version=relay.get('aead'))
-        secs = len(pcm) / 2 / 16000
-        heard = _transcribe(pcm, cmd['lang'], transcribe_fn, stt_available)
+            source = list(dict.fromkeys(u for u in ([source] + list(relay.get('urls') or ())) if u))
+        return fetch(source, relay['key'], cmd['clip_id'], cmd['bytes'], cmd['sha256'],
+                     relay_id=rid, aead_version=relay.get('aead'))
+
+    if cmd['kind'] == 'vision':
+        # A photo caption is always a question, including on download failure.
+        retire_choice()
+        from ..ai import oracle as Oracle
+        if not relay.get('aead'):
+            return 'escalation_required', 'Visual Oracle requires an encrypted relay.'
+        if not Oracle._is_loopback_url(Oracle._OLLAMA_URL):
+            return 'escalation_required', 'Visual Oracle requires a local model.'
+        try:
+            jpeg = fetch_clip()
+        except (R.RelayError, OSError, KeyError):
+            jpeg = None
+        if not jpeg or not jpeg.startswith(b'\xff\xd8'):
+            return 'escalation_required', 'Photo download failed. Try again.'
+        ans = Oracle.vision_answer(jpeg, cmd['text'], cmd['lang'])
+        Oracle.push_oracle_to_hud(server, ans, mic_source='phone_camera')
+        return 'resolved', _short(f"{ans['answer']} ({ans['latency_ms']}ms)")
+    if cmd['kind'] == 'voice':
+        try:
+            pcm = fetch_clip()
+            secs = len(pcm) / 2 / 16000
+            heard = _transcribe(pcm, cmd['lang'], transcribe_fn, stt_available,
+                                order=cmd.get('mode') != 'oracle')
+        except Exception:
+            # A missing turn could have cancelled an earlier command.
+            retire_choice()
+            raise
         if heard is None:
+            retire_choice()
             return ('escalation_required',
                     'Voice received (%.0f s) but transcription is unavailable on this PC right now.' % secs)
         if not heard:
+            retire_choice()
             return ('escalation_required', 'Heard only silence — try again closer to the mic.')
         prefix = 'Heard: "%s". ' % heard[:60]
         text = heard
     else:
         prefix, text = '', cmd['text']
+    if cmd['kind'] == 'oracle' or cmd.get('mode') == 'oracle':
+        retire_choice()
+        from ..ai import oracle as Oracle
+        source = 'phone_mic_pc_stt' if cmd['kind'] == 'voice' else cmd.get('mic_source') or rid
+        ans = Oracle.oracle_answer(text)
+        Oracle.push_oracle_to_hud(server, ans, mic_source=source)
+        return ('resolved', _short(f"{ans['answer']} ({ans['latency_ms']}ms)"))
     if cmd['kind'] == 'text':                        # on-device layout editor (custom_ui.device_edit)
         from ..runtime import custom_ui as _UI
         edited = _UI.handle_command(server, rid, cmd['text'])
         if edited is not None:
+            retire_choice()
             return edited
+    from ..ai import voice_orders
+    decision = voice_orders.screen(text, cmd.get('lang'))
+    if decision:
+        retire_choice()
+        return decision[0], prefix + decision[1]
     layout = getattr(server, 'voice_layout', None)   # opt-in (voice_layout.enable); None in production
     if layout is not None:
         hit = layout(rid, relay, text, cmd.get('lang'))
         if hit is not None:
+            retire_choice()
             return hit[0], prefix + hit[1]
     from ..glasses import watch_controls as _WC
     _from_watch = bool((relay.get('declared') or {}).get('watch') or (relay.get('declared') or {}).get('form_factor') == 'watch')
     _engo = _WC.match_engo_watch_command(text, lang_hint=cmd.get('lang'), from_watch=_from_watch)
     if _engo is not None:
+        retire_choice()
         _res = _WC.apply_engo_watch_order(server, _engo, source_relay_id=rid)
         return (_res['status'], _short(prefix + _res['text']))
-    if cmd['kind'] == 'voice':
+    if cmd['kind'] in ('voice', 'wake'):
         # Campaign Two §4.6: deterministic fail-closed screens for STT
-        # transcripts (refusals, conflicts, presses, moves, locate). Typed
-        # text is certain input and always reaches the model tier.
+        # transcripts (refusals, conflicts, presses, moves, locate).
         from ..ai import voice_intent as _VI
         from ..ai import voice_normalize as _VN
         _screen = _VN.screen_voice_transcript(text, lang_hint=cmd.get('lang'))
         if _screen is not None and not _VI.is_safe_device_control(text, lang_hint=cmd.get('lang')):
+            retire_choice()
             return (_screen['status'], prefix + _screen['text'])
+    # Parse a fresh action on its own so a near-match cannot inherit the
+    # confidence of an answer to a previous question.
+    from ..runtime import device_names as _DN
+    if _DN.verb_of(voice_orders.direct_words(text)):
+        retire_choice()
+    elif getattr(server, 'conversation_ctx', None):
+        pending = CMD.get_context(server, session).get('pending_clarification')
+        if pending and _DN.ambiguous_selection(server, text, pending.get('candidates') or []):
+            question = ("Plusieurs appareils correspondent. Quel est le nom exact ?"
+                        if cmd.get('lang') == 'fr' else "Several devices match. What is the exact name?")
+            return 'needs_clarification', prefix + question
     try:
-        doc = _parse_local(server, parse_fn, text, cmd)
+        doc = _parse_local(server, parse_fn, text, cmd, session)
     except CMD.CommandError as e:
         return 'escalation_required', prefix + 'Could not parse that (%s).' % e
     status = doc.get('status')
     if status == 'needs_clarification':
         return 'needs_clarification', prefix + _outcome_text(doc)
     if status == 'resolved':
-        from ..runtime import device_names as _DN
         _kind = cmd.get('kind')
         ran = _DN.run_if_allowed(
             server, doc, cmd.get('lang') or 'en',
-            allow_without_voice_flag=(_kind == 'text' and bool(relay.get('aead'))),
+            session_id=session, allow_without_voice_flag=(_kind == 'text' and bool(relay.get('aead'))),
             origin='companion-text' if _kind == 'text' else 'companion-voice')
         if ran is not None:
             return ran[0], prefix + ran[1]
@@ -198,21 +262,71 @@ def _report_one(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn
                          % (rid, cmd['request_id'][:8], type(e).__name__, e))
 
 
-def _report_one_bounded(*args):
-    try:
-        _report_one(*args)
-    finally:
-        _WORKER_SEM.release()
+def _dispatch(key, args, sync):
+    """Preserve submission order per relay even across consecutive polls.
+
+    Only queue bookkeeping holds the lock. Other companions may transcribe
+    and report while this one waits for an earlier turn.
+    """
+    done = threading.Event()
+
+    def run():
+        try:
+            if previous is not None:
+                previous.wait()
+            _report_one(*args)
+        finally:
+            with _ORDER_LOCK:
+                if _ORDER_TAILS.get(key) is done:
+                    del _ORDER_TAILS[key]
+                done.set()
+            if not sync:
+                _WORKER_SEM.release()
+
+    if not sync:
+        _WORKER_SEM.acquire()
+    with _ORDER_LOCK:
+        previous = _ORDER_TAILS.get(key)
+        if not sync:
+            try:
+                threading.Thread(target=run, name='drain-worker', daemon=True).start()
+            except BaseException:
+                _WORKER_SEM.release()
+                raise
+        _ORDER_TAILS[key] = done
+    if sync:
+        run()
+
+
+def _validated_orders(params):
+    """Validate phone STT with exactly the text bounds, retaining its less privileged kind."""
+    items = params.get('commands')
+    if not isinstance(items, list) or len(items) > R.MAX_COMMANDS:
+        raise R.RelayError('Malformed command list')
+    orders = []
+    for item in items:
+        if not isinstance(item, dict) or item.get('mode') not in (None, 'oracle'):
+            continue
+        wake = item.get('kind') == 'wake'
+        wire = dict(item, kind='text') if wake else item
+        for checked in R.validate_commands({'commands': [wire]}):
+            if wake:
+                checked['kind'] = 'wake'
+            # The shared validator preserves mode only on audio clips. Never
+            # reinterpret an explicitly marked Oracle transcript as typed input.
+            if item.get('mode') == 'oracle':
+                checked['mode'] = 'oracle'
+            orders.append(checked)
+    return orders
 
 
 def poll_once(server, parse_fn=None, fetch_voice_fn=None, transcribe_fn=None,
               stt_available=None, sync=False, long_poll=False, wait_ms=3000):
     """Poll every command_submit-capable relay once. Never raises for relay errors.
 
-    Each queued command is handled in its own bounded daemon worker so a slow parse
-    or a multi-GB transcription never stalls the poll loop (sync=True handles inline,
-    for tests). At-most-once holds either way: get_commands already polled the
-    command off the relay queue, and each worker reports exactly once.
+    Commands run in submission order on each relay. The global worker limit
+    bounds concurrent and waiting commands. sync=True runs inline for tests.
+    A command dequeued by get_commands is never retried.
     """
     stats = {'relays_polled': 0, 'commands': 0, 'reported': 0, 'errors': []}
     lock = threading.Lock()
@@ -222,13 +336,15 @@ def poll_once(server, parse_fn=None, fetch_voice_fn=None, transcribe_fn=None,
         if 'command_submit' in relay.get('capabilities', ()) and relay.get('online', True)
     ]
     eff_wait_ms = min(int(wait_ms), 1000) if len(eligible) > 1 else int(wait_ms)
-    params = {'wait_ms': eff_wait_ms} if (long_poll and not sync and eff_wait_ms > 0) else None
+    params = {'wake_transcripts': True}
+    if long_poll and not sync and eff_wait_ms > 0:
+        params['wait_ms'] = eff_wait_ms
     for rid, relay in eligible:
         stats['relays_polled'] += 1
         try:
             reply = relay['send'](relay, R.command(relay['key'], rid, 'get_commands', params))
             msg = R.verify(relay['key'], reply, relay.setdefault('seen', {}))
-            cmds = R.validate_commands(msg.get('params', {}))
+            cmds = _validated_orders(msg.get('params', {}))
         except Exception as e:
             stats['errors'].append('%s: %s: %s' % (rid, type(e).__name__, e))
             _poll_error_log(relay, rid, e)
@@ -238,16 +354,7 @@ def poll_once(server, parse_fn=None, fetch_voice_fn=None, transcribe_fn=None,
             stats['commands'] += 1
             args = (server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn,
                     stt_available, stats, lock)
-            if sync:
-                _report_one(*args)
-            else:
-                _WORKER_SEM.acquire()
-                try:
-                    threading.Thread(target=_report_one_bounded, args=args, name='drain-worker',
-                                     daemon=True).start()
-                except BaseException:
-                    _WORKER_SEM.release()
-                    raise
+            _dispatch((id(server), rid), args, sync)
     return stats
 
 

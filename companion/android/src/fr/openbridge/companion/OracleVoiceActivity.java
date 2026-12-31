@@ -382,7 +382,8 @@ public class OracleVoiceActivity extends Activity {
 
     private void answerText(String q) {
         long t0 = System.currentTimeMillis();
-        String a = LocalAi.intentReady(this) ? LocalAi.handle(this, q) : LocalAi.ask(this, q);
+        // Oracle answers questions. LocalAi.handle can run phone actions.
+        String a = LocalAi.ask(this, q);
         if (a == null) { runOnUiThread(() -> answerView.setText(L.t("No model on the phone yet."))); return; }
         long ms = System.currentTimeMillis() - t0;
         if (StandaloneHub.enabled(this)) StandaloneHub.get(this).oracle(q, a);

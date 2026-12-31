@@ -23,7 +23,7 @@ import java.text.Normalizer;
 /** "OK Bridge": hands-free commands. While the owner keeps it on (visible notification), the microphone is read on
  *  the phone only; short utterances are transcribed by the phone's own speech model and thrown away unless they start
  *  with the wake word. Then the command is handled: glasses navigation words on the phone, anything else sent to the
- *  paired PC as a typed command would be, or answered by the phone's model when the PC is away. */
+ *  paired PC as a voice transcript, or answered by the phone's model when the PC is away. */
 public class WakeService extends Service {
     static final String CHANNEL = "wake_word";
     static final int NOTIF_ID = 44;
@@ -76,6 +76,15 @@ public class WakeService extends Service {
         return m.find() ? m.group(1).trim() : null;
     }
 
+    enum ClipDecision { LISTEN, DISCARD, TRANSCRIBE }
+
+    static ClipDecision clipDecision(int quiet, int frames, int maxFrames) {
+        if (quiet >= 20) return ClipDecision.TRANSCRIBE;
+        // A time limit is not an end of speech. The missing tail could cancel
+        // the action or name a different room.
+        return frames >= maxFrames ? ClipDecision.DISCARD : ClipDecision.LISTEN;
+    }
+
     @SuppressLint("MissingPermission")
     private void listen() {
         final int rate = 16000, frame = 480;
@@ -112,7 +121,14 @@ public class WakeService extends Service {
                 utt.write(b); frames++;
                 quiet = active ? 0 : quiet + 1;
                 int maxFrames = pending != null ? 266 : 100;           // 8 s for a command, 3 s for the wake word
-                if (quiet >= 20 || frames >= maxFrames) {
+                ClipDecision decision = clipDecision(quiet, frames, maxFrames);
+                if (decision == ClipDecision.DISCARD) {
+                    utt = null;
+                    loud = 0;
+                    pending = null;
+                    continue;
+                }
+                if (decision == ClipDecision.TRANSCRIBE) {
                     byte[] clip = utt.toByteArray(); utt = null; loud = 0;
                     if (clip.length < 12800) continue;                 // under 0.4 s
                     String heard = LocalAi.transcribe(this, clip, "fr".equals(L.lang) ? "fr" : "en");
@@ -143,21 +159,43 @@ public class WakeService extends Service {
         try { new ToneGenerator(AudioManager.STREAM_NOTIFICATION, 60).startTone(ToneGenerator.TONE_PROP_BEEP, 120); } catch (Exception ignored) { }
     }
 
+    static boolean isDirectOrder(String plainText) {
+        String words = plainText.replace('\'', ' ').replaceAll("\\s+", " ").trim();
+        if (words.isEmpty() || words.matches(".*\\b(ne|n|pas|jamais|rien|ni|non|annuler?|laisse tomber|"
+                + "no|not|never|nevermind|don ?t|didn ?t|wouldn ?t|shouldn ?t|can ?t|won ?t|cancel|forget it|"
+                + "j ai|jai|tu as|il a|elle a|on a|nous avons|vous avez|hier|dit|demande de|"
+                + "asked|said|told|started|stopped|turned|switched|yesterday|"
+                + "et|puis|ensuite|mais|ou|si|apres|avant|demain|plus tard|ce soir|a midi|a minuit|"
+                + "and|then|but|or|if|unless|when|after|before|tomorrow|tonight|later|at noon|at midnight|"
+                + "minutes?|secondes?|seconds?|heures?|hours?|(?:a|at) [0-9]+(?:h[0-9]*|am|pm)?)\\b.*")
+                || words.matches("^(qui|quoi|comment|quand|pourquoi|est ce|did|who|what|why|where|how|is|was|were|has|have)\\b.*")) {
+            return false;
+        }
+        // Even without a conjunction, two imperatives must not become one local action.
+        java.util.regex.Matcher actions = java.util.regex.Pattern.compile(
+                "\\b(demarre|arrete|active|desactive|ouvre|ferme|allume|eteins|change|lance|"
+                + "start|stop|activate|deactivate|enable|disable|open|close|switch|turn)\\b").matcher(words);
+        if (!actions.find()) return true;  // A short navigation or profile request.
+        return !actions.find();
+    }
+
     private void handle(String said) {
         String p = plain(said);
-        Diag.log("wake word command: " + p);
+        // Do not hand a negation, report or compound request to the phone action model.
+        // Leave the transcript intact for the PC's checks and clarification messages.
+        boolean direct = isDirectOrder(p);
         String nav = p.matches("(suivant|next|apres)") ? "next" : p.matches("(ouvre|ouvrir|open|ok|valide)") ? "ok"
                 : p.matches("(retour|back|precedent)") ? "back" : p.matches("(accueil|home|menu)") ? "home" : null;
         RelayServer r = RelayServer.get(this, null);
         if (nav != null) { r.glasses().button(nav); return; }
-        String done = PhoneActions.run(this, LocalAi.intent(this, said), said);     // the phone's own orders, PC or not
+        String done = direct ? PhoneActions.run(this, LocalAi.intent(this, said), said) : null;     // the phone's own orders, PC or not
         if (done != null) { Diag.log("wake word: " + done); return; }
         if (LocalAi.useLocal(this)) {
             String a = LocalAi.ask(this, said);
             if (a != null && StandaloneHub.enabled(this)) StandaloneHub.get(this).oracle(said, a);
             return;
         }
-        if (r.paired()) r.submitCommand(said);
+        if (r.paired()) r.submitWakeTranscript(said);
     }
 
 

@@ -13,6 +13,8 @@ The owner renames any discovered device and adds aliases. OpenBridge then:
 
 Names live in the runtime state file under "device_names": {device_key: {name, aliases, voice, wol_mac}}.
 """
+from collections import Counter
+import inspect
 import logging
 import re
 import unicodedata
@@ -39,6 +41,11 @@ VERBS = [
              'shut down', 'shutdown', 'stop', 'disable',
              # 'etein': observed STT truncation of eteins/eteint (whisper-tiny-fr3, 02.wav); not a French word.
              'etein')),
+    ('raise', ('monte', 'monter', 'montez', 'remonte', 'remonter', 'remontez',
+               'releve', 'relever', 'relevez', 'leve', 'lever', 'levez', 'raise')),
+    ('lower', ('baisse', 'baisser', 'baissez', 'abaisse', 'abaisser', 'abaissez',
+               'descends', 'descendre', 'descendez', 'lower')),
+    ('lock', ('verrouille', 'verrouiller', 'verrouillez', 'lock')),
     ('open', ('ouvre', 'ouvrir', 'ouvres', 'ouvrez', 'open')),
     ('close', ('ferme', 'fermer', 'fermes', 'fermez', 'close')),
 ]
@@ -350,7 +357,7 @@ def names_of(d):
     return [n for n in [d.get('label'), d.get('original_label'), *(d.get('aliases') or [])] if n]
 
 
-def _find_detailed(server_or_devices, text, devices=None):
+def _find_detailed(server_or_devices, text, devices=None, *, overlap=None):
     """Like find(), returning [(score, key, (start, end), matched_tokens)], best first."""
     devs = devices if devices is not None else (server_or_devices if isinstance(server_or_devices, dict) else _registry(server_or_devices))
     tt = tokens(text)
@@ -380,6 +387,10 @@ def _find_detailed(server_or_devices, text, devices=None):
                         attempts.append((cat, stream, True, 0, 0))
             for needle, stream, reorder, exact_order, is_raw in attempts:
                 score, span = match_score(needle, stream, allow_reorder=reorder)
+                # For a repair check, restrict matches *before* ranking. A
+                # longer unaffected label must not hide a short literal alias.
+                if score and overlap is not None and not overlap.intersection(stream[span[0]:span[1]]):
+                    continue
                 if score:
                     rank = (score, len(needle), exact_order, is_raw)
                     if rank > best_rank:
@@ -553,7 +564,17 @@ def find_candidates(server_or_devices, text, devices=None):
                 continue
         else:
             score = 1
+        # A near match is useful for suggestions, never for automatic dispatch.
+        if score == 2:
+            # A room fragment is useful for suggestions only. Compare each
+            # field separately so "salon" cannot select "salon nord".
+            fuzzy_room = not any(room_tokens == _canonical_tokens(place)
+                                 for place in (d.get('room'), d.get('area')) if place)
+        else:
+            fuzzy_room = bool(room_tokens) and not any(
+                label_toks[i:i + len(room_tokens)] == room_tokens for i in range(len(label_toks)))
         hits.append({
+            'fuzzy_room': fuzzy_room,
             'device_key': key,
             'label': d.get('label') or key,
             'category': dev_cat,
@@ -624,10 +645,31 @@ def _is_local_tuya_switch(d):
     )
 
 
+def _sensitive_cover(device):
+    """Check both live observations and snapshot facts, independent of aliases."""
+    from ..adapters.home_assistant import SENSITIVE_COVERS
+    facts = device.get('facts')
+    fact = facts.get('device_class') if isinstance(facts, dict) else None
+    observations = (device.get('observations') or {}).get('device_class') or {}
+    for entry in (device.get('device_class'), fact, *observations.values()):
+        value = entry.get('value') if isinstance(entry, dict) else getattr(entry, 'value', entry)
+        if value in SENSITIVE_COVERS:
+            return True
+    return False
+
+
 def action_for(d, order):
     """(skill_id, params) for an order on this device, or (None, why)."""
     dom, cat = _ha_domain(d), d.get('category')
     kind = dom or cat
+    if order in ('raise', 'lower'):
+        if kind != 'cover':
+            return None, 'only blinds support this movement'
+        order = 'open' if order == 'raise' else 'close'
+    if order == 'lock':
+        if kind != 'lock':
+            return None, 'only a lock can be locked'
+        return 'home.lock', {}
     if kind == 'cover':
         if order in ('open', 'close', 'off', 'stop'):
             return {'open': 'home.cover_open', 'close': 'home.cover_close',
@@ -666,6 +708,8 @@ def _outcome_phrase(order, skill, label, lang):
         verb = ('allumer', 'turn on')
     elif skill in ('home.turn_off', 'tuya.turn_off'):
         verb = ('éteindre', 'turn off')
+    elif skill in ('home.cover_open', 'home.cover_close'):
+        verb = ('ouvrir', 'open') if skill == 'home.cover_open' else ('fermer', 'close')
     elif skill == 'home.cover_stop':
         verb = ('arrêter', 'stop')
     elif skill == 'home.lock':
@@ -688,12 +732,40 @@ def quick_intent(server, text, lang, *, include_candidates=False):
     """Deterministic intent for '<verb> <device name>' or '<verb> <category> <room>' orders, or None."""
     from ..runtime import intent as I
     from ..runtime import skills as S
-    order = verb_of(text)
+    from ..ai import voice_orders
+    words = voice_orders.direct_words(text)
+    order = verb_of(words)
     if order is None:
         return None
+    # Only the explicit door form is supported. Preserve the refusal for generic lock aliases.
+    if order == 'lock' and not re.search(r'\b(?:porte|door)\b', words):
+        return None
+    if order in ('raise', 'lower') and not re.search(r'\b(?:volets?|stores?|blinds?|shutters?)\b', words):
+        return None
+    if voice_orders.non_order(text):
+        return dict(I.new_intent(text, lang), status='unsupported',
+                    ambiguities=[voice_orders.declined(lang)])
+    if voice_orders.needs_single_order(text):
+        return None  # Never resolve one part of a longer request.
     devs = _devices_map(server)
-    hits = _find_detailed(devs, text)
-    cands = find_candidates(devs, text)
+    verb = next((v for name, verbs in VERBS if name == order for v in verbs if words.startswith(v + ' ')), None)
+    if not verb:
+        return None
+    # Speech repairs and removable particles may be part of a literal alias.
+    # Check the original match before discarding any of its words.
+    removed = set(Counter(tokens(text)) - Counter(tokens(words)))
+    if removed and any(hit[0] >= 2 for hit in _find_detailed(devs, text, overlap=removed)):
+        return dict(I.new_intent(text, lang), status='needs_clarification',
+                    clarifying_question=voice_orders.one_order(lang),
+                    ambiguities=['normalization overlaps a device name'])
+    hits = _find_detailed(devs, words)
+    cands = find_candidates(devs, words)
+    # Singular/plural canonicalization can make one label outrank a second
+    # device in the same room. Keep all candidates for a plural request.
+    if len(cands) > 1 and re.search(
+            r'\b(?:lampes|lumieres|ampoules|lamps|lights|volets|stores|blinds|shutters|'
+            r'rideaux|curtains|prises|plugs|ventilateurs|fans|televisions|tvs)\b', words):
+        hits = []
     if hits and len(cands) == 1 and cands[0].get('score', 0) >= 2:
         cand = cands[0]
         _score, hit_key, span, hit_toks = hits[0]
@@ -715,11 +787,11 @@ def quick_intent(server, text, lang, *, include_candidates=False):
             if include_candidates:
                 doc['candidates'] = _candidate_rows(devs, keys, order)
             return doc
-        score, key, span, words = hits[0]
-        verbs = {w for _, ws in VERBS for p in ws for w in p.split()}
-        rest = [w for i, w in enumerate(words) if not (span and span[0] <= i < span[1]) and w not in verbs]
-        if len(rest) > 2:
-            return None                    # more than "<verb> <name>": a sentence for the full parser, not a quick order
+        score, key, span, matched = hits[0]
+        rest = [w for i, w in enumerate(matched) if i >= len(verb.split()) and not (span[0] <= i < span[1])]
+        if any(w not in _CANONICAL_PREPOSITIONS for w in rest):
+            return dict(doc, status='needs_clarification', clarifying_question=voice_orders.one_order(lang),
+                        ambiguities=['unmatched device qualifiers'])
         d = devs[key]
         skill, params = action_for(d, order)
         label = d.get('label') or key
@@ -772,14 +844,45 @@ def quick_intent(server, text, lang, *, include_candidates=False):
     label = d.get('label') or key
     if skill is None:
         return None
-    doc.update(status='resolved', skill_id=skill, params=params, confidence=0.9,
+    doc.update(status='resolved', skill_id=skill, params=params,
+               confidence=0.85 if cands[0]['fuzzy_room'] else 0.9,
                targets=[{'kind': 'device', 'ref': key}],
                risk_level=(S.get(skill) or {}).get('risk_level', 'medium'),
                outcome=_outcome_phrase(order, skill, label, lang))
     return doc
 
 
-def run_if_allowed(server, doc, lang='en', *, allow_without_voice_flag=False, origin='companion-voice'):
+def _explicit_selection(text, device):
+    """A clarification may name a room or device, never just mention it in passing."""
+    reply = re.sub(r'^(?:(?:celui|celle) (?:du|de la|des)|le|la|au|the|in the) ', '', _fold(text))
+    labels = [*names_of(device), device.get('room'), device.get('area')]
+    return bool(reply) and any(reply == _fold(label) for label in labels if label)
+
+
+def ambiguous_selection(server, text, candidates):
+    """Do not resolve shared rooms or aliases by a partial label match."""
+    devices = _registry(server)
+    matches = set()
+    for candidate in candidates:
+        key = candidate.get('device_key')
+        if _explicit_selection(text, candidate) or _explicit_selection(text, devices.get(key) or {}):
+            matches.add(key)
+    return len(matches) > 1
+
+
+def _session_args(handler, session_id):
+    """Keep legacy approval/execution callbacks with no session keyword usable.
+
+    Check before calling. Retrying after a TypeError could execute an order twice.
+    """
+    params = inspect.signature(handler).parameters
+    if 'session_id' in params or any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
+        return {'session_id': session_id}
+    return {}
+
+
+def run_if_allowed(server, doc, lang='en', *, allow_without_voice_flag=False, origin='companion-voice',
+                   session_id='default'):
     """Run a resolved name order from a Companion.
 
     Spoken orders require the per-device voice_orders flag (owner opt-in). Typed orders on an
@@ -791,19 +894,42 @@ def run_if_allowed(server, doc, lang='en', *, allow_without_voice_flag=False, or
     if doc.get('status') != 'resolved' or doc.get('provenance', {}).get('parser') != 'rules':
         return None
     targets = doc.get('targets') or []
-    if len(targets) != 1:
+    if not targets:
         return None
+    # The UI can offer a fuzzy proposal for review. A companion must not auto-run it.
+    from ..ai import voice_orders
+    decision = voice_orders.screen(doc.get('raw_text') or '', lang)
+    if decision:
+        return decision
+    if len(targets) != 1 or (doc.get('confidence') or 0) < 0.9:
+        return 'needs_clarification', voice_orders.one_order(lang)
     d = _registry(server).get(targets[0]['ref'])
     if d is None or doc.get('risk_level') == 'high':
         return None
-    if not allow_without_voice_flag and not d.get('voice_orders'):
-        return None
+    # Preserve PC intent resolution. Recheck the live device at the companion
+    # boundary even if an alias or pending choice concealed its access class.
+    if _device_category(d) == 'cover' and _sensitive_cover(d):
+        return 'unsupported', ("Je ne peux pas manœuvrer cet accès." if lang == 'fr'
+                               else "I can't operate this door or gate.")
+    raw = doc.get('raw_text') or ''
+    if not d.get('voice_orders'):
+        if not allow_without_voice_flag:
+            return None
+        # The shared conversation can start with speech. Only a complete typed
+        # order which resolves independently may use the sealed-text exception.
+        direct = quick_intent(server, raw, lang)
+        if not direct or direct.get('status') != 'resolved' or direct.get('confidence', 0) < 0.9 or (
+                direct.get('skill_id'), direct.get('targets'), direct.get('params')) != (
+                doc.get('skill_id'), targets, doc.get('params')):
+            return 'needs_clarification', voice_orders.one_order(lang)
+    if not verb_of(voice_orders.direct_words(raw)) and not _explicit_selection(raw, d):
+        return 'needs_clarification', voice_orders.one_order(lang)
     _log.debug('companion order run origin=%s device=%s voice_orders=%s bypass=%s',
                origin, targets[0]['ref'], bool(d.get('voice_orders')), allow_without_voice_flag)
     label = d.get('label') or targets[0]['ref']
     try:
-        prev = CMD.approve(server, doc)
-        rc = CMD.execute(server, doc, consent=True, preview=prev)
+        prev = CMD.approve(server, doc, **_session_args(CMD.approve, session_id))
+        rc = CMD.execute(server, doc, consent=True, preview=prev, **_session_args(CMD.execute, session_id))
     except CMD.CommandError as e:
         return 'escalation_required', PT.labelled(label, str(e))
     state = (rc or {}).get('state') or (rc or {}).get('receipt', {}).get('state')

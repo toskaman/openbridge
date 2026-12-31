@@ -96,6 +96,13 @@ Nouvelles pages, accessibles depuis l’écran principal (Glasses, Devices, Sens
 | **Wear OS ENGO 3 controls** | `RelayServer.status()` signale `"watch"` (`android.hardware.type.watch`) et `"form_factor"`. Lorsqu’il tourne sur une montre Wear OS, `MainActivity` expose le bouton **ENGO 3 Controls** pour faire apparaître ou masquer à la demande les 4 pages de télécommande dynamiques ENGO 3 (**ENGO** / **ActiveLook by Microoled**) de `<= 12` boutons (jamais affichées sur les téléphones/TV). Activable aussi à tout moment par texte ou par voix. |
 | **Custom controls (layout v3)** | Des pages en onglets, des sections, une grille de 1 à 3 colonnes (une seule sur Wear OS), des icônes, des couleurs, des contrôles pleine largeur, des interrupteurs, des curseurs et le thème du PC (accent, fond, rayon, densité), jusqu’à 32 contrôles ([docs/CUSTOM_CONTROLS.md](CUSTOM_CONTROLS.fr.md)). Chaque action se fait par appui long ; un curseur se déplace (croix directionnelle sur Android TV), puis s’envoie par un appui long sur **Set**. **Edit** sur l’écran déplace, restyle, retire, ajoute (depuis les appareils trouvés par le PC) ou régénère les contrôles ; chaque modification est vérifiée et enregistrée sur le PC. Le propriétaire peut désactiver l’édition pour chaque écran. Signalé comme capacité `controls_v3` (le PC la récupère au prochain statut signé, sans réappairage) ; les PC plus anciens continuent d’envoyer de simples boutons. Exécuté sur un Blackview BV9300 Pro ([preuve](evidence/companion-layout-v3-28nov.md)) ; Android TV et Wear OS pas encore exécutés sur du matériel réel. |
 
+**Mot de réveil et autorisations.** Mettez à jour le téléphone et le PC avant d’activer « OK Bridge ».
+Le téléphone envoie uniquement la transcription sous le type `wake` si le PC annonce `wake_transcripts`.
+Comme avec le bouton micro, la cible doit autoriser `voice_orders`. Un ancien PC accepte toujours le
+texte et les clips du bouton micro. La nouvelle application abandonne alors l’ordre de réveil et
+suggère le bouton micro. Les anciennes applications envoient les ordres de réveil comme du texte
+tapé. Même à jour, le PC ne peut pas les distinguer. Laissez le réveil désactivé sur ces applications.
+
 **Mode autonome** (désactivé par défaut) : lorsque le PC ne pilote pas les lunettes depuis 20 s, le téléphone dessine lui-même
 quelques écrans (horloge, messages, sport, réponses Oracle) avec les mêmes règles d’affichage que le PC, prend les appuis et les boutons,
 et enregistre les sessions sport ; lorsque le PC revient, il reprend la main tout seul (événement `RESUMED`) et récupère les

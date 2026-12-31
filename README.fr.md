@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2026-12-31 22:29` **Commandes vocales en français et en anglais** — OpenBridge comprend un verbe répété en début d’ordre pour un appareil précis et atténue les bourdonnements électriques stables avec Whisper Small en local.
+- `2026-12-31 21:02` **Commandes vocales en français** — OpenBridge comprend « Veux-tu bien… » et « La lampe du bureau, peux-tu l’éteindre ? », avec de nouveaux tests hors ligne sur deux voix dans le bruit.
 - `2026-12-31 18:54` **Le tactile Magedok fonctionne sous Linux :** testé en machine virtuelle avec le vrai tactile. Portrait, cadence 120 Hz et mise en veille ont réussi sur un écran virtuel ; l'image de la vraie dalle n'est pas encore testée sous Linux ([relevé](docs/evidence/magedok-linux-vm-31dec.md)).
-- `2026-12-31 17:31` **La passerelle du casque envoie des appareils bien nommés, en direct :** un casque reçoit chaque appareil sous un nom reconnaissable avec ses mesures actuelles, et le Shelly H&T Gen3 (Sawatell) est lu à son réveil au lieu de ne jamais l’être.
-- `2026-12-31 17:30` **Les appareils Tuya sont suivis quand leur adresse change :** un robot ou une prise liés dont la box a donné l’adresse à un autre appareil sont retrouvés grâce à leurs propres annonces réseau, et l’ancienne adresse ne les associe plus à cet autre appareil.
 
 <!-- whatsnew:end -->
 
