@@ -71,4 +71,4 @@ Phase 4 passed later the same day ([record](chinapc-phase4-30dec.md)), after the
 
 ## Still to do
 
-1. Phase 3: mains power cut, on a spare drive or another W6.
+1. Phase 3: mains power cut. Done on 2026-12-31 ([record](chinapc-phase3-31dec.md)).

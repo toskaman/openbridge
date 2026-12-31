@@ -34,7 +34,7 @@ any file before publishing it anyway.
 | W6 BIOS version | Version shown on the BIOS screen; no runner field | BIOS screen at boot | Version text | DAY_14 Setup |
 | BIOS entry key | Key shown at boot, noted by hand | Boot screen | Key name | DAY_14 Setup, with the BIOS row |
 | Exact menu path | Full path to the setting, for example under Chipset or Power, with a photo | BIOS screen | Text | DAY_14 Setup |
-| Restore value | `Restore on AC Power Loss` set to Power On | BIOS screen | Shown choice | DAY_14 Setup |
+| Restore value | *Boot > State After G3* set to `S0 State` (often called *Restore on AC Power Loss*) | BIOS screen | Shown choice | DAY_14 Setup |
 | Unattended boot test | OS shutdown, power cable pulled, reconnected, machine starts with no button press | Bench observation | Yes or no | DAY_14 Results phase 3; failure in What went wrong |
 | Door sensor model | Model read on the device and in Home Assistant | HA Devices screen | Text | DAY_14 Setup |
 | Plug model | Model read on the device and in Home Assistant | HA Devices screen | Text | DAY_14 Setup |

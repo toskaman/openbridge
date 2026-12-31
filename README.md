@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2026-12-31 16:10` **ChinaPC W6 passes three real power cuts:** with Home Assistant OS on a USB drive, it started without its button and the door switched the plug on again. One start needed a second plug-in ([record](docs/evidence/chinapc-phase3-31dec.md)).
 - `2026-12-31 12:49` **ChinaPC W6 reports corrected:** the Day 30 report now lists three abrupt stops of the W6 in December, caused by the owner, and the Day 14 header says that the ZHA test passed.
 - `2026-12-31 00:59` **Refused requests get their answer on Windows:** the reason for a refusal is no longer lost to a "connection aborted" error.
-- `2026-12-31 00:41` **AirGradient ONE page repaired:** a failed first load no longer stops the page, the monitor's address is shown, and its 87 tests now run in CI.
 
 <!-- whatsnew:end -->
 
@@ -226,7 +226,7 @@ I build it alone and test it on my own devices. This is what works today.
 | Windows XP, Windows 7, Linux | Small agent | virtual machines |
 | ESP32, Pixel 6, PICO OS 6 | Native agent and companion app | official emulators |
 | AirGradient ONE | Air quality readings for alerts and automations, over its local API (verified on the real device, 2026-12-10; live MQTT observed 2026-12-22, evidence file pending) | real device |
-| ChinaPC W6 with a Zigbee kit | OpenBridge + Zigbee2MQTT server on Windows 10 with door/motion sensors (complete kit received; ZHA and Zigbee2MQTT door tests and OpenBridge through Home Assistant passed, power-cut test not run; Day 14/30 reports in progress) | in progress |
+| ChinaPC W6 with a Zigbee kit | OpenBridge + Zigbee2MQTT server on Windows 10 with door/motion sensors (complete kit received; ZHA and Zigbee2MQTT door tests and OpenBridge through Home Assistant passed; 3 real power cuts passed with Home Assistant OS on a USB drive; Day 30 report in progress) | in progress |
 
 <!-- device-rows:end -->
 

@@ -21,8 +21,9 @@ How the W6 evaluation is set up and run, step by step, so that ChinaPC or anyone
 Phase 3 needs the W6 to start by itself when power comes back.
 
 1. Start the W6 and enter its BIOS setup (the key is shown at boot; record it).
-2. Find the setting usually called **Restore on AC Power Loss** (often under *Chipset* or *Power*; names vary).
-3. Set it to **Power On**, save and exit.
+2. Open **Boot > State After G3** (BIOS `HL0201`, [photo](../../evidence/chinapc-phase3-31dec.md#bios-setting)). Other machines often call
+   it *Restore on AC Power Loss*.
+3. Note its current value, set it to **S0 State** (start when power returns), save and exit.
 4. Record the BIOS version and the exact menu path in the Day 14 report, with a photo of the screen.
 
 Check: shut down from the OS, pull the power cable, plug it back. The W6 must start without pressing the button.
@@ -230,14 +231,15 @@ the plug first.
 
 ### Still to prove on the real ChinaPC W6
 
+Settled on 2026-12-31: the BIOS setting is *Boot > State After G3*, and the W6 started without its button after three
+wall cuts, once only at the second plug-in ([record](../../evidence/chinapc-phase3-31dec.md)).
+
 The runner logic behind this section is covered by emulated tests (SIMULATED, `tests/unit/test_w6_eval_emulated.py`):
 loopback HTTP and TCP servers in hostile modes, with no W6 and no dongle. The following points can only be proven on
 the delivered hardware, and stay open until then:
 
 - The real Sonoff ZBDongle-E enumerates as `1a86:55d4` on the W6 after a cold boot, and the actual `/dev/serial/by-id`
   path to pin in ZHA and Zigbee2MQTT (the CH9102F bridge name is confirmed on the bench, not assumed here).
-- The W6 BIOS exposes *Restore on AC Power Loss* under that name, and the machine actually boots unattended after a
-  wall cut, three times in a row.
 - The real door sensor reports `unknown` after reboot and recovers at its first physical opening, and the real plug
   honours its recorded `power_on_behavior` through the cut.
 - The coordinator firmware on the delivered dongle, and whether it needs the update path in section 2 before phase 1.
@@ -249,8 +251,8 @@ the delivered hardware, and stay open until then:
 ChinaPC is a hardware partner of OpenBridge. The agreed kit is one ChinaPC W6 mini PC (Intel Celeron N3450) kept on
 the test bench after the evaluation, one Sonoff ZBDongle-E coordinator (EFR32MG21), one Zigbee door sensor and one
 Zigbee smart plug with a lamp, following the four-phase plan in [issue #243](https://github.com/toskaman/openbridge/issues/243).
-The kit was received in December 2026; the W6 runs Windows 10 today, and the Home Assistant OS phases described here
-are not run.
+The kit was received in December 2026; the W6 runs Windows 10 today, and the four phases were run on 2026-12-30
+and 2026-12-31 ([Day 14 report](DAY_14_REPORT.md)).
 
 What ChinaPC gains from the bench:
 
