@@ -283,16 +283,19 @@ def _low(server):
         from ..ai import own_model
         from ..ai.local_meta import MODEL_DIGEST
         from ..runtime import edition
-        from ..runtime.nl_router import OllamaIntentTransport, PreferredTransport, TIERS
+        from ..runtime.nl_router import OllamaIntentTransport, PreferredTransport, TIERS, own_command_model, \
+            shared_catalog
         model, endpoint = TIERS['low']
         public = OllamaIntentTransport(model, endpoint, digest=MODEL_DIGEST, timeout=LOW_CHAT_TIMEOUT_S)
         if not edition.own_model_allowed():
             t = server.command_low = public   # demo edition: public Llama 3.2 3B only, never the own model
         else:
-            t = server.command_low = PreferredTransport(
-                OllamaIntentTransport(own_model.MODEL_ID, own_model.ENDPOINT,
-                                      digest=own_model.MODEL_DIGEST, timeout=LOW_CHAT_TIMEOUT_S),
-                public)
+            catalog = shared_catalog(own_model.ENDPOINT)
+            own, older = own_command_model(timeout=LOW_CHAT_TIMEOUT_S, catalog=catalog)
+            # The same pinned public model is usually pulled in the main Ollama; the separate port is often closed.
+            main = OllamaIntentTransport(model, own_model.ENDPOINT, digest=MODEL_DIGEST, catalog=catalog,
+                                         timeout=LOW_CHAT_TIMEOUT_S)
+            t = server.command_low = PreferredTransport(own, PreferredTransport(main, public), older=older)
     return t
 
 
@@ -576,10 +579,11 @@ def _call_nl_parse(N, text, lang, quality, low, cloud, medium, allowed, before_c
     except (TypeError, ValueError):
         kwargs['devices'] = devs
         kwargs['context_hint'] = context_hint
+    from .nl_router import one_action
     doc = N.parse(text, lang, quality, low, cloud, medium, **kwargs)
     if server is not None and 'all local tiers failed' in ' '.join(doc.get('ambiguities') or ()):
         server.command_local_down_until = time.monotonic() + LOCAL_DOWN_S
-    return doc
+    return one_action(doc)
 
 
 def _build_parse_response(doc, cloud, session_id, store, candidates=None):
@@ -822,6 +826,9 @@ def parse_request(server, body):
 
     # 5. Router fallback with live devices + active context hint
     context_hint = (store.summary(session_id) or {}).get('active')
+    turns = store.history(session_id, limit=3)
+    if turns:
+        context_hint = dict(context_hint or {}, local_turns=turns)
     doc = _call_nl_parse(
         N, text_clean, lang, quality, _low(server), cloud, _medium(server),
         allowed, gate if quality in ('high', 'auto') else None,

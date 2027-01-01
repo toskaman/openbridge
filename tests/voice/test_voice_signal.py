@@ -1,6 +1,6 @@
 """PCM and transcript regression checks. No microphones or devices."""
 import unittest
-from unittest.mock import patch
+from unittest.mock import ANY, patch
 
 from tests.voice.test_companion_phrasing import say
 
@@ -93,10 +93,11 @@ class TranscriptionBoundary(unittest.TestCase):
                                           'fixture', cmd, None, lambda *a, **k: b'cd', None, True)
                     if condition:
                         suppress.assert_called_once_with(b'cd')
-                        decode.assert_called_once_with(b'ab', lang)
+                        decode.assert_called_once_with(b'ab', lang, names=ANY)
                     else:
                         suppress.assert_not_called()
-                        decode.assert_called_once_with(b'cd', lang)
+                        # Device names go with orders only, never with an Oracle question.
+                        decode.assert_called_once_with(b'cd', lang, **({} if mode == 'oracle' else {'names': ANY}))
 
 
 class SpokenRestarts(unittest.TestCase):

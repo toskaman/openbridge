@@ -13,6 +13,7 @@ text off the PC. (The parser label stays "cloud" in intents for compatibility: i
 "the owner's connected provider".)
 """
 import re
+import threading
 import time
 import unicodedata
 
@@ -72,6 +73,7 @@ def _word_hit(keyword, hay):
 TIERS = {'low': ('llama3.2:3b-instruct-q4_K_M', 'http://127.0.0.1:11437'),
          'medium': ('muse-glimmer:30b-q4_K_M', 'http://127.0.0.1:11438')}
 DEFAULT_TOP_K_SKILLS = 10
+KEEP_ALIVE = '60m'   # the command model stays loaded: a cold start costs seconds, a kept one costs only memory
 MAX_COMPOSED_ACTIONS = 8
 
 
@@ -301,7 +303,7 @@ class OllamaIntentTransport:
                     'model': self.model_id,
                     'stream': False,
                     'keep_alive': '10m',
-                    'options': {'temperature': 0},
+                    'options': {'temperature': 0, 'num_ctx': 4096},   # as real requests: another size reloads the model
                     'messages': [{'role': 'user', 'content': 'ping'}],
                 },
                 endpoint=self.endpoint,
@@ -359,28 +361,138 @@ class OllamaIntentTransport:
             raise TransportError(f'local parse failed: {type(e).__name__}') from None
 
 
+class CompactIntentTransport(OllamaIntentTransport):
+    """The v6 command model: short prompt (devices, last turns, request) and a one-line answer (ai/command_codec.py).
+
+    Skills registered after its training are described in the prompt. Same identity, digest and completion checks as
+    the JSON transport; an answer outside the format is a TransportError, so the general model takes over once."""
+
+    NUM_CTX = 2048
+
+    def __init__(self, *args, trained_skills=(), **kw):
+        super().__init__(*args, **kw)
+        self.trained_skills = frozenset(trained_skills)
+        self._reloading = threading.Lock()
+
+    def extra_skills(self):
+        return [s for s in S.all_skills() if s['skill_id'] not in self.trained_skills] if self.trained_skills else []
+
+    def _payload(self, prompt):
+        from ..ai import command_codec
+        return {'model': self.model_id, 'stream': False, 'keep_alive': KEEP_ALIVE,
+                'options': {'temperature': 0, 'num_ctx': self.NUM_CTX, 'num_predict': 160},
+                'messages': [{'role': 'system', 'content': command_codec.SYSTEM}, {'role': 'user', 'content': prompt}]}
+
+    def understand(self, text, lang, devices=None, context_hint=None):
+        from ..ai import command_codec, registry
+        self.last_ok = False
+        try:
+            prompt = command_codec.build_prompt(text, lang, devices=devices, context=context_hint,
+                                                extra_skills=self.extra_skills())
+            registry.require(self.model_id, self.endpoint)
+            r = self._chat(self._payload(prompt))
+            msg = r.get('message') if isinstance(r, dict) else None
+            if not isinstance(msg, dict) or r.get('model') != self.model_id or r.get('done') is not True \
+                    or r.get('done_reason') != 'stop':
+                raise TransportError('model identity or completion state invalid')
+            out = command_codec.decode(msg.get('content'), lang, devices)
+        except TransportError:
+            raise
+        except registry.RegistryInvalid as e:
+            raise TransportError(str(e)) from None
+        except Exception as e:  # noqa: BLE001 - any failure hands the request to the general model
+            if isinstance(e, TimeoutError) or isinstance(getattr(e, 'reason', None), TimeoutError):
+                self._reload()
+            raise TransportError(f'local parse failed: {type(e).__name__}') from None
+        self.last_ok = True
+        return out
+
+    def _reload(self):
+        """Unloaded after an idle hour, the model can take longer to read from a slow disk than one request may wait,
+        and Ollama drops the load when the client leaves. Finish it in the background: the next request is fast."""
+        def run():
+            try:
+                self.warmup()
+            finally:
+                self._reloading.release()
+        if self._reloading.acquire(blocking=False):
+            threading.Thread(target=run, name='command-model-reload', daemon=True).start()
+
+    def __call__(self, prompt):
+        raise TransportError('the compact model takes a request, not the catalogue prompt')
+
+    def warmup(self, timeout=180):
+        """Load the model with the context size real requests use: another size would make Ollama load it again."""
+        if not self.ready():
+            return False
+        from ..ai import command_codec
+        from ..ai.local_meta import local_request
+        try:
+            local_request('/api/chat', self._payload(command_codec.build_prompt('ping', 'en')), endpoint=self.endpoint,
+                          timeout=timeout)
+            return True
+        except Exception as exc:  # noqa: BLE001 - warmup is best-effort
+            self.last_ready_error = ('%s: %s' % (type(exc).__name__, exc))[:160]
+            self._ready_cache = None
+            return False
+
+
+def shared_catalog(endpoint, ttl_s=5.0):
+    """One /api/tags request for every model on that endpoint: on Windows a closed port costs 2 seconds per try."""
+    from ..ai.local_meta import local_request
+    lock, last = threading.Lock(), {}
+
+    def catalog():
+        with lock:
+            if not last or time.monotonic() - last['at'] > ttl_s:
+                try:
+                    found, error = local_request('/api/tags', endpoint=endpoint), None
+                except Exception as exc:  # noqa: BLE001 - kept and raised again for each model that asks
+                    found, error = None, exc
+                last.update(at=time.monotonic(), found=found, error=error)
+            if last['error'] is not None:
+                raise last['error']
+            return last['found']
+    return catalog
+
+
+def own_command_model(timeout=120, chat=None, catalog=None):
+    """(current command model, previous one), both pinned: the only place that knows which prompt format each needs."""
+    from ..ai import own_model
+    shared = {'chat': chat, 'timeout': timeout, 'catalog': catalog or shared_catalog(own_model.ENDPOINT)}
+    return (CompactIntentTransport(own_model.MODEL_ID, own_model.ENDPOINT, digest=own_model.MODEL_DIGEST,
+                                   trained_skills=own_model.TRAINED_SKILLS, **shared),
+            OllamaIntentTransport(own_model.V4_INSTALLED_ID, own_model.ENDPOINT, digest=own_model.V4_DIGEST, **shared))
+
+
 class PreferredTransport:
     """OpenBridge's own command model first, the general model when it is absent or fails.
 
     `answered_by` names the model that produced the last reply, for the intent's provenance and the receipt.
     The fallback is tried only after the preferred model failed or is not installed, never in addition to a
-    usable reply, so one request costs at most one call per model."""
+    usable reply, so one request costs at most one call per model. `older` is the previous command model: it answers
+    only while the current one is not installed, so an update of the code alone changes nothing for the owner."""
 
-    def __init__(self, preferred, fallback):
-        self.preferred, self.fallback = preferred, fallback
+    def __init__(self, preferred, fallback, older=None):
+        self.preferred, self.fallback, self.older = preferred, fallback, older
         self.model_id = preferred.model_id
         self.endpoint = preferred.endpoint
         self.answered_by = None
 
     @property
     def last_ok(self):
-        for t in (self.preferred, self.fallback):
+        for t in (self.preferred, self.older, self.fallback):
             if getattr(t, 'last_ok', None) is not None:
                 return t.last_ok
         return None
 
     def ready(self):
-        return bool(self.preferred.ready() or self.fallback.ready())
+        return bool(self._own() is not None or self.fallback.ready())
+
+    def _own(self):
+        if self.preferred.ready():
+            return self.preferred
+        return self.older if self.older is not None and self.older.ready() else None
 
     @property
     def last_ready_error(self):
@@ -391,12 +503,12 @@ class PreferredTransport:
 
     def warmup(self, timeout=180):
         try:
-            pref_ready = bool(self.preferred.ready())
+            own = self._own()
         except Exception:  # noqa: BLE001 - warmup is best-effort
-            pref_ready = False
-        if pref_ready:
+            own = None
+        if own is not None:
             try:
-                fn = getattr(self.preferred, 'warmup', None)
+                fn = getattr(own, 'warmup', None)
                 return bool(fn(timeout)) if callable(fn) else False
             except Exception:  # noqa: BLE001 - warmup is best-effort
                 return False
@@ -407,17 +519,34 @@ class PreferredTransport:
             return False
 
     def __call__(self, prompt):
+        return self._first(lambda t: t(prompt))
+
+    def understand(self, text, lang, devices=None, context_hint=None):
+        return self._first(lambda t: _ask_transport(t, text, lang, devices, context_hint))
+
+    def _first(self, ask):
         self.answered_by = None
-        if self.preferred.ready():
+        own = self._own()
+        if own is not None:
             try:
-                out = self.preferred(prompt)
-                self.answered_by = self.preferred.model_id
+                out = ask(own)
+                self.answered_by = own.model_id
                 return out
             except TransportError:
                 pass
-        out = self.fallback(prompt)
+        out = ask(self.fallback)
         self.answered_by = self.fallback.model_id
         return out
+
+
+def _ask_transport(transport, text, lang, devices=None, context_hint=None):
+    """One request to one model, in the prompt format that model was made for."""
+    understand = getattr(transport, 'understand', None)
+    if callable(understand):
+        return understand(text, lang, devices=devices, context_hint=context_hint)
+    if context_hint is not None or devices:
+        return transport(build_prompt(text, lang, context_hint=context_hint, devices_hint=devices))
+    return transport(build_prompt(text, lang))
 
 
 def _format_devices_hint(devices_hint):
@@ -594,7 +723,8 @@ def _format_context_hint(context_hint):
             al_bits = [f'{k}->{v}' for k, v in aliases.items() if v]
             if al_bits:
                 sections.append('aliases(' + ', '.join(al_bits) + ')')
-        skip = {'active', 'active_device', 'recent_turns', 'turns', 'preferences', 'aliases', 'live_states'}
+        skip = {'active', 'active_device', 'recent_turns', 'turns', 'preferences', 'aliases', 'live_states',
+                'local_turns'}   # the owner's last sentences: for the command model on this PC only
         other = [f'{k}={v}' for k, v in context_hint.items()
                  if k not in skip and v is not None and v != '' and v != [] and v != {}]
         if other:
@@ -1161,7 +1291,99 @@ def _mentions_live_device(sid, fams, text, devices):
     return False
 
 
-def _hesitation_guard(resolved, devices=None):
+_ON_OFF = {'home.turn_on': 'on', 'tuya.turn_on': 'on', 'tv_wake': 'on', 'home.turn_off': 'off', 'tuya.turn_off': 'off',
+           'tv_sleep': 'off'}
+_ROBOT_TWINS = {'vacuum.start': 'home.vacuum_start', 'vacuum.pause': 'home.vacuum_pause', 'vacuum.dock': 'home.vacuum_dock'}
+
+
+def _target_device(target, devices):
+    """The one listed device a ref names exactly (label or alias, accents and punctuation ignored), or None."""
+    from ..ai.command_codec import safe_label
+    ref = safe_label(target.get('ref') or '').casefold()
+    hits = [d for d in _iter_devices(devices) if ref and ref in {safe_label(n).casefold() for n in _device_labels(d)}]
+    return hits[0] if len(hits) == 1 else None
+
+
+def _fit_skill(resolved, devices):
+    """The same order through the adapter this device really has: a Tuya socket, a Home Assistant robot, a TV.
+
+    The model hears "turn on" and "start"; which adapter carries it is a fact of the registry, not of the words."""
+    if resolved.get('status') != 'resolved' or not devices or resolved.get('actions') or len(resolved['targets']) != 1:
+        return resolved
+    sid = resolved['skill_id']
+    dev = _target_device(resolved['targets'][0], devices)
+    if dev is None:
+        return resolved
+    fitted = sid
+    if sid in _ON_OFF:
+        from . import device_names
+        fitted = device_names.action_for(dev, _ON_OFF[sid])[0] or sid
+    elif sid in _ROBOT_TWINS or sid in _ROBOT_TWINS.values():
+        ha = (dev.get('ha_entity') or '').startswith('vacuum.') if isinstance(dev.get('ha_entity'), str) else False
+        tuya = 'TUYA_LOCAL' in (dev.get('handles') or {})
+        if ha and not tuya:
+            fitted = _ROBOT_TWINS.get(sid, sid)
+        elif tuya and not ha:
+            fitted = {v: k for k, v in _ROBOT_TWINS.items()}.get(sid, sid)
+    return resolved if fitted == sid or S.get(fitted) is None else dict(resolved, skill_id=fitted)
+
+
+_ROOM_WORDS = frozenset('salon cuisine chambre bureau entree couloir garage terrasse jardin cave grenier buanderie sejour '
+                        'living room kitchen bedroom office hallway bathroom garden basement attic laundry lounge'.split())
+_POINTS_BACK = re.compile(r"\b(?:it|that one|this one|them|same|again|celle|celui|ceux|ca|cela|encore|pareil|meme)\b|"
+                          r"[a-z]-(?:le|la|les)\b|^(?:et|and)\b")
+
+
+def _points_back(text):
+    """A request that leans on the previous one: a pronoun, or a single word of its own ("pause")."""
+    folded = _fold(text)
+    own = [w for w in re.findall(r'[a-z]+', folded) if len(w) >= 3 and w not in _LIVE_STOPWORDS]
+    return len(own) <= 1 or bool(_POINTS_BACK.search(folded))
+
+
+def _heard_target(resolved, devices, context_hint):
+    """True when the words really point at the chosen device: its name is said, its room for a light or a thermostat,
+    or the request leans on the device of the previous turn. A target the words do not support stays a question."""
+    recent = set()
+    raw_text = resolved.get('raw_text') or ''
+    # Rubbish in the kitchen is not the kitchen's robot, and a cold living room is not its TV.
+    room_counts = not {'vacuum', 'tv', 'media_player'} & set(_skill_families(resolved.get('skill_id') or ''))
+    if isinstance(context_hint, dict):
+        from ..ai.command_codec import safe_label
+        turns = context_hint.get('local_turns') or context_hint.get('recent_turns') or context_hint.get('turns') or ()
+        for turn in list(turns)[-1:] if _points_back(raw_text) else ():
+            for d in (turn.get('devices') or ()) if isinstance(turn, dict) else ():
+                recent.add(safe_label((d or {}).get('label') or '').casefold())
+    targets = resolved.get('targets') or []
+    for t in targets:
+        dev = _target_device(t, devices)
+        if dev is None:
+            return False
+        if recent & {n for n in (_fold(x).strip() for x in _device_labels(dev)) if n}:
+            continue
+        def parts(names):
+            return {w for name in names for w in re.findall(r'[a-z0-9]+', _fold(name))
+                    if len(w) >= 3 and w not in _LIVE_STOPWORDS}
+        room = parts([str(dev.get('room') or dev.get('area') or '')])
+        words = parts(_device_labels(dev)) | room if room_counts else parts(_device_labels(dev)) - room - _ROOM_WORDS
+        if not words or not _mentions_words(words, raw_text):
+            return False
+    return bool(targets)
+
+
+def one_action(doc):
+    """Several understood actions become a question: approval, receipts and Undo handle one action per order."""
+    actions = doc.get('actions')
+    if not actions:
+        return doc
+    names = [' '.join([a['skill_id']] + [str(t.get('ref')) for t in a.get('targets') or ()]) for a in actions][:4]
+    q = ("J'ai compris %d actions. Donnez-moi un seul ordre à la fois : lequel d'abord ?" if doc.get('lang') == 'fr'
+         else 'I understood %d actions. Give me one order at a time: which one first?') % len(actions)
+    return dict({k: v for k, v in doc.items() if k != 'actions'}, status='needs_clarification', skill_id=None,
+                targets=[], params={}, clarifying_question=q, ambiguities=['several actions: ' + '; '.join(names)[:180]])
+
+
+def _hesitation_guard(resolved, devices=None, context_hint=None):
     """A resolved fixed-device skill whose request never names the device becomes a question, never an action.
 
     Fresh requests only: a follow-up ("pause it") takes its device from the conversation (nl_followup)."""
@@ -1177,7 +1399,8 @@ def _hesitation_guard(resolved, devices=None):
     extra_words = _SKILL_EXTRA_DEVICE_WORDS.get(sid)
     if extra_words and _mentions_words(extra_words, raw_text):
         return resolved
-    if devices and _mentions_live_device(sid, fams, raw_text, devices):
+    if devices and (_mentions_live_device(sid, fams, raw_text, devices)
+                    or _heard_target(resolved, devices, context_hint)):
         return resolved
     fam = _skill_family(sid) or fams[0]
     fr = resolved.get('lang') == 'fr'
@@ -1352,10 +1575,6 @@ def parse(text, lang, quality, local_transport, cloud_transport=None,
     doc = I.new_intent(text, lang)
     if quality not in ('low', 'medium', 'high', 'auto'):
         raise ValueError('quality must be low|medium|high|auto')
-    if context_hint is not None or devices:
-        prompt = build_prompt(text, lang, context_hint=context_hint, devices_hint=devices)
-    else:
-        prompt = build_prompt(text, lang)
     plan = {'low': [('low', local_transport, 'local')],
             'medium': [('medium', medium_transport, 'local')],
             'high': [('high', cloud_transport, 'cloud')],
@@ -1376,7 +1595,7 @@ def parse(text, lang, quality, local_transport, cloud_transport=None,
             except Exception as e:
                 raise _GateBlocked(str(e)[:200])
         try:
-            return transport(prompt)
+            return _ask_transport(transport, text, lang, devices, context_hint)
         except TransportError:
             return skip
 
@@ -1392,7 +1611,8 @@ def parse(text, lang, quality, local_transport, cloud_transport=None,
                        getattr(transport, 'answered_by', None)
                        or (TIERS[tier][0] if tier in TIERS else getattr(transport, 'model_id', None)),
                        devices=devices),
-            devices=devices)
+            devices=devices, context_hint=context_hint)
+        out = _fit_skill(out, devices)
         if out['status'] == 'unsupported' and 'no registered skill matches' in out['ambiguities']:
             cand = _fallback_candidate(text, reply, out, devices=devices)
             if cand is not None:
@@ -1412,14 +1632,15 @@ def parse(text, lang, quality, local_transport, cloud_transport=None,
                 except Exception as e:
                     return dict(doc, status='escalation_required', ambiguities=[str(e)[:200]])
             try:
-                reply = cloud_transport(prompt)
+                reply = _ask_transport(cloud_transport, text, lang, devices, context_hint)
             except TransportError:
                 pass
             else:
                 out = _hesitation_guard(
                     _interpret(doc, reply, 'cloud', getattr(cloud_transport, 'model_id', None),
                                devices=devices),
-                    devices=devices)
+                    devices=devices, context_hint=context_hint)
+                out = _fit_skill(out, devices)
                 if out['status'] == 'unsupported' and 'no registered skill matches' in out['ambiguities']:
                     cand = _fallback_candidate(text, reply, out, devices=devices)
                     if cand is not None:

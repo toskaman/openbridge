@@ -80,7 +80,13 @@ def models(fetch=None):
         except Exception:
             out.append(check(f'model:{model}', 'OPTIONAL_ABSENT', f'no private Ollama on 127.0.0.1:{port} — {why}'))
             continue
-        m = next((x for x in tags.get('models', []) if x.get('name') == model), None)
+        rows = tags.get('models', [])
+        m = next((x for x in rows if x.get('name') == model), None)
+        if m is None and model == _OWN.MODEL_ID:         # the previous version still answers until v6 is installed
+            old = next((x for x in rows if x.get('name') == _OWN.V4_INSTALLED_ID), None)
+            if old and str(old.get('digest', '')).removeprefix('sha256:') == _OWN.V4_DIGEST:
+                out.append(check(f'model:{model}', 'OPTIONAL_ABSENT', f'{_OWN.VERSION} not installed: v4 (digest {_OWN.V4_DIGEST[:8]}…) answers on :{port}'))
+                continue
         if m is None:
             out.append(check(f'model:{model}', 'MISSING', f'service up on :{port} but model not pulled'))
         elif str(m.get('digest', '')).removeprefix('sha256:') != digest:

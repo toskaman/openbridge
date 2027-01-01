@@ -1,0 +1,461 @@
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "plain", "text": "allume {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "polite", "text": "tu peux allumer {d} s'il te plaît ?", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "slang", "text": "vas-y, allume {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["fan", "appliance"], "dialect": "fr", "style": "plain", "text": "mets {d} en marche", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "slang", "text": "{d}, allume-moi ça steuplait", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "polite", "text": "pourriez-vous m'allumer {d}, je vous prie", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "{d}, lumière !", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "indirect", "text": "je voudrais que {d} soit en marche", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "long", "text": "bon, je rentre les bras chargés de courses et j'y vois que dalle, alors allume {d} avant que je me casse la figure", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "question", "text": "est-ce que tu pourrais mettre {d} en route ?", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "plain", "text": "{d} : allumage", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "slang", "text": "dis, {d}, tu l'allumes ?", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "indirect", "text": "il fait noir, il faudrait allumer {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["plug"], "dialect": "fr", "style": "plain", "text": "mets le courant sur {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["appliance"], "dialect": "fr", "style": "plain", "text": "démarre {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["fan", "appliance"], "dialect": "fr", "style": "slang", "text": "lance {d}, on crève de chaud ici", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "long", "text": "alors euh, attends, c'était quoi déjà, ah oui, allume {d}, merci mon petit", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "polite", "text": "veux-tu bien allumer {d}, mes mains sont pleines", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "indirect", "text": "quelqu'un a encore oublié d'allumer {d}, fais-le", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "éclaire avec {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "plain", "text": "rallume {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "slang", "text": "maman a dit d'allumer {d}, j'ai peur dans le noir", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "stt", "text": "alume {d} sil te plait", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "stt", "text": "est ce que tu peux allumer {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "stt", "text": "allumer {d} merci", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "ok alors allumez moi {d} j y vois rien", "params": {}}
+{"skill": "home.turn_on", "kinds": ["fan", "appliance"], "dialect": "fr", "style": "stt", "text": "met en route {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "typo", "text": "allmue {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "typo", "text": "tu px alumer {d} stp", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "typo", "text": "allume {d} vitee", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "plain", "text": "turn on {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "plain", "text": "{d}, on", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "polite", "text": "could you go ahead and turn on {d} for me, please?", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "slang", "text": "hey, flip {d} on real quick", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "indirect", "text": "I need {d} on", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "question", "text": "can you get {d} on for me?", "params": {}}
+{"skill": "home.turn_on", "kinds": ["fan", "appliance"], "dialect": "en-US", "style": "plain", "text": "start up {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-US", "style": "slang", "text": "yo, hit {d}, it's pitch black in here", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "long", "text": "so I just got home from work and I'm beat, just turn {d} on and let me sit down for a minute", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "indirect", "text": "somebody left {d} off, turn it back on", "params": {}}
+{"skill": "home.turn_on", "kinds": ["plug"], "dialect": "en-US", "style": "plain", "text": "power up {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "slang", "text": "gimme {d} on, buddy", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "stt", "text": "turn on {d} please and thank you", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "stt", "text": "can you turned on {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "typo", "text": "trun on {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "typo", "text": "turn {d} onn pls", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "plain", "text": "switch {d} on", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "polite", "text": "would you mind popping {d} on, please?", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "slang", "text": "stick {d} on, will you", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "polite", "text": "be a dear and put {d} on for me", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "{d} on, please, it's gone dark", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "question", "text": "any chance you could switch on {d}?", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "slang", "text": "whack {d} on, mate", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "indirect", "text": "I'd like {d} switched on", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "long", "text": "right, the kids are finally in bed and I fancy a quiet evening, so switch {d} on for me, ta", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "indirect", "text": "I'll be wanting {d} on now, love", "params": {}}
+{"skill": "home.turn_on", "kinds": ["plug"], "dialect": "en-GB", "style": "plain", "text": "get {d} going at the socket", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "stt", "text": "which on {d} please", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "stt", "text": "could you put {d} on for us", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "typo", "text": "swich {d} on plese", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "plain", "text": "éteins {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "plain", "text": "coupe {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "polite", "text": "peux-tu éteindre {d}, s'il te plaît ?", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "slang", "text": "{d}, tu m'éteins ça", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "slang", "text": "allez hop, on éteint {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["fan", "appliance", "speaker"], "dialect": "fr", "style": "plain", "text": "arrête {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "polite", "text": "auriez-vous la gentillesse d'éteindre {d} ?", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "indirect", "text": "on n'a plus besoin de {d}, éteins", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "fr", "style": "indirect", "text": "je vais dormir, {d} peut s'éteindre", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "long", "text": "je suis déjà au lit et j'ai la flemme de me relever, tu serais un amour si tu éteignais {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "question", "text": "tu veux bien couper {d} ?", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "plain", "text": "{d}, extinction", "params": {}}
+{"skill": "home.turn_off", "kinds": ["plug"], "dialect": "fr", "style": "plain", "text": "coupe le courant de {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["fan", "appliance", "speaker"], "dialect": "fr", "style": "slang", "text": "stoppe-moi {d}, ça me casse la tête", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "indirect", "text": "{d} tourne pour rien, coupe-moi ça", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "pas tamiser, éteindre : {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "plain", "text": "éteins {d} complètement", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "slang", "text": "steuplait éteins {d}, je peux pas dormir", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "long", "text": "avant qu'on parte chez mamie, pense à éteindre {d}, sinon la facture va encore exploser", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "indirect", "text": "j'ai laissé {d} en marche, il faut l'éteindre", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "plain", "text": "mets {d} à l'arrêt", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "polite", "text": "mon petit, éteignez donc {d}, voulez-vous", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "stt", "text": "eteint {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "stt", "text": "étain {d} s il te plait", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "stt", "text": "et teins {d} maintenant", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "stt", "text": "tu peux eteindre {d} je m en vais", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "stt", "text": "coup {d} maintenant", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "typo", "text": "etiens {d} stp", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "typo", "text": "étein {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "fr", "style": "typo", "text": "cuope {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "plain", "text": "turn off {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "plain", "text": "{d} off", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "slang", "text": "kill {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "polite", "text": "please shut off {d} when you get a second", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "question", "text": "can you turn {d} off, please?", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "slang", "text": "shut {d} down, I'm outta here", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "indirect", "text": "I'm done with {d}, turn it off", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "indirect", "text": "we don't need {d} running anymore, shut it off", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "don't dim it, turn {d} all the way off", "params": {}}
+{"skill": "home.turn_off", "kinds": ["plug"], "dialect": "en-US", "style": "plain", "text": "cut the power to {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "long", "text": "okay so we're heading out to the airport in like five minutes, go ahead and turn {d} off for me", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "en-US", "style": "slang", "text": "lights out on {d}, dude", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "stt", "text": "turn of {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "stt", "text": "shut off {d} im going to bed", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "typo", "text": "tunr off {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-US", "style": "typo", "text": "turn {d} of plz", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "plain", "text": "switch {d} off", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "polite", "text": "would you kindly switch off {d}?", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "slang", "text": "knock {d} off, would you", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "indirect", "text": "{d} can go off now, cheers", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "plain", "text": "{d}, off with it", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "question", "text": "could you turn {d} off at the wall for me?", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "slang", "text": "get {d} off, it's doing my head in", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "indirect", "text": "I'm off up to bed, so {d} wants switching off", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "long", "text": "I've only just sat down with a cuppa and I've noticed {d} is still going, switch it off for me, would you", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "not dimmer, properly off, {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "polite", "text": "do turn {d} off, dear, it's a waste of electric", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "stt", "text": "switch of {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "stt", "text": "witch off {d} please", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance", "speaker"], "dialect": "en-GB", "style": "typo", "text": "swtich {d} off ta", "params": {}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "mets {d} à {n} %", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "règle la luminosité de {d} sur {n} %", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "baisse {d} à {n} pour cent", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "monte {d} à {n} %", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "tamise {d} à {n} %", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "polite", "text": "pourrais-tu mettre {d} à {n} %, s'il te plaît ?", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "{d}, {n} %", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "slang", "text": "cale {d} à {n} %, nickel", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "indirect", "text": "je voudrais {d} à {n} % seulement", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "slang", "text": "descends-moi {d} à {n} %, ça pique les yeux", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "long", "text": "on va regarder un film avec les petits, alors n'éteins pas {d}, laisse juste {n} % pour qu'on voie le pop-corn", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "question", "text": "tu peux passer {d} à {n} % ?", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "{d} à fond", "params": {"value": 100}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "slang", "text": "vas-y, balance {d} à pleine puissance", "params": {"value": 100}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "mets {d} à moitié", "params": {"value": 50}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "indirect", "text": "{d}, je n'en veux que la moitié", "params": {"value": 50}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "un quart de luminosité pour {d}", "params": {"value": 25}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "{d} aux trois quarts", "params": {"value": 75}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "intensité de {d} : {n}", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "polite", "text": "soyez gentil, réglez {d} à {n} %, j'ai les yeux fatigués", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "n'éteins pas {d}, baisse juste à {n} %", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "slang", "text": "augmente {d} jusqu'à {n} % steuplait", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "met {d} a {n} pourcent", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "mais {d} à {n} pour cent", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "baisse la luminosite de {d} a {n}", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "tamiser {d} {n} pourcent", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "monter l intensite de {d} a {n} pour cent sil te plait", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "typo", "text": "mes {d} a {n}%", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "typo", "text": "luminosté {d} {n}%", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "typo", "text": "baissse {d} à {n} %", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "set {d} to {n} percent", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "dim {d} to {n}%", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "brighten {d} up to {n} percent", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-US", "style": "polite", "text": "could you please bring {d} down to {n} percent?", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "{d} at {n} percent", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-US", "style": "slang", "text": "crank {d} all the way up", "params": {"value": 100}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-US", "style": "slang", "text": "drop {d} to {n}, it's way too bright in here", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-US", "style": "indirect", "text": "I want {d} at about {n} percent", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "make {d} half as bright as it goes", "params": {"value": 50}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-US", "style": "long", "text": "we're about to start the movie and I can't see the screen, so don't turn {d} off, just take it down to {n} percent", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-US", "style": "question", "text": "can you make the brightness on {d} {n} percent?", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "full brightness on {d}", "params": {"value": 100}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-US", "style": "stt", "text": "dim {d} two {n} percent", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-US", "style": "stt", "text": "set {d} brightness {n}", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-US", "style": "typo", "text": "dimm {d} to {n}%", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-US", "style": "typo", "text": "set {d} too {n} precent", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "put {d} on {n} percent", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "turn {d} down to {n} percent", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "turn {d} up to {n} percent", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-GB", "style": "polite", "text": "would you mind setting {d} to {n} percent, please?", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-GB", "style": "slang", "text": "whack {d} up to full", "params": {"value": 100}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-GB", "style": "slang", "text": "knock {d} down to {n} percent, would you", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-GB", "style": "indirect", "text": "{d} wants to be at {n} percent", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "leave {d} on but only at {n} percent", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-GB", "style": "indirect", "text": "{d} at half would be lovely", "params": {"value": 50}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-GB", "style": "long", "text": "the baby's nearly gone off, so ever so gently, take {d} down to {n} percent and leave it there", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-GB", "style": "question", "text": "could we have {d} at {n} percent?", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-GB", "style": "stt", "text": "put {d} at {n} per cent please", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-GB", "style": "stt", "text": "dim {d} down too {n}", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-GB", "style": "typo", "text": "brightnes of {d} to {n}% ta", "params": {"value": "{n}"}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "mets {d} en rouge", "params": {"value": 0}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "passe {d} en bleu", "params": {"value": 240}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "{d} en vert", "params": {"value": 120}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "polite", "text": "tu peux mettre {d} en violet, s'il te plaît ?", "params": {"value": 270}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "change la couleur de {d} en orange", "params": {"value": 30}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "slang", "text": "vas-y, fous {d} en rose", "params": {"value": 330}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "je veux du jaune sur {d}", "params": {"value": 60}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "couleur cyan pour {d}", "params": {"value": 180}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "indirect", "text": "{d}, ce serait plus joli en bleu", "params": {"value": 240}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "question", "text": "est-ce qu'on peut avoir {d} en rouge ?", "params": {"value": 0}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "long", "text": "c'est l'anniversaire de ma fille, elle adore les princesses, alors mets {d} en rose pour la fête", "params": {"value": 330}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "slang", "text": "ce soir y a match, {d} en vert, allez les Verts !", "params": {"value": 120}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "polite", "text": "auriez-vous l'amabilité de passer {d} en jaune ?", "params": {"value": 60}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "indirect", "text": "je verrais bien {d} en orange, moi", "params": {"value": 30}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "slang", "text": "steuplait, {d} tout violet comme les sorcières", "params": {"value": 270}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "teinte 200 degrés sur {d}", "params": {"value": 200}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "colore {d} en cyan", "params": {"value": 180}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "{d} rouge vif", "params": {"value": 0}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "long", "text": "bon, pour l'ambiance zen, pas du blanc chaud hein, du vrai orange, sur {d}", "params": {"value": 30}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "bleu, {d}", "params": {"value": 240}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "fais passer {d} au vert", "params": {"value": 120}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "indirect", "text": "ma puce voudrait {d} en rose pour s'endormir", "params": {"value": 330}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "met {d} en bleue", "params": {"value": 240}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "mais {d} en rouge s il te plait", "params": {"value": 0}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "mettre {d} en vers", "params": {"value": 120}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "{d} couleur violette", "params": {"value": 270}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "change {d} en jaune merci", "params": {"value": 60}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "typo", "text": "mets {d} en oragne", "params": {"value": 30}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "typo", "text": "mes {d} en roze", "params": {"value": 330}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "typo", "text": "{d} en blue stp", "params": {"value": 240}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "turn {d} blue", "params": {"value": 240}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "set {d} to red", "params": {"value": 0}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "make {d} green", "params": {"value": 120}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "change {d} to purple", "params": {"value": 270}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-US", "style": "polite", "text": "could you please switch {d} over to pink?", "params": {"value": 330}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-US", "style": "slang", "text": "let's get {d} orange, it's Halloween, baby", "params": {"value": 30}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "set the color of {d} to yellow", "params": {"value": 60}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-US", "style": "indirect", "text": "I'm feeling like {d} should be cyan tonight", "params": {"value": 180}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-US", "style": "question", "text": "can you do red on {d}?", "params": {"value": 0}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-US", "style": "long", "text": "the kids are having a pool party theme thing tonight, so go ahead and make {d} blue until I say otherwise", "params": {"value": 240}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "{d}, purple", "params": {"value": 270}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "hue 300 on {d}", "params": {"value": 300}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-US", "style": "stt", "text": "make {d} read", "params": {"value": 0}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-US", "style": "stt", "text": "turn {d} to pink color", "params": {"value": 330}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-US", "style": "typo", "text": "set {d} to gren", "params": {"value": 120}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-US", "style": "typo", "text": "chnage {d} to yelow", "params": {"value": 60}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "put {d} on red", "params": {"value": 0}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "set the colour of {d} to green", "params": {"value": 120}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-GB", "style": "polite", "text": "would you turn {d} blue for me, please?", "params": {"value": 240}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-GB", "style": "slang", "text": "bung {d} on purple, mate", "params": {"value": 270}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-GB", "style": "indirect", "text": "I rather fancy {d} in pink", "params": {"value": 330}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "{d} to orange, please", "params": {"value": 30}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-GB", "style": "question", "text": "could {d} go yellow, do you think?", "params": {"value": 60}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-GB", "style": "long", "text": "it's bonfire night and the little ones want something spooky, so let's have {d} orange, not just dimmed", "params": {"value": 30}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "give {d} a cyan colour", "params": {"value": 180}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-GB", "style": "indirect", "text": "{d} would look smashing in green", "params": {"value": 120}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "pop {d} onto a yellow colour", "params": {"value": 60}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-GB", "style": "stt", "text": "put {d} on blew", "params": {"value": 240}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-GB", "style": "stt", "text": "colour {d} read please", "params": {"value": 0}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-GB", "style": "typo", "text": "chaneg {d} to purpel", "params": {"value": 270}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "mets {d} en blanc chaud", "params": {"value": 2700}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "passe {d} en blanc froid", "params": {"value": 6500}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "{d} en blanc neutre", "params": {"value": 4000}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "règle {d} sur {k} kelvins", "params": {"value": "{k}"}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "{d} à {k} K", "params": {"value": "{k}"}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "polite", "text": "tu peux mettre une lumière chaude sur {d}, s'il te plaît ?", "params": {"value": 2700}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "lumière du jour sur {d}", "params": {"value": 6500}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "indirect", "text": "je préfère un blanc bien chaud pour {d}, c'est plus cosy", "params": {"value": 2700}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "long", "text": "je ne parle pas du chauffage, hein, c'est pour l'éclairage : {d} en blanc chaud", "params": {"value": 2700}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "température de couleur de {d} à {k} kelvins", "params": {"value": "{k}"}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "slang", "text": "vas-y, mets {d} en lumière froide, faut que je bosse", "params": {"value": 6500}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "question", "text": "est-ce que {d} peut passer à {k} kelvins ?", "params": {"value": "{k}"}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "polite", "text": "veuillez régler {d} sur un blanc neutre", "params": {"value": 4000}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "indirect", "text": "pour le maquillage, il me faut {d} en lumière du jour", "params": {"value": 6500}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "teinte chaude pour {d}, pas orange, juste blanc chaud", "params": {"value": 2700}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "slang", "text": "{d} en blanc froid, comme à l'hosto", "params": {"value": 6500}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "{k} kelvins pour {d}", "params": {"value": "{k}"}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "un blanc à {k} kelvins sur {d}", "params": {"value": "{k}"}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "indirect", "text": "{d}, j'aimerais bien autour de {k} kelvins", "params": {"value": "{k}"}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "long", "text": "j'ai des invités qui arrivent dans dix minutes et ça fait salle d'attente, mets donc {d} en blanc chaud", "params": {"value": 2700}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "blanc neutre, {d}", "params": {"value": 4000}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "slang", "text": "cale {d} sur {k} K steuplait", "params": {"value": "{k}"}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "met {d} en blanc chaux", "params": {"value": 2700}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "{d} en blanc froit", "params": {"value": 6500}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "regle {d} a {k} kelvin", "params": {"value": "{k}"}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "mettre {d} en lumiere chaude sil te plait", "params": {"value": 2700}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "{d} blanc neutre merci", "params": {"value": 4000}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "typo", "text": "mets {d} en balnc froid", "params": {"value": 6500}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "typo", "text": "{d} {k} kelvn", "params": {"value": "{k}"}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "typo", "text": "temperature couleur {d} {k}k stp", "params": {"value": "{k}"}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "set {d} to warm white", "params": {"value": 2700}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "make {d} cool white", "params": {"value": 6500}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "set {d} to {k} kelvin", "params": {"value": "{k}"}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "{d}, daylight", "params": {"value": 6500}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-US", "style": "polite", "text": "could you please put {d} on neutral white?", "params": {"value": 4000}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-US", "style": "slang", "text": "gimme that cozy warm white on {d}", "params": {"value": 2700}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-US", "style": "indirect", "text": "I want {d} at {k} Kelvin", "params": {"value": "{k}"}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-US", "style": "question", "text": "can you change {d} to daylight?", "params": {"value": 6500}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "color temperature {k} on {d}", "params": {"value": "{k}"}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-US", "style": "long", "text": "I'm not talking about the heat, I'm talking about the light, just make {d} warm white for dinner", "params": {"value": 2700}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "switch {d} over to {k}K", "params": {"value": "{k}"}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-US", "style": "indirect", "text": "{d} should be a cool white while I'm working", "params": {"value": 6500}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-US", "style": "stt", "text": "set {d} to {k} calvin", "params": {"value": "{k}"}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-US", "style": "stt", "text": "make {d} warm wight", "params": {"value": 2700}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-US", "style": "typo", "text": "set {d} to nuetral white", "params": {"value": 4000}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-US", "style": "typo", "text": "{d} to {k} kelvn pls", "params": {"value": "{k}"}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "put {d} on warm white", "params": {"value": 2700}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "change {d} to {k} kelvin", "params": {"value": "{k}"}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-GB", "style": "polite", "text": "would you set {d} to a cool white, please?", "params": {"value": 6500}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "colour temperature of {d} to {k} kelvin", "params": {"value": "{k}"}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-GB", "style": "indirect", "text": "I'd like {d} a nice warm white this evening", "params": {"value": 2700}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-GB", "style": "slang", "text": "stick {d} on daylight, I'm doing my crossword", "params": {"value": 6500}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-GB", "style": "question", "text": "could {d} go to neutral white?", "params": {"value": 4000}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "neutral white for {d}, please", "params": {"value": 4000}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-GB", "style": "long", "text": "leave the heating alone, it's only the light I'm after, so {d} on warm white if you'd be so kind", "params": {"value": 2700}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-GB", "style": "indirect", "text": "{d} at {k} kelvin would do nicely", "params": {"value": "{k}"}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "have {d} at {k}K, ta", "params": {"value": "{k}"}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-GB", "style": "stt", "text": "put {d} on cool wight please", "params": {"value": 6500}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-GB", "style": "stt", "text": "set {d} at {k} kelvins", "params": {"value": "{k}"}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-GB", "style": "typo", "text": "warm whtie on {d}", "params": {"value": 2700}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "fr", "style": "plain", "text": "fais souffler {d} à {n} %", "params": {"value": "{n}"}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "fr", "style": "plain", "text": "vitesse de {d} à {n} %", "params": {"value": "{n}"}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "fr", "style": "plain", "text": "règle le ventilateur sur {n} %", "params": {"value": "{n}"}, "ref": "fan"}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "fr", "style": "slang", "text": "le ventilo à fond !", "params": {"value": 100}, "ref": "fan"}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "fr", "style": "polite", "text": "pourrais-tu baisser {d} à {n} %, s'il te plaît ?", "params": {"value": "{n}"}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "fr", "style": "slang", "text": "pousse {d} à {n} %, on étouffe", "params": {"value": "{n}"}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "fr", "style": "indirect", "text": "{d}, j'aimerais que ça souffle à {n} % seulement", "params": {"value": "{n}"}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "fr", "style": "plain", "text": "ralentis {d} à {n} %", "params": {"value": "{n}"}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "fr", "style": "plain", "text": "ventilateur, {n} pour cent", "params": {"value": "{n}"}, "ref": "fan"}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "fr", "style": "long", "text": "je transpire comme pas possible depuis que je suis rentré du sport, alors mets {d} à pleine vitesse", "params": {"value": 100}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "fr", "style": "question", "text": "tu peux faire tourner {d} à {n} % ?", "params": {"value": "{n}"}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "fr", "style": "plain", "text": "{d} à mi-vitesse", "params": {"value": 50}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "fr", "style": "slang", "text": "accélère-moi {d} jusqu'à {n} %", "params": {"value": "{n}"}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "fr", "style": "indirect", "text": "ça fait trop de vent, descends {d} à {n} %", "params": {"value": "{n}"}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "fr", "style": "polite", "text": "mettez donc le ventilateur à {n} %, je vous prie, j'ai un peu frais", "params": {"value": "{n}"}, "ref": "fan"}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "fr", "style": "plain", "text": "{d} vitesse maximale", "params": {"value": 100}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "fr", "style": "plain", "text": "n'arrête pas {d}, baisse la vitesse à {n} %", "params": {"value": "{n}"}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "fr", "style": "stt", "text": "met le ventilo a {n} pourcent", "params": {"value": "{n}"}, "ref": "fan"}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "fr", "style": "stt", "text": "{d} vitesse {n}", "params": {"value": "{n}"}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "fr", "style": "stt", "text": "monter le ventilateur a {n} pour cent", "params": {"value": "{n}"}, "ref": "fan"}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "fr", "style": "stt", "text": "vitesse du vent il hâteur {n} pourcent", "params": {"value": "{n}"}, "ref": "fan"}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "fr", "style": "typo", "text": "ventilateru à {n} %", "params": {"value": "{n}"}, "ref": "fan"}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "fr", "style": "typo", "text": "mets {d} a {n}% stp", "params": {"value": "{n}"}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "en-US", "style": "plain", "text": "spin {d} at {n} percent", "params": {"value": "{n}"}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "en-US", "style": "plain", "text": "fan speed {n} percent", "params": {"value": "{n}"}, "ref": "fan"}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "en-US", "style": "plain", "text": "speed {d} up to {n} percent", "params": {"value": "{n}"}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "en-US", "style": "slang", "text": "crank the fan all the way, I'm melting", "params": {"value": 100}, "ref": "fan"}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "en-US", "style": "polite", "text": "could you slow {d} down to {n} percent, please?", "params": {"value": "{n}"}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "en-US", "style": "indirect", "text": "I'd like {d} running at {n} percent", "params": {"value": "{n}"}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "en-US", "style": "question", "text": "can you put the fan on {n}%?", "params": {"value": "{n}"}, "ref": "fan"}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "en-US", "style": "plain", "text": "{d}, half speed", "params": {"value": 50}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "en-US", "style": "long", "text": "it's like ninety degrees out and the AC is busted, so run {d} at {n} percent till I fall asleep", "params": {"value": "{n}"}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "en-US", "style": "stt", "text": "set the fan too {n} percent", "params": {"value": "{n}"}, "ref": "fan"}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "en-US", "style": "stt", "text": "fan speed at {n} please", "params": {"value": "{n}"}, "ref": "fan"}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "en-US", "style": "typo", "text": "set {d} sped to {n}%", "params": {"value": "{n}"}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "en-GB", "style": "plain", "text": "put {d} on at {n} percent", "params": {"value": "{n}"}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "en-GB", "style": "slang", "text": "whack the fan up to full, it's boiling", "params": {"value": 100}, "ref": "fan"}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "en-GB", "style": "polite", "text": "would you turn {d} down to {n} percent, please?", "params": {"value": "{n}"}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "en-GB", "style": "plain", "text": "{d} speed to {n} percent", "params": {"value": "{n}"}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "en-GB", "style": "indirect", "text": "{d} at half speed would be plenty", "params": {"value": 50}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "en-GB", "style": "plain", "text": "don't switch {d} off, just slow it to {n} percent", "params": {"value": "{n}"}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "en-GB", "style": "question", "text": "could we have the fan at {n} percent, please?", "params": {"value": "{n}"}, "ref": "fan"}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "en-GB", "style": "long", "text": "I'm absolutely sweltering here and I can't be bothered getting up, so nudge {d} up to {n} percent", "params": {"value": "{n}"}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "en-GB", "style": "stt", "text": "put the fan on {n} per cent", "params": {"value": "{n}"}, "ref": "fan"}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "en-GB", "style": "typo", "text": "fan sepeed {n}% ta", "params": {"value": "{n}"}, "ref": "fan"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "allume toutes les lumières", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "toutes les lampes allumées", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "polite", "text": "peux-tu allumer toutes les lumières de la maison, s'il te plaît ?", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "slang", "text": "vas-y, allume-moi toutes les loupiotes", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "indirect", "text": "je veux de la lumière partout dans la maison", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "long", "text": "j'ai entendu un drôle de bruit en bas et je flippe un peu, alors allume toutes les lumières tout de suite", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "lumières partout, allumage", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "question", "text": "on peut avoir toutes les lampes en marche ?", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "slang", "text": "toutes les lumières, steuplait, y a un monstre", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "allume l'ensemble des lampes", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "polite", "text": "allumez donc toutes les lampes, on n'y voit goutte", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "allumer toute les lumieres", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "alume toutes les lampe de la maison", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "toute les lumieres allumer sil te plait", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "typo", "text": "allume ttes les lumieres", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "turn on all the lights", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "all lights on", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-US", "style": "polite", "text": "could you turn every light in the house on, please?", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-US", "style": "slang", "text": "light this whole place up, every single lamp", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-US", "style": "indirect", "text": "I want every light on right now", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-US", "style": "long", "text": "we've got people coming over in five and it looks like nobody's home, so turn all the lights on", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-US", "style": "stt", "text": "turn on all the light", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-US", "style": "typo", "text": "trun all teh lights on", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "switch all the lights on", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-GB", "style": "slang", "text": "get all the lights on, will you, it's like a cave in here", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-GB", "style": "polite", "text": "would you pop every light on for me, please?", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "every lamp in the house on, please", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-GB", "style": "question", "text": "can we have all the lights on?", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-GB", "style": "stt", "text": "switch on all of the lights in the hole house", "params": {}, "ref": "*light"}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-GB", "style": "typo", "text": "al the lights on pls", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "éteins toutes les lumières", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "toutes les lumières, on éteint", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "fr", "style": "polite", "text": "tu veux bien éteindre toutes les lampes, s'il te plaît ?", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "fr", "style": "slang", "text": "allez, extinction des feux dans toute la maison", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "fr", "style": "indirect", "text": "je ne veux plus une seule lampe allumée", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "fr", "style": "long", "text": "on part en week-end et je suis déjà dans la voiture, vérifie pas, éteins juste toutes les lumières", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "coupe toutes les lampes", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "fr", "style": "question", "text": "est-ce que tu peux couper l'ensemble des lumières ?", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "fr", "style": "slang", "text": "tout le monde au dodo, plus aucune lumière dans la maison", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "noir complet, éteins chaque lampe", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "fr", "style": "polite", "text": "éteignez toutes les lumières, je vous prie, je monte me coucher", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "eteindre toute les lumieres", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "étain toutes les lampes", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "et teint toutes les lumieres de la maison", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "fr", "style": "typo", "text": "eteins ttes les lampes stp", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "turn off all the lights", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "all lights off", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "en-US", "style": "polite", "text": "please shut off every light in the house", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "en-US", "style": "slang", "text": "kill all the lights, I'm going to bed", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "en-US", "style": "indirect", "text": "I don't want a single light left on", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "en-US", "style": "long", "text": "okay everybody's asleep and I'm the last one up, so go ahead and turn off all of the lights in the house", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "en-US", "style": "stt", "text": "turn of all the lights", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "en-US", "style": "typo", "text": "turn off al lthe lights", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "switch all the lights off", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "en-GB", "style": "slang", "text": "every light off, it's like Blackpool illuminations in here", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "en-GB", "style": "polite", "text": "would you mind switching off all the lights, please?", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "en-GB", "style": "indirect", "text": "all the lights can go off now, we're off out", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "en-GB", "style": "question", "text": "could you get all the lamps off for me?", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "en-GB", "style": "stt", "text": "switch of all of the lights", "params": {}, "ref": "*light"}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "en-GB", "style": "typo", "text": "all lihgts off ta", "params": {}, "ref": "*light"}
+{"skill": null, "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "baisse {d}", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "monte {d}", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "tamise {d}", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "davantage de lumière sur {d}", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["light"], "dialect": "fr", "style": "indirect", "text": "{d}, ça m'éblouit", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["light"], "dialect": "fr", "style": "slang", "text": "{d} un peu moins fort, steuplait", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["light"], "dialect": "fr", "style": "polite", "text": "pourriez-vous régler la luminosité de {d} ?", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["light"], "dialect": "fr", "style": "indirect", "text": "{d} éclaire pas assez", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "change l'intensité de {d}", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "augmente la luminosite de {d}", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "baisser {d} un peu", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["light"], "dialect": "fr", "style": "typo", "text": "mets {d} plsu fort", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["fan"], "dialect": "fr", "style": "plain", "text": "règle la vitesse de {d}", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["fan"], "dialect": "fr", "style": "plain", "text": "{d} plus vite", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["fan"], "dialect": "fr", "style": "indirect", "text": "{d} souffle trop fort", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["fan"], "dialect": "fr", "style": "stt", "text": "ralenti {d} sil te plait", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "brighter on {d}", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "dim {d}", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["light"], "dialect": "en-US", "style": "indirect", "text": "{d} is way too bright", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["light"], "dialect": "en-US", "style": "polite", "text": "could you turn {d} down a little, please?", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["light"], "dialect": "en-US", "style": "stt", "text": "make {d} more bright", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["fan"], "dialect": "en-US", "style": "plain", "text": "speed up {d}", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["fan"], "dialect": "en-US", "style": "slang", "text": "{d} is barely moving, give it some juice", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "turn {d} up a bit", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["light"], "dialect": "en-GB", "style": "indirect", "text": "{d} is a touch too bright for me", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["light"], "dialect": "en-GB", "style": "question", "text": "could you make {d} a bit dimmer?", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["fan"], "dialect": "en-GB", "style": "plain", "text": "change the speed of {d}", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["light"], "dialect": "en-GB", "style": "typo", "text": "brihgter {d} please", "params": {}, "ask": "value"}
+{"skill": null, "kinds": ["any"], "dialect": "fr", "style": "plain", "text": "allume", "params": {}, "ask": "device"}
+{"skill": null, "kinds": ["any"], "dialect": "fr", "style": "plain", "text": "éteins ça", "params": {}, "ask": "device"}
+{"skill": null, "kinds": ["any"], "dialect": "fr", "style": "slang", "text": "vas-y, allume-le", "params": {}, "ask": "device"}
+{"skill": null, "kinds": ["any"], "dialect": "fr", "style": "plain", "text": "mets-la en rouge", "params": {}, "ask": "device"}
+{"skill": null, "kinds": ["any"], "dialect": "fr", "style": "plain", "text": "mets à {n} %", "params": {}, "ask": "device"}
+{"skill": null, "kinds": ["any"], "dialect": "fr", "style": "polite", "text": "tu peux l'éteindre, s'il te plaît ?", "params": {}, "ask": "device"}
+{"skill": null, "kinds": ["any"], "dialect": "fr", "style": "long", "text": "euh, attends, je sais plus comment ça s'appelle, le machin là, allume-le", "params": {}, "ask": "device"}
+{"skill": null, "kinds": ["any"], "dialect": "fr", "style": "plain", "text": "passe en blanc chaud", "params": {}, "ask": "device"}
+{"skill": null, "kinds": ["any"], "dialect": "fr", "style": "stt", "text": "allume le", "params": {}, "ask": "device"}
+{"skill": null, "kinds": ["any"], "dialect": "fr", "style": "stt", "text": "met le a {n} pourcent", "params": {}, "ask": "device"}
+{"skill": null, "kinds": ["any"], "dialect": "en-US", "style": "plain", "text": "turn it on", "params": {}, "ask": "device"}
+{"skill": null, "kinds": ["any"], "dialect": "en-US", "style": "plain", "text": "shut that off", "params": {}, "ask": "device"}
+{"skill": null, "kinds": ["any"], "dialect": "en-US", "style": "plain", "text": "set it to {n} percent", "params": {}, "ask": "device"}
+{"skill": null, "kinds": ["any"], "dialect": "en-US", "style": "slang", "text": "make it blue, dude", "params": {}, "ask": "device"}
+{"skill": null, "kinds": ["any"], "dialect": "en-US", "style": "polite", "text": "could you turn that thing on, please?", "params": {}, "ask": "device"}
+{"skill": null, "kinds": ["any"], "dialect": "en-US", "style": "stt", "text": "turn it of", "params": {}, "ask": "device"}
+{"skill": null, "kinds": ["any"], "dialect": "en-US", "style": "plain", "text": "put it on {k} kelvin", "params": {}, "ask": "device"}
+{"skill": null, "kinds": ["any"], "dialect": "en-GB", "style": "plain", "text": "switch it off", "params": {}, "ask": "device"}
+{"skill": null, "kinds": ["any"], "dialect": "en-GB", "style": "plain", "text": "pop that one on", "params": {}, "ask": "device"}
+{"skill": null, "kinds": ["any"], "dialect": "en-GB", "style": "polite", "text": "would you put it on {n} percent, please?", "params": {}, "ask": "device"}
+{"skill": null, "kinds": ["any"], "dialect": "en-GB", "style": "indirect", "text": "I'd like that switched off, please", "params": {}, "ask": "device"}
+{"skill": null, "kinds": ["any"], "dialect": "en-GB", "style": "typo", "text": "swich it on", "params": {}, "ask": "device"}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "mets {d} à {t} degrés, pas la lumière, le chauffage", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "indirect", "text": "j'ai froid, {d} à {t} degrés", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "stt", "text": "chauffe a {t} degres avec {d}", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-US", "style": "plain", "text": "warm it up in here, set {d} to {t} degrees", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-GB", "style": "indirect", "text": "I'm after heat, not warm white, so {d} at {t} degrees", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-GB", "style": "plain", "text": "have {d} at {t} degrees, please", "params": {"value": "{t}"}}

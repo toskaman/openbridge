@@ -1,11 +1,11 @@
 """Conservative checks on the complete utterance, before fuzzy device matching."""
 import re
 
-from .voice_normalize import fold
+from .voice_normalize import SETTING_NOUN, fold
 
 # Match before stop-word removal. STT may omit apostrophes, punctuation and accents.
 _NEGATIVE = re.compile(
-    r"\b(?:ne|n|pas|jamais|aucun[e]?|rien|sans|ni|annuler?|non|not|never|no|cancel|"
+    r"\b(?:ne|n|pas|jamais|aucun[e]?|rien|sans(?! fils?\b)|ni|annuler?|non|not|never|no|cancel|"
     r"laisse tomber|oublie ca|tant pis|never ?mind|forget it|scratch that|without|"
     r"n(?:allum|ouvr|activ|etei)\w*|dont(?:turn|switch|open|close|start|stop)\w*|"
     r"don ?t|didn ?t|can ?t|won ?t|wouldn ?t|shouldn ?t|do not|avoid)\b")
@@ -36,9 +36,36 @@ _ACTION = re.compile(
     r'open|close|raise|lower|lock|power (?:on|off))\b')
 _JOIN = re.compile(r'\b(?:et|puis|ensuite|ou|mais|and|then|or|but|also|ainsi que)\b')
 _DELAY = re.compile(
-    r'\b(?:si|demain|plus tard|ce soir|ce matin|cette nuit|apres|avant|dans \w+ (?:minutes?|secondes?|heures?)|'
-    r'if|tomorrow|tonight|later|after|before|when|in \w+ (?:minutes?|seconds?|hours?)|'
-    r'(?:a|at) \d+(?:h\d*)?|a midi|at noon|a minuit|at midnight)\b')
+    r'\b(?:quand|lorsque|des que|aussitot que|une fois que?|jusqu\w*|pendant|tous les|toutes les (?:heures|nuits|semaines)|'
+    r'chaque (?:jour|matin|soir|nuit|semaine|heure)|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|week ?end|'
+    r'until|once|while|whenever|as soon as|during|every (?:day|morning|evening|night|week|hour)|'
+    r'(?:mon|tues|wednes|thurs|fri|satur|sun)days?|'
+    r'si|demain|plus tard|ce soir|ce matin|cette nuit|apres|avant|dans (?:\w+ ){1,4}(?:minutes?|secondes?|heures?)|'
+    r'if|tomorrow|tonight|later|after|before|when|in (?:\w+ ){1,4}(?:minutes?|seconds?|hours?)|'
+    r'(?:a|at|vers) (?:\w+ ){1,4}(?:heures?|o ?clock|[ap] ?m)|'
+    r'(?:a|at|vers|around) \d+(?:h\d*)?|a midi|at noon|a minuit|at midnight)\b')
+# "vingt et un" is one number. Anything else after "et" can be a second order.
+_ONE_NUMBER = re.compile(
+    r'\b(vingt|trente|quarante|cinquante|soixante) et (?=(?:un|onze)(?:$| (?:degres?|pour ?cent|s il|stp|svp|merci|dans|sur)\b))')
+# "mets le volume à 20" sets a level. Any hour marker or on/off wording keeps "à 20" a time.
+_SET = re.compile(r'\b(?:mets?|mettre|regle[rz]?|monte[rz]?|baisse[rz]?|augmente[rz]?|diminue[rz]?|set|put|raise|lower)\b')
+_CLOCK = re.compile(
+    r'\b(?:\d+ ?h(?:\d+)?|heures?|hours?|minutes?|secondes?|seconds?|o ?clock|[ap] ?m|matin|soir|nuit|midi|minuit|'
+    r'morning|afternoon|evening|night|noon|midnight|en marche|en route|a l arret|a fond|on|off)\b')
+_SETTING = re.compile(
+    r'\b(?:a|at) (?:\d+(?: \d)? (?:degres?|degrees?|c(?! est\b)|celsius)|(?:[1-9]\d|100)(?! ?\d))\b')
+_VOLUME = re.compile(r'\b(?:volume|le son)\b')
+
+
+def _without_setting(words):
+    """Drop the one level that a volume or heating order sets, so it is not read as a time."""
+    words = _ONE_NUMBER.sub(r'\1 ', words)
+    if _SET.search(words) and re.search(rf'\b{SETTING_NOUN}\b', words) and not _CLOCK.search(words):
+        words, found = _SETTING.subn(' ', words, count=1)
+        # A single digit is a level for the volume only: "chauffage à 8" may be a time.
+        if not found and _VOLUME.search(words):
+            words = re.sub(r'\b(?:a|at) \d$', '', words)
+    return words
 
 
 def one_order(lang):
@@ -92,7 +119,7 @@ def _request_words(text):
 
 
 def needs_single_order(text):
-    words = _request_words(text)
+    words = _without_setting(_request_words(text))
     actions = _ACTION.findall(words)
     if not actions:
         return bool(re.search(r'\b(?:turn|switch|power) .+ (?:on|off)\b', words)

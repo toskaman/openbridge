@@ -344,10 +344,10 @@ def _understand_factory(model, endpoint):
         fr = cli._words_of(text) & {'le', 'la', 'les', 'du', 'de', 'baisse', 'monte', 'lance', 'mets', 'ouvre', 'son'}
         lang = 'fr' if fr else 'en'
         try:
-            reply = cli._ollama_intent(model, NR.build_prompt(text, lang), endpoint)
+            reply, answered_by = cli.ask_command_model(model, text, lang, endpoint)
         except Exception:                                # noqa: BLE001 - "not understood" on the glasses
             return None
-        doc = NR._interpret(I.new_intent(text, lang), reply, 'local', model)
+        doc = NR.one_action(NR._interpret(I.new_intent(text, lang), reply, 'local', answered_by))
         return (doc['skill_id'], doc.get('params') or {}) if doc['status'] == 'resolved' else None
     return understand
 
@@ -634,8 +634,8 @@ def register(subs, leaf):
     r.add_argument('--studio-port', type=int, default=7789)
     r.add_argument('--control-port', type=int, default=CONTROL_PORT)
     r.add_argument('--phone-poll', type=float, default=0.35)
-    r.add_argument('--intent-model', default='openbridge-intent')
-    r.add_argument('--endpoint', default='http://127.0.0.1:11434')
+    r.add_argument('--intent-model', default=None)
+    r.add_argument('--endpoint', default=None, help='Ollama address (default: the one OpenBridge uses)')
     r.add_argument('--takeover', action='store_true', help='take the glasses over from the phone (explicit switch)')
     r.add_argument('--sport', choices=['run', 'ride', 'hike'], default=None, help='start a sport session on the glasses')
     r.add_argument('--gpx', default=None, help='route to follow (GPX track or route)')

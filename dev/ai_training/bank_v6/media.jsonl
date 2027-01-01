@@ -1,0 +1,780 @@
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "allume {d}", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "allume la télé", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "allume l'écran de {d}", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "mets {d} en marche", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "réveille {d}", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "{d}, allume", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "télé, on", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "rallume {d}", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "la télé, allume-la", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "sors {d} de veille", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "polite", "text": "tu peux allumer {d} s'il te plaît ?", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "polite", "text": "allume la télévision, merci", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "polite", "text": "est-ce que tu pourrais mettre {d} en route, s'il te plaît", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "polite", "text": "bonjour, je voudrais que vous allumiez {d}", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "slang", "text": "vas-y allume la téloche", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "slang", "text": "balance la télé steuplait", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "slang", "text": "allez, on allume {d} là", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "indirect", "text": "j'aimerais bien regarder un truc, allume {d}", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "indirect", "text": "la télé est encore éteinte, faut l'allumer", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "indirect", "text": "c'est l'heure du match, allume la télé", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "question", "text": "on peut allumer {d} ?", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "question", "text": "pourquoi la télé est éteinte ? remets-la en marche", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "long", "text": "bon les enfants sont couchés, la vaisselle est faite, tu peux m'allumer {d} maintenant", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "long", "text": "dis, j'ai les mains pleines avec les courses, allume donc la télé pour moi", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "allumes la tele", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "allumer la télé du coup", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "alume {d} s il te plait", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "reveille l ecran de {d}", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "aller allume la t v", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "met en route {d}", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "typo", "text": "allmue la télé", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "typo", "text": "alluem {d} stp", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "typo", "text": "allume la tlévision", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "turn on {d}", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "turn the TV on", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "TV on", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "power up {d}", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "wake {d} up", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "switch {d} back on", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-US", "style": "polite", "text": "could you turn {d} on for me, please?", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-US", "style": "polite", "text": "please turn on the television", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-US", "style": "slang", "text": "fire up {d}", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-US", "style": "slang", "text": "yo, get the TV going", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-US", "style": "slang", "text": "hit the power on {d}", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-US", "style": "indirect", "text": "game's about to start and the TV is still off, turn it on", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-US", "style": "long", "text": "okay so I just sat down with my popcorn, go ahead and turn {d} on", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-US", "style": "question", "text": "can you get {d} on?", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-US", "style": "stt", "text": "turn on the t v", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-US", "style": "stt", "text": "tern on {d}", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-US", "style": "stt", "text": "hey turn on the tv screen please", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-US", "style": "typo", "text": "trun on {d}", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-US", "style": "typo", "text": "turn teh TV on", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "put {d} on", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "telly on", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "switch the telly on", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "pop {d} on", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-GB", "style": "polite", "text": "would you mind switching {d} on, please?", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-GB", "style": "polite", "text": "be a love and put the telly on", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-GB", "style": "slang", "text": "stick the telly on, mate", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-GB", "style": "slang", "text": "whack {d} on, will you", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-GB", "style": "indirect", "text": "match kicks off in five minutes, the telly needs to be on", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-GB", "style": "long", "text": "right, I've made a cuppa and got the biscuits out, so switch {d} on would you", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-GB", "style": "stt", "text": "put the tele on", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-GB", "style": "stt", "text": "switch on the telly for us", "params": {}, "ref": "tv"}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-GB", "style": "typo", "text": "swithc {d} on", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "en-GB", "style": "typo", "text": "put the tellly on please", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "éteins {d}", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "éteins la télé", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "éteins l'écran de {d}", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "coupe {d}", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "mets {d} en veille", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "{d}, éteins", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "télé, off", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "la télévision, tu l'éteins", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "arrête la télé", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "plus de télé, éteins-la", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "polite", "text": "tu peux éteindre {d} s'il te plaît ?", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "polite", "text": "éteignez la télévision, je vous prie", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "polite", "text": "merci d'éteindre {d} quand tu peux", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "slang", "text": "vas-y coupe la téloche", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "slang", "text": "ferme-moi cette télé là", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "slang", "text": "allez hop, {d}, extinction", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "indirect", "text": "plus personne ne regarde {d}, éteins", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "indirect", "text": "je vais me coucher, éteins juste la télé", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "indirect", "text": "la télé est restée allumée pour rien, coupe-la", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "question", "text": "pourquoi la télé tourne encore ? éteins-la", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "question", "text": "tu veux bien couper {d} ?", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "long", "text": "on passe à table dans deux minutes et tout le monde est encore devant, alors éteins {d}", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "long", "text": "j'en ai marre de ces publicités, franchement, éteins-moi la télé et qu'on n'en parle plus", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "et teint la tele", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "éteint {d}", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "etein la tv s il te plait", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "coup la tele", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "met la tele en veille", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "tu peux et teindre {d}", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "typo", "text": "éteisn la télé", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "typo", "text": "eteins {d} stpp", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "typo", "text": "éteins la téél", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "turn off {d}", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "turn the TV off", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "TV off", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "shut {d} off", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "put {d} to sleep", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "power down the TV", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-US", "style": "polite", "text": "please turn off the television", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-US", "style": "polite", "text": "could you shut {d} down for me, please?", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-US", "style": "slang", "text": "kill the TV", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-US", "style": "slang", "text": "get {d} off, now", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-US", "style": "slang", "text": "cut the TV off", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-US", "style": "indirect", "text": "nobody's watching {d}, turn it off", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-US", "style": "indirect", "text": "I'm done watching TV for tonight, shut it off", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-US", "style": "long", "text": "I think the kids fell asleep on the couch again, so go ahead and turn {d} off", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-US", "style": "question", "text": "can you turn off the screen on {d}?", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-US", "style": "stt", "text": "turn of the tv", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-US", "style": "stt", "text": "turn off the t v please", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-US", "style": "stt", "text": "shut of {d}", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-US", "style": "typo", "text": "tunr off {d}", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-US", "style": "typo", "text": "turn off the TVV", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "switch {d} off", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "telly off", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "put {d} on standby", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "off with the telly", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-GB", "style": "polite", "text": "would you switch the telly off, please?", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-GB", "style": "polite", "text": "turn {d} off, ta", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-GB", "style": "slang", "text": "knock the telly off, mate", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-GB", "style": "slang", "text": "get {d} off, there's nowt on", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-GB", "style": "indirect", "text": "I'm off to bed, the telly can go off now", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-GB", "style": "long", "text": "we've got guests arriving any minute and it looks rude, so switch {d} off please", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-GB", "style": "stt", "text": "switch of the telly", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-GB", "style": "stt", "text": "turn the tele off will you", "params": {}, "ref": "tv"}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-GB", "style": "typo", "text": "swich {d} off", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-GB", "style": "typo", "text": "turn teh telly off", "params": {}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "mets le son de {d} à {n}", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "volume de {d} à {n}", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "mets le volume de la télé à {n} %", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "règle {d} sur {n} de volume", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "{d}, volume {n}", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "la télé à {n} en volume", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "son de la télé, {n} pour cent", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "baisse le son de {d} à {n}", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "monte la télé jusqu'à {n}", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "descends le volume de {d} à {n} %", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "mets le son de {d} au maximum", "params": {"value": 100}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "volume de la télé à la moitié", "params": {"value": 50}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "mets le volume de {d} à zéro", "params": {"value": 0}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "polite", "text": "tu peux mettre le son de {d} à {n}, s'il te plaît ?", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "polite", "text": "s'il vous plaît, réglez le volume de la télévision sur {n}", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "slang", "text": "colle le son de {d} à {n}", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "slang", "text": "vas-y mets la téloche à {n} de son", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "indirect", "text": "pour le film il faudrait {d} à {n} de volume", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "indirect", "text": "j'entends bien quand le son de la télé est à {n}, remets-le comme ça", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "question", "text": "le volume de {d}, tu peux le passer à {n} ?", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "long", "text": "mamie n'entend pas très bien ce soir, alors tu vas mettre le son de {d} à {n} pour cent", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "long", "text": "attends, le bébé vient de s'endormir, descends le son de la télé à {n} et ne touche à rien d'autre", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "mais le son de la télé a {n}", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "met le volume de {d} a {n} pourcent", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "volume tele {n}", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "besse le son de {d} a {n}", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "regle le son de la t v sur {n}", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "monte le sont de {d} à {n}", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "typo", "text": "mets le volmue de {d} à {n}", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "typo", "text": "son de la tlé à {n}", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "typo", "text": "regle le volume dela télé sur {n} %", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "set {d} volume to {n}", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "set the TV volume to {n} percent", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "TV volume {n}", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "turn {d} down to {n}", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "turn the TV up to {n}", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "{d} at {n} percent volume", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "put the TV sound at half", "params": {"value": 50}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "max out the volume on {d}", "params": {"value": 100}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-US", "style": "polite", "text": "could you set the volume on {d} to {n}, please?", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-US", "style": "polite", "text": "please put the television at {n} volume", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-US", "style": "slang", "text": "crank {d} to {n}", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-US", "style": "slang", "text": "bump the TV up to {n}", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-US", "style": "indirect", "text": "the TV sounds best at volume {n}, put it there", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-US", "style": "long", "text": "my dad's visiting and he can't hear a thing, so set the volume on {d} to {n}", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-US", "style": "question", "text": "can I get {d} volume at {n}?", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-US", "style": "stt", "text": "set the tv volume two {n}", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-US", "style": "stt", "text": "turn the t v down to {n} percent", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-US", "style": "stt", "text": "set {d} volume too {n}", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-US", "style": "typo", "text": "set teh TV volume to {n}", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-US", "style": "typo", "text": "set {d} voluem at {n}", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "put {d} volume on {n}", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "telly volume at {n}", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "set the telly to {n} per cent volume", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "bring the sound on {d} down to {n}", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-GB", "style": "polite", "text": "would you pop the telly volume to {n}, please?", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-GB", "style": "polite", "text": "take {d} up to {n} on the volume, if you wouldn't mind", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-GB", "style": "slang", "text": "stick the telly on {n}, volume I mean", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-GB", "style": "slang", "text": "whack the volume on {d} right up to {n}", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-GB", "style": "indirect", "text": "next door complained again, so {d} should be at volume {n}", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-GB", "style": "long", "text": "the baby's only just nodded off upstairs so keep the telly volume at {n}", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-GB", "style": "question", "text": "could the telly go to {n} on the volume?", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-GB", "style": "stt", "text": "put the tele volume at {n}", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-GB", "style": "stt", "text": "turn {d} volume down too {n} please", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-GB", "style": "typo", "text": "put the volume on teh telly at {n}", "params": {"value": "{n}"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "monte le son de {d}", "params": {"direction": "up"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "monte le son de la télé", "params": {"direction": "up"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "monte {d} d'un cran", "params": {"direction": "up"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "augmente le volume de {d}", "params": {"direction": "up"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "plus fort, la télé", "params": {"direction": "up"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "{d}, un peu plus fort", "params": {"direction": "up"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "son de la télé, plus haut", "params": {"direction": "up"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "encore un cran de plus sur {d}", "params": {"direction": "up"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "polite", "text": "tu peux monter un peu le son de {d}, s'il te plaît ?", "params": {"direction": "up"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "polite", "text": "pourriez-vous augmenter légèrement la télévision", "params": {"direction": "up"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "slang", "text": "pousse un peu le son de la téloche", "params": {"direction": "up"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "slang", "text": "vas-y monte {d}, on capte rien", "params": {"direction": "up"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "indirect", "text": "on n'entend rien à la télé", "params": {"direction": "up"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "indirect", "text": "le son de {d} est vraiment trop bas", "params": {"direction": "up"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "question", "text": "tu peux mettre la télé un poil plus fort ?", "params": {"direction": "up"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "long", "text": "avec la hotte qui tourne dans la cuisine je ne comprends plus un mot, monte un peu {d}", "params": {"direction": "up"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "monte le sont de la tele", "params": {"direction": "up"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "mets la tele plus for", "params": {"direction": "up"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "augmente le son de {d} s il te plait", "params": {"direction": "up"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "typo", "text": "motne le son de {d}", "params": {"direction": "up"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "typo", "text": "monte un peu la télé stp, on entned rien", "params": {"direction": "up"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "turn up {d}", "params": {"direction": "up"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "turn the TV up", "params": {"direction": "up"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "TV volume up", "params": {"direction": "up"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "raise the volume on {d} a notch", "params": {"direction": "up"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "louder on the TV", "params": {"direction": "up"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "polite", "text": "could you turn {d} up a little, please?", "params": {"direction": "up"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "slang", "text": "bump up {d}", "params": {"direction": "up"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "slang", "text": "pump the TV up a notch", "params": {"direction": "up"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "indirect", "text": "I can't hear the TV", "params": {"direction": "up"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "long", "text": "the dishwasher is so loud I'm missing half the show, turn {d} up a bit", "params": {"direction": "up"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "stt", "text": "turn up the t v", "params": {"direction": "up"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "stt", "text": "turn the tv volume upp", "params": {"direction": "up"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "typo", "text": "trun {d} up", "params": {"direction": "up"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "turn the telly up", "params": {"direction": "up"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "volume up on {d}", "params": {"direction": "up"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "{d} up a touch", "params": {"direction": "up"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-GB", "style": "polite", "text": "could you turn the telly up a smidge, please?", "params": {"direction": "up"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-GB", "style": "slang", "text": "give the telly a bit more welly", "params": {"direction": "up"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-GB", "style": "indirect", "text": "{d} is far too quiet", "params": {"direction": "up"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-GB", "style": "question", "text": "can we have the telly a bit louder?", "params": {"direction": "up"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-GB", "style": "stt", "text": "turn the tele up a bit", "params": {"direction": "up"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-GB", "style": "stt", "text": "turn {d} up abit", "params": {"direction": "up"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-GB", "style": "typo", "text": "turn the tlely up", "params": {"direction": "up"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "baisse le son de {d}", "params": {"direction": "down"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "baisse la télé", "params": {"direction": "down"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "baisse {d} d'un cran", "params": {"direction": "down"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "diminue le volume de la télé", "params": {"direction": "down"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "moins fort, la télé", "params": {"direction": "down"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "{d}, un peu moins fort", "params": {"direction": "down"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "son de la télé, plus bas", "params": {"direction": "down"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "un cran de moins sur {d}", "params": {"direction": "down"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "polite", "text": "tu peux baisser un petit peu {d}, s'il te plaît ?", "params": {"direction": "down"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "polite", "text": "auriez-vous la gentillesse de baisser la télévision", "params": {"direction": "down"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "slang", "text": "baisse la téloche, ça gueule", "params": {"direction": "down"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "slang", "text": "doucement la télé, baisse un peu", "params": {"direction": "down"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "indirect", "text": "le son de {d} est beaucoup trop fort", "params": {"direction": "down"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "indirect", "text": "la télé me casse les oreilles", "params": {"direction": "down"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "question", "text": "tu veux bien mettre {d} moins fort ?", "params": {"direction": "down"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "long", "text": "je suis au téléphone avec ma sœur et je n'entends rien, baisse un peu le son de la télé", "params": {"direction": "down"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "bai se le son de la tele", "params": {"direction": "down"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "bes le son de {d}", "params": {"direction": "down"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "met la télé moin fort", "params": {"direction": "down"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "typo", "text": "baises un peu le sno de {d}", "params": {"direction": "down"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "typo", "text": "basse le son de {d} stp", "params": {"direction": "down"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "turn down {d}", "params": {"direction": "down"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "turn the TV down", "params": {"direction": "down"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "TV volume down", "params": {"direction": "down"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "lower the volume on {d} a notch", "params": {"direction": "down"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "quieter on the TV", "params": {"direction": "down"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "polite", "text": "please turn {d} down a little", "params": {"direction": "down"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "slang", "text": "knock the TV down a notch", "params": {"direction": "down"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "slang", "text": "chill with the TV volume, bring it down a bit", "params": {"direction": "down"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "indirect", "text": "{d} is way too loud", "params": {"direction": "down"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "long", "text": "I'm on a work call in the next room and everybody can hear the show, turn {d} down a bit", "params": {"direction": "down"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "stt", "text": "turn down the t v", "params": {"direction": "down"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "stt", "text": "lower the tv volume alittle", "params": {"direction": "down"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-US", "style": "typo", "text": "tunr down {d}", "params": {"direction": "down"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "turn the telly down", "params": {"direction": "down"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "volume down on {d}", "params": {"direction": "down"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "{d} down a touch", "params": {"direction": "down"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-GB", "style": "polite", "text": "turn the telly down a tad, would you, please?", "params": {"direction": "down"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-GB", "style": "slang", "text": "the telly's blaring, turn it down a bit", "params": {"direction": "down"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-GB", "style": "indirect", "text": "{d} is a bit loud for this time of night", "params": {"direction": "down"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-GB", "style": "question", "text": "can we have {d} a bit quieter?", "params": {"direction": "down"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-GB", "style": "stt", "text": "turn the tele down abit", "params": {"direction": "down"}, "ref": "tv"}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-GB", "style": "stt", "text": "turn down {d} its to loud", "params": {"direction": "down"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "en-GB", "style": "typo", "text": "trun the telly down", "params": {"direction": "down"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "lance {app} sur {d}", "params": {"package": "{app}"}}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "ouvre {app}", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "mets {app}", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "{app} sur la télé", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "ouvre l'appli {app} sur {d}", "params": {"package": "{app}"}}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "démarre {app}", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "{d}, lance {app}", "params": {"package": "{app}"}}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "va sur {app}", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "affiche {app} sur la télé", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "passe {d} sur {app}", "params": {"package": "{app}"}}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "l'application {app}, ouvre-la", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "polite", "text": "tu peux me lancer {app}, s'il te plaît ?", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "polite", "text": "pourriez-vous ouvrir {app} sur la télévision", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "polite", "text": "mets-nous {app} sur {d}, merci", "params": {"package": "{app}"}}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "slang", "text": "balance {app}", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "slang", "text": "vas-y fous {app} sur la télé", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "slang", "text": "envoie {app} sur {d} steuplait", "params": {"package": "{app}"}}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "indirect", "text": "j'ai envie de regarder {app} sur {d}", "params": {"package": "{app}"}}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "indirect", "text": "ce soir c'est {app} à la télé, prépare-le", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "indirect", "text": "on se fait une soirée {app}, lance l'appli", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "question", "text": "on peut avoir {app} sur {d} ?", "params": {"package": "{app}"}}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "long", "text": "les petits réclament leur dessin animé depuis une heure, ouvre {app} sur la télé qu'on ait la paix", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "long", "text": "alors attends, pas la chaîne normale, je veux que tu ouvres {app} sur {d}", "params": {"package": "{app}"}}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "lence {app} sur la tele", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "ouvre l appli {app}", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "mais {app} sur {d}", "params": {"package": "{app}"}}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "ouvrir {app} a la tele", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "lances {app} s il te plait", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "démarrer l application {app} sur {d}", "params": {"package": "{app}"}}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "typo", "text": "lnace {app}", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "typo", "text": "ouvre {app} sru {d}", "params": {"package": "{app}"}}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "fr", "style": "typo", "text": "met {app} sur la tlé stp", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "open {app} on {d}", "params": {"package": "{app}"}}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "launch {app}", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "start {app} on the TV", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "{app} on the TV", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "pull up {app}", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "go to {app} on {d}", "params": {"package": "{app}"}}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "open the {app} app", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-US", "style": "polite", "text": "could you open {app} on the TV for me, please?", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-US", "style": "polite", "text": "please launch the {app} app on {d}", "params": {"package": "{app}"}}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-US", "style": "slang", "text": "fire up {app}", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-US", "style": "slang", "text": "throw {app} on {d}", "params": {"package": "{app}"}}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-US", "style": "indirect", "text": "I wanna watch something on {app}, get it open", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-US", "style": "long", "text": "we finally agreed on a movie and it's on {app}, so open that up on {d}", "params": {"package": "{app}"}}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-US", "style": "question", "text": "can you bring up {app}?", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-US", "style": "stt", "text": "open up {app} on the t v", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-US", "style": "stt", "text": "launch {app} on {d} pleas", "params": {"package": "{app}"}}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-US", "style": "typo", "text": "oepn {app}", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-US", "style": "typo", "text": "lauch {app} on the TV", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "put {app} on the telly", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "get {app} up on {d}", "params": {"package": "{app}"}}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "pop {app} on", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "{app} on {d}, please", "params": {"package": "{app}"}}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-GB", "style": "polite", "text": "would you open {app} on the telly, please?", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-GB", "style": "polite", "text": "could we have {app} on, please?", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-GB", "style": "slang", "text": "stick {app} on the telly", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-GB", "style": "slang", "text": "bung {app} on {d}", "params": {"package": "{app}"}}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-GB", "style": "indirect", "text": "I fancy a bit of {app} tonight, open it on the telly", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-GB", "style": "long", "text": "the kettle's on and I've got half an hour to myself, so get {app} going on {d}", "params": {"package": "{app}"}}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-GB", "style": "stt", "text": "put {app} on the tele", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-GB", "style": "stt", "text": "open {app} for us on {d}", "params": {"package": "{app}"}}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-GB", "style": "typo", "text": "stikc {app} on", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "app_launch", "kinds": ["tv"], "dialect": "en-GB", "style": "typo", "text": "put {app} on teh telly", "params": {"package": "{app}"}, "ref": "tv"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "mets de la musique", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "lance la musique sur {d}", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "reprends la lecture sur {d}", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "remets la musique", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "lecture sur {d}", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "{d}, play", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "relance la chanson", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "fais jouer {d}", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "musique, vas-y", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "remets {d} en lecture", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "enlève la pause sur {d}", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "polite", "text": "tu peux relancer la musique, s'il te plaît ?", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "polite", "text": "voudriez-vous remettre un peu de musique sur {d}", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "polite", "text": "mets-nous de la musique, merci", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "slang", "text": "balance du son sur {d}", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "slang", "text": "envoie la musique", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "slang", "text": "vas-y remets la zik", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "indirect", "text": "c'est trop calme ici, mets de la musique", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "indirect", "text": "j'étais en train d'écouter un podcast, reprends où j'en étais", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "indirect", "text": "la musique s'est arrêtée, fais-la repartir", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "question", "text": "on peut avoir de la musique sur {d} ?", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "long", "text": "j'ai fini mon appel, tu peux reprendre la musique là où elle en était", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "long", "text": "bon je me mets à la cuisine et j'ai besoin de courage, alors lance {d}", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "mais de la musique", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "met la musique sur {d}", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "reprend la lecture sur {d}", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "relance la musik s il te plait", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "lence la chanson", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "mets play sur {d}", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "typo", "text": "mets de la musiqeu", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "typo", "text": "repernds la musique", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "typo", "text": "lance la msuique sur {d} stp", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "play some music", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "play music on {d}", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "resume the music", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "hit play on {d}", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "unpause {d}", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "keep playing that song", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-US", "style": "polite", "text": "could you start the music on {d}, please?", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-US", "style": "polite", "text": "please resume my podcast", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-US", "style": "slang", "text": "drop some tunes on {d}", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-US", "style": "slang", "text": "get the music going again", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-US", "style": "indirect", "text": "my call's over, the music can start again", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-US", "style": "long", "text": "I'm about to clean the whole house and I need some energy, so play something on {d}", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-US", "style": "question", "text": "can you get {d} playing again?", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-US", "style": "stt", "text": "play sum music", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-US", "style": "stt", "text": "resume the music on {d} pleas", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-US", "style": "stt", "text": "un pause the song", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-US", "style": "typo", "text": "paly some music", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-US", "style": "typo", "text": "resmue {d}", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "put some music on", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "carry on with the music", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "start {d} playing", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "set the music going on {d}", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-GB", "style": "polite", "text": "would you put a bit of music on, please?", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-GB", "style": "polite", "text": "could you carry on playing on {d}, please?", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-GB", "style": "slang", "text": "stick some tunes on", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-GB", "style": "slang", "text": "get some music on {d}, mate", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-GB", "style": "indirect", "text": "it's dead quiet in here, put some music on {d}", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-GB", "style": "long", "text": "I've hung the washing out and I'm back now, so you can carry on with my audiobook on {d}", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-GB", "style": "stt", "text": "put sum music on for us", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-GB", "style": "stt", "text": "carry on the music on {d}", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-GB", "style": "typo", "text": "put some musci on", "params": {}, "ref": "speaker"}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-GB", "style": "typo", "text": "strat the music on {d}", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "mets la musique en pause", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "pause sur {d}", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "arrête la musique", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "stoppe la lecture sur {d}", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "{d}, pause", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "mets {d} en pause", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "coupe la musique", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "suspends la chanson", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "interromps le podcast", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "fais une pause dans la musique", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "stop la musique", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "polite", "text": "tu peux mettre {d} en pause, s'il te plaît ?", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "polite", "text": "arrêtez la musique une minute, s'il vous plaît", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "polite", "text": "un instant, pause la musique, merci", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "slang", "text": "vas-y stoppe la zik", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "slang", "text": "mets {d} en pause deux secondes, on s'entend plus", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "slang", "text": "oh, coupe-moi cette musique", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "indirect", "text": "on sonne à la porte, mets la musique en pause", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "indirect", "text": "je dois passer un coup de fil, stoppe {d}", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "indirect", "text": "plus envie de musique, arrête-la", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "question", "text": "la musique, tu peux l'arrêter ?", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "long", "text": "attends attends, maman me parle depuis l'autre pièce, mets la lecture en pause sur {d}", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "long", "text": "ça fait trois heures que ça tourne en boucle, alors arrête la musique sur {d}", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "met la musique en pose", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "mais {d} en pause", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "arrete la musique s il te plait", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "coup la musique", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "pose sur {d}", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "stop la lecture de {d}", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "typo", "text": "pasue la musique", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "typo", "text": "arrêet la musique sur {d}", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "typo", "text": "mets {d} en puase", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "pause the music", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "pause {d}", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "stop the music", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "stop playing on {d}", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "hold the song", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "pause playback on {d}", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-US", "style": "polite", "text": "could you pause the music for a sec, please?", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-US", "style": "polite", "text": "please pause {d}", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-US", "style": "slang", "text": "cut the music", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-US", "style": "slang", "text": "yo, stop the tunes on {d}", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-US", "style": "indirect", "text": "someone's at the door, pause the song", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-US", "style": "long", "text": "hang on, my boss is calling and I really have to take this, pause {d}", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-US", "style": "question", "text": "can you stop the music on {d} for a minute?", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-US", "style": "stt", "text": "paws the music", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-US", "style": "stt", "text": "pause {d} pleas", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-US", "style": "stt", "text": "stop the musik", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-US", "style": "typo", "text": "puase the music", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-US", "style": "typo", "text": "pasue {d}", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "stop the music for a bit", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "put {d} on pause", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "music off for now, just pause it", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "leave the song there, pause", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-GB", "style": "polite", "text": "would you pause the music, please?", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-GB", "style": "polite", "text": "pause {d} for a moment, if you don't mind", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-GB", "style": "slang", "text": "give the music a rest", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-GB", "style": "slang", "text": "pack the tunes in on {d}", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-GB", "style": "indirect", "text": "I can't hear myself think, stop the music", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-GB", "style": "long", "text": "hold on, the oven timer's going and I need both hands, so pause whatever's on {d}", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-GB", "style": "stt", "text": "pause the musick will you", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-GB", "style": "stt", "text": "put {d} on paws", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-GB", "style": "typo", "text": "stpo the music", "params": {}, "ref": "speaker"}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-GB", "style": "typo", "text": "pause teh music on {d}", "params": {}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "mets {d} à {n}", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "mets le volume de {d} à {n} %", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "volume de l'enceinte à {n}", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "règle le son de {d} sur {n}", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "{d}, volume à {n}", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "la musique à {n} %", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "baisse la musique à {n}", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "monte {d} à {n} pour cent", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "descends l'enceinte à {n} de volume", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "mets la musique à fond", "params": {"value": 100}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "{d} à moitié de son volume", "params": {"value": 50}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "mets le son de l'enceinte au minimum, à zéro", "params": {"value": 0}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "polite", "text": "tu peux passer {d} à {n} de volume, s'il te plaît ?", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "polite", "text": "réglez le volume de la musique sur {n}, je vous prie", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "slang", "text": "cale le son de {d} à {n}", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "slang", "text": "pousse la zik à {n}", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "indirect", "text": "pour l'apéro, il faut la musique à {n} %", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "indirect", "text": "{d} à {n}, ce serait parfait pour le volume", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "question", "text": "on peut mettre le son de l'enceinte à {n} ?", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "long", "text": "les voisins dorment déjà et les murs sont fins, donc mets la musique à {n} pour cent maximum", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "long", "text": "je fais ma gym dans dix minutes, alors tu montes le volume de {d} à {n}", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "mais le volume de l enceinte a {n}", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "met la musique a {n} pourcent", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "regle {d} a {n} de volume", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "baisser le son de {d} jusqu a {n}", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "volume enceinte {n}", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "monte la musique a {n} pour sang", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "typo", "text": "mets l'enciente à {n} % de volume", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "typo", "text": "volmue de {d} à {n}", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "typo", "text": "met le son de {d} a {n} %%stp", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "have the music on {d} at {n} volume", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "set the speaker to {n} percent", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "music volume {n}", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "quieten the music on {d} to {n}", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "turn the music up to {n}", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "{d} volume at {n} percent", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "put the speaker at half volume", "params": {"value": 50}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-US", "style": "polite", "text": "could you set the music to {n}, please?", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-US", "style": "polite", "text": "please turn {d} to volume {n}", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-US", "style": "slang", "text": "crank the speaker all the way up", "params": {"value": 100}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-US", "style": "slang", "text": "bump {d} to {n}", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-US", "style": "indirect", "text": "we're eating dinner, so the music should be at {n} percent", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-US", "style": "long", "text": "my roommate has an early shift tomorrow, so bring the volume on {d} down to {n}", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-US", "style": "question", "text": "can you make the speaker volume {n}?", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-US", "style": "stt", "text": "set the speaker volume two {n}", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-US", "style": "stt", "text": "set {d} too {n} percent", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-US", "style": "stt", "text": "turn the musik down to {n}", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-US", "style": "typo", "text": "set teh speaker to {n} percent", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-US", "style": "typo", "text": "{d} voluem to {n}", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "put {d} on {n}", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "speaker volume at {n} per cent", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "take the music down to {n}", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "bring {d} up to {n}", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-GB", "style": "polite", "text": "would you put the music at {n} per cent, please?", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-GB", "style": "polite", "text": "could you set {d} to {n} on the volume, ta", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-GB", "style": "slang", "text": "stick the speaker on {n}", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-GB", "style": "slang", "text": "whack the music up to {n}", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-GB", "style": "indirect", "text": "folks are chatting, so music at {n} will do nicely", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-GB", "style": "long", "text": "the little one's having a nap and I don't want to wake her, so keep {d} at volume {n}", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-GB", "style": "stt", "text": "put the speeker volume on {n}", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-GB", "style": "stt", "text": "turn {d} volume to {n} per sent", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-GB", "style": "typo", "text": "put the muisc at {n}", "params": {"value": "{n}"}, "ref": "speaker"}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-GB", "style": "typo", "text": "set the volmue on {d} to {n}", "params": {"value": "{n}"}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "chanson suivante", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "passe à la chanson suivante", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "morceau suivant sur {d}", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "piste suivante", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "suivant sur {d}", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "{d}, musique suivante", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "saute cette chanson", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "mets la prochaine chanson", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "change de musique", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "passe au titre d'après sur {d}", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "avance d'une piste sur {d}", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "polite", "text": "tu peux passer à la suivante sur {d}, s'il te plaît ?", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "polite", "text": "la chanson d'après, s'il vous plaît", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "polite", "text": "merci de changer de morceau", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "slang", "text": "vas-y zappe cette chanson", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "slang", "text": "next, elle est nulle cette musique", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "slang", "text": "allez, chanson suivante sur {d}, j'en peux plus", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "indirect", "text": "je n'aime pas ce morceau, passe-le", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "indirect", "text": "cette chanson je l'ai déjà entendue cent fois, mets-en une autre", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "indirect", "text": "elle est trop triste cette musique, la suivante", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "question", "text": "on peut passer au morceau suivant ?", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "long", "text": "non mais sérieusement qui a mis ça dans la playlist, passe à la piste suivante sur {d}", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "long", "text": "je connais déjà cet épisode du podcast par cœur, va directement au suivant", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "chanson suivantes", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "passe a la chanson d apres", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "pace au morceau suivant sur {d}", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "musique suivante s il te plait", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "saute sept chanson", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "piste suivant sur {d}", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "typo", "text": "chasnon suivante", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "typo", "text": "morceau suviant sur {d}", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "typo", "text": "passe cete musique stp", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "next song", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "skip this track", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "skip to the next song on {d}", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "next track on {d}", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "play the next one, not this song", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "skip ahead one track", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-US", "style": "polite", "text": "could you skip this song, please?", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-US", "style": "polite", "text": "please go to the next track on {d}", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-US", "style": "slang", "text": "nah, skip this song", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-US", "style": "slang", "text": "ugh, next tune on {d}", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-US", "style": "indirect", "text": "I hate this song, play another one", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-US", "style": "long", "text": "this one has been stuck in my head since Monday and I can't take it anymore, skip it on {d}", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-US", "style": "question", "text": "can we get the next song?", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-US", "style": "stt", "text": "next songs", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-US", "style": "stt", "text": "skip the song on {d}", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-US", "style": "stt", "text": "go two the next track", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-US", "style": "typo", "text": "nxet song", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-US", "style": "typo", "text": "skpi this track on {d}", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "next tune", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "skip this one on {d}", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "move on to the next song", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "on to the next track on {d}", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-GB", "style": "polite", "text": "would you skip this track, please?", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-GB", "style": "polite", "text": "could we have the next song on {d}, please?", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-GB", "style": "slang", "text": "bin this song, next one", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-GB", "style": "slang", "text": "this tune's rubbish, skip it on {d}", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-GB", "style": "indirect", "text": "not this song again, go to the one after", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-GB", "style": "long", "text": "my sister picked this and it's doing my head in, so skip to the next track on {d}", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-GB", "style": "stt", "text": "skip this chune", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-GB", "style": "stt", "text": "next song on {d} pleas mate", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-GB", "style": "typo", "text": "next tarck", "params": {}, "ref": "speaker"}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "en-GB", "style": "typo", "text": "skip tihs song on {d}", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "chanson précédente", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "reviens à la chanson d'avant", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "morceau précédent sur {d}", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "piste précédente", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "précédent sur {d}", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "{d}, musique d'avant", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "remets la chanson précédente", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "recule d'une piste", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "retourne au titre précédent sur {d}", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "la musique d'avant", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "reviens un morceau en arrière sur {d}", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "polite", "text": "tu peux remettre la chanson d'avant, s'il te plaît ?", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "polite", "text": "le morceau précédent sur {d}, je vous prie", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "polite", "text": "reviens à la piste d'avant, merci", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "slang", "text": "vas-y remets celle d'avant sur {d}", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "slang", "text": "hé, la zik d'avant, remets-la", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "slang", "text": "oups, retour à la chanson d'avant", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "indirect", "text": "j'ai passé la chanson trop vite, reviens dessus", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "indirect", "text": "elle était bien la musique juste avant, remets-la", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "indirect", "text": "celle d'avant sur {d} était mieux, retournes-y", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "question", "text": "on peut réécouter le morceau d'avant ?", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "long", "text": "zut, je voulais écouter la fin et ça a changé tout seul, remets la piste précédente sur {d}", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "long", "text": "ma fille adorait la chanson juste avant celle-ci, est-ce que tu peux y revenir", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "la chanson precedante", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "revient a la chanson d avant", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "remet la musique davant sur {d}", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "morceaux precedent", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "retourne a la piste precedante sur {d}", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "remais la chanson d avant", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "typo", "text": "chanson précdéente", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "typo", "text": "morceau précédnet sur {d}", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "fr", "style": "typo", "text": "reveins à la musique d'avant stp", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "previous song", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "go back one track", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "previous track on {d}", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "play the last song again on {d}", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "back to the song before this", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "go back to the previous song on {d}", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-US", "style": "polite", "text": "could you play the previous song again, please?", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-US", "style": "polite", "text": "please go back a track on {d}", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-US", "style": "slang", "text": "run that last song back", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-US", "style": "slang", "text": "yo, back it up one track on {d}", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-US", "style": "indirect", "text": "I liked the song before this one better, go back to it", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-US", "style": "long", "text": "my phone buzzed and I skipped it by accident, so go back to the previous track on {d}", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-US", "style": "question", "text": "can you go back to the last track?", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-US", "style": "stt", "text": "previous songs", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-US", "style": "stt", "text": "go back too the last song on {d}", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-US", "style": "stt", "text": "go back won track", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-US", "style": "typo", "text": "prevoius song", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-US", "style": "typo", "text": "go bakc a track on {d}", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "last tune again", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "back a track on {d}", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "the song before, please", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "go back to the one before on {d}", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-GB", "style": "polite", "text": "would you put the previous song back on, please?", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-GB", "style": "polite", "text": "could you nip back a track on {d}, please?", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-GB", "style": "slang", "text": "oi, put that last tune back on", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-GB", "style": "slang", "text": "stick the one before back on, on {d}", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-GB", "style": "indirect", "text": "I wasn't finished with that last song, go back to it", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-GB", "style": "long", "text": "I only popped out to get the post and missed my favourite, so go back one song on {d}", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-GB", "style": "stt", "text": "go back to the last chune", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-GB", "style": "stt", "text": "previous track on {d} pleas", "params": {}}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-GB", "style": "typo", "text": "previuos track", "params": {}, "ref": "speaker"}
+{"skill": "home.media_previous", "kinds": ["speaker"], "dialect": "en-GB", "style": "typo", "text": "put the last sogn back on {d}", "params": {}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "coupe le son de {d}", "params": {"value": 1}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "mets {d} en sourdine", "params": {"value": 1}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "{d} en muet", "params": {"value": 1}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "mets l'enceinte sur silencieux", "params": {"value": 1}, "ref": "speaker"}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "sourdine sur {d}", "params": {"value": 1}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "enceinte, mute", "params": {"value": 1}, "ref": "speaker"}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "polite", "text": "tu peux couper le son de l'enceinte, s'il te plaît ?", "params": {"value": 1}, "ref": "speaker"}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "polite", "text": "veuillez mettre {d} en sourdine", "params": {"value": 1}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "slang", "text": "mute {d} vite fait", "params": {"value": 1}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "indirect", "text": "je veux que {d} tourne sans le son", "params": {"value": 1}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "long", "text": "le petit s'endort dans mes bras, coupe juste le son de {d} sans arrêter la lecture", "params": {"value": 1}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "coup le son de l enceinte", "params": {"value": 1}, "ref": "speaker"}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "met {d} en sourdine", "params": {"value": 1}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "mais {d} en muet", "params": {"value": 1}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "typo", "text": "coupe le sno de {d}", "params": {"value": 1}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "typo", "text": "mets l'encinete en muet", "params": {"value": 1}, "ref": "speaker"}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "mute {d}", "params": {"value": 1}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "mute the speaker", "params": {"value": 1}, "ref": "speaker"}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "put {d} on mute", "params": {"value": 1}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "speaker on mute", "params": {"value": 1}, "ref": "speaker"}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-US", "style": "polite", "text": "could you mute the speaker for me, please?", "params": {"value": 1}, "ref": "speaker"}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-US", "style": "slang", "text": "kill the sound on {d}", "params": {"value": 1}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-US", "style": "indirect", "text": "I need zero sound from {d}, but keep it playing", "params": {"value": 1}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-US", "style": "stt", "text": "mewt the speaker", "params": {"value": 1}, "ref": "speaker"}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-US", "style": "stt", "text": "mute {d} pleas", "params": {"value": 1}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-US", "style": "typo", "text": "mtue {d}", "params": {"value": 1}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "silence {d}", "params": {"value": 1}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "turn the sound off on the speaker", "params": {"value": 1}, "ref": "speaker"}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-GB", "style": "polite", "text": "would you mute {d}, please?", "params": {"value": 1}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-GB", "style": "slang", "text": "shush {d}, mute it", "params": {"value": 1}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-GB", "style": "long", "text": "I'm just answering the front door, so mute the speaker but leave the song running", "params": {"value": 1}, "ref": "speaker"}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-GB", "style": "stt", "text": "mute the speeker", "params": {"value": 1}, "ref": "speaker"}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-GB", "style": "typo", "text": "muet {d} for a mo", "params": {"value": 1}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "remets le son de {d}", "params": {"value": 0}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "réactive le son sur l'enceinte", "params": {"value": 0}, "ref": "speaker"}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "enlève la sourdine de {d}", "params": {"value": 0}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "{d}, remets le son", "params": {"value": 0}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "désactive le mode muet de {d}", "params": {"value": 0}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "rends le son à l'enceinte", "params": {"value": 0}, "ref": "speaker"}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "polite", "text": "tu peux enlever le mode silencieux de {d}, s'il te plaît ?", "params": {"value": 0}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "slang", "text": "démute {d}", "params": {"value": 0}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "slang", "text": "vas-y remets le son de l'enceinte", "params": {"value": 0}, "ref": "speaker"}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "indirect", "text": "{d} est encore en sourdine, enlève ça", "params": {"value": 0}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "question", "text": "on peut ravoir le son sur {d} ?", "params": {"value": 0}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "long", "text": "c'est bon, le bébé est réveillé de toute façon, tu peux remettre le son sur {d}", "params": {"value": 0}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "remet le son de {d}", "params": {"value": 0}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "enleve la sourdine de l enceinte", "params": {"value": 0}, "ref": "speaker"}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "demute l enceinte", "params": {"value": 0}, "ref": "speaker"}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "fr", "style": "typo", "text": "remtes le son sur {d}", "params": {"value": 0}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "unmute {d}", "params": {"value": 0}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "unmute the speaker", "params": {"value": 0}, "ref": "speaker"}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "take {d} off mute", "params": {"value": 0}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "sound back on for the speaker", "params": {"value": 0}, "ref": "speaker"}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-US", "style": "polite", "text": "please unmute {d}", "params": {"value": 0}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-US", "style": "slang", "text": "give {d} its sound back", "params": {"value": 0}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-US", "style": "indirect", "text": "{d} is still muted, fix that", "params": {"value": 0}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-US", "style": "long", "text": "alright, the meeting's over and nobody can hear me anymore, so go ahead and unmute the speaker", "params": {"value": 0}, "ref": "speaker"}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-US", "style": "stt", "text": "un mute {d}", "params": {"value": 0}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-US", "style": "stt", "text": "on mute {d} again i cant hear it", "params": {"value": 0}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-US", "style": "typo", "text": "unmtue {d}", "params": {"value": 0}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "turn the sound back on on {d}", "params": {"value": 0}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "take the speaker off mute", "params": {"value": 0}, "ref": "speaker"}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-GB", "style": "polite", "text": "could you unmute the speaker, please?", "params": {"value": 0}, "ref": "speaker"}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-GB", "style": "slang", "text": "get the sound back on {d}, mate", "params": {"value": 0}}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-GB", "style": "stt", "text": "un mute the speeker please", "params": {"value": 0}, "ref": "speaker"}
+{"skill": "home.media_mute", "kinds": ["speaker"], "dialect": "en-GB", "style": "typo", "text": "unmuet {d} please", "params": {"value": 0}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "fr", "style": "plain", "text": "monte le son", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "fr", "style": "plain", "text": "baisse le son", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "fr", "style": "plain", "text": "mets en pause", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "fr", "style": "plain", "text": "mets le volume à {n}", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "fr", "style": "stt", "text": "coupe le son s il te plait", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "fr", "style": "slang", "text": "vas-y monte le son un peu", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "fr", "style": "question", "text": "tu peux remettre le son ?", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "fr", "style": "stt", "text": "baisse un peut le volume", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "en-US", "style": "plain", "text": "turn the volume down", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "en-US", "style": "plain", "text": "unmute", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "en-US", "style": "plain", "text": "set the volume to {n}", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "en-US", "style": "stt", "text": "turn the sound upp", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "en-GB", "style": "plain", "text": "sound up a touch", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "en-GB", "style": "plain", "text": "pause it", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "en-GB", "style": "polite", "text": "would you turn the volume down, please?", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "en-GB", "style": "indirect", "text": "it's too loud in here", "params": {}}
+{"skill": null, "ask": "volume", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "change le volume de la télé", "params": {}, "ref": "tv"}
+{"skill": null, "ask": "volume", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "règle le son de {d}", "params": {}}
+{"skill": null, "ask": "volume", "kinds": ["tv"], "dialect": "fr", "style": "polite", "text": "tu peux t'occuper du volume de la télé, s'il te plaît ?", "params": {}, "ref": "tv"}
+{"skill": null, "ask": "volume", "kinds": ["tv"], "dialect": "fr", "style": "indirect", "text": "le son de la télé ne va pas, ajuste-le", "params": {}, "ref": "tv"}
+{"skill": null, "ask": "volume", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "regle le volume de la tele", "params": {}, "ref": "tv"}
+{"skill": null, "ask": "volume", "kinds": [], "dialect": "en-US", "style": "plain", "text": "turn it up", "params": {}}
+{"skill": null, "ask": "volume", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "adjust the volume on {d}", "params": {}}
+{"skill": null, "ask": "volume", "kinds": [], "dialect": "en-US", "style": "typo", "text": "trun it down", "params": {}}
+{"skill": null, "ask": "volume", "kinds": [], "dialect": "en-GB", "style": "plain", "text": "turn it down", "params": {}}
+{"skill": null, "ask": "volume", "kinds": ["tv"], "dialect": "en-GB", "style": "question", "text": "could you sort the telly volume out?", "params": {}, "ref": "tv"}
+{"skill": null, "ask": "app", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "ouvre une application sur {d}", "params": {}}
+{"skill": null, "ask": "app", "kinds": [], "dialect": "fr", "style": "plain", "text": "lance une appli", "params": {}}
+{"skill": null, "ask": "app", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "mets une appli sur la télé", "params": {}, "ref": "tv"}
+{"skill": null, "ask": "app", "kinds": [], "dialect": "fr", "style": "indirect", "text": "j'ai envie de regarder un truc en streaming, ouvre l'appli", "params": {}}
+{"skill": null, "ask": "app", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "ouvre l aplication sur la tele", "params": {}, "ref": "tv"}
+{"skill": null, "ask": "app", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "open an app on {d}", "params": {}}
+{"skill": null, "ask": "app", "kinds": [], "dialect": "en-US", "style": "plain", "text": "launch the app", "params": {}}
+{"skill": null, "ask": "app", "kinds": ["tv"], "dialect": "en-US", "style": "polite", "text": "could you start one of the apps on the TV, please?", "params": {}, "ref": "tv"}
+{"skill": null, "ask": "app", "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "put an app on the telly", "params": {}, "ref": "tv"}
+{"skill": null, "ask": "app", "kinds": ["tv"], "dialect": "en-GB", "style": "stt", "text": "open the ap on {d}", "params": {}}
+{"skill": null, "ask": "value", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "règle le volume de {d}", "params": {}}
+{"skill": null, "ask": "value", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "change le son de l'enceinte", "params": {}, "ref": "speaker"}
+{"skill": null, "ask": "value", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "plus de volume sur {d} pour la musique", "params": {}}
+{"skill": null, "ask": "value", "kinds": ["speaker"], "dialect": "fr", "style": "polite", "text": "tu peux baisser un peu l'enceinte, s'il te plaît ?", "params": {}, "ref": "speaker"}
+{"skill": null, "ask": "value", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "monte le sont de l enceinte", "params": {}, "ref": "speaker"}
+{"skill": null, "ask": "value", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "change the speaker volume", "params": {}, "ref": "speaker"}
+{"skill": null, "ask": "value", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "turn {d} up", "params": {}}
+{"skill": null, "ask": "value", "kinds": ["speaker"], "dialect": "en-US", "style": "typo", "text": "tunr the speaker down", "params": {}, "ref": "speaker"}
+{"skill": null, "ask": "value", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "turn {d} down a touch", "params": {}}
+{"skill": null, "ask": "value", "kinds": ["speaker"], "dialect": "en-GB", "style": "slang", "text": "give the speaker a bit more volume, mate", "params": {}, "ref": "speaker"}

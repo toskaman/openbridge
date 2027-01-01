@@ -1,0 +1,1017 @@
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "mets {d} à {t} degrés", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "règle {d} sur {t}", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "chauffage à {t} degrés", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "{d}, {t} degrés", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "passe {d} à {t}", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "programme la clim sur {t} degrés", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "je veux {t} degrés sur {d}", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "consigne de {d} à {t}", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "le chauffage, tu le mets à {t}", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "polite", "text": "tu peux mettre {d} à {t} degrés s'il te plaît ?", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "polite", "text": "pourriez-vous régler {d} sur {t} degrés, je vous prie", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "polite", "text": "sois gentil, mets-moi le chauffage à {t}", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "polite", "text": "bonsoir, j'aimerais {t} degrés au thermostat, merci", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "slang", "text": "vas-y colle {d} à {t}", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "slang", "text": "balance le chauffage à {t} steuplait, on se les gèle", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "slang", "text": "hop, {d} à {t} et on n'en parle plus", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "slang", "text": "fous la clim à {t}, on crève de chaud", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "indirect", "text": "ce serait bien qu'il fasse {t} degrés, règle donc le chauffage", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "indirect", "text": "le docteur a dit {t} degrés pour le petit, mets {d} comme ça", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "long", "text": "bon écoute, je rentre du boulot, je suis trempé, alors tu me mets {d} à {t} degrés et on verra après", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "long", "text": "avant que mamie arrive, pense à régler le thermostat sur {t} degrés parce qu'elle a toujours froid", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "long", "text": "comme on part en week-end, pas la peine de chauffer pour rien, descends {d} à {t} degrés", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "question", "text": "est-ce que tu pourrais caler {d} sur {t} degrés ?", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "question", "text": "on peut avoir {t} degrés au chauffage ?", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "stt", "text": "mais le chauffage a {t} degres", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "stt", "text": "met {d} a {t} degres s'il te plait", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "stt", "text": "euh regle le termostat a {t} voila merci", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "stt", "text": "monte le radiateur jusqua {t} degre", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "stt", "text": "baisse {d} a {t} degres pour la nuit", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "stt", "text": "je voudrait {t} degre sur la clime", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "typo", "text": "mets le chaufage à {t}", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "typo", "text": "thermostta sur {t} degrés stp", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "typo", "text": "regle {d} a {t} degrè", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-US", "style": "plain", "text": "set {d} to {t} degrees", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-US", "style": "plain", "text": "thermostat to {t}", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-US", "style": "plain", "text": "turn {d} up to {t}", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-US", "style": "plain", "text": "drop {d} down to {t} degrees", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-US", "style": "plain", "text": "make it {t} on the thermostat", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-US", "style": "polite", "text": "could you please set {d} to {t} for me?", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-US", "style": "polite", "text": "hey, go ahead and put the heat at {t}, thanks", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-US", "style": "slang", "text": "crank {d} to {t}, it's freezing", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-US", "style": "slang", "text": "yo, AC at {t}, I'm melting here", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-US", "style": "indirect", "text": "I'd be a lot happier with the thermostat at {t}", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-US", "style": "indirect", "text": "grandma likes it at {t}, so fix the heater for her", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-US", "style": "long", "text": "okay so the baby just went down for a nap and I need {d} at {t} degrees, nothing higher", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-US", "style": "question", "text": "can we get {d} at {t}?", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-US", "style": "stt", "text": "set the thermostat too {t} degrees", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-US", "style": "stt", "text": "uh put {d} at {t} please thanks", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-US", "style": "stt", "text": "turn the a c down to {t}", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-US", "style": "typo", "text": "set teh thermostat to {t}", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-US", "style": "typo", "text": "chagne {d} to {t} degrees", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-GB", "style": "plain", "text": "put the heating on {t}", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-GB", "style": "plain", "text": "{d} at {t} degrees, please", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-GB", "style": "plain", "text": "heating down to {t} tonight", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-GB", "style": "polite", "text": "would you mind popping {d} up to {t}?", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-GB", "style": "polite", "text": "be a love and set the heating to {t} degrees", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-GB", "style": "slang", "text": "whack the heating up to {t}, it's baltic", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-GB", "style": "slang", "text": "stick {d} on {t}, cheers", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-GB", "style": "indirect", "text": "{t} would do nicely on the thermostat, I should think", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-GB", "style": "long", "text": "right, the gas bill's come and it's shocking, so knock {d} down to {t} from now on", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-GB", "style": "question", "text": "any chance of {t} degrees on {d}?", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-GB", "style": "question", "text": "could we have the radiator at {t}, please?", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-GB", "style": "stt", "text": "can you put the eating on {t} degrees", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-GB", "style": "stt", "text": "set {d} two {t} degrees please", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-GB", "style": "stt", "text": "bring the radiator down to {t} its boiling", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-GB", "style": "typo", "text": "heatign to {t} pls", "ref": "thermostat", "params": {"value": "{t}"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "éteins le chauffage", "ref": "thermostat", "params": {"mode": "off"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "coupe {d}", "params": {"mode": "off"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "mets {d} sur arrêt", "params": {"mode": "off"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "slang", "text": "vire-moi la clim, j'ai le nez qui coule", "ref": "thermostat", "params": {"mode": "off"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "long", "text": "on part tous jusqu'à dimanche soir, donc tu peux arrêter complètement {d}", "params": {"mode": "off"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "stt", "text": "etteint le chauffage sil te plait", "ref": "thermostat", "params": {"mode": "off"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "stt", "text": "arrete la clim on a froid", "ref": "thermostat", "params": {"mode": "off"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "mets {d} en mode chauffage", "params": {"mode": "heat"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "allume le chauffage", "ref": "thermostat", "params": {"mode": "heat"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "polite", "text": "pourriez-vous passer {d} en chauffe, s'il vous plaît", "params": {"mode": "heat"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "slang", "text": "vas-y lance le chauffage, on caille", "ref": "thermostat", "params": {"mode": "heat"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "stt", "text": "met {d} en mode chaud", "params": {"mode": "heat"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "typo", "text": "{d} en mode chaufage", "params": {"mode": "heat"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "{d} en mode froid", "params": {"mode": "cool"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "passe la clim en rafraîchissement", "ref": "thermostat", "params": {"mode": "cool"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "question", "text": "tu peux basculer {d} sur le froid ?", "params": {"mode": "cool"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "indirect", "text": "la clim, faudrait qu'elle fasse du froid maintenant", "ref": "thermostat", "params": {"mode": "cool"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "stt", "text": "allume la clim en froid on creve de chaud", "ref": "thermostat", "params": {"mode": "cool"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "typo", "text": "mets {d} en refroidissment", "params": {"mode": "cool"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "remets {d} en automatique", "params": {"mode": "auto"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "chauffage en mode auto", "ref": "thermostat", "params": {"mode": "auto"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "indirect", "text": "laisse {d} se débrouiller, mets l'automatique", "params": {"mode": "auto"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "polite", "text": "la clim en auto, s'il te plaît", "ref": "thermostat", "params": {"mode": "auto"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "stt", "text": "mais le termostat en mode oto", "ref": "thermostat", "params": {"mode": "auto"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "mets {d} en déshumidification", "params": {"mode": "dry"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "clim en mode sec", "ref": "thermostat", "params": {"mode": "dry"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "indirect", "text": "c'est humide ici, passe {d} en mode déshumidificateur", "params": {"mode": "dry"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "stt", "text": "met la clim sur deshumidifier", "ref": "thermostat", "params": {"mode": "dry"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "{d} en ventilation seule", "params": {"mode": "fan_only"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "question", "text": "tu peux laisser juste la ventilation sur la clim, sans froid ni chaud ?", "ref": "thermostat", "params": {"mode": "fan_only"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "long", "text": "j'ai pas besoin de froid, je veux juste brasser l'air, alors {d} en mode ventilateur uniquement", "params": {"mode": "fan_only"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "stt", "text": "passe {d} en ventilation seul", "params": {"mode": "fan_only"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-US", "style": "plain", "text": "turn off the AC", "ref": "thermostat", "params": {"mode": "off"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-US", "style": "plain", "text": "switch {d} to off", "params": {"mode": "off"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-US", "style": "long", "text": "we're heading out to the lake for the weekend, so just shut {d} off completely", "params": {"mode": "off"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-US", "style": "stt", "text": "turn the heat of please", "ref": "thermostat", "params": {"mode": "off"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-US", "style": "plain", "text": "put {d} in heat mode", "params": {"mode": "heat"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-US", "style": "polite", "text": "could you switch {d} over to heating, please?", "params": {"mode": "heat"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-US", "style": "slang", "text": "kick the heat on, it's freezing in here", "ref": "thermostat", "params": {"mode": "heat"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-US", "style": "plain", "text": "set {d} to cool", "params": {"mode": "cool"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-US", "style": "question", "text": "can you turn the AC on to cooling?", "ref": "thermostat", "params": {"mode": "cool"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-US", "style": "stt", "text": "switch the a c to cool mode", "ref": "thermostat", "params": {"mode": "cool"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-US", "style": "typo", "text": "{d} to colo mode", "params": {"mode": "cool"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-US", "style": "plain", "text": "thermostat on auto", "ref": "thermostat", "params": {"mode": "auto"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-US", "style": "indirect", "text": "just let {d} figure it out, auto mode", "params": {"mode": "auto"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-US", "style": "stt", "text": "put {d} on otto", "params": {"mode": "auto"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-US", "style": "plain", "text": "run the AC in dry mode", "ref": "thermostat", "params": {"mode": "dry"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-US", "style": "indirect", "text": "it's so muggy, have {d} pull the moisture out, dry mode", "params": {"mode": "dry"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-US", "style": "plain", "text": "{d}, fan only", "params": {"mode": "fan_only"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-US", "style": "stt", "text": "set the thermostat to fan only no cooling", "ref": "thermostat", "params": {"mode": "fan_only"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-GB", "style": "plain", "text": "heating off, please", "ref": "thermostat", "params": {"mode": "off"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-GB", "style": "slang", "text": "knock {d} off, would you, it's like a sauna", "params": {"mode": "off"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-GB", "style": "stt", "text": "can you turn the eating off", "ref": "thermostat", "params": {"mode": "off"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-GB", "style": "plain", "text": "pop the heating on", "ref": "thermostat", "params": {"mode": "heat"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-GB", "style": "polite", "text": "would you put {d} on heat, please?", "params": {"mode": "heat"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-GB", "style": "typo", "text": "swithc {d} to heating mode", "params": {"mode": "heat"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-GB", "style": "plain", "text": "air con on cool", "ref": "thermostat", "params": {"mode": "cool"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-GB", "style": "polite", "text": "could you set {d} to cooling, if you don't mind", "params": {"mode": "cool"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-GB", "style": "plain", "text": "stick {d} back on automatic", "params": {"mode": "auto"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-GB", "style": "question", "text": "can the heating go back to auto?", "ref": "thermostat", "params": {"mode": "auto"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-GB", "style": "stt", "text": "heating on auto matic please", "ref": "thermostat", "params": {"mode": "auto"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-GB", "style": "plain", "text": "switch {d} to dehumidify", "params": {"mode": "dry"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-GB", "style": "long", "text": "the washing's drying indoors and it's terribly damp, so put the air con on its dry setting", "ref": "thermostat", "params": {"mode": "dry"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-GB", "style": "plain", "text": "just the fan on {d}, no heating or cooling", "params": {"mode": "fan_only"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-GB", "style": "stt", "text": "put the air con on fan only mode ta", "ref": "thermostat", "params": {"mode": "fan_only"}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "ouvre {d}", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "ouvre les volets", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "lève {d}", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "remonte {d} complètement", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "les rideaux, ouvre-les", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "{d}, ouverture", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "volets ouverts dans la chambre", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "monte le store du salon", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "écarte les rideaux", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "tire les rideaux pour faire entrer le jour", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "polite", "text": "tu veux bien ouvrir {d} s'il te plaît ?", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "polite", "text": "pourriez-vous relever {d}, merci beaucoup", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "polite", "text": "s'il te plaît, remonte les stores", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "polite", "text": "auriez-vous l'amabilité d'ouvrir les volets roulants", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "slang", "text": "vas-y ouvre {d}, on dirait une grotte ici", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "slang", "text": "allez hop, on lève les volets, debout tout le monde", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "slang", "text": "ouvre-moi {d} steuplé", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "indirect", "text": "il fait jour, je voudrais {d} en position ouverte", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "indirect", "text": "j'aimerais voir le jardin, relève le store", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "indirect", "text": "maman a dit qu'il faut ouvrir {d}", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "long", "text": "bonjour, j'ai bien dormi, il est quelle heure, bref, ouvre {d} que je voie le temps qu'il fait", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "long", "text": "les plantes manquent de soleil depuis hier alors remonte les volets du salon jusqu'en haut", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "question", "text": "tu peux m'ouvrir {d} ?", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "question", "text": "on peut remonter les volets maintenant ?", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "stt", "text": "ouvre les volet", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "stt", "text": "ouvres {d} s'il te plait", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "stt", "text": "leve les volets de la chambre", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "stt", "text": "ouvre le rideaux du salon", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "stt", "text": "remonte {d} jusquen haut", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "stt", "text": "euh tu peut ouvrir les store merci", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "typo", "text": "ouvr {d}", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "typo", "text": "ouvre les vollets stp", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-US", "style": "plain", "text": "open {d}", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-US", "style": "plain", "text": "open the blinds", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-US", "style": "plain", "text": "raise {d} all the way", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-US", "style": "plain", "text": "curtains open", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-US", "style": "plain", "text": "roll up the shades", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-US", "style": "polite", "text": "could you open {d} for me, please?", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-US", "style": "polite", "text": "please raise the living room blinds, thank you", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-US", "style": "slang", "text": "get {d} open, I need some sun", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-US", "style": "slang", "text": "pop those shades up for me real quick", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-US", "style": "indirect", "text": "I want daylight in here, so go ahead and open the drapes", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-US", "style": "long", "text": "alright I'm finally awake, coffee's going, let's get {d} open and start the day", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-US", "style": "question", "text": "can you pull up {d}?", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-US", "style": "question", "text": "mind opening the shutters?", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-US", "style": "stt", "text": "open the blind's please", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-US", "style": "stt", "text": "um can you open {d} thanks", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-US", "style": "stt", "text": "raise the shade in the bedroom", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-US", "style": "typo", "text": "opne {d}", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-US", "style": "typo", "text": "open teh curtains", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-GB", "style": "plain", "text": "draw the curtains back", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-GB", "style": "plain", "text": "{d} up, please", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-GB", "style": "plain", "text": "lift {d}", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-GB", "style": "plain", "text": "roller blind up in the kitchen", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-GB", "style": "polite", "text": "would you open {d}, please, love?", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-GB", "style": "polite", "text": "could you kindly put the blinds up?", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-GB", "style": "slang", "text": "get them curtains open, it's gone nine", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-GB", "style": "slang", "text": "whizz {d} open for us, ta", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-GB", "style": "indirect", "text": "let's have some light in the lounge, blinds up", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-GB", "style": "long", "text": "sorry to be a pain, my hands are full of shopping, but could you open {d} for me", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-GB", "style": "question", "text": "shall we have {d} open? go on then, open up", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-GB", "style": "stt", "text": "open the curtins in the lounge", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-GB", "style": "stt", "text": "can you open {d} its morning", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-GB", "style": "stt", "text": "put the blind up in the bath room", "ref": "cover", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-GB", "style": "typo", "text": "oepn the shutters pls", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "ferme {d}", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "ferme les volets", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "baisse {d}", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "descends {d} jusqu'en bas", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "les volets, tu les fermes", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "{d}, fermeture", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "store baissé dans le bureau", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "tire les rideaux pour la nuit", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "rabats les volets de la chambre", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "on ferme {d} pour ce soir", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "polite", "text": "tu pourrais fermer {d}, s'il te plaît ?", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "polite", "text": "veuillez baisser les stores, merci", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "polite", "text": "ferme les rideaux quand tu peux, c'est gentil", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "polite", "text": "voudriez-vous descendre {d}, s'il vous plaît", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "slang", "text": "vas-y ferme {d}, j'ai le soleil dans la tronche", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "slang", "text": "baisse-moi ce store, on voit que dalle sur l'écran", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "slang", "text": "allez zou, {d} en bas", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "indirect", "text": "les voisins nous regardent, ferme les rideaux", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "indirect", "text": "j'ai envie de faire la sieste dans le noir, descends les volets", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "indirect", "text": "il va y avoir de l'orage, vaut mieux fermer {d}", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "long", "text": "il est tard, les enfants sont couchés, la vaisselle est faite, il reste plus qu'à fermer {d}", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "long", "text": "avec la canicule qu'on nous annonce demain, baisse les volets côté sud dès maintenant", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "question", "text": "tu peux me fermer {d} ?", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "question", "text": "est-ce qu'on pourrait avoir les volets fermés ?", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "stt", "text": "ferme les voles", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "stt", "text": "fermes {d} sil te plait", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "stt", "text": "baisse les store du salon", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "stt", "text": "dessend {d}", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "stt", "text": "ferme les ridaux il fais nuit", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "stt", "text": "bon ben ferme {d} et bonne nuit", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "typo", "text": "ferem {d}", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "typo", "text": "baisse les voelts stp", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-US", "style": "plain", "text": "close {d}", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-US", "style": "plain", "text": "close the blinds", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-US", "style": "plain", "text": "lower {d}", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-US", "style": "plain", "text": "shades down", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-US", "style": "plain", "text": "shut the drapes", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-US", "style": "polite", "text": "could you close {d}, please?", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-US", "style": "polite", "text": "please lower the bedroom shades, thanks so much", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-US", "style": "slang", "text": "drop {d}, there's a glare on the TV", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-US", "style": "slang", "text": "shut them blinds, buddy, it's way too bright", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-US", "style": "indirect", "text": "it's movie night, so I need the curtains closed", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-US", "style": "long", "text": "the neighbors just put in a giant floodlight and it's driving me nuts, so close {d} all the way", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-US", "style": "question", "text": "can you bring {d} down?", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-US", "style": "question", "text": "would you mind closing the shutters?", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-US", "style": "stt", "text": "clothes the blinds", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-US", "style": "stt", "text": "close {d} please its night time", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-US", "style": "stt", "text": "uh lower the shade in the living room", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-US", "style": "typo", "text": "colse {d}", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-US", "style": "typo", "text": "close the curtians", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-GB", "style": "plain", "text": "draw the curtains, it's getting dark", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-GB", "style": "plain", "text": "{d} down, please", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-GB", "style": "plain", "text": "shut {d}", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-GB", "style": "plain", "text": "blinds closed in the lounge", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-GB", "style": "polite", "text": "would you be so kind as to close {d}?", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-GB", "style": "polite", "text": "could you pop the blind down for me, please?", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-GB", "style": "slang", "text": "get {d} shut, everyone can see in", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-GB", "style": "slang", "text": "curtains shut, mate, I'm knackered", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-GB", "style": "indirect", "text": "the sun's in my eyes, I'd like that blind down", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-GB", "style": "long", "text": "I'm off up to bed with a hot water bottle, so do close {d} before the heating goes off", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-GB", "style": "question", "text": "can we have the shutters closed?", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-GB", "style": "stt", "text": "shut the curtens please", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-GB", "style": "stt", "text": "close {d} for the night ta", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-GB", "style": "stt", "text": "can you put the blinds down there blinding me", "ref": "cover", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-GB", "style": "typo", "text": "clsoe the roller blind", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "arrête {d}", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "stop les volets", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "stoppe {d} tout de suite", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "{d}, stop", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "les volets, arrête-les là", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "bloque {d} à cette hauteur", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "arrête le store à mi-hauteur, là, maintenant", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "immobilise les volets", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "fige {d} où c'est", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "interromps la descente du volet", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "arrêt du store", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "on arrête {d} ici", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "polite", "text": "tu peux arrêter {d}, s'il te plaît ?", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "polite", "text": "veuillez stopper le store, merci", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "polite", "text": "merci d'arrêter {d} dans cette position", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "slang", "text": "oh oh stop stop, les volets, stop !", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "slang", "text": "hop hop hop, arrête {d}", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "slang", "text": "c'est bon là, stoppe le rideau", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "indirect", "text": "le volet est assez haut comme ça, arrête-le", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "indirect", "text": "attention le chat est sur le rebord, stoppe {d} !", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "indirect", "text": "ça suffit pour les stores, laisse-les où ils sont", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "long", "text": "non mais attends, j'avais pas vu la plante sur la fenêtre, arrête {d} avant de tout casser", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "long", "text": "je voulais juste un peu d'ombre et pas le noir complet, donc arrête le volet maintenant", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "question", "text": "tu peux stopper {d} là où c'est ?", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "question", "text": "on peut arrêter les rideaux en plein milieu ?", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "stt", "text": "arrete les volet", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "stt", "text": "stop {d} stop stop", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "stt", "text": "stope le store", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "stt", "text": "arrette {d} la c'est bien", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "stt", "text": "arrete le volets il est coince", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "stt", "text": "arreter {d} sil vous plait", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "typo", "text": "arrêet {d}", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "fr", "style": "typo", "text": "stpo les volets", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-US", "style": "plain", "text": "stop {d}", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-US", "style": "plain", "text": "stop the blinds", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-US", "style": "plain", "text": "hold {d} right there", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-US", "style": "plain", "text": "freeze the shades where they are", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-US", "style": "plain", "text": "halt {d}", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-US", "style": "plain", "text": "blinds, stop moving", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-US", "style": "polite", "text": "please stop {d}, thank you", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-US", "style": "polite", "text": "could you stop the curtains there, please?", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-US", "style": "slang", "text": "whoa whoa, stop {d}", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-US", "style": "slang", "text": "that's good right there, hold the shades", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-US", "style": "indirect", "text": "halfway is fine for the blinds, don't go any further", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-US", "style": "long", "text": "wait, there's a coffee mug on the windowsill, stop {d} before it gets knocked over", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-US", "style": "question", "text": "can you stop {d} right about there?", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-US", "style": "stt", "text": "stop the shade's", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-US", "style": "stt", "text": "no no stop {d} stop", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-US", "style": "stt", "text": "stop the blinds there there fine", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-US", "style": "typo", "text": "sotp {d}", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-US", "style": "typo", "text": "stop the curtians", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-GB", "style": "plain", "text": "leave {d} at that height, stop", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-GB", "style": "plain", "text": "stop that blind", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-GB", "style": "plain", "text": "pause {d} halfway", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-GB", "style": "plain", "text": "hold the shutters there", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-GB", "style": "polite", "text": "would you stop {d} just there, please?", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-GB", "style": "polite", "text": "stop the curtains for me, there's a dear", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-GB", "style": "slang", "text": "oi, stop {d}, that'll do", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-GB", "style": "slang", "text": "hang on hang on, blinds, stop", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-GB", "style": "indirect", "text": "that's far enough for the roller blind", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-GB", "style": "long", "text": "oh blimey, the cat's sat right underneath, stop {d} this second", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-GB", "style": "question", "text": "could we have the blind stop there?", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-GB", "style": "stt", "text": "stop {d} there please thats lovely", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-GB", "style": "stt", "text": "stop the shuters now", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-GB", "style": "stt", "text": "stop the blind it's stuck on some think", "ref": "cover", "params": {}}
+{"skill": "home.cover_stop", "kinds": ["cover"], "dialect": "en-GB", "style": "typo", "text": "stpo {d} pls", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "plain", "text": "verrouille {d}", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "plain", "text": "verrouille la porte d'entrée", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "plain", "text": "ferme la porte à clé", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "plain", "text": "{d}, verrouillage", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "plain", "text": "la porte de derrière, ferme-la à clé", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "plain", "text": "mets le verrou", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "plain", "text": "enclenche {d}", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "plain", "text": "porte d'entrée verrouillée pour la nuit", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "plain", "text": "la serrure, tu la fermes", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "plain", "text": "donne un tour de clé à la porte de devant", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "plain", "text": "active {d}, je sors", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "polite", "text": "tu peux verrouiller {d} s'il te plaît ?", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "polite", "text": "pourriez-vous fermer la porte d'entrée à clé, s'il vous plaît", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "polite", "text": "sois sympa, verrouille derrière moi la porte", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "polite", "text": "merci de bien vouloir verrouiller {d}", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "slang", "text": "vas-y boucle la porte, on est tous rentrés", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "slang", "text": "ferme à clé steuplaît, je suis déjà dans l'ascenseur, la porte de l'appart", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "slang", "text": "verrouille-moi {d} et basta", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "indirect", "text": "je crois que j'ai oublié de fermer la porte à clé, fais-le", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "indirect", "text": "je me sentirais mieux avec {d} en position verrouillée", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "indirect", "text": "on dort seuls ce soir, je veux la porte bien verrouillée", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "long", "text": "je suis dans le train et j'ai un doute depuis une heure, alors verrouille {d} s'il te plaît, comme ça je suis tranquille", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "long", "text": "les invités sont partis, papi est couché, tu peux fermer la porte d'entrée à clé maintenant", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "question", "text": "tu me verrouilles {d} ?", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "question", "text": "est-ce que tu pourrais mettre le verrou de la porte de derrière ?", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "stt", "text": "verouille la porte dentree", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "stt", "text": "ferme la porte a clef", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "stt", "text": "verrouiller {d} sil te plait", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "stt", "text": "vers rouille la porte d'entree", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "stt", "text": "met le verou sur la porte", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "stt", "text": "ferme {d} a cle je part au travail", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "typo", "text": "verouile {d}", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "typo", "text": "verrouille la prote stp", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-US", "style": "plain", "text": "lock {d}", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-US", "style": "plain", "text": "lock the front door", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-US", "style": "plain", "text": "deadbolt on", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-US", "style": "plain", "text": "{d}, lock it", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-US", "style": "plain", "text": "lock up the back door", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-US", "style": "polite", "text": "could you lock {d}, please?", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-US", "style": "polite", "text": "please lock the door behind me, thanks", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-US", "style": "slang", "text": "yo lock {d}, I'm already in the car", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-US", "style": "slang", "text": "bolt that front door for me, would ya", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-US", "style": "indirect", "text": "I don't think I locked the front door, take care of it", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-US", "style": "long", "text": "I'm halfway to the airport and I honestly can't remember, so just lock {d} to be safe", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-US", "style": "question", "text": "can you get {d} locked?", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-US", "style": "question", "text": "did I leave the door unlocked? lock it either way", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-US", "style": "stt", "text": "lock the front store", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-US", "style": "stt", "text": "okay lock {d} good night", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-US", "style": "stt", "text": "lock the back door for me real quick", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-US", "style": "typo", "text": "lcok {d}", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-US", "style": "typo", "text": "lock teh door", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-GB", "style": "plain", "text": "front door locked, please", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-GB", "style": "plain", "text": "put {d} on the lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-GB", "style": "plain", "text": "lock the back door for the night", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-GB", "style": "plain", "text": "double-check and lock {d}", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-GB", "style": "polite", "text": "would you mind locking {d}, please?", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-GB", "style": "polite", "text": "could you lock the front door for me, pet?", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-GB", "style": "slang", "text": "lock {d}, will you, I'm off down the pub", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-GB", "style": "slang", "text": "get that door locked, there's some dodgy bloke outside", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-GB", "style": "indirect", "text": "I'd sleep better with the front door locked", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-GB", "style": "long", "text": "I've just got into bed and I'm not going back down those stairs, so do lock {d} for me", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-GB", "style": "question", "text": "can you make sure the door's locked, and lock it if not?", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-GB", "style": "stt", "text": "lock the frunt door please", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-GB", "style": "stt", "text": "can you lock {d} im going to work", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-GB", "style": "stt", "text": "look the back door please", "ref": "lock", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-GB", "style": "typo", "text": "lokc {d} ta", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "lance {d}", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "démarre l'aspirateur", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "passe l'aspirateur", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "{d}, au boulot", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "mets {d} en route", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "commence le ménage avec l'aspirateur", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "fais tourner {d}", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "un coup d'aspirateur dans la maison", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "l'aspi, tu le lances maintenant", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "envoie {d} nettoyer le sol", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "reprends l'aspiration avec {d}", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "polite", "text": "tu peux lancer {d} s'il te plaît ?", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "polite", "text": "pourriez-vous mettre l'aspirateur en marche, merci", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "polite", "text": "s'il te plaît, passe un petit coup d'aspi", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "slang", "text": "vas-y fais bosser {d}", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "slang", "text": "allez l'aspi, au charbon", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "slang", "text": "balance {d}, y a des miettes partout", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "indirect", "text": "le chat a encore perdu ses poils, faut passer l'aspirateur", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "indirect", "text": "le sol est dégoûtant, il serait temps que l'aspirateur se mette en marche", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "indirect", "text": "je veux un sol propre avant ce soir, démarre {d}", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "long", "text": "les enfants ont goûté dans le salon et c'est un carnage, il y a des miettes jusque sous le canapé, donc lance {d}", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "long", "text": "on sort deux heures faire les courses, profites-en pour passer l'aspirateur partout", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "question", "text": "tu me passes l'aspi ?", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "question", "text": "est-ce qu'on peut démarrer {d} ?", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "lance la spirateur", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "passe laspirateur sil te plait", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "demare {d}", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "met en marche {d} on s'en va", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "alors euh lance l'aspirateur voila", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "fait tourner {d} cet apres midi", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "typo", "text": "lnace {d}", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "typo", "text": "démarre l'aspiratuer", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "start {d}", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "start vacuuming", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "run {d}", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "vacuum the house", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "{d}, get to work", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "turn on the vacuum and clean the floors", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-US", "style": "polite", "text": "could you start {d}, please?", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-US", "style": "polite", "text": "please run the vacuum while I'm out, thank you", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-US", "style": "slang", "text": "fire up {d}", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-US", "style": "slang", "text": "let that vacuum rip, there's dog hair everywhere", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-US", "style": "indirect", "text": "the floors are gross, get the vacuum going", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-US", "style": "long", "text": "my in-laws just texted that they're twenty minutes away and there's cereal all over the kitchen, start {d} right now", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-US", "style": "question", "text": "can you get {d} going?", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-US", "style": "stt", "text": "start the vacume", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-US", "style": "stt", "text": "okay start {d} im leaving", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-US", "style": "stt", "text": "start the back you um", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-US", "style": "typo", "text": "satrt {d}", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-US", "style": "typo", "text": "run teh vacuum", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-GB", "style": "plain", "text": "do the hoovering", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-GB", "style": "plain", "text": "set {d} off", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-GB", "style": "plain", "text": "get the hoover going", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-GB", "style": "plain", "text": "give the floors a hoover", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-GB", "style": "polite", "text": "would you set {d} going, please?", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-GB", "style": "polite", "text": "could you run the hoover round for me?", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-GB", "style": "slang", "text": "get {d} on the go, it's a right tip in here", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-GB", "style": "slang", "text": "crack on with the hoovering, cheers", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-GB", "style": "indirect", "text": "there's mud all through the hall, the hoover needs to go round", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-GB", "style": "long", "text": "we're popping out to the shops for an hour or so, so you may as well start {d} while it's quiet", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-GB", "style": "question", "text": "any chance you could start {d}?", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-GB", "style": "stt", "text": "start the hover please", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-GB", "style": "stt", "text": "run the who ver round the lounge", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-GB", "style": "stt", "text": "get {d} started im off out", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-GB", "style": "typo", "text": "strat the hoover", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "mets {d} en pause", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "pause l'aspirateur", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "arrête {d} une minute", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "stoppe l'aspirateur", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "{d}, pause", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "suspends le ménage de l'aspirateur", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "interromps {d} deux minutes", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "l'aspi, tu l'arrêtes un moment", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "stop, {d} fait trop de bruit", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "coupe l'aspirateur, je suis au téléphone", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "polite", "text": "tu peux mettre {d} en pause s'il te plaît ?", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "polite", "text": "pourriez-vous arrêter l'aspirateur un instant, merci", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "polite", "text": "s'il vous plaît, une petite pause pour {d}", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "slang", "text": "oh l'aspi, tu la mets en veilleuse deux secondes", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "slang", "text": "vas-y arrête {d}, je m'entends plus penser", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "slang", "text": "stoppe-moi {d}, ça me casse les oreilles", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "indirect", "text": "le bébé dort, il faut que l'aspirateur s'arrête", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "indirect", "text": "je suis en réunion, plus de bruit d'aspirateur pour l'instant", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "indirect", "text": "il y a des Lego par terre, bloque {d} avant qu'il les avale", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "long", "text": "attends, on sonne à la porte et je n'entends rien du tout avec ce vacarme, mets {d} en pause le temps que j'aille ouvrir", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "long", "text": "je regarde la fin du film, il reste dix minutes, alors interromps l'aspirateur et on verra ensuite", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "question", "text": "on peut faire taire {d} un moment ?", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "question", "text": "tu m'arrêtes l'aspirateur ?", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "met la spirateur en pause", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "arrete laspirateur", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "mais {d} en pose", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "stop l'aspi stop", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "pose {d} s'il te plait", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "arretes {d} le chien a peur", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "typo", "text": "pasue {d}", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "fr", "style": "typo", "text": "mets l'aspirateur en puase", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "pause {d}", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "stop the vacuum", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "vacuum on pause", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "hold {d} for a minute", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "{d}, take a pause", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "stop vacuuming", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-US", "style": "polite", "text": "could you pause {d}, please?", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-US", "style": "polite", "text": "please stop the vacuum for a sec, thanks", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-US", "style": "slang", "text": "hey, cut it out with the vacuum already", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-US", "style": "slang", "text": "give {d} a break, I'm on a call", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-US", "style": "indirect", "text": "the baby's asleep, the vacuum needs to stop", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-US", "style": "long", "text": "hang on, the dog is barking at it like crazy and I can't hear the TV, so pause {d} until I say so", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-US", "style": "question", "text": "can you stop {d} for now?", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-US", "style": "stt", "text": "pause the vacume", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-US", "style": "stt", "text": "paws {d} please", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-US", "style": "stt", "text": "stop {d} stop its stuck", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-US", "style": "typo", "text": "puase {d}", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-US", "style": "typo", "text": "stop teh vacuum", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-GB", "style": "plain", "text": "pause the hoover", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-GB", "style": "plain", "text": "stop {d} for a bit", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-GB", "style": "plain", "text": "leave off hoovering for now", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-GB", "style": "plain", "text": "hoover on hold, please", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-GB", "style": "polite", "text": "would you pause {d} a moment, please?", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-GB", "style": "polite", "text": "could you stop the hoover while I'm on the phone?", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-GB", "style": "slang", "text": "give the hoovering a rest, will you", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-GB", "style": "slang", "text": "oi, pack it in with that hoover for five minutes", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-GB", "style": "indirect", "text": "I can't hear the match, that hoover wants pausing", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-GB", "style": "long", "text": "sorry, my mum's just rung and she's ever so quiet on the line, so pause {d} till we've finished", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-GB", "style": "question", "text": "can we have the hoover stopped for a tick?", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-GB", "style": "stt", "text": "pause the hover", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-GB", "style": "stt", "text": "stop {d} for a minuet please", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-GB", "style": "stt", "text": "paws the hoover", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.pause", "kinds": ["vacuum"], "dialect": "en-GB", "style": "typo", "text": "pasue the hoover ta", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "renvoie {d} à sa base", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "l'aspirateur à la base", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "ramène {d} à sa station", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "{d}, retour à la base", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "mets {d} à charger", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "recharge l'aspirateur", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "fais rentrer {d}", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "range l'aspirateur sur son socle", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "gare {d} sur sa station de charge", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "fin du ménage, l'aspirateur retourne à sa place", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "l'aspi, tu le renvoies se recharger", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "polite", "text": "tu peux renvoyer {d} à sa station s'il te plaît ?", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "polite", "text": "pourriez-vous remettre l'aspirateur sur sa base, merci bien", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "polite", "text": "s'il te plaît, que l'aspirateur rentre se charger", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "slang", "text": "allez {d}, à la niche", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "slang", "text": "vas-y renvoie l'aspi chez lui", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "slang", "text": "c'est bon pour aujourd'hui, {d} au garage", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "indirect", "text": "l'aspirateur n'a presque plus de batterie, il devrait rentrer à sa base", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "indirect", "text": "le ménage est terminé, {d} peut rentrer au dock", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "indirect", "text": "je voudrais {d} sur son chargeur", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "long", "text": "on va manger dans cinq minutes et je ne veux pas trébucher dessus, alors renvoie {d} à sa base", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "long", "text": "c'est très bien comme ça, le salon est propre, le couloir aussi, l'aspirateur peut retourner se charger", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "question", "text": "tu me ramènes {d} à son dock ?", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "question", "text": "est-ce que l'aspirateur peut rentrer se recharger ?", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "renvoie la spirateur a sa base", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "remet {d} a charger", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "l'aspirateur retourne a la basse", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "fait rentrer laspi a sa station", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "ramene {d} au doc", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "dis a {d} de rentrer a la maison", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "typo", "text": "renvoei {d} à la base", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "typo", "text": "l'aspirateur à sa satation stp", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "dock {d}", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "send the vacuum home", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "send {d} back to its dock", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "vacuum, go charge", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "return {d} to the charger", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "park the vacuum", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-US", "style": "polite", "text": "could you send {d} back to its base, please?", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-US", "style": "polite", "text": "please dock the vacuum, thanks", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-US", "style": "slang", "text": "okay {d}, go home, you're done", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-US", "style": "slang", "text": "call it a day with the vacuum, back to the dock", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-US", "style": "indirect", "text": "the vacuum's battery is almost dead, get it on the charger", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-US", "style": "long", "text": "dinner's ready and I don't want anybody tripping over that thing, so send {d} back to its dock", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-US", "style": "question", "text": "can you get {d} back on the charger?", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-US", "style": "stt", "text": "send the vacuum back to the doc", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-US", "style": "stt", "text": "doc {d} please", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-US", "style": "stt", "text": "send {d} home its done", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-US", "style": "typo", "text": "dcok {d}", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-US", "style": "typo", "text": "send teh vacuum to its base", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-GB", "style": "plain", "text": "hoover back to its base", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-GB", "style": "plain", "text": "put {d} back on charge", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-GB", "style": "plain", "text": "send the hoover home", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-GB", "style": "plain", "text": "get {d} back on its dock", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-GB", "style": "polite", "text": "would you send {d} home, please?", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-GB", "style": "polite", "text": "could you pop the hoover back on its charger?", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-GB", "style": "slang", "text": "right, that'll do, {d} back to base", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-GB", "style": "slang", "text": "send the hoover packing, back to its dock", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-GB", "style": "indirect", "text": "that's enough hoovering for today, it can go back to its base", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-GB", "style": "long", "text": "the lounge looks lovely now and I'm about to put my feet up, so send {d} back to charge", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-GB", "style": "question", "text": "can the hoover go back on charge?", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-GB", "style": "stt", "text": "send the hover back to it's base", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-GB", "style": "stt", "text": "put {d} back on the charge er", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-GB", "style": "stt", "text": "the hoover can go home now ta", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "en-GB", "style": "typo", "text": "sned the hoover back to its dock", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "trouve {d}", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "fais biper l'aspirateur", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "fais sonner {d}", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "localise {d}", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "retrouve l'aspirateur", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "{d}, fais un bip", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "signale-moi où est {d}", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "un petit bip de l'aspirateur pour que je le trouve", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "cherche {d}", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "je cherche l'aspirateur, fais-le sonner", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "polite", "text": "tu peux faire biper {d} s'il te plaît ?", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "polite", "text": "pourriez-vous m'aider à retrouver l'aspirateur, je vous prie", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "polite", "text": "fais sonner l'aspirateur, tu seras gentil", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "slang", "text": "il est passé où ce fichu aspirateur ?", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "slang", "text": "vas-y fais couiner {d}, je le trouve plus", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "slang", "text": "planqué où, l'aspi ? fais-le biper", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "indirect", "text": "j'ai encore perdu l'aspirateur", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "indirect", "text": "l'aspirateur n'est pas sur sa base et je ne le vois nulle part", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "indirect", "text": "impossible de mettre la main sur {d}", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "long", "text": "j'ai regardé sous le lit, sous le canapé, derrière la porte, rien du tout, alors fais sonner {d}", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "long", "text": "il s'est encore coincé quelque part sans rien dire, fais du bruit avec l'aspirateur que je sache où aller", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "question", "text": "où est {d} ?", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "question", "text": "il est où l'aspirateur ?", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "question", "text": "dans quelle pièce est caché {d} ?", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "ou est laspirateur", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "ou et passer {d}", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "fait bipper la spirateur", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "fais sonner {d} je le trouve pas", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "trouve l'aspi il est ou", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "cherche ou est {d} sil te plait", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "typo", "text": "fais bpier {d}", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "fr", "style": "typo", "text": "toruve l'aspirateur", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "find {d}", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "find the vacuum", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "locate {d}", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "make the vacuum beep", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "ping {d}", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "have {d} make a noise", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-US", "style": "polite", "text": "could you help me find {d}, please?", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-US", "style": "polite", "text": "please make the vacuum beep so I can find it", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-US", "style": "slang", "text": "dude, where'd the vacuum go?", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-US", "style": "slang", "text": "make {d} holler, I can't see it", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-US", "style": "indirect", "text": "I can't find {d} anywhere", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-US", "style": "indirect", "text": "the vacuum's gone missing again", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-US", "style": "long", "text": "I've checked under the bed and behind the couch and it's not on the dock either, so have {d} beep for me", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-US", "style": "question", "text": "where is {d}?", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-US", "style": "stt", "text": "wheres the vacuum", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-US", "style": "stt", "text": "where did {d} go", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-US", "style": "stt", "text": "find my vacuum it's lost some where", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-US", "style": "typo", "text": "fnid {d}", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-US", "style": "typo", "text": "where's teh vacuum at", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-GB", "style": "plain", "text": "find the hoover", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-GB", "style": "plain", "text": "give me a beep from {d}", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-GB", "style": "plain", "text": "get the hoover to beep", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-GB", "style": "polite", "text": "would you beep {d} for me, please?", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-GB", "style": "polite", "text": "could you tell me where the hoover's got to?", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-GB", "style": "slang", "text": "where on earth has that hoover gone?", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-GB", "style": "slang", "text": "give {d} a bell, I've lost the blinking thing", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-GB", "style": "indirect", "text": "I've lost {d} again", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-GB", "style": "long", "text": "it was in the hallway before lunch and now it's vanished into thin air, make {d} beep so I can track it down", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-GB", "style": "question", "text": "whereabouts is {d}?", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-GB", "style": "question", "text": "which room's the hoover hiding in?", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-GB", "style": "stt", "text": "wheres the hover gone", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-GB", "style": "stt", "text": "make {d} beep i cant find it", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-GB", "style": "stt", "text": "were is the hoover", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.seek", "kinds": ["vacuum"], "dialect": "en-GB", "style": "typo", "text": "fidn the hoover pls", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "vide {d}", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "vide le bac de l'aspirateur", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "vide la poussière de {d}", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "{d}, vide ton bac", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "lance le vidage du bac de {d}", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "vidange du réservoir à poussière de l'aspirateur", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "purge le bac à poussière de {d}", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "le bac de l'aspi, tu le vides", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "évacue la poussière de l'aspirateur dans la station", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "vidage automatique de {d}", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "fais vider {d} par sa station", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "polite", "text": "tu peux vider {d} s'il te plaît ?", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "polite", "text": "pourriez-vous vider le collecteur de l'aspirateur, merci", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "polite", "text": "merci de vider le bac de {d}", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "slang", "text": "vas-y vide l'aspi, il est plein à craquer", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "slang", "text": "débarrasse {d} de toute sa crasse", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "slang", "text": "l'aspi est blindé de poils, vide-le", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "indirect", "text": "le bac de l'aspirateur est plein", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "indirect", "text": "l'aspirateur n'aspire plus rien, son bac doit être vidé", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "indirect", "text": "il faudrait vider {d} avant le prochain ménage", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "long", "text": "il a tourné toute la matinée et avec les poils du chien ça doit déborder, donc vide le bac de {d}", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "long", "text": "avant de le relancer demain, pense à vider la poussière de l'aspirateur, sinon il va encore se plaindre", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "question", "text": "est-ce que tu peux vider le bac à poussière de {d} ?", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "question", "text": "on vide l'aspirateur ?", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "vide le bac de la spirateur", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "vide {d} il est plein", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "vider le bac a poussiere de laspirateur", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "vides la poussiere de {d} sil te plait", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "vide le bac de l'aspi euh maintenant", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "vide le bac a pousiere de {d}", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "typo", "text": "vdie {d}", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "fr", "style": "typo", "text": "vide le bac de l'aspirtaeur stp", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "empty {d}", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "empty the vacuum's dustbin", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "empty the bin on {d}", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "dump the dust from {d}", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "clear out the vacuum's dirt container", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "{d}, empty yourself", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-US", "style": "polite", "text": "could you empty {d}, please?", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-US", "style": "polite", "text": "please empty the vacuum's dust bin, thanks", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-US", "style": "slang", "text": "dump that vacuum bin, it's nasty", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-US", "style": "slang", "text": "clean the gunk out of {d}'s bin", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-US", "style": "indirect", "text": "the vacuum bin is full", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-US", "style": "indirect", "text": "the vacuum needs emptying at the dock", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-US", "style": "long", "text": "it's been running all morning and with two dogs that thing has got to be packed, so empty {d} before the next run", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-US", "style": "question", "text": "can you run the auto-empty on {d}?", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-US", "style": "stt", "text": "empty the vacuums dust been", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-US", "style": "stt", "text": "empty {d} its full", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-US", "style": "stt", "text": "empty the dust from the vacume", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-US", "style": "typo", "text": "emtpy {d}", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-US", "style": "typo", "text": "empty teh vacuum bin", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-GB", "style": "plain", "text": "empty the hoover", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-GB", "style": "plain", "text": "empty the dust out of {d}", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-GB", "style": "plain", "text": "get {d} emptied", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-GB", "style": "plain", "text": "empty the hoover's dust box", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-GB", "style": "polite", "text": "would you empty {d}, please?", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-GB", "style": "polite", "text": "could you see to emptying the hoover, please?", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-GB", "style": "slang", "text": "the hoover's chock-a-block, empty it, would you", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-GB", "style": "slang", "text": "get all that muck out of {d}'s dustbin", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-GB", "style": "indirect", "text": "the hoover's lost its suction, the dust box wants emptying", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-GB", "style": "long", "text": "I did mean to ask you earlier but it slipped my mind, could you empty the dust from {d} when it's back on its base", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-GB", "style": "question", "text": "can the hoover have its bin emptied?", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-GB", "style": "stt", "text": "empty the hover", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-GB", "style": "stt", "text": "empty the dust bin in {d} please", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-GB", "style": "stt", "text": "the hoovers full empty it", "ref": "vacuum", "params": {}}
+{"skill": "vacuum.empty_dust", "kinds": ["vacuum"], "dialect": "en-GB", "style": "typo", "text": "epmty the hoover ta", "ref": "vacuum", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "fr", "style": "plain", "text": "démarre {d}", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "fr", "style": "plain", "text": "lance le robot", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "fr", "style": "plain", "text": "le robot, au travail", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "fr", "style": "plain", "text": "fais nettoyer {d}", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "fr", "style": "plain", "text": "envoie le robot faire le ménage", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "fr", "style": "plain", "text": "{d}, commence le nettoyage", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "fr", "style": "polite", "text": "tu peux démarrer {d} s'il te plaît ?", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "fr", "style": "polite", "text": "pourriez-vous lancer le robot, merci", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "fr", "style": "slang", "text": "vas-y réveille le robot, y a du boulot", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "fr", "style": "slang", "text": "envoie {d}, c'est crado par terre", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "fr", "style": "indirect", "text": "il y a du sable partout dans l'entrée, le robot devrait y aller", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "fr", "style": "long", "text": "je pars chercher les enfants à l'école, j'en ai pour une demi-heure, lance {d} pendant ce temps-là", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "fr", "style": "question", "text": "tu lances le robot ?", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "fr", "style": "stt", "text": "lance le robo", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "fr", "style": "stt", "text": "demarre {d} sil te plait", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "fr", "style": "stt", "text": "met le robot en route on par", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "fr", "style": "stt", "text": "lence {d}", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "fr", "style": "typo", "text": "démarre le rboot", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "en-US", "style": "plain", "text": "start the robot", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "en-US", "style": "plain", "text": "send {d} out to clean", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "en-US", "style": "plain", "text": "robot, start cleaning", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "en-US", "style": "polite", "text": "could you get the robot started, please?", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "en-US", "style": "slang", "text": "let {d} loose on this floor", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "en-US", "style": "long", "text": "I'm about to jump in the shower and the hallway's covered in leaves, so go ahead and start {d}", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "en-US", "style": "question", "text": "can the robot clean now?", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "en-US", "style": "stt", "text": "start the row bot", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "en-US", "style": "stt", "text": "start {d} cleaning please", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "en-US", "style": "typo", "text": "strat {d}", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "en-GB", "style": "plain", "text": "get the robot cleaning", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "en-GB", "style": "plain", "text": "off you go, {d}, start cleaning", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "en-GB", "style": "polite", "text": "would you start the robot for me, please?", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "en-GB", "style": "slang", "text": "get {d} cracking, the floor's filthy", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "en-GB", "style": "indirect", "text": "the floor's covered in crumbs, time the robot got to work", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "en-GB", "style": "question", "text": "shall we set {d} off? yes, go on", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "en-GB", "style": "stt", "text": "set the robot of please", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "en-GB", "style": "stt", "text": "start {d} im popping out", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "en-GB", "style": "typo", "text": "satrt the robot ta", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "fr", "style": "plain", "text": "renvoie le robot à sa base", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "fr", "style": "plain", "text": "{d} à la base", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "fr", "style": "plain", "text": "fais rentrer le robot", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "fr", "style": "plain", "text": "remets {d} sur sa base", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "fr", "style": "plain", "text": "robot, retourne te charger", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "fr", "style": "plain", "text": "{d}, rentre à la station", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "fr", "style": "polite", "text": "tu peux ramener le robot à sa station, s'il te plaît ?", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "fr", "style": "polite", "text": "veuillez renvoyer {d} à son socle, merci", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "fr", "style": "slang", "text": "allez le robot, dodo", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "fr", "style": "slang", "text": "vas-y {d}, rentre chez toi", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "fr", "style": "indirect", "text": "le robot a fini, il peut aller se recharger", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "fr", "style": "long", "text": "j'ai du monde qui arrive et il est en plein milieu du passage, donc renvoie {d} se charger", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "fr", "style": "question", "text": "on renvoie {d} à sa base ?", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "fr", "style": "stt", "text": "renvoi le robot a la base", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "fr", "style": "stt", "text": "remet {d} a sa basse", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "fr", "style": "stt", "text": "le robot rentre a la maison sil te plait", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "fr", "style": "stt", "text": "fait rentrer {d}", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "fr", "style": "typo", "text": "renvoie le robto se charger", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "en-US", "style": "plain", "text": "send the robot home", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "en-US", "style": "plain", "text": "{d} back to the dock", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "en-US", "style": "plain", "text": "robot, go back to your base", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "en-US", "style": "polite", "text": "please send {d} to its charger", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "en-US", "style": "slang", "text": "okay robot, you're done, head home", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "en-US", "style": "long", "text": "the kids are about to come running through here with the dog, so get {d} back on its dock", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "en-US", "style": "question", "text": "can you dock the robot?", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "en-US", "style": "stt", "text": "send the robot back to it's doc", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "en-US", "style": "stt", "text": "send {d} back to charge its late", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "en-US", "style": "typo", "text": "dokc the robot", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "en-GB", "style": "plain", "text": "robot back on its base, please", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "en-GB", "style": "plain", "text": "pop {d} back on its charger", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "en-GB", "style": "polite", "text": "could you send the robot home, please?", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "en-GB", "style": "slang", "text": "get {d} off the floor and back to its base, someone'll trip", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "en-GB", "style": "indirect", "text": "that's enough cleaning, the robot can go and charge", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "en-GB", "style": "question", "text": "would {d} go back to its dock now, please?", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "en-GB", "style": "stt", "text": "put the robot back on charge ta", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "en-GB", "style": "stt", "text": "send {d} back to bass", "params": {}}
+{"skill": "home.vacuum_dock", "kinds": ["robot"], "dialect": "en-GB", "style": "typo", "text": "send the robto home", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "fr", "style": "plain", "text": "mets le robot en pause", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "fr", "style": "plain", "text": "arrête le robot", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "fr", "style": "plain", "text": "robot, pause", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "fr", "style": "plain", "text": "suspends {d}", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "fr", "style": "plain", "text": "stoppe {d} où il est", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "fr", "style": "plain", "text": "une pause pour {d}", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "fr", "style": "polite", "text": "tu peux arrêter le robot un moment, s'il te plaît ?", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "fr", "style": "polite", "text": "pourriez-vous mettre {d} en pause, je vous remercie", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "fr", "style": "slang", "text": "hé le robot, minute papillon, pause", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "fr", "style": "slang", "text": "calme {d} deux minutes, on s'entend plus", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "fr", "style": "indirect", "text": "le robot fait trop de bruit pendant la sieste, qu'il s'arrête un peu", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "fr", "style": "long", "text": "je passe la serpillière dans la cuisine et il va tout me salir, alors mets {d} en pause cinq minutes", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "fr", "style": "question", "text": "tu peux stopper le robot un instant ?", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "fr", "style": "stt", "text": "met le robot en pose", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "fr", "style": "stt", "text": "arrete {d} sil te plait", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "fr", "style": "stt", "text": "stop le robo", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "fr", "style": "stt", "text": "pause {d} on mange", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "fr", "style": "typo", "text": "arrête le roobt", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "en-US", "style": "plain", "text": "pause the robot", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "en-US", "style": "plain", "text": "stop {d} right there", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "en-US", "style": "plain", "text": "robot, hold it", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "en-US", "style": "polite", "text": "could you pause the robot, please?", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "en-US", "style": "slang", "text": "chill out {d} for a sec, I'm on the phone", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "en-US", "style": "long", "text": "there's a glass of juice spilled on the kitchen floor and it's headed right for it, so pause {d} now", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "en-US", "style": "question", "text": "can you hold {d} for a few minutes?", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "en-US", "style": "stt", "text": "paws the robot", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "en-US", "style": "stt", "text": "pause {d} the babys asleep", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "en-US", "style": "typo", "text": "puase the robot", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "en-GB", "style": "plain", "text": "stop the robot for a bit", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "en-GB", "style": "plain", "text": "{d} on pause, please", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "en-GB", "style": "polite", "text": "would you pause the robot while I'm on this call?", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "en-GB", "style": "slang", "text": "tell {d} to give it a rest for five minutes", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "en-GB", "style": "indirect", "text": "the robot's frightening the cat, it needs to stop for now", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "en-GB", "style": "question", "text": "could we have the robot paused, please?", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "en-GB", "style": "stt", "text": "pause the robot for a minuet", "ref": "robot", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "en-GB", "style": "stt", "text": "stop {d} for now ta", "params": {}}
+{"skill": "home.vacuum_pause", "kinds": ["robot"], "dialect": "en-GB", "style": "typo", "text": "pasue the robot pls", "ref": "robot", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "plain", "text": "annule", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "plain", "text": "annule ça", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "plain", "text": "remets comme avant", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "plain", "text": "remets {d} comme avant", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "plain", "text": "annule le dernier changement", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "plain", "text": "reviens en arrière", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "plain", "text": "remets {d} dans son état d'avant", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "plain", "text": "défais ce que tu viens de faire", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "la lumière, remets-la comme elle était", "ref": "light", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "plain", "text": "annule ce que tu as fait sur {d}", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "plain", "text": "{d}, comme c'était avant", "params": {}}
+{"skill": "home.undo", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "remets le chauffage comme il était", "ref": "thermostat", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "polite", "text": "tu peux annuler la dernière action, s'il te plaît ?", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "polite", "text": "pourriez-vous remettre {d} comme c'était, merci", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "slang", "text": "oups non, laisse tomber, remets comme c'était", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "slang", "text": "ah mince, c'était pas ça, annule vite", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "indirect", "text": "finalement c'était mieux avant pour {d}", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "indirect", "text": "je me suis trompé, reviens à l'état précédent", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "long", "text": "non mais en fait je préférais comme c'était tout à l'heure, donc remets {d} comme avant s'il te plaît", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "question", "text": "on peut revenir au réglage d'avant ?", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "question", "text": "tu peux restaurer {d} comme tout à l'heure ?", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "stt", "text": "anule ca", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "stt", "text": "remet comme avant sil te plait", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "stt", "text": "remets {d} comme sa etait avant", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "stt", "text": "euh non annule annule", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "stt", "text": "revient en arriere pour {d}", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "fr", "style": "typo", "text": "annuel le dernier chagnement", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-US", "style": "plain", "text": "undo", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-US", "style": "plain", "text": "undo that", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-US", "style": "plain", "text": "put it back the way it was", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-US", "style": "plain", "text": "put {d} back the way it was", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-US", "style": "plain", "text": "revert the last change", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-US", "style": "plain", "text": "undo what you just did to {d}", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-US", "style": "polite", "text": "could you undo that last thing, please?", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-US", "style": "slang", "text": "oops, nope, take that back", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-US", "style": "slang", "text": "scratch that, put {d} back like before", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-US", "style": "indirect", "text": "actually I liked it better before, go back to that", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-US", "style": "long", "text": "okay so I thought that would look nicer but it really doesn't, so set {d} back to how it was", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-US", "style": "question", "text": "can you undo the last change?", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-US", "style": "stt", "text": "on do that", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-US", "style": "stt", "text": "put it back how it was before thanks", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-US", "style": "stt", "text": "undo {d} please", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-US", "style": "typo", "text": "udno that", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-GB", "style": "plain", "text": "put it back as it was", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-GB", "style": "plain", "text": "put {d} back as it was", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-GB", "style": "plain", "text": "undo the last thing you did", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-GB", "style": "polite", "text": "would you put everything back how it was, please?", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-GB", "style": "polite", "text": "could you put {d} back to how it was, please?", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-GB", "style": "slang", "text": "ah, bother, not that, change it back", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-GB", "style": "slang", "text": "nah, wrong one, put {d} back, will you", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-GB", "style": "indirect", "text": "I preferred {d} the way it was a minute ago", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-GB", "style": "question", "text": "can we go back to how it was before?", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-GB", "style": "stt", "text": "put it back as it where", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-GB", "style": "stt", "text": "undo that last one ta", "ref": "any", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-GB", "style": "stt", "text": "put {d} back how it was its worse now", "params": {}}
+{"skill": "home.undo", "kinds": ["any"], "dialect": "en-GB", "style": "typo", "text": "unod the last change pls", "ref": "any", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "fr", "style": "plain", "text": "ouvre la porte d'entrée", "ref": "lock", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "fr", "style": "plain", "text": "déverrouille {d}", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "fr", "style": "plain", "text": "déverrouille la porte", "ref": "lock", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "fr", "style": "plain", "text": "ouvre-moi vite {d}", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "fr", "style": "polite", "text": "tu peux ouvrir la porte d'entrée au livreur, s'il te plaît ?", "ref": "lock", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "fr", "style": "slang", "text": "vas-y ouvre-moi la porte, j'ai les mains pleines", "ref": "lock", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "fr", "style": "indirect", "text": "j'ai oublié mes clés, fais-moi entrer", "ref": "lock", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "fr", "style": "indirect", "text": "enlève le verrou de {d}, le plombier est là", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "fr", "style": "long", "text": "mon frère est devant avec les courses et il pleut des cordes, alors déverrouille la porte pour qu'il rentre", "ref": "lock", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "fr", "style": "question", "text": "est-ce que tu peux retirer le verrou de la porte de derrière ?", "ref": "lock", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "fr", "style": "stt", "text": "ouvre la porte dentree", "ref": "lock", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "fr", "style": "stt", "text": "deverouille {d} sil te plait", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "fr", "style": "stt", "text": "des verrouille la porte", "ref": "lock", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "en-US", "style": "plain", "text": "unlock the front door", "ref": "lock", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "en-US", "style": "plain", "text": "unlock {d}", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "en-US", "style": "polite", "text": "could you unlock the back door for my neighbor, please?", "ref": "lock", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "en-US", "style": "slang", "text": "buzz the pizza guy in", "ref": "lock", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "en-US", "style": "indirect", "text": "I'm locked out, let me in", "ref": "lock", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "en-US", "style": "long", "text": "the cleaner's going to be here at noon and I won't be home, so leave {d} unlocked for her", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "en-US", "style": "stt", "text": "on lock the front door", "ref": "lock", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "en-US", "style": "stt", "text": "open the front door its me", "ref": "lock", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "en-US", "style": "typo", "text": "unlcok {d}", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "en-GB", "style": "plain", "text": "open the front door", "ref": "lock", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "en-GB", "style": "plain", "text": "take {d} off the latch", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "en-GB", "style": "polite", "text": "would you let the postman in, please?", "ref": "lock", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "en-GB", "style": "slang", "text": "get the door open, I'm soaked out here", "ref": "lock", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "en-GB", "style": "question", "text": "can you undo the lock on the back door?", "ref": "lock", "params": {}}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "en-GB", "style": "stt", "text": "un lock the door please", "ref": "lock", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "ouvre le portail", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "ferme le portail", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "ouvre la porte du garage", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "ferme le garage", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "polite", "text": "pourriez-vous ouvrir le portillon du jardin, s'il vous plaît", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "slang", "text": "ouvre le garage steuplé, je suis au bout de la rue", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "indirect", "text": "je suis en voiture devant le portail, laisse-moi passer", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "long", "text": "on revient de vacances avec la remorque, on sera là dans deux minutes, ouvre le grand portail en entier", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "tu peux baisser la porte du garage ?", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "ouvre le portaille", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "ferme la porte du garage sil te plait", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "arrete le portail il se ferme", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "active l'alarme", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "désactive l'alarme de la maison", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "mets la maison sous alarme, on part", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "polite", "text": "veuillez couper l'alarme anti-intrusion, merci", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "slang", "text": "vire l'alarme, c'est que moi", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "indirect", "text": "la sirène hurle pour rien, désarme le système", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "desactive lalarme", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "met l'alarme en mode nuit", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "fais la vaisselle", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "sors les poubelles", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "vide le lave-vaisselle et range les assiettes", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "étends le linge", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "promène le chien", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "passe l'aspirateur dans la voiture à la main", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "slang", "text": "vas-y fais mon lit", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "polite", "text": "tu peux plier le linge s'il te plaît ?", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "tu veux bien nettoyer les vitres ?", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "indirect", "text": "la litière du chat pue, il faut la changer", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "sort la poubelle jaune", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "repasse mes chemise pour demain", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "open the garage door", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "close the garage", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "open the driveway gate", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "polite", "text": "please shut the garage door, I forgot it this morning", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "slang", "text": "pop the garage for me, I'm pulling in", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "open the garbage door im in the drive way", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "arm the security system", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "disarm the alarm", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "indirect", "text": "the house alarm's going off by mistake, shut it down", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "long", "text": "we're all in bed now and the dog's downstairs, so arm the alarm in stay mode", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "dis arm the house alarm", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "take out the trash", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "walk the dog", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "polite", "text": "could you do the dishes, please?", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "slang", "text": "go vacuum my car out, it's full of fries", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "fold the laundry and put it a way", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "open the gate", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "shut the garden gate", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "garage door up, please", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "close the garage its raining in", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "set the burglar alarm", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "polite", "text": "would you turn the burglar alarm off, please?", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "question", "text": "can you put the alarm on for the night?", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "un set the house alarm", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "put the bins out", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "do the washing-up", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "take the dog for a walk", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "slang", "text": "hoover the car out by hand, will you", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "polite", "text": "could you hang the washing out, please?", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "indirect", "text": "the ironing's piling up, someone should get on with it", "params": {}}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "typo", "text": "emtpy the dishwahser pls", "params": {}}
+{"skill": null, "ask": "value", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "règle le chauffage", "ref": "thermostat", "params": {}}
+{"skill": null, "ask": "value", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "change la température de {d}", "params": {}}
+{"skill": null, "ask": "value", "kinds": ["thermostat"], "dialect": "fr", "style": "polite", "text": "tu peux régler {d} s'il te plaît ?", "params": {}}
+{"skill": null, "ask": "value", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "mets {d} à la bonne température", "params": {}}
+{"skill": null, "ask": "value", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "change le mode de {d}", "params": {}}
+{"skill": null, "ask": "value", "kinds": ["thermostat"], "dialect": "fr", "style": "stt", "text": "regle la temperature du chauffage", "ref": "thermostat", "params": {}}
+{"skill": null, "ask": "value", "kinds": ["thermostat"], "dialect": "fr", "style": "stt", "text": "met le termostat sur euh", "ref": "thermostat", "params": {}}
+{"skill": null, "ask": "value", "kinds": ["thermostat"], "dialect": "fr", "style": "long", "text": "ce soir on reçoit du monde et je veux que ce soit confortable, donc règle {d} comme il faut", "params": {}}
+{"skill": null, "ask": "value", "kinds": ["thermostat"], "dialect": "en-US", "style": "plain", "text": "set the thermostat", "ref": "thermostat", "params": {}}
+{"skill": null, "ask": "value", "kinds": ["thermostat"], "dialect": "en-US", "style": "plain", "text": "adjust {d}", "params": {}}
+{"skill": null, "ask": "value", "kinds": ["thermostat"], "dialect": "en-US", "style": "question", "text": "can you change the temperature on {d}?", "params": {}}
+{"skill": null, "ask": "value", "kinds": ["thermostat"], "dialect": "en-US", "style": "stt", "text": "set the thermostat to uh", "ref": "thermostat", "params": {}}
+{"skill": null, "ask": "value", "kinds": ["thermostat"], "dialect": "en-US", "style": "plain", "text": "switch {d} to a different mode", "params": {}}
+{"skill": null, "ask": "value", "kinds": ["thermostat"], "dialect": "en-GB", "style": "plain", "text": "set the heating", "ref": "thermostat", "params": {}}
+{"skill": null, "ask": "value", "kinds": ["thermostat"], "dialect": "en-GB", "style": "polite", "text": "would you alter the temperature on {d}, please?", "params": {}}
+{"skill": null, "ask": "value", "kinds": ["thermostat"], "dialect": "en-GB", "style": "stt", "text": "change the heating to erm", "ref": "thermostat", "params": {}}
+{"skill": null, "ask": "vacuum", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "démarre et arrête l'aspirateur", "ref": "vacuum", "params": {}}
+{"skill": null, "ask": "vacuum", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "lance {d} et mets-le en pause", "params": {}}
+{"skill": null, "ask": "vacuum", "kinds": ["vacuum"], "dialect": "fr", "style": "question", "text": "l'aspirateur, tu le lances ou tu le stoppes ?", "ref": "vacuum", "params": {}}
+{"skill": null, "ask": "vacuum", "kinds": ["vacuum"], "dialect": "fr", "style": "slang", "text": "vas-y démarre {d}, enfin non, pause, enfin si", "params": {}}
+{"skill": null, "ask": "vacuum", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "alume et etein l'aspirateur", "ref": "vacuum", "params": {}}
+{"skill": null, "ask": "vacuum", "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "aspirateur marche arret", "ref": "vacuum", "params": {}}
+{"skill": null, "ask": "vacuum", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "start and pause {d}", "params": {}}
+{"skill": null, "ask": "vacuum", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "turn the vacuum on and stop it", "ref": "vacuum", "params": {}}
+{"skill": null, "ask": "vacuum", "kinds": ["vacuum"], "dialect": "en-US", "style": "slang", "text": "vacuum, go, no wait, stop, no, go", "ref": "vacuum", "params": {}}
+{"skill": null, "ask": "vacuum", "kinds": ["vacuum"], "dialect": "en-US", "style": "stt", "text": "start stop the vacuum", "ref": "vacuum", "params": {}}
+{"skill": null, "ask": "vacuum", "kinds": ["vacuum"], "dialect": "en-GB", "style": "plain", "text": "set the hoover going and pause it", "ref": "vacuum", "params": {}}
+{"skill": null, "ask": "vacuum", "kinds": ["vacuum"], "dialect": "en-GB", "style": "stt", "text": "start {d} no pause it no start", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "fr", "style": "plain", "text": "ferme", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "fr", "style": "plain", "text": "ouvre-les", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "fr", "style": "plain", "text": "arrête-le", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "fr", "style": "polite", "text": "tu peux le mettre en pause, s'il te plaît ?", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "fr", "style": "stt", "text": "ferme le sil te plait", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "fr", "style": "stt", "text": "verouille la", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "en-US", "style": "plain", "text": "close it", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "en-US", "style": "plain", "text": "stop that thing", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "en-US", "style": "stt", "text": "open them up please", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "en-GB", "style": "plain", "text": "shut that, please", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "en-GB", "style": "polite", "text": "would you stop it, please?", "params": {}}
+{"skill": null, "ask": "device", "kinds": [], "dialect": "en-GB", "style": "stt", "text": "open that one ta", "params": {}}

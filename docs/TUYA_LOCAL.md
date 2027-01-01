@@ -42,7 +42,7 @@ have to copy-paste keys by hand, and the whole flow runs from the browser UI.
    at a time, so leaving the mobile app open blocks OpenBridge.
 6. **Control 100% locally (and other UI connectors):** once linked, OpenBridge
    drives your sockets and plugs directly from the UI over your home network
-   with `openbridge-intent:latest` and no cloud round-trip. From the same
+   with `openbridge-intent` and no cloud round-trip. From the same
    **Connect a device** panel, you can also run the built-in **Home Assistant /
    Zigbee2MQTT** probe or flip the **Windows Bridge** toggle with zero CLI
    commands.
