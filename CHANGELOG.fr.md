@@ -13,6 +13,11 @@ Le journal complet reste la source de vérité. Pour les changements de fond, co
 [README français](README.fr.md), l’[index de la documentation](docs/README.fr.md) et la
 [feuille de route](docs/ROADMAP.fr.md).
 
+## Janvier 2027
+
+- `2027-01-01 13:39` **Nouveau modèle de commande v6 :** il lit les noms de vos appareils et répond en une ligne courte, en environ 0,15 s au lieu de 1,05 s sur une RTX 4060 Ti. Sur des demandes scellées, il a raison dans 90,4 % des cas dans une maison aux appareils nommés (v4 : 38,3 %) et 80,6 % sur les vraies demandes claires (v4 : 59,3 %). Détails et limites dans [Entraînement de l’IA](docs/AI_TRAINING.fr.md).
+- `2027-01-01 13:05` **Nouveau partenaire matériel : [Orange Pi](http://www.orangepi.org/) ([Orange Pi 6 Plus](http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-6-Plus.html)) :** Shenzhen Xunlong Software CO., Limited rejoint le programme de partenaires matériels avec un ordinateur monocarte Orange Pi 6 Plus prenant en charge Linux et Windows (accord conclu le 2026-12-24, expédié le 2026-12-31, en attente d’arrivée ; aucun résultat sur matériel réel revendiqué à ce stade). Ajouté aux README, à la documentation partenaire, au site web et aux crédits de la page de compatibilité. [Partenaire](docs/partners/ORANGEPI.fr.md)
+
 ## Décembre 2026
 
 - `2026-12-29 13:20` **Notes internes retirées :** la fiche interne du dossier partenaire et le plan commercial ne sont plus publiés ; le contrôle du dossier porte sur les 9 documents publics.

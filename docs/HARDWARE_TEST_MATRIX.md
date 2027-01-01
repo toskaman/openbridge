@@ -20,6 +20,7 @@ These companies provide real hardware so OpenBridge can be built and tested on t
 - **[ThermoCeram](https://thermoceram.fr/)**: Alice connected dry-inertia electric radiator, white, 2,000 W, ref. TC-AL2000H-W (permanent R&D long-term evaluation loan, received 2026-12-22). [Partner page](partners/THERMOCERAM.md)
 - **[ELMICRO Computer](https://elmicro.com/)**: [LAWICEL CANUSB USB-to-CAN interface adapter set with OBD-II cable (Open-Source support pool, no return obligation, pending arrival)](https://www.canusb.com/). [Partner page](partners/ELMICRO.md)
 - **[Magedok](https://www.magedok.com/)**: 16-inch 2K industrial monitor (permanent donation for the Windows and Linux CI/CD testbed, on the bench, receipt confirmed 2026-12-22). [Partner page](partners/MAGEDOK.md)
+- **[Orange Pi](http://www.orangepi.org/)**: [Orange Pi 6 Plus (single-board computer supporting Linux and Windows, shipped 2026-12-31, pending arrival)](http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-6-Plus.html). [Partner page](partners/ORANGEPI.md)
 - **[ESPHome](https://esphome.io)**: [ESPHome local light protocol (ESPHome lights and CrowPanel panels)](https://esphome.io). [Partner page](partners/esphome_light/README.md)
 
 ## Test runs

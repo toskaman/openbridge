@@ -220,7 +220,7 @@ class ReceivedHardware(unittest.TestCase):
             if p['id'] in ('activelook', 'esphome'):     # a platform and a protocol: nothing is shipped
                 continue
             with self.subTest(partner=p['id']):
-                self.assertIn(p.get('shipment', {}).get('status'), ('received', 'shipment_created', 'not_received'))
+                self.assertIn(p.get('shipment', {}).get('status'), ('received', 'shipment_created', 'shipped', 'not_received'))
         self.assertGreaterEqual(len(self.received()), 10)
 
     def test_received_hardware_is_never_called_pending(self):

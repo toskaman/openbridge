@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 380" width="1280" height="380" role="img" aria-label="Hardware partner: Orange Pi (Shenzhen Xunlong Software CO., Limited, Shenzhen, China), providing an Orange Pi 6 Plus single-board computer supporting Linux and Windows to the OpenBridge test bench, shipped 2026-12-31 and pending arrival with no results claimed before arrival">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b0d17"/>
+      <stop offset="0.58" stop-color="#141322"/>
+      <stop offset="1" stop-color="#241510"/>
+    </linearGradient>
+    <radialGradient id="g" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#f97316" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="#f97316" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="scr" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#181624" stop-opacity="0.96"/>
+      <stop offset="1" stop-color="#100e17" stop-opacity="0.98"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ea580c" stop-opacity="0.92"/>
+      <stop offset="1" stop-color="#fb923c" stop-opacity="0.98"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity="0.035"/>
+    </pattern>
+    <style>
+      .k{font:700 14px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;letter-spacing:5px;fill:#fb923c}
+      .w{font:800 46px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#ffffff}
+      .tag{font:700 13px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;letter-spacing:2.4px;fill:#fdba74}
+      .s{font:500 18px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#cbd5e1}
+      .sb{font:700 18px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#ffffff}
+      .m{font:600 12px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#ffedd5;letter-spacing:0.9px}
+      .t{font:700 13px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#fed7aa;letter-spacing:2.4px}
+      .lbl{font:600 11px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#94a3b8;letter-spacing:1.4px}
+      .val{font:700 15px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#ffffff}
+      .td{font:500 11.5px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;fill:#fdba74;fill-opacity:.92}
+      .micro{font:700 9px 'Segoe UI',Inter,Helvetica,Arial,sans-serif;letter-spacing:1.4px;fill:#ffedd5}
+      .blink{animation:b 2.4s ease-in-out infinite}
+      @keyframes b{0%,100%{opacity:1}50%{opacity:.35}}
+      .l1{animation:in 6s ease-in-out infinite}
+      .l2{animation:in 6s ease-in-out infinite;animation-delay:2s}
+      .l3{animation:in 6s ease-in-out infinite;animation-delay:4s}
+      @keyframes in{0%,8%{opacity:.35}15%,40%{opacity:1}55%,100%{opacity:.35}}
+    </style>
+  </defs>
+
+  <rect width="1280" height="380" rx="20" fill="url(#bg)"/>
+  <rect width="1280" height="380" rx="20" fill="url(#grid)"/>
+  <ellipse cx="978" cy="190" rx="290" ry="185" fill="url(#g)"/>
+  <rect x="0.5" y="0.5" width="1279" height="379" rx="20" fill="none" stroke="#f97316" stroke-opacity=".34"/>
+
+  <text x="64" y="72" class="k">OFFICIAL HARDWARE PARTNER</text>
+
+  <g transform="translate(64,98)" fill="none">
+    <rect x="6" y="10" width="52" height="54" rx="9" fill="#171422" stroke="#ffffff" stroke-width="2.6"/>
+    <line x1="16" y1="4" x2="16" y2="10" stroke="#fdba74" stroke-width="2.4" stroke-linecap="round"/>
+    <line x1="26" y1="4" x2="26" y2="10" stroke="#f97316" stroke-width="2.4" stroke-linecap="round"/>
+    <line x1="36" y1="4" x2="36" y2="10" stroke="#fdba74" stroke-width="2.4" stroke-linecap="round"/>
+    <line x1="46" y1="4" x2="46" y2="10" stroke="#f97316" stroke-width="2.4" stroke-linecap="round"/>
+    <rect x="17" y="21" width="30" height="28" rx="5" fill="#f97316" fill-opacity="0.18" stroke="#f97316" stroke-width="2"/>
+    <circle cx="32" cy="35" r="7" fill="#f97316" class="l1"/>
+    <circle cx="32" cy="35" r="3" fill="#ffffff"/>
+    <circle cx="15" cy="56" r="2.4" fill="#34d399" class="blink"/>
+    <circle cx="24" cy="56" r="2.4" fill="#fb923c" class="l2"/>
+    <rect x="38" y="53" width="12" height="5" rx="1.5" fill="#fdba74" fill-opacity="0.85"/>
+  </g>
+
+  <text x="148" y="146" class="w">Orange Pi</text>
+  <text x="148" y="176" class="tag">ORANGE PI 6 PLUS · SHENZHEN, CHINA</text>
+
+  <text x="64" y="224" class="sb">Single-Board Computer · Linux &amp; Windows</text>
+  <text x="64" y="252" class="s">Versatile single-board computer for local-first OpenBridge</text>
+  <text x="64" y="278" class="s">runtime, cross-device automation &amp; continuous CI/CD testing.</text>
+
+  <g transform="translate(64,308)">
+    <rect x="0" y="0" width="180" height="32" rx="8" fill="#f97316" fill-opacity="0.18" stroke="#f97316" stroke-opacity="0.48"/>
+    <text x="90" y="20" text-anchor="middle" class="m">SHIPPED 2026-12-31</text>
+
+    <rect x="190" y="0" width="154" height="32" rx="8" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.18"/>
+    <text x="267" y="20" text-anchor="middle" class="m">PENDING ARRIVAL</text>
+
+    <rect x="354" y="0" width="156" height="32" rx="8" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.18"/>
+    <text x="432" y="20" text-anchor="middle" class="m">LINUX &amp; WINDOWS</text>
+
+    <rect x="520" y="0" width="124" height="32" rx="8" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.18"/>
+    <text x="582" y="20" text-anchor="middle" class="m">orangepi.org</text>
+  </g>
+
+  <g>
+    <rect x="740" y="38" width="476" height="304" rx="16" fill="url(#scr)" stroke="#f97316" stroke-opacity="0.36" stroke-width="1.2"/>
+    <circle cx="766" cy="66" r="5" fill="#f97316" class="blink"/>
+    <text x="782" y="71" class="t">OPENBRIDGE BENCH · PENDING ARRIVAL</text>
+    <line x1="760" y1="88" x2="1196" y2="88" stroke="#ffffff" stroke-opacity="0.1"/>
+
+    <g transform="translate(760,104)">
+      <rect x="0" y="0" width="146" height="184" rx="12" fill="#12101a" stroke="#f97316" stroke-opacity="0.28"/>
+
+      <rect x="20" y="20" width="106" height="126" rx="10" fill="#1c1829" stroke="#ffffff" stroke-opacity="0.88" stroke-width="2"/>
+
+      <rect x="30" y="14" width="20" height="8" rx="2" fill="#334155" stroke="#94a3b8" stroke-width="1.3"/>
+      <rect x="63" y="14" width="20" height="8" rx="2" fill="#334155" stroke="#94a3b8" stroke-width="1.3"/>
+      <rect x="96" y="14" width="20" height="8" rx="2" fill="#334155" stroke="#94a3b8" stroke-width="1.3"/>
+
+      <g fill="#fdba74">
+        <circle cx="29" cy="36" r="1.8"/>
+        <circle cx="29" cy="45" r="1.8"/>
+        <circle cx="29" cy="54" r="1.8"/>
+        <circle cx="29" cy="63" r="1.8"/>
+        <circle cx="29" cy="72" r="1.8"/>
+        <circle cx="29" cy="81" r="1.8"/>
+        <circle cx="29" cy="90" r="1.8"/>
+        <circle cx="29" cy="99" r="1.8"/>
+        <circle cx="29" cy="108" r="1.8"/>
+      </g>
+      <g fill="#f97316">
+        <circle cx="36" cy="36" r="1.8"/>
+        <circle cx="36" cy="45" r="1.8"/>
+        <circle cx="36" cy="54" r="1.8"/>
+        <circle cx="36" cy="63" r="1.8"/>
+        <circle cx="36" cy="72" r="1.8"/>
+        <circle cx="36" cy="81" r="1.8"/>
+        <circle cx="36" cy="90" r="1.8"/>
+        <circle cx="36" cy="99" r="1.8"/>
+        <circle cx="36" cy="108" r="1.8"/>
+      </g>
+
+      <rect x="49" y="42" width="60" height="58" rx="7" fill="#100d18" stroke="url(#accent)" stroke-width="1.8"/>
+      <circle cx="79" cy="66" r="11" fill="#f97316" fill-opacity="0.22" stroke="#fb923c" stroke-width="1.6" class="l1"/>
+      <circle cx="79" cy="66" r="4.5" fill="#f97316"/>
+      <text x="79" y="92" text-anchor="middle" class="micro">6 PLUS</text>
+
+      <rect x="52" y="112" width="54" height="12" rx="3" fill="#0f172a" stroke="#f97316" stroke-opacity="0.45" stroke-width="1.2"/>
+      <path d="M58 118 H100" stroke="#fb923c" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="6 5" class="l2"/>
+
+      <circle cx="32" cy="133" r="3.2" fill="#34d399" class="blink"/>
+      <circle cx="44" cy="133" r="3.2" fill="#f97316" class="l3"/>
+      <rect x="94" y="129" width="20" height="8" rx="2" fill="#334155" stroke="#94a3b8" stroke-width="1.2"/>
+
+      <text x="73" y="170" text-anchor="middle" class="lbl">SBC · LINUX / WIN</text>
+    </g>
+
+    <g transform="translate(922,104)">
+      <rect x="0" y="0" width="274" height="40" rx="8" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.08"/>
+      <text x="12" y="15" class="lbl">SHIPMENT STATUS</text>
+      <text x="12" y="33" class="val">Shipped 31 Dec 2026 (Pending)</text>
+
+      <rect x="0" y="48" width="274" height="40" rx="8" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.08"/>
+      <text x="12" y="63" class="lbl">HARDWARE UNIT</text>
+      <text x="12" y="81" class="val">Orange Pi 6 Plus · SBC</text>
+
+      <rect x="0" y="96" width="274" height="40" rx="8" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.08"/>
+      <text x="12" y="111" class="lbl">BENCH TARGET</text>
+      <text x="12" y="129" class="val">Linux &amp; Windows · CI/CD Bench</text>
+
+      <rect x="0" y="144" width="274" height="40" rx="8" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.08"/>
+      <text x="12" y="159" class="lbl">PARTNER ORIGIN</text>
+      <text x="12" y="177" class="val">Shenzhen Xunlong · Shenzhen, CN</text>
+    </g>
+
+    <line x1="760" y1="304" x2="1196" y2="304" stroke="#ffffff" stroke-opacity="0.1"/>
+    <text x="760" y="326" class="td">Shenzhen, CN · Tracked China Post · No results claimed before arrival</text>
+  </g>
+</svg>
