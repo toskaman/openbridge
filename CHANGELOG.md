@@ -7,6 +7,7 @@ The newest changes first. Planned work is in the [roadmap](docs/ROADMAP.md).
 Evidence registry: 62 verified entries — 52 on real hardware, 7 in full guest-OS virtual machines, 3 on official platform emulators.
 
 ## Unreleased
+- `2027-01-01 13:05` **New hardware partner: [Orange Pi](http://www.orangepi.org/) ([Orange Pi 6 Plus](http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-6-Plus.html)):** Shenzhen Xunlong Software CO., Limited joins the hardware partner program with an Orange Pi 6 Plus single-board computer supporting Linux and Windows (agreed 2026-12-24, shipped 2026-12-31, pending arrival; no real-hardware results claimed yet). Added to the README, partner documentation, website and compatibility credits ([partner page](docs/partners/ORANGEPI.md)).
 - `2026-12-31 23:00` **Voice commands** now understand “Turn the light on in the office” and French requests such as “Peux-tu mettre la télé du salon en marche ?”. An overlapping device name prompts a question.
 - `2026-12-31 22:29` **French and English voice commands** can recognize a repeated opening verb for one named device, and local Whisper Small can reduce a steady electrical hum.
 - `2026-12-31 21:02` **French voice commands** now support requests such as “Veux-tu bien…” and “La lampe du bureau, peux-tu l’éteindre ?”, with new offline noise tests for two French voices.

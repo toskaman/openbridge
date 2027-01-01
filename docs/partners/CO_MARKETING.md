@@ -18,7 +18,7 @@ Each piece is reviewed by both sides before it is published. Logos and trademark
 On a partner plan, one animation, one case study and the listing are included; videos and shows as agreed
 (see [Plans](PLANS.md)).
 
-> **Active partner video checklists:** before publishing a new demo film, follow the checklist on each partner page (tracking links, logo in the partner lineup, real footage, final clips sent to the partner). Received, so footage is possible: **ThermoCeram** ([THERMOCERAM.md](THERMOCERAM.md), received 2026-12-22, not tested yet) and **Magedok** ([MAGEDOK.md](MAGEDOK.md), on the bench). Not received yet: **RetroGear** ([RETROGEAR.md](RETROGEAR.md), returned Anbernic handhelds, `?ref=openbridge-youtube` links) and **ELMICRO Computer** ([ELMICRO.md](ELMICRO.md), LAWICEL CANUSB set). Never show a device as working before it has been tested. The W6 from **ChinaPC** runs OpenBridge and Zigbee2MQTT on Windows 10; since 2026-12-30 it also runs Home Assistant OS in a virtual machine, but no Zigbee device or automation has been tested there, and a film must not suggest it.
+> **Active partner video checklists:** before publishing a new demo film, follow the checklist on each partner page (tracking links, logo in the partner lineup, real footage, final clips sent to the partner). Received, so footage is possible: **ThermoCeram** ([THERMOCERAM.md](THERMOCERAM.md), received 2026-12-22, not tested yet) and **Magedok** ([MAGEDOK.md](MAGEDOK.md), on the bench). Not received yet: **RetroGear** ([RETROGEAR.md](RETROGEAR.md), returned Anbernic handhelds, `?ref=openbridge-youtube` links), **ELMICRO Computer** ([ELMICRO.md](ELMICRO.md), LAWICEL CANUSB set), and **Orange Pi** ([ORANGEPI.md](ORANGEPI.md), Orange Pi 6 Plus, shipped 2026-12-31). Never show a device as working before it has been tested. The W6 from **ChinaPC** runs OpenBridge and Zigbee2MQTT on Windows 10; since 2026-12-30 it also runs Home Assistant OS in a virtual machine, but no Zigbee device or automation has been tested there, and a film must not suggest it.
 
 ## Master YouTube Description & Video Update Checklist
 
@@ -47,7 +47,7 @@ Copy and update the block below before publishing any new demo film (change a "n
 >
 > License: GNU AGPL-3.0
 >
-> Official Hardware Partners (13):
+> Official Hardware Partners (14):
 > • ENGO, ActiveLook smart HUD eyewear
 > • ActiveLook by Microoled, Open micro-OLED HUD eyewear platform & BLE display protocol
 > • Heltec Automation, ESP32, LoRa & Meshtastic hardware
@@ -61,3 +61,4 @@ Copy and update the block below before publishing any new demo film (change a "n
 > • ThermoCeram, Connected dry-inertia electric radiator (R&D long-term loan, received 2026-12-22, not tested yet): https://thermoceram.fr/
 > • ELMICRO Computer, LAWICEL CANUSB USB-to-CAN adapter set (Open-Source pool, not received yet): https://elmicro.com/ | https://www.canusb.com/
 > • Magedok, 16-inch 2K industrial monitor (received, display tests planned): https://www.magedok.com/
+> • Orange Pi, Orange Pi 6 Plus single-board computer supporting Linux and Windows (shipped 2026-12-31, not received yet): http://www.orangepi.org/ | http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-6-Plus.html
