@@ -162,8 +162,8 @@ class VoiceOrders(unittest.TestCase):
         with FleetServer() as fs:
             set_aliases(fs)
             doc = DN.quick_intent(fs.server, 'demarre le robot aspirateur', 'fr')
-            self.assertIsNotNone(doc)
-            self.assertEqual(doc['status'], 'unsupported', doc)
+            # Starting a vacuum is not an on/off order: the rules leave it to the command model, they never run it.
+            self.assertIsNone(doc)
             doc = DN.quick_intent(fs.server, 'verrouille la serrure entree', 'fr')
             self.assertTrue(doc is None or doc['status'] == 'unsupported', doc)
 

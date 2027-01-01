@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2027-01-01 13:30` **Les ordres vont au bon appareil et à la bonne action :** couper le son de la télé ne l'éteint plus, un ordre pour un interrupteur Zigbee n'arrive jamais sur une prise Tuya, et « mets le volume à 20 » n'est plus pris pour une heure.
 - `2026-12-31 22:29` **Commandes vocales en français et en anglais** — OpenBridge comprend un verbe répété en début d’ordre pour un appareil précis et atténue les bourdonnements électriques stables avec Whisper Small en local.
 - `2026-12-31 21:02` **Commandes vocales en français** — OpenBridge comprend « Veux-tu bien… » et « La lampe du bureau, peux-tu l’éteindre ? », avec de nouveaux tests hors ligne sur deux voix dans le bruit.
-- `2026-12-31 18:54` **Le tactile Magedok fonctionne sous Linux :** testé en machine virtuelle avec le vrai tactile. Portrait, cadence 120 Hz et mise en veille ont réussi sur un écran virtuel ; l'image de la vraie dalle n'est pas encore testée sous Linux ([relevé](docs/evidence/magedok-linux-vm-31dec.md)).
 
 <!-- whatsnew:end -->
 

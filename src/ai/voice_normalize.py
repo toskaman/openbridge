@@ -114,8 +114,10 @@ _COMPOUND_REPAIRS = (
 )
 # 'telle' is also a French word ("une telle option"), so it is repaired only
 # in device-indicating position (after la/ma/sur/...), never blindly.
+# "de telle façon" and "sur telle page" are French too: after de/sur/vers the
+# word must end the phrase.
 _TELLE_RX = re.compile(
-    r'\b(la|ma|ta|sa|sur|vers|de|du|le|mon|ton|son)\s+telle\b')
+    r'\b((?:la|ma|ta|sa|du|le|mon|ton|son)(?=\s+telle\b)|(?:sur|vers|de)(?=\s+telle$))\s+telle\b')
 
 
 def repair(folded):
@@ -135,6 +137,112 @@ def repair(folded):
         fixed = _TELLE_RX.sub(lambda m: m.group(1) + ' tele', fixed)
         repairs.append('telle->tele')
     return fixed, repairs
+
+
+# ---------------------------------------------------------------------------
+# Spoken orders: the text handed to the command model. Unlike repair(), this
+# keeps the original spelling around each change, and it handles numbers.
+# Never on into off, never one number into another. Screen the raw transcript
+# first: a repair must not hide a refusal (tests/voice/test_order_repairs.py).
+# ---------------------------------------------------------------------------
+
+SETTING_NOUN = (r'(?:volume|(?<=le )son|(?<=du )son|sound|chauffage|temperature|thermostat|radiateurs?|clim|climatisation|'
+                r'heating|heater|air conditioning)')
+
+
+def _number_words():
+    """Every spoken form of 0 to 100. A form missing here is left as it was heard."""
+    fr = ('zero un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize '
+          'dix_sept dix_huit dix_neuf').replace('_', '-').split()
+    en = ('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen '
+          'sixteen seventeen eighteen nineteen').split()
+    out = {w.replace('-', ' '): n for words in (fr, en) for n, w in enumerate(words)}
+    for tens, word in ((20, 'vingt'), (30, 'trente'), (40, 'quarante'), (50, 'cinquante'), (60, 'soixante'),
+                       (80, 'quatre vingt')):
+        out[word] = tens
+        for n in range(1, 20 if tens >= 60 else 10):
+            out[f"{word} {fr[n].replace('-', ' ')}"] = tens + n
+            if n in (1, 11) and tens < 80:
+                out[f'{word} et {fr[n]}'] = tens + n
+    for tens, word in enumerate('twenty thirty forty fifty sixty seventy eighty ninety'.split(), 2):
+        out[word] = tens * 10
+        out.update({f'{word} {en[n]}': tens * 10 + n for n in range(1, 10)})
+    out.update({'quatre vingts': 80, 'cent': 100, 'one hundred': 100, 'a hundred': 100})
+    return out
+
+
+_NUMBER_WORDS = _number_words()
+_NUMBER = '(?:' + '|'.join(sorted(_NUMBER_WORDS, key=len, reverse=True)) + ')'
+_NUMBER_RX = re.compile(rf'(?<!pour )(?<!per )\b({_NUMBER})\b')
+_NUMBER_PART = frozenset(w for words in _NUMBER_WORDS for w in words.split()) - {'et', 'a'} | {
+    'cents', 'mille', 'thousand'}
+_UNIT_RX = re.compile(r' (?:degres?|degrees?|pour cent|pour sang|pourcent|percent|per cent)\b')
+_HOME_NOUN = (rf'(?:tele|tv|television|lampes?|lumieres?|plafonnier|ampoule|aspirateur|volets?|stores?|rideaux?|musique|radio|enceinte|prises?|'
+              rf'ventilateur|pc|ordinateur|{SETTING_NOUN})')
+# The first group is what gets replaced. A repaired verb is a guess about what
+# to do: callers must have it confirmed, see VERB_REPAIRS.
+VERB_REPAIRS = frozenset({'mets', 'éteins'})
+_ORDER_REPAIRS = (
+    (re.compile(rf'^(mais|mes|mas) (?:la|le|les|l) {_HOME_NOUN}\b'
+                r'(?!.*\b(?:est|sont|etait|etaient|ne|n|fait|font|reste\w*|fonctionne\w*)\b)'), 'mets'),
+    (re.compile(r'^(etant|et teint) (?:la|le|les|l) '), 'éteins'),
+    (re.compile(r'(?<!\btu )\b(?:les|mes|nos|vos) (voles)\b'), 'volets'),
+    (re.compile(r'\b((?:la|le|l|l a|elle a) spirateur)\b'), "l'aspirateur"),
+    (re.compile(rf'(?:\d|\b{_NUMBER}) pour (sang)\b'), 'cent'),
+    (re.compile(r'\b(blines)\b'), 'blinds'),
+)
+
+
+def repair_order(transcript, lang=None, names=()):
+    """Return (text, repairs) for a spoken order; text is the transcript itself when nothing applies.
+
+    names: the home's device names. A heard word that belongs to one of them is never replaced."""
+    if not isinstance(transcript, str) or len(transcript) > MAX_SCREEN_CHARS:
+        return transcript, []
+    fr = lang_or_hint(transcript, lang) == 'fr' if lang not in ('fr', 'en') else lang == 'fr'
+    text, repairs = transcript, []
+    for rx, word in ((r'(?<=\d)\s*%', 'pour cent' if fr else 'percent'),
+                     (r'(?<=\d)\s*[°º]\s*(?:C\b)?', 'degrés' if fr else 'degrees')):
+        text, count = re.subn(rx, f' {word} ', text)
+        if count:
+            text = re.sub(rf' {word} (?=\s|$|[.,;!?])', f' {word}', text)
+            repairs.append('->' + word)
+    keep = {w for name in names for w in tokens(fold(name))}
+    # Folded words with their place in the text, so a rule sees plain words and
+    # only the matched ones change.
+    spans = [m for m in re.finditer(r'[^\W_]+', text) if fold(m[0])]
+    heard = [fold(m[0]) for m in spans]
+    folded = ' '.join(heard)
+    changes = []
+
+    def change(match, word):
+        first = folded.count(' ', 0, match.start(1))
+        last = first + match[1].count(' ')
+        if last < len(spans) and not keep & set(heard[first:last + 1]):
+            changes.append((spans[first].start(), spans[last].end(), word))
+            repairs.append(f'{match[1]}->{word}')
+
+    for rx, word in _ORDER_REPAIRS:
+        for match in rx.finditer(folded):
+            change(match, word)
+    setting = re.search(rf'\b{SETTING_NOUN}\b', folded)
+    for match in _NUMBER_RX.finditer(folded):
+        before, after = folded[:match.start()].split(), folded[match.end():]
+        unit = _UNIT_RX.match(after)
+        near = before[-1:] + after.split()[:1]
+        if any(w in _NUMBER_PART or w.isdigit() for w in near):
+            continue        # part of a longer number: leave all of it
+        if unit or (setting and before[-1:] in (['a'], ['to'], ['at']) and match[1] not in ('un', 'one')
+                    and not re.match(r' (?:heures?|minutes?|secondes?|o ?clock|[ap] ?m|et)\b', after)):
+            change(match, str(_NUMBER_WORDS[match[1]]))
+    for start, end, word in sorted(changes, reverse=True):
+        text = text[:start] + (word.capitalize() if text[start].isupper() else word) + text[end:]
+    return text, repairs
+
+
+def guessed_verb(repairs):
+    """True when the action itself comes from a repair."""
+    return any(r.rpartition('->')[2] in VERB_REPAIRS for r in repairs)
 
 
 # ---------------------------------------------------------------------------

@@ -89,7 +89,13 @@ def _parse_local(server, parse_fn, text, cmd, session):
     return parse_fn(server, body)['intent']
 
 
-def _transcribe(pcm, lang, transcribe_fn, stt_available, *, order=False):
+def _home_names(server):
+    """Device names of this home. They stay on this PC and are never logged."""
+    from ..runtime import device_names as _DN
+    return [n for d in list(_DN._devices_map(server).values()) for n in _DN.names_of(d) if isinstance(n, str)]
+
+
+def _transcribe(pcm, lang, transcribe_fn, stt_available, *, order=False, names=()):
     """Return transcript text ('' when silence), or None when STT is unavailable."""
     if transcribe_fn is not None:
         return transcribe_fn(pcm, lang)
@@ -100,7 +106,8 @@ def _transcribe(pcm, lang, transcribe_fn, stt_available, *, order=False):
     if order:
         from ..ai.voice_signal import order_audio
         pcm = order_audio(pcm, *stt_local.resolve_backend())
-    d = stt_local.transcribe_pcm(bytes(pcm), lang)
+    # Only an order is biased towards the device names, never an Oracle question.
+    d = stt_local.transcribe_pcm(bytes(pcm), lang, **({'names': names} if order and names else {}))
     return (d.get('transcript') or '').strip()
 
 
@@ -144,7 +151,7 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
             pcm = fetch_clip()
             secs = len(pcm) / 2 / 16000
             heard = _transcribe(pcm, cmd['lang'], transcribe_fn, stt_available,
-                                order=cmd.get('mode') != 'oracle')
+                                order=cmd.get('mode') != 'oracle', names=_home_names(server))
         except Exception:
             # A missing turn could have cancelled an earlier command.
             retire_choice()
@@ -191,33 +198,46 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
         retire_choice()
         _res = _WC.apply_engo_watch_order(server, _engo, source_relay_id=rid)
         return (_res['status'], _short(prefix + _res['text']))
+    order, repairs = text, []        # typed text is taken as written
     if cmd['kind'] in ('voice', 'wake'):
         # Campaign Two §4.6: deterministic fail-closed screens for STT
         # transcripts (refusals, conflicts, presses, moves, locate).
         from ..ai import voice_intent as _VI
         from ..ai import voice_normalize as _VN
-        _screen = _VN.screen_voice_transcript(text, lang_hint=cmd.get('lang'))
-        if _screen is not None and not _VI.is_safe_device_control(text, lang_hint=cmd.get('lang')):
+        order, repairs = _VN.repair_order(text, cmd.get('lang'), _home_names(server))
+        # The repaired order faces the same checks as what was heard.
+        decision = voice_orders.screen(order, cmd.get('lang')) if repairs else None
+        if decision:
             retire_choice()
-            return (_screen['status'], prefix + _screen['text'])
+            return decision[0], prefix + decision[1]
+        for said in dict.fromkeys((text, order)):
+            _screen = _VN.screen_voice_transcript(said, lang_hint=cmd.get('lang'))
+            if _screen is not None and not _VI.is_safe_device_control(said, lang_hint=cmd.get('lang')):
+                retire_choice()
+                return (_screen['status'], prefix + _screen['text'])
     # Parse a fresh action on its own so a near-match cannot inherit the
     # confidence of an answer to a previous question.
     from ..runtime import device_names as _DN
-    if _DN.verb_of(voice_orders.direct_words(text)):
+    if _DN.verb_of(voice_orders.direct_words(order)):
         retire_choice()
     elif getattr(server, 'conversation_ctx', None):
         pending = CMD.get_context(server, session).get('pending_clarification')
-        if pending and _DN.ambiguous_selection(server, text, pending.get('candidates') or []):
+        if pending and _DN.ambiguous_selection(server, order, pending.get('candidates') or []):
             question = ("Plusieurs appareils correspondent. Quel est le nom exact ?"
                         if cmd.get('lang') == 'fr' else "Several devices match. What is the exact name?")
             return 'needs_clarification', prefix + question
     try:
-        doc = _parse_local(server, parse_fn, text, cmd, session)
+        doc = _parse_local(server, parse_fn, order, cmd, session)
     except CMD.CommandError as e:
         return 'escalation_required', prefix + 'Could not parse that (%s).' % e
     status = doc.get('status')
     if status == 'needs_clarification':
         return 'needs_clarification', prefix + _outcome_text(doc)
+    if status == 'resolved' and repairs and _VN.guessed_verb(repairs):
+        # What to do is a guess here, so it takes a fresh order to run it.
+        return 'needs_clarification', prefix + (
+            'Rien de lancé. Répète si c’est bien : « %s »' if cmd.get('lang') == 'fr'
+            else 'Nothing ran. Say it again if you meant: "%s"') % order[:60]
     if status == 'resolved':
         _kind = cmd.get('kind')
         ran = _DN.run_if_allowed(
