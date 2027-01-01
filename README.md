@@ -62,7 +62,7 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 - `2027-01-01 12:47` **French and English voice commands** now clear pending choices when you say “attends” or “wait”. Local Whisper Small gets a quarter second of silence before English orders to help distinguish room names.
 - `2027-01-01 12:35` **Companion commands** ask which device you mean when several lights share a room and only a synonym matches. You can still use the exact device name or alias.
-- `2026-12-31 23:00` **Voice commands** now understand “Turn the light on in the office” and French requests such as “Peux-tu mettre la télé du salon en marche ?”. An overlapping device name prompts a question.
+- `2027-01-01 00:32` **Hallway motion light & MQTT monitor** — `device_monitor` now sends MQTT keepalive pings even during continuous QoS 0 traffic, and `motion_light` follows Tuya DHCP address changes (`relocate_links`), avoids retry storms when offline, and keeps the full off delay after motion bursts.
 
 <!-- whatsnew:end -->
 

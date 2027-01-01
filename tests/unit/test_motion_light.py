@@ -644,6 +644,86 @@ class TestMotionLightNeverStaysOn(unittest.TestCase):
             dev.dps.side_effect = OSError("down")
             self.assertIsNone(motion_light._read_is_on())
 
+    def test_relocate_links_called_rate_limited_and_retries_on_new_ip(self) -> None:
+        old_link = _sample_link()
+        new_link = dict(old_link, ip="192.168.1.77")
+        current = {"link": old_link}
+        seen_ips: list[str] = []
+
+        def fake_build(link):
+            seen_ips.append(link["ip"])
+            return link["ip"]
+
+        def fake_cmd(ip, _cmd):
+            if ip == "192.168.1.50":
+                raise OSError("Tuya device did not answer: Network Error: Device Unreachable")
+            return {"verified": True}
+
+        def fake_relocate(timeout=8.0):
+            current["link"] = new_link
+            return ["Lumière Couloir"]
+
+        with patch.object(motion_light, "owner_links", side_effect=lambda: [current["link"]]), \
+             patch.object(motion_light, "build_tuya_device", side_effect=fake_build), \
+             patch.object(motion_light, "command", side_effect=fake_cmd), \
+             patch.object(motion_light, "relocate_links", side_effect=fake_relocate) as reloc:
+            ctrl = self._ctrl()
+            ctrl._run_tuya = motion_light.MotionLightController._run_tuya.__get__(ctrl, motion_light.MotionLightController)
+            ok, amb = ctrl._run_tuya("turn_on")
+            self.assertEqual((ok, amb), (True, False))
+            self.assertEqual(seen_ips, ["192.168.1.50", "192.168.1.77"])
+            self.assertEqual(reloc.call_count, 1)
+            # Second unreachable error inside cooldown must not re-scan LAN.
+            current["link"] = old_link
+            with patch.object(motion_light.time, "sleep"):
+                ok2, amb2 = ctrl._run_tuya("turn_on")
+            self.assertEqual((ok2, amb2), (False, True))
+            self.assertEqual(reloc.call_count, 1)
+
+    def test_recheck_unreachable_defers_without_retry_storm(self) -> None:
+        self.state.write_text('{"pending_off": true}', encoding="utf-8")
+        with patch.object(motion_light, "_read_is_on", return_value=None), \
+             patch.object(motion_light, "relocate_links", return_value=[]) as reloc:
+            ctrl = self._ctrl()
+            ctrl.recover_pending(from_recheck=True)
+            self.assertIsNone(ctrl._timer)
+            self.assertTrue(self.state.exists())
+            self.assertFalse(ctrl.recheck_due(time.monotonic()))
+            self.assertTrue(ctrl.recheck_due(time.monotonic() + motion_light.OFF_RECHECK_S + 1))
+            self.assertEqual(reloc.call_count, 1)
+
+    def test_motion_burst_during_turn_on_still_gets_full_off_delay(self) -> None:
+        on_gate = threading.Event()
+        on_entered = threading.Event()
+
+        def run(cmd: str) -> tuple[bool, bool]:
+            self.calls.append(cmd)
+            if cmd == "turn_on":
+                on_entered.set()
+                on_gate.wait(5)
+            return (True, False)
+
+        ctrl = self._ctrl(run)
+        created_timers: list[_FakeTimer] = []
+
+        def fake_timer(interval, fn, args=()):
+            t = _FakeTimer(interval, fn, args)
+            created_timers.append(t)
+            return t
+
+        with patch.object(motion_light.threading, "Timer", side_effect=fake_timer):
+            ctrl.on_motion()
+            self.assertTrue(on_entered.wait(5))
+            ctrl.on_motion()  # burst repeat increments _gen while turn_on is in flight
+            ctrl.on_motion()
+            count_before_release = len(created_timers)
+            on_gate.set()
+            self._wait(lambda: not ctrl._turning_on, "turn_on worker stuck")
+        self.assertGreater(len(created_timers), count_before_release)
+        self.assertEqual(created_timers[-1].args, (ctrl._gen,))
+        self.assertTrue(all(t.cancelled for t in created_timers[:-1]))
+        self.assertFalse(created_timers[-1].cancelled)
+
 
 if __name__ == "__main__":
     unittest.main()
