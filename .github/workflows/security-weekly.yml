@@ -63,10 +63,13 @@ jobs:
       # link is live (verified HTTP 200 outside CI), so it is excluded as a URL too.
       # www.ssk.cn (SSK Technology) serves a certificate chain that standard clients do not trust, and
       # www.shelly.com answers 429 to CI runners and stalls the job past its time limit.
+      # Some live sites never answer CI runners (Kalea Informatique, 2027-01-01). A timeout is listed in the log
+      # but does not fail the job; a dead link (404, unknown host, refused connection) still does.
       - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           args: >-
             --verbose --no-progress
+            --timeout 10 --max-retries 1 --accept-timeouts
             --exclude-path 'docs/evidence'
             --exclude-path 'docs/partners/.*/logs'
             --exclude-path 'docs/archive'
