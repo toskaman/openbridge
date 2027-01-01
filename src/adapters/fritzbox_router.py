@@ -15,7 +15,8 @@ Status: emulator only. Record real-hardware runs in docs/DEVICE_EVIDENCE.json be
 """
 import urllib.error
 import urllib.request
-import xml.etree.ElementTree as ET
+
+from ..fabric.safe_xml import parse_xml
 
 READ = {'uptime': 's', 'wan': '', 'hosts': '', 'wifi_clients': '', 'model': '', 'firmware': ''}
 WRITABLE = {}
@@ -111,9 +112,9 @@ class FritzboxRouterTransport:
         if len(raw) > MAX_BODY:
             raise FritzboxRouterError('%s.%s answered too much' % (service, action))
         try:
-            doc = ET.fromstring(raw)
-        except ET.ParseError:
-            raise FritzboxRouterError('%s.%s: not XML' % (service, action)) from None
+            doc = parse_xml(raw)
+        except ValueError as e:
+            raise FritzboxRouterError('%s.%s: %s' % (service, action, e)) from None
         fault = _find(doc, 'Fault', 'faultcode', 'faultstring')
         if fault is not None:
             raise FritzboxRouterError('%s.%s refused: %s' % (service, action, (_find(doc, 'faultstring') or fault).text or '?'))

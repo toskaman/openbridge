@@ -2,11 +2,11 @@
 fetch each device description XML once (GET only, private-scope LOCATION, size and time capped). Never calls SOAP actions."""
 import socket
 import time
-import xml.etree.ElementTree as ET
 from urllib.parse import urlsplit
 from urllib.request import Request, build_opener, HTTPSHandler, HTTPRedirectHandler, ProxyHandler
-from ..fabric.mdns import default_scope, in_scope, lan_interface_ip
+from ..fabric.mdns import bind_lan, default_scope, discovery_ip, in_scope
 from ..fabric.netguard import shared_tls_context
+from ..fabric.safe_xml import parse_xml
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -49,12 +49,12 @@ def parse_description(raw):
     endpoint: an embedded sub-device may advertise many services, and control URLs are
     untrusted strings from the LAN.
     """
-    if not isinstance(raw, (bytes, bytearray)) or len(raw) > 65536 or b'<!DOCTYPE' in raw or b'<!ENTITY' in raw:
-        return None                                  # no DTD/entity expansion
+    if not isinstance(raw, (bytes, bytearray)) or len(raw) > 65536:
+        return None
     try:
-        root = ET.fromstring(raw)
-    except (ET.ParseError, LookupError):
-        return None                                  # malformed XML is unusable, not an exception
+        root = parse_xml(raw)
+    except ValueError:
+        return None                                  # a DTD or malformed XML is unusable, not an exception
     dev = root.find(f'{NS}device')
     if dev is None:
         return None
@@ -94,12 +94,7 @@ def discover(timeout=3.0, scope=None, sock_factory=None, describe=True, fetch=fe
     replies, ignored, packets = {}, 0, 0
     try:
         sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 1)
-        iface = None if sock_factory else lan_interface_ip(scope)
-        if iface:
-            sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(iface))
-        # codeql[py/bind-socket-all-network-interfaces] SSDP receive socket: every reply is
-        # filtered by in_scope() and USN dedup before it can be used.
-        sock.bind((iface or '0.0.0.0', 0))
+        bind_lan(sock, '127.0.0.1' if sock_factory else discovery_ip(scope))
         sock.sendto(search_message(), GROUP)
         deadline = time.monotonic() + timeout
         resend_at = time.monotonic() + 0.6        # UDP may drop: one repeat, as commonly done for M-SEARCH
@@ -127,7 +122,7 @@ def discover(timeout=3.0, scope=None, sock_factory=None, describe=True, fetch=fe
             # Embedded UPnP sub-devices share one description document: group by LOCATION (one physical device).
             entry = replies.setdefault(h['location'], {'uuid': uuid, 'ip': ip, 'location': h['location'], 'server': h.get('server', ''), 'types': set()})
             entry['types'].add(h.get('st', '')[:120])
-    except OSError:
+    except (OSError, ValueError):                    # ValueError: no interface on an approved network
         return {'status': 'SSDP_UNAVAILABLE', 'devices': [], 'packets': packets, 'ignored_out_of_scope': ignored}
     finally:
         sock.close()

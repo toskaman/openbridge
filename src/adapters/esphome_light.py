@@ -150,7 +150,7 @@ class EsphomeLightTransport:
             raise EsphomeLightError('%s %s: HTTP %s' % (method, path, resp.status))
         try:
             return json.loads(raw.decode('utf-8')) if raw.strip() else {}
-        except ValueError:
+        except (ValueError, RecursionError):
             raise EsphomeLightError('%s %s: not JSON' % (method, path)) from None
 
     def _entity_path(self, kind, eid, *parts):

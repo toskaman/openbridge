@@ -62,7 +62,7 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 - `2027-01-01 18:58` **Voice commands in background speech** — Whisper Base checks some French and English requests with half a second of leading silence to catch mistakes such as hearing “off” instead of “on”.
 - `2027-01-01 18:45` **Companion voice commands** — When Whisper uses device names, the PC checks the same recording without examples to catch lost negatives and asks you to repeat conflicting orders.
-- `2027-01-01 16:31` **Partner bench re-verification (read-only):** AirGradient ONE W6 MQTT soak (`574/574` msgs, `9.97 h`) and live REST/UART/MQTT checks recorded ([evidence](docs/evidence/airgradient-mqtt-2027-01-01.md)); Heltec V4R8 `v5 sealed` check verified (`tx_count 0->1`, `exec.run` refused; OLED photo pending, [evidence](docs/evidence/heltec-v4r8-2027-01-01.md)); Kalea VL822 (`SS_5G`, `COM13`/`COM15` retained, [evidence](docs/evidence/kalea-vl822-2027-01-01.md)) and SSK DK204 read-only health/duplicate-serial checks updated ([evidence](docs/evidence/ssk-dk204-2027-01-01.md)). The device serial is hidden in the evidence.
+- `2027-01-01 18:40` **Safer readers for network devices:** a device could hide a forbidden XML document behind another text encoding, or stop a reader with an odd answer; both are now refused. Discovery listens only on the home network card. The phone app lost an unused voice path without encryption. Every CI install is hash-locked, and random packets are tried on the readers every week.
 
 <!-- whatsnew:end -->
 

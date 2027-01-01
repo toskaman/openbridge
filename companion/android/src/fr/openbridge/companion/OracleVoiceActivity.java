@@ -23,14 +23,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import org.json.JSONObject;
-
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -39,15 +31,12 @@ import java.util.concurrent.Executors;
  * OpenBridge Voice AI Oracle — Android / Wear OS continuous voice listener.
  *
  * Uses Android's on-device SpeechRecognizer for ultra-fast speech detection and
- * dispatches transcripts to the PC Brain -> ENGO 3 MicroOLED HUD:
- *   1. Direct HTTP POST /api/v2/voice/oracle when oracle_host is passed (e.g. adb reverse
- *      127.0.0.1:51515), supporting speculative partial web pre-fetch & live HUD preview.
- *   2. Paired RelayServer.submitOracle(...) over the encrypted OpenBridge channel with
- *      instant long-poll wakeup (< 15 ms), zero IP configuration needed.
+ * dispatches transcripts to the PC Brain -> ENGO 3 MicroOLED HUD through the paired
+ * RelayServer.submitOracle(...): the encrypted OpenBridge channel, with instant long-poll
+ * wakeup (< 15 ms) and zero IP configuration. Transcripts never leave in clear text.
  */
 public class OracleVoiceActivity extends Activity {
 
-    private static final int    PORT_DEFAULT  = 51515;
     private static final String LANG_DEFAULT  = "fr-FR";
     private static final long   RESTART_FAST  = 110;
     private static final long   RESTART_BUSY  = 320;
@@ -57,8 +46,6 @@ public class OracleVoiceActivity extends Activity {
     private final Handler     mHandler   = new Handler(Looper.getMainLooper());
     private final ExecutorService mPool  = Executors.newSingleThreadExecutor();
 
-    private String  mHost;
-    private int     mPort;
     private String  mLang;
     private boolean mPaused    = false;
     private String  mLastSent  = "";
@@ -83,8 +70,6 @@ public class OracleVoiceActivity extends Activity {
         getWindow().setStatusBarColor(Color.rgb(6, 8, 18));
         getWindow().setNavigationBarColor(Color.rgb(6, 8, 18));
 
-        mHost = getIntent().getStringExtra("oracle_host");
-        mPort = getIntent().getIntExtra("oracle_port", PORT_DEFAULT);
         mLang = getIntent().getStringExtra("oracle_lang");
         if (mLang == null || mLang.isEmpty()) {
             mLang = "fr".equals(L.resolved(this)) ? "fr-FR" : LANG_DEFAULT;
@@ -135,9 +120,7 @@ public class OracleVoiceActivity extends Activity {
         cardA.addView(answerView);
 
         RelayServer r = RelayServer.get(this, null);
-        String routeInfo = (mHost != null && !mHost.isEmpty())
-                ? "Direct HTTP " + mHost + ":" + mPort
-                : (r.paired() ? L.t("Live mic -> ENGO 3") : "Not paired — pair PC first");
+        String routeInfo = r.paired() ? L.t("Live mic -> ENGO 3") : "Not paired — pair PC first";
         hintView = label(routeInfo, 12, false, Color.rgb(138, 148, 182));
         hintView.setPadding(0, dp(12), 0, dp(16));
 
@@ -228,7 +211,7 @@ public class OracleVoiceActivity extends Activity {
                                 mLastSent = transcript;
                                 mLastSentAt = now;
                                 heardView.setText("> " + transcript);
-                                dispatchOracle(transcript, false);
+                                dispatchOracle(transcript);
                             }
                         }
                     }
@@ -241,9 +224,6 @@ public class OracleVoiceActivity extends Activity {
                         String p = unstable.get(0).trim();
                         if (!p.isEmpty()) {
                             heardView.setText("> " + p + " …");
-                            if (mHost != null && !mHost.isEmpty()) {
-                                dispatchOracle(p, true);
-                            }
                         }
                     }
                 }
@@ -394,59 +374,14 @@ public class OracleVoiceActivity extends Activity {
         });
     }
 
-    private void dispatchOracle(String transcript, boolean isPartial) {
-        if (!isPartial && LocalAi.useLocal(this) && LocalAi.llmReady(this)) {
+    private void dispatchOracle(String transcript) {
+        if (LocalAi.useLocal(this) && LocalAi.llmReady(this)) {
             runOnUiThread(() -> heardView.setText(transcript));
             mPool.submit(() -> answerText(transcript));
             return;
         }
-        if (!isPartial && (mHost == null || mHost.isEmpty())) {
-            RelayServer relay = RelayServer.get(this, null);
-            if (relay.paired()) {
-                relay.submitOracle(transcript, "android_companion");
-                return;
-            }
-        }
-        if (mHost == null || mHost.isEmpty()) return;
-
-        mPool.submit(() -> {
-            try {
-                String lang = mLang.startsWith("fr") ? "fr" : "en";
-                JSONObject body = new JSONObject();
-                body.put("transcript", transcript);
-                body.put("language", lang);
-                body.put("mic_source", "android_companion");
-                if (isPartial) body.put("partial", true);
-
-                byte[] data = body.toString().getBytes(StandardCharsets.UTF_8);
-                URL url = new URL("http://" + mHost + ":" + mPort + "/api/v2/voice/oracle");
-                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                conn.setRequestMethod("POST");
-                conn.setRequestProperty("Content-Type", "application/json");
-                conn.setRequestProperty("Content-Length", String.valueOf(data.length));
-                conn.setConnectTimeout(isPartial ? 350 : 1000);
-                conn.setReadTimeout(isPartial ? 800 : 5000);
-                conn.setDoOutput(true);
-                try (OutputStream os = conn.getOutputStream()) {
-                    os.write(data);
-                }
-                int code = conn.getResponseCode();
-                if (!isPartial && code == 200) {
-                    try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
-                        StringBuilder sb = new StringBuilder();
-                        String line;
-                        while ((line = br.readLine()) != null) sb.append(line);
-                        JSONObject resp = new JSONObject(sb.toString());
-                        String ans = resp.optString("answer", "");
-                        int lat = resp.optInt("latency_ms", 0);
-                        if (!ans.isEmpty()) {
-                            runOnUiThread(() -> answerView.setText(ans + " (" + lat + "ms)"));
-                        }
-                    }
-                }
-                conn.disconnect();
-            } catch (Exception ignored) {}
-        });
+        RelayServer relay = RelayServer.get(this, null);
+        if (relay.paired()) relay.submitOracle(transcript, "android_companion");
     }
 
     private TextView label(String s, int sp, boolean bold, int color) {

@@ -14,9 +14,16 @@ updates:
       codeql-action:
         patterns:
           - 'github/codeql-action*'
+  # pyproject.toml and the hash-locked CI files pin some of the same packages: one PR updates both.
   - package-ecosystem: pip
-    directory: /
+    directories:
+      - /
+      - /.github/requirements
     schedule:
       interval: weekly
       day: monday
     open-pull-requests-limit: 3
+    groups:
+      python:
+        patterns:
+          - '*'
