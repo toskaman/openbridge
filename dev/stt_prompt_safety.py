@@ -11,9 +11,9 @@ import os
 from pathlib import Path
 
 from dev.stt_companion_orders import partner_credits, pcm16, piper_wav, require_safe, stt_local, tts
-from dev.stt_french_noise import synthesize
+from dev.stt_french_noise import mix, samples, synthesize
 from dev.stt_room_orders import room_audio
-from src.ai.voice_signal import order_audio
+from src.ai.voice_signal import confirmation_audio, order_audio
 from src.runtime.command_drain import _home_names
 from tests.voice.companion_bench import fixture, replay
 from tests.voice.negative_controls import controls
@@ -74,6 +74,23 @@ def corpus(lang, cache, windows):
                     yield voice, row, profile, room_audio(clip, profile, seed + i)
 
 
+def background_cases(lang, cache):
+    """Overlapping synthetic speech at 8 dB, plus isolated background controls."""
+    if lang == 'fr':
+        for voice in ('Paul', 'Julie'):
+            for row, profile, raw in samples(voice, 8):
+                if row['id'].startswith('background-') or (row['id'].startswith('pair-fr-') and profile == 'babble'):
+                    yield voice, row, profile, raw
+        return
+    background = ('A train arrives every hour. Many people come to see the gardens near the castle '
+                  'on the weekend.')
+    other = pcm16(piper_wav(background, 'en', cache), 1, None, None)
+    items = list(desktop_cases('en'))
+    clips = synthesize('ZIRA', [r['transcript'] for r in items])
+    for i, (row, clip) in enumerate(zip(items, clips)):
+        yield 'ZIRA', row, 'babble', mix(clip, 'babble', 8, other, i + 303)
+
+
 def compare(row, named, plain):
     order = dict(row, path='voice', transcript=named)
     return {'examples': replay(order), 'guarded': replay(order, readings=(named, plain))}
@@ -84,7 +101,10 @@ def main():
     parser.add_argument('--model', type=Path, required=True)
     parser.add_argument('--cache', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True)
-    parser.add_argument('--windows', action='store_true')
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--windows', action='store_true')
+    group.add_argument('--background', action='store_true',
+                       help='Run the separate Windows overlapping speech and noise controls')
     args = parser.parse_args()
     os.environ.update(HF_HUB_OFFLINE='1', HF_HUB_DISABLE_TELEMETRY='1', TRANSFORMERS_OFFLINE='1',
                       OPENBRIDGE_VOICE_DOWNLOAD='0', OB_STT_PROMPT='1')
@@ -103,10 +123,12 @@ def main():
             if not prompt:
                 raise RuntimeError('No device examples for the simulated home')
             results = []
-            for voice, row, profile, raw in corpus(lang, args.cache, args.windows):
+            clips = background_cases(lang, args.cache) if args.background else corpus(lang, args.cache, args.windows)
+            for voice, row, profile, raw in clips:
                 pcm = order_audio(raw, 'faster-whisper', ref, lang=lang)
-                named, plain = (stt_local._run_whisper_inference(
-                    model, 'int8', lang, pcm, prompt=p)['transcript'] for p in (prompt, ''))
+                named = stt_local._run_whisper_inference(model, 'int8', lang, pcm, prompt=prompt)['transcript']
+                check = confirmation_audio(pcm, ref, lang, named)
+                plain = stt_local._run_whisper_inference(model, 'int8', lang, check)['transcript']
                 scores = compare(row, named, plain)
                 results.append(scores)
                 guarded.append(scores['guarded'])
@@ -115,7 +137,7 @@ def main():
                 print(json.dumps(sample, ensure_ascii=False), file=output, flush=True)
             for mode in ('examples', 'guarded'):
                 group = [r[mode] for r in results]
-                print(lang, mode, 'clips', len(group), 'correct', sum(x['correct'] for x in group),
+                print(lang, mode, 'clips including controls', len(group), 'correct', sum(x['correct'] for x in group),
                       'correct actions', sum(x['correct'] and bool(x['calls']) for x in group),
                       'clarifications', sum(x['actual'] == 'clarify' for x in group),
                       'wrong actions', sum(x['wrong'] for x in group), flush=True)

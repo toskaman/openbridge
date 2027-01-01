@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2027-01-01 18:58` **Commandes vocales avec des voix en fond** — Whisper Base vérifie certaines demandes françaises et anglaises avec une demi-seconde de silence au début pour repérer des erreurs comme la confusion entre « on » et « off ».
 - `2027-01-01 18:45` **Commandes vocales du compagnon** — Lorsque Whisper utilise les noms des appareils, le PC réécoute le même enregistrement sans exemples pour repérer les négations perdues et demande de répéter en cas de contradiction.
 - `2027-01-01 16:31` **Re-vérification du banc partenaires (lecture seule) :** soak MQTT W6 de l’AirGradient ONE (`574/574` msgs, `9,97 h`) et contrôles REST/UART/MQTT en direct consignés ([preuve](docs/evidence/airgradient-mqtt-2027-01-01.md)) ; Heltec V4R8 `v5 sealed` vérifié (`tx_count 0->1`, `exec.run` refusé ; photo OLED en attente, [preuve](docs/evidence/heltec-v4r8-2027-01-01.md)) ; Kalea VL822 (`SS_5G`, `COM13`/`COM15` conservés, [preuve](docs/evidence/kalea-vl822-2027-01-01.md)) et contrôle lecture seule / `SerialNumber` en double du SSK DK204 mis à jour ([preuve](docs/evidence/ssk-dk204-2027-01-01.md)). Le numéro de série de l’appareil est masqué dans la preuve.
-- `2027-01-01 16:12` **Volume, réglages et applis TV sans modèle d’IA :** un PC trop petit pour le modèle de commande comprend maintenant « monte le son », « mets la télé à 14 », « lance Netflix » ou « éteins toutes les lumières » en quelques millisecondes, par des règles.
 
 <!-- whatsnew:end -->
 

@@ -148,7 +148,9 @@ def _transcribe(pcm, lang, transcribe_fn, stt_available, *, order=False, names=(
         return heard
     # Compare the same audio without names. An example can lose a negation,
     # change the device, or complete an earlier selection with the wrong room.
-    plain = (stt_local.transcribe_pcm(audio, lang).get('transcript') or '').strip()
+    from ..ai.voice_signal import confirmation_audio
+    check = confirmation_audio(audio, model, lang, heard)
+    plain = (stt_local.transcribe_pcm(check, lang).get('transcript') or '').strip()
     if plain and voice_orders.screen(plain, lang):
         return plain
     if not plain or not _same_device_order(server, lang, heard, plain):

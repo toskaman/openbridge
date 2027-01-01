@@ -117,3 +117,52 @@ class PromptDisagreement(unittest.TestCase):
                 self.assertEqual(command_drain._transcribe(
                     b'ab', 'en', None, True, order=True, names=names), 'Turn on the lamp')
                 self.assertEqual(read.call_count, 1)
+
+    def test_final_particle_is_checked_at_a_different_alignment(self):
+        # The same Base recording said "on". Both aligned decodes said "off".
+        from src.ai.voice_stt import RATE, PCM_SAMPLE_WIDTH
+        pcm = b'\xf0\x01' * RATE
+        padded = bytes(RATE * PCM_SAMPLE_WIDTH // 2) + pcm
+        for word, opposite in (('off', 'on'), ('on', 'off')):
+            named = f'Could you turn the office lamp {word}?'
+            other = f'Could you turn the office lamp {opposite}?'
+            with self.subTest(word=word):
+                status, seen, reads = microphone(fixture(), 'en', named, other)
+                self.assertEqual(status, 'needs_clarification')
+                self.assertFalse(seen)
+                self.assertEqual(reads[0], (pcm, 'en', True))
+                self.assertEqual(reads[1][1:], ('en', False))
+                self.assertEqual(len(reads[1][0]), len(padded))
+                self.assertEqual(reads[1][0], padded)
+
+    def test_alignment_preserves_all_samples_and_respects_the_clip_limit(self):
+        from src.ai.voice_signal import confirmation_audio
+        from src.ai.voice_stt import MAX_SECONDS, PCM_SAMPLE_WIDTH, RATE
+        maximum = RATE * MAX_SECONDS * PCM_SAMPLE_WIDTH
+        text = 'Turn the lamp off.'
+        lead = RATE * PCM_SAMPLE_WIDTH // 2
+        for size in (0, 1, 200, 32001, maximum - lead + 2, maximum):
+            clip = b'a' * size
+            self.assertIs(confirmation_audio(clip, 'base', 'en', text), clip)
+        clip = b'a' * (maximum - lead)
+        for ref in ('base', 'Systran/faster-whisper-base', 'models--Systran--faster-whisper-base/snapshots/abc'):
+            self.assertEqual(confirmation_audio(clip, ref, 'en', text), bytes(lead) + clip)
+        for suffix in (' now', ' right now', ', please', ' in the office'):
+            self.assertEqual(len(confirmation_audio(clip, 'base', 'en', 'Switch the light on' + suffix)), maximum)
+        for ref, lang, request in (
+                ('base.en', 'en', text), ('small', 'en', text), ('base', 'fr', text),
+                ('base', 'en', 'Turn off the TV'), ('base', 'en', 'Turn on the television.')):
+            self.assertIs(confirmation_audio(clip, ref, lang, request), clip)
+
+    def test_politely_phrased_french_requests_get_a_second_alignment_on_base(self):
+        from src.ai.voice_signal import confirmation_audio
+        from src.ai.voice_stt import RATE, PCM_SAMPLE_WIDTH
+        pcm = b'\xf0\x01' * RATE
+        padded = bytes(RATE * PCM_SAMPLE_WIDTH // 2) + pcm
+        for request in ('Pourriez-vous allumer la lampe du salon ?', 'Peux-tu ouvrir les volets du salon ?',
+                        "Allume la télé du salon, s'il te plaît.", 'Éteins la lampe du bureau, merci.'):
+            with self.subTest(request=request):
+                self.assertEqual(len(confirmation_audio(pcm, 'base', 'fr', request)), len(padded))
+                self.assertEqual(confirmation_audio(pcm, 'base', 'fr', request), padded)
+                self.assertIs(confirmation_audio(pcm, 'small', 'fr', request), pcm)
+        self.assertIs(confirmation_audio(pcm, 'base', 'fr', 'Ouvrez les volets du salon.'), pcm)

@@ -26,6 +26,29 @@ def order_audio(pcm, backend, model, *, lang=None):
     return pcm
 
 
+def confirmation_audio(pcm, model, lang, heard):
+    """Shift the second Base reading for evaluated request forms, never trim speech."""
+    import re
+    from .voice_normalize import fold
+    # In background speech, two aligned decodes can agree on the wrong
+    # particle in "turn the lamp on". Shift only the verification pass.
+    words = fold(heard)
+    postposed = lang == 'en' and re.search(r'\b(?:turn|switch|power) (?!on |off )\w+(?: \w+)* (?:on|off)\b', words)
+    # A blanket shift lost short French commands in the room-noise set.
+    polite = lang == 'fr' and re.search(r'\b(?:tu|vous|plait|merci)\b', words)
+    if not (postposed or polite):
+        return pcm
+    ref = str(model).replace('\\', '/').rstrip('/')
+    snapshot = ref.split('/')[-3:-1] == ['models--Systran--faster-whisper-base', 'snapshots']
+    if not snapshot and ref not in ('base', 'Systran/faster-whisper-base'):
+        return pcm
+    lead = RATE * PCM_SAMPLE_WIDTH // 2
+    if (len(pcm) % PCM_SAMPLE_WIDTH or len(pcm) < 8 * _FRAME * PCM_SAMPLE_WIDTH
+            or len(pcm) + lead > MAX_SECONDS * RATE * PCM_SAMPLE_WIDTH):
+        return pcm
+    return bytes(lead) + pcm
+
+
 def suppress_hum(pcm):
     """Remove only a strong, phase-locked harmonic series. Preserve clip timing."""
     count, remainder = divmod(len(pcm), PCM_SAMPLE_WIDTH)
