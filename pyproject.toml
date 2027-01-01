@@ -41,13 +41,13 @@ dependencies = []  # standard library only
 
 [project.optional-dependencies]
 ble = ["bleak>=3.1.0,<4"]
-tuya = ["tinytuya>=1.21.2,<2", "tuya-device-sharing-sdk>=0.2.15,<1"]
-hud = ["pillow>=11,<14"]
-voice = ["piper-tts>=1.9.2,<2", "faster-whisper>=1.2.1,<2"]
+tuya = ["tinytuya>=1.22.1,<2", "tuya-device-sharing-sdk>=0.2.15,<1"]
+hud = ["pillow>=13.0.0,<14"]
+voice = ["piper-tts>=1.9.3,<2", "faster-whisper>=1.2.1,<2"]
 fast = ["cryptography>=51.0.1"]
-yaml = ["PyYAML>=6,<7"]
+yaml = ["PyYAML>=6.0.5,<7"]
 tz = ["tzdata; sys_platform == 'win32'"]   # time zones other than UTC in automations: Windows has no database
-all = ["bleak>=3.1.0,<4", "tinytuya>=1.21.2,<2", "tuya-device-sharing-sdk>=0.2.15,<1", "pillow>=11,<14", "piper-tts>=1.9.2,<2", "faster-whisper>=1.2.1,<2", "cryptography>=51.0.1", "PyYAML>=6,<7", "tzdata; sys_platform == 'win32'"]
+all = ["bleak>=3.1.0,<4", "tinytuya>=1.22.1,<2", "tuya-device-sharing-sdk>=0.2.15,<1", "pillow>=13.0.0,<14", "piper-tts>=1.9.3,<2", "faster-whisper>=1.2.1,<2", "cryptography>=51.0.1", "PyYAML>=6.0.5,<7", "tzdata; sys_platform == 'win32'"]
 
 [project.scripts]
 openbridge = "openbridge.cli:main"
@@ -63,7 +63,7 @@ Security = "https://github.com/toskaman/openbridge/blob/main/.github/SECURITY.md
 [dependency-groups]
 dev = [
     "playwright==1.66.1",
-    "pypdf==7.4.1",
+    "pypdf==7.4.2",
     "pyee==16.1.2",
     "greenlet==3.5.6",
     "typing_extensions==4.16.0",

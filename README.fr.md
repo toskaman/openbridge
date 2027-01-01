@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2027-01-01 20:30` **Tests Mac sans longue attente :** chaque changement est maintenant testé sur un Mac Intel, car GitHub n’a souvent aucun Mac à puce Apple libre. Les mêmes tests tournent sur puce Apple (`macos-26`) chaque semaine, et un test resté sans machine est redemandé, trois fois au plus. Les mises à jour des actions GitHub arrivent maintenant dans une seule pull request. Deux tests n’échouent plus quand une autre partie du programme lit l’heure.
 - `2027-01-01 18:58` **Commandes vocales avec des voix en fond** — Whisper Base vérifie certaines demandes françaises et anglaises avec une demi-seconde de silence au début pour repérer des erreurs comme la confusion entre « on » et « off ».
 - `2027-01-01 18:45` **Commandes vocales du compagnon** — Lorsque Whisper utilise les noms des appareils, le PC réécoute le même enregistrement sans exemples pour repérer les négations perdues et demande de répéter en cas de contradiction.
-- `2027-01-01 18:40` **Lecture plus sûre des appareils du réseau :** un appareil pouvait cacher un document XML interdit derrière un autre encodage, ou arrêter un lecteur avec une réponse anormale ; les deux sont maintenant refusés. La découverte n’écoute que sur la carte du réseau de la maison. L’application du téléphone perd un envoi vocal non chiffré et inutilisé. Toutes les installations de la CI sont verrouillées par empreinte, et des paquets aléatoires sont essayés chaque semaine sur les lecteurs.
 
 <!-- whatsnew:end -->
 

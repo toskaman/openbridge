@@ -16,9 +16,9 @@ jobs:
       fail-fast: false
       matrix:
         # ubuntu-latest moved to 26.04, which has no Python 3.14.4 build yet.
-        # macos-26 (not macos-15): the macos-15 ARM pool repeatedly failed to
-        # acquire a hosted runner ("not acquired by Runner of type hosted").
-        os: [windows-2025, ubuntu-24.04, macos-26]
+        # macos-15-intel (not macos-26): GitHub often has no free arm64 Mac and cancels the job after
+        # about 35 minutes. macos-weekly.yml runs the same suite on Apple silicon every week.
+        os: [windows-2025, ubuntu-24.04, macos-15-intel]
         python-version: ['3.14.4']
         include:
           - os: ubuntu-24.04
@@ -198,7 +198,7 @@ jobs:
       - run: python -m tests.e2e.ui_v2_smoke
       - run: python -m tests.e2e.integrate_page_smoke
   browser-macos:
-    # macos-15-intel (not macos-26): cuts concurrent arm64 demand per push/PR from 3 to 1
+    # macos-15-intel (not macos-26): no arm64 Mac is needed per push/PR
     # (actions/runner-images#15291) while keeping WebKit macOS e2e tests active.
     runs-on: macos-15-intel
     timeout-minutes: 45

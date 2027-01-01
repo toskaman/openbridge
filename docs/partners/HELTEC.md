@@ -51,7 +51,7 @@ As for every device in OpenBridge, nothing is claimed before it is verified on t
 | **`Verified by OpenBridge` badge** | **Earned 2026-12-21** | `verified_label.py`: **5 qualifying runs, 2 UTC days, 23 operations**, latest 2026-12-21, valid until 2027-06-19. The 11 Dec session stays uncounted (no independent oracle). [Rules](VERIFIED.md) · [Badge](../assets/badges/verified-heltec-v4r8-01.svg) |
 | **Technical feedback for Heltec** | **Sent 2026-12-09** | Acknowledged by Heltec on 2026-12-10 and forwarded to its R&D team. [Report](heltec/TECHNICAL_FEEDBACK.md) |
 
-**Follow-up, 2027-01-01.** Live `v5 sealed` check via W6: `ob-heltec-0.1`, `v5_selftest=0`, `sx1262_ok=true`, `KCT8103L`, `vbat_mv=3660`, OLED `2027-01-01T15:07:38Z` / `OB-H4-678BF0` (photo pending), 1x LoRa TX (`tx_count` `0`→`1`, `224 ms`, `device_errors=0`), `exec.run` refused ([evidence](../evidence/heltec-v4r8-2027-01-01.md)).
+**Follow-up, 2027-01-01.** Live `v5 sealed` check via W6: `ob-heltec-0.1`, `v5_selftest=0`, `sx1262_ok=true`, `KCT8103L`, `vbat_mv=3660`, OLED `2027-01-01T15:07:38Z` / `OB-H4-678BF0` (post-reconnect OLED photo shows `WIFI v5 SEALED`, `SX1262:OK FEM:ON`, `TX:1 RX:0`, not the temporary timestamp/token), 1x LoRa TX (`tx_count` `0`→`1`, `224 ms`, `device_errors=0`), `exec.run` refused ([evidence](../evidence/heltec-v4r8-2027-01-01.md) · [photo](../evidence/heltec-v4r8-2027-01-01/oled-tx1-v5-sealed.webp)).
 
 ## Quick Setup Overview
 

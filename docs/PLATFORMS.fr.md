@@ -12,7 +12,8 @@ ni testées ni prises en charge). Utilisez `python3` là où un guide écrit
 ## Couverture CI (ce qui est prouvé, pas seulement affirmé)
 
 - `verify.yml` : suite unitaire complète (`python -m unittest discover -s tests`) plus
-  `compileall` sur les runners Windows, Ubuntu et macOS.
+  `compileall` sur les runners Windows, Ubuntu et macOS Intel, à chaque changement.
+- `macos-weekly.yml` : la même suite sur puce Apple (`macos-26`), une fois par semaine.
 - `cleanroom.yml` (déclenchement manuel, lourd) : construit ARTIFACT A une fois, puis
   installe et exécute le laboratoire clean-room en 8 contrôles
   (`scripts/verify/clean_install_check.py` : venv isolé, imports limités à la bibliothèque standard,
