@@ -763,6 +763,11 @@ def oracle_answer(
     }
     """
     t0 = time.monotonic()
+    from .quick_answers import clock
+    now_text = clock(transcript)
+    if now_text is not None:             # read from this PC's clock, so it is never cached
+        return {"query_class": 'GENERAL', "answer": _format_hud(now_text),
+                "latency_ms": int((time.monotonic() - t0) * 1000), "source": 'clock', "transcript": transcript}
     norm_key = ' '.join(transcript.lower().split())
     if norm_key:
         with _CACHE_LOCK:
