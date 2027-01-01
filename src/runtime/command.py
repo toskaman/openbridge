@@ -304,7 +304,9 @@ def prewarm_low_tier(server):
     def _run():
         try:
             t = _low(server)
-            if hasattr(t, 'warmup'):
+            if hasattr(t, 'ready') and not t.ready():
+                server.command_local_down_until = time.monotonic() + LOCAL_DOWN_S
+            elif hasattr(t, 'warmup'):
                 t.warmup()
         except Exception:  # noqa: BLE001, S110 - warmup is best-effort
             pass
@@ -527,7 +529,24 @@ LOW_CHAT_TIMEOUT_S = 30
 
 
 def _local_down(server) -> bool:
-    return time.monotonic() < getattr(server, 'command_local_down_until', 0.0)
+    """True while no local model answers. The check is repeated in the background: on a PC without Ollama a closed
+    port costs 2 seconds per try, and no order should wait for that."""
+    until = getattr(server, 'command_local_down_until', 0.0)
+    if time.monotonic() < until:
+        return True
+    low = getattr(server, 'command_low', None)
+    if not until or not hasattr(low, 'ready'):
+        return False
+    server.command_local_down_until = time.monotonic() + LOCAL_DOWN_S
+
+    def check():
+        try:
+            if low.ready():
+                server.command_local_down_until = 0.0
+        except Exception:  # noqa: BLE001 - still down, checked again in a minute
+            _log.debug('local model check failed', exc_info=True)
+    threading.Thread(target=check, name='intent-recheck', daemon=True).start()
+    return True
 
 
 def _local_down_doc(text, lang, devs):
@@ -559,15 +578,21 @@ def _local_down_doc(text, lang, devs):
         reason = ('Cette action demande une confirmation manuelle. Je ne la lance pas.' if lang == 'fr'
                   else 'This action needs a manual confirmation. I do not start it.')
         return dict(doc, status='unsupported', ambiguities=[reason])
-    return dict(doc, status='escalation_required',
-                ambiguities=['no local command model is running on this PC; connect one in Settings, '
-                             'or use the buttons on the device page'])
+    return dict(doc, status='escalation_required', ambiguities=[
+        "Je n'ai pas compris cet ordre. Dis l'action puis l'appareil, par exemple « éteins la lumière du salon »."
+        if lang == 'fr' else
+        'I did not understand that order. Say the action, then the device: "turn off the living room light". '
+        '(no local command model is running on this PC)'])
 
 
 def _call_nl_parse(N, text, lang, quality, low, cloud, medium, allowed, before_cloud, devs, context_hint,
                    server=None):
-    if server is not None and not allowed and _local_down(server):
-        return _local_down_doc(text, lang, devs)
+    asked_local = True
+    if server is not None and _local_down(server):
+        if not allowed:
+            return _local_down_doc(text, lang, devs)
+        low = medium = None                                 # only the connected AI is left to ask
+        asked_local = False
     kwargs = {'cloud_allowed': allowed, 'before_cloud': before_cloud}
     try:
         params = inspect.signature(N.parse).parameters
@@ -582,7 +607,14 @@ def _call_nl_parse(N, text, lang, quality, low, cloud, medium, allowed, before_c
     from .nl_router import one_action
     doc = N.parse(text, lang, quality, low, cloud, medium, **kwargs)
     if server is not None and 'all local tiers failed' in ' '.join(doc.get('ambiguities') or ()):
+        if asked_local:
+            server.command_local_down_until = time.monotonic() + LOCAL_DOWN_S
+        if allowed:
+            return _local_down_doc(text, lang, devs)        # the connected AI failed too: say so in plain words
+    elif server is not None and asked_local and cloud is None and doc.get('status') == 'escalation_required' \
+            and hasattr(low, 'ready') and not low.ready():
         server.command_local_down_until = time.monotonic() + LOCAL_DOWN_S
+        return _local_down_doc(text, lang, devs)            # nothing local, nothing connected
     return one_action(doc)
 
 
@@ -673,7 +705,15 @@ def parse_request(server, body):
         if selected_device_key is not None:
             raise CommandError(404, 'unknown device')
 
-    is_ref = F.detect_reference(text_clean, lang, devs)
+    # Levels, volume, tracks, apps: rules that explain the whole sentence, before any model. They run before the
+    # pronoun check, which reads the "son" of "monte le son" (the sound) as "his/her".
+    setting = None
+    try:
+        from ..ai import setting_orders
+        setting = setting_orders.parse(devs, text_clean, lang, has_prior=eff_prior is not None)
+    except Exception:  # noqa: BLE001 - rules never block the other parsers
+        _log.debug('setting_orders failed', exc_info=True)
+    is_ref = setting is None and F.detect_reference(text_clean, lang, devs)
 
     # 2. Fast paths (watch controls + owner device names), active even when eff_prior exists
     if not is_ref:
@@ -690,6 +730,8 @@ def parse_request(server, body):
         except Exception:  # noqa: BLE001 - names never block the other parsers
             _log.debug('quick_intent failed', exc_info=True)
             quick = None
+        if quick is None or quick.get('status') != 'resolved':
+            quick = setting or quick
         if quick is not None:
             quick = dict(quick)
             raw_cands = quick.pop('candidates', None)

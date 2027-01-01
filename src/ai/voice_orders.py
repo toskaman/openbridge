@@ -280,6 +280,13 @@ def direct_words(text):
     return words
 
 
+def only_a_level(text):
+    """True when nothing in the words is doubtful: screen() stopped only on a level or on the number of actions."""
+    words = fold(text)
+    return not (non_order(text) or _ACCESS.search(words) or _UNCERTAIN_STATE.search(words) or _UNCERTAIN.search(words)
+                or re.search(r'\b(?:attends?|attendez|wait|hold on)\b', words))
+
+
 def screen(text, lang):
     """A refusal or question must take priority over a substring that looks actionable."""
     words = fold(text)

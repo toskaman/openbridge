@@ -212,8 +212,8 @@ class ForcedChoiceRefusal(unittest.TestCase):
     AMBIGUOUS = (
         ('Turn it up', 'en', 'Set an exact volume, or step up once?',
          ['set vs step']),
-        ('Monte le son', 'fr', 'Volume exact ou cran vers le haut ?',
-         ['valeur exacte ou cran']),
+        # "Monte le son" left this list: with one device that has a volume it is one step up, by rule
+        # (tests/voice/test_setting_orders.py). With two such devices it is still a question.
         ('Make it louder', 'en', 'Which device should get louder, the TV or the vacuum?',
          ['tv vs vacuum']),
         ('Mets plus fort', 'fr', 'Sur quel appareil monter le son, la télé ou le robot ?',
