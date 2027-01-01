@@ -763,8 +763,13 @@ def quick_intent(server, text, lang, *, include_candidates=False):
         return None
     # Speech repairs and removable particles may be part of a literal alias.
     # Check the original match before discarding any of its words.
-    removed = set(Counter(tokens(text)) - Counter(tokens(words)))
-    if removed and any(hit[0] >= 2 for hit in _find_detailed(devs, text, overlap=removed)):
+    original, normalized = tokens(text), tokens(words)
+    changed = set(Counter(original) - Counter(normalized))
+    # Moving a particle ahead of the noun can hide a literal "light on"
+    # alias even though no words disappeared.
+    if len(normalized) >= 2 and normalized[1] in ('on', 'off') and normalized[1] in original[2:]:
+        changed.add(normalized[1])
+    if changed and any(hit[0] >= 2 for hit in _find_detailed(devs, text, overlap=changed)):
         return dict(I.new_intent(text, lang), status='needs_clarification',
                     clarifying_question=voice_orders.one_order(lang),
                     ambiguities=['normalization overlaps a device name'])

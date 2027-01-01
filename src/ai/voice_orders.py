@@ -29,7 +29,7 @@ def declined(lang):
 
 
 _ACTION = re.compile(
-    r'\b(?:allum\w*|alumer?|allule|alime|mets?|touvre|etei\w*|coupe\w*|ouvr\w*|ferm\w*|a?baiss\w*|descend\w*|'
+    r'\b(?:allum\w*|alumer?|allule|alime|mets?|mettre|touvre|etei\w*|coupe\w*|ouvr\w*|ferm\w*|a?baiss\w*|descend\w*|'
     r'(?:re)?(?:monte|leve)\w*|verrouill\w*|'
     r'turn (?:on|off)|switch (?:on|off)|shut|turning|switching|opening|closing|'
     r'open|close|raise|lower|lock|power (?:on|off))\b')
@@ -77,7 +77,7 @@ def _polite_spelling(text):
 _START_VERB = r'(?:allumes?|etein[st]|ouvres?|fermes?|open|close|(?:turn|switch)(?: on| off)?)'
 _RESTART = re.compile(
     rf'((?:s il (?:te|vous) plait |please )?)({_START_VERB}) '
-    rf'(?:(?:euh|heu|uh|um) )?({_START_VERB}) (.+)')
+    rf'(?:(euh|heu|uh|um|e|a) )?({_START_VERB}) (.+)')
 _SPOKEN_VERB = {'eteint': 'eteins', 'ouvres': 'ouvre', 'fermes': 'ferme', 'allumes': 'allume'}
 
 
@@ -87,13 +87,19 @@ def _request_words(text):
     restart = _RESTART.fullmatch(words)
     if not restart:
         return words
-    prefix, first, second, target = restart.groups()
-    # Ignore silent inflections only at the two verb positions.
+    prefix, first, filler, second, target = restart.groups()
+    # Whisper can render a hesitation as a single vowel. Limit each
+    # spelling to its observed language and keep numbers such as "un".
     verb = _SPOKEN_VERB.get(first, first)
+    if filler == 'e' and verb not in ('allume', 'eteins', 'ouvre', 'ferme'):
+        return words
+    if filler == 'a' and first not in ('switch off', 'switch on'):
+        return words
+    # Ignore silent inflections only at the two verb positions.
     if verb != _SPOKEN_VERB.get(second, second):
         return words
     if verb in ('allume', 'eteins'):
-        pattern = r'la (?:lampe|lumiere|tele|television) (?:du|de la|de l) \w+(?: \w+){0,2}'
+        pattern = r'la (?:lampe|lumiere|tele|telee|tellee|television) (?:du|de la|de l) \w+(?: \w+){0,2}'
     elif verb in ('ouvre', 'ferme'):
         pattern = r'les (?:volets|stores) (?:du|de la|de l) \w+(?: \w+){0,2}'
     elif verb in ('open', 'close'):
@@ -135,10 +141,15 @@ _ACCESS = re.compile(r'\b(?:deverrouill\w*|unlock\w*)\b|'
 
 # The resolver checks whether a literal alias includes a replaced word.
 NOUN_REPAIRS = {'lanpe': 'lampe', 'telee': 'tele', 'tellee': 'tele'}
+_UNCERTAIN_STATE = re.compile(
+    r'\b(?:'
+    r'(?:mais|maitre) (?:la .+ (?:en marche|en route|a l arret)|(?:en marche|en route|a l arret) la .+)|'
+    r'(?:mets?|mettre) (?:en marche |en route |a l arret )?la langue|'
+    r'(?:mets?|mettre) la .+ en arche|'
+    r'(?:turn|switch|shut) the (?:light|lamp|tv|television) (?:back )?(?:on|off) any \w+)\b')
 _UNCERTAIN = re.compile(
     r'\b(?:(?:etant|etat) (?:a )?(?:la|le|les|l)|(?:montre[rz]?|montrent|mentre|contre|entre) les (?:volets|stores)|'
-    r'mais la (?:lampe|lumiere|langue|tele|television) .+ (?:en marche|en route|a l arret)|'
-    r'mets? la .+ en arche|toujours les (?:volets|stores)|etendre la (?:tele|lampe|lumiere)|'
+    r'toujours les (?:volets|stores)|etendre la (?:tele|lampe|lumiere)|'
     r'(?:open|close|raise|lower) (?:the )?(?:\w+ ){0,3}lines|'
     r'allum\w* (?:la langue|la lente|l alente))\b')
 
@@ -146,6 +157,13 @@ _UNCERTAIN = re.compile(
 def _english_order(words):
     """Normalize particles only next to the named appliance, never inside a room."""
     appliance = r'(?:the |my )?(?:\w+ ){0,3}(?:lamp|light|tv|television)'
+    located = re.fullmatch(
+        r'(turn|switch|shut) (the (?:lamp|light|tv|television)) (?:back )?(on|off) '
+        r'(in the \w+(?: \w+){0,2})', words)
+    if located:
+        verb, noun, state, room = located.groups()
+        if verb != 'shut' or state == 'off':
+            return f'turn {state} {noun} {room}'
     shut = re.fullmatch(rf'shut (?:off ({appliance})|({appliance}) off)', words)
     if shut:
         return 'turn off ' + (shut[1] or shut[2])
@@ -168,11 +186,16 @@ def _french_request(text):
                 r'(?:tu )?veu[xt] tu bien|(?:vous )?voulez vous bien)')
     request = rf'^(?:(?:est ce que )?{_REQUEST}|{inverted}) '
     if re.match(request, words):
+        words = re.sub(r'^vous (pouvez|pourriez) vous (?=mettre )', r'vous \1 ', words)
         words = re.sub(request, '', words)
         words = re.sub(r'^bien (?=allumer |eteindre |ouvrir |fermer |monter |descendre )', '', words)
         words = re.sub(
             r'^(?:m (?=allumer |eteindre |ouvrir )|me (?=fermer |couper |baisser |(?:re)?monter |descendre ))',
             '', words)
+        # An infinitive needs an explicit request. Leave bare "mettre"
+        # and unrelated devices such as computers outside this grammar.
+        words = re.sub(r'^(?:me )?mettre (?=(?:(?:en marche|en route|a l arret) )?'
+                       r'la (?:lampe|lumiere|tele|television) (?:du|de la|de l) )', 'mets ', words)
     # Keep the explicit appliance and room in a topic-first question. Do
     # not drop a leading object if the speaker names a second one.
     topic = re.fullmatch(
@@ -205,11 +228,13 @@ def direct_words(text):
     # Strip immediate timing only at the boundaries of an otherwise complete order.
     words = re.sub(r'^(?:maintenant|right now|now) | (?:maintenant|right now|now)$', '', words)
 
-    state = re.fullmatch(
-        r'mets? (la (?:lampe|lumiere|tele|television) (?:du|de la|de l) \w+(?: \w+){0,2}) '
-        r'(en marche|en route|a l arret)', words)
-    if state:
-        words = ('eteins ' if state[2] == 'a l arret' else 'allume ') + state[1]
+    appliance = r'la (?:lampe|lumiere|tele|television) (?:du|de la|de l) \w+(?: \w+){0,2}'
+    state = r'(en marche|en route|a l arret)'
+    after = re.fullmatch(rf'mets? ({appliance}) {state}', words)
+    before = re.fullmatch(rf'mets? {state} ({appliance})', words)
+    if after or before:
+        target, setting = after.groups() if after else (before[2], before[1])
+        words = ('eteins ' if setting == 'a l arret' else 'allume ') + target
 
     # Spoken topic first ("la lampe du bureau, allume-la"). Accept only
     # matching pronouns and carry the entire named target into the resolver.
@@ -258,6 +283,10 @@ def screen(text, lang):
     if _ACCESS.search(words):
         return 'unsupported', ("Je ne peux pas ouvrir ou déverrouiller cet accès."
                                if lang == 'fr' else "I can't open or unlock that entrance.")
+    if _UNCERTAIN_STATE.search(words):
+        return 'needs_clarification', (
+            "Rien de lancé. Peux-tu répéter avec « allume » ou « éteins », l’appareil et la pièce ?"
+            if lang == 'fr' else "Nothing ran. Could you repeat the action, device and exact room name?")
     if _UNCERTAIN.search(words) or needs_single_order(text) or (_ACTION.search(words) and _ALL.search(words)):
         return 'needs_clarification', one_order(lang)
     if ('%' in text or _LEVEL.search(words) or
