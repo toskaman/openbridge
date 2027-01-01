@@ -2,6 +2,7 @@
 import random
 import socket
 import unittest
+import xml.etree.ElementTree as ET
 from unittest import mock
 
 from src.adapters import dlna, upnp_igd
@@ -55,6 +56,14 @@ class SafeXml(unittest.TestCase):
         for name in ('utf-8', 'iso-8859-1', 'utf-16'):
             with self.subTest(name):
                 self.assertEqual(parse_xml((text % name).encode(name)).findtext('x'), '\u00e9t\u00e9 & \u00e9')
+
+    def test_the_tree_is_the_same_as_the_standard_one(self):
+        docs = [seed for _, _, seed in lan_parsers.TARGETS.values() if seed.lstrip().startswith(b'<')]
+        docs.append(b'<a:r xmlns:a="urn:a" xmlns="urn:b" a:k="1" k="2"><!-- c --><x>1<y/>2</x>3<![CDATA[<z>]]><?p i?>4</a:r>')
+        self.assertGreaterEqual(len(docs), 4)
+        for raw in docs:
+            with self.subTest(raw[:40]):
+                self.assertEqual(ET.tostring(parse_xml(raw)), ET.tostring(ET.fromstring(raw)))
 
 
 class DiscoveryBind(unittest.TestCase):
