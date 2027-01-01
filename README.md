@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2027-01-01 00:32` **Hallway motion light & MQTT monitor** — `device_monitor` now sends MQTT keepalive pings even during continuous QoS 0 traffic, and `motion_light` follows Tuya DHCP address changes (`relocate_links`), avoids retry storms when offline, and keeps the full off delay after motion bursts.
 - `2026-12-31 23:28` **CI installs fixed package versions:** most Python tools used by the checks are now locked by version and SHA-256, so an upstream release cannot break or change a run. The weekly security check works again.
-- `2026-12-31 22:29` **French and English voice commands** can recognize a repeated opening verb for one named device, and local Whisper Small can reduce a steady electrical hum.
-- `2026-12-31 21:02` **French voice commands** now support requests such as “Veux-tu bien…” and “La lampe du bureau, peux-tu l’éteindre ?”, with new offline noise tests for two French voices.
+- `2026-12-31 23:00` **Voice commands** now understand “Turn the light on in the office” and French requests such as “Peux-tu mettre la télé du salon en marche ?”. An overlapping device name prompts a question.
 
 <!-- whatsnew:end -->
 

@@ -32,7 +32,7 @@ REPO_ROOT = Path(os.environ.get("OPENBRIDGE_REPO", r"C:\OpenBridge"))
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from src.adapters.tuya_local import build_tuya_device, command, owner_links  # noqa: E402
+from src.adapters.tuya_local import build_tuya_device, command, owner_links, relocate_links  # noqa: E402
 from src.fabric.guidance import tuya_error_guide  # noqa: E402
 from src.runtime.motion_schedule import is_allowed, load_schedule, schedule_path  # noqa: E402
 from src.runtime.paths import data_dir  # noqa: E402
@@ -56,6 +56,7 @@ CLIENT_ID = os.environ.get("MOTION_MQTT_CLIENT_ID", "openbridge-motion-light")
 KEEPALIVE_S = 30
 PING_INTERVAL_S = 15.0
 OFF_RECHECK_S = 300.0  # after the quick OFF retries are used up, try again at this pace
+RELOCATE_COOLDOWN_S = 60.0  # rate-limit UDP LAN scans when following a DHCP IP change
 
 
 def _log(msg: str) -> None:
@@ -215,6 +216,13 @@ def _find_target_link() -> dict:
     raise RuntimeError(f"Target Tuya socket not found in tuya.json ({TARGET_LABEL!r})")
 
 
+def _is_network_error(exc: BaseException) -> bool:
+    if isinstance(exc, (OSError, TimeoutError, ConnectionError)):
+        return True
+    msg = str(exc).lower()
+    return any(tok in msg for tok in ("unreachable", "timed out", "timeout", "refused", "reset", "did not answer", "network error"))
+
+
 def _read_is_on() -> bool | None:
     """Read the socket: True/False when it answers, None when its state is unknown."""
     try:
@@ -253,6 +261,7 @@ class MotionLightController:
         self._sched_err_sig: tuple[bool, int] | None = None
         self._sched: dict | None = None
         self._tuya_down_since: float | None = None
+        self._last_relocate_at: float | None = None
         self._last_tuya_label: str = TARGET_LABEL
         self._last_tuya_device_id: str = TARGET_DEVICE_ID
         self._last_tuya_target: str = ""
@@ -284,10 +293,28 @@ class MotionLightController:
         with self._state_lock:
             return self._recheck_at is not None and now >= self._recheck_at
 
-    def recover_pending(self) -> None:
+    def _maybe_relocate_tuya(self) -> bool:
+        """Follow a DHCP IP change for linked Tuya sockets (rate-limited, caller holds _tuya_lock)."""
+        now = time.monotonic()
+        if self._last_relocate_at is not None and (now - self._last_relocate_at) < RELOCATE_COOLDOWN_S:
+            return False
+        self._last_relocate_at = now
+        try:
+            moved = relocate_links(timeout=4.0)
+        except Exception as exc:
+            _log(f"TUYA_RELOCATE_ERR err={_format_exc_safe(exc)}")
+            return False
+        if moved:
+            _log(f"TUYA_RELOCATED moved={moved!r}")
+            return True
+        return False
+
+    def recover_pending(self, *, from_recheck: bool = False) -> None:
         """Finish an OFF owed by a previous run, or by OFF retries that all failed.
 
         A light with no such record was not switched on here and is left alone.
+        When ``from_recheck`` is True and the socket is still unreachable, defer calmly
+        to the next recheck instead of triggering another 5-retry error storm.
         """
         with self._state_lock:
             self._recheck_at = None
@@ -295,12 +322,18 @@ class MotionLightController:
                 return
         with self._tuya_lock:
             is_on = _read_is_on()
+            if is_on is None and self._maybe_relocate_tuya():
+                is_on = _read_is_on()
         with self._state_lock:
             if self._stopped or self._is_on or self._turning_on or self._timer is not None:
                 return  # a new motion took over and has its own OFF countdown
             if is_on is False:
                 self._clear_pending()
                 _log("RECOVER light already off")
+                return
+            if is_on is None and from_recheck:
+                self._recheck_at = time.monotonic() + OFF_RECHECK_S
+                _log(f"RECOVER light unreachable -> recheck in {OFF_RECHECK_S:.0f}s")
                 return
             self._maybe_on = True
             self._off_retries = 0
@@ -437,7 +470,23 @@ class MotionLightController:
                         details={"cmd": cmd_name, "attempt": attempt, "error": safe_msg},
                     )
                     if attempt == 1:
-                        time.sleep(0.8)
+                        if _is_network_error(exc) and self._maybe_relocate_tuya():
+                            try:
+                                reloaded = _find_target_link()
+                                if isinstance(reloaded, dict):
+                                    link = reloaded
+                                    secret = link.get("local_key")
+                                    label = str(link.get("label") or TARGET_LABEL)
+                                    device_id = str(link.get("device_id") or TARGET_DEVICE_ID)
+                                    ip = str(link.get("ip") or "")
+                                    target = f"{ip}:6668" if ip else ""
+                                    self._last_tuya_label = label
+                                    self._last_tuya_device_id = device_id
+                                    self._last_tuya_target = target
+                            except Exception:
+                                pass
+                        else:
+                            time.sleep(0.8)
             return (False, True)
 
     def _schedule_off(self, gen: int, delay_s: float | None = None) -> None:
@@ -554,9 +603,10 @@ class MotionLightController:
                 self._is_on = True
                 self._maybe_on = False
                 self._off_retries = 0
-                if gen == self._gen:
-                    # Guarantee full OFF_DELAY_S after confirmed ON
-                    self._schedule_off(gen)
+                if not self._stopped and self._off_gen is None and self._gen >= gen:
+                    # Guarantee full OFF_DELAY_S after confirmed ON even if a motion burst
+                    # incremented self._gen while turn_on was in flight.
+                    self._schedule_off(self._gen)
             elif ambiguous:
                 self._maybe_on = True
                 if gen == self._gen:
@@ -717,7 +767,7 @@ def _run_mqtt_loop(
                 while not stop.is_set():
                     now = time.monotonic()
                     if ctrl.recheck_due(now):
-                        threading.Thread(target=ctrl.recover_pending, daemon=True).start()
+                        threading.Thread(target=ctrl.recover_pending, kwargs={"from_recheck": True}, daemon=True).start()
                     if now - last_pingresp > 3 * PING_INTERVAL_S:
                         raise ConnectionError(f"MQTT PINGRESP timeout ({now - last_pingresp:.1f}s)")
                     if now - last_ping >= PING_INTERVAL_S:
