@@ -661,12 +661,11 @@ class Tuya(unittest.TestCase):
             calls['n'] += 1
             return ([rlist[0]] if packets else [], [], [])
 
-        times = iter([0.0, 0.01, 0.02, 0.03, 1.0])
         with mock.patch.dict('sys.modules', {'tinytuya': fake_mod}), \
                 mock.patch.object(t.socket, 'getaddrinfo', return_value=[(2, 2, 0, '', ('192.168.1.10', 0))]), \
                 mock.patch.object(t.socket, 'socket', side_effect=FakeSock), \
                 mock.patch.object(t.select, 'select', side_effect=fake_select), \
-                mock.patch.object(t.time, 'monotonic', side_effect=lambda: next(times, 1.0)):
+                mock.patch.object(t.time, 'monotonic', side_effect=lambda: 0.0 if packets else 1.0):
             found = t.scan_lan(timeout=0.5)
 
         self.assertEqual(len(found), 2)

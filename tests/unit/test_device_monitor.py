@@ -940,7 +940,9 @@ class TestEmitEventIntegration(unittest.TestCase):
             publish_pkt,
             pingresp_pkt,
         ]
-        mono_values = iter([100.0, 100.0, 102.0, 104.0, 106.0, 107.0, 108.0])
+        # Time moves with the packets, not with each clock read: the patch is process-wide, and a thread left by
+        # another test also reads the clock.
+        clock = [100.0]
 
         class _FakeMqttSock:
             def settimeout(self, _timeout: float) -> None:
@@ -957,13 +959,14 @@ class TestEmitEventIntegration(unittest.TestCase):
                 stop_event.set()
                 return None
             item = stream.pop(0)
+            clock[0] += 2.0
             if item is pingresp_pkt:
                 stop_event.set()
             return item
 
         with patch.object(dm.socket, "create_connection", return_value=_FakeMqttSock()), \
              patch.object(watcher, "_read_packet", side_effect=_fake_read), \
-             patch.object(dm.time, "monotonic", side_effect=lambda: next(mono_values, 108.0)):
+             patch.object(dm.time, "monotonic", side_effect=lambda: clock[0]):
             watcher.run(stop_event)
 
         self.assertIn(dm.build_pingreq_packet(), sent_packets)
