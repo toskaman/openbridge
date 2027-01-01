@@ -20,7 +20,7 @@ Chaque élément est relu par les deux parties avant publication. Les logos et m
 les limites autorisées par chaque propriétaire. Avec une formule partenaire, une animation, une étude de cas et le
 référencement sont inclus ; les vidéos et les salons sont convenus au cas par cas (voir [Formules](PLANS.fr.md)).
 
-> **Checklists vidéo des partenaires actifs :** avant de publier une nouvelle vidéo de démo, suivez la checklist de chaque page partenaire (liens de suivi, logo dans la liste des partenaires, vraies séquences, clips finaux envoyés au partenaire). Reçus, donc filmables : **ThermoCeram** ([THERMOCERAM.fr.md](THERMOCERAM.fr.md), reçu le 2026-12-22, pas encore testé) et **Magedok** ([MAGEDOK.fr.md](MAGEDOK.fr.md), sur le banc). Pas encore reçus : **RetroGear** ([RETROGEAR.fr.md](RETROGEAR.fr.md), consoles Anbernic retournées, liens `?ref=openbridge-youtube`) et **ELMICRO Computer** ([ELMICRO.fr.md](ELMICRO.fr.md), kit LAWICEL CANUSB). Ne montrez jamais un appareil comme fonctionnel avant de l’avoir testé. Le W6 de **ChinaPC** fait tourner OpenBridge et Zigbee2MQTT sous Windows 10 ; depuis le 2026-12-30, il fait aussi tourner Home Assistant OS dans une machine virtuelle, mais aucun appareil Zigbee ni aucune automatisation n’y a été testé, et un film ne doit pas le laisser entendre.
+> **Checklists vidéo des partenaires actifs :** avant de publier une nouvelle vidéo de démo, suivez la checklist de chaque page partenaire (liens de suivi, logo dans la liste des partenaires, vraies séquences, clips finaux envoyés au partenaire). Reçus, donc filmables : **ThermoCeram** ([THERMOCERAM.fr.md](THERMOCERAM.fr.md), reçu le 2026-12-22, pas encore testé) et **Magedok** ([MAGEDOK.fr.md](MAGEDOK.fr.md), sur le banc). Pas encore reçus : **RetroGear** ([RETROGEAR.fr.md](RETROGEAR.fr.md), consoles Anbernic retournées, liens `?ref=openbridge-youtube`), **ELMICRO Computer** ([ELMICRO.fr.md](ELMICRO.fr.md), kit LAWICEL CANUSB) et **Orange Pi** ([ORANGEPI.fr.md](ORANGEPI.fr.md), Orange Pi 6 Plus, expédié le 2026-12-31). Ne montrez jamais un appareil comme fonctionnel avant de l’avoir testé. Le W6 de **ChinaPC** fait tourner OpenBridge et Zigbee2MQTT sous Windows 10 ; depuis le 2026-12-30, il fait aussi tourner Home Assistant OS dans une machine virtuelle, mais aucun appareil Zigbee ni aucune automatisation n’y a été testé, et un film ne doit pas le laisser entendre.
 
 ## Modèle de description YouTube & checklist de mise à jour vidéo
 
@@ -49,7 +49,7 @@ Copiez et mettez à jour le bloc ci-dessous avant de publier une nouvelle vidéo
 >
 > Licence : GNU AGPL-3.0
 >
-> Partenaires matériels officiels (13) :
+> Partenaires matériels officiels (14) :
 > • ENGO, Lunettes connectées HUD ActiveLook
 > • ActiveLook by Microoled, Plateforme optique HUD micro-OLED ouverte & protocole d'affichage BLE
 > • Heltec Automation, Matériel ESP32, LoRa & Meshtastic
@@ -63,3 +63,4 @@ Copiez et mettez à jour le bloc ci-dessous avant de publier une nouvelle vidéo
 > • ThermoCeram, Radiateur électrique connecté à inertie sèche (prêt R&D longue durée, reçu le 2026-12-22, pas encore testé) : https://thermoceram.fr/
 > • ELMICRO Computer, adaptateur USB vers CAN LAWICEL CANUSB (dotation Open-Source, pas encore reçu) : https://elmicro.com/ | https://www.canusb.com/
 > • Magedok, Moniteur industriel 16 pouces 2K (reçu, tests d’affichage planifiés) : https://www.magedok.com/
+> • Orange Pi, Ordinateur monocarte Orange Pi 6 Plus compatible Linux et Windows (expédié le 2026-12-31, pas encore reçu) : http://www.orangepi.org/ | http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-6-Plus.html
