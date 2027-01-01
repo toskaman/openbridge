@@ -60,7 +60,7 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
-- `2027-01-01 13:59` **Outil PDF mis à jour dans la CI :** la construction du site utilise maintenant `pypdf` 7.4.1 au lieu d'une version avec une faille de sécurité connue. L'application OpenBridge n'utilise pas ce paquet.
+- `2027-01-01 14:24` **Outil PDF mis à jour dans la CI :** la construction du site utilise maintenant `pypdf` 7.4.1 au lieu d'une version avec une faille de sécurité connue. L'application OpenBridge n'utilise pas ce paquet. Le contrôle hebdomadaire des liens essaie maintenant chaque adresse web une seule fois.
 - `2027-01-01 13:55` **Les ordres de Companion fonctionnent à nouveau après un redémarrage :** OpenBridge chiffrait chaque message deux fois en restaurant un appairage chiffré, et le téléphone refusait tout avec `bad signature`. Les messages sont maintenant chiffrés une seule fois, et les appairages existants restent valables.
 - `2027-01-01 13:05` **Nouveau partenaire matériel : [Orange Pi](http://www.orangepi.org/) ([Orange Pi 6 Plus](http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-6-Plus.html))** — Shenzhen Xunlong Software CO., Limited rejoint le programme de partenaires matériels avec un ordinateur monocarte Orange Pi 6 Plus (expédié le 2026-12-31, en attente d’arrivée ; aucun résultat sur matériel réel revendiqué pour l’instant).
 
