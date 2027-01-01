@@ -12,6 +12,11 @@ class WakeGuardCheck {
             "démarre la séance arrête la séance", "what happens if I change profiles", "wouldn't you start my workout",
             "was the timer stopped", "I started my workout", "start my workout unless I cancel", "start my workout at noon",
             "stop my workout or change profile", "activate the module but keep the profile", "never mind the timer",
+            "active le profil sans ouvrir le menu", "sans activer le profil sport", "active le module, oublie ça",
+            "active le profil, tant pis", "aucune activation du profil", "ouvre le menu, attends",
+            "active le module, attendez", "nactive pas le profil", "nouvre le menu", "nallume la lampe",
+            "start the timer, wait", "start my workout, scratch that", "avoid starting the timer",
+            "enable the profile without starting the workout", "start a workout, hold on", "dontstart my workout",
             "start my workout stop the timer", "switch the module on after dinner", "turn on the GPS module when I leave"}) {
             checked++;
             if (WakeService.isDirectOrder(WakeService.afterWake("OK Bridge " + phrase))) throw new AssertionError(phrase);
@@ -32,6 +37,6 @@ class WakeGuardCheck {
             }
             checked += 5;
         }
-        System.out.println(checked + " wake guard checks passed on host JVM");
+        System.out.println(checked + " wake guard checks passed");
     }
 }

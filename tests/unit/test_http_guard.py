@@ -221,6 +221,9 @@ class LocalServerSlowlorisTests(unittest.TestCase):
                 s = socket.create_connection(('127.0.0.1', srv.server_port), timeout=5)
                 s.sendall(b'GET /api/session HTTP/1.0\r\nHost: 127.0.0.1')   # never completes
                 slow.append(s)
+            # Time the answer, not the burst: 200 connects overflow the 128-place listen queue when the runner is
+            # busy, and Linux then retries a dropped connect only after 1 s.
+            self.assertTrue(_wait(lambda: srv.slow_clients_evicted >= 200 - ob_server.MAX_CONNECTIONS, 5))
             t0 = time.monotonic()
             req = urllib.request.Request(f'http://127.0.0.1:{srv.server_port}/api/session',
                                          headers={'Host': f'127.0.0.1:{srv.server_port}'})

@@ -27,6 +27,39 @@ class UncertainTargets(unittest.TestCase):
         for text, target in (('allume la liseuse', 'reading'), ('allume la lampe du salon', 'salon')):
             self.assertEqual(say(text, server=with_second_lamp())['calls'], [('home.turn_on', target)])
 
+    def test_shared_category_needs_a_literal_name(self):
+        for lang, phrase in (
+                ('fr', 'allume la lumière du salon'), ('fr', 'éteins la lumière du salon'),
+                ('fr', 'peux-tu mettre la lumière du salon en marche ?'),
+                ('fr', 'mets la lumière du salon à l’arrêt'),
+                ('en', 'turn the light on in the living room'),
+                ('en', 'switch off the living room light'),
+                ('en', 'can you turn the light back on in the living room?'),
+                ('en', 'shut the light off in the living room')):
+            for path in ('text', 'voice', 'wake'):
+                with self.subTest(phrase=phrase, path=path):
+                    result = say(phrase, lang, path, with_second_lamp())
+                    self.assertFalse(result['calls'])
+                    self.assertEqual(result['actual'], 'clarify')
+
+    def test_exact_alias_wins_in_a_shared_room(self):
+        for lang, phrase in (('fr', 'allume la lampe du salon'), ('en', 'turn on the living room lamp')):
+            for path in ('text', 'voice', 'wake'):
+                with self.subTest(phrase=phrase, path=path):
+                    self.assertEqual(say(phrase, lang, path, with_second_lamp())['calls'],
+                                     [('home.turn_on', 'salon')])
+
+    def test_shared_room_translation_keeps_the_choice_open(self):
+        for path in ('text', 'wake', 'voice'):
+            with self.subTest(path=path):
+                server = with_second_lamp()
+                for phrase in ('turn on the living room lights', 'in the living room'):
+                    result = say(phrase, 'en', path, server)
+                    self.assertFalse(result['calls'])
+                    self.assertEqual(result['actual'], 'clarify')
+                self.assertEqual(say('reading lamp', 'en', path, server)['calls'],
+                                 [('home.turn_on', 'reading')])
+
     def test_spelling_repair_cannot_override_a_real_name(self):
         for path in ('text', 'voice', 'wake'):
             server = with_second_lamp()

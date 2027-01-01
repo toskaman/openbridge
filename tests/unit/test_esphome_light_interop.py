@@ -58,7 +58,7 @@ def _serve(fake):
                     self._json(200, {'state': fake.state['power'], 'brightness': fake.state['brightness255']})
             elif fake.redirect and self.path == '/light/living_room':
                 self.send_response(302)
-                self.send_header('Location', 'http://%s/redirected' % self.headers.get('Host'))
+                self.send_header('Location', 'http://127.0.0.1:%d/redirected' % self.server.server_port)
                 self.send_header('Content-Length', '0')
                 self.end_headers()
             elif self.path == '/device-info':

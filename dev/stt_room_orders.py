@@ -40,7 +40,7 @@ def capture(args, cases):
             lang = row['lang']
             clean = pcm16(piper_wav(row['transcript'], lang, args.cache), 1, None, None)
             for profile in ('clean', 'fan', 'clatter'):
-                pcm = order_audio(room_audio(clean, profile, i), 'faster-whisper', args.model.resolve())
+                pcm = order_audio(room_audio(clean, profile, i), 'faster-whisper', args.model.resolve(), lang=lang)
                 heard, _ = timed_inference(model, lang, pcm)
                 record = dict(id=row['id'], heard=heard, profile=profile, vocabulary=args.vocabulary,
                               pcm_sha256=hashlib.sha256(pcm).hexdigest())

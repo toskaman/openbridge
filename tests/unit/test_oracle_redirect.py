@@ -44,7 +44,7 @@ def _serve(fake):
             if self.path == '/redirected':
                 self._reply(200)
             else:
-                self._reply(302, b'', {'Location': 'http://%s/redirected' % self.headers.get('Host')})
+                self._reply(302, b'', {'Location': 'http://127.0.0.1:%d/redirected' % self.server.server_port})
 
         do_GET = _handle
         do_POST = _handle
