@@ -8,7 +8,7 @@
 > (see [ELECROW.md](../ELECROW.md)); tracked in [partners.json](../partners.json).
 
 Hardware: [Elecrow CrowPanel Advance 4.3-inch HMI (ESP32-S3)](https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html)
-(`V1.4` replacement unit, MAC `98:c3:77:b1:e2:e8`) with the ESP32-H2 wireless module (IEEE 802.15.4: Thread, Zigbee).
+(`V1.4` replacement unit, MAC `[REDACTED]`) with the ESP32-H2 wireless module (IEEE 802.15.4: Thread, Zigbee).
 
 ## What will be tested
 
@@ -88,7 +88,7 @@ What was found, in order:
 - **Date:** `2027-01-01` (`14:27:08Z` – `14:39:12Z`)
 - **Result:** **VERIFIED** (`REAL_HARDWARE`)
 - **Hardware:** Replacement Elecrow CrowPanel Advance 4.3" HMI **`V1.4`** (received `2026-12-31`, ESP32-S3 QFN56 rev
-  v0.2, 16 MB flash, 8 MB PSRAM, MAC `98:c3:77:b1:e2:e8`) + Elecrow ESP32-H2 wireless module (`ot_rcp`). Official
+  v0.2, 16 MB flash, 8 MB PSRAM, MAC `[REDACTED]`) + Elecrow ESP32-H2 wireless module (`ot_rcp`). Official
   Elecrow `Eagle_SCH&PCB/1.4/ESP32 Display 4.3 inch V1.4.sch` is byte-for-byte identical to `V1.3.sch`. Factory 16 MB
   flash was backed up at `460800` baud before flashing
   (`SHA-256 FC733FC72E92538B408F94335E5A3451091D9D689B17A47E19A2BC3505FEF2C1`).
@@ -112,7 +112,7 @@ Measured results:
    - `PROP_PROTOCOL_VERSION (0x01)` = `4.3`
    - `PROP_NCP_VERSION (0x02)` = `openthread-esp32/-; esp32h2;  2026-12-08 13:01:36 UTC`
    - `PROP_INTERFACE_TYPE (0x03)` = `3` (`THREAD`)
-   - `PROP_HWADDR (0x08)` = `74:4d:bd:ff:fe:6a:3f:7d`
+   - `PROP_HWADDR (0x08)` = `[REDACTED]`
    - `PROP_PHY_CHAN_SUPPORTED (0x22)` = `[11..26]` (16 channels)
 3. **Radio read-back & state ordering:** `SET PROP_PHY_CHAN` / `SET PROP_MAC_15_4_PANID` before `PROP_PHY_ENABLED=1`
    returned `STATUS_INVALID_STATE (4)`. After setting `PROP_PHY_ENABLED=1`, read-back passed for

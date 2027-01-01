@@ -4,13 +4,16 @@
 |---|---|
 | Date (UTC) | `2027-01-01` (`14:27:08Z` – `14:39:12Z`) |
 | Evidence class | `REAL_HARDWARE` |
-| Panel | Elecrow CrowPanel Advance 4.3" HMI, hardware revision `V1.4` (received `2026-12-31`), ESP32-S3 QFN56 rev v0.2, 16 MB flash, 8 MB PSRAM, MAC `98:c3:77:b1:e2:e8` |
+| Panel | Elecrow CrowPanel Advance 4.3" HMI, hardware revision `V1.4` (received `2026-12-31`), ESP32-S3 QFN56 rev v0.2, 16 MB flash, 8 MB PSRAM, MAC `[REDACTED]` |
 | Wireless module | Elecrow ESP32-H2 module running Espressif `ot_rcp` (`openthread-esp32/-; esp32h2;  2026-12-08 13:01:36 UTC`) |
 | CrowPanel firmware | `ob-crowpanel-0.2` (USB transport, UI strings sanitized to pure ASCII for LVGL built-in Montserrat 20/28 fonts) |
 | Host interface | USB-serial on `COM10` (`wm.probe`, then `wm.passthrough` at `460800` baud, `rx=19, tx=20`, `swap=False`) |
 | Verdict | **Test 1 VERIFIED** (detection, Spinel HDLC-Lite identity, radio read-back, refusal, `20/20` RCP channel-toggle stability). Tests 2–6 not run yet; Test 7 not supported on `ot_rcp`; Test 8 Matter on/off cycles not run yet. |
 
 ## Raw evidence files
+
+The hardware addresses of the panel and of the module are replaced by `[REDACTED]` in this page and in the JSON files.
+In the `PROP_HWADDR` frames the checksum is hidden too; `fcs_valid` is the result recorded during the run.
 
 - [`elecrow-h2-v14-01jan/wm_probe.json`](elecrow-h2-v14-01jan/wm_probe.json) (`2027-01-01T14:27:08.527629+00:00`) — `wm.probe` sweep across both pin orientations and `115200` / `460800` baud.
 - [`elecrow-h2-v14-01jan/spinel_t1_results.json`](elecrow-h2-v14-01jan/spinel_t1_results.json) (`2027-01-01T14:36:23.157584+00:00`) — Run 1: 10 Spinel identity queries + radio/refusal checks (`26` transactions, `26/26` FCS-valid).
@@ -46,7 +49,7 @@ Every Spinel transaction over `wm.passthrough` (`baud=460800, rx=19, tx=20, swap
 | `PROP_PROTOCOL_VERSION` | `0x01` | `4.3` | `62.58 ms` | `63.09 ms` | Valid |
 | `PROP_NCP_VERSION` | `0x02` | `openthread-esp32/-; esp32h2;  2026-12-08 13:01:36 UTC` (53 bytes, NUL-terminated) | `62.65 ms` | `62.91 ms` | Valid |
 | `PROP_INTERFACE_TYPE` | `0x03` | `3` (`THREAD`) | `62.63 ms` | `61.93 ms` | Valid |
-| `PROP_HWADDR` | `0x08` | `74:4d:bd:ff:fe:6a:3f:7d` | `62.52 ms` | `63.12 ms` | Valid |
+| `PROP_HWADDR` | `0x08` | `[REDACTED]` | `62.52 ms` | `63.12 ms` | Valid |
 | `PROP_PHY_CHAN_SUPPORTED` | `0x22` | `[11..26]` (16 channels) | `62.90 ms` | `61.72 ms` | Valid |
 | `PROP_PHY_CHAN` | `0x21` | `11` (Run 1 initial) / `99` (Run 2 initial, carried over from Run 1 gap below) | `61.30 ms` | `63.22 ms` | Valid |
 | `PROP_PHY_ENABLED` | `0x20` | `false` (`0`) | `62.16 ms` | `62.26 ms` | Valid |

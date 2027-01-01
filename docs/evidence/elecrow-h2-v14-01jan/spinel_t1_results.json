@@ -117,11 +117,11 @@
         "fcs_valid": true,
         "is_last_status": false,
         "decoded": {
-          "hex": "744dbdfffe6a3f7d",
-          "eui64": "74:4d:bd:ff:fe:6a:3f:7d"
+          "hex": "[REDACTED]",
+          "eui64": "[REDACTED]"
         },
         "tx_frame_hex": "7e840208b9167e",
-        "rx_frame_hex": "7e840608744dbdfffe6a3f7d5dcd7d337e",
+        "rx_frame_hex": "7e840608[REDACTED]7e",
         "latency_ms": 62.52,
         "error": null
       },
@@ -507,7 +507,7 @@
       "req_prop_name": "PROP_HWADDR",
       "tx_value_hex": null,
       "tx_frame_hex": "7e840208b9167e",
-      "rx_frame_hex": "7e840608744dbdfffe6a3f7d5dcd7d337e",
+      "rx_frame_hex": "7e840608[REDACTED]7e",
       "fcs_valid": true,
       "rx_fcs": "0x13cd",
       "expected_fcs": "0x13cd",
@@ -515,11 +515,11 @@
       "rx_cmd": 6,
       "rx_prop_id": 8,
       "rx_prop_name": "PROP_HWADDR",
-      "rx_value_hex": "744dbdfffe6a3f7d",
+      "rx_value_hex": "[REDACTED]",
       "is_last_status": false,
       "decoded": {
-        "hex": "744dbdfffe6a3f7d",
-        "eui64": "74:4d:bd:ff:fe:6a:3f:7d"
+        "hex": "[REDACTED]",
+        "eui64": "[REDACTED]"
       },
       "decode_error": null,
       "latency_ms": 62.52,
