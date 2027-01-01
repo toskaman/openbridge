@@ -105,7 +105,7 @@ def _transcribe(pcm, lang, transcribe_fn, stt_available, *, order=False, names=(
         return None
     if order:
         from ..ai.voice_signal import order_audio
-        pcm = order_audio(pcm, *stt_local.resolve_backend())
+        pcm = order_audio(pcm, *stt_local.resolve_backend(), lang=lang)
     # Only an order is biased towards the device names, never an Oracle question.
     d = stt_local.transcribe_pcm(bytes(pcm), lang, **({'names': names} if order and names else {}))
     return (d.get('transcript') or '').strip()

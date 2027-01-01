@@ -775,6 +775,12 @@ def quick_intent(server, text, lang, *, include_candidates=False):
                     ambiguities=['normalization overlaps a device name'])
     hits = _find_detailed(devs, words)
     cands = find_candidates(devs, words)
+    # A translated category and room can fit several devices even when a
+    # synonym gives one label a better score. Keep a literal name or alias.
+    if len(hits) == 1 and sum(c['score'] >= 2 and not c['fuzzy_room'] for c in cands) > 1:
+        target = tokens(words[len(verb):])
+        if not any(target == tokens(name) for name in names_of(devs[hits[0][1]])):
+            hits = []
     # Singular/plural canonicalization can make one label outrank a second
     # device in the same room. Keep all candidates for a plural request.
     if len(cands) > 1 and re.search(
@@ -883,9 +889,14 @@ def ambiguous_selection(server, text, candidates):
     """Do not resolve shared rooms or aliases by a partial label match."""
     devices = _registry(server)
     matches = set()
+    room = _canonical_tokens(text)
     for candidate in candidates:
         key = candidate.get('device_key')
-        if _explicit_selection(text, candidate) or _explicit_selection(text, devices.get(key) or {}):
+        device = devices.get(key) or {}
+        # Use translations only to reject a tie, never to authorize a selection.
+        same_room = room and any(room == _canonical_tokens(place)
+                                 for place in (device.get('room'), device.get('area')) if place)
+        if same_room or _explicit_selection(text, candidate) or _explicit_selection(text, device):
             matches.add(key)
     return len(matches) > 1
 

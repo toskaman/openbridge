@@ -62,7 +62,7 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 - `2027-01-01 13:39` **Nouveau modèle de commande v6 :** il lit les noms de vos appareils et répond en une ligne courte au lieu d’un long objet JSON ; plusieurs actions dans une phrase donnent une question, et un ordre pour plus tard (« quand je rentre ») n’est jamais exécuté tout de suite.
 - `2027-01-01 13:30` **Les ordres vont au bon appareil et à la bonne action :** couper le son de la télé ne l'éteint plus, un ordre pour un interrupteur Zigbee n'arrive jamais sur une prise Tuya, et « mets le volume à 20 » n'est plus pris pour une heure.
-- `2027-01-01 00:32` **Lumière couloir & moniteur MQTT** — `device_monitor` envoie désormais ses pings keepalive MQTT même sous trafic QoS 0 continu, et `motion_light` suit les changements d’adresse IP Tuya (`relocate_links`), évite la tempête d’essais hors ligne et conserve le délai complet d’extinction après une rafale de mouvement.
+- `2027-01-01 12:47` **Commandes vocales en français et en anglais** — « Attends » ou « wait » annule le choix en attente. En anglais, OpenBridge ajoute un quart de seconde de silence avant l’ordre pour aider Whisper Small à distinguer les pièces.
 
 <!-- whatsnew:end -->
 
