@@ -178,7 +178,7 @@ def _decode_json_bytes(raw_bytes, label='payload'):
         raise ShellyHtG3Error('%s is empty' % label)
     try:
         doc = json.loads(text)
-    except ValueError:
+    except (ValueError, RecursionError):
         raise ShellyHtG3Error('%s is not valid JSON' % label) from None
     if not isinstance(doc, dict):
         raise ShellyHtG3Error('%s is not a JSON object' % label)

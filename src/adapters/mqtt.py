@@ -393,7 +393,7 @@ VERIFY_S = 6.0
 def _json(payload):
     try:
         doc = json.loads(bytes(payload).decode('utf-8'))
-    except (ValueError, UnicodeDecodeError):
+    except (ValueError, RecursionError):
         return None
     return doc if isinstance(doc, dict) else None
 
@@ -689,7 +689,7 @@ def parse_z2m_bridge_devices(payload):
         try:
             text = payload if isinstance(payload, str) else bytes(payload).decode('utf-8')
             raw_list = json.loads(text)
-        except (TypeError, ValueError, UnicodeDecodeError):
+        except (TypeError, ValueError, RecursionError):
             return []
     if not isinstance(raw_list, list):
         return []

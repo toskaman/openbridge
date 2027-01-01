@@ -355,6 +355,7 @@ NOVEL_V5 = [
     ('fr', 'vérifie l’appareil', ('clarify', 'Quel appareil ?', 'which device')),
 ]
 
+V4_REPORT_SETS = ('home_test', 'home_novel', 'chores_test', 'chores_novel')    # copied from v4 unchanged
 REPORT_SETS = {
     'discovery_novel': ('fabric.status', 'device_facts'),
     'share_novel': ('links.create', 'create.suggest', 'learn.report'),
@@ -506,8 +507,7 @@ def build_folder(out, v4=None):
         with contextlib.redirect_stdout(sys.stderr):      # keep stdout to our own one-line summary
             V4.main(['--out', str(v4dir)])
     load = lambda name: [json.loads(line) for line in open(v4dir / ('%s.jsonl' % name), encoding='utf-8') if line.strip()]
-    v4 = {name: load(name) for name in ('train', 'test', 'novel', 'home_test', 'home_novel',
-                                        'chores_test', 'chores_novel')}
+    v4 = {name: load(name) for name in ('train', 'test', 'novel') + V4_REPORT_SETS}
     v5_train, v5_test = build_v5()
     v5_novel = novel_rows()
     v5_test, v5_novel = _dedupe(v5_test), _dedupe(v5_novel)
@@ -549,16 +549,13 @@ def build_folder(out, v4=None):
     sets = {'train': [ex(r) for r in kept],
             'test': v4['test'] + v5_test_ex,
             'novel': v4['novel'] + novel_v5,
-            'home_test': v4['home_test'], 'home_novel': v4['home_novel'],
-            'chores_test': v4['chores_test'], 'chores_novel': v4['chores_novel'],
+            **{name: v4[name] for name in V4_REPORT_SETS},
             'v5_test': v5_test_ex, 'v5_novel': novel_v5}
     for name, skills in REPORT_SETS.items():
         sets[name] = [r for r in novel_v5 if r['reply'].get('skill_id') in skills]
     for name, rows in sets.items():
         with open(out / ('%s.jsonl' % name), 'w', encoding='utf-8') as f:
             for r in rows:
-                # codeql[py/clear-text-storage-sensitive-data] Training rows are the dataset
-                # product itself (public splits), not credentials.
                 f.write(json.dumps(r, ensure_ascii=False) + '\n')
     from src.runtime import skills as S
     registered = sorted(c['skill_id'] for c in S.all_skills())

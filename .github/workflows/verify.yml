@@ -151,7 +151,7 @@ jobs:
         run: |
           python -m pip install --require-hashes -r .github/requirements/optional.txt
           python -m pip wheel --no-build-isolation --no-deps -w "$RUNNER_TEMP/wheel" .
-          python -m pip install --no-deps "$RUNNER_TEMP"/wheel/openbridge-*.whl
+          (cd "$RUNNER_TEMP/wheel" && python -m pip install --no-deps openbridge-*.whl)
       - name: Verify optional dependency and wheel imports outside repo
         run: |
           python -c "import bleak, tinytuya, PIL, PIL.Image, cryptography; print('Optional deps OK:', bleak.__name__, tinytuya.__name__, PIL.__version__, cryptography.__version__)"
@@ -165,7 +165,7 @@ jobs:
         with:
           python-version: '3.14.4'
           cache: pip
-      - run: python -m pip install --group dev
+      - run: python -m pip install --require-hashes -r .github/requirements/dev.txt
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: playwright-cache
         with:
@@ -208,7 +208,7 @@ jobs:
         with:
           python-version: '3.14.4'
           cache: pip
-      - run: python -m pip install --group dev
+      - run: python -m pip install --require-hashes -r .github/requirements/dev.txt
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: playwright-cache
         with:

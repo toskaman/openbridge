@@ -10,12 +10,12 @@ LOCATION; no proxy, no redirects; responses are capped (64 KiB description, 16 K
 DTD/entity declarations rejected. The external IPv4 is never returned in clear: only whether it is public/private.
 """
 import ipaddress
-import xml.etree.ElementTree as ET
 from urllib.parse import urljoin, urlsplit
 from urllib.request import Request, build_opener, HTTPRedirectHandler, HTTPSHandler, ProxyHandler
 
 from ..fabric.mdns import in_scope
 from ..fabric.netguard import shared_tls_context
+from ..fabric.safe_xml import parse_xml
 
 NS_DEV = '{urn:schemas-upnp-org:device-1-0}'
 WAN_SERVICES = ('urn:schemas-upnp-org:service:WANIPConnection:2', 'urn:schemas-upnp-org:service:WANIPConnection:1',
@@ -52,12 +52,10 @@ def _safe_url(url, location, scope):
 def _parse(raw, cap):
     if len(raw) > cap:
         raise IGDBlocked('response too large')
-    if b'<!DOCTYPE' in raw.upper() or b'<!ENTITY' in raw.upper():
-        raise IGDBlocked('DTD/entity declarations refused')
     try:
-        return ET.fromstring(raw)
-    except ET.ParseError:
-        raise IGDBlocked('malformed XML refused') from None
+        return parse_xml(raw)
+    except ValueError as e:
+        raise IGDBlocked(str(e)) from None
 
 
 def _http(req, cap, timeout):
