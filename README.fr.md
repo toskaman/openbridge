@@ -61,8 +61,8 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
 - `2027-01-01 16:12` **Volume, réglages et applis TV sans modèle d’IA :** un PC trop petit pour le modèle de commande comprend maintenant « monte le son », « mets la télé à 14 », « lance Netflix » ou « éteins toutes les lumières » en quelques millisecondes, par des règles.
+- `2027-01-01 15:40` **Elecrow CrowPanel V1.4 et Test 1 ESP32-H2 vérifiés :** le CrowPanel Advance 4,3" `V1.4` de remplacement reçu le 2026-12-31 a un sélecteur `K1` sain (`0 0` et `0 1`). Le 2027-01-01, l'ESP32-H2 (`ot_rcp`) a réussi le Test 1 en Spinel HDLC-Lite (`460800` bauds, 100 % FCS valide, `20/20` cycles de changement de canal à `p50 125,69 ms`, [preuve](docs/evidence/elecrow-h2-v14-01jan.md)) ; les tests Thread/Matter avec appareil final (Tests 2–6) ne sont pas encore exécutés.
 - `2027-01-01 15:05` **Mauvaise pièce :** un ordre pour une pièce où l'appareil n'existe pas (« éteins la lumière de la buanderie ») donne maintenant une question. Le modèle pouvait choisir la lampe d'une autre pièce.
-- `2027-01-01 15:04` **Nouveau modèle de commande v6 :** il lit les noms de vos appareils et répond en environ 0,15 s au lieu de 1,05 s sur une RTX 4060 Ti, et se trompe moins (90 % de réponses justes contre 38 % sur des demandes scellées dans une maison aux appareils nommés) ; plusieurs actions dans une phrase donnent une question, et un ordre pour plus tard (« quand je rentre ») n’est jamais exécuté tout de suite.
 
 <!-- whatsnew:end -->
 
@@ -221,7 +221,7 @@ Je le développe seul et je le teste sur mes propres appareils. Voici ce qui mar
 | Freebox Delta | Liste des appareils du réseau (lecture seule) | le vrai appareil |
 | PC Windows | Agent à distance ; chaque tâche demande votre accord | les vrais appareils |
 | Lunettes ENGO 3 | Menus et messages dans les lunettes, via le téléphone | le vrai appareil |
-| [Elecrow CrowPanel Advance 4.3](docs/partners/ELECROW.fr.md) | Panneau de commande tactile, par USB et Wi-Fi (badge Verified by OpenBridge obtenu ; tests ESP32-H2 bloqués par un défaut du panneau) | le vrai appareil |
+| [Elecrow CrowPanel Advance 4.3](docs/partners/ELECROW.fr.md) | Panneau de commande tactile, par USB et Wi-Fi (badge Verified by OpenBridge obtenu) ; remplacement V1.4 reçu le 2026-12-31, Test 1 ESP32-H2 (`ot_rcp`) identité Spinel et stabilité 20/20 vérifiés le 2027-01-01 (Tests 2–6 pas encore exécutés) | le vrai appareil |
 | [Heltec WiFi LoRa 32 V4](docs/partners/HELTEC.fr.md) | LoRa 868 MHz et Meshtastic EU868, par USB et Wi-Fi (badge Verified by OpenBridge obtenu le 2026-12-21) | le vrai appareil |
 | Windows XP, Windows 7, Linux | Petit agent | machines virtuelles |
 | ESP32, Pixel 6, PICO OS 6 | Agent natif et application compagnon | émulateurs officiels |

@@ -61,8 +61,8 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
 - `2027-01-01 16:12` **Volume, levels and TV apps without an AI model:** a PC too small for the command model now understands "turn the volume up", "set the TV to 14", "open Netflix" or "turn off all the lights" in a few milliseconds, by rule.
+- `2027-01-01 15:40` **Elecrow CrowPanel V1.4 & ESP32-H2 Test 1 verified:** the replacement CrowPanel Advance 4.3" `V1.4` arrived on 2026-12-31 with a working `K1` switch (`0 0` and `0 1`). On 2027-01-01, the ESP32-H2 (`ot_rcp`) passed Test 1 over Spinel HDLC-Lite (`460800` baud, 100% FCS-valid, `20/20` channel-toggle cycles at `p50 125.69 ms`, [evidence](docs/evidence/elecrow-h2-v14-01jan.md)); Thread/Matter end-device tests (Tests 2–6) are not run yet.
 - `2027-01-01 15:05` **Wrong room:** an order for a room without that device ("turn off the laundry room light") now gets a question. The model could pick a light in another room.
-- `2027-01-01 15:04` **New command model v6:** it reads your own device names and answers in about 0.15 s instead of 1.05 s on an RTX 4060 Ti, and is right more often (90 % against 38 % on sealed requests in a home with named devices); several actions in one sentence get a question, and an order for later ("when I get home") is never run now.
 
 <!-- whatsnew:end -->
 
@@ -221,7 +221,7 @@ I build it alone and test it on my own devices. This is what works today.
 | Freebox Delta | List of devices on the network (read only) | real device |
 | Windows PCs | Remote agent; each job needs your OK | real devices |
 | ENGO 3 glasses | Menus and messages in the glasses, through the phone | real device |
-| [Elecrow CrowPanel Advance 4.3](docs/partners/ELECROW.md) | Touch control panel over USB and Wi-Fi (Verified by OpenBridge badge earned; ESP32-H2 tests blocked by a panel fault) | real device |
+| [Elecrow CrowPanel Advance 4.3](docs/partners/ELECROW.md) | Touch control panel over USB and Wi-Fi (Verified by OpenBridge badge earned); replacement V1.4 received 2026-12-31, ESP32-H2 (`ot_rcp`) Test 1 Spinel identity & 20/20 stability verified 2027-01-01 (Tests 2–6 not run yet) | real device |
 | [Heltec WiFi LoRa 32 V4](docs/partners/HELTEC.md) | 868 MHz LoRa and Meshtastic EU868, over USB and Wi-Fi (Verified by OpenBridge badge earned 2026-12-21) | real device |
 | Windows XP, Windows 7, Linux | Small agent | virtual machines |
 | ESP32, Pixel 6, PICO OS 6 | Native agent and companion app | official emulators |

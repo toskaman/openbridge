@@ -106,8 +106,8 @@
       "id": "elecrow-crowpanel-43",
       "device_en": "[Elecrow CrowPanel Advance 4.3](docs/partners/ELECROW.md)",
       "device_fr": "[Elecrow CrowPanel Advance 4.3](docs/partners/ELECROW.fr.md)",
-      "what_en": "Touch control panel over USB and Wi-Fi (Verified by OpenBridge badge earned; ESP32-H2 tests blocked by a panel fault)",
-      "what_fr": "Panneau de commande tactile, par USB et Wi-Fi (badge Verified by OpenBridge obtenu ; tests ESP32-H2 bloqués par un défaut du panneau)",
+      "what_en": "Touch control panel over USB and Wi-Fi (Verified by OpenBridge badge earned); replacement V1.4 received 2026-12-31, ESP32-H2 (`ot_rcp`) Test 1 Spinel identity & 20/20 stability verified 2027-01-01 (Tests 2–6 not run yet)",
+      "what_fr": "Panneau de commande tactile, par USB et Wi-Fi (badge Verified by OpenBridge obtenu) ; remplacement V1.4 reçu le 2026-12-31, Test 1 ESP32-H2 (`ot_rcp`) identité Spinel et stabilité 20/20 vérifiés le 2027-01-01 (Tests 2–6 pas encore exécutés)",
       "tested_en": "real device",
       "tested_fr": "le vrai appareil",
       "evidence": [

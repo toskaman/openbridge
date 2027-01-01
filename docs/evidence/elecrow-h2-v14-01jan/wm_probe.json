@@ -1,0 +1,80 @@
+{
+  "ts_utc": "2027-01-01T14:27:08.527629+00:00",
+  "panel_info": {
+    "model": "CrowPanel Advance 4.3",
+    "width": 800,
+    "height": 480,
+    "touch": true,
+    "max_tiles": 8,
+    "max_devices": 12,
+    "fw": "ob-crowpanel-0.2",
+    "features": [
+      "tiles",
+      "status",
+      "confirm",
+      "devices",
+      "audio",
+      "wifi"
+    ],
+    "transport": "usb",
+    "wifi_configured": false,
+    "wifi_ready": false,
+    "wifi_ssid": "",
+    "wifi_ip": "",
+    "wifi_host": "",
+    "wifi_port": 9876,
+    "reset": "poweron",
+    "uptime_ms": 21438,
+    "v5_selftest": 0
+  },
+  "wm_probe": {
+    "switch_hint": "WM needs function switch 01",
+    "configs": [
+      {
+        "rx": 19,
+        "tx": 20,
+        "baud": 115200,
+        "passive": 0,
+        "cli": 0,
+        "spinel": 0,
+        "cli_hex": "",
+        "spinel_hex": "",
+        "cli_text": ""
+      },
+      {
+        "rx": 19,
+        "tx": 20,
+        "baud": 460800,
+        "passive": 0,
+        "cli": 0,
+        "spinel": 61,
+        "cli_hex": "",
+        "spinel_hex": "7e8106026f70656e7468726561642d65737033322f2d3b20657370333268323b",
+        "cli_text": ""
+      },
+      {
+        "rx": 20,
+        "tx": 19,
+        "baud": 115200,
+        "passive": 0,
+        "cli": 0,
+        "spinel": 0,
+        "cli_hex": "",
+        "spinel_hex": "",
+        "cli_text": ""
+      },
+      {
+        "rx": 20,
+        "tx": 19,
+        "baud": 460800,
+        "passive": 0,
+        "cli": 0,
+        "spinel": 0,
+        "cli_hex": "",
+        "spinel_hex": "",
+        "cli_text": ""
+      }
+    ],
+    "verdict": "spinel"
+  }
+}

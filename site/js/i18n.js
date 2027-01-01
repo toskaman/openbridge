@@ -125,7 +125,7 @@
     'home.b5.p': 'Demander pourquoi quelque chose ne marche pas, et obtenir une réponse fondée uniquement sur des faits observés.',
     'home.b6.h': 'Tableaux de bord portables',
     'home.b6.p': 'Exporter un ensemble de commandes vers un autre foyer et le réapprouver. Aucune autorisation n’est héritée.',
-    'home.pa.elecrow': 'Panneau Elecrow CrowPanel Advance 4.3 pouces (ESP32-S3) vérifié sur matériel réel ; tests du module ESP32-H2 bloqués par un défaut de notre premier panneau',
+    'home.pa.elecrow': 'Panneau Elecrow CrowPanel Advance 4.3 pouces (ESP32-S3) vérifié sur matériel réel ; remplacement V1.4 reçu le 31 déc. 2026, Test 1 ESP32-H2 (ot_rcp) identité Spinel et stabilité 20/20 vérifiés le 1er janv. 2027 (tests Thread/Matter avec appareil final pas encore exécutés)',
     'home.pa.airgradient': 'AirGradient ONE Indoor Monitor I-9PSL : la qualité de l’air pour les alertes et les automatisations, vérifié sur le vrai moniteur par son API locale ; MQTT en direct observé, fichier de preuve en attente',
     'home.pa.chinapc': 'Mini-PC ChinaPC W6 avec Sonoff ZBDongle-E et kit Zigbee : reçu et en service comme serveur OpenBridge et Zigbee2MQTT sous Windows 10. Il n’exécute pas encore Home Assistant ; ces tests sont prévus',
     'home.pa.ssk': 'Station d’accueil cloner double baie SSK DK204 NVMe/SATA : stockage du banc ; validation Pro Windows UASP (53,1k IOPS, 45,25 Gio SHA-256), audit Linux VPD/BOS/TRIM et thermie mesurés les 6–7 déc. 2026 (clonage hors ligne à venir)',
