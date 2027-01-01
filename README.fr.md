@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2027-01-01 00:32` **Lumière couloir & moniteur MQTT** — `device_monitor` envoie désormais ses pings keepalive MQTT même sous trafic QoS 0 continu, et `motion_light` suit les changements d’adresse IP Tuya (`relocate_links`), évite la tempête d’essais hors ligne et conserve le délai complet d’extinction après une rafale de mouvement.
 - `2026-12-31 23:00` **Commandes vocales** — Vous pouvez dire « Peux-tu mettre la télé du salon en marche ? » ou « Turn the light on in the office ». Si un nom d’appareil crée un doute, le compagnon demande une précision.
 - `2026-12-31 22:29` **Commandes vocales en français et en anglais** — OpenBridge comprend un verbe répété en début d’ordre pour un appareil précis et atténue les bourdonnements électriques stables avec Whisper Small en local.
-- `2026-12-31 21:02` **Commandes vocales en français** — OpenBridge comprend « Veux-tu bien… » et « La lampe du bureau, peux-tu l’éteindre ? », avec de nouveaux tests hors ligne sur deux voix dans le bruit.
 
 <!-- whatsnew:end -->
 

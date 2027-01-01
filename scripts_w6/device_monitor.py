@@ -1802,7 +1802,6 @@ class MqttWatcher:
                     reason="mqtt_connected",
                 )
                 backoff = 2.0
-                last_rx = time.monotonic()
                 last_tx = time.monotonic()
                 ping_pending_since: float | None = None
                 ping_interval = max(5.0, self.keepalive / 2.0)
@@ -1811,7 +1810,6 @@ class MqttWatcher:
                     pkt = self._read_packet(sock)
                     now_mono = time.monotonic()
                     if pkt is not None:
-                        last_rx = now_mono
                         ptype, flags, payload = pkt
                         if ptype == 3:  # PUBLISH
                             retained = bool(flags & 0x01)
@@ -1822,13 +1820,14 @@ class MqttWatcher:
                             self.processor.handle_message(topic, msg_bytes, retained=retained)
                         elif ptype == 13:  # PINGRESP
                             ping_pending_since = None
-                    else:
-                        if ping_pending_since is not None and (now_mono - ping_pending_since) > min(15.0, self.keepalive):
-                            raise TimeoutError("MQTT PINGRESP timeout")
-                        if (now_mono - max(last_tx, last_rx)) >= ping_interval and ping_pending_since is None:
-                            sock.sendall(build_pingreq_packet())
-                            last_tx = now_mono
-                            ping_pending_since = now_mono
+                    # In MQTT 3.1.1 only client->server packets reset the broker keepalive timer,
+                    # so PINGREQ/PINGRESP checks must run even while QoS 0 PUBLISH packets arrive.
+                    if ping_pending_since is not None and (now_mono - ping_pending_since) > min(15.0, self.keepalive):
+                        raise TimeoutError("MQTT PINGRESP timeout")
+                    if (now_mono - last_tx) >= ping_interval and ping_pending_since is None:
+                        sock.sendall(build_pingreq_packet())
+                        last_tx = now_mono
+                        ping_pending_since = now_mono
 
                 # Graceful shutdown requested
                 try:
