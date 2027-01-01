@@ -9,11 +9,11 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 3
-    # CodeQL refuses to run when its steps use different versions: update them together.
+    # One PR for all actions: each PR needs four Macs, and CodeQL refuses steps of different versions.
     groups:
-      codeql-action:
+      actions:
         patterns:
-          - 'github/codeql-action*'
+          - '*'
   # pyproject.toml and the hash-locked CI files pin some of the same packages: one PR updates both.
   - package-ecosystem: pip
     directories:
