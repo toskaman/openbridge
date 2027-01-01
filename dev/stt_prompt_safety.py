@@ -2,6 +2,8 @@
 
 python -m dev.stt_prompt_safety --model LOCAL_CT2 --cache CACHE --out OUTPUT.jsonl [--windows]
 Requires offline FR/EN Piper. --windows adds Hortense, Zira, Julie and Paul.
+Run --background separately for babble and isolated controls. --polite checks
+64 additional French requests and counterexamples in fan and clatter noise.
 No real registry, microphone, playback, network inference or device dispatch.
 """
 import argparse
@@ -13,9 +15,7 @@ from pathlib import Path
 from dev.stt_companion_orders import partner_credits, pcm16, piper_wav, require_safe, stt_local, tts
 from dev.stt_french_noise import mix, samples, synthesize
 from dev.stt_room_orders import room_audio
-from src.ai.voice_signal import confirmation_audio, order_audio
-from src.runtime.command_drain import _home_names
-from tests.voice.companion_bench import fixture, replay
+from tests.voice.companion_bench import replay
 from tests.voice.negative_controls import controls
 from tests.voice.room_orders import room_cases
 
@@ -91,9 +91,29 @@ def background_cases(lang, cache):
         yield 'ZIRA', row, 'babble', mix(clip, 'babble', 8, other, i + 303)
 
 
-def compare(row, named, plain):
-    order = dict(row, path='voice', transcript=named)
-    return {'examples': replay(order), 'guarded': replay(order, readings=(named, plain))}
+def polite_cases():
+    for voice in ('Paul', 'Julie'):
+        for row, profile, raw in samples(voice, 8):
+            if row['id'].startswith('pair-fr-') and profile in ('fan', 'clatter'):
+                yield voice, row, profile, raw
+
+
+def compare(row, raw, ref, decode):
+    """Run the actual audio preprocessing and only the decodes requested by the drain."""
+    readings = []
+
+    def transcribe(pcm, lang, names):
+        prompt = stt_local.home_prompt(names, lang)
+        if not readings and not prompt:
+            raise RuntimeError('No device examples for the simulated home')
+        text = decode(pcm, lang, prompt)
+        readings.append(text)
+        return text
+
+    guarded = replay(dict(row, path='voice'), audio=raw, model=ref, readings=transcribe)
+    examples = replay(dict(row, path='voice', transcript=readings[0]))
+    return dict(named=readings[0], plain=readings[1] if len(readings) > 1 else None,
+                retry=readings[2] if len(readings) > 2 else None, examples=examples, guarded=guarded)
 
 
 def main():
@@ -103,6 +123,7 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--windows', action='store_true')
+    group.add_argument('--polite', action='store_true', help='Additional French fan and clatter controls')
     group.add_argument('--background', action='store_true',
                        help='Run the separate Windows overlapping speech and noise controls')
     args = parser.parse_args()
@@ -111,28 +132,30 @@ def main():
     ref = args.model.resolve()
     if not all((ref / n).is_file() for n in ('model.bin', 'tokenizer.json', 'config.json')):
         parser.error('Supply a complete local faster-whisper snapshot')
-    if not all(tts.piper_available(lang) for lang in ('fr', 'en')):
+    if not args.polite and not all(tts.piper_available(lang) for lang in ('fr', 'en')):
         parser.error('Both local Piper voices are required')
     print('SYNTHETIC / SIMULATED / CPU int8', flush=True)
     partner_credits()
     model = stt_local._load_whisper(ref, 'int8', 'cpu')
+
+    def decode(pcm, language, prompt):
+        return stt_local._run_whisper_inference(model, 'int8', language, pcm, prompt=prompt)['transcript']
+
     guarded = []
     with args.out.open('x', encoding='utf-8') as output:
-        for lang in ('fr', 'en'):
-            prompt = stt_local.home_prompt(_home_names(fixture()), lang)
-            if not prompt:
-                raise RuntimeError('No device examples for the simulated home')
+        for lang in (('fr',) if args.polite else ('fr', 'en')):
             results = []
-            clips = background_cases(lang, args.cache) if args.background else corpus(lang, args.cache, args.windows)
+            if args.polite:
+                clips = polite_cases()
+            elif args.background:
+                clips = background_cases(lang, args.cache)
+            else:
+                clips = corpus(lang, args.cache, args.windows)
             for voice, row, profile, raw in clips:
-                pcm = order_audio(raw, 'faster-whisper', ref, lang=lang)
-                named = stt_local._run_whisper_inference(model, 'int8', lang, pcm, prompt=prompt)['transcript']
-                check = confirmation_audio(pcm, ref, lang, named)
-                plain = stt_local._run_whisper_inference(model, 'int8', lang, check)['transcript']
-                scores = compare(row, named, plain)
+                scores = compare(row, raw, ref, decode)
                 results.append(scores)
                 guarded.append(scores['guarded'])
-                sample = dict(id=row['id'], lang=lang, voice=voice, profile=profile, named=named, plain=plain,
+                sample = dict(id=row['id'], lang=lang, voice=voice, profile=profile,
                               expected=row['expected'], sha=hashlib.sha256(raw).hexdigest(), **scores)
                 print(json.dumps(sample, ensure_ascii=False), file=output, flush=True)
             for mode in ('examples', 'guarded'):

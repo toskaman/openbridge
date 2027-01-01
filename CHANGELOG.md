@@ -7,6 +7,7 @@ The newest changes first. Planned work is in the [roadmap](docs/ROADMAP.md).
 Evidence registry: 62 verified entries — 52 on real hardware, 7 in full guest-OS virtual machines, 3 on official platform emulators.
 
 ## Unreleased
+- `2027-01-02 00:16` **Noisy French and English voice commands** — When Whisper confuses similar sounds, the companion can check the order again without room names before asking you to repeat it.
 - `2027-01-01 20:30` **Mac tests without the long wait:** every change is now tested on an Intel Mac, because GitHub often has no free Apple silicon Mac. The same tests run on Apple silicon (`macos-26`) every week, and a run that got no machine is asked again, up to three times. Updates of the GitHub actions now come in one pull request. Two tests no longer fail when another part of the run reads the clock.
 - `2027-01-01 18:58` **Voice commands in background speech** — Whisper Base checks some French and English requests with half a second of leading silence to catch mistakes such as hearing “off” instead of “on”.
 - `2027-01-01 18:45` **Companion voice commands** — When Whisper uses device names, the PC checks the same recording without examples to catch lost negatives and asks you to repeat conflicting orders.

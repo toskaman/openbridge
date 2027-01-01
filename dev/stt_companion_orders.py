@@ -18,6 +18,7 @@ from dev.stt_wer_bench import lev
 from src import tts
 from src.ai import stt_local
 from src.ai.voice_normalize import fold
+from src.ai.voice_signal import reduce_noise
 from tests.voice.companion_bench import cases, fixture, partner_credits, replay
 
 AUDIO = Path(__file__).resolve().parents[1] / 'tests' / 'voice' / 'corpus_audio_fr'
@@ -105,39 +106,6 @@ def pcm16(wav, speed, snr, rng):
     if snr is not None:
         x += rng.normal(0, np.sqrt(np.mean(x*x)) / 10**(snr/20), size=len(x))
     return np.clip(x, -32768, 32767).astype('<i2').tobytes()
-
-
-def reduce_noise(pcm):
-    """Experimental spectral subtraction for the offline benchmark only.
-
-    Estimate stationary noise from the quietest fifth of each clip. Never
-    use the clean reference, expected transcript or injected SNR.
-    """
-    import numpy as np
-    x = np.frombuffer(pcm, dtype='<i2').astype(float)
-    size, hop = 512, 128  # 32 ms frames, 8 ms stride at 16 kHz
-    if len(x) < 2 * size or not x.any():
-        return pcm
-    window = np.hanning(size)
-    padded = np.pad(x, size, mode='reflect')
-    frames = np.lib.stride_tricks.sliding_window_view(padded, size)[::hop]
-    spectrum = np.fft.rfft(frames * window)
-    power = np.abs(spectrum) ** 2
-    quiet = np.argsort(power.mean(axis=1))[:len(frames) // 5]
-    floor = power[quiet].mean(axis=0)
-    # Smooth across adjacent frames and keep a gain floor to avoid hard cuts.
-    extended = np.pad(power, ((1, 1), (0, 0)), mode='edge')
-    smooth = (extended[:-2] + 2 * power + extended[2:]) / 4
-    gain = np.maximum(0.1, 1 - 1.5 * floor / np.maximum(smooth, 1e-12))
-    restored = np.fft.irfft(spectrum * gain) * window
-    output = np.zeros_like(padded)
-    weight = np.zeros_like(padded)
-    for i, frame in enumerate(restored):
-        start = i * hop
-        output[start:start + size] += frame
-        weight[start:start + size] += window ** 2
-    result = output[size:-size] / weight[size:-size]
-    return np.clip(np.rint(result), -32768, 32767).astype('<i2').tobytes()
 
 
 def score_transcript(row, heard):

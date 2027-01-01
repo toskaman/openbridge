@@ -11,10 +11,7 @@ def order_audio(pcm, backend, model, *, lang=None):
     """Limit conditioning to the multilingual Small model evaluated for orders."""
     if backend != 'faster-whisper':
         return pcm
-    ref = str(model).replace('\\', '/').rstrip('/')
-    parts = ref.split('/')
-    snapshot = len(parts) >= 3 and parts[-3:-1] == ['models--Systran--faster-whisper-small', 'snapshots']
-    if ref in ('small', 'Systran/faster-whisper-small') or snapshot:
+    if _matches(model, 'small'):
         clean = suppress_hum(pcm)
         # A quarter second of leading silence improves the English Small
         # decoder's segmentation. Never cut the tail, which may cancel an order.
@@ -26,27 +23,110 @@ def order_audio(pcm, backend, model, *, lang=None):
     return pcm
 
 
+def _matches(model, size):
+    ref = str(model).replace('\\', '/').rstrip('/')
+    repo = 'Systran/faster-whisper-' + size
+    snapshot = ['models--' + repo.replace('/', '--'), 'snapshots']
+    return ref in (size, repo) or ref.split('/')[-3:-1] == snapshot
+
+
+def faster_audio(pcm, factor):
+    """Resample the entire utterance, preserving the original on invalid input."""
+    if len(pcm) % PCM_SAMPLE_WIDTH or not 8 * _FRAME <= len(pcm) // PCM_SAMPLE_WIDTH <= MAX_SECONDS * RATE:
+        return pcm
+    try:
+        import numpy as np
+    except ImportError:
+        return pcm
+    samples = np.frombuffer(pcm, dtype='<i2')
+    positions = np.arange(0, len(samples), factor)
+    positions[-1] = len(samples) - 1
+    return np.interp(positions, np.arange(len(samples)), samples).astype('<i2').tobytes()
+
+
 def confirmation_audio(pcm, model, lang, heard):
-    """Shift the second Base reading for evaluated request forms, never trim speech."""
+    """Change alignment on the unprompted reading only."""
     import re
     from .voice_normalize import fold
     # In background speech, two aligned decodes can agree on the wrong
     # particle in "turn the lamp on". Shift only the verification pass.
     words = fold(heard)
+    # Short French imperatives with restarts are easily segmented as numbers.
+    if lang == 'fr' and _matches(model, 'small') and re.fullmatch(
+            r'(?:allume|eteins) la (?:tele|lampe|lumiere) (?:du|de la|de l) \w+', words):
+        return faster_audio(pcm, 1.12)
+    # For longer wishes a smaller change is enough to separate the request
+    # from overlapping speech, without adding any device examples.
+    if lang == 'fr' and ((_matches(model, 'base') and words.startswith('j aimerais que '))
+                         or (_matches(model, 'small') and words.startswith(
+                             ('veux tu bien ', 'voulez vous bien ', 'j aimerais que ')))):
+        return faster_audio(pcm, 1.05)
     postposed = lang == 'en' and re.search(r'\b(?:turn|switch|power) (?!on |off )\w+(?: \w+)* (?:on|off)\b', words)
+    if lang == 'fr' and _matches(model, 'base') and re.fullmatch(
+            r'(?:ouvre|ferme)(?:z|s)? les (?:volets|stores) (?:du|de la|de l) \w+', words):
+        return _filter_background(pcm)
     # A blanket shift lost short French commands in the room-noise set.
     polite = lang == 'fr' and re.search(r'\b(?:tu|vous|plait|merci)\b', words)
-    if not (postposed or polite):
+    if not (postposed or polite) or not _matches(model, 'base'):
         return pcm
-    ref = str(model).replace('\\', '/').rstrip('/')
-    snapshot = ref.split('/')[-3:-1] == ['models--Systran--faster-whisper-base', 'snapshots']
-    if not snapshot and ref not in ('base', 'Systran/faster-whisper-base'):
-        return pcm
-    lead = RATE * PCM_SAMPLE_WIDTH // 2
+    # Longer questions need less lead-in to keep background voices out.
+    lead_ms = 150 if polite and words.startswith('est ce que ') else 500
+    lead = RATE * PCM_SAMPLE_WIDTH * lead_ms // 1000
     if (len(pcm) % PCM_SAMPLE_WIDTH or len(pcm) < 8 * _FRAME * PCM_SAMPLE_WIDTH
             or len(pcm) + lead > MAX_SECONDS * RATE * PCM_SAMPLE_WIDTH):
         return pcm
     return bytes(lead) + pcm
+
+
+def _filter_background(pcm):
+    """Use the quietest fifth of 20 ms frames to distinguish fan noise from pauses."""
+    if len(pcm) % PCM_SAMPLE_WIDTH or not 8 * _FRAME <= len(pcm) // PCM_SAMPLE_WIDTH <= MAX_SECONDS * RATE:
+        return pcm
+    try:
+        import numpy as np
+    except ImportError:
+        return pcm
+    audio = np.frombuffer(pcm, '<i2').astype(float)
+    frame = RATE // 50
+    power = np.mean(audio[:len(audio) // frame * frame].reshape(-1, frame)**2, axis=1)
+    average = power.mean()
+    # Leave silence, clean audio and near-constant noise alone.
+    if average and .25**2 < np.quantile(power, .2) / average < .65**2:
+        return reduce_noise(pcm)
+    return pcm
+
+
+def reduce_noise(pcm):
+    """Spectral subtraction for a sustained background noise floor.
+
+    Estimate stationary noise from the quietest fifth of each clip. Never
+    use the clean reference, expected transcript or injected SNR.
+    """
+    import numpy as np
+    x = np.frombuffer(pcm, dtype='<i2').astype(float)
+    size, hop = 512, 128  # 32 ms frames, 8 ms stride at 16 kHz
+    if len(x) < 2 * size or not x.any():
+        return pcm
+    window = np.hanning(size)
+    padded = np.pad(x, size, mode='reflect')
+    frames = np.lib.stride_tricks.sliding_window_view(padded, size)[::hop]
+    spectrum = np.fft.rfft(frames * window)
+    power = np.abs(spectrum) ** 2
+    quiet = np.argsort(power.mean(axis=1))[:len(frames) // 5]
+    floor = power[quiet].mean(axis=0)
+    # Smooth across adjacent frames and keep a gain floor to avoid hard cuts.
+    extended = np.pad(power, ((1, 1), (0, 0)), mode='edge')
+    smooth = (extended[:-2] + 2 * power + extended[2:]) / 4
+    gain = np.maximum(0.1, 1 - 1.5 * floor / np.maximum(smooth, 1e-12))
+    restored = np.fft.irfft(spectrum * gain) * window
+    output = np.zeros_like(padded)
+    weight = np.zeros_like(padded)
+    for i, frame in enumerate(restored):
+        start = i * hop
+        output[start:start + size] += frame
+        weight[start:start + size] += window ** 2
+    result = output[size:-size] / weight[size:-size]
+    return np.clip(np.rint(result), -32768, 32767).astype('<i2').tobytes()
 
 
 def suppress_hum(pcm):

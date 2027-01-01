@@ -102,25 +102,52 @@ class _UnconfirmedSpeech(Exception):
     """The device examples changed a potential order. Require a fresh utterance."""
 
 
+def _single_device_order(server, text, lang):
+    from ..runtime import device_names
+    doc = device_names.quick_intent(server, text, lang)
+    if (doc and doc['status'] == 'resolved' and doc['confidence'] >= .9
+            and len(doc['targets']) == 1 and doc['skill_id'] in (
+                'home.turn_on', 'home.turn_off', 'home.cover_open', 'home.cover_close')):
+        return doc['skill_id'], doc['targets'], doc['params']
+    return None
+
+
 def _same_device_order(server, lang, heard, plain):
     """Allow equivalent phrasing only if both readings independently identify one action."""
-    from ..runtime import device_names
     from ..ai import voice_normalize
     if voice_normalize.fold(heard) == voice_normalize.fold(plain):
         return True
     if server is None:
         return False
 
-    def resolve(text):
-        doc = device_names.quick_intent(server, text, lang)
-        if (doc and doc['status'] == 'resolved' and doc['confidence'] >= .9
-                and len(doc['targets']) == 1 and doc['skill_id'] in (
-                    'home.turn_on', 'home.turn_off', 'home.cover_open', 'home.cover_close')):
-            return doc['skill_id'], doc['targets'], doc['params']
-        return None
+    action = _single_device_order(server, plain, lang)
+    return action is not None and action == _single_device_order(server, heard, lang)
 
-    action = resolve(plain)
-    return action is not None and action == resolve(heard)
+
+def _confirmed_variant(server, audio, lang, names, heard, plain):
+    """Generic examples may corroborate a close reading, never choose an action."""
+    from ..ai import stt_local, voice_confirmation, voice_orders
+    from ..runtime import device_names
+    if server is None:
+        return False
+    vocabulary = voice_confirmation.vocabulary(heard, plain, lang, names)
+    if not vocabulary:
+        return False
+    action = _single_device_order(server, heard, lang)
+    if not action:
+        return False
+    _, targets, _ = action
+    device = device_names._devices_map(server).get(targets[0]['ref'], {})
+    if device_names._device_category(device) not in ('light', 'tv', 'cover'):
+        return False
+    other = device_names.quick_intent(server, plain, lang)
+    if other and (other['status'] != 'resolved'
+                  or (other['skill_id'], other['targets'], other['params']) != action):
+        return False
+    third = (stt_local.transcribe_pcm(audio, lang, names=vocabulary).get('transcript') or '').strip()
+    return bool(third and not voice_orders.screen(third, lang)
+                and voice_confirmation.same_request(heard, third, lang)
+                and _single_device_order(server, third, lang) == action)
 
 
 def _transcribe(pcm, lang, transcribe_fn, stt_available, *, order=False, names=(), server=None):
@@ -151,12 +178,14 @@ def _transcribe(pcm, lang, transcribe_fn, stt_available, *, order=False, names=(
     from ..ai.voice_signal import confirmation_audio
     check = confirmation_audio(audio, model, lang, heard)
     plain = (stt_local.transcribe_pcm(check, lang).get('transcript') or '').strip()
-    if plain and voice_orders.screen(plain, lang):
+    veto = voice_orders.screen(plain, lang) if plain else None
+    if plain and not veto and _same_device_order(server, lang, heard, plain):
+        return heard
+    if _confirmed_variant(server, audio, lang, names, heard, plain):
+        return heard
+    if veto:
         return plain
-    if not plain or not _same_device_order(server, lang, heard, plain):
-        raise _UnconfirmedSpeech
-    # The independent reading can veto an action but never introduce a new one.
-    return heard
+    raise _UnconfirmedSpeech
 
 
 def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, stt_available):
