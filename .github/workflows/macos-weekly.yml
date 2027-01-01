@@ -1,0 +1,60 @@
+name: macOS Apple silicon weekly
+# verify.yml tests every change on an Intel Mac. This runs the same suite on Apple silicon once a week, where a
+# free GitHub machine can take hours to get. GitHub cancels a job that got no machine: ask again, three times at most.
+on:
+  schedule:
+    - cron: '23 2 * * 4'
+  pull_request:
+    paths: ['.github/workflows/macos-weekly.yml']
+  workflow_dispatch:
+    inputs:
+      attempt:
+        description: 'Attempt number (filled in by the automatic retry)'
+        default: '1'
+        type: string
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14.4'
+          cache: pip
+      - name: Device evidence registry check
+        run: python -m dev.device_registry --check
+      - name: Hardware partners log (ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient, ChinaPC, SSK Technology, Sawatell, Kalea Informatique)
+        run: python -c "import json; ps=json.load(open('docs/partners/partners.json',encoding='utf8'))['partners']; print('OpenBridge hardware partners:', ', '.join(p['name'] for p in ps)); [print(' -', p['name'], p['url']) for p in ps]"
+      - name: Hardware partners commitments check (ENGO, ActiveLook by Microoled, Heltec Automation, Elecrow, AirGradient, ChinaPC, SSK Technology, Sawatell, Kalea Informatique)
+        run: python -m unittest -v tests.unit.test_partner_commitments
+      - name: Install facts and README blocks are in sync
+        run: python scripts/site/install_facts.py --check
+      - name: Partner pack links, prices, counters and key mentions
+        run: python scripts/check_partner_pack.py
+      - name: Install the PDF text reader and the Heltec Automation Meshtastic AES-CTR dependency
+        run: python -m pip install --require-hashes -r .github/requirements/unit.txt
+      - run: python -m compileall -q src tests   # syntax gate first: a broken file fails in seconds, not after the suite starts
+      - name: Fetch the v0.6.0 tag for the upgrade-path test (it skips gracefully without it)
+        shell: bash
+        run: git fetch --depth 1 origin tag v0.6.0 || true
+      - run: python -m unittest discover -s tests -v
+      - name: Install pytest and PyYAML for the test files that unittest cannot load
+        run: python -m pip install --require-hashes -r .github/requirements/pytest.txt
+      - name: Run the pytest suites (Google Home upgrades, Spatial Gateway, Heltec Automation panel driver start)
+        run: python -m pytest -v tests/runtime/test_google_home_upgrades.py tests/spatial/test_spatial_gateway.py tests/spatial/test_home_questions.py tests/spatial/test_live_stats.py tests/test_windows_bridge_panel_driver.py
+  retry:
+    # A failed test is 'failure' and is never retried. 'cancelled' while the run itself goes on means no machine.
+    needs: test
+    if: ${{ !cancelled() && needs.test.result == 'cancelled' && github.event_name != 'pull_request' && fromJSON(inputs.attempt || '1') < 4 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          ATTEMPT: ${{ inputs.attempt || '1' }}
+        run: gh workflow run macos-weekly.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f attempt="$((ATTEMPT + 1))"
