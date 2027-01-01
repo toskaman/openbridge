@@ -919,6 +919,55 @@ class TestEmitEventIntegration(unittest.TestCase):
             self.assertEqual(parsed_opt["device"], "")
             self.assertEqual(parsed_opt["device_id"], "")
 
+    def test_mqtt_watcher_sends_pingreq_during_continuous_qos0_publish(self) -> None:
+        import threading
+        from unittest.mock import patch
+        stop_event = threading.Event()
+        tracker = dm.StateTracker()
+        watcher = dm.MqttWatcher(tracker, keepalive=10)
+        sent_packets: list[bytes] = []
+        publish_pkt = (
+            3,
+            0,
+            dm._encode_mqtt_str("zigbee2mqtt/s60_plug") + b'{"state":"ON"}',
+        )
+        pingresp_pkt = (13, 0, b"")
+        # Return CONNACK first, then continuous QoS 0 PUBLISHes, then PINGRESP and stop.
+        stream = [
+            (2, 0, b"\x00\x00"),
+            publish_pkt,
+            publish_pkt,
+            publish_pkt,
+            pingresp_pkt,
+        ]
+        mono_values = iter([100.0, 100.0, 102.0, 104.0, 106.0, 107.0, 108.0])
+
+        class _FakeMqttSock:
+            def settimeout(self, _timeout: float) -> None:
+                return None
+
+            def sendall(self, data: bytes) -> None:
+                sent_packets.append(data)
+
+            def close(self) -> None:
+                return None
+
+        def _fake_read(_sock) -> tuple[int, int, bytes] | None:
+            if not stream:
+                stop_event.set()
+                return None
+            item = stream.pop(0)
+            if item is pingresp_pkt:
+                stop_event.set()
+            return item
+
+        with patch.object(dm.socket, "create_connection", return_value=_FakeMqttSock()), \
+             patch.object(watcher, "_read_packet", side_effect=_fake_read), \
+             patch.object(dm.time, "monotonic", side_effect=lambda: next(mono_values, 108.0)):
+            watcher.run(stop_event)
+
+        self.assertIn(dm.build_pingreq_packet(), sent_packets)
+
 
 if __name__ == "__main__":
     unittest.main()
