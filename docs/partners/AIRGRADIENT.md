@@ -53,6 +53,8 @@ Open-source indoor air quality monitor (AirGradient ONE I-9PSL-DE kit, received 
 | First-milestone report to AirGradient | Not sent yet. It will carry the REST and UART results and the MQTT evidence |
 | Entry in the [hardware compatibility report](../HARDWARE_TEST_MATRIX.md) | Done (`airgradient-one-01` recorded in [DEVICE_EVIDENCE.json](../DEVICE_EVIDENCE.json)) |
 
+**Follow-up, 2027-01-01.** W6 MQTT soak (2026-12-22 to 2026-12-23): `574/574` messages over `9.97 h`, single `1570 s` gap (`#43`→`#44`), boot `0/0`, `2` `EOFError` reconnects on 2026-12-24, SHT40/SGP41 absent; live 2027-01-01 check: REST HTTP `200`, UART `767 B` via Kalea, live MQTT publish OK ([evidence](../evidence/airgradient-mqtt-2027-01-01.md)).
+
 As for every device, nothing is claimed before it is verified on the real hardware. Example values shown in
 illustrations are labelled as examples.
 

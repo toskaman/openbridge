@@ -26,6 +26,8 @@ Hub USB 3.2 Gen2 7 ports français (VIA Labs VL822, interrupteur par port) conse
 | Rapport du Jour 1 envoyé à Kalea Informatique | Terminé, 12 déc. 2026 ([retour technique](kalea/TECHNICAL_FEEDBACK.md)) |
 | Badge `Verified by OpenBridge` (Jour 2 UTC) | **Gagné le 2026-12-21** (run Jour 2 [preuve](../evidence/kalea-hub-21dec.md), valide jusqu'au 2027-06-19) ; tests Linux bare-metal, macOS et stockage `10 Gbps` toujours planifiés |
 
+**Suivi, 2027-01-01.** Nouvelle exécution sur banc : `SS_5G`, `4` nœuds VL822, `0` anomalie, `0` erreur/reset USB en `30 min`, `COM13`/`COM15` conservés avec `767 B` lus sur `COM15` ; `storage_readonly` ignoré, écriture/`10G`/clonage hors ligne non exécutés ([preuve](../evidence/kalea-vl822-2027-01-01.md)).
+
 ## Résultats clés du banc — Jour 1 (12 déc. 2026)
 
 En clair, le hub a fonctionné de manière fiable dès sa mise en service sur notre vrai banc Windows 10 (`AMD USB 3.10 eXtensible 1.10`) et a relayé proprement les périphériques aval vers Linux WSL2 :

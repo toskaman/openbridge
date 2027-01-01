@@ -42,6 +42,8 @@ Capteur de qualité de l'air open source (kit AirGradient ONE I-9PSL-DE, reçu l
 | Rapport de premier jalon à AirGradient | Pas encore envoyé. Il reprendra les résultats REST et UART et la preuve MQTT |
 | Entrée dans le [rapport de compatibilité matérielle](../HARDWARE_TEST_MATRIX.md) | Fait (`airgradient-one-01` enregistré dans [DEVICE_EVIDENCE.json](../DEVICE_EVIDENCE.json)) |
 
+**Suivi, 2027-01-01.** Soak MQTT W6 (2026-12-22 au 2026-12-23) : `574/574` messages sur `9,97 h`, un seul écart de `1570 s` (`#43`→`#44`), boot `0/0`, `2` reconnexions `EOFError` le 2026-12-24, SHT40/SGP41 absents ; contrôle en direct du 2027-01-01 : REST HTTP `200`, UART `767 B` via Kalea, publication MQTT en direct OK ([preuve](../evidence/airgradient-mqtt-2027-01-01.md)).
+
 Comme pour chaque appareil, rien n’est revendiqué avant d’être vérifié sur le matériel réel. Les valeurs d’exemple montrées dans les illustrations sont étiquetées comme exemples.
 
 ## Ce à quoi OpenBridge s’est engagé

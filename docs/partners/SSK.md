@@ -44,6 +44,8 @@ the cause is not known: drive state, host port or concurrent load have not been 
 no error. The 6–7 December figures, measured in a controlled run, stay the reference
 ([evidence, 21 Dec](../evidence/ssk-dk204-21dec-bounded.md)).
 
+**Follow-up, 2027-01-01.** Strictly read-only check: `VID_0BDA&PID_9210`; Disk 3 (`WDC PC SN530` 512 GB) and Disk 4 (`PNY CS1030` 250 GB) both GPT `Online`/`Healthy`; duplicate `SerialNumber` `012345678976` persists; `smartctl` unavailable; write, SMART-temp, offline-clone and `10G` not run ([evidence](../evidence/ssk-dk204-2027-01-01.md)).
+
 ## Feedback sent to SSK
 
 - **Sent 2026-12-07:** the technical feedback and benchmarks ([ssk/TECHNICAL_FEEDBACK.md](ssk/TECHNICAL_FEEDBACK.md)):

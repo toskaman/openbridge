@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2027-01-01 16:31` **Partner bench re-verification (read-only):** AirGradient ONE W6 MQTT soak (`574/574` msgs, `9.97 h`) and live REST/UART/MQTT checks recorded ([evidence](docs/evidence/airgradient-mqtt-2027-01-01.md)); Heltec V4R8 `v5 sealed` check verified (`tx_count 0->1`, `exec.run` refused; OLED photo pending, [evidence](docs/evidence/heltec-v4r8-2027-01-01.md)); Kalea VL822 (`SS_5G`, `COM13`/`COM15` retained, [evidence](docs/evidence/kalea-vl822-2027-01-01.md)) and SSK DK204 read-only health/duplicate-serial checks updated ([evidence](docs/evidence/ssk-dk204-2027-01-01.md)).
 - `2027-01-01 16:12` **Volume, levels and TV apps without an AI model:** a PC too small for the command model now understands "turn the volume up", "set the TV to 14", "open Netflix" or "turn off all the lights" in a few milliseconds, by rule.
 - `2027-01-01 15:40` **Elecrow CrowPanel V1.4 & ESP32-H2 Test 1 verified:** the replacement CrowPanel Advance 4.3" `V1.4` arrived on 2026-12-31 with a working `K1` switch (`0 0` and `0 1`). On 2027-01-01, the ESP32-H2 (`ot_rcp`) passed Test 1 over Spinel HDLC-Lite (`460800` baud, 100% FCS-valid, `20/20` channel-toggle cycles at `p50 125.69 ms`, [evidence](docs/evidence/elecrow-h2-v14-01jan.md)); Thread/Matter end-device tests (Tests 2–6) are not run yet. The hardware addresses are hidden in the evidence.
-- `2027-01-01 15:05` **Wrong room:** an order for a room without that device ("turn off the laundry room light") now gets a question. The model could pick a light in another room.
 
 <!-- whatsnew:end -->
 

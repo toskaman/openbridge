@@ -35,6 +35,8 @@ Les vitesses de transfert Windows UASP Pro et Linux (`usbip` BOT), l’endurance
 
 **Exécution lente inexpliquée, 21 décembre 2026.** Un contrôle court du 21 décembre a mesuré environ `37 MiB/s` sur une baie, contre environ `446 MiB/s` les 6–7 décembre. La liaison négociait toujours SuperSpeed : ce n’est donc pas un repli en USB 2.0, et la cause n’est pas connue (état des disques, port de l’hôte ou charge concurrente ne sont pas écartés). Les contrôles d’intégrité ont réussi sans erreur. Les chiffres des 6–7 décembre, mesurés dans des conditions contrôlées, restent la référence ([preuve, 21 déc.](../evidence/ssk-dk204-21dec-bounded.md)).
 
+**Suivi, 2027-01-01.** Contrôle strictement en lecture seule : `VID_0BDA&PID_9210` ; Disk 3 (`WDC PC SN530` 512 GB) et Disk 4 (`PNY CS1030` 250 GB) tous deux GPT `Online`/`Healthy` ; `SerialNumber` en double `012345678976` toujours présent ; `smartctl` indisponible ; écriture, température SMART, clonage hors ligne et `10G` non exécutés ([preuve](../evidence/ssk-dk204-2027-01-01.md)).
+
 ## Retour envoyé à SSK
 
 - **Envoyé le 2026-12-07 :** le retour technique et les benchmarks ([ssk/TECHNICAL_FEEDBACK.md](ssk/TECHNICAL_FEEDBACK.md)) : la collision d’identité double baie (SCSI VPD `0x80`/`0x83`, `P0`), la température Windows à `0 °C` (`P1`), le constat Linux BOT sur le discard (`P2`) et la preuve de passthrough RTL9210. Une réponse des ingénieurs SSK sera consignée ici.
