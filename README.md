@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2027-01-01 13:57` **Companion answers the time, the date and simple sums** without any AI model, in French and English. When it cannot answer a question, it now says so in plain words instead of `all local tiers failed`.
+- `2027-01-01 13:55` **Companion orders work again after a restart:** OpenBridge sealed each message twice when it restored an encrypted pairing, so the phone refused every request with `bad signature`. Messages are now sealed once, and existing pairings stay valid.
 - `2027-01-01 13:05` **New hardware partner: [Orange Pi](http://www.orangepi.org/) ([Orange Pi 6 Plus](http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-6-Plus.html)):** Shenzhen Xunlong Software CO., Limited joins the hardware partner program with an Orange Pi 6 Plus single-board computer (shipped 2026-12-31, pending arrival; no real-hardware results claimed yet).
-- `2027-01-01 12:47` **French and English voice commands** now clear pending choices when you say “attends” or “wait”. Local Whisper Small gets a quarter second of silence before English orders to help distinguish room names.
-- `2027-01-01 12:35` **Companion commands** ask which device you mean when several lights share a room and only a synonym matches. You can still use the exact device name or alias.
 
 <!-- whatsnew:end -->
 

@@ -1211,11 +1211,9 @@ def create_server(port=18765, model_broker=None, demo_engine=None, agent_dir=Non
             relay = server.relays.relays[rid]
             relay['url'] = urls[0]
             relay['urls'] = urls
+            relay['send'] = send            # already sealed by _probe when aead was negotiated; never seal it twice
             if aead_v:
-                from .fabric import aead
-                relay['send'], relay['aead'] = aead.encrypting_send(send, rid), aead_v
-            else:
-                relay['send'] = send
+                relay['aead'] = aead_v
             relay['permissions'] = dict(status.get('permissions', {}))
             if isinstance(status.get('direct_sync'), bool):
                 relay['direct_sync'] = status['direct_sync']
