@@ -41,7 +41,7 @@ jobs:
           OB_NO_LAUNCH=1 OB_NO_PATH=1 OB_SOURCE_DIR="$RUNNER_TEMP/openbridge-${TAG#v}" OB_HOME="$RUNNER_TEMP/obhome" \
             OB_BIN="$RUNNER_TEMP/obbin" sh scripts/install/install.sh
           "$RUNNER_TEMP/obbin/openbridge" version | grep -qx "version: ${TAG#v}"
-      - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: dist/OpenBridge-Source.tar.gz
       - name: Attach to the release
@@ -70,7 +70,7 @@ jobs:
         run: python scripts/release/build_windows_bundle.py --out dist/OpenBridge-Windows-x64.zip --smoke
       - name: Software bill of materials (CycloneDX)
         run: python scripts/release/sbom.py --version "$($env:TAG.TrimStart('v'))" --bundle dist/OpenBridge-Windows-x64.zip --out dist/OpenBridge-Windows-x64.cdx.json
-      - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: dist/OpenBridge-Windows-x64.zip
       - uses: actions/attest-sbom@bd218ad0dbcb3e146bd073d1d9c6d78e08aa8a0b # v2
