@@ -116,7 +116,14 @@ class Restore(unittest.TestCase):
         s = store(); s.save('relay-abc123', 'SER1', KEY, {'capabilities': ['remote_controls', 'aead1']}, 'aead1')
         srv, out = self.server(s, AeadCompanion('relay-abc123'))
         self.assertEqual(out, [('relay-abc123', 'RESTORED')])
-        self.assertEqual(srv.relays.relays['relay-abc123']['aead'], 'aead1')
+        relay = srv.relays.relays['relay-abc123']
+        self.assertEqual(relay['aead'], 'aead1')
+        # The next message must be sealed once: sealed twice, the Companion answers "bad signature" to every order.
+        from src.fabric import relay as R
+        reply = relay['send'](relay, R.command(KEY, 'relay-abc123', 'get_status'))
+        R.verify(KEY, reply, relay['seen'])
+        again = srv.restore_relays(transport_factory=lambda url: AeadCompanion('relay-abc123'))
+        self.assertEqual(again, [('relay-abc123', 'REFRESHED')])
 
     def _stale_serial_server(self, s):
         """Server where the stored adb-wireless serial matches nothing: only a current
