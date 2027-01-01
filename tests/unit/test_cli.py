@@ -689,7 +689,7 @@ class ProbeRedirectTests(unittest.TestCase):
                 else:
                     raw = b''
                     self.send_response(302)
-                    self.send_header('Location', 'http://%s/redirected' % self.headers.get('Host'))
+                    self.send_header('Location', 'http://127.0.0.1:%d/redirected' % self.server.server_port)
                 self.send_header('Content-Type', 'application/json')
                 self.send_header('Content-Length', str(len(raw)))
                 self.end_headers()
@@ -737,7 +737,7 @@ class ProbeRedirectTests(unittest.TestCase):
                 else:
                     raw = b''
                     self.send_response(302)
-                    self.send_header('Location', 'http://%s/redirected' % self.headers.get('Host'))
+                    self.send_header('Location', 'http://127.0.0.1:%d/redirected' % self.server.server_port)
                 self.send_header('Content-Type', 'application/json')
                 self.send_header('Content-Length', str(len(raw)))
                 self.end_headers()

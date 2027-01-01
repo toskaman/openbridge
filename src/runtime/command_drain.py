@@ -99,7 +99,7 @@ def _transcribe(pcm, lang, transcribe_fn, stt_available, *, order=False):
         return None
     if order:
         from ..ai.voice_signal import order_audio
-        pcm = order_audio(pcm, *stt_local.resolve_backend())
+        pcm = order_audio(pcm, *stt_local.resolve_backend(), lang=lang)
     d = stt_local.transcribe_pcm(bytes(pcm), lang)
     return (d.get('transcript') or '').strip()
 

@@ -61,8 +61,8 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
 - `2027-01-01 13:05` **Nouveau partenaire matériel : [Orange Pi](http://www.orangepi.org/) ([Orange Pi 6 Plus](http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-6-Plus.html))** — Shenzhen Xunlong Software CO., Limited rejoint le programme de partenaires matériels avec un ordinateur monocarte Orange Pi 6 Plus (expédié le 2026-12-31, en attente d’arrivée ; aucun résultat sur matériel réel revendiqué pour l’instant).
-- `2027-01-01 00:32` **Lumière couloir & moniteur MQTT** — `device_monitor` envoie désormais ses pings keepalive MQTT même sous trafic QoS 0 continu, et `motion_light` suit les changements d’adresse IP Tuya (`relocate_links`), évite la tempête d’essais hors ligne et conserve le délai complet d’extinction après une rafale de mouvement.
-- `2026-12-31 23:00` **Commandes vocales** — Vous pouvez dire « Peux-tu mettre la télé du salon en marche ? » ou « Turn the light on in the office ». Si un nom d’appareil crée un doute, le compagnon demande une précision.
+- `2027-01-01 12:47` **Commandes vocales en français et en anglais** — « Attends » ou « wait » annule le choix en attente. En anglais, OpenBridge ajoute un quart de seconde de silence avant l’ordre pour aider Whisper Small à distinguer les pièces.
+- `2027-01-01 12:35` **Commandes du compagnon** — Quand plusieurs lampes partagent une pièce et que seul un synonyme correspond, le compagnon demande laquelle choisir. Le nom exact ou un alias reste utilisable.
 
 <!-- whatsnew:end -->
 
