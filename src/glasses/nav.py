@@ -6,9 +6,9 @@ street names are not invented when the route file has none.
 from __future__ import annotations
 
 import math
-import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 
+from ..fabric.safe_xml import parse_xml
 from ..glasses.sport import bearing, haversine
 
 MAX_GPX_BYTES = 5 * 1024 * 1024
@@ -52,12 +52,9 @@ def parse_gpx(data: bytes, name='Route') -> Route:
     (no DTD processing), the size is bounded."""
     if len(data) > MAX_GPX_BYTES:
         raise GpxError('GPX file larger than 5 MB')
-    head = data[:4096].lower()
-    if b'<!doctype' in head or b'<!entity' in data.lower():
-        raise GpxError('GPX with a DTD or entities is refused')
     try:
-        root = ET.fromstring(data)
-    except ET.ParseError as e:
+        root = parse_xml(data)
+    except ValueError as e:
         raise GpxError('not a GPX file: %s' % e) from None
     pts, pois, title = [], [], None
     for el in root.iter():

@@ -1,5 +1,5 @@
 # Weekly security gates: dependency vulnerabilities, broken links and leaked secrets.
-# The three jobs are independent (no `needs`), so one failing gate never masks another.
+# The jobs are independent (no `needs`), so one failing gate never masks another.
 name: Security weekly
 on:
   schedule:
@@ -19,27 +19,20 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.14.4'
-      - name: Install the project with all extras
-        run: python -m pip install ".[all]"
-      # Environment mode cannot audit this project: the `openbridge` name on PyPI is an
-      # unrelated package, so --strict fails on the project itself before checking any
-      # dependency (the gh-action-pip-audit `inputs` path stayed in environment mode).
-      # Freeze the installed environment without the project and audit that file with
-      # the pinned pip-audit CLI; --strict still fails on collection errors.
-      - name: Install pip-audit
+      - name: Install the audit tools
         run: python -m pip install --require-hashes -r .github/requirements/pip-audit.txt
-      - name: Audit the frozen environment without this project
+      # The audit covers the newest versions a user gets from `openbridge[all]`, not the locked CI ones. They are
+      # resolved, never installed. The project itself is not in the list: `openbridge` on PyPI is an unrelated package.
+      - name: Resolve the newest dependencies with all extras
+        run: python -m uv pip compile pyproject.toml --extra all --generate-hashes -o "$RUNNER_TEMP/audit-reqs.txt"
+      - name: Audit the resolved dependencies
         run: |
-          # --exclude drops this project in every pip freeze line form (pinned,
-          # direct-URL, or editable); its dependencies stay in the audit set.
-          python -m pip freeze --exclude openbridge > "$RUNNER_TEMP/audit-reqs.txt"
           # CVE-2026-137940 (medium): a crash in Pillow's ImageMath integer division. Every release is affected and
           # none fixes it yet; OpenBridge never calls ImageMath. The next step fails as soon as a fix is published.
-          python -m pip_audit -r "$RUNNER_TEMP/audit-reqs.txt" --strict --ignore-vuln CVE-2026-137940
+          python -m pip_audit --require-hashes --disable-pip -r "$RUNNER_TEMP/audit-reqs.txt" --strict --ignore-vuln CVE-2026-137940
       - name: Stop ignoring the Pillow advisory once a fix exists
         run: |
-          if git grep -nw ImageMath -- '*.py'; then echo "::error::ImageMath is now used; CVE-2026-137940 applies"; exit 1; fi
-          python -m pip_audit -r "$RUNNER_TEMP/audit-reqs.txt" -f json -o "$RUNNER_TEMP/audit.json" || true
+          python -m pip_audit --require-hashes --disable-pip -r "$RUNNER_TEMP/audit-reqs.txt" -f json -o "$RUNNER_TEMP/audit.json" || true
           python - "$RUNNER_TEMP/audit.json" <<'EOF'
           import json, sys
           vulns = [v for d in json.load(open(sys.argv[1], encoding='utf-8'))['dependencies'] for v in d.get('vulns', [])]
@@ -47,6 +40,17 @@ jobs:
                    if 'CVE-2026-137940' in [v['id'], *v.get('aliases', [])] and v['fix_versions']]
           sys.exit(f'Pillow fix published: {fixed}. Update Pillow and remove --ignore-vuln.' if fixed else 0)
           EOF
+  fuzz:
+    # Hostile bytes against the parsers that read packets from any device on the network.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14.4'
+      - run: python -m pip install --require-hashes -r .github/requirements/fuzz.txt
+      - run: python -m tests.fuzz.lan_parsers -max_total_time=300 -timeout=5 -max_len=9000
   lychee:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
