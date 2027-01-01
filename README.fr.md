@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2027-01-01 13:57` **Companion donne l’heure, la date et les calculs simples** sans modèle d’IA, en français et en anglais. Quand il ne sait pas répondre à une question, il le dit clairement au lieu d’afficher `all local tiers failed`.
 - `2027-01-01 13:55` **Les ordres de Companion fonctionnent à nouveau après un redémarrage :** OpenBridge chiffrait chaque message deux fois en restaurant un appairage chiffré, et le téléphone refusait tout avec `bad signature`. Les messages sont maintenant chiffrés une seule fois, et les appairages existants restent valables.
 - `2027-01-01 13:05` **Nouveau partenaire matériel : [Orange Pi](http://www.orangepi.org/) ([Orange Pi 6 Plus](http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-6-Plus.html))** — Shenzhen Xunlong Software CO., Limited rejoint le programme de partenaires matériels avec un ordinateur monocarte Orange Pi 6 Plus (expédié le 2026-12-31, en attente d’arrivée ; aucun résultat sur matériel réel revendiqué pour l’instant).
-- `2027-01-01 12:47` **Commandes vocales en français et en anglais** — « Attends » ou « wait » annule le choix en attente. En anglais, OpenBridge ajoute un quart de seconde de silence avant l’ordre pour aider Whisper Small à distinguer les pièces.
 
 <!-- whatsnew:end -->
 

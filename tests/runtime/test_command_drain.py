@@ -159,6 +159,23 @@ class DrainTests(unittest.TestCase):
         self.assertEqual(stats['reported'], 1)
         self.assertEqual(fake.reports[0][1], 'escalation_required')
 
+    def test_time_is_answered_without_a_command_model(self):
+        # Regression (W6, 2027-01-01): "Quelle heure est-il ?" came back as "all local tiers failed".
+        from src.runtime import command_drain as D
+        fake = FakeRelay([text_cmd('Quelle heure est-il ?'), text_cmd('What time is it?', 'en')])
+        D.poll_once(make_server(fake), parse_fn=lambda s, b: self.fail('the order parser must not run'), sync=True)
+        self.assertRegex(fake.reports[0][2], r'^Il est \d{1,2} h \d\d\.$')
+        self.assertRegex(fake.reports[1][2], r'^It is \d{1,2}:\d\d\.$')
+        self.assertEqual([r[1] for r in fake.reports], ['resolved', 'resolved'])
+
+    def test_unanswered_question_is_reported_in_plain_words(self):
+        from src.runtime import command_drain as D
+        fake = FakeRelay([text_cmd('Quelle est la capitale du Japon ?')])
+        doc = {'intent': {'status': 'escalation_required', 'ambiguities': ['all local tiers failed']}}
+        D.poll_once(make_server(fake), parse_fn=lambda s, b: doc, sync=True)
+        self.assertEqual(fake.reports[0][1], 'escalation_required')
+        self.assertIn('pas reconnu d’ordre', fake.reports[0][2])
+
     def test_async_workers_report_without_blocking(self):
         from src.runtime import command_drain as D
         c = text_cmd()
