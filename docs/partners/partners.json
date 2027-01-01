@@ -630,6 +630,54 @@
    ]
   },
   {
+   "id": "orangepi",
+   "name": "Orange Pi",
+   "url": "http://www.orangepi.org/",
+   "products": [
+    {
+     "name": "Orange Pi 6 Plus (single-board computer supporting Linux and Windows, shipped 2026-12-31, pending arrival)",
+     "url": "http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-6-Plus.html"
+    }
+   ],
+   "page": "docs/partners/ORANGEPI.md",
+   "test_bench_status": "agreed 2026-12-24 with Shenzhen Xunlong Software CO., Limited (Shenzhen, China); sample shipped 2026-12-31 via China Post, pending hardware arrival (no real-hardware test results claimed before arrival)",
+   "shipment": {
+    "status": "shipped",
+    "agreed_date": "2026-12-24",
+    "shipped_date": "2026-12-31",
+    "received_date": null
+   },
+   "credit_required_in": [
+    "README.md",
+    "README.fr.md",
+    "docs/HARDWARE_TEST_MATRIX.md",
+    "site/index.html",
+    "site/compatibility.html",
+    "docs/partners/ORANGEPI.md",
+    "docs/partners/ORANGEPI.fr.md"
+   ],
+   "deliverables": [
+    {
+     "id": "orangepi-partner-pages-and-credits",
+     "what": "Partner credit with link to orangepi.org (README, hardware compatibility report, project website, docs/partners/ORANGEPI.md and docs/partners/ORANGEPI.fr.md)",
+     "file": "docs/partners/ORANGEPI.md",
+     "status": "delivered"
+    },
+    {
+     "id": "orangepi-linux-windows-ci-evaluation",
+     "what": "Hardware intake & interface inspection, Linux and Windows OS bring-up, OpenBridge runtime & continuous CI/CD testbed validation, and MIT/Apache-2.0 connector/integration guide",
+     "file": "docs/partners/ORANGEPI.md",
+     "status": "planned: sample shipped 2026-12-31, pending hardware arrival (no real-hardware test results claimed before arrival)"
+    },
+    {
+     "id": "orangepi-feedback-and-demos",
+     "what": "Engineering feedback to Shenzhen Xunlong Software CO., Limited and demo video / hackathon visibility",
+     "file": "docs/partners/ORANGEPI.md",
+     "status": "planned: sample shipped 2026-12-31, pending hardware arrival (no real-hardware test results claimed before arrival)"
+    }
+   ]
+  },
+  {
    "id": "esphome",
    "name": "ESPHome",
    "url": "https://esphome.io",

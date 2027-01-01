@@ -156,9 +156,19 @@ Details and commitments: [ELMICRO Computer partner page](ELMICRO.md).
 
 Details and commitments: [Magedok partner page](MAGEDOK.md).
 
+## Orange Pi
+
+<p align="center">
+  <a href="http://www.orangepi.org/"><img src="../assets/readme/partner-orangepi.svg" width="100%" alt="Official hardware partner: Orange Pi (Shenzhen Xunlong Software CO., Limited), Orange Pi 6 Plus single-board computer for Linux and Windows testing on the OpenBridge test bench"></a>
+</p>
+
+**[Orange Pi](http://www.orangepi.org/)** (**Shenzhen Xunlong Software CO., Limited**) designs open-source single-board computers and development hardware. Under an agreement reached on 2026-12-24, Orange Pi is providing an **[Orange Pi 6 Plus](http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-6-Plus.html)** single-board computer supporting Linux and Windows for the OpenBridge test bench. The unit was shipped on 2026-12-31 and has not been received yet; no real-hardware test results are claimed before arrival.
+
+Details and commitments: [Orange Pi partner page](ORANGEPI.md).
+
 ## Become the next partner
 
-**ENGO, Heltec, Elecrow, AirGradient, ChinaPC, SSK, Sawatell, Kalea Informatique, RetroGear, ThermoCeram, ELMICRO Computer and Magedok took the first step. Your devices could be next.**
+**ENGO, Heltec, Elecrow, AirGradient, ChinaPC, SSK, Sawatell, Kalea Informatique, RetroGear, ThermoCeram, ELMICRO Computer, Magedok and Orange Pi took the first step. Your devices could be next.**
 
 <p align="center">
   <a href="README.md"><img src="../assets/readme/partner-value.svg" width="100%" alt="Partner with OpenBridge: new features, interoperability, tests and benchmarks, wider compatibility. ENGO case study: 38 HUD features in the emulator, 82 tests, a pro emulator and 19 technical documents, then two verified runs on the real pair."></a>
@@ -208,6 +218,8 @@ If you build or sell connected devices (smart-home products, robot vacuums, TVs 
 **[ELMICRO Computer](https://elmicro.com/)** (Leipzig, Allemagne) a rejoint le projet comme **partenaire matériel** : fabricant et distributeur de matériel électronique, ELMICRO Computer soutient OpenBridge via son fonds de soutien aux projets open source avec un kit adaptateur USB vers CAN **[LAWICEL CANUSB](https://www.canusb.com/)** et son câble OBD-II (accepté le 15 décembre 2026) pour la télémétrie OBD-II en mode Listen-Only sous Linux `slcan` / SocketCAN et via port COM VCP sous Windows. Le matériel n’est pas encore arrivé, aucun résultat de test n’est revendiqué ([page partenaire ELMICRO Computer](ELMICRO.md)).
 
 **[Magedok](https://www.magedok.com/)** a rejoint le projet comme **partenaire matériel** : spécialiste des écrans portables et industriels, Magedok a fait don de façon permanente d’un **moniteur industriel 16 pouces 2K** pour le banc de test CI/CD Windows et Linux d’OpenBridge. Il est sur le banc, branché au W6, identité et modes d’affichage relevés ([preuve](../evidence/magedok-w6-21dec.md)) ; résolution, portrait et tableau de bord plein écran testés sous Windows le 2026-12-30 ([relevé](../evidence/magedok-linux-vm-30dec.md)), vrai tactile testé dans une machine virtuelle Linux le 2026-12-31 ([relevé](../evidence/magedok-linux-vm-31dec.md)), image de la vraie dalle pas encore testée sous Linux ([page partenaire Magedok](MAGEDOK.md)).
+
+**[Orange Pi](http://www.orangepi.org/)** (**Shenzhen Xunlong Software CO., Limited**) a rejoint le projet comme **partenaire matériel** : dans le cadre d’un accord conclu le 2026-12-24, Orange Pi fournit un ordinateur monocarte **[Orange Pi 6 Plus](http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-6-Plus.html)** (prenant en charge Linux et Windows) pour le banc de test OpenBridge. Expédié le 2026-12-31, le matériel n’est pas encore reçu et aucun résultat sur matériel réel n’est revendiqué ([page partenaire Orange Pi](ORANGEPI.md)).
 
 **ENGO** (Grenoble) a rejoint le projet comme **partenaire matériel** : ses lunettes à affichage tête haute, basées sur la plateforme ActiveLook de Microoled, affichent désormais l'état de vos appareils et les réponses de l'Oracle directement dans votre champ de vision (testé sur une vraie paire ENGO 3, via le Bluetooth du téléphone).
 
