@@ -186,6 +186,10 @@ def _french_request(text):
         r'^s il (?:te|vous) plait t ?ouvre (?=les (?:volets|stores) (?:du|de la|de l) \w+(?: \w+){0,2}$)',
         'ouvre ', _request_words(text))
     words = re.sub(r'^(?:s il (?:te|vous) plait|svp|stp|euh) ', '', words)
+    # Whisper sometimes misspells the inversion. Require an infinitive
+    # and keep the complete target, timing and any cancellation.
+    words = re.sub(r'^peu tu (?=ouvrir |fermer |allumer |eteindre |mettre )', 'peux tu ', words)
+    words = re.sub(r'^pourriez tu (?=ouvrir |fermer |allumer |eteindre |mettre )', 'pourrais tu ', words)
     # Speech can repeat the subject across an inversion ("vous, voulez-vous").
     inverted = (r'(?:peu[xt] tu|pourrai[st] tu|pouvez vous|pourriez vous|'
                 r'(?:tu )?veu[xt] tu bien|(?:vous )?voulez vous bien)')

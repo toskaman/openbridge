@@ -98,7 +98,32 @@ def _home_names(server):
     return [n for d in list(_DN._devices_map(server).values()) for n in _DN.names_of(d) if isinstance(n, str)]
 
 
-def _transcribe(pcm, lang, transcribe_fn, stt_available, *, order=False, names=()):
+class _UnconfirmedSpeech(Exception):
+    """The device examples changed a potential order. Require a fresh utterance."""
+
+
+def _same_device_order(server, lang, heard, plain):
+    """Allow equivalent phrasing only if both readings independently identify one action."""
+    from ..runtime import device_names
+    from ..ai import voice_normalize
+    if voice_normalize.fold(heard) == voice_normalize.fold(plain):
+        return True
+    if server is None:
+        return False
+
+    def resolve(text):
+        doc = device_names.quick_intent(server, text, lang)
+        if (doc and doc['status'] == 'resolved' and doc['confidence'] >= .9
+                and len(doc['targets']) == 1 and doc['skill_id'] in (
+                    'home.turn_on', 'home.turn_off', 'home.cover_open', 'home.cover_close')):
+            return doc['skill_id'], doc['targets'], doc['params']
+        return None
+
+    action = resolve(plain)
+    return action is not None and action == resolve(heard)
+
+
+def _transcribe(pcm, lang, transcribe_fn, stt_available, *, order=False, names=(), server=None):
     """Return transcript text ('' when silence), or None when STT is unavailable."""
     if transcribe_fn is not None:
         return transcribe_fn(pcm, lang)
@@ -108,10 +133,28 @@ def _transcribe(pcm, lang, transcribe_fn, stt_available, *, order=False, names=(
         return None
     if order:
         from ..ai.voice_signal import order_audio
-        pcm = order_audio(pcm, *stt_local.resolve_backend(), lang=lang)
+        backend, model = stt_local.resolve_backend()
+        pcm = order_audio(pcm, backend, model, lang=lang)
     # Only an order is biased towards the device names, never an Oracle question.
-    d = stt_local.transcribe_pcm(bytes(pcm), lang, **({'names': names} if order and names else {}))
-    return (d.get('transcript') or '').strip()
+    audio = bytes(pcm)
+    d = stt_local.transcribe_pcm(audio, lang, **({'names': names} if order and names else {}))
+    heard = (d.get('transcript') or '').strip()
+    if not (order and names and heard and backend == 'faster-whisper' and stt_local.home_prompt(names, lang)):
+        return heard
+
+    from ..ai import voice_orders
+    # A refusal or question must never be replaced by an actionable second pass.
+    if voice_orders.screen(heard, lang):
+        return heard
+    # Compare the same audio without names. An example can lose a negation,
+    # change the device, or complete an earlier selection with the wrong room.
+    plain = (stt_local.transcribe_pcm(audio, lang).get('transcript') or '').strip()
+    if plain and voice_orders.screen(plain, lang):
+        return plain
+    if not plain or not _same_device_order(server, lang, heard, plain):
+        raise _UnconfirmedSpeech
+    # The independent reading can veto an action but never introduce a new one.
+    return heard
 
 
 def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, stt_available):
@@ -154,7 +197,11 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
             pcm = fetch_clip()
             secs = len(pcm) / 2 / 16000
             heard = _transcribe(pcm, cmd['lang'], transcribe_fn, stt_available,
-                                order=cmd.get('mode') != 'oracle', names=_home_names(server))
+                                order=cmd.get('mode') != 'oracle', names=_home_names(server), server=server)
+        except _UnconfirmedSpeech:
+            from ..ai import voice_orders
+            retire_choice()
+            return 'needs_clarification', voice_orders.one_order(cmd['lang'])
         except Exception:
             # A missing turn could have cancelled an earlier command.
             retire_choice()
