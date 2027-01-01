@@ -26,14 +26,15 @@
 ### Soak Log Notes
 
 - **Broker Reconnects**: `2` reconnect events recorded on `2026-12-24` (`12:09:16Z` and `18:52:16Z`, `EOFError` broker closed connection) with `total=574` unchanged.
+- **No Message After The Window**: nothing more arrived after `2026-12-23T02:07:18Z`, although the listener ran until at least `2026-12-24T18:52:17Z`. The log does not show why, so this run proves about 10 h, not two days.
 - **Absent Sensors**: SHT40/SGP41 fields (`atmp`, `rhum`, `tvoc`, `nox`) are absent on this unit.
 
 ## Live Bench Checks (2027-01-01)
 
 - **Local REST API**: HTTP `200` confirmed (`model`: `I-9PSL`, `firmware`: `3.3.9`, `pm01`: `184.17`, `pm01Standard`: `277.33`, `pm003Count`: `65535`, `rco2`: `1603.33`, `wifi`: `-43`, `boot`: `0`, `bootCount`: `0`).
 - **UART via Kalea (`COM15`)**: `767` bytes read with `0` read errors.
-- **Live W6 MQTT (`mosquitto_sub`)**: Received live message on `2027-01-01` confirming broker authentication and publishing remain operational (broker endpoint and credentials redacted):
-  - `topic`: `airgradient/readings/f85b1b014744`
+- **Live W6 MQTT (`mosquitto_sub`)**: Received live message on `2027-01-01` confirming broker authentication and publishing remain operational (broker endpoint, credentials and device serial redacted):
+  - `topic`: `airgradient/readings/[REDACTED]`
   - `model`: `I-9PSL`, `firmware`: `3.3.9`, `pm01`: `180`, `rco2`: `1542.67`, `wifi`: `-42`, `boot`: `0`
 
 ## Related LAN Sensor Note
