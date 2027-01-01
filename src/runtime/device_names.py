@@ -912,6 +912,19 @@ def _session_args(handler, session_id):
     return {}
 
 
+_SOUND_SKILLS = frozenset({'tv_volume_set', 'tv_volume_step', 'home.media_volume', 'home.media_mute', 'home.media_next',
+                           'home.media_previous', 'home.media_pause', 'home.media_play', 'app_launch'})
+
+
+def _setting(server, raw, lang, doc):
+    """True when the rules read the same single low-risk order again from the words alone."""
+    from ..ai import setting_orders
+    again = setting_orders.parse(_registry(server), raw, lang)
+    return bool(again) and again['status'] == 'resolved' and again['risk_level'] == 'low' and (
+        again['skill_id'], again['targets'], again['params']) == (
+        doc.get('skill_id'), doc.get('targets'), doc.get('params'))
+
+
 def run_if_allowed(server, doc, lang='en', *, allow_without_voice_flag=False, origin='companion-voice',
                    session_id='default'):
     """Run a resolved name order from a Companion.
@@ -929,8 +942,12 @@ def run_if_allowed(server, doc, lang='en', *, allow_without_voice_flag=False, or
         return None
     # The UI can offer a fuzzy proposal for review. A companion must not auto-run it.
     from ..ai import voice_orders
-    decision = voice_orders.screen(doc.get('raw_text') or '', lang)
-    if decision:
+    raw = doc.get('raw_text') or ''
+    sound = doc.get('skill_id') in _SOUND_SKILLS and _setting(server, raw, lang, doc)
+    decision = voice_orders.screen(raw, lang)
+    # A whole sentence explained by the sound rules names one device and one low-risk change. Only the "one order"
+    # and "no level" questions are lifted for it: refusals, doubts and "wait" still win.
+    if decision and not (sound and decision[0] == 'needs_clarification' and voice_orders.only_a_level(raw)):
         return decision
     if len(targets) != 1 or (doc.get('confidence') or 0) < 0.9:
         return 'needs_clarification', voice_orders.one_order(lang)
@@ -942,18 +959,17 @@ def run_if_allowed(server, doc, lang='en', *, allow_without_voice_flag=False, or
     if _device_category(d) == 'cover' and _sensitive_cover(d):
         return 'unsupported', ("Je ne peux pas manœuvrer cet accès." if lang == 'fr'
                                else "I can't operate this door or gate.")
-    raw = doc.get('raw_text') or ''
     if not d.get('voice_orders'):
         if not allow_without_voice_flag:
             return None
         # The shared conversation can start with speech. Only a complete typed
         # order which resolves independently may use the sealed-text exception.
-        direct = quick_intent(server, raw, lang)
+        direct = doc if sound else quick_intent(server, raw, lang)
         if not direct or direct.get('status') != 'resolved' or direct.get('confidence', 0) < 0.9 or (
                 direct.get('skill_id'), direct.get('targets'), direct.get('params')) != (
                 doc.get('skill_id'), targets, doc.get('params')):
             return 'needs_clarification', voice_orders.one_order(lang)
-    if not verb_of(voice_orders.direct_words(raw)) and not _explicit_selection(raw, d):
+    if not sound and not verb_of(voice_orders.direct_words(raw)) and not _explicit_selection(raw, d):
         return 'needs_clarification', voice_orders.one_order(lang)
     _log.debug('companion order run origin=%s device=%s voice_orders=%s bypass=%s',
                origin, targets[0]['ref'], bool(d.get('voice_orders')), allow_without_voice_flag)

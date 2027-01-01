@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2027-01-01 16:12` **Volume, levels and TV apps without an AI model:** a PC too small for the command model now understands "turn the volume up", "set the TV to 14", "open Netflix" or "turn off all the lights" in a few milliseconds, by rule.
 - `2027-01-01 15:05` **Wrong room:** an order for a room without that device ("turn off the laundry room light") now gets a question. The model could pick a light in another room.
 - `2027-01-01 15:04` **New command model v6:** it reads your own device names and answers in about 0.15 s instead of 1.05 s on an RTX 4060 Ti, and is right more often (90 % against 38 % on sealed requests in a home with named devices); several actions in one sentence get a question, and an order for later ("when I get home") is never run now.
-- `2027-01-01 14:48` **PDF tool updated in CI:** the website build now uses `pypdf` 7.4.1 instead of a version with a known security flaw. The OpenBridge application does not use this package. The weekly link check now tries each web address once. Two tests no longer fail when the GitHub machine is busy.
 
 <!-- whatsnew:end -->
 
