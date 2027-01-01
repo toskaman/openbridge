@@ -79,7 +79,7 @@ set, 186 steps, 1 h 49 min on an RTX 4060 Ti 16 GB, peak 9.7 GB). Same evaluatio
   for every family except the vacuum ones ("turn on", "brightness", "undo": 0 %).
 - No base test set got worse in accuracy, so the adapter meets the publication rule above. One more wrong action on
   `novel` (9 against 8) is listed in the evaluation report.
-- The adapter is an example only: the official model stays `openbridge-intent` (v4).
+- The adapter is an example only: the official model is `openbridge-intent` v6. This adapter continues v4 and keeps its JSON format.
 
 ## What the partner provides, what they get
 

@@ -79,7 +79,7 @@ Entraîné depuis le modèle officiel v4 sur le profil d’exemple (1 485 exempl
   pour toutes les familles sauf celles de l’aspirateur (« turn on », « brightness », « undo » : 0 %).
 - Aucun jeu de test de base n’a perdu en exactitude, donc l’adaptateur respecte la règle de publication ci-dessus. Une action erronée de plus sur
   `novel` (9 contre 8) est signalée dans le rapport d’évaluation.
-- L’adaptateur n’est qu’un exemple : le modèle officiel reste `openbridge-intent` (v4).
+- L’adaptateur n’est qu’un exemple : le modèle officiel est `openbridge-intent` v6. Cet adaptateur prolonge v4 et garde son format JSON.
 
 ## Ce que le partenaire fournit, ce qu’il reçoit
 

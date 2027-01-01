@@ -8,7 +8,7 @@
       "model_id": "openbridge-intent:v6",
       "execution": "local",
       "endpoint": "http://127.0.0.1:11434",
-      "manifest_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+      "manifest_digest": "c845cc3b7d7b6009c68f8d1bf04a41b38eaca35e1acfbced2f5897f6ee0d2ac0"
     },
     {
       "purpose": "previous_command_model_openbridge_intent_v4",

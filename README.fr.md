@@ -60,7 +60,7 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
-- `2027-01-01 13:39` **Nouveau modèle de commande v6 :** il lit les noms de vos appareils et répond en une ligne courte au lieu d’un long objet JSON ; plusieurs actions dans une phrase donnent une question, et un ordre pour plus tard (« quand je rentre ») n’est jamais exécuté tout de suite.
+- `2027-01-01 13:39` **Nouveau modèle de commande v6 :** il lit les noms de vos appareils et répond en environ 0,15 s au lieu de 1,05 s sur une RTX 4060 Ti, et se trompe moins (90 % de réponses justes contre 38 % sur des demandes scellées dans une maison aux appareils nommés) ; plusieurs actions dans une phrase donnent une question, et un ordre pour plus tard (« quand je rentre ») n’est jamais exécuté tout de suite.
 - `2027-01-01 13:30` **Les ordres vont au bon appareil et à la bonne action :** couper le son de la télé ne l'éteint plus, un ordre pour un interrupteur Zigbee n'arrive jamais sur une prise Tuya, et « mets le volume à 20 » n'est plus pris pour une heure.
 - `2027-01-01 12:47` **Commandes vocales en français et en anglais** — « Attends » ou « wait » annule le choix en attente. En anglais, OpenBridge ajoute un quart de seconde de silence avant l’ordre pour aider Whisper Small à distinguer les pièces.
 

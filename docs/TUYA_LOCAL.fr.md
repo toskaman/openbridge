@@ -51,7 +51,7 @@ dans l’interface navigateur.
    mobile ouverte bloque OpenBridge.
 6. **Pilotez en 100 % local (et autres connecteurs UI) :** une fois liés, vos
    appareils sont pilotés directement depuis l’interface sur votre réseau local
-   via OpenBridge et `openbridge-intent:latest`, sans passer par le cloud.
+   via OpenBridge et `openbridge-intent`, sans passer par le cloud.
    Depuis le même panneau **Connecter un appareil**, vous pouvez aussi lancer la
    sonde locale **Home Assistant / Zigbee2MQTT** ou basculer l’interrupteur
    **Pont Windows** sans aucune commande CLI.
