@@ -162,6 +162,8 @@ public class WakeService extends Service {
     static boolean isDirectOrder(String plainText) {
         String words = plainText.replace('\'', ' ').replaceAll("\\s+", " ").trim();
         if (words.isEmpty() || words.matches(".*\\b(ne|n|pas|jamais|rien|ni|non|annuler?|laisse tomber|"
+                + "sans|aucune?|oublie ca|tant pis|attends?|attendez|n(?:allum|ouvr|activ|etei)\\w*|"
+                + "avoid|without|scratch that|wait|hold on|dont(?:turn|switch|open|close|start|stop)\\w*|"
                 + "no|not|never|nevermind|don ?t|didn ?t|wouldn ?t|shouldn ?t|can ?t|won ?t|cancel|forget it|"
                 + "j ai|jai|tu as|il a|elle a|on a|nous avons|vous avez|hier|dit|demande de|"
                 + "asked|said|told|started|stopped|turned|switched|yesterday|"

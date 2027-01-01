@@ -6,7 +6,8 @@ from .voice_normalize import fold
 # Match before stop-word removal. STT may omit apostrophes, punctuation and accents.
 _NEGATIVE = re.compile(
     r"\b(?:ne|n|pas|jamais|aucun[e]?|rien|sans|ni|annuler?|non|not|never|no|cancel|"
-    r"laisse tomber|oublie ca|tant pis|never ?mind|forget it|"
+    r"laisse tomber|oublie ca|tant pis|never ?mind|forget it|scratch that|without|"
+    r"n(?:allum|ouvr|activ|etei)\w*|dont(?:turn|switch|open|close|start|stop)\w*|"
     r"don ?t|didn ?t|can ?t|won ?t|wouldn ?t|shouldn ?t|do not|avoid)\b")
 _REPORT = re.compile(
     r"\b(?:j ai|jai|tu as|as tu|(?:il|elle) a|^on a|nous avons|vous avez|ils ont|elles ont|"
@@ -54,7 +55,7 @@ def _polite_spelling(text):
 _START_VERB = r'(?:allumes?|etein[st]|ouvres?|fermes?|open|close|(?:turn|switch)(?: on| off)?)'
 _RESTART = re.compile(
     rf'((?:s il (?:te|vous) plait |please )?)({_START_VERB}) '
-    rf'(?:(euh|heu|uh|um|e|a) )?({_START_VERB}) (.+)')
+    rf'(?:(euh|heu|uh|um|e|eux|a) )?({_START_VERB}) (.+)')
 _SPOKEN_VERB = {'eteint': 'eteins', 'ouvres': 'ouvre', 'fermes': 'ferme', 'allumes': 'allume'}
 
 
@@ -68,7 +69,7 @@ def _request_words(text):
     # Whisper can render a hesitation as a single vowel. Limit each
     # spelling to its observed language and keep numbers such as "un".
     verb = _SPOKEN_VERB.get(first, first)
-    if filler == 'e' and verb not in ('allume', 'eteins', 'ouvre', 'ferme'):
+    if filler in ('e', 'eux') and verb not in ('allume', 'eteins', 'ouvre', 'ferme'):
         return words
     if filler == 'a' and first not in ('switch off', 'switch on'):
         return words
@@ -260,6 +261,13 @@ def screen(text, lang):
     if _ACCESS.search(words):
         return 'unsupported', ("Je ne peux pas ouvrir ou déverrouiller cet accès."
                                if lang == 'fr' else "I can't open or unlock that entrance.")
+    # A pause also retires the previous selection in command_drain. A later
+    # room name alone must never resume the interrupted order.
+    if re.search(r'\b(?:attends?|attendez|wait|hold on)\b', words):
+        return 'needs_clarification', one_order(lang)
+    if lang == 'en' and re.search(r'\b(?:turn|switch|shut|power)\b.*\bany\b', words):
+        return 'needs_clarification', (
+            "Nothing ran. Repeat the whole order with the action first, then the exact room name and device.")
     if _UNCERTAIN_STATE.search(words):
         return 'needs_clarification', (
             "Rien de lancé. Peux-tu répéter avec « allume » ou « éteins », l’appareil et la pièce ?"

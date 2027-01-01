@@ -7,6 +7,8 @@ The newest changes first. Planned work is in the [roadmap](docs/ROADMAP.md).
 Evidence registry: 62 verified entries — 52 on real hardware, 7 in full guest-OS virtual machines, 3 on official platform emulators.
 
 ## Unreleased
+- `2027-01-01 12:47` **French and English voice commands** now clear pending choices when you say “attends” or “wait”. Local Whisper Small gets a quarter second of silence before English orders to help distinguish room names.
+- `2027-01-01 12:35` **Companion commands** ask which device you mean when several lights share a room and only a synonym matches. You can still use the exact device name or alias.
 - `2027-01-01 00:32` **Hallway motion light & MQTT monitor** — `device_monitor` now sends MQTT keepalive pings even during continuous QoS 0 traffic, and `motion_light` follows Tuya DHCP address changes (`relocate_links`), avoids retry storms when offline, and keeps the full off delay after motion bursts.
 - `2026-12-31 23:28` **CI installs fixed package versions:** most Python tools used by the checks now come from files that lock each version and its SHA-256 (`.github/requirements`), so an upstream release cannot break or change a run. A test refuses a new unlocked install. The weekly security check, red since 21 December, works again: it skips two partner sites that block or break automated link checks, and accepts one Pillow advisory without a fix (`CVE-2026-137940`, in a function OpenBridge does not use) until a fix is published.
 - `2026-12-31 23:00` **Voice commands** now understand “Turn the light on in the office” and French requests such as “Peux-tu mettre la télé du salon en marche ?”. An overlapping device name prompts a question.

@@ -7,7 +7,7 @@ from .voice_stt import MAX_SECONDS, PCM_SAMPLE_WIDTH, RATE
 _FRAME = RATE // 10
 
 
-def order_audio(pcm, backend, model):
+def order_audio(pcm, backend, model, *, lang=None):
     """Limit conditioning to the multilingual Small model evaluated for orders."""
     if backend != 'faster-whisper':
         return pcm
@@ -15,7 +15,14 @@ def order_audio(pcm, backend, model):
     parts = ref.split('/')
     snapshot = len(parts) >= 3 and parts[-3:-1] == ['models--Systran--faster-whisper-small', 'snapshots']
     if ref in ('small', 'Systran/faster-whisper-small') or snapshot:
-        return suppress_hum(pcm)
+        clean = suppress_hum(pcm)
+        # A quarter second of leading silence improves the English Small
+        # decoder's segmentation. Never cut the tail, which may cancel an order.
+        lead = RATE * PCM_SAMPLE_WIDTH // 4
+        if (lang == 'en' and len(clean) % PCM_SAMPLE_WIDTH == 0
+                and 8 * _FRAME * PCM_SAMPLE_WIDTH <= len(clean) <= MAX_SECONDS * RATE * PCM_SAMPLE_WIDTH - lead):
+            return bytes(lead) + clean
+        return clean
     return pcm
 
 
