@@ -23,6 +23,9 @@ from ..runtime import plain_text as PT
 
 MAX_REPORT = 150   # under the relay's MAX_COMMAND_REPORT (160)
 POLL_INTERVAL_S = 5.0
+# The Companion holds get_commands for up to wait_ms, then empties its queue as it answers. The PC must
+# still be listening at that moment: an order it does not read is never sent again.
+LONG_POLL_MARGIN_S = 2.0
 MAX_WORKERS = 16
 _WORKER_SEM = threading.BoundedSemaphore(MAX_WORKERS)
 _START_LOCK = threading.Lock()
@@ -346,7 +349,12 @@ def poll_once(server, parse_fn=None, fetch_voice_fn=None, transcribe_fn=None,
     for rid, relay in eligible:
         stats['relays_polled'] += 1
         try:
-            reply = relay['send'](relay, R.command(relay['key'], rid, 'get_commands', params))
+            message = R.command(relay['key'], rid, 'get_commands', params)
+            if 'wait_ms' in params:
+                reply = R.send_with_timeout(lambda r, m: r['send'](r, m), relay, message,
+                                            eff_wait_ms / 1000 + LONG_POLL_MARGIN_S)
+            else:
+                reply = relay['send'](relay, message)
             msg = R.verify(relay['key'], reply, relay.setdefault('seen', {}))
             cmds = _validated_orders(msg.get('params', {}))
         except Exception as e:

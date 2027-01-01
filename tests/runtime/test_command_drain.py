@@ -5,10 +5,13 @@ drain the queue is never read and the screen stays on "Got it" forever. These
 tests pin the drain contract against a fake relay with REAL crypto both ways.
 """
 import hashlib
+import json
 import secrets
+import threading
 import time
 import types
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from src.fabric import relay as R
 from src.runtime import command as CMD
@@ -225,6 +228,91 @@ class DrainTests(unittest.TestCase):
         self.assertEqual(stats['commands'], 1)
         self.assertTrue(any(c[0] == 'execute' and c[1] is True for c in calls), calls)
         self.assertEqual(fake.reports[0][1], 'resolved')
+
+
+class LongPollTimeout(unittest.TestCase):
+    """The phone removes an order from its queue as it answers, so the PC must outlast the long poll."""
+
+    LAN = 'http://192.168.1.11:47800'
+
+    def server_for(self, sends):
+        mgr = R.RelayManager(lambda relay, msg: relay['send'](relay, msg))
+        for rid, send in sends.items():
+            mgr.enroll(rid, KEY, 'dev-' + rid, {'capabilities': ['command_submit'], 'permissions': {}})
+            mgr.relays[rid]['send'] = send
+        return types.SimpleNamespace(relays=mgr)
+
+    def recording_send(self, rid, fake, recorded):
+        """The sealed LAN transport the server builds, with the network replaced by `fake`."""
+        from src.fabric import aead
+
+        def factory(url, timeout):
+            def call(relay, envelope):
+                msg = json.loads(aead.open_(KEY, aead.aad_for(rid, 'pc>relay'), envelope))
+                recorded.append((msg['op'], timeout, msg.get('params', {}).get('wait_ms')))
+                return aead.seal(KEY, aead.aad_for(rid, 'relay>pc'), json.dumps(fake.send(relay, msg)).encode())
+            return call
+        return aead.encrypting_send(R.failover_transport([self.LAN], transport_factory=factory), rid)
+
+    def wait_for_report(self, fake):
+        for _ in range(100):
+            if fake.reports:
+                return
+            time.sleep(0.05)
+        self.fail('the order was never reported')
+
+    def test_pc_waits_longer_than_the_phone_for_get_commands_only(self):
+        from src.runtime import command_drain as D
+        fake, recorded = FakeRelay([text_cmd()]), []
+        server = self.server_for({RID: self.recording_send(RID, fake, recorded)})
+        stats = D.poll_once(server, parse_fn=lambda s, b: resolved(b['text']), long_poll=True)
+        self.assertEqual(stats['errors'], [])
+        self.wait_for_report(fake)
+        op, timeout, wait_ms = recorded[0]
+        self.assertEqual((op, wait_ms), ('get_commands', 3000))
+        self.assertGreaterEqual(timeout, wait_ms / 1000 + 1)
+        self.assertEqual(recorded[1][:2], ('report_command', 3))      # every other operation stays fail-fast
+
+    def test_several_relays_keep_the_short_wait_and_the_fast_timeout(self):
+        from src.runtime import command_drain as D
+        recorded, other = [], 'relay-draintest2'
+        server = self.server_for({rid: self.recording_send(rid, FakeRelay(), recorded) for rid in (RID, other)})
+        # FakeRelay signs as RID, so the second reply is refused here; only the outgoing calls matter.
+        D.poll_once(server, long_poll=True)
+        self.assertEqual(recorded, [('get_commands', 3, 1000)] * 2)
+
+    def test_order_answered_after_the_fast_timeout_is_not_lost(self):
+        from src.runtime import command_drain as D
+        fake = FakeRelay([text_cmd()])
+
+        class Phone(BaseHTTPRequestHandler):
+            def do_POST(self):
+                msg = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                body = json.dumps(fake.send(None, msg)).encode()      # dequeued from here on
+                if msg['op'] == 'get_commands':
+                    time.sleep(msg['params']['wait_ms'] / 1000 + 0.3)
+                try:
+                    self.send_response(200)
+                    self.send_header('Content-Length', str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                except OSError:
+                    pass                                              # the PC already gave up
+
+            def log_message(self, *args):
+                pass
+
+        httpd = ThreadingHTTPServer(('127.0.0.1', 0), Phone)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        self.addCleanup(httpd.server_close)
+        self.addCleanup(httpd.shutdown)
+        # Same race as 3000 ms against 3 s, ten times faster (loopback takes `timeout`, not `lan_timeout`).
+        send = R.failover_transport(['http://127.0.0.1:%d' % httpd.server_port], timeout=0.3)
+        stats = D.poll_once(self.server_for({RID: send}), parse_fn=lambda s, b: resolved(b['text']),
+                            long_poll=True, wait_ms=300)
+        self.assertEqual(stats['errors'], [])
+        self.assertEqual(stats['commands'], 1)
+        self.wait_for_report(fake)
 
 
 if __name__ == '__main__':

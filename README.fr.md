@@ -61,8 +61,8 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
 - `2027-01-01 14:24` **Outil PDF mis à jour dans la CI :** la construction du site utilise maintenant `pypdf` 7.4.1 au lieu d'une version avec une faille de sécurité connue. L'application OpenBridge n'utilise pas ce paquet. Le contrôle hebdomadaire des liens essaie maintenant chaque adresse web une seule fois.
+- `2027-01-01 14:05` **Commandes du compagnon** — Le PC attend maintenant 2 secondes de plus que le téléphone quand il demande les nouveaux ordres. Les deux s’arrêtaient à 3 secondes : un ordre envoyé à cet instant pouvait se perdre et le journal se remplissait de `timed out`. Un téléphone absent est toujours ignoré après 3 secondes.
 - `2027-01-01 13:57` **Companion donne l’heure, la date et les calculs simples** sans modèle d’IA, en français et en anglais. Quand il ne sait pas répondre à une question, il le dit clairement au lieu d’afficher `all local tiers failed`.
-- `2027-01-01 13:55` **Les ordres de Companion fonctionnent à nouveau après un redémarrage :** OpenBridge chiffrait chaque message deux fois en restaurant un appairage chiffré, et le téléphone refusait tout avec `bad signature`. Les messages sont maintenant chiffrés une seule fois, et les appairages existants restent valables.
 
 <!-- whatsnew:end -->
 
