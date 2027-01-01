@@ -116,7 +116,7 @@ class NameError_(ValueError):
 # ---------- text ----------
 
 def _fold(text):
-    t = unicodedata.normalize('NFKD', str(text or '').lower())
+    t = unicodedata.normalize('NFKD', str(text or '').lower().replace('œ', 'oe').replace('æ', 'ae'))
     t = ''.join(c for c in t if not unicodedata.combining(c))
     return re.sub(r"[^a-z0-9]+", ' ', t).strip()
 
@@ -728,6 +728,14 @@ def _candidate_rows(devs, keys, order):
     return rows
 
 
+# "coupe le son de la télé" is about the sound, not the power of the TV.
+_SOUND_OBJECT_RE = re.compile(r'\b(?:(?:le|du|the) (?:son|sound|volume)|(?:tv|television) (?:sound|volume))\b')
+# Words that set a value on the named device. They belong to the same order, so the model reads them.
+_SETTING_WORDS = frozenset(
+    'moitie demi half halfway en au rouge vert verte bleu bleue jaune orange rose violet violette blanc blanche '
+    'chaud chaude froid froide red green blue yellow pink purple white warm cool cold'.split())
+
+
 def quick_intent(server, text, lang, *, include_candidates=False):
     """Deterministic intent for '<verb> <device name>' or '<verb> <category> <room>' orders, or None."""
     from ..runtime import intent as I
@@ -747,6 +755,8 @@ def quick_intent(server, text, lang, *, include_candidates=False):
                     ambiguities=[voice_orders.declined(lang)])
     if voice_orders.needs_single_order(text):
         return None  # Never resolve one part of a longer request.
+    if _SOUND_OBJECT_RE.search(words):
+        return None
     devs = _devices_map(server)
     verb = next((v for name, verbs in VERBS if name == order for v in verbs if words.startswith(v + ' ')), None)
     if not verb:
@@ -800,12 +810,17 @@ def quick_intent(server, text, lang, *, include_candidates=False):
             return doc
         score, key, span, matched = hits[0]
         rest = [w for i, w in enumerate(matched) if i >= len(verb.split()) and not (span[0] <= i < span[1])]
-        if any(w not in _CANONICAL_PREPOSITIONS for w in rest):
+        extra = [w for w in rest if w not in _CANONICAL_PREPOSITIONS]
+        if extra and all(w in _SETTING_WORDS for w in extra):
+            return None
+        if extra:
             return dict(doc, status='needs_clarification', clarifying_question=voice_orders.one_order(lang),
                         ambiguities=['unmatched device qualifiers'])
         d = devs[key]
         skill, params = action_for(d, order)
         label = d.get('label') or key
+        if skill is None and (_ha_domain(d) or _device_category(d)) == 'vacuum':
+            return None  # Starting or pausing a vacuum is not an on/off order.
         if skill is None:
             doc['status'] = 'unsupported'
             doc['ambiguities'] = [f'{label}: {params}']

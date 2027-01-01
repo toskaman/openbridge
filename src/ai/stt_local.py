@@ -8,6 +8,10 @@ model itself from OB_STT_WHISPER_MODEL or the local HuggingFace cache, and the c
 type from OB_STT_WHISPER_COMPUTE (default 'int8'). OB_STT_IDLE_TTL_S unloads a warm
 worker after that many idle seconds (0 disables).
 
+Whisper gets a few example orders built from the device names the caller passes to
+transcribe_pcm (never for MMS). They only ever go with the VAD on, are not logged and do
+not leave this PC. OB_STT_PROMPT=0 turns them off.
+
 Input is the same short PCM16 mono 16 kHz clip the cloud Muse Voice path takes;
 output is the same transcript dict shape with backend='local-mms' or
 backend='local-faster-whisper'.
@@ -31,8 +35,10 @@ Residual: the idle TTL only unloads between requests; a transcription in flight 
 its timeout. Chunked transcription still transcribes one whole chunk per worker request.
 """
 import atexit
+import difflib
 import multiprocessing
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -40,6 +46,7 @@ import threading
 import time
 from pathlib import Path
 
+from ..ai.voice_normalize import fold
 from ..ai.voice_stt import MAX_SECONDS, RATE, STTBlocked
 
 MODEL_ID = 'facebook/mms-1b-all'
@@ -48,6 +55,7 @@ BACKEND_ENV = 'OB_STT_BACKEND'                 # 'faster-whisper' or 'mms'; unse
 WHISPER_MODEL_ENV = 'OB_STT_WHISPER_MODEL'     # model name or local path, beats the cache search
 WHISPER_COMPUTE_ENV = 'OB_STT_WHISPER_COMPUTE' # faster-whisper compute_type, default 'int8'
 IDLE_TTL_ENV = 'OB_STT_IDLE_TTL_S'             # seconds of idleness before unloading a warm worker; 0 disables
+PROMPT_ENV = 'OB_STT_PROMPT'                   # '0' = no example orders from the home's device names
 _WORKER_BACKEND_ENV = 'OB_STT_WORKER_BACKEND'  # parent-to-child channel, same pattern as DEVICE_ENV
 WHISPER_MIN_FREE_RAM_MB = 1024                 # tiny/base whisper profiles fit in 1 GB free; the model is chosen by the owner
 WHISPER_MIN_FREE_VRAM_MB = 1024                # whisper int8 on GPU needs far less VRAM than MMS fp32
@@ -304,7 +312,79 @@ def _load_whisper(model_ref, compute_type, device='auto'):
         raise
 
 
-def _run_whisper_inference(model, compute_type, language, pcm16):
+_FR_NOUNS = {'lampe': 'la ', 'lumiere': 'la ', 'tele': 'la ', 'television': 'la ', 'tv': 'la ', 'prise': 'la ',
+             'clim': 'la ', 'climatisation': 'la ', 'guirlande': 'la ', 'radio': 'la ', 'box': 'la ',
+             'ventilateur': 'le ', 'chauffage': 'le ', 'radiateur': 'le ', 'plafonnier': 'le ', 'volet': 'le ',
+             'store': 'le ', 'rideau': 'le ', 'pc': 'le ', 'robot': 'le ', 'ampoule': "l'", 'aspirateur': "l'",
+             'enceinte': "l'", 'ordinateur': "l'", 'lampes': 'les ', 'lumieres': 'les ', 'prises': 'les ',
+             'volets': 'les ', 'stores': 'les ', 'rideaux': 'les '}
+_EN_NOUNS = frozenset('lamp lamps light lights tv television plug plugs fan heater heating thermostat speaker vacuum '
+                      'blind blinds shutter shutters curtain curtains pc computer'.split())
+_COVERS = re.compile(r'\b(?:volets?|stores?|rideaux?|blinds?|shutters?|curtains?)\b')
+_ACCESS = re.compile(r'\b(?:portes?|portail|garage|serrure|verrou|alarme|doors?|gates?|locks?|alarm)\b')
+_EXAMPLES = {'fr': (('Allume {}.', 'Éteins {}.', 'Mets {} en marche.'), ('Ouvre {}.', 'Ferme {}.', 'Baisse {}.')),
+             'en': (('Turn on {}.', 'Turn off {}.', 'Switch on {}.'), ('Open {}.', 'Close {}.', 'Lower {}.'))}
+
+
+def home_prompt(names, language):
+    """3 to 6 short example orders with the home's own device names, or '' (no usable name, or turned off).
+
+    Whole orders help Whisper, a bare word list does not. A door, gate, lock or alarm is never an example."""
+    if os.environ.get(PROMPT_ENV) == '0':
+        return ''
+    known, other, seen, heads = [], [], set(), {}
+    for name in names:
+        words = fold(name).split()
+        if (not words or len(words) > 6 or len(name) > 40 or ' '.join(words) in seen
+                or not re.fullmatch(r"[A-Za-zÀ-ÿœŒ0-9 '’-]+", name) or sum(c.isdigit() for c in name) > 3
+                or _ACCESS.search(' '.join(words))):
+            continue
+        seen.add(' '.join(words))
+        fr, en = words[0] in _FR_NOUNS, words[-1] in _EN_NOUNS
+        if language == 'fr' and en and not fr or language == 'en' and fr and not en:
+            continue        # an alias in the other language
+        name = name.strip()
+        if fr or en:
+            head = words[0] if language == 'fr' else words[-1]
+            heads[head] = heads.get(head, 0) + 1
+            plain = name if name[:2].isupper() else name[0].lower() + name[1:]
+            known.append((heads[head], (_FR_NOUNS[head] if language == 'fr' else 'the ') + plain))
+        else:
+            other.append(name)
+    # One device of each kind first: more different words in the same few orders.
+    targets = ([target for _rank, target in sorted(known, key=lambda k: k[0])] + other)[:6]
+    count = len(targets)
+    switch, cover = _EXAMPLES[language]
+    orders = []
+    for i in range(min(6, 3 * count)):
+        target = targets[i % count]
+        verbs = cover if _COVERS.search(fold(target)) else switch
+        orders.append(verbs[(i % count + i // count) % 3].format(target))
+    return ' '.join(orders)
+
+
+def _content(text):
+    return [w for w in fold(text).split() if len(w) > 3 or w in ('on', 'off', 'tv', 'pc')]
+
+
+def _confirmed(text, plain, prompt):
+    """Check a transcript made only of example orders against a decode without them.
+
+    Noise that gets past the VAD can come back as one of the examples, which would be a real order."""
+    said = _content(plain)
+    if any(not difflib.get_close_matches(w, fold(plain).split(), 1, .5) for w in _content(text)):
+        return False
+    return not (set(said) & set(_content(prompt))) - set(_content(text))
+
+
+def _only_examples(text, prompt):
+    rest = fold(text)
+    for example in sorted((fold(s) for s in prompt.split('.') if s.strip()), key=len, reverse=True):
+        rest = rest.replace(example, ' ')
+    return bool(fold(text)) and not rest.strip()
+
+
+def _run_whisper_inference(model, compute_type, language, pcm16, prompt=''):
     import numpy as np
     raw = np.frombuffer(bytes(pcm16), dtype=np.int16)
     model_name = str(model.model_path) if hasattr(model, 'model_path') else 'faster-whisper'
@@ -314,9 +394,17 @@ def _run_whisper_inference(model, compute_type, language, pcm16):
                 'seconds': seconds, 'backend': 'local-faster-whisper',
                 'compute_type': compute_type}
     samples = raw.astype(np.float32) / 32768.0
-    segments, _info = model.transcribe(samples, language=language,
-                                       vad_filter=True, condition_on_previous_text=False)
-    text = ' '.join(seg.text.strip() for seg in segments).strip()
+
+    def decode(**extra):
+        # The VAD always runs first: on noise, Whisper repeats its prompt.
+        segments, _info = model.transcribe(samples, language=language,
+                                           vad_filter=True, condition_on_previous_text=False, **extra)
+        return ' '.join(seg.text.strip() for seg in segments).strip()
+
+    text = decode(initial_prompt=prompt) if prompt else decode()
+    if prompt and _only_examples(text, prompt):
+        plain = decode()
+        text = text if _confirmed(text, plain, prompt) else plain
     return {'transcript': ' '.join(text.split())[:4000], 'model': model_name,
             'language': language, 'seconds': seconds, 'backend': 'local-faster-whisper',
             'compute_type': compute_type}
@@ -331,7 +419,7 @@ def _worker_main(conn, snapshot):
     try:
         while True:
             try:
-                language, pcm = conn.recv()
+                language, pcm, *prompt = conn.recv()
             except EOFError:
                 return
             if backend is None:
@@ -346,7 +434,7 @@ def _worker_main(conn, snapshot):
                     return
             try:
                 if worker_backend == 'faster-whisper':
-                    result = _run_whisper_inference(backend, compute_type, language, bytes(pcm))
+                    result = _run_whisper_inference(backend, compute_type, language, bytes(pcm), *prompt)
                     result['model'] = str(snapshot)
                 else:
                     backend, result = _run_inference(backend, language, bytes(pcm))
@@ -429,11 +517,11 @@ class _Worker:
         self._idle_timer = timer
         timer.start()
 
-    def transcribe(self, language, pcm):
+    def transcribe(self, language, pcm, prompt=''):
         if not self.alive():
             raise _WorkerGone(f'local STT worker died (exit {self.proc.exitcode}); try again')
         try:
-            self.parent.send((language, bytes(pcm)))
+            self.parent.send((language, bytes(pcm), prompt) if prompt else (language, bytes(pcm)))
         except (OSError, EOFError):
             raise _WorkerGone('local STT worker unreachable; try again') from None
         if not self.parent.poll(WORKER_TIMEOUT_S):
@@ -513,8 +601,10 @@ def _cooling_down():
     return len(_failures) >= WORKER_MAX_FAILURES
 
 
-def transcribe_pcm(pcm16, language='fr'):
-    """Transcribe raw PCM16 mono 16 kHz bytes in the supervised worker. Raises STTBlocked."""
+def transcribe_pcm(pcm16, language='fr', names=()):
+    """Transcribe raw PCM16 mono 16 kHz bytes in the supervised worker. Raises STTBlocked.
+
+    names: the home's device names, for a spoken order (see home_prompt)."""
     if not isinstance(pcm16, (bytes, bytearray)) or not pcm16 or len(pcm16) > MAX_SECONDS * RATE * 2 or len(pcm16) % 2:
         raise STTBlocked(f'push-to-talk clip must be 16 kHz PCM16 mono, at most {MAX_SECONDS} s')
     if language not in ('fr', 'en'):
@@ -542,7 +632,7 @@ def transcribe_pcm(pcm16, language='fr'):
             worker = _worker = _Worker(ref, backend=backend)
             _worker_key = desired_key
         try:
-            result = worker.transcribe(language, pcm16)
+            result = worker.transcribe(language, pcm16, home_prompt(names, language) if backend == 'faster-whisper' else '')
         except _WorkerGone:
             _failures.append(time.monotonic())
             worker._cancel_idle_timer()

@@ -1098,7 +1098,15 @@ class CompanionChannel(unittest.TestCase):
         from types import SimpleNamespace
         from src.runtime import command as C
         t = C._low(SimpleNamespace())
-        transports = [t.preferred, t.fallback] if hasattr(t, 'preferred') else [t]
+        def leaves(one):
+            if one is None:
+                return []
+            if not hasattr(one, 'preferred'):
+                return [one]
+            return leaves(one.preferred) + leaves(one.older) + leaves(one.fallback)
+
+        transports = leaves(t)
+        self.assertEqual(len(transports), 4)   # v6, v4 while v6 is absent, the public model on either port
         for one in transports:
             self.assertEqual(one.timeout, C.LOW_CHAT_TIMEOUT_S)
             self.assertLessEqual(one.timeout, 60)

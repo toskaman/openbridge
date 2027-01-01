@@ -1,0 +1,288 @@
+{
+ "youtube": {
+  "package": "com.google.android.youtube.tv",
+  "names": [
+   "YouTube",
+   "you tube",
+   "youtub",
+   "yutube",
+   "ioutube"
+  ]
+ },
+ "netflix": {
+  "package": "com.netflix.ninja",
+  "names": [
+   "Netflix",
+   "net flix",
+   "netflics",
+   "netflixe",
+   "netfix"
+  ]
+ },
+ "prime_video": {
+  "package": "com.amazon.amazonvideo.livingroom",
+  "names": [
+   "Prime Video",
+   "Amazon Prime",
+   "Prime",
+   "amazon prime video",
+   "praime video",
+   "prime vidéo"
+  ]
+ },
+ "disney_plus": {
+  "package": "com.disney.disneyplus",
+  "names": [
+   "Disney+",
+   "Disney Plus",
+   "Disney",
+   "disnay plus",
+   "disney pluss",
+   "disné plus"
+  ]
+ },
+ "spotify": {
+  "package": "com.spotify.tv.android",
+  "names": [
+   "Spotify",
+   "spotifaille",
+   "spotifi",
+   "spotty fy",
+   "spotifye"
+  ]
+ },
+ "plex": {
+  "package": "com.plexapp.android",
+  "names": [
+   "Plex",
+   "plexe",
+   "plecks"
+  ]
+ },
+ "twitch": {
+  "package": "tv.twitch.android.app",
+  "names": [
+   "Twitch",
+   "twitche",
+   "twich",
+   "touitch"
+  ]
+ },
+ "mycanal": {
+  "package": "com.canal.android.canal",
+  "names": [
+   "myCANAL",
+   "Canal+",
+   "Canal Plus",
+   "Canal",
+   "my canal",
+   "maille canal"
+  ]
+ },
+ "vlc": {
+  "package": "org.videolan.vlc",
+  "names": [
+   "VLC",
+   "v l c",
+   "vé elle cé"
+  ]
+ },
+ "kodi": {
+  "package": "org.xbmc.kodi",
+  "names": [
+   "Kodi",
+   "kodie",
+   "codi",
+   "cody"
+  ]
+ },
+ "youtube_music": {
+  "package": "com.google.android.youtube.tvmusic",
+  "names": [
+   "YouTube Music",
+   "you tube music",
+   "youtube musique",
+   "yt music"
+  ]
+ },
+ "apple_tv": {
+  "package": "com.apple.atve.androidtv.appletv",
+  "names": [
+   "Apple TV",
+   "Apple TV+",
+   "Apple TV Plus",
+   "apple t v",
+   "appel tv"
+  ]
+ },
+ "hbo_max": {
+  "package": "com.wbd.stream",
+  "names": [
+   "HBO Max",
+   "HBO",
+   "h b o max",
+   "hbo maxe",
+   "hbomax"
+  ]
+ },
+ "hulu": {
+  "package": "com.hulu.livingroomplus",
+  "names": [
+   "Hulu",
+   "hoolu",
+   "who lou",
+   "hulou"
+  ]
+ },
+ "paramount_plus": {
+  "package": "com.cbs.ott",
+  "names": [
+   "Paramount+",
+   "Paramount Plus",
+   "Paramount",
+   "paramont plus",
+   "para mount plus"
+  ]
+ },
+ "peacock": {
+  "package": "com.peacocktv.peacockandroid",
+  "names": [
+   "Peacock",
+   "pea cock",
+   "peacok",
+   "picoque"
+  ]
+ },
+ "tubi": {
+  "package": "com.tubitv",
+  "names": [
+   "Tubi",
+   "tooby",
+   "tuby",
+   "to be tv"
+  ]
+ },
+ "pluto_tv": {
+  "package": "tv.pluto.android",
+  "names": [
+   "Pluto TV",
+   "Pluto",
+   "pluto t v",
+   "plutot tv"
+  ]
+ },
+ "bbc_iplayer": {
+  "package": "bbc.iplayer.android",
+  "names": [
+   "BBC iPlayer",
+   "iPlayer",
+   "i player",
+   "eye player",
+   "b b c iplayer"
+  ]
+ },
+ "itvx": {
+  "package": "air.ITVMobilePlayer",
+  "names": [
+   "ITVX",
+   "ITV",
+   "i t v x",
+   "itv ex"
+  ]
+ },
+ "channel_4": {
+  "package": "com.channel4.ondemand",
+  "names": [
+   "Channel 4",
+   "All 4",
+   "channel four",
+   "chanel 4"
+  ]
+ },
+ "molotov": {
+  "package": "tv.molotov.app",
+  "names": [
+   "Molotov",
+   "Molotov TV",
+   "molotof",
+   "molo tov"
+  ]
+ },
+ "arte": {
+  "package": "tv.arte.plus7",
+  "names": [
+   "Arte",
+   "Arte TV",
+   "arté",
+   "artée"
+  ]
+ },
+ "france_tv": {
+  "package": "fr.francetv.pluzz",
+  "names": [
+   "France TV",
+   "france.tv",
+   "France Télévisions",
+   "france t v",
+   "francetv"
+  ]
+ },
+ "tf1": {
+  "package": "fr.tf1.mytf1",
+  "names": [
+   "TF1+",
+   "TF1",
+   "TF1 Plus",
+   "t f 1",
+   "té effe un",
+   "my tf1"
+  ]
+ },
+ "m6": {
+  "package": "fr.m6.m6replay",
+  "names": [
+   "M6+",
+   "M6",
+   "M6 Plus",
+   "6play",
+   "aime six",
+   "m six"
+  ]
+ },
+ "crunchyroll": {
+  "package": "com.crunchyroll.crunchyroid",
+  "names": [
+   "Crunchyroll",
+   "crunchy roll",
+   "crunchirole",
+   "crunchy role"
+  ]
+ },
+ "dazn": {
+  "package": "com.dazn",
+  "names": [
+   "DAZN",
+   "da zone",
+   "dazone",
+   "dazn tv"
+  ]
+ },
+ "steam_link": {
+  "package": "com.valvesoftware.steamlink",
+  "names": [
+   "Steam Link",
+   "steamlink",
+   "stim link",
+   "steam linc"
+  ]
+ },
+ "jellyfin": {
+  "package": "org.jellyfin.androidtv",
+  "names": [
+   "Jellyfin",
+   "jelly fin",
+   "jelly finn",
+   "gélifine"
+  ]
+ }
+}

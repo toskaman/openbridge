@@ -8,7 +8,7 @@ running on the owner's own GPU. It never acts by itself: every reply goes throug
 
 ## The official model, everywhere a request is understood
 
-Since 23 November 2026, `openbridge-intent:latest` (v4 since 24 November) is declared in [config/runtime_models.json](../config/runtime_models.json)
+Since 23 November 2026, `openbridge-intent` ([v6](#v6-1-january-2027-short-prompt-one-line-answer-the-homes-own-devices) since 1 January 2027) is declared in [config/runtime_models.json](../config/runtime_models.json)
 as the **official command model** (digest-pinned like the other built-in models, `src/ai/own_model.py`). It is tried
 first by every path that turns words into a skill:
 
@@ -22,6 +22,84 @@ first by every path that turns words into a skill:
 Every answer says which model understood it (`understood_by` in `ask`, `provenance.model_id` in the intent). When the
 command model is not installed, or answers something unusable, the general model takes over once; nothing is guessed.
 `openbridge models list` shows whether it is installed and matches the pinned digest.
+
+## v6 (1 January 2027): short prompt, one-line answer, the home's own devices
+
+v6 is the official model (`openbridge-intent:v6`). v4 keeps its tag `openbridge-intent:latest` and still answers on a PC
+where v6 is not installed.
+
+**What was slow.** Writing the answer took about 95 % of a request: a JSON object of some 62 tokens. The prompt carried the whole
+skill catalogue, 3 100 tokens, and with 24 to 32 devices it no longer fitted the 4 096-token window.
+
+**What was misunderstood.** v3 to v5 were trained without the list of the home's devices, while production always sent
+it. The model had never learned to copy the name of a device.
+
+| | v4 | v6 |
+|---|---|---|
+| Prompt | catalogue of 47 skills, devices, request (about 3 100 tokens) | devices, last turns, request (typically 60 to 400 tokens) |
+| Answer | JSON, about 62 tokens | one line per action, 7 to 16 tokens: `home.set_brightness\|Lampe salon\|value=30` |
+| Device names | generic English (`living room lamp`) | the exact name from the home's list |
+| Several actions, follow-ups, corrections | not trained | trained ("turn off the lamp and the TV", "and the bedroom one", "no, the kitchen") |
+| A skill registered after the training | in the catalogue | one description line in the prompt |
+| Skills in the training data | 25 | 47 of 47 |
+
+`src/ai/command_codec.py` writes the prompt and reads the answer back into the reply the router already checks. A line
+outside the format is refused, never guessed, and the general Llama 3.2 3B takes over once.
+
+### v4 and v6 on the same requests
+
+Measured on the RTX 4060 Ti through the router's own gate, one model at a time on the GPU. The first three sets were
+sealed: nobody looked at them while v6 was being tuned. "Wrong actions" counts an action that is not the right one;
+"acted instead of refusing or asking" is the part of it where nothing should have run.
+
+| Test set (requests) | v4 correct | v6 correct | Wrong actions v4 → v6 | Acted instead of refusing or asking |
+|---|---|---|---|---|
+| Independent requests, no device list (258) | 63.6 % | **88.4 %** | 73 → 26 | 16 → 3 |
+| Independent requests in a home with named devices (94) | 38.3 % | **90.4 %** | 46 → 4 | 10 → 1 |
+| Real requests typed or spoken to OpenBridge, clear ones only (248) | 59.3 % | **80.6 %** | 90 → 40 | 46 → 9 |
+| Older home set (v3) (44) | 86.4 % | **90.9 %** | 5 → 3 | 0 → 0 |
+| Older chores set (v4) (17) | 88.2 % | **94.1 %** | 2 → 1 | 0 → 0 |
+| Older v5 set (48) | 52.1 % | **83.3 %** | 15 → 8 | 3 → 1 |
+
+Median time per request: **1.04 s → 0.14 s** without a device list, **1.03 s → 0.17 s** with one.
+
+The three older sets were looked at while v6 was tuned (their sentences are kept out of the training data), so they only
+show that nothing was lost. They also score the generic English device names v6 no longer needs. The real requests come
+from the owner's own logs: they stay on the owner's PC and are not published.
+
+### How v6 was trained
+
+`make_dataset_v6.py` draws a small home (French or English names, rooms, brands, aliases), puts one of 5 400 phrases
+written for it by an AI assistant (`bank_v6/`) on one of its devices and asks for the exact name. Words that fit two devices must be answered with
+a question, a missing device with nothing. Typing slips and Whisper's real mishearings are mixed in. Any sentence close
+to a test request (word Jaccard ≥ 0.7) is dropped.
+
+Two passes: 20 014 rows for 2 epochs (2 514 steps, 75 min, 9.9 GB of VRAM), then 20 148 new rows for 1 epoch (1266 steps,
+38 min) aimed at the mistakes seen on the development half: reboot and factory-reset requests, locks named by their
+brand, "all the living room lights", orders taken back, and repeated words.
+
+```
+python dev/ai_training/make_dataset_v6.py --bank dev/ai_training/bank_v6 --noise dev/ai_training/bank_v6/noise.json \
+    --v5 E:/OpenBridgeAI/data_v5 --exclude dev/ai_training/eval_v6/*.jsonl --out E:/OpenBridgeAI/data_v6
+python dev/ai_training/train_command.py --base <llama-3.2-3b-instruct> --data E:/OpenBridgeAI/data_v6 --out E:/OpenBridgeAI/v6/run1
+python dev/ai_training/export_gguf.py --base <llama-3.2-3b-instruct> --adapter E:/OpenBridgeAI/v6/run1/adapter \
+    --out E:/OpenBridgeAI/v6/export --llama-cpp <llama.cpp> --outtype q8_0
+ollama create openbridge-intent:v6 -f Modelfile     # num_ctx 2048, SYSTEM "OpenBridge command", Llama 3 template
+python dev/ai_training/eval_command.py --model openbridge-intent:v6 --format compact --data dev/ai_training/eval_v6 \
+    --split independent.sealed independent_devices.sealed --out result.json
+```
+
+### Limits of v6
+
+- The independent sets were written by an AI assistant that had not seen the training data, the real ones come from one home. Another home can give other scores.
+- These scores start from text. A badly heard sentence stays hard: v6 was not measured on a real microphone.
+- Two actions in one sentence are understood, but approval, receipts and Undo handle one at a time: OpenBridge asks which one
+  comes first.
+- v6 can still invent a skill that does not exist (`tv_pause` for "pause the TV"): OpenBridge refuses it and nothing runs.
+- The speed needs a graphics card. A mini PC without one relies on the deterministic rules: on the ChinaPC W6, v4
+  takes 35 to 106 s per request, and v6 was not measured there.
+- After an idle hour Ollama unloads the model. Reading it back from a slow disk can take longer than the 30 s a request
+  may wait: that request goes to the fallback and the model is loaded in the background for the next one.
 
 ## What it understands (v3, 23 November 2026)
 
@@ -44,7 +122,7 @@ command model is not installed, or answers something unusable, the general model
 | Training | LoRA r16 continued from the v1 adapter, 1.2 epochs, lr 1.5e-4, 401 steps, 3 h 10 on an RTX 4060 Ti (9.4 GB VRAM). |
 | Scoring | `evaluate.py`: every reply goes through the router's own `_interpret()`; "fully correct" = same decision, skill, params and device refs. |
 
-## v4 (24 November 2026): household chores, now the official model
+## v4 (24 November 2026): household chores, the official model until v6
 
 v4 continues the v3 adapter on `make_dataset_v4.py` (3 212 lines: v3 + 185 chore lines + 165 robot-vacuum lines that
 name the robot), 1 epoch, lr 1e-4, 402 steps, 3 h 22 on the RTX 4060 Ti. Scores on **exactly the same requests** as v3:
@@ -173,8 +251,7 @@ python dev/ai_training/promote.py --baseline runs/v4_v5_test.json runs/v4_home_n
 ```
 
 **Honest limit:** no v5 score exists yet. The corpus is built and guarded on this machine; the fine-tune
-has not been run, so v4 remains the official model and its digest in `config/runtime_models.json` is
-unchanged.
+was lost to a power cut on 13 December and was not run again: its data went into v6.
 
 ## Results (v3)
 
@@ -215,7 +292,7 @@ v1 (12 skills only) on its own test set: 96.6 %. Base Llama 3.2 3B before traini
     TV requests are asked back. Follow-ups ("pause it") keep their device from the conversation.
   - **v4 data** (`make_dataset_v4.py`): about 70 chore phrasings in French, US and UK English (bins, dishes, laundry,
     pets, plants...), all "no registered skill does this", next to every vacuum command that names the robot;
-    hand-written chore requests held out (`chores_novel`). Trained into v4: see [v4](#v4-24-november-2026-household-chores-now-the-official-model).
+    hand-written chore requests held out (`chores_novel`). Trained into v4: see [v4](#v4-24-november-2026-household-chores-the-official-model-until-v6).
 - **Ollama import:** Ollama 0.40 on Windows cannot import merged safetensors without the MLX runtime, so the model
   goes through a GGUF conversion with llama.cpp (`convert_hf_to_gguf.py --outtype q8_0`), then
   `ollama create openbridge-intent`. `dev/ai_training/serve_hf.py` serves the adapter directly when that is not

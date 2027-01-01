@@ -1066,6 +1066,10 @@ class Executor:
         sent = wake_on_lan(mac)
         return 'EXECUTED_UNVERIFIED', None, None, False, {'sent_to': sent, 'note': 'the computer answering on the network later is the read-back'}
 
+    def _linked_over(self, key, source):
+        links = getattr(self.ctx.fabric_registry, 'links', None) or {}
+        return any(link.child == key and link.source == source for link in list(links.values()))
+
     def _tuya(self, key=None):
         raw = (self.ctx.fabric_adapters(('tuya',)) or {}).get('tuya')
         if raw is None:
@@ -1090,6 +1094,9 @@ class Executor:
                 if len(devs) == 1 and getattr(devs[0], 'device_id', None) is None:
                     return devs[0]
                 raise PrimitiveError('NOT_LINKED', 'Tuya device %r not linked (python -m dev.tuya_link --add)' % (handle,))
+            if not handle and not self._linked_over(key, 'TUYA_LOCAL'):
+                # A Zigbee or Home Assistant switch must never be answered by the only linked Tuya plug.
+                raise PrimitiveError('BLOCKED', 'this device is not linked through Tuya')
             if len(devs) == 1:
                 return devs[0]
             by_cat = [d for d in devs if getattr(d, 'category', None) == dev.get('category')]

@@ -46,7 +46,7 @@ Modèle `llama3.2:3b-instruct-q4_K_M` ; amont https://huggingface.co/meta-llama/
 
 ### openbridge-intent (modèle de commandes propre à OpenBridge)
 
-`openbridge-intent:latest` est Llama 3.2 3B Instruct plus un adaptateur LoRA entraîné pour OpenBridge (`dev/ai_training`, `docs/AI_TRAINING.md`), construit et servi localement par l’Ollama du propriétaire. En tant que dérivé de Llama 3.2, la Llama 3.2 Community License et l’Acceptable Use Policy s’y appliquent ; **Built with Llama.** Ni l’adaptateur ni les poids fusionnés ne sont redistribués dans ce dépôt ou dans le téléchargement Windows. Digest épinglé : `6e20da0a7dbd2ddc0bded47c9a2a6b3cdf2cbc3719d5eccca8ad50d2a433bf60` (`src/ai/own_model.py`, `config/runtime_models.json`). Une distribution ultérieure du modèle exige d’examiner d’abord les conditions d’attribution et de nommage de la licence.
+`openbridge-intent:v6` (et v4, `openbridge-intent:latest`) est Llama 3.2 3B Instruct plus un adaptateur LoRA entraîné pour OpenBridge (`dev/ai_training`, `docs/AI_TRAINING.md`), construit et servi localement par l’Ollama du propriétaire. En tant que dérivé de Llama 3.2, la Llama 3.2 Community License et l’Acceptable Use Policy s’y appliquent ; **Built with Llama.** Ni l’adaptateur ni les poids fusionnés ne sont redistribués dans ce dépôt ou dans le téléchargement Windows. Digest épinglé : `c845cc3b7d7b6009c68f8d1bf04a41b38eaca35e1acfbced2f5897f6ee0d2ac0` (v6), `6e20da0a7dbd2ddc0bded47c9a2a6b3cdf2cbc3719d5eccca8ad50d2a433bf60` (v4) (`src/ai/own_model.py`, `config/runtime_models.json`). Une distribution ultérieure du modèle exige d’examiner d’abord les conditions d’attribution et de nommage de la licence.
 
 ### Meta hébergé et contributions de développement
 

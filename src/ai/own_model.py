@@ -1,9 +1,9 @@
 """OpenBridge's own command model: the official model for understanding requests.
 
-openbridge-intent v4 = Llama 3.2 3B Instruct + a LoRA adapter trained for OpenBridge (dev/ai_training, docs/AI_TRAINING.md),
-served by the owner's local Ollama. v4 turns a sentence into ONE registered skill (`skill_id`); v5 compatibility adds
-composed multi-action replies (`actions[]`) while preserving full v4 single-skill compatibility, in French, US English
-or UK English.
+openbridge-intent v6 = Llama 3.2 3B Instruct + a LoRA adapter trained for OpenBridge (dev/ai_training, docs/AI_TRAINING.md),
+served by the owner's local Ollama. It reads the home's devices, the last turns and the request, and answers with one short
+line per action (src/ai/command_codec.py), in French, US English or UK English. v4, the previous version, reads the whole
+skill catalogue and answers in JSON: it keeps its own tag and still answers while v6 is not installed.
 Every request path that understands text (`openbridge ask`, the app, the Companions' voice, `openbridge ha say`) tries it
 first; when it is not installed, the pinned general Llama 3.2 3B (LOCAL-FAST) takes over, and the receipt says which
 model answered. It is digest-pinned like the other built-in models, and it never plans or writes code: planning and
@@ -12,16 +12,28 @@ advice stay on the general models.
 import json
 from .glimmer import resolve_ollama_endpoint
 
-MODEL_ID = 'openbridge-intent:latest'
+MODEL_ID = 'openbridge-intent:v6'
+V4_INSTALLED_ID = 'openbridge-intent:latest'   # the tag v4 was installed under
 V4_MODEL_ID = 'openbridge-intent:v4'
 V5_MODEL_ID = 'openbridge-intent:v5'
-MODEL_DIGEST = '6e20da0a7dbd2ddc0bded47c9a2a6b3cdf2cbc3719d5eccca8ad50d2a433bf60'
+MODEL_DIGEST = 'c845cc3b7d7b6009c68f8d1bf04a41b38eaca35e1acfbced2f5897f6ee0d2ac0'
+V4_DIGEST = '6e20da0a7dbd2ddc0bded47c9a2a6b3cdf2cbc3719d5eccca8ad50d2a433bf60'
 ENDPOINT = resolve_ollama_endpoint()
-VERSION = 'v4'
-SUPPORTED_VERSIONS = ('v4', 'v5')
+VERSION = 'v6'
+SUPPORTED_VERSIONS = ('v4', 'v5')   # of the JSON reply (normalize_reply)
 MAX_COMPOSED_ACTIONS = 8
 BASE = 'Llama 3.2 3B Instruct + LoRA'
 LANGUAGES = ('fr', 'en-US', 'en-GB')
+# Skills v6 was trained on. A skill registered later is described in the prompt (nl_router.CompactIntentTransport).
+TRAINED_SKILLS = tuple('''
+    app_launch ble_scan_room capability_probe companion_show_sensors create.suggest device_facts engo_control
+    fabric.status help.tutorial home.cover_close home.cover_open home.cover_stop home.fan_speed home.lock
+    home.media_mute home.media_next home.media_pause home.media_play home.media_previous home.media_volume
+    home.set_brightness home.set_color home.set_color_temp home.set_mode home.set_temperature home.turn_off
+    home.turn_on home.undo home.vacuum_dock home.vacuum_pause home.vacuum_start learn.report links.create
+    motion_schedule pc.wake tuya.turn_off tuya.turn_on tv_sleep tv_volume_set tv_volume_step tv_wake ui.generate
+    vacuum.dock vacuum.empty_dust vacuum.pause vacuum.seek vacuum.start
+'''.split())
 
 INTENT_V5_SCHEMA = {
     'type': 'object',
@@ -53,7 +65,7 @@ INTENT_V5_SCHEMA = {
 
 def names():
     """Ways an owner may name it on the command line (Ollama adds ':latest' itself)."""
-    return {MODEL_ID, MODEL_ID.split(':')[0], V4_MODEL_ID, V5_MODEL_ID}
+    return {MODEL_ID, MODEL_ID.split(':')[0], V4_INSTALLED_ID, V4_MODEL_ID, V5_MODEL_ID}
 
 
 def _normalize_targets(raw):

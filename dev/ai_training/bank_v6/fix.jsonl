@@ -1,0 +1,156 @@
+{"skill": "home.turn_on", "kinds": ["light", "plug"], "dialect": "fr", "style": "plain", "text": "allume {x}, non {d} plutôt", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan"], "dialect": "fr", "style": "plain", "text": "éteins {x}, euh non, {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "allume {x}... pardon, je voulais dire {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "éteins {x}, enfin non, plutôt {d}", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "ferme {x}, non pas ça, {d}", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "ouvre {x}, ah non, {d}", "params": {}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "mets {d} à {m} %, non {n} %", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "baisse {d} à {m}, euh, à {n} %", "params": {"value": "{n}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "mets {d} à {m} degrés, non, {t} plutôt", "params": {"value": "{t}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "règle {d} sur {m}... non, sur {t}, il fait déjà bon", "params": {"value": "{t}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "volume de {d} à {m}, non à {n}", "params": {"value": "{n}"}}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "allume {x} euh non {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "speaker"], "dialect": "fr", "style": "stt", "text": "eteins {x} non {d}", "params": {}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "mets {d} a {m} non a {n} pour cent", "params": {"value": "{n}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "stt", "text": "mets {d} a {m} degres enfin {t} degres", "params": {"value": "{t}"}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "stt", "text": "ferme {x} pardon {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["fan"], "dialect": "fr", "style": "stt", "text": "allume {x} ah non je me trompe {d}", "params": {}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "mets le volume de {d} a {m} euh {n}", "params": {"value": "{n}"}}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "fr", "style": "slang", "text": "coupe {x}, nan attends, {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "fan"], "dialect": "fr", "style": "slang", "text": "allume {x}, oh non je dis n'importe quoi, {d}", "params": {}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "slang", "text": "vas-y mets {d} à {m}, nan trop, {n}", "params": {"value": "{n}"}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "fr", "style": "slang", "text": "mets {x} en pause, nan pas là, {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "appliance"], "dialect": "fr", "style": "polite", "text": "tu peux éteindre {x}, pardon, {d}, s'il te plaît ?", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "polite", "text": "pourriez-vous fermer {x}, excusez-moi, je voulais dire {d} ?", "params": {}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "polite", "text": "tu peux mettre {d} à {m} degrés, enfin non, {t} s'il te plaît ?", "params": {"value": "{t}"}}
+{"skill": "home.turn_on", "kinds": ["light", "appliance"], "dialect": "fr", "style": "polite", "text": "s'il te plaît, allume {x}, oh pardon, {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "long", "text": "bon alors allume-moi {x}, attends, qu'est-ce que je raconte, pas {x}, c'est {d} que je veux", "params": {}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "long", "text": "mets {d} à {m} %, attends voir, non c'est encore trop pour regarder un film, disons plutôt {n} %", "params": {"value": "{n}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "long", "text": "oh il fait frisquet, monte {d} à {m}, enfin non, avec le prix du gaz on va dire {t}", "params": {"value": "{t}"}}
+{"skill": "home.turn_off", "kinds": ["light", "speaker"], "dialect": "fr", "style": "long", "text": "avant de partir éteins {x}, ah mais non, faut que ça reste allumé pour le chien, éteins {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "fan"], "dialect": "fr", "style": "question", "text": "tu peux éteindre {x} ? non, {d} en fait ?", "params": {}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "question", "text": "tu mets {d} à {m} % ? ou plutôt non, {n} % ?", "params": {"value": "{n}"}}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "typo", "text": "alume {x} non {d} plutot", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "fr", "style": "typo", "text": "etiens {x} euh nn {d}", "params": {}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "typo", "text": "met {d} a {m}, non {n} %", "params": {"value": "{n}"}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "typo", "text": "ouvr {x} pardn {d}", "params": {}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "mets {d} en rouge, non en bleu", "params": {"value": 240}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "{d} en jaune... euh, en vert plutôt", "params": {"value": 120}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "mets {d} en rose non en violet", "params": {"value": 270}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "passe {d} en orange, ah non, en rouge", "params": {"value": 0}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "mets {d} en blanc froid, non pardon, en blanc chaud", "params": {"value": 2700}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "règle {d} à {m} kelvins, non, {k} kelvins", "params": {"value": "{k}"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "mets {d} en mode chaud, non, en mode froid", "params": {"mode": "cool"}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "fr", "style": "stt", "text": "mets {d} en mode froid euh non en auto", "params": {"mode": "auto"}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "fr", "style": "plain", "text": "mets {d} à {m} % de vitesse, non, {n} %", "params": {"value": "{n}"}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan"], "dialect": "fr", "style": "plain", "text": "éteins {d}, non, allume, pardon", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan"], "dialect": "fr", "style": "plain", "text": "allume {d}, euh non, éteins", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "fr", "style": "stt", "text": "ferme {d} non ouvre pardon", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "ouvre {d}, enfin non, ferme", "params": {}}
+{"skill": "vacuum.dock", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "lance {d}, ah non, renvoie-le plutôt à sa base", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "plain", "text": "verrouille {x}, non, {d}", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "fr", "style": "stt", "text": "ferme a cle {x} non {d}", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "envoie {x} faire le ménage, non, plutôt {d}", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "mets la musique sur {x}, non, sur {d}", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "lance la musique sur {x} non attends sur {d}", "params": {}}
+{"skill": "home.media_next", "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "chanson suivante sur {x}, euh, sur {d}", "params": {}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "mets le son de {d} à {m}, non, à {n}", "params": {"value": "{n}"}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "volume de {d} a {m} non {n}", "params": {"value": "{n}"}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "éteins {x}, non, l'autre, {d}", "params": {}}
+{"skill": "tv_wake", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "allume {x}, euh, {d} je veux dire", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "indirect", "text": "j'aimerais bien {x} en marche, ou plutôt {d}", "params": {}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "indirect", "text": "je voudrais {m} degrés sur {d}, non allez, {t}", "params": {"value": "{t}"}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan", "appliance"], "dialect": "fr", "style": "plain", "text": "pas {x}, {d}, éteins {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "j'ai dit {x} ? non, allume {d}", "params": {}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "mets {x} à {n} %, non, {d}", "params": {"value": "{n}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "baisse {x} a {n} non pas {x} {d}", "params": {"value": "{n}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "passe {x} à {t} degrés, mince, {d} je voulais dire", "params": {"value": "{t}"}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "slang", "text": "ferme {x}, mais non, quel boulet, {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug"], "dialect": "fr", "style": "slang", "text": "éteins {x}, rho non, {d}, je suis naze", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "fr", "style": "long", "text": "tu serais mignon de fermer {x}, ah mais je dis des bêtises moi, à mon âge, c'est {d} qu'il faut fermer", "params": {}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "{d} à {m} %, correction, {n} %", "params": {"value": "{n}"}}
+{"skill": "home.turn_on", "kinds": ["light", "plug"], "dialect": "fr", "style": "plain", "text": "allume {x}, je rectifie, {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "eteint {x} oula non {d}", "params": {}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "fr", "style": "stt", "text": "chauffe {d} a {m} non c est trop {t}", "params": {"value": "{t}"}}
+{"skill": "tv_volume_step", "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "monte le son de {d}, non, baisse", "params": {"direction": "down"}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "fr", "style": "plain", "text": "démarre {x}, non pas lui, {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug"], "dialect": "en-US", "style": "plain", "text": "turn on {x}, no, {d} instead", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan"], "dialect": "en-US", "style": "plain", "text": "turn off {x}, wait, I mean {d}", "params": {}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "set {d} to {m} percent, actually {n}", "params": {"value": "{n}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-US", "style": "plain", "text": "set {d} to {m}, no, make it {t}", "params": {"value": "{t}"}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-US", "style": "plain", "text": "close {x}, sorry, {d}", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-US", "style": "plain", "text": "open {x}, no, not those, {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-US", "style": "stt", "text": "turn on {x} no wait {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "speaker"], "dialect": "en-US", "style": "stt", "text": "turn off {x} i mean {d}", "params": {}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-US", "style": "stt", "text": "dim {d} to {m} no {n} percent", "params": {"value": "{n}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-US", "style": "stt", "text": "set {d} to {m} uh {t} degrees", "params": {"value": "{t}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-US", "style": "stt", "text": "volume on {d} to {m} no {n}", "params": {"value": "{n}"}}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "en-US", "style": "slang", "text": "kill {x}, nah, my bad, {d}", "params": {}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-US", "style": "slang", "text": "crank {d} to {m}, whoa, no, {n}", "params": {"value": "{n}"}}
+{"skill": "home.turn_off", "kinds": ["light", "appliance"], "dialect": "en-US", "style": "polite", "text": "could you turn off {x}, oh sorry, {d}, please?", "params": {}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-US", "style": "polite", "text": "can you put {d} at {m} degrees, well, {t} actually, thanks", "params": {"value": "{t}"}}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-US", "style": "long", "text": "okay so turn on {x}, hold on, what am I saying, that one's burnt out, turn on {d}", "params": {}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-US", "style": "long", "text": "let's do {d} at {m} percent, hmm, no, that's gonna be way too bright for the movie, go with {n}", "params": {"value": "{n}"}}
+{"skill": "home.turn_on", "kinds": ["light", "fan"], "dialect": "en-US", "style": "question", "text": "can you turn on {x}? or no, {d}?", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-US", "style": "typo", "text": "trun on {x} no {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug"], "dialect": "en-US", "style": "typo", "text": "turn of {x} sory {d}", "params": {}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-US", "style": "typo", "text": "dmi {d} to {m} no {n}", "params": {"value": "{n}"}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "make {d} green, no, blue", "params": {"value": 240}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "turn {d} purple, scratch that, red", "params": {"value": 0}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "warm white on {d}, no, cool white", "params": {"value": 5000}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-US", "style": "plain", "text": "put {d} in cool mode, oops, heat mode", "params": {"mode": "heat"}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan"], "dialect": "en-US", "style": "plain", "text": "turn {d} off, no, on, sorry", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan"], "dialect": "en-US", "style": "plain", "text": "turn {d} on, I mean off", "params": {}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-US", "style": "plain", "text": "lock {x}, no, {d}", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "pause {x}, not that one, {d}", "params": {}}
+{"skill": "home.media_play", "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "play music on {x}, no, on {d}", "params": {}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "set the volume on {d} to {m}, no, {n}", "params": {"value": "{n}"}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "turn off {x}, no, the other one, {d}", "params": {}}
+{"skill": "vacuum.start", "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "start {x}, actually, {d}", "params": {}}
+{"skill": "home.fan_speed", "kinds": ["fan"], "dialect": "en-US", "style": "plain", "text": "run {d} at {m} percent, correction, {n}", "params": {"value": "{n}"}}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-US", "style": "indirect", "text": "I want {x} on, or rather {d}", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-US", "style": "stt", "text": "close {x} oh wait not {x} close {d}", "params": {}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-US", "style": "stt", "text": "turn {x} to {t} no i meant {d}", "params": {"value": "{t}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "put {x} at {n} percent, shoot, {d} I mean", "params": {"value": "{n}"}}
+{"skill": "home.turn_on", "kinds": ["plug", "appliance"], "dialect": "en-US", "style": "slang", "text": "fire up {x}, oh my bad, {d}", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-US", "style": "stt", "text": "close {d} no open sorry", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light", "plug"], "dialect": "en-GB", "style": "plain", "text": "switch {x} on, no, {d} rather", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug", "fan"], "dialect": "en-GB", "style": "plain", "text": "switch {x} off, sorry, I meant {d}", "params": {}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "put {d} on {m} per cent, no, {n}", "params": {"value": "{n}"}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-GB", "style": "plain", "text": "put {d} on {m}, actually, {t} will do", "params": {"value": "{t}"}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-GB", "style": "plain", "text": "draw {x}, no, {d}", "params": {}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-GB", "style": "plain", "text": "open {x}, oh, not that, {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-GB", "style": "stt", "text": "put {x} on no {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "speaker"], "dialect": "en-GB", "style": "stt", "text": "switch {x} off no hang on {d}", "params": {}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-GB", "style": "stt", "text": "turn {d} up to {m} no {t}", "params": {"value": "{t}"}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-GB", "style": "stt", "text": "put {d} on {m} sorry {n} per cent", "params": {"value": "{n}"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-GB", "style": "stt", "text": "put {d} on volume {m} no volume {n}", "params": {"value": "{n}"}}
+{"skill": "home.turn_on", "kinds": ["light", "fan"], "dialect": "en-GB", "style": "slang", "text": "stick {x} on, nah, {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light"], "dialect": "en-GB", "style": "slang", "text": "knock {x} off, no you wally, I mean {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "appliance"], "dialect": "en-GB", "style": "polite", "text": "could you switch {x} off, sorry, {d}, if you don't mind?", "params": {}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-GB", "style": "polite", "text": "would you shut {x}, I beg your pardon, {d}, please?", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-GB", "style": "long", "text": "pop {x} on for me, oh, silly me, that's the one that blew last week, no, pop {d} on", "params": {}}
+{"skill": "home.set_temperature", "kinds": ["thermostat"], "dialect": "en-GB", "style": "long", "text": "it's a bit nippy, put {d} on {m}, well, no, think of the bill, call it {t}", "params": {"value": "{t}"}}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-GB", "style": "question", "text": "can you put {x} on, or, no, {d}?", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-GB", "style": "typo", "text": "swich {x} on no {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "plug"], "dialect": "en-GB", "style": "typo", "text": "swtich off {x} srry {d}", "params": {}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "make {d} pink, no, purple", "params": {"value": 270}}
+{"skill": "home.set_color", "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "put {d} on red, hmm, yellow instead", "params": {"value": 60}}
+{"skill": "home.set_color_temp", "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "cool white on {d}, no, warm white", "params": {"value": 2700}}
+{"skill": "home.turn_on", "kinds": ["light", "plug", "fan"], "dialect": "en-GB", "style": "plain", "text": "switch {d} off, on I mean", "params": {}}
+{"skill": "tv_sleep", "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "turn {x} off, no, not that telly, {d}", "params": {}}
+{"skill": "tv_volume_set", "kinds": ["tv"], "dialect": "en-GB", "style": "stt", "text": "turn {d} to volume {m} er {n}", "params": {"value": "{n}"}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-GB", "style": "plain", "text": "lock {x}, no, {d}, I've done the other one", "params": {}}
+{"skill": "home.vacuum_start", "kinds": ["robot"], "dialect": "en-GB", "style": "plain", "text": "send {x} round, no, {d}", "params": {}}
+{"skill": "home.media_pause", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "pause {x}, whoops, {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "en-GB", "style": "indirect", "text": "I'd like {x} on, well, {d} actually", "params": {}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "put {x} on {n} per cent, no, do {d}", "params": {"value": "{n}"}}
+{"skill": "home.cover_close", "kinds": ["cover"], "dialect": "en-GB", "style": "stt", "text": "shut {x} no not {x} shut {d}", "params": {}}
+{"skill": "home.set_brightness", "kinds": ["light"], "dialect": "en-GB", "style": "slang", "text": "whack {d} up to {m}, blimey, no, {n}", "params": {"value": "{n}"}}
+{"skill": "home.cover_open", "kinds": ["cover"], "dialect": "en-GB", "style": "plain", "text": "shut {d}, no, sorry, open", "params": {}}
+{"skill": "home.turn_on", "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "allume {x}, zut, je confonds toujours, {d}", "params": {}}
+{"skill": "home.turn_on", "kinds": ["fan"], "dialect": "fr", "style": "slang", "text": "mets {x}, euh l'autre là, {d}", "params": {}}
+{"skill": "home.turn_off", "kinds": ["light", "speaker"], "dialect": "en-US", "style": "plain", "text": "shut off {x}, hmm, no, shut off {d}", "params": {}}
+{"skill": "home.set_mode", "kinds": ["thermostat"], "dialect": "en-US", "style": "stt", "text": "put {d} on heat no on auto", "params": {"mode": "auto"}}
+{"skill": "home.media_volume", "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "turn {d} to {m}, too loud, {n}", "params": {"value": "{n}"}}
+{"skill": "home.lock", "kinds": ["lock"], "dialect": "en-GB", "style": "stt", "text": "lock {x} no sorry i mean {d}", "params": {}}
