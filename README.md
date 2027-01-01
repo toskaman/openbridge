@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2027-01-01 14:05` **Companion orders:** the PC now waits 2 seconds longer than the phone when it asks for new orders. Both stopped at 3 seconds, so an order sent at that moment could be lost, and the log filled with `timed out`. An absent phone is still skipped after 3 seconds.
 - `2027-01-01 13:05` **New hardware partner: [Orange Pi](http://www.orangepi.org/) ([Orange Pi 6 Plus](http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-6-Plus.html)):** Shenzhen Xunlong Software CO., Limited joins the hardware partner program with an Orange Pi 6 Plus single-board computer (shipped 2026-12-31, pending arrival; no real-hardware results claimed yet).
 - `2027-01-01 12:47` **French and English voice commands** now clear pending choices when you say “attends” or “wait”. Local Whisper Small gets a quarter second of silence before English orders to help distinguish room names.
-- `2027-01-01 12:35` **Companion commands** ask which device you mean when several lights share a room and only a synonym matches. You can still use the exact device name or alias.
 
 <!-- whatsnew:end -->
 

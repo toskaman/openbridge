@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2027-01-01 14:05` **Commandes du compagnon** — Le PC attend maintenant 2 secondes de plus que le téléphone quand il demande les nouveaux ordres. Les deux s’arrêtaient à 3 secondes : un ordre envoyé à cet instant pouvait se perdre et le journal se remplissait de `timed out`. Un téléphone absent est toujours ignoré après 3 secondes.
 - `2027-01-01 13:05` **Nouveau partenaire matériel : [Orange Pi](http://www.orangepi.org/) ([Orange Pi 6 Plus](http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-6-Plus.html))** — Shenzhen Xunlong Software CO., Limited rejoint le programme de partenaires matériels avec un ordinateur monocarte Orange Pi 6 Plus (expédié le 2026-12-31, en attente d’arrivée ; aucun résultat sur matériel réel revendiqué pour l’instant).
 - `2027-01-01 12:47` **Commandes vocales en français et en anglais** — « Attends » ou « wait » annule le choix en attente. En anglais, OpenBridge ajoute un quart de seconde de silence avant l’ordre pour aider Whisper Small à distinguer les pièces.
-- `2027-01-01 12:35` **Commandes du compagnon** — Quand plusieurs lampes partagent une pièce et que seul un synonyme correspond, le compagnon demande laquelle choisir. Le nom exact ou un alias reste utilisable.
 
 <!-- whatsnew:end -->
 

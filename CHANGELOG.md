@@ -7,6 +7,7 @@ The newest changes first. Planned work is in the [roadmap](docs/ROADMAP.md).
 Evidence registry: 62 verified entries — 52 on real hardware, 7 in full guest-OS virtual machines, 3 on official platform emulators.
 
 ## Unreleased
+- `2027-01-01 14:05` **Companion orders:** the PC now waits 2 seconds longer than the phone when it asks for new orders. Both stopped at 3 seconds, so an order sent at that moment could be lost, and the log filled with `timed out`. An absent phone is still skipped after 3 seconds.
 - `2027-01-01 13:05` **New hardware partner: [Orange Pi](http://www.orangepi.org/) ([Orange Pi 6 Plus](http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-6-Plus.html)):** Shenzhen Xunlong Software CO., Limited joins the hardware partner program with an Orange Pi 6 Plus single-board computer supporting Linux and Windows (agreed 2026-12-24, shipped 2026-12-31, pending arrival; no real-hardware results claimed yet). Added to the README, partner documentation, website and compatibility credits ([partner page](docs/partners/ORANGEPI.md)).
 - `2027-01-01 12:47` **French and English voice commands** now clear pending choices when you say “attends” or “wait”. Local Whisper Small gets a quarter second of silence before English orders to help distinguish room names.
 - `2027-01-01 12:35` **Companion commands** ask which device you mean when several lights share a room and only a synonym matches. You can still use the exact device name or alias.

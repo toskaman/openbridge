@@ -1,4 +1,5 @@
 import unittest
+from unittest import mock
 
 from src.fabric import relay as relay_mod
 
@@ -77,6 +78,19 @@ class RelayScanTimeoutTests(unittest.TestCase):
         reply = relay_mod.send_with_timeout(lambda r, m: r['send'](r, m), entry, {'op': 'x'}, 30.0)
         self.assertEqual(reply, {'ok': True})
         self.assertEqual([t for _, t in recorded], [30.0])
+
+    def test_absent_phone_still_fails_over_fast_during_a_long_operation(self):
+        lan_url, adb_url = 'http://192.168.1.11:47800', 'http://127.0.0.1:47801'
+        attempts = []
+
+        def absent(address, timeout=None, *args, **kwargs):
+            attempts.append((address[0], timeout))
+            raise TimeoutError('timed out')
+
+        send = relay_mod.failover_transport([lan_url, adb_url], timeout=25.0, lan_timeout=3.0)
+        with mock.patch('socket.create_connection', absent), self.assertRaises(OSError):
+            send.send_with_timeout(None, {'op': 'get_commands'}, 60.0)
+        self.assertEqual(attempts, [('192.168.1.11', 3.0), ('127.0.0.1', 25.0)])
 
 
 if __name__ == '__main__':
