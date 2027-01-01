@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2027-01-01 13:39` **Companion orders work again after a restart:** OpenBridge sealed each message twice when it restored an encrypted pairing, so the phone refused every request with `bad signature`. Messages are now sealed once, and existing pairings stay valid.
 - `2027-01-01 12:47` **French and English voice commands** now clear pending choices when you say “attends” or “wait”. Local Whisper Small gets a quarter second of silence before English orders to help distinguish room names.
 - `2027-01-01 12:35` **Companion commands** ask which device you mean when several lights share a room and only a synonym matches. You can still use the exact device name or alias.
-- `2027-01-01 00:32` **Hallway motion light & MQTT monitor** — `device_monitor` now sends MQTT keepalive pings even during continuous QoS 0 traffic, and `motion_light` follows Tuya DHCP address changes (`relocate_links`), avoids retry storms when offline, and keeps the full off delay after motion bursts.
 
 <!-- whatsnew:end -->
 

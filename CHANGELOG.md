@@ -7,6 +7,7 @@ The newest changes first. Planned work is in the [roadmap](docs/ROADMAP.md).
 Evidence registry: 62 verified entries — 52 on real hardware, 7 in full guest-OS virtual machines, 3 on official platform emulators.
 
 ## Unreleased
+- `2027-01-01 13:39` **Companion orders work again after a restart:** when OpenBridge restored an encrypted (`aead1`) pairing, it sealed each message twice, so the phone answered `bad signature` and never delivered its orders. Messages are now sealed once. Existing pairings stay valid. A regression test covers the restored link and the next refresh.
 - `2027-01-01 12:47` **French and English voice commands** now clear pending choices when you say “attends” or “wait”. Local Whisper Small gets a quarter second of silence before English orders to help distinguish room names.
 - `2027-01-01 12:35` **Companion commands** ask which device you mean when several lights share a room and only a synonym matches. You can still use the exact device name or alias.
 - `2027-01-01 00:32` **Hallway motion light & MQTT monitor** — `device_monitor` now sends MQTT keepalive pings even during continuous QoS 0 traffic, and `motion_light` follows Tuya DHCP address changes (`relocate_links`), avoids retry storms when offline, and keeps the full off delay after motion bursts.
