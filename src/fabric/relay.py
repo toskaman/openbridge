@@ -615,10 +615,12 @@ def _check_scope(base_url):
         raise RelayError('Relay address outside the approved local scope')
 
 
-def _opener():
+def _opener(connect_timeout=None):
     # No proxy, no redirects: the scope check guards the original URL, and a 302 must
     # never silently carry a signed message or a voice download off-scope (Sol audit).
-    from urllib.request import HTTPRedirectHandler, HTTPSHandler, ProxyHandler, build_opener
+    # `connect_timeout` caps the TCP connection alone; reading keeps the request's own timeout.
+    from http.client import HTTPConnection
+    from urllib.request import HTTPHandler, HTTPRedirectHandler, HTTPSHandler, ProxyHandler, build_opener
 
     from ..fabric.netguard import shared_tls_context
 
@@ -626,14 +628,31 @@ def _opener():
         def redirect_request(self, req, fp, code, msg, headers, newurl):
             raise RelayError('Relay redirected (refused, cross-origin not followed)')
 
-    return build_opener(ProxyHandler({}), _NoRedirect, HTTPSHandler(context=shared_tls_context()))
+    class _CappedConnection(HTTPConnection):
+        def connect(self):
+            read_timeout, self.timeout = self.timeout, min(connect_timeout, self.timeout)
+            try:
+                super().connect()
+            finally:
+                self.timeout = read_timeout
+            self.sock.settimeout(read_timeout)
+
+    class _CappedHandler(HTTPHandler):
+        def http_open(self, req):
+            return self.do_open(_CappedConnection, req)
+
+    handlers = [ProxyHandler({}), _NoRedirect, HTTPSHandler(context=shared_tls_context())]
+    if connect_timeout is not None:
+        handlers.append(_CappedHandler)
+    return build_opener(*handlers)
 
 
-def http_transport(base_url, timeout=25):
+def http_transport(base_url, timeout=25, connect_timeout=None):
     """POST JSON to a relay. base_url must be loopback (adb forward) or a private LAN address in the approved scope.
 
     The reply body is capped at MAX_REPLY_BYTES (one bounded read, never the whole body); an oversize or
-    malformed reply is refused as RelayError with a structured reason, never a phantom success."""
+    malformed reply is refused as RelayError with a structured reason, never a phantom success.
+    `connect_timeout` (http only) gives up sooner on an absent device than on a slow answer."""
     from urllib.request import Request
     _check_scope(base_url)
 
@@ -642,7 +661,7 @@ def http_transport(base_url, timeout=25):
         req = Request(base_url.rstrip('/') + '/ob', data=data, headers={'Content-Type': 'application/json'}, method='POST')
         from urllib.error import HTTPError
         try:
-            with _opener().open(req, timeout=timeout) as r:
+            with _opener(connect_timeout).open(req, timeout=timeout) as r:
                 raw = r.read(MAX_REPLY_BYTES + 1)
         except HTTPError as error:
             raise RelayError('Relay refused: ' + error.read(200).decode('utf-8', 'replace')) from None
@@ -675,7 +694,8 @@ def failover_transport(urls, lan_timeout=3, timeout=25, transport_factory=None):
     or bad JSON surfaced as RelayError) propagate at once: fail-closed,
     never rerouted. `transport_factory` (tests only) builds the per-URL
     senders; the returned sender also carries `.urls` and
-    `.send_with_timeout(relay, message, op_timeout)` for long ops."""
+    `.send_with_timeout(relay, message, op_timeout)` for long ops: it waits
+    longer for the answer only, an absent device still fails over as fast."""
     from urllib.parse import urlsplit
     import ipaddress
     factory = transport_factory or http_transport
@@ -690,7 +710,12 @@ def failover_transport(urls, lan_timeout=3, timeout=25, transport_factory=None):
         for u in urls:
             ip = ipaddress.ip_address(urlsplit(u).hostname)
             base = timeout if ip.is_loopback else lan_timeout
-            sends.append(factory(u, timeout=max(op_timeout, base) if op_timeout else base))
+            if not op_timeout:
+                sends.append(factory(u, timeout=base))
+            elif transport_factory:
+                sends.append(factory(u, timeout=max(op_timeout, base)))
+            else:
+                sends.append(factory(u, timeout=max(op_timeout, base), connect_timeout=base))
         return sends
 
     def run(sends, _relay, message):

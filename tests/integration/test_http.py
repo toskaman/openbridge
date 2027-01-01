@@ -28,7 +28,8 @@ class HTTPTests(unittest.TestCase):
         cls.thread.join()
 
     def request(self, method, path, body=None, headers=None):
-        conn = http.client.HTTPConnection('127.0.0.1', self.port, timeout=5)
+        # Not a speed limit: a request that writes to SQLite took more than 5 s on a busy Windows CI disk.
+        conn = http.client.HTTPConnection('127.0.0.1', self.port, timeout=30)
         conn.request(method, path, body=body, headers=headers or {})
         response = conn.getresponse()
         result = response.status, response.read(), dict(response.getheaders())

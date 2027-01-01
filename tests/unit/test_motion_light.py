@@ -21,6 +21,13 @@ os.environ.setdefault("OPENBRIDGE_REPO", str(REPO_ROOT))
 from scripts_w6 import motion_light  # noqa: E402
 
 
+def _clock(sleep):
+    """`time` for motion_light alone: patching `time.sleep` itself also catches threads left by other tests."""
+    clock = MagicMock(wraps=time)
+    clock.sleep = sleep
+    return clock
+
+
 class _FakeTimer:
     """Deterministic stand-in for threading.Timer that captures delay and args."""
 
@@ -253,7 +260,7 @@ class TestMotionLightHardening(unittest.TestCase):
 
         with patch.object(motion_light.threading, "Timer", side_effect=make_timer), \
              patch.object(motion_light, "_log", side_effect=logs.append), \
-             patch.object(motion_light.time, "sleep", side_effect=sleeps.append), \
+             patch.object(motion_light, "time", _clock(sleeps.append)), \
              patch.object(motion_light, "owner_links", return_value=[_sample_link(secret)]), \
              patch.object(motion_light, "build_tuya_device", return_value=object()), \
              patch.object(motion_light, "tuya_error_guide", return_value=None), \
@@ -290,7 +297,7 @@ class TestMotionLightHardening(unittest.TestCase):
             return t
 
         with patch.object(motion_light.threading, "Timer", side_effect=make_timer), \
-             patch.object(motion_light.time, "sleep", side_effect=sleeps.append), \
+             patch.object(motion_light, "time", _clock(sleeps.append)), \
              patch.object(motion_light, "owner_links", return_value=[]), \
              patch.object(motion_light, "command", cmd_mock), \
              patch.object(motion_light, "tuya_error_guide", return_value=None), \
@@ -478,7 +485,7 @@ class TestMotionLightHardening(unittest.TestCase):
             self.assertFalse(t.is_alive())
 
     def test_test_cycle_unpacks_run_tuya_tuple(self) -> None:
-        with patch.object(motion_light.time, "sleep"), \
+        with patch.object(motion_light, "time", _clock(MagicMock())), \
              patch.object(motion_light, "_log"):
             ctrl = motion_light.MotionLightController(off_delay_s=2.0)
             with patch.object(ctrl, "_run_tuya", return_value=(True, False)):
@@ -675,7 +682,7 @@ class TestMotionLightNeverStaysOn(unittest.TestCase):
             self.assertEqual(reloc.call_count, 1)
             # Second unreachable error inside cooldown must not re-scan LAN.
             current["link"] = old_link
-            with patch.object(motion_light.time, "sleep"):
+            with patch.object(motion_light, "time", _clock(MagicMock())):
                 ok2, amb2 = ctrl._run_tuya("turn_on")
             self.assertEqual((ok2, amb2), (False, True))
             self.assertEqual(reloc.call_count, 1)
