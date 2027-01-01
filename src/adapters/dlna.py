@@ -21,11 +21,11 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-import xml.etree.ElementTree as ET
 from http.client import HTTPException
 from xml.sax.saxutils import escape, unescape
 
 from ..fabric.netguard import shared_tls_context
+from ..fabric.safe_xml import parse_xml
 
 AV_SERVICE = 'urn:schemas-upnp-org:service:AVTransport:1'
 RC_SERVICE = 'urn:schemas-upnp-org:service:RenderingControl:1'
@@ -119,13 +119,10 @@ def parse_soap_response(raw):
         raise DlnaError('empty SOAP response')
     if len(raw) > MAX_BODY:
         raise DlnaError('SOAP response too large')
-    head = bytes(raw[:4096]).upper()
-    if b'<!DOCTYPE' in head or b'<!ENTITY' in head:
-        raise DlnaError('SOAP response has a DTD')
     try:
-        root = ET.fromstring(bytes(raw))
-    except ET.ParseError:
-        raise DlnaError('SOAP response is not XML') from None
+        root = parse_xml(bytes(raw))
+    except ValueError as e:
+        raise DlnaError('bad SOAP response: %s' % e) from None
     out, seen = {}, 0
     for el in root.iter():
         seen += 1

@@ -203,7 +203,7 @@ def parse_mqtt_payload(raw_bytes):
         raise AirgradientOneError('MQTT payload is empty')
     try:
         doc = json.loads(text)
-    except ValueError:
+    except (ValueError, RecursionError):
         raise AirgradientOneError('MQTT payload is not valid JSON') from None
     return parse_measures(doc)
 
@@ -258,7 +258,7 @@ class AirgradientOneTransport:
                 return {}
             try:
                 doc = json.loads(raw.decode('utf-8'))
-            except (ValueError, UnicodeDecodeError):
+            except (ValueError, RecursionError):
                 if raw.strip().lower() in (b'success', b'ok'):
                     return {}
                 raise AirgradientOneError('%s %s: unexpected response' % (method, path)) from None
@@ -269,7 +269,7 @@ class AirgradientOneTransport:
             raise AirgradientOneError('%s %s: empty JSON response' % (method, path))
         try:
             doc = json.loads(raw.decode('utf-8'))
-        except (ValueError, UnicodeDecodeError):
+        except (ValueError, RecursionError):
             raise AirgradientOneError('%s %s: not JSON' % (method, path)) from None
         if not isinstance(doc, dict):
             raise AirgradientOneError('%s %s: expected JSON object' % (method, path))

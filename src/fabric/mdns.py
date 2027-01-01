@@ -173,6 +173,28 @@ def lan_interface_ip(scope):
     return ip if in_scope(ip, scope) else None
 
 
+def discovery_ip(scope):
+    """Address the discovery sockets bind to, or None. The default route may be a VPN: use any local address of an
+    approved network then. Without one, no device in scope can be on this link, so there is nothing to listen for."""
+    ip = lan_interface_ip(scope)
+    if ip:
+        return ip
+    try:
+        local = socket.gethostbyname_ex(socket.gethostname())[2]
+    except OSError:
+        return None
+    return next((a for a in local if in_scope(a, scope)), None)
+
+
+def bind_lan(sock, ip):
+    """Bind to this one interface; ValueError for an empty, unspecified or malformed address."""
+    address = ipaddress.IPv4Address(ip)
+    if address.is_unspecified:
+        raise ValueError('Refusing to listen on every interface')
+    sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, address.packed)
+    sock.bind((str(address), 0))
+
+
 BROWSE_EXTRA_MAX = 4
 
 
@@ -232,12 +254,7 @@ def discover(timeout=2.5, scope=None, services=SERVICE_TYPES, sock_factory=None,
     records, packets, ignored = [], 0, set()
     try:
         sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 1)   # link-local only
-        iface = interface_ip if interface_ip is not None else (None if sock_factory else lan_interface_ip(scope))
-        if iface:
-            sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(iface))
-        # codeql[py/bind-socket-all-network-interfaces] mDNS listen socket: records are
-        # scope-filtered by in_scope() before assembly into instances.
-        sock.bind((iface or '0.0.0.0', 0))
+        bind_lan(sock, interface_ip or ('127.0.0.1' if sock_factory else discovery_ip(scope)))
         names = [s + '.local' for s in services]
         for i in range(0, len(names), 8):
             sock.sendto(build_query(names[i:i + 8], random.randrange(1, 65535)), GROUP)
@@ -259,7 +276,7 @@ def discover(timeout=2.5, scope=None, services=SERVICE_TYPES, sock_factory=None,
                 records.extend(parse_packet(data))
             except (ValueError, struct.error, UnicodeError, IndexError):
                 continue    # malformed packets are dropped, never fatal
-    except OSError:
+    except (OSError, ValueError):                    # ValueError: no interface on an approved network
         return {'status': 'MDNS_UNAVAILABLE', 'instances': [], 'ignored_out_of_scope': 0, 'packets': packets}
     finally:
         sock.close()

@@ -251,8 +251,13 @@ jobs:
       - name: curl | sh
         if: runner.os != 'Windows'
         env:
-          REF: ${{ github.event.release.tag_name || github.ref_name }}
-        run: curl -fsSL "https://raw.githubusercontent.com/toskaman/openbridge/$REF/scripts/install/install.sh" | sh
+          REF: ${{ github.event.release.tag_name || github.sha }}
+        # The README pipes this download into sh. Here it must first be the reviewed file, byte for byte.
+        run: |
+          set -eu
+          curl -fsSL -o "$RUNNER_TEMP/install.sh" "https://raw.githubusercontent.com/toskaman/openbridge/$REF/scripts/install/install.sh"
+          cmp "$RUNNER_TEMP/install.sh" scripts/install/install.sh
+          sh < "$RUNNER_TEMP/install.sh"
       - name: The installed version is the released one, and it uninstalls
         if: runner.os != 'Windows'
         env:

@@ -14,9 +14,10 @@ description and 404s its endpoint, slow_s delays every answer.
 import threading
 import time
 import urllib.parse
-import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from xml.sax.saxutils import escape
+
+from ..fabric.safe_xml import parse_xml
 
 AV_SERVICE = 'urn:schemas-upnp-org:service:AVTransport:1'
 RC_SERVICE = 'urn:schemas-upnp-org:service:RenderingControl:1'
@@ -176,16 +177,9 @@ class DlnaWireEmulator:
         path = urllib.parse.urlsplit(handler.path).path
         length = int(handler.headers.get('Content-Length') or 0)
         raw = handler.rfile.read(min(length, 65536)) if length else b''
-        head = raw.upper()
-        if b'<!DOCTYPE' in head or b'<!ENTITY' in head:
-            self._soap_fault(handler, 501, 'bad SOAP body')
-            return
         try:
-            # Body capped at 64 KiB above and DOCTYPE/ENTITY rejected before this parse,
-            # mirroring DlnaTransport.parse_soap_response.
-            # codeql[py/xml-bomb]
-            root = ET.fromstring(raw)
-        except ET.ParseError:
+            root = parse_xml(raw)
+        except ValueError:
             self._soap_fault(handler, 501, 'bad SOAP body')
             return
         action_el = None
