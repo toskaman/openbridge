@@ -116,7 +116,7 @@ class NameError_(ValueError):
 # ---------- text ----------
 
 def _fold(text):
-    t = unicodedata.normalize('NFKD', str(text or '').lower())
+    t = unicodedata.normalize('NFKD', str(text or '').lower().replace('œ', 'oe').replace('æ', 'ae'))
     t = ''.join(c for c in t if not unicodedata.combining(c))
     return re.sub(r"[^a-z0-9]+", ' ', t).strip()
 

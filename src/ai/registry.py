@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 from ..runtime._paths import resolve_data
 
 META_MODELS={'llama3.2:3b-instruct-q4_K_M','qwen3:8b','qwen2.5:7b','muse-glimmer:30b-q4_K_M'}
-OWN_MODELS={'openbridge-intent:latest','openbridge-intent:v4','openbridge-intent:v5'}
+OWN_MODELS={'openbridge-intent:latest','openbridge-intent:v4','openbridge-intent:v5','openbridge-intent:v6'}
 BUILT_IN_MODELS=META_MODELS|OWN_MODELS
 ALLOWED_HOSTS={'127.0.0.1'}
 MANIFEST=resolve_data('config/runtime_models.json',Path(__file__).resolve().parents[2])

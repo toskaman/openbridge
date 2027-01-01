@@ -30,7 +30,7 @@ def fold(text):
     """Lowercase, strip accents, split elisions/punctuation into spaces."""
     if not isinstance(text, str):
         return ''
-    t = unicodedata.normalize('NFKD', text.lower())
+    t = unicodedata.normalize('NFKD', text.lower().replace('œ', 'oe').replace('æ', 'ae'))
     t = ''.join(c for c in t if not unicodedata.combining(c))
     for a in _APOS:
         t = t.replace(a, "'")

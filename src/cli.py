@@ -554,11 +554,13 @@ def official_model_status():
     up, models = tags_probe(own_model.ENDPOINT)
     present = own_model.MODEL_ID in models
     pinned = present and OllamaIntentTransport(own_model.MODEL_ID, own_model.ENDPOINT, digest=own_model.MODEL_DIGEST).ready()
+    previous = not present and own_model.V4_INSTALLED_ID in models and OllamaIntentTransport(
+        own_model.V4_INSTALLED_ID, own_model.ENDPOINT, digest=own_model.V4_DIGEST).ready()
     return {'model': own_model.MODEL_ID, 'version': own_model.VERSION, 'base': own_model.BASE,
             'languages': list(own_model.LANGUAGES), 'endpoint': own_model.ENDPOINT, 'reachable': up,
-            'installed': present, 'pinned_digest_match': bool(pinned),
+            'installed': present, 'pinned_digest_match': bool(pinned), 'previous_version_answers': bool(previous),
             'role': 'understands requests (ask, the app, Companion voice, ha say); Llama 3.2 3B takes over when absent',
-            'install': None if present else 'see docs/AI_TRAINING.md (build the adapter, then `ollama create openbridge-intent`)'}
+            'install': None if present else 'see docs/AI_TRAINING.md (build the adapter, then `ollama create openbridge-intent:v6`)'}
 
 
 def cmd_models_list(args):
@@ -1646,6 +1648,24 @@ def _infer_simple_followup_skill(text, folded_words, active_domain=None):
     return None, None
 
 
+def ask_command_model(model, text, lang, endpoint, timeout=120):
+    """(reply, model that answered) for one sentence, in the prompt format of that model.
+
+    `model` None: OpenBridge's own command model, the previous version while the current one is not installed."""
+    from .ai import own_model
+    from .runtime import nl_router as NR
+    endpoint = endpoint or own_model.ENDPOINT
+    if not model or model == own_model.MODEL_ID:
+        current, _ = NR.own_command_model(timeout=timeout)
+        here = endpoint.rstrip('/') == own_model.ENDPOINT.rstrip('/')
+        if model and not here:
+            raise ValueError('%s is only used at %s' % (model, own_model.ENDPOINT))
+        if here and (model or current.ready()):
+            return current.understand(text, lang), current.model_id
+        model = own_model.V4_INSTALLED_ID
+    return _ollama_intent(model, NR.build_prompt(text, lang), endpoint, timeout), model
+
+
 def _ollama_intent(model, prompt, endpoint, timeout=120):
     from .runtime import nl_router as NR
     body = {'model': model, 'stream': False, 'format': NR.INTENT_SCHEMA, 'keep_alive': '15m',
@@ -1743,10 +1763,10 @@ def cmd_ha_say(args):
     # 3. Standard NLU via Ollama intent model
     if doc is None:
         try:
-            reply = _ollama_intent(args.intent_model, NR.build_prompt(text, lang), args.endpoint)
+            reply, answered_by = ask_command_model(args.intent_model, text, lang, args.endpoint)
         except Exception as e:
             raise CliError('inference', 'MODEL_UNAVAILABLE', '%s: %s' % (type(e).__name__, str(e)[:160]))
-        doc = NR._interpret(I.new_intent(text, lang), reply, 'local', args.intent_model)
+        doc = NR.one_action(NR._interpret(I.new_intent(text, lang), reply, 'local', answered_by))
         # Reconcile colloquial French verbs ("ferme"/"ouvre") and plural cover phrases ("les volets")
         if doc.get('skill_id'):
             active_dom = (active_device or {}).get('domain') if explicit_followup else None
@@ -3997,9 +4017,9 @@ def build_parser():
     ha_say = leaf(ha_subs, 'say', cmd_ha_say, 'ha say')
     ha_say.add_argument('text', help='a request in English or French, e.g. "dim the kitchen lights to 30%%"')
     ha_say.add_argument('--lang', default='auto', choices=['auto', 'en', 'fr'])
-    ha_say.add_argument('--intent-model', dest='intent_model', default='openbridge-intent:latest',
+    ha_say.add_argument('--intent-model', dest='intent_model', default=None,
                         help="Ollama model that understands OpenBridge commands (default: OpenBridge's own model)")
-    ha_say.add_argument('--endpoint', default='http://127.0.0.1:11434')
+    ha_say.add_argument('--endpoint', default=None, help='Ollama address (default: the one OpenBridge uses)')
     ha_say.add_argument('--no-context', action='store_true',
                         help='ignore saved HA conversation context for this turn')
     ha_say.add_argument('--reset-context', action='store_true',

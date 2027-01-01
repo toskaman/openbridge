@@ -35,10 +35,14 @@ _ACTION = re.compile(
     r'open|close|raise|lower|lock|power (?:on|off))\b')
 _JOIN = re.compile(r'\b(?:et|puis|ensuite|ou|mais|and|then|or|but|also|ainsi que)\b')
 _DELAY = re.compile(
-    r'\b(?:si|demain|plus tard|ce soir|ce matin|cette nuit|apres|avant|dans (?:\w+ ){1,4}(?:minutes?|secondes?|heures?)|'
+    r'\b(?:quand|lorsque|des que|aussitot que|une fois que?|jusqu\w*|pendant|tous les|toutes les (?:heures|nuits|semaines)|'
+    r'chaque (?:jour|matin|soir|nuit|semaine|heure)|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|week ?end|'
+    r'until|once|while|whenever|as soon as|during|every (?:day|morning|evening|night|week|hour)|'
+    r'(?:mon|tues|wednes|thurs|fri|satur|sun)days?|'
+    r'si|demain|plus tard|ce soir|ce matin|cette nuit|apres|avant|dans (?:\w+ ){1,4}(?:minutes?|secondes?|heures?)|'
     r'if|tomorrow|tonight|later|after|before|when|in (?:\w+ ){1,4}(?:minutes?|seconds?|hours?)|'
     r'(?:a|at|vers) (?:\w+ ){1,4}(?:heures?|o ?clock|[ap] ?m)|'
-    r'(?:a|at) \d+(?:h\d*)?|a midi|at noon|a minuit|at midnight)\b')
+    r'(?:a|at|vers|around) \d+(?:h\d*)?|a midi|at noon|a minuit|at midnight)\b')
 # "vingt et un" is one number. Anything else after "et" can be a second order.
 _ONE_NUMBER = re.compile(
     r'\b(vingt|trente|quarante|cinquante|soixante) et (?=(?:un|onze)(?:$| (?:degres?|pour ?cent|s il|stp|svp|merci|dans|sur)\b))')

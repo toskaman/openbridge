@@ -25,6 +25,13 @@ def drain(text, kind='voice', lang='fr', server=None):
 
 
 class LevelsAndTimes(unittest.TestCase):
+    def test_a_later_moment_is_never_run_now(self):
+        for text in ('mets le chauffage à 20 quand je rentre', 'mets le chauffage à 20 lundi',
+                     "mets le chauffage à 20 dès que j'arrive", 'mets le chauffage à 21 vers 18',
+                     'monte le son à 20 quand le film commence', 'allume la lampe pendant 10 minutes',
+                     'turn off the lamp when I leave', 'turn on the lamp on Monday'):
+            self.assertTrue(voice_orders.needs_single_order(text), text)
+
     def test_a_level_is_not_a_time(self):
         for text, lang in (
                 ('mets le volume à 20', 'fr'), ('Mets le volume à 5.', 'fr'), ('monte le son à 35', 'fr'),

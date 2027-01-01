@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2027-01-01 13:39` **Nouveau modèle de commande v6 :** il lit les noms de vos appareils et répond en une ligne courte au lieu d’un long objet JSON ; plusieurs actions dans une phrase donnent une question, et un ordre pour plus tard (« quand je rentre ») n’est jamais exécuté tout de suite.
 - `2027-01-01 13:30` **Les ordres vont au bon appareil et à la bonne action :** couper le son de la télé ne l'éteint plus, un ordre pour un interrupteur Zigbee n'arrive jamais sur une prise Tuya, et « mets le volume à 20 » n'est plus pris pour une heure.
 - `2027-01-01 00:32` **Lumière couloir & moniteur MQTT** — `device_monitor` envoie désormais ses pings keepalive MQTT même sous trafic QoS 0 continu, et `motion_light` suit les changements d’adresse IP Tuya (`relocate_links`), évite la tempête d’essais hors ligne et conserve le délai complet d’extinction après une rafale de mouvement.
-- `2026-12-31 23:00` **Commandes vocales** — Vous pouvez dire « Peux-tu mettre la télé du salon en marche ? » ou « Turn the light on in the office ». Si un nom d’appareil crée un doute, le compagnon demande une précision.
 
 <!-- whatsnew:end -->
 

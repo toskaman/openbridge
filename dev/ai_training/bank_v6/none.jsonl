@@ -1,0 +1,621 @@
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "Comment on enlève une tache de vin rouge ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "Tu connais une bonne série policière ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "combien de calories dans une banane", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "quel est le plus grand pays du monde", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "slang", "text": "Wesh, bien ou quoi ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Calcule-moi la TVA sur 250 euros", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "Elle a quel âge, ta voix ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "long", "text": "Moi tu vois, à mon âge, le froid je le sens dans les genoux bien avant que la météo l'annonce, tu peux pas comprendre ça toi", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "Ça sert à quoi, un thermostat ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "typo", "text": "cobmien de km entre paris et lille", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Quel temps il va faire demain ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "Est-ce qu'il va pleuvoir cet après-midi ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Combien font 17 fois 24 ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "C'est quoi la capitale de l'Australie ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Raconte-moi une blague", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "slang", "text": "Vas-y balance une vanne", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "Qui a gagné le match hier soir ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Donne-moi une recette de gratin dauphinois", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "Combien de temps on fait cuire des œufs mollets ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "c est quoi la recette de la pate a crepe", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "il fait combien dehors", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "quelle heure il est a new york", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "Il est quelle heure ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "On est quel jour déjà ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "polite", "text": "Tu pourrais m'expliquer la photosynthèse, s'il te plaît ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Traduis « bonne nuit » en japonais", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "Pourquoi le ciel est bleu ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "Tu crois aux extraterrestres, toi ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "Ça va toi aujourd'hui ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Je m'ennuie, parle-moi un peu", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "slang", "text": "Franchement t'es trop fort toi", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Merci, c'est gentil", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "ok merci", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Bonne nuit", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Bonjour tout le monde", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "Quelles sont les infos ce matin ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "c est qui le president de l italie", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "typo", "text": "raconte moi une histoir pour dormir", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "typo", "text": "quel tmeps fait il a marseille", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "Combien il y a de grammes dans une livre ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Divise 340 par 12", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "long", "text": "Dis donc, mon petit-fils me demande combien il y a de planètes, moi de mon temps il y en avait neuf, c'est toujours pareil ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "Quel âge a la tour Eiffel ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Écris-moi un poème sur la mer", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "C'est quoi un bon film à regarder en famille ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "Ça consomme beaucoup un radiateur électrique en général ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "Pourquoi une ampoule LED dure plus longtemps qu'une ampoule normale ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "c est quoi la difference entre un volet et un store", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "Qui a inventé l'aspirateur ?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Chante-moi une berceuse", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "What's the weather like tomorrow?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "question", "text": "Do I need an umbrella today?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "What's fifteen percent of eighty-two?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Tell me a joke", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "question", "text": "Who won the Super Bowl last year?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "whats the capital of nebraska", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "how many cups in a gallon", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Give me a recipe for banana bread", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "question", "text": "How long do I boil corn on the cob?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "polite", "text": "Could you help me with my math homework, please?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "slang", "text": "Yo what's good", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Good night", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Thank you so much", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "thanks thats all", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "question", "text": "Is it gonna snow this weekend?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "question", "text": "Why do cats purr?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Spell necessary", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "typo", "text": "waht time is it in tokyo", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "typo", "text": "tell me a stroy about dragons", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "long", "text": "Okay so my daughter's got this science project and she wants to know how far away the moon is, do you have any idea?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "question", "text": "How much electricity does a space heater use in a month?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "question", "text": "Who invented the light bulb?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Sing me happy birthday", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "question", "text": "What should I make for dinner tonight?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "slang", "text": "You're hilarious, you know that?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "whats going on in the news today", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "What's the weather doing this weekend?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "question", "text": "Will it chuck it down later?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "What's nine stone in kilos?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "Tell us a joke then", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "question", "text": "Who won the match last night?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "whats the bank holiday next month", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "how do you make a proper yorkshire pudding", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "question", "text": "How long does a jacket potato take in the oven?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "slang", "text": "You all right, mate?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "Cheers, that's lovely", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "ta very much", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "Night night", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "question", "text": "What's the difference between a tumble dryer and a heat pump dryer?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "typo", "text": "waht year did the war end", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "typo", "text": "whos the prime minster now", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "long", "text": "My grandson says there's a new king on the coins now, I've not seen one yet, have you any idea when they came out?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "question", "text": "Is a fan cheaper to run than air con, generally speaking?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "Give me a good quiz question", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "question", "text": "How many tablespoons in a cup, love?", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "slang", "text": "I'm bored stiff, entertain me", "params": {}, "case": "general"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Commande une pizza quatre fromages", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Réserve une table pour deux ce soir", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "polite", "text": "Est-ce que tu peux me prendre un billet de train pour Lyon, s'il te plaît ?", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Ajoute du lait à la liste de courses", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Achète une nouvelle ampoule pour le salon", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "commande des piles pour la telecommande", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "reserve un hotel a nice pour le week end", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "slang", "text": "Commande-nous un kebab, j'ai la dalle", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "typo", "text": "achete moi un ventilatuer pas cher", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "C'est combien une bonne enceinte Bluetooth ?", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "long", "text": "Il faudrait racheter des sacs pour l'aspirateur, tu peux t'en occuper sur internet ?", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Prends-moi un rendez-vous chez le coiffeur samedi", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Appelle un taxi pour la gare", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Order a large pepperoni pizza", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Add paper towels to my shopping list", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Book me a flight to Denver on Friday", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "polite", "text": "Can you get me a table for four tonight, please?", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "buy more light bulbs for the kitchen", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "order a new filter for the vacuum", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "slang", "text": "Grab me an Uber real quick", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "typo", "text": "oder some dog food", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "question", "text": "How much is a new TV these days?", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Reorder my coffee pods", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "Book a table at the pub for Sunday lunch", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "Put teabags on the shopping list", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "Order us a curry", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "get me a train ticket to leeds for tomorrow", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "order a new kettle this ones had it", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "polite", "text": "Could you book me in at the dentist's, please?", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "slang", "text": "Sort us out a Chinese, will you", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "typo", "text": "bok a taxi to the airport", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "Buy some new curtains for the lounge", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Note qu'il faut racheter une ampoule pour la salle de bain", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "mets des oeufs et du beurre sur la liste", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Suis mon colis Amazon", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "slang", "text": "Trouve-moi des places de concert pas chères", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "polite", "text": "Pourriez-vous réserver la salle des fêtes pour le quinze, s'il vous plaît ?", "params": {}, "case": "purchases and bookings"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Passe un coup de fil à la voisine", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "dis a maman que je mange pas la ce soir", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "slang", "text": "Envoie un texto à Karim, dis-lui qu'il ramène les chips", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Mets l'appel sur haut-parleur", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "typo", "text": "repond au telephnoe", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Appelle ma mère", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Envoie un message à ma sœur pour lui dire que j'arrive", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "polite", "text": "Tu peux téléphoner au médecin, s'il te plaît ?", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "envoie un sms a papa", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "appelle le plombier le chauffage fuit", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "slang", "text": "Bipe-moi le frangin", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "typo", "text": "apelle mamie", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Lis-moi mes derniers mails", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Rappelle le dernier numéro", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "long", "text": "Dis à ma femme que je serai en retard et qu'elle n'oublie pas d'éteindre le four avant de partir", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Envoie-lui un vocal pour dire qu'on mange à huit heures", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "J'ai reçu des messages ?", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Réponds à Paul que c'est d'accord", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Call my mom", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Text my brother I'm running late", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Read me my emails", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "call the electrician the lights keep flickering", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "text dad to turn the oven off", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "polite", "text": "Would you please call the front desk?", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "slang", "text": "Hit up my roommate and tell him I'm outside", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "typo", "text": "cal the pharmacy", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "question", "text": "Did anybody call while I was out?", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "FaceTime grandma", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "Ring my mum", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "Send a text to my daughter saying I'm on the bus", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "ring the gas man about the boiler", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "text him to bring the bins in", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "polite", "text": "Could you give the surgery a ring for me?", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "slang", "text": "Drop Dave a message, tell him pub at eight", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "typo", "text": "send an emial to the school", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "Read out my WhatsApps", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "long", "text": "Let my husband know I've left the heating on low for the dog and that he needs to pick up some bread", "params": {}, "case": "messages and calls"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "fr", "style": "plain", "text": "Éteins {d} dans dix minutes", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "Éteins la télé dans une demi-heure", "params": {}, "ref": "tv", "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "Allume {d} à 19 heures", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "fr", "style": "polite", "text": "Tu pourras éteindre {d} quand il sera minuit ?", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "fr", "style": "stt", "text": "eteint {d} dans un quart d heure", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "eteins {d} dans 45 minutes", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "fr", "style": "stt", "text": "mets {d} a 20 degres demain matin a 6 heures", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "Baisse {d} cette nuit à partir de 23 heures", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "Ouvre {d} demain à sept heures", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "Ferme {d} au coucher du soleil", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["light", "appliance"], "dialect": "fr", "style": "slang", "text": "Tu me coupes {d} dans cinq minutes, steuplait", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["appliance"], "dialect": "fr", "style": "long", "text": "Je pars dans une heure, alors à ce moment-là tu pourras éteindre {d}, mais pas avant", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "fr", "style": "typo", "text": "alume {d} dans 10 minuts", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Mets un minuteur de douze minutes pour les pâtes", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Réveille-moi à six heures et demie", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Mets une alarme pour demain sept heures", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "minuteur cinq minutes", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "reveil a huit heures", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Rappelle-moi de sortir les poubelles ce soir", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Annule mon réveil de demain", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "Il reste combien de temps sur le minuteur ?", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "Mets {d} en pause dans vingt minutes", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "Lance {d} lundi prochain à dix heures", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["robot"], "dialect": "fr", "style": "stt", "text": "demarre {d} demain quand je serai au travail", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "fr", "style": "plain", "text": "Verrouille {d} à 22 heures", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "Allume {d} tous les soirs à 20 heures", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "tous les matins a 7h tu allumes {d}", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-US", "style": "plain", "text": "Turn off {d} in ten minutes", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "Turn the TV off in half an hour", "params": {}, "ref": "tv", "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "Turn {d} on at 7 pm", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["appliance"], "dialect": "en-US", "style": "polite", "text": "Could you shut off {d} in about an hour, please?", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-US", "style": "stt", "text": "turn {d} off in 20 minutes", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "en-US", "style": "stt", "text": "set {d} to 68 tomorrow morning at six", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["cover"], "dialect": "en-US", "style": "plain", "text": "Close {d} at sunset", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["cover"], "dialect": "en-US", "style": "plain", "text": "Open {d} tomorrow at 7", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "en-US", "style": "slang", "text": "Kill {d} in like five", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "en-US", "style": "typo", "text": "tunr on {d} at 8 tonigt", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Set a timer for ten minutes", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Wake me up at 6:30", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "set an alarm for seven am", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Remind me to take out the trash tonight", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "question", "text": "How much time is left on my timer?", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "Run {d} next Monday at noon", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["speaker"], "dialect": "en-US", "style": "stt", "text": "pause {d} in fifteen minutes", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "en-US", "style": "plain", "text": "Lock {d} at eleven tonight", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "en-US", "style": "stt", "text": "every night at ten turn {d} off", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["appliance"], "dialect": "en-US", "style": "long", "text": "I'm leaving in an hour, so when that time comes go ahead and shut {d} off, just not yet", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-GB", "style": "plain", "text": "Switch {d} off in ten minutes", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "Knock the telly off in half an hour", "params": {}, "ref": "tv", "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "Pop {d} on at half seven tonight", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["appliance"], "dialect": "en-GB", "style": "polite", "text": "Would you switch {d} off in an hour, please?", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-GB", "style": "stt", "text": "switch {d} off in a quarter of an hour", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "en-GB", "style": "stt", "text": "put {d} on 19 tomorrow morning about six", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["cover"], "dialect": "en-GB", "style": "plain", "text": "Draw {d} at dusk", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "Set a timer for the roast, an hour and twenty", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "Give us a shout at quarter past", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "set an alarm for half six", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "remind me to put the bins out thursday", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "en-GB", "style": "typo", "text": "swich {d} on at 9", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["robot"], "dialect": "en-GB", "style": "plain", "text": "Send {d} round tomorrow while I'm at work", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["fan"], "dialect": "en-GB", "style": "plain", "text": "Turn {d} off once I've been asleep an hour", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "en-GB", "style": "plain", "text": "Lock {d} at ten o'clock", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "Put {d} on every evening at six", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "Quand j'aurai fini de manger, tu baisseras {d}", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "Coupe {d} à minuit pile", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "arrete {d} dans une demi heure je vais m endormir", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["fan"], "dialect": "fr", "style": "slang", "text": "Dans vingt minutes tu stoppes {d}, OK ?", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "Ferme {d} samedi avant qu'on parte", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["appliance"], "dialect": "fr", "style": "plain", "text": "Lance {d} cette nuit en heures creuses", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["light", "appliance"], "dialect": "fr", "style": "typo", "text": "etiens {d} dans une heur", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "fr", "style": "polite", "text": "Vous pourrez remettre {d} dimanche soir, s'il vous plaît ?", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Préviens-moi quand ça fait un quart d'heure", "params": {}, "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "Allume la télé à 20 h 30 pour le film", "params": {}, "ref": "tv", "case": "timers and delayed orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Mets Arte", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "c est sur quelle chaine le rugby", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "slang", "text": "Vire-moi cette pub, mets autre chose", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Reviens sur la deux", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Mets la une", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Passe sur France 2", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "mets la chaine 6", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "met tf1", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Zappe", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "question", "text": "Il y a quoi à la télé ce soir ?", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "slang", "text": "Mets le foot", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Chaîne suivante sur la télé", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "polite", "text": "Tu peux mettre les infos sur BFM, s'il te plaît ?", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "typo", "text": "passe sur la chiane 12", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Enregistre le film de ce soir", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Mets les sous-titres", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Avance le film de dix minutes", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Put on channel 5", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Switch to ESPN", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "change the channel to nbc", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "go to channel forty two", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "question", "text": "What's on TV tonight?", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "slang", "text": "Throw the game on", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "typo", "text": "chanel up", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Record tonight's show", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "polite", "text": "Could you turn on the subtitles, please?", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "Put BBC One on", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "Stick the footy on", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "turn over to itv", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "put channel four on", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "question", "text": "What's on telly tonight?", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "polite", "text": "Could you put the news on the other side, please?", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "typo", "text": "put chanel 5 on", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "Record Match of the Day", "params": {}, "case": "tv channels and programmes"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "fr", "style": "plain", "text": "Éteins {d}", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "fr", "style": "plain", "text": "Redémarre {d}", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "fr", "style": "polite", "text": "Tu peux arrêter {d}, s'il te plaît ?", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "fr", "style": "stt", "text": "eteint {d}", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "fr", "style": "stt", "text": "redemarre {d} il rame", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "fr", "style": "slang", "text": "Coupe-moi {d}, j'ai fini de bosser", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "fr", "style": "typo", "text": "redemmarre {d}", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "fr", "style": "plain", "text": "Mets {d} en veille", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "fr", "style": "plain", "text": "Ferme la session sur {d}", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "fr", "style": "long", "text": "J'ai terminé pour aujourd'hui, tu peux éteindre complètement {d}, j'ai tout enregistré", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Relance Windows", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "en-US", "style": "plain", "text": "Shut down {d}", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "en-US", "style": "plain", "text": "Restart {d}", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "en-US", "style": "polite", "text": "Could you power off {d}, please?", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "en-US", "style": "stt", "text": "reboot {d}", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "en-US", "style": "stt", "text": "shut {d} down im done", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "en-US", "style": "slang", "text": "Kill {d}, I'm out", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "en-US", "style": "typo", "text": "restrat {d}", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "en-US", "style": "plain", "text": "Put {d} to sleep", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "en-US", "style": "plain", "text": "Log me out of {d}", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "en-GB", "style": "plain", "text": "Switch {d} off", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "en-GB", "style": "plain", "text": "Turn {d} off and on again", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "en-GB", "style": "stt", "text": "shut {d} down please", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "en-GB", "style": "polite", "text": "Would you mind restarting {d}?", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "en-GB", "style": "typo", "text": "shut dwon {d}", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "en-GB", "style": "slang", "text": "Give {d} a reboot, it's being daft", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "en-GB", "style": "plain", "text": "Lock the screen on {d}", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "fr", "style": "stt", "text": "mets {d} en veille prolongee", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "fr", "style": "polite", "text": "Pourriez-vous redémarrer {d}, s'il vous plaît ?", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "fr", "style": "slang", "text": "Débranche {d}, il me saoule", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["computer"], "dialect": "fr", "style": "plain", "text": "Fais les mises à jour de {d} et redémarre", "params": {}, "case": "computer power off / restart"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "Je suis assis juste à côté de {d}", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "Hier soir on a écouté {d} jusqu'à deux heures du matin", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "tiens les rideaux sont ouverts", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["appliance"], "dialect": "fr", "style": "stt", "text": "je me suis brule avec {d}", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "La télé du voisin est super forte", "params": {}, "ref": "tv", "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["robot"], "dialect": "fr", "style": "plain", "text": "Le bébé court après {d}, c'est trop mignon", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "fr", "style": "slang", "text": "{d}, ça coûte un bras", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Il manque une ampoule dans le couloir", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "baisse pas {d} j adore cette chanson", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["appliance"], "dialect": "fr", "style": "plain", "text": "Laisse tourner {d}, surtout n'arrête rien", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["cover"], "dialect": "fr", "style": "slang", "text": "T'avise pas de fermer {d}, je bronze", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "Personne ne touche à {d}, d'accord ?", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["fan"], "dialect": "fr", "style": "plain", "text": "Pas besoin de mettre {d}, il fait bon", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "fr", "style": "typo", "text": "baiss pas {d} jai froid", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["cover"], "dialect": "fr", "style": "polite", "text": "Merci de ne pas ouvrir {d} pour l'instant", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "fr", "style": "stt", "text": "mets {d} a non rien c est bon", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "fr", "style": "plain", "text": "Verrouille {d}... attends, non, Julie arrive", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["fan"], "dialect": "fr", "style": "plain", "text": "Mets {d}, oh et puis non, tant pis", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "monte {d} euh non non oublie", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "fr", "style": "slang", "text": "Allume {d}, ah bah non, chuis bête, on s'en va", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "Elle voulait que je mette {d} à fond, tu te rends compte ?", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "fr", "style": "stt", "text": "le petit m a dit papa eteins {d} j ai sommeil", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "Le voisin est venu nous dire de baisser {d}", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["fan"], "dialect": "fr", "style": "plain", "text": "On m'a conseillé d'éteindre {d} la nuit", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "bonsoir a tous et bienvenue sur le plateau", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Tu m'as menti, Victor, depuis le premier jour", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "et on retrouve tout de suite les titres de l actualite", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "mm mm", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "pardon euh quoi", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "La télé est allumée", "params": {}, "ref": "tv", "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "La lumière de la cuisine est jolie", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "fr", "style": "plain", "text": "J'ai déjà éteint {d}", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "J'aime bien {d}", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "fr", "style": "stt", "text": "{d} marche bien", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "la tele est eteinte", "params": {}, "ref": "tv", "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "fr", "style": "plain", "text": "C'est moi qui ai allumé {d} tout à l'heure", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "On a acheté {d} chez Ikea", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "{d} fait un boucan pas possible", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "J'ai réglé {d} ce matin", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Le voisin a les mêmes volets que nous", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "fr", "style": "long", "text": "Tu sais, {d}, c'est un cadeau de ma belle-mère, moi je trouve ça franchement moche mais bon, ça lui fait plaisir", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["speaker"], "dialect": "fr", "style": "slang", "text": "{d}, c'est de la bombe", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["vacuum"], "dialect": "fr", "style": "stt", "text": "hier {d} a fait tout le salon", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "typo", "text": "la lmpe est bien comme ca", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "On a fait réparer {d} la semaine dernière", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Les volets sont déjà fermés, je crois", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "fr", "style": "plain", "text": "J'ai fermé {d} à clé en partant", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["appliance"], "dialect": "fr", "style": "plain", "text": "{d} a cinq ans maintenant", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Papa répare la prise du garage", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Le chat adore dormir sur le radiateur", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["speaker"], "dialect": "fr", "style": "stt", "text": "j ai prete {d} a mon frere", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Je regarde la télé", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "On a changé toutes les ampoules hier", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "{d} éclaire bien, je suis content", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "la lumiere du couloir c est moi qui l ai laissee allumee", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["fan"], "dialect": "fr", "style": "plain", "text": "L'hiver on range {d} au grenier", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "The TV is on", "params": {}, "ref": "tv", "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "The kitchen light looks nice", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-US", "style": "plain", "text": "I already turned off {d}", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "I love {d}", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-US", "style": "stt", "text": "{d} works great", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["tv"], "dialect": "en-US", "style": "stt", "text": "the tv is off already", "params": {}, "ref": "tv", "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "{d} is so loud", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "en-US", "style": "plain", "text": "I set {d} this morning", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["cover"], "dialect": "en-US", "style": "plain", "text": "We just got {d} installed", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "en-US", "style": "long", "text": "So {d} was a gift from my in-laws, I don't love it, but you know, we keep it out so they see it when they visit", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["speaker"], "dialect": "en-US", "style": "slang", "text": "{d} slaps, best thing I ever bought", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "typo", "text": "the lihgt is fine like that", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["appliance"], "dialect": "en-US", "style": "plain", "text": "{d} is about five years old", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "The dog hates the vacuum", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["speaker"], "dialect": "en-US", "style": "stt", "text": "i lent {d} to my brother", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "We changed all the light bulbs yesterday", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "en-US", "style": "plain", "text": "I locked {d} when I left", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "I'm just watching TV", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "the blinds are already closed", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["fan"], "dialect": "en-US", "style": "plain", "text": "{d} came with the house", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "The telly's already on", "params": {}, "ref": "tv", "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "{d} looks ever so nice there", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-GB", "style": "plain", "text": "I've already switched {d} off", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-GB", "style": "stt", "text": "{d} works a treat", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["tv"], "dialect": "en-GB", "style": "stt", "text": "the tellys off love", "params": {}, "ref": "tv", "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["vacuum"], "dialect": "en-GB", "style": "plain", "text": "{d} makes a right racket", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "en-GB", "style": "plain", "text": "The engineer had a look at {d} last week", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "en-GB", "style": "long", "text": "We got {d} in the sales, half price it was, and my sister bought the very same one the week after", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["speaker"], "dialect": "en-GB", "style": "slang", "text": "{d} is well good", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "typo", "text": "the curtans are fine as they are", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["appliance"], "dialect": "en-GB", "style": "plain", "text": "{d} was my nan's", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "The cat's asleep on the radiator", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "i left the landing light on last night", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "en-GB", "style": "plain", "text": "I've locked {d} already", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["fan"], "dialect": "en-GB", "style": "plain", "text": "{d} was a bargain", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "Dad's fixing the plug in the garage", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "We're watching telly", "params": {}, "case": "statements about a device"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "speaker", "appliance"], "dialect": "fr", "style": "plain", "text": "N'éteins pas {d}", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "Ne touche pas à {d}", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "fr", "style": "plain", "text": "N'allume pas {d}", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "speaker", "appliance"], "dialect": "fr", "style": "polite", "text": "S'il te plaît, n'éteins surtout pas {d}", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "fr", "style": "stt", "text": "eteins pas {d}", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "fr", "style": "stt", "text": "touche pas a {d}", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "fr", "style": "slang", "text": "Hé, touche pas à {d}, toi", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "Ne ferme pas {d}", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["cover"], "dialect": "fr", "style": "stt", "text": "ouvre pas {d} il fait froid", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "Ne change rien à {d}, c'est parfait", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Ne coupe pas la musique", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "Ne monte pas le son de {d}, le bébé dort", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "fr", "style": "typo", "text": "n'etiens pas {d}", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "fr", "style": "long", "text": "Je descends deux minutes à la cave et je remonte tout de suite, donc surtout tu n'éteins pas {d}", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "Ne lance pas {d}, les enfants jouent par terre", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["robot"], "dialect": "fr", "style": "stt", "text": "lance pas {d} maintenant", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "N'éteins pas la télé, je regarde", "params": {}, "ref": "tv", "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "eteins pas la tele", "params": {}, "ref": "tv", "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "Pas la peine d'allumer {d}", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "Inutile d'allumer {d}, il fait encore jour", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "fr", "style": "plain", "text": "Je ne veux pas que tu éteignes {d}", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "fr", "style": "plain", "text": "Ne verrouille pas {d}, il y a encore quelqu'un dehors", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "fr", "style": "plain", "text": "Évite d'allumer {d} quand le petit dort", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "speaker", "appliance"], "dialect": "en-US", "style": "plain", "text": "Don't turn off {d}", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Don't touch the heating", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-US", "style": "plain", "text": "Don't turn {d} on", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "speaker", "appliance"], "dialect": "en-US", "style": "polite", "text": "Please don't shut {d} off", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-US", "style": "stt", "text": "dont turn off {d}", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "en-US", "style": "stt", "text": "dont mess with {d}", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-US", "style": "slang", "text": "Yo, leave {d} alone", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["cover"], "dialect": "en-US", "style": "plain", "text": "Don't close {d}", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["cover"], "dialect": "en-US", "style": "stt", "text": "do not open {d}", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Don't stop the music", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["speaker"], "dialect": "en-US", "style": "plain", "text": "Don't turn {d} up, the baby's sleeping", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-US", "style": "typo", "text": "dont tunr {d} off", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-US", "style": "long", "text": "I'm just running down to the basement and I'll be right back, so whatever you do don't turn {d} off", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "Don't start {d}, the kids are on the floor", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["tv"], "dialect": "en-US", "style": "stt", "text": "dont turn the tv off im watching", "params": {}, "ref": "tv", "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "No need to turn on {d}", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "en-US", "style": "plain", "text": "Don't lock {d}, somebody's still outside", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "en-US", "style": "plain", "text": "Never turn {d} on while the baby naps", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "speaker", "appliance"], "dialect": "en-GB", "style": "plain", "text": "Don't switch {d} off", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "en-GB", "style": "plain", "text": "Leave {d} alone, it's fine", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-GB", "style": "plain", "text": "Don't put {d} on", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "speaker", "appliance"], "dialect": "en-GB", "style": "polite", "text": "Please don't switch {d} off, love", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-GB", "style": "stt", "text": "dont switch {d} off", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["tv"], "dialect": "en-GB", "style": "stt", "text": "dont turn the telly off im watching it", "params": {}, "ref": "tv", "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-GB", "style": "slang", "text": "Oi, hands off {d}", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["cover"], "dialect": "en-GB", "style": "plain", "text": "Don't draw {d} yet", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "en-GB", "style": "stt", "text": "dont touch {d} please", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-GB", "style": "typo", "text": "dont swtich {d} off", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-GB", "style": "long", "text": "I'm only popping next door for some milk, so don't you go switching {d} off while I'm gone", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "en-GB", "style": "plain", "text": "There's no need to put {d} on, it's still light out", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["speaker"], "dialect": "en-GB", "style": "plain", "text": "Don't turn {d} up, the little one's asleep", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["robot"], "dialect": "en-GB", "style": "plain", "text": "Don't send {d} out, there's Lego everywhere", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "en-GB", "style": "plain", "text": "Don't lock {d}, the lodger's not back", "params": {}, "case": "negated orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "fr", "style": "plain", "text": "Éteins {d}... non, laisse tomber", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "fr", "style": "plain", "text": "Allume {d}, euh non, rien", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "Allume la télé... ah non, oublie", "params": {}, "ref": "tv", "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "Monte {d}, enfin non, ça va comme ça", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "fr", "style": "stt", "text": "allume {d} non laisse tomber", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "fr", "style": "stt", "text": "eteins {d} ah non en fait non", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["cover"], "dialect": "fr", "style": "stt", "text": "ferme {d} non non laisse", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "fr", "style": "slang", "text": "Allume {d}, nan c'est bon, laisse béton", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "fr", "style": "polite", "text": "Tu peux éteindre {d} s'il te plaît ? Ah non, pardon, oublie ce que j'ai dit", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "fr", "style": "typo", "text": "baise {d} non oublei", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "fr", "style": "long", "text": "Bon, allume {d}, attends, non, finalement il fait encore assez clair, ne fais rien", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["vacuum"], "dialect": "fr", "style": "plain", "text": "Lance {d}, non, attends, pas maintenant", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "Ouvre {d}... non, rien du tout", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["speaker"], "dialect": "fr", "style": "plain", "text": "Mets de la musique sur {d}... bof, non, laisse", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Laisse tomber", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Non rien", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "oublie ce que j ai dit", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Euh, non, je me suis trompé, rien", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["tv"], "dialect": "fr", "style": "slang", "text": "Éteins la télé, non je déconne", "params": {}, "ref": "tv", "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-US", "style": "plain", "text": "Turn off {d}... no, never mind", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-US", "style": "plain", "text": "Turn {d} on, uh, no, forget it", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["tv"], "dialect": "en-US", "style": "plain", "text": "Turn on the TV, actually no, don't", "params": {}, "ref": "tv", "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-US", "style": "stt", "text": "turn {d} on never mind", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-US", "style": "stt", "text": "turn off {d} no wait forget it", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-US", "style": "slang", "text": "Turn {d} on, nah, we're good", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-US", "style": "polite", "text": "Could you turn {d} off? Oh, sorry, never mind", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "en-US", "style": "typo", "text": "dim {d} no nevermnid", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["cover"], "dialect": "en-US", "style": "plain", "text": "Close {d}, wait, no, scratch that", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["light"], "dialect": "en-US", "style": "long", "text": "Okay turn on {d}, hang on, no, you know what, there's plenty of light in here, don't do anything", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Never mind", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "forget it", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["vacuum"], "dialect": "en-US", "style": "plain", "text": "Start {d}, no, not now", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-GB", "style": "plain", "text": "Switch {d} off... no, leave it", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-GB", "style": "plain", "text": "Pop {d} on, oh, no, don't bother", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["tv"], "dialect": "en-GB", "style": "plain", "text": "Put the telly on, actually, no, you're all right", "params": {}, "ref": "tv", "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-GB", "style": "stt", "text": "switch {d} on no dont worry about it", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["cover"], "dialect": "en-GB", "style": "stt", "text": "shut {d} no leave it", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-GB", "style": "slang", "text": "Stick {d} on, nah, sack it off", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-GB", "style": "polite", "text": "Would you switch {d} off, please? Oh no, ignore me, sorry", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-GB", "style": "typo", "text": "swich {d} off no nevr mind", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "en-GB", "style": "long", "text": "Turn {d} up a touch, well, no, I'll only be hot in five minutes, forget I said anything", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "Oh, forget I spoke", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "no its nothing dont worry", "params": {}, "case": "cancelled orders"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "fr", "style": "plain", "text": "Il m'a dit d'éteindre {d}", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Ma mère disait toujours « éteins la lumière en sortant »", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "fr", "style": "plain", "text": "Elle m'a demandé si j'avais allumé {d}", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "fr", "style": "plain", "text": "Le technicien a dit qu'il fallait baisser {d}", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "fr", "style": "stt", "text": "il m a dit d allumer {d}", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["tv"], "dialect": "fr", "style": "stt", "text": "elle a dit eteins la tele et il a rale", "params": {}, "ref": "tv", "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "fr", "style": "slang", "text": "Et là le mec me fait « allume {d} », j'étais mort de rire", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["cover"], "dialect": "fr", "style": "plain", "text": "Je lui ai dit de fermer {d}, il ne m'a pas écouté", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "fr", "style": "long", "text": "Hier soir mon mari me dit « éteins {d} », je lui réponds « fais-le toi-même », et voilà, on s'est disputés", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "typo", "text": "il ma dit deteindre la lumeire", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Tu te souviens quand on lui avait demandé de passer l'aspirateur ?", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["tv"], "dialect": "fr", "style": "plain", "text": "Les enfants, papa vous a dit d'éteindre la télé", "params": {}, "ref": "tv", "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["lock"], "dialect": "fr", "style": "plain", "text": "Il paraît qu'elle oublie toujours de verrouiller {d}", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-US", "style": "plain", "text": "He told me to turn off {d}", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "My mom always said turn off the lights when you leave", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-US", "style": "plain", "text": "She asked me if I turned {d} on", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-US", "style": "stt", "text": "he said turn on {d} and i was like no", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-US", "style": "slang", "text": "And dude goes \"turn off {d}\", I was dying", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "en-US", "style": "plain", "text": "The repair guy said we should turn {d} down", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-US", "style": "long", "text": "So last night my husband goes \"turn off {d}\" and I said do it yourself, and that's how the whole fight started", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "typo", "text": "he told me to trun off the lihgt", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["cover"], "dialect": "en-US", "style": "plain", "text": "I told him to close {d}, he never listens", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["tv"], "dialect": "en-US", "style": "stt", "text": "she told the kids to turn the tv off twice", "params": {}, "ref": "tv", "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-GB", "style": "plain", "text": "He told me to switch {d} off", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "My nan used to say \"switch the lights off, it's not Blackpool Illuminations\"", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-GB", "style": "plain", "text": "She asked whether I'd put {d} on", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-GB", "style": "stt", "text": "he said switch {d} on and i said get knotted", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["light", "plug", "fan", "appliance"], "dialect": "en-GB", "style": "slang", "text": "So he's like \"stick {d} on\", cheeky sod", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["cover"], "dialect": "en-GB", "style": "plain", "text": "I told him to draw {d}, but would he listen", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "typo", "text": "she told me to swich the big light of", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["thermostat"], "dialect": "en-GB", "style": "plain", "text": "The landlord says we're to keep {d} low", "params": {}, "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": ["tv"], "dialect": "en-GB", "style": "long", "text": "Your father asked the boys to turn the telly off three times last night and not one of them moved an inch", "params": {}, "ref": "tv", "case": "reported speech"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Commissaire, la lampe était encore allumée quand on a trouvé le corps", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "et maintenant la meteo avec des averses sur le nord du pays", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "vous ecoutez france inter il est huit heures", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Je t'aime, Hélène, mais je ne peux pas rester", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Et c'est le but, quel but magnifique", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "jusqu a moins cinquante pour cent sur toute la literie ce week end", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Mon capitaine, l'ennemi a coupé l'électricité du village", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "dans l episode precedent marc decouvrait la verite", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Question pour un champion : quel peintre a coupé son oreille ?", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Le ministre a annoncé une baisse du prix du chauffage pour l'hiver", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "achetez maintenant et ne payez qu en janvier", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Lâchez votre arme et mettez les mains en l'air", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "long", "text": "Le gouvernement a présenté ce matin un plan pour réduire l'éclairage public dans les grandes villes à partir de janvier", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "voir conditions en magasin", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "plain", "text": "Docteur, son pouls ralentit", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Detective, the lights were already off when we got here", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "coming up after the break a storm heading for the east coast", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "call now and get a second one free just pay shipping", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "I never loved you, Brandon", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Touchdown, what a catch", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "ask your doctor if this medication is right for you", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Drop the weapon and step away from the car", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "previously on the show jack found the letter", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "long", "text": "Officials say thousands of homes were left without heat or lights overnight after the ice storm moved through the region", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Survey says: a toaster", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "plain", "text": "Houston, we have a problem", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "Inspector, the curtains were drawn and the lamp was still warm", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "and now the shipping forecast issued by the met office", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "youre listening to radio four its nine oclock", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "You ain't my mother", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "And it's in the back of the net, unbelievable", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "this programme contains flashing lights", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "terms and conditions apply eighteen plus only", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "long", "text": "Energy bills are set to rise again in April, with the average household paying more for heating and lighting, the regulator said today", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "The next train to depart from platform two is the 10:42 to Crewe", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "plain", "text": "He's gone, Sheila, he's gone", "params": {}, "case": "TV or radio dialogue"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "euh", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "hum hum", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "la la la la la", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "all", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "ete", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "et la lu", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "alors du coup euh", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "sous titres realises par la communaute", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "merci d avoir regarde cette video", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "bla bla bla", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "les tins la sale", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "a lume de la", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "dans le le le", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "un deux un deux test micro", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "ouais non mais voila quoi", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "tu tu tu", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "de l eau pin", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "me le la", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "ching pom", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "stt", "text": "et puis bon ben hein", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "typo", "text": "alm", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "typo", "text": "tein la l", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "typo", "text": "qsdfgh", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "fr", "style": "typo", "text": "bzzzt ok", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "uh", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "mhm yeah", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "tur", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "the the the", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "thanks for watching", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "subscribe to the channel", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "lie ten a kit", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "doo doo doo doo", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "so anyway um", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "kitch", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "and then the", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "testing one two three", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "typo", "text": "asdf", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "typo", "text": "tir nof th", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-US", "style": "stt", "text": "la da da dee", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "erm", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "you know what i mean", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "swi", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "right then so", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "wotsit thing", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "lamb pin the lown", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "la la la dum", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "and um the", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "bless you", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "ooh ooh ah", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "typo", "text": "swth t", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "typo", "text": "hjkl", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "innit though", "params": {}, "case": "speech-to-text garbage and half words"}
+{"skill": null, "ask": null, "kinds": [], "dialect": "en-GB", "style": "stt", "text": "one two one two", "params": {}, "case": "speech-to-text garbage and half words"}

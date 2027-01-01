@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2027-01-01 13:39` **New command model v6:** it reads your own device names and answers with one short line instead of a long JSON object; several actions in one sentence get a question, and an order for later ("when I get home") is never run now.
 - `2027-01-01 13:30` **Orders reach the right device and the right action:** muting the TV no longer turns it off, an order for a Zigbee switch never reaches a Tuya plug, and "set the volume to 20" is no longer taken for a time.
 - `2027-01-01 00:32` **Hallway motion light & MQTT monitor** — `device_monitor` now sends MQTT keepalive pings even during continuous QoS 0 traffic, and `motion_light` follows Tuya DHCP address changes (`relocate_links`), avoids retry storms when offline, and keeps the full off delay after motion bursts.
-- `2026-12-31 23:00` **Voice commands** now understand “Turn the light on in the office” and French requests such as “Peux-tu mettre la télé du salon en marche ?”. An overlapping device name prompts a question.
 
 <!-- whatsnew:end -->
 
