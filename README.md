@@ -60,7 +60,7 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
-- `2027-01-01 14:24` **PDF tool updated in CI:** the website build now uses `pypdf` 7.4.1 instead of a version with a known security flaw. The OpenBridge application does not use this package. The weekly link check now tries each web address once.
+- `2027-01-01 14:48` **PDF tool updated in CI:** the website build now uses `pypdf` 7.4.1 instead of a version with a known security flaw. The OpenBridge application does not use this package. The weekly link check now tries each web address once. Two tests no longer fail when the GitHub machine is busy.
 - `2027-01-01 14:05` **Companion orders:** the PC now waits 2 seconds longer than the phone when it asks for new orders. Both stopped at 3 seconds, so an order sent at that moment could be lost, and the log filled with `timed out`. An absent phone is still skipped after 3 seconds.
 - `2027-01-01 13:57` **Companion answers the time, the date and simple sums** without any AI model, in French and English. When it cannot answer a question, it now says so in plain words instead of `all local tiers failed`.
 
