@@ -170,6 +170,18 @@ class CompanionCommands:
             pass
         return True
 
+    def _quick_answer(self, rid, c, said):
+        """Time, date and sums are answered here: no model and no device involved."""
+        from ..ai import quick_answers
+        known = quick_answers.answer(said)
+        if known is None:
+            return False
+        try:
+            self._send(rid, 'report_command', {'request_id': c['request_id'], 'status': 'resolved', 'text': known})
+        except fabric_relay.RelayError:
+            pass
+        return True
+
     def _engo_watch_order(self, rid, relay, c, said):
         from ..glasses import watch_controls as WC
         from_watch = bool((relay.get('declared') or {}).get('watch') or (relay.get('declared') or {}).get('form_factor') == 'watch')
@@ -223,6 +235,8 @@ class CompanionCommands:
                     if self._glasses_nav(rid, c, said):
                         continue
                     if self._engo_watch_order(rid, r, c, said):
+                        continue
+                    if self._quick_answer(rid, c, said):
                         continue
                     if c.get('kind') == 'voice':
                         c = dict(c, kind='text', text=said)

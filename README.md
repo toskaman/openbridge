@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2027-01-01 13:57` **Companion answers the time, the date and simple sums** without any AI model, in French and English. When it cannot answer a question, it now says so in plain words instead of `all local tiers failed`.
+- `2027-01-01 13:55` **Companion orders work again after a restart:** OpenBridge sealed each message twice when it restored an encrypted pairing, so the phone refused every request with `bad signature`. Messages are now sealed once, and existing pairings stay valid.
 - `2027-01-01 13:39` **New command model v6:** it reads your own device names and answers in about 0.15 s instead of 1.05 s on an RTX 4060 Ti, and is right more often (90 % against 38 % on sealed requests in a home with named devices); several actions in one sentence get a question, and an order for later ("when I get home") is never run now.
-- `2027-01-01 13:30` **Orders reach the right device and the right action:** muting the TV no longer turns it off, an order for a Zigbee switch never reaches a Tuya plug, and "set the volume to 20" is no longer taken for a time.
-- `2027-01-01 13:05` **New hardware partner: [Orange Pi](http://www.orangepi.org/) ([Orange Pi 6 Plus](http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-6-Plus.html)):** Shenzhen Xunlong Software CO., Limited joins the hardware partner program with an Orange Pi 6 Plus single-board computer (shipped 2026-12-31, pending arrival; no real-hardware results claimed yet).
 
 <!-- whatsnew:end -->
 

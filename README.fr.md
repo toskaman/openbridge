@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2027-01-01 13:57` **Companion donne l’heure, la date et les calculs simples** sans modèle d’IA, en français et en anglais. Quand il ne sait pas répondre à une question, il le dit clairement au lieu d’afficher `all local tiers failed`.
+- `2027-01-01 13:55` **Les ordres de Companion fonctionnent à nouveau après un redémarrage :** OpenBridge chiffrait chaque message deux fois en restaurant un appairage chiffré, et le téléphone refusait tout avec `bad signature`. Les messages sont maintenant chiffrés une seule fois, et les appairages existants restent valables.
 - `2027-01-01 13:39` **Nouveau modèle de commande v6 :** il lit les noms de vos appareils et répond en environ 0,15 s au lieu de 1,05 s sur une RTX 4060 Ti, et se trompe moins (90 % de réponses justes contre 38 % sur des demandes scellées dans une maison aux appareils nommés) ; plusieurs actions dans une phrase donnent une question, et un ordre pour plus tard (« quand je rentre ») n’est jamais exécuté tout de suite.
-- `2027-01-01 13:30` **Les ordres vont au bon appareil et à la bonne action :** couper le son de la télé ne l'éteint plus, un ordre pour un interrupteur Zigbee n'arrive jamais sur une prise Tuya, et « mets le volume à 20 » n'est plus pris pour une heure.
-- `2027-01-01 13:05` **Nouveau partenaire matériel : [Orange Pi](http://www.orangepi.org/) ([Orange Pi 6 Plus](http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-6-Plus.html))** — Shenzhen Xunlong Software CO., Limited rejoint le programme de partenaires matériels avec un ordinateur monocarte Orange Pi 6 Plus (expédié le 2026-12-31, en attente d’arrivée ; aucun résultat sur matériel réel revendiqué pour l’instant).
 
 <!-- whatsnew:end -->
 

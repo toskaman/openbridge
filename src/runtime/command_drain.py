@@ -180,7 +180,11 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
         if edited is not None:
             retire_choice()
             return edited
-    from ..ai import voice_orders
+    from ..ai import quick_answers, voice_orders
+    known = quick_answers.answer(text)               # time, date, sums: no model and no device involved
+    if known is not None:
+        retire_choice()
+        return 'resolved', prefix + known
     decision = voice_orders.screen(text, cmd.get('lang'))
     if decision:
         retire_choice()
@@ -260,7 +264,7 @@ def _handle(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn, st
             return 'escalation_required', prefix + PT.labelled(_label, _honest)
     if status not in ('resolved', 'needs_clarification', 'unsupported', 'escalation_required'):
         status = 'escalation_required'
-    return status, prefix + _outcome_text(doc)
+    return status, prefix + quick_answers.plain_failure(_outcome_text(doc), cmd.get('lang'))
 
 
 def _report_one(server, relay, rid, cmd, parse_fn, fetch_voice_fn, transcribe_fn,
