@@ -1383,6 +1383,35 @@ def one_action(doc):
                 targets=[], params={}, clarifying_question=q, ambiguities=['several actions: ' + '; '.join(names)[:180]])
 
 
+# One line per room, French and English. A room said aloud must be the room of the chosen device.
+_SAME_ROOM = tuple(tuple(names.split(',')) for names in (
+    'salon,sejour,living room,lounge,sitting room', 'cuisine,kitchen', 'chambre,bedroom', 'bureau,office',
+    'couloir,entree,hallway,hall,corridor,entrance', 'garage', 'terrasse,terrace,balcon,balcony,patio',
+    'jardin,garden,yard', 'cave,sous sol,basement,cellar', 'grenier,attic,loft', 'buanderie,laundry',
+    'salle de bain,salle de bains,bathroom', 'salle a manger,dining room', 'toilettes,wc,toilet'))
+
+
+def _rooms_in(text):
+    words = ' ' + ' '.join(re.findall(r'[a-z0-9]+', _fold(text))) + ' '
+    words = words.replace(' ordinateur de bureau ', ' ordinateur ')
+    return {names[0] for names in _SAME_ROOM if any(' %s ' % n in words for n in names)}
+
+
+def _wrong_room(resolved, devices):
+    """The room that was said when no chosen device is there ("the laundry light" -> the kitchen light), else None.
+
+    Lights, sockets, covers and heating only: a robot or a TV is often named with a room it does not stand in."""
+    if not (resolved.get('skill_id') or '').startswith(('home.', 'tuya.')):
+        return None
+    said = _rooms_in(resolved.get('raw_text') or '')
+    for target in resolved.get('targets') or () if said else ():
+        dev = _target_device(target, devices) if target.get('kind') == 'device' else None
+        if dev is not None and not {'vacuum', 'tv', 'media_player'} & _device_categories(dev) and not said & _rooms_in(' , '.join(
+                [str(dev.get('room') or dev.get('area') or '')] + [str(n) for n in _device_labels(dev)])):
+            return sorted(said)[0]
+    return None
+
+
 def _hesitation_guard(resolved, devices=None, context_hint=None):
     """A resolved fixed-device skill whose request never names the device becomes a question, never an action.
 
@@ -1390,6 +1419,11 @@ def _hesitation_guard(resolved, devices=None, context_hint=None):
     if resolved.get('status') != 'resolved':
         return resolved
     sid = resolved.get('skill_id') or ''
+    if devices and _wrong_room(resolved, devices):
+        q = ("Je ne trouve pas cet appareil dans la pièce demandée. Lequel voulez-vous ?" if resolved.get('lang') == 'fr'
+             else 'I cannot find that device in the room you named. Which one do you mean?')
+        return dict(resolved, status='needs_clarification', clarifying_question=q,
+                    ambiguities=['no such device in that room (model proposed %s)' % sid])
     fams = _skill_families(sid)
     if not fams:
         return resolved

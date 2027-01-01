@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2027-01-01 15:05` **Mauvaise pièce :** un ordre pour une pièce où l'appareil n'existe pas (« éteins la lumière de la buanderie ») donne maintenant une question. Le modèle pouvait choisir la lampe d'une autre pièce.
 - `2027-01-01 15:04` **Nouveau modèle de commande v6 :** il lit les noms de vos appareils et répond en environ 0,15 s au lieu de 1,05 s sur une RTX 4060 Ti, et se trompe moins (90 % de réponses justes contre 38 % sur des demandes scellées dans une maison aux appareils nommés) ; plusieurs actions dans une phrase donnent une question, et un ordre pour plus tard (« quand je rentre ») n’est jamais exécuté tout de suite.
 - `2027-01-01 14:48` **Outil PDF mis à jour dans la CI :** la construction du site utilise maintenant `pypdf` 7.4.1 au lieu d'une version avec une faille de sécurité connue. L'application OpenBridge n'utilise pas ce paquet. Le contrôle hebdomadaire des liens essaie maintenant chaque adresse web une seule fois. Deux tests n'échouent plus quand la machine de GitHub est chargée.
-- `2027-01-01 14:05` **Commandes du compagnon** — Le PC attend maintenant 2 secondes de plus que le téléphone quand il demande les nouveaux ordres. Les deux s’arrêtaient à 3 secondes : un ordre envoyé à cet instant pouvait se perdre et le journal se remplissait de `timed out`. Un téléphone absent est toujours ignoré après 3 secondes.
 
 <!-- whatsnew:end -->
 
