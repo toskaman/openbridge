@@ -144,7 +144,13 @@
      "id": "esp32-h2-matter-thread-notes",
      "what": "Technical report / integration notes on the ESP32-H2 Matter and Thread testing",
      "file": "docs/partners/elecrow/ESP32-H2_MATTER_THREAD.md",
-     "status": "blocked by a CrowPanel board fault (function switch); module ready; replacement CrowPanel shipped, receipt not confirmed; no test passed"
+     "status": "in_progress: replacement CrowPanel V1.4 received 2026-12-31; Test 1 VERIFIED 2027-01-01 (Spinel HDLC-Lite identity, radio read-back, refusal, 20/20 channel-toggle stability p50 125.69 ms); Tests 2-6 not run yet (require host OTBR and physical Matter-over-Thread end device); Test 7 (Zigbee) not supported on ot_rcp; Test 8 Matter on/off cycles not run yet"
+    },
+    {
+     "id": "esp32-h2-v14-test1-evidence",
+     "what": "Real-hardware evidence for CrowPanel Advance 4.3 V1.4 + ESP32-H2 (ot_rcp) Test 1 Spinel verification and 20-cycle stability",
+     "file": "docs/evidence/elecrow-h2-v14-01jan.md",
+     "status": "done: verified 2027-01-01 (94/94 FCS-valid Spinel transactions, 20/20 channel-toggle stability p50 125.69 ms, p95 126.32 ms, max 127.67 ms)"
     }
    ],
    "media_permission": {
@@ -155,9 +161,9 @@
    "shipment": {
     "status": "received",
     "replacement": {
-     "what": "CrowPanel Advance 4.3-inch HMI (function-switch fault on the first unit)",
-     "status": "shipped, receipt not confirmed",
-     "tracking_received_date": "2026-12-15"
+     "what": "CrowPanel Advance 4.3-inch HMI V1.4 (replacement for function-switch fault on the first unit)",
+     "status": "received",
+     "received_date": "2026-12-31"
     }
    }
   },

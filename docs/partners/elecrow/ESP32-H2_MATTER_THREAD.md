@@ -1,26 +1,27 @@
 # ESP32-H2 on the Elecrow CrowPanel: Matter and Thread notes
 
-> **Status: blocked. On our CrowPanel, every function-switch position the module needs turns the board off. Elecrow
-> shipped a replacement panel (receipt not confirmed). The module is flashed and the probe firmware is ready; no test
-> on this page has passed.**
+> **Status: unblocked on replacement CrowPanel Advance 4.3" `V1.4` (received `2026-12-31`). Test 1 is VERIFIED on real
+> hardware (`2027-01-01`, [evidence](../../evidence/elecrow-h2-v14-01jan.md)). Tests 2–6 are not run yet (require a
+> host OpenThread Border Router and a physical Matter-over-Thread end device); Test 7 is not supported on `ot_rcp`;
+> Test 8 has `20/20` Spinel RCP channel-toggle stability verified with Matter on/off cycles not run yet.**
 > This page is filled in as the tests run on the real module. Promised to [Elecrow](https://www.elecrow.com)
 > (see [ELECROW.md](../ELECROW.md)); tracked in [partners.json](../partners.json).
 
 Hardware: [Elecrow CrowPanel Advance 4.3-inch HMI (ESP32-S3)](https://www.elecrow.com/crowpanel-advance-4-3-hmi-esp32-800x480-ai-display-ips-touch-artificial-intelligent-screen.html)
-with the ESP32-H2 wireless module (IEEE 802.15.4: Thread, Zigbee).
+(`V1.4` replacement unit, MAC `[REDACTED]`) with the ESP32-H2 wireless module (IEEE 802.15.4: Thread, Zigbee).
 
 ## What will be tested
 
-| # | Test | Pass condition |
-|---|---|---|
-| 1 | Module detected by the CrowPanel firmware | H2 answers over the module interface; firmware version read back |
-| 2 | Thread network | H2 joins or forms a Thread network; role and partition ID read back |
-| 3 | Thread Border Router path | An IPv6 device on Thread is reachable from the OpenBridge PC |
-| 4 | Matter commissioning over Thread | A Matter-over-Thread device is commissioned; its descriptor clusters are read |
-| 5 | Matter control with read-back | On/Off (and Level where available) changed by OpenBridge, then read back from the device |
-| 6 | Refusal path | A command on a stale or unreachable device is refused with a reason, never reported as done |
-| 7 | Zigbee (if supported by the module firmware) | A Zigbee light joins; on/off with read-back |
-| 8 | Stability | Repeated on/off cycles with success rate and latency recorded (p50, p95) |
+| # | Test | Pass condition | Status (`2027-01-01`) |
+|---|---|---|---|
+| 1 | Module detected by the CrowPanel firmware | H2 answers over the module interface; firmware version read back | **VERIFIED** (`2027-01-01`, [evidence](../../evidence/elecrow-h2-v14-01jan.md)) |
+| 2 | Thread network | H2 joins or forms a Thread network; role and partition ID read back | Not run yet (`ot_rcp` delegates Thread MLE/IPv6 to a host `ot-cli` / `otbr-agent` stack) |
+| 3 | Thread Border Router path | An IPv6 device on Thread is reachable from the OpenBridge PC | Not run yet (requires host `otbr-agent` on Linux/Docker) |
+| 4 | Matter commissioning over Thread | A Matter-over-Thread device is commissioned; its descriptor clusters are read | Not run yet (requires a physical Matter-over-Thread end device on the bench) |
+| 5 | Matter control with read-back | On/Off (and Level where available) changed by OpenBridge, then read back from the device | Not run yet (requires a physical Matter-over-Thread end device on the bench) |
+| 6 | Refusal path | A command on a stale or unreachable device is refused with a reason, never reported as done | Not run yet on a Matter end device (Spinel `GET 0x7FFF` refusal verified in Test 1) |
+| 7 | Zigbee (if supported by the module firmware) | A Zigbee light joins; on/off with read-back | **NOT SUPPORTED** on current `ot_rcp` image (`PROP_INTERFACE_TYPE = 3 = THREAD`) |
+| 8 | Stability | Repeated on/off cycles with success rate and latency recorded (p50, p95) | **Partial**: Spinel RCP channel-toggle stability verified `20/20` (`p50 125.69 ms`, `p95 126.32 ms`, `max 127.67 ms`); Matter on/off cycles not run yet |
 
 ## Report format (once run)
 
@@ -62,9 +63,10 @@ What was found, in order:
 
 ### ESPHome Spinel probe, prepared and not run (8 Dec 2026)
 
-- **Correction (2026-12-28):** this note used to say the board fault was resolved in the `S1=0, S0=1` position of
-  `DIS01943A v1.1`. No recorded run supports that, a video of the fault was sent to Elecrow the next day (2026-12-09)
-  and a replacement panel was shipped, so the fault is treated as open.
+- **Historical note (2026-12-28):** this note used to say the first board's fault was resolved in the `S1=0, S0=1`
+  position of `DIS01943A v1.1`. No recorded run supported that on the first unit, and a video of the fault was sent to
+  Elecrow on `2026-12-09`. Elecrow sent a replacement `V1.4` panel (received `2026-12-31`), which resolved the
+  hardware block (see Test 1 VERIFIED below).
 - **Expected routing on a healthy board:** `S1=0, S0=1` connects ESP32-S3 `GPIO19`/`GPIO20` to the wireless-module
   header through the CH486F muxes. It also disconnects the on-board MIC/SPK path, so I2S audio is disabled in this
   firmware.
@@ -81,6 +83,56 @@ What was found, in order:
     `btn_h2_probe`, a post-boot check (`on_boot` priority `-100`), and a compact clickable H2 status pill in the
     LVGL telemetry card.
 
-Next step, once the replacement panel is on the bench: flash `crowpanel-43.yaml` to it with `S1=0, S0=1` and the `ot_rcp` ESP32-H2 module seated,
-then confirm a valid `OPENTHREAD/...` Spinel reply to mark Test 1 `VERIFIED` (swap `GPIO19`/`GPIO20` in `uart_h2` if
-the carrier wiring is inverted).
+### Test 1, module detected & RCP identity: VERIFIED (1 Jan 2027)
+
+- **Date:** `2027-01-01` (`14:27:08Z` – `14:39:12Z`)
+- **Result:** **VERIFIED** (`REAL_HARDWARE`)
+- **Hardware:** Replacement Elecrow CrowPanel Advance 4.3" HMI **`V1.4`** (received `2026-12-31`, ESP32-S3 QFN56 rev
+  v0.2, 16 MB flash, 8 MB PSRAM, MAC `[REDACTED]`) + Elecrow ESP32-H2 wireless module (`ot_rcp`). Official
+  Elecrow `Eagle_SCH&PCB/1.4/ESP32 Display 4.3 inch V1.4.sch` is byte-for-byte identical to `V1.3.sch`. Factory 16 MB
+  flash was backed up at `460800` baud before flashing
+  (`SHA-256 FC733FC72E92538B408F94335E5A3451091D9D689B17A47E19A2BC3505FEF2C1`).
+- **Switch & header verified from schematic:** Function switch `K1` (`DSHP02TS-S`) lever `1` = `SEL1` (`S1`),
+  lever `2` = `SEL0` (`S0`); mode `0 1` (WM / ESP32-H2) = lever `1` OFF, lever `2` ON. Header `J12` pin 1 =
+  `IO19_RX_IRQ`, pin 2 = `IO20_TX_CE`, pin 3 = `3V3_OUT` (switched by `Q8`), pin 4 = `GND`. Both `K1 = 0 0` and
+  `K1 = 0 1` (with the H2 module seated) keep the display and PWR LED ON on `V1.4`.
+- **Firmware:** CrowPanel `ob-crowpanel-0.2` (UI strings sanitized to pure ASCII for LVGL built-in Montserrat 20/28
+  fonts); ESP32-H2 `openthread-esp32/-; esp32h2;  2026-12-08 13:01:36 UTC`.
+- **Raw evidence:** [summary record](../../evidence/elecrow-h2-v14-01jan.md) ·
+  [`wm_probe.json`](../../evidence/elecrow-h2-v14-01jan/wm_probe.json) ·
+  [`spinel_t1_results.json`](../../evidence/elecrow-h2-v14-01jan/spinel_t1_results.json) ·
+  [`spinel_v2_results.json`](../../evidence/elecrow-h2-v14-01jan/spinel_v2_results.json).
+
+Measured results:
+
+1. **`wm.probe` (`COM10`):** `rx=19, tx=20, baud=460800` -> `spinel=61`, `verdict="spinel"`, decoded prefix
+   `openthread-esp32/-; esp32h2;` (all three other `(rx, tx, baud)` combinations returned `0`).
+2. **Spinel HDLC-Lite identity over `wm.passthrough` (`baud=460800, swap=False`):** `100%` FCS-valid (`0xf0b8`) across
+   every transaction (`26/26` in Run 1, `68/68` in Run 2, `94/94` total):
+   - `PROP_PROTOCOL_VERSION (0x01)` = `4.3`
+   - `PROP_NCP_VERSION (0x02)` = `openthread-esp32/-; esp32h2;  2026-12-08 13:01:36 UTC`
+   - `PROP_INTERFACE_TYPE (0x03)` = `3` (`THREAD`)
+   - `PROP_HWADDR (0x08)` = `[REDACTED]`
+   - `PROP_PHY_CHAN_SUPPORTED (0x22)` = `[11..26]` (16 channels)
+3. **Radio read-back & state ordering:** `SET PROP_PHY_CHAN` / `SET PROP_MAC_15_4_PANID` before `PROP_PHY_ENABLED=1`
+   returned `STATUS_INVALID_STATE (4)`. After setting `PROP_PHY_ENABLED=1`, read-back passed for
+   `PROP_PHY_ENABLED=1` -> `True`, `PROP_PHY_CHAN=15` -> `15`, and `PROP_MAC_15_4_PANID=0x1234` -> `0x1234`.
+4. **Refusal & firmware validation gap:**
+   - `GET 0x7FFF` -> `PROP_LAST_STATUS=13 (STATUS_PROP_NOT_FOUND)` (refused cleanly).
+   - **Real firmware finding:** With `PROP_PHY_ENABLED=1`, `SET PROP_PHY_CHAN=99` (outside IEEE 802.15.4 `11..26`) was
+     accepted and echoed `channel: 99` instead of returning an error status (`firmware_validation_gap=True`). OpenBridge
+     must validate channel bounds host-side.
+5. **RCP Spinel stability (20 cycles, `chan 11 <-> 15` with read-back):** `20/20` OK (`min 123.02 ms`, `p50 125.69 ms`,
+   `p95 126.32 ms`, `max 127.67 ms`, `100%` FCS-valid).
+6. **Post-test cleanup:** Radio restored to legal channel `11` with `PROP_PHY_ENABLED=0`, and the panel was reset back
+   to the OpenBridge UI.
+
+### Tests 2–8 status (`2027-01-01`)
+
+- **Tests 2–3 (Thread network & Border Router IPv6):** Not run yet. `ot_rcp` delegates the Thread MLE/IPv6 stack to a
+  host OpenThread stack (`ot-cli` / `otbr-agent`), not yet run on a Linux/Docker host.
+- **Tests 4–6 (Matter over Thread commissioning, control with read-back, device refusal):** Not run yet. Requires a
+  physical Matter-over-Thread end device on the bench.
+- **Test 7 (Zigbee):** **NOT SUPPORTED** by the current `ot_rcp` image (`PROP_INTERFACE_TYPE = 3 = THREAD`).
+- **Test 8 (Stability):** Spinel RCP channel-toggle stability verified `20/20` (`p50 125.69 ms`, `p95 126.32 ms`,
+  `max 127.67 ms`); Matter on/off cycles not run yet (requires a Matter end device).
