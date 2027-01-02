@@ -27,9 +27,15 @@ _SYNTH = r"""
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $voices = New-Object -ComObject SAPI.SpObjectTokenCategory
-$voices.SetId('HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Speech_OneCore\Voices', $false)
-$token = $voices.EnumerateTokens() | Where-Object { $_.Id.EndsWith('frFR_' + $env:OB_TEST_VOICE + 'M') }
-if (-not $token) { throw 'Required French voice is not installed' }
+if ($env:OB_TEST_VOICE -in @('HORTENSE', 'ZIRA')) {
+    $voices.SetId('HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Speech\Voices', $false)
+    $suffix = $env:OB_TEST_VOICE + '_11.0'
+} else {
+    $voices.SetId('HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Speech_OneCore\Voices', $false)
+    $suffix = 'frFR_' + $env:OB_TEST_VOICE + 'M'
+}
+$token = $voices.EnumerateTokens() | Where-Object { $_.Id.EndsWith($suffix) }
+if (-not $token) { throw 'Required Windows voice is not installed' }
 $speaker = New-Object -ComObject SAPI.SpVoice
 $speaker.Voice = $token
 if ($speaker.Voice.Id -ne $token.Id) { throw 'Unexpected voice substitution' }

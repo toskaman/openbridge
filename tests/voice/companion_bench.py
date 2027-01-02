@@ -1,5 +1,6 @@
 """SIMULATED. Replay the companion drain offline with a fresh registry per order."""
 import argparse
+from contextlib import ExitStack
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -35,11 +36,12 @@ def fixture(enabled=True):
                            command_cloud_enabled=False, command_local_down_until=float('inf'))
 
 
-def replay(row, *, enabled=True, aead=True, server=None, relay_id='fixture'):
+def replay(row, *, enabled=True, aead=True, server=None, relay_id='fixture', readings=None,
+           audio=bytes(2), model='base'):
     """Keep the real rules, fallback parser and permission gate. Stop before approval."""
     server = server or fixture(enabled)
     text = row['transcript']
-    cmd = dict(kind=row['path'], lang=row['lang'], text=text, clip_id='vabc12', bytes=2, sha256='0'*64)
+    cmd = dict(kind=row['path'], lang=row['lang'], text=text, clip_id='vabc12', bytes=len(audio), sha256='0'*64)
     calls = []
 
     def record(server, doc, session_id='default'):
@@ -47,14 +49,29 @@ def replay(row, *, enabled=True, aead=True, server=None, relay_id='fixture'):
         return {}
 
     blocked = AssertionError('Network and hardware are forbidden in this benchmark')
-    with patch('socket.socket', side_effect=blocked), patch('socket.getaddrinfo', side_effect=blocked), \
+    with ExitStack() as stack, patch('socket.socket', side_effect=blocked), patch('socket.getaddrinfo', side_effect=blocked), \
             patch.object(watch_controls, 'apply_engo_watch_order', side_effect=blocked), \
             patch.object(command, '_low', return_value=None), patch.object(command, '_medium', return_value=None), \
             patch.object(command, '_cloud', return_value=None), patch.object(command, 'approve', record), \
             patch.object(command, 'execute', return_value={'state': 'EXECUTED'}):
+        def inject(pcm, lang):
+            return text
+
+        if readings is not None:
+            from src.ai import stt_local
+            answers = None if callable(readings) else iter(readings)
+
+            def transcribe(pcm, lang, *, names=()):
+                if answers is None:
+                    return {'transcript': readings(pcm, lang, names)}
+                return {'transcript': next(answers, '')}
+
+            stack.enter_context(patch.dict('os.environ', OB_STT_PROMPT='1'))
+            stack.enter_context(patch.object(stt_local, 'resolve_backend', return_value=('faster-whisper', model)))
+            stack.enter_context(patch.object(stt_local, 'transcribe_pcm', transcribe))
         status, message = command_drain._handle(
             server, dict(url='simulated', key=b'', aead=aead), relay_id, cmd, None,
-            lambda *a, **k: bytes(2), lambda pcm, lang: text, None)
+            lambda *a, **k: audio, inject if readings is None else None, True)
     if calls:
         actual = 'execute'
     elif status == 'needs_clarification':
