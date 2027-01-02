@@ -60,9 +60,9 @@ A one-shot command (start the vacuum, run a PC command) cannot be undone. A sett
 
 <!-- whatsnew:start (newest first, "YYYY-MM-DD HH:MM" Paris time; update on EVERY change, see AGENTS.md) -->
 
+- `2027-01-02 00:59` **Companion voice commands** — The PC understands more French requests to turn lights back on. It can also check a garbled French or English request against two readings without household names.
 - `2027-01-02 00:16` **Noisy French and English voice commands** — When Whisper confuses similar sounds, the companion can check the order again without room names before asking you to repeat it.
 - `2027-01-01 20:30` **Mac tests without the long wait:** every change is now tested on an Intel Mac, because GitHub often has no free Apple silicon Mac. The same tests run on Apple silicon (`macos-26`) every week, and a run that got no machine is asked again, up to three times. Updates of the GitHub actions now come in one pull request. Two tests no longer fail when another part of the run reads the clock.
-- `2027-01-01 18:58` **Voice commands in background speech** — Whisper Base checks some French and English requests with half a second of leading silence to catch mistakes such as hearing “off” instead of “on”.
 
 <!-- whatsnew:end -->
 

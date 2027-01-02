@@ -60,9 +60,9 @@ Une commande ponctuelle (lancer l'aspirateur, une commande sur le PC) ne s'annul
 
 <!-- whatsnew:start (nouveautés d'abord, « AAAA-MM-JJ HH:MM » heure de Paris ; mettre à jour à CHAQUE changement, voir AGENTS.md) -->
 
+- `2027-01-02 00:59` **Commandes vocales du compagnon** — Le PC comprend mieux les demandes pour rallumer une lampe. En français et en anglais, il peut aussi vérifier une phrase mal transcrite en la réécoutant deux fois sans les noms de vos appareils.
 - `2027-01-02 00:16` **Commandes vocales en français et en anglais dans le bruit** — Lorsque Whisper confond des sons proches, le compagnon peut vérifier l’ordre sans les noms de pièces avant de demander de le répéter.
 - `2027-01-01 20:30` **Tests Mac sans longue attente :** chaque changement est maintenant testé sur un Mac Intel, car GitHub n’a souvent aucun Mac à puce Apple libre. Les mêmes tests tournent sur puce Apple (`macos-26`) chaque semaine, et un test resté sans machine est redemandé, trois fois au plus. Les mises à jour des actions GitHub arrivent maintenant dans une seule pull request. Deux tests n’échouent plus quand une autre partie du programme lit l’heure.
-- `2027-01-01 18:58` **Commandes vocales avec des voix en fond** — Whisper Base vérifie certaines demandes françaises et anglaises avec une demi-seconde de silence au début pour repérer des erreurs comme la confusion entre « on » et « off ».
 
 <!-- whatsnew:end -->
 

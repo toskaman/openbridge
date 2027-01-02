@@ -30,7 +30,7 @@ def declined(lang):
 
 
 _ACTION = re.compile(
-    r'\b(?:allum\w*|alumer?|allule|alime|mets?|mettre|touvre|etei\w*|coupe\w*|ouvr\w*|ferm\w*|a?baiss\w*|descend\w*|'
+    r'\b(?:r?allum\w*|alumer?|allule|alime|mets?|mettre|touvre|etei\w*|coupe\w*|ouvr\w*|ferm\w*|a?baiss\w*|descend\w*|'
     r'(?:re)?(?:monte|leve)\w*|verrouill\w*|'
     r'turn (?:on|off)|switch (?:on|off)|shut|turning|switching|opening|closing|'
     r'open|close|raise|lower|lock|power (?:on|off))\b')
@@ -139,7 +139,7 @@ _POLITE = re.compile(
     r'je voudrais|(?:can|could|would) you)\b')
 _LEVEL = re.compile(r'\b(?:pour cent|percent|per cent|moitie|half|dim|luminosite|brightness)\b')
 _ALL = re.compile(r'\b(?:tout|tous|toutes|all|every|everything)\b')
-_ACCESS = re.compile(r'\b(?:deverrouill\w*|unlock\w*)\b|'
+_ACCESS = re.compile(r'\b(?:deverrouill\w*|demerouill\w*|unlock\w*)\b|'
                      r'\b(?:ouvr\w*|open(?:ing)?|raise|lift|(?:re)?(?:monte|leve)\w*)\b.*'
                      r'\b(?:garages?|portails?|portaux|portes?|doors?|gates?)\b')
 
@@ -148,12 +148,15 @@ _ACCESS = re.compile(r'\b(?:deverrouill\w*|unlock\w*)\b|'
 NOUN_REPAIRS = {'lanpe': 'lampe', 'telee': 'tele', 'tellee': 'tele'}
 _UNCERTAIN_STATE = re.compile(
     r'\b(?:'
+    r'^mais la (?:lumiere|lampe|tele) (?:du|de la|de l) |'
+    r'^pour etudier (?:mettre |en route )|'
     r'(?:mais|maitre) (?:la .+ (?:en marche|en route|a l arret)|(?:en marche|en route|a l arret) la .+)|'
     r'(?:mets?|mettre) (?:en marche |en route |a l arret )?la langue|'
     r'(?:mets?|mettre) la .+ en arche|'
     r'(?:turn|switch|shut) the (?:light|lamp|tv|television) (?:back )?(?:on|off) any \w+)\b')
 _UNCERTAIN = re.compile(
     r'\b(?:(?:etant|etat) (?:a )?(?:la|le|les|l)|(?:montre[rz]?|montrent|mentre|contre|entre) les (?:volets|stores)|'
+    r'(?:mourir|faire) les (?:volets|stores)|j aimerais que tu values la (?:lampe|lumiere|tele)|'
     r'toujours les (?:volets|stores)|etendre la (?:tele|lampe|lumiere)|'
     r'(?:open|close|raise|lower) (?:the )?(?:\w+ ){0,3}lines|'
     r'allum\w* (?:la langue|la lente|l alente))\b')
@@ -204,7 +207,7 @@ def _french_request(text):
         # An infinitive needs an explicit request. Leave bare "mettre"
         # and unrelated devices such as computers outside this grammar.
         words = re.sub(r'^(?:me )?mettre (?=(?:(?:en marche|en route|a l arret) )?'
-                       r'la (?:lampe|lumiere|tele|television) (?:du|de la|de l) )', 'mets ', words)
+                       r'la (?:lampe|lumiere|tele|telee|tellee|television) (?:du|de la|de l) )', 'mets ', words)
     # Keep the explicit appliance and room in a topic-first question. Do
     # not drop a leading object if the speaker names a second one.
     topic = re.fullmatch(
@@ -215,9 +218,11 @@ def _french_request(text):
         return f'{verb} {topic[1]}'
     wish = re.fullmatch(
         r'j aimerais que tu ((?:allumes?|eteignes?) la (?:lampe|lumiere|tele|television)|'
-        r'(?:fermes?|ouvres?) les (?:volets|stores)) ((?:du|de la|de l) \w+(?: \w+){0,2})', words)
+        r'rallumes? la (?:lampe|lumiere)|(?:fermes?|ouvres?) les (?:volets|stores)) '
+        r'((?:du|de la|de l) \w+(?: \w+){0,2})', words)
     if wish:
-        return re.sub(r'^eteignes? ', 'eteins ', f'{wish[1]} {wish[2]}')
+        request = re.sub(r'^rallumes? ', 'allume ', f'{wish[1]} {wish[2]}')
+        return re.sub(r'^eteignes? ', 'eteins ', request)
     return words
 
 
@@ -237,7 +242,7 @@ def direct_words(text):
     # Strip immediate timing only at the boundaries of an otherwise complete order.
     words = re.sub(r'^(?:maintenant|right now|now) | (?:maintenant|right now|now)$', '', words)
 
-    appliance = r'la (?:lampe|lumiere|tele|television) (?:du|de la|de l) \w+(?: \w+){0,2}'
+    appliance = r'la (?:lampe|lumiere|tele|telee|tellee|television) (?:du|de la|de l) \w+(?: \w+){0,2}'
     state = r'(en marche|en route|a l arret)'
     after = re.fullmatch(rf'mets? ({appliance}) {state}', words)
     before = re.fullmatch(rf'mets? {state} ({appliance})', words)

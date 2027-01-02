@@ -51,6 +51,11 @@ def confirmation_audio(pcm, model, lang, heard):
     # In background speech, two aligned decodes can agree on the wrong
     # particle in "turn the lamp on". Shift only the verification pass.
     words = fold(heard)
+    # Separate the syllables of a fused polite request from background speech.
+    if lang == 'fr' and _matches(model, 'base') and re.fullmatch(
+            r'(?:est ce que vous pourriez mouvrir les volets|vetue bien allumee? la (?:lampe|lumiere)) '
+            r'(?:du|de la|de l) \w+(?: \w+){0,2}', words):
+        return faster_audio(pcm, 1.08)
     # Short French imperatives with restarts are easily segmented as numbers.
     if lang == 'fr' and _matches(model, 'small') and re.fullmatch(
             r'(?:allume|eteins) la (?:tele|lampe|lumiere) (?:du|de la|de l) \w+', words):
@@ -71,6 +76,11 @@ def confirmation_audio(pcm, model, lang, heard):
         return pcm
     # Longer questions need less lead-in to keep background voices out.
     lead_ms = 150 if polite and words.startswith('est ce que ') else 500
+    return lead_in(pcm, lead_ms)
+
+
+def lead_in(pcm, lead_ms):
+    """Shift the decoder alignment without cutting a possible cancellation."""
     lead = RATE * PCM_SAMPLE_WIDTH * lead_ms // 1000
     if (len(pcm) % PCM_SAMPLE_WIDTH or len(pcm) < 8 * _FRAME * PCM_SAMPLE_WIDTH
             or len(pcm) + lead > MAX_SECONDS * RATE * PCM_SAMPLE_WIDTH):

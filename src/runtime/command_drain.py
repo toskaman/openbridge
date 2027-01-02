@@ -124,14 +124,11 @@ def _same_device_order(server, lang, heard, plain):
     return action is not None and action == _single_device_order(server, heard, lang)
 
 
-def _confirmed_variant(server, audio, lang, names, heard, plain):
+def _confirmed_variant(server, audio, lang, vocabulary, heard, plain, *, unprompted=False):
     """Generic examples may corroborate a close reading, never choose an action."""
     from ..ai import stt_local, voice_confirmation, voice_orders
     from ..runtime import device_names
-    if server is None:
-        return False
-    vocabulary = voice_confirmation.vocabulary(heard, plain, lang, names)
-    if not vocabulary:
+    if server is None or not vocabulary:
         return False
     action = _single_device_order(server, heard, lang)
     if not action:
@@ -141,12 +138,18 @@ def _confirmed_variant(server, audio, lang, names, heard, plain):
     if device_names._device_category(device) not in ('light', 'tv', 'cover'):
         return False
     other = device_names.quick_intent(server, plain, lang)
-    if other and (other['status'] != 'resolved'
-                  or (other['skill_id'], other['targets'], other['params']) != action):
-        return False
+    # Only the matched hesitation or duplicate particle can account for an
+    # extra word. A competing alias, target or explicit refusal always vetoes.
+    if other:
+        extra_word = (unprompted and other['status'] == 'needs_clarification'
+                      and other.get('ambiguities') == ['unmatched device qualifiers'])
+        same = (other['status'] == 'resolved'
+                and (other['skill_id'], other['targets'], other['params']) == action)
+        if not (same or extra_word):
+            return False
     third = (stt_local.transcribe_pcm(audio, lang, names=vocabulary).get('transcript') or '').strip()
     return bool(third and not voice_orders.screen(third, lang)
-                and voice_confirmation.same_request(heard, third, lang)
+                and voice_confirmation.same_request(heard, third, lang, exact=unprompted)
                 and _single_device_order(server, third, lang) == action)
 
 
@@ -169,7 +172,7 @@ def _transcribe(pcm, lang, transcribe_fn, stt_available, *, order=False, names=(
     if not (order and names and heard and backend == 'faster-whisper' and stt_local.home_prompt(names, lang)):
         return heard
 
-    from ..ai import voice_orders
+    from ..ai import voice_confirmation, voice_orders
     # A refusal or question must never be replaced by an actionable second pass.
     if voice_orders.screen(heard, lang):
         return heard
@@ -179,9 +182,20 @@ def _transcribe(pcm, lang, transcribe_fn, stt_available, *, order=False, names=(
     check = confirmation_audio(audio, model, lang, heard)
     plain = (stt_local.transcribe_pcm(check, lang).get('transcript') or '').strip()
     veto = voice_orders.screen(plain, lang) if plain else None
+    retry = voice_confirmation.unprompted_check(heard, lang, audio)
+    if retry:
+        # Repeating the same garbled phrase is not independent confirmation.
+        if veto:
+            return plain
+        candidate, check, nouns = retry
+        if (voice_confirmation.matches_unprompted(heard, plain, candidate, names)
+                and _confirmed_variant(server, check, lang, nouns, plain, heard, unprompted=True)):
+            return plain
+        raise _UnconfirmedSpeech
     if plain and not veto and _same_device_order(server, lang, heard, plain):
         return heard
-    if _confirmed_variant(server, audio, lang, names, heard, plain):
+    nouns = voice_confirmation.vocabulary(heard, plain, lang, names)
+    if _confirmed_variant(server, audio, lang, nouns, heard, plain):
         return heard
     if veto:
         return plain
