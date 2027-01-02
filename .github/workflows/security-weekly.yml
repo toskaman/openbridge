@@ -26,20 +26,7 @@ jobs:
       - name: Resolve the newest dependencies with all extras
         run: python -m uv pip compile pyproject.toml --extra all --generate-hashes -o "$RUNNER_TEMP/audit-reqs.txt"
       - name: Audit the resolved dependencies
-        run: |
-          # CVE-2026-137940 (medium): a crash in Pillow's ImageMath integer division. Every release is affected and
-          # none fixes it yet; OpenBridge never calls ImageMath. The next step fails as soon as a fix is published.
-          python -m pip_audit --require-hashes --disable-pip -r "$RUNNER_TEMP/audit-reqs.txt" --strict --ignore-vuln CVE-2026-137940
-      - name: Stop ignoring the Pillow advisory once a fix exists
-        run: |
-          python -m pip_audit --require-hashes --disable-pip -r "$RUNNER_TEMP/audit-reqs.txt" -f json -o "$RUNNER_TEMP/audit.json" || true
-          python - "$RUNNER_TEMP/audit.json" <<'EOF'
-          import json, sys
-          vulns = [v for d in json.load(open(sys.argv[1], encoding='utf-8'))['dependencies'] for v in d.get('vulns', [])]
-          fixed = [v['fix_versions'] for v in vulns
-                   if 'CVE-2026-137940' in [v['id'], *v.get('aliases', [])] and v['fix_versions']]
-          sys.exit(f'Pillow fix published: {fixed}. Update Pillow and remove --ignore-vuln.' if fixed else 0)
-          EOF
+        run: python -m pip_audit --require-hashes --disable-pip -r "$RUNNER_TEMP/audit-reqs.txt" --strict
   fuzz:
     # Hostile bytes against the parsers that read packets from any device on the network.
     runs-on: ubuntu-24.04
