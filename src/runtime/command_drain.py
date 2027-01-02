@@ -124,7 +124,7 @@ def _same_device_order(server, lang, heard, plain):
     return action is not None and action == _single_device_order(server, heard, lang)
 
 
-def _confirmed_variant(server, audio, lang, vocabulary, heard, plain, *, unprompted=False):
+def _confirmed_variant(server, audio, lang, vocabulary, heard, plain, *, unprompted=False, restart=None):
     """Generic examples may corroborate a close reading, never choose an action."""
     from ..ai import stt_local, voice_confirmation, voice_orders
     from ..runtime import device_names
@@ -148,9 +148,11 @@ def _confirmed_variant(server, audio, lang, vocabulary, heard, plain, *, unpromp
         if not (same or extra_word):
             return False
     third = (stt_local.transcribe_pcm(audio, lang, names=vocabulary).get('transcript') or '').strip()
-    return bool(third and not voice_orders.screen(third, lang)
-                and voice_confirmation.same_request(heard, third, lang, exact=unprompted)
-                and _single_device_order(server, third, lang) == action)
+    if not third or voice_orders.screen(third, lang):
+        return False
+    matches = (voice_confirmation.matches_start(restart, third, lang) if restart else
+               voice_confirmation.same_request(heard, third, lang, exact=unprompted))
+    return matches and _single_device_order(server, third, lang) == action
 
 
 def _transcribe(pcm, lang, transcribe_fn, stt_available, *, order=False, names=(), server=None):
@@ -173,15 +175,28 @@ def _transcribe(pcm, lang, transcribe_fn, stt_available, *, order=False, names=(
         return heard
 
     from ..ai import voice_confirmation, voice_orders
-    # A refusal or question must never be replaced by an actionable second pass.
-    if voice_orders.screen(heard, lang):
-        return heard
+    decision = voice_orders.screen(heard, lang)
+    restart = None
+    if decision:
+        if decision[0] != 'needs_clarification':
+            return heard
+        restart = voice_confirmation.unclear_start(heard, lang, names)
+        if not restart:
+            return heard
     # Compare the same audio without names. An example can lose a negation,
     # change the device, or complete an earlier selection with the wrong room.
     from ..ai.voice_signal import confirmation_audio
     check = confirmation_audio(audio, model, lang, heard)
     plain = (stt_local.transcribe_pcm(check, lang).get('transcript') or '').strip()
     veto = voice_orders.screen(plain, lang) if plain else None
+    if restart:
+        if veto:
+            return plain
+        candidate, nouns = restart
+        if (voice_confirmation.matches_start(candidate, plain, lang)
+                and _confirmed_variant(server, audio, lang, nouns, plain, heard, restart=candidate)):
+            return plain
+        return heard
     retry = voice_confirmation.unprompted_check(heard, lang, audio)
     if retry:
         # Repeating the same garbled phrase is not independent confirmation.

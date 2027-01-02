@@ -148,7 +148,7 @@ _ACCESS = re.compile(r'\b(?:deverrouill\w*|demerouill\w*|unlock\w*)\b|'
 NOUN_REPAIRS = {'lanpe': 'lampe', 'telee': 'tele', 'tellee': 'tele'}
 _UNCERTAIN_STATE = re.compile(
     r'\b(?:'
-    r'^mais la (?:lumiere|lampe|tele) (?:du|de la|de l) |'
+    r'^mais (?:en \w+ )?la (?:lumiere|lampe|tele) (?:du|de la|de l) |'
     r'^pour etudier (?:mettre |en route )|'
     r'(?:mais|maitre) (?:la .+ (?:en marche|en route|a l arret)|(?:en marche|en route|a l arret) la .+)|'
     r'(?:mets?|mettre) (?:en marche |en route |a l arret )?la langue|'

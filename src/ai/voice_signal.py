@@ -51,6 +51,19 @@ def confirmation_audio(pcm, model, lang, heard):
     # In background speech, two aligned decodes can agree on the wrong
     # particle in "turn the lamp on". Shift only the verification pass.
     words = fold(heard)
+    if lang == 'en' and _matches(model, 'base'):
+        from .voice_confirmation import missing_location_preposition
+        if missing_location_preposition(words):
+            return faster_audio(pcm, 1.1)
+    if (lang == 'fr' and _matches(model, 'base')
+            and words.startswith(('mais en route ', 'mais en marche ', 'mais a l arret '))):
+        return lead_in(pcm, 500)
+    if lang == 'fr' and _matches(model, 'small') and words.startswith('mets dans route la '):
+        return lead_in(pcm, 420)
+    # A clipped repeated verb can sound like an extra object.
+    if lang == 'fr' and ((_matches(model, 'base') and words.startswith('allume l alume '))
+                         or (_matches(model, 'small') and words.startswith('allume peut allume '))):
+        return faster_audio(pcm, 1.08)
     # Separate the syllables of a fused polite request from background speech.
     if lang == 'fr' and _matches(model, 'base') and re.fullmatch(
             r'(?:est ce que vous pourriez mouvrir les volets|vetue bien allumee? la (?:lampe|lumiere)) '
